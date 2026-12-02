@@ -29,6 +29,7 @@ import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/backendApi';
 import { SESSIONS2_CSS } from './sessions2.css';
 import { packLeftToBook, therapistProfileHref as profileHrefOf } from '@/lib/clientJourney';
+import SessionNote from '@/components/account2/SessionNote';
 // The Join card is the account page's own card — same design, same numbers — so
 // it is drawn with that stylesheet under a nested `.a2` rather than copied here.
 import { ACCOUNT2_CSS } from '@/components/account2/account2.css';
@@ -91,7 +92,9 @@ export default function SessionDetails2({ sessionId }) {
   const [rated, setRated] = useState(false);
   const [rateBusy, setRateBusy] = useState(false);
   const [rateError, setRateError] = useState('');
-  const [note, setNote] = useState('');
+  const noteSaved = useCallback((value) => {
+    setSession((s) => (s ? { ...s, client_note: value } : s));
+  }, []);
 
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata', []);
 
@@ -305,9 +308,8 @@ ${ACCOUNT2_CSS}` }} />
                     )}
                   </div>
                   <div className="a2-div" />
-                  <div className="a2-ses-note">
-                    <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Send a note..." aria-label="Send a note to your therapist" />
-                  </div>
+                  {/* Same note box as Account's card: it saves to the session (S6). */}
+                  {session.type !== 'assessment' && <SessionNote session={session} onSaved={noteSaved} />}
                   {place.inPerson ? (
                     /* Never disabled: directions are useful well before the session.
                        With no address stored there is nowhere to point it. */

@@ -26,26 +26,20 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Gochi_Hand as GochiHand } from 'next/font/google';
 import { clientApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
 import { hasInAppHistory, packLeftToBook } from '@/lib/clientJourney';
+import SessionNote from './SessionNote';
 import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
 
 const CARE_WHATSAPP = '919539007766';
 const careLink = (text) => `https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent(text)}`;
 
 
-/* The saved note is written in a hand (Figma 8080:31729, "Notes — Minimal mono"). Only that
-   one line uses it, so it is loaded here rather than with the site's fonts. */
-const handFont = GochiHand({ weight: '400', subsets: ['latin'], display: 'swap' });
-
-/* What a failed note save says: the server's own reason for a 4xx (too long, session
-   over, not yours), and a plain retry line for a network error or a 5xx. */
-export const NOTE_RETRY = "Couldn't save your note. Try again.";
-export const noteErrorText = (err) =>
-  (err?.status && err.status < 500 && err.message ? err.message : NOTE_RETRY);
+// The note box lives in SessionNote (shared with Session details); its error text is
+// re-exported here for the existing test.
+export { NOTE_RETRY, noteErrorText } from './SessionNote';
 
 /* ── reading the server's shapes ─────────────────────────────────────────── */
 
@@ -131,7 +125,6 @@ const I = {
   calendarPlus: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 6.67H2M10.67 1.33v2.67M5.33 1.33v2.67M8 8.67v4M6 10.67h4" {...S} strokeWidth={1.4} /><rect x="2" y="2.67" width="12" height="12" rx="2.5" {...S} strokeWidth={1.4} /></svg>,
   clockRefresh: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.4 6a6.67 6.67 0 0 1 11.3-3.1L14.6 4.7M14.6 2v2.7h-2.7M14.6 10a6.67 6.67 0 0 1-11.3 3.1L1.4 11.3M1.4 14v-2.7h2.7M8 4.7V8l2 1.3" {...S} strokeWidth={1.4} /></svg>,
   cardRefresh: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14.67 6.67H1.33M7.33 12H4M14.67 7.2V5.07c0-.75 0-1.12-.15-1.41a1.33 1.33 0 0 0-.58-.58c-.29-.15-.66-.15-1.41-.15H3.47c-.75 0-1.12 0-1.41.15-.25.13-.45.33-.58.58-.15.29-.15.66-.15 1.41v5.86c0 .75 0 1.12.15 1.41.13.25.33.45.58.58.29.15.66.15 1.41.15H8M11 14.67l1.33-1.34L11 12M14 10.67l-1.33 1.33 1.33 1.33" {...S} strokeWidth={1.3} /></svg>,
-  send: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 9 14.33 1.67M7 9l2.33 4.67c.1.2.36.2.45 0L14.33 1.67M7 9 2.33 6.67c-.2-.1-.2-.36 0-.45L14.33 1.67" {...S} strokeWidth={1.5} /></svg>,
   xClose: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 4 4 12M4 4l8 8" {...S} strokeWidth={1.5} /></svg>,
   card: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18.33 8.33H1.67" {...S} /><rect x="1.67" y="4.17" width="16.67" height="11.67" rx="2.5" {...S} /><path d="M5 12.5h3.33" {...S} /></svg>,
   user: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.67 17.5c0-1.16 0-1.75-.15-2.22a3.33 3.33 0 0 0-2.13-2.13c-.47-.15-1.06-.15-2.22-.15H7.83c-1.16 0-1.75 0-2.22.15a3.33 3.33 0 0 0-2.13 2.13c-.15.47-.15 1.06-.15 2.22" {...S} /><circle cx="10" cy="6.25" r="3.33" {...S} /></svg>,
@@ -151,13 +144,6 @@ export default function Account2() {
   const [pack, setPack] = useState(null);
   const [loading, setLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  // The note to the therapist: what is typed, whether the input is open over a saved note,
-  // and the save in flight or the error it left.
-  const [note, setNote] = useState('');
-  const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [noteError, setNoteError] = useState('');
-  const noteRef = useRef(null);
   const [copied, setCopied] = useState(false);
   const menuRef = useRef(null);
 
@@ -195,7 +181,6 @@ export default function Account2() {
           .filter((e) => e.at && e.at.getTime() > Date.now() - 60 * 60 * 1000)
           .sort((a, b) => a.at - b.at)[0];
         setSession(upcoming ? { ...upcoming.x, _at: upcoming.at } : null);
-        setNote(upcoming?.x?.client_note || '');
 
         // The pack with sessions still on it. The endpoint answers with
         // data.clientPackages; the other two names are older shapes.
@@ -248,46 +233,12 @@ export default function Account2() {
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
-  /* The note. Saving an empty input clears it. A failed save keeps the text in the input
-     and says so underneath, so nothing typed is lost. */
-  const savedNote = session?.client_note || '';
-  const noteChanged = note.trim() !== savedNote;
-  const showNoted = Boolean(savedNote) && !editing;
   // getSessions also lists assessment bookings (ids from assessment_sessions), which the
   // note endpoint does not know, so the card for one has no note row.
   const takesNote = session?.type !== 'assessment';
-
-  const saveNote = useCallback(async (e) => {
-    e.preventDefault();
-    if (!session?.id || saving || !noteChanged) return;
-    setSaving(true);
-    setNoteError('');
-    try {
-      const r = await clientApi.saveSessionNote(session.id, note);
-      const value = r?.data?.client_note ?? null;
-      setSession((s) => (s && s.id === session.id ? { ...s, client_note: value } : s));
-      setNote(value || '');
-      setEditing(false);
-    } catch (err) {
-      setNoteError(noteErrorText(err));
-    } finally {
-      setSaving(false);
-    }
-  }, [session?.id, note, saving, noteChanged]);
-
-  const editNote = useCallback(() => {
-    setNote(savedNote);
-    setNoteError('');
-    setEditing(true);
-  }, [savedNote]);
-
-  // Opening the input over a saved note puts the cursor in it, at the end.
-  useEffect(() => {
-    if (!editing || !noteRef.current) return;
-    const el = noteRef.current;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-  }, [editing]);
+  const noteSaved = useCallback((value) => {
+    setSession((s) => (s ? { ...s, client_note: value } : s));
+  }, []);
 
   /* Reschedule / change therapist / cancel go to this session's own page (its "Reschedule
      or cancel"), rather than keeping a second copy of the 24-hour rules here. 2.0 has no
@@ -428,29 +379,7 @@ export default function Account2() {
                 )}
               </div>
               {takesNote && <div className="a2-div" />}
-              {!takesNote ? null : showNoted ? (
-                /* Figma 8080:31500: the saved note, one line. Tapping it edits it. */
-                <button type="button" className="a2-ses-noted" onClick={editNote} aria-label={`Your note to your therapist: ${savedNote}. Tap to edit.`}>
-                  <span className="a2-ses-noted-label">Notes</span>
-                  <span className={`a2-ses-noted-text ${handFont.className}`}>{savedNote}</span>
-                </button>
-              ) : (
-                <form className="a2-ses-note" onSubmit={saveNote} aria-busy={saving}>
-                  <div className="a2-ses-note-row">
-                    <input ref={noteRef} value={note} maxLength={1000}
-                      onChange={(e) => { setNote(e.target.value); if (noteError) setNoteError(''); }}
-                      onKeyDown={(e) => { if (e.key === 'Escape' && editing && !saving) { setEditing(false); setNote(savedNote); setNoteError(''); } }}
-                      placeholder="Send a note..." aria-label="Send a note to your therapist"
-                      aria-invalid={noteError ? true : undefined} aria-describedby={noteError ? 'a2-note-error' : undefined}
-                      readOnly={saving} />
-                    <button type="submit" className="a2-ses-send" disabled={saving || !noteChanged}
-                      aria-label={saving ? 'Saving your note' : 'Save note'}>
-                      {saving ? <span className="a2-spin" aria-hidden="true" /> : I.send}
-                    </button>
-                  </div>
-                  {noteError && <p className="a2-ses-note-error" id="a2-note-error" role="alert">{noteError}</p>}
-                </form>
-              )}
+              {takesNote && <SessionNote session={session} onSaved={noteSaved} />}
               {place.inPerson ? (
                 /* Directions are useful well before the session, so this is never disabled;
                    with no address stored there is nowhere to point it, so it is not drawn. */
