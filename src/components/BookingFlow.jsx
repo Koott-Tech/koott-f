@@ -915,6 +915,16 @@ export default function BookingFlow({ slug }) {
     return () => clearTimeout(t);
   }, [paidDone]);
 
+  /* Beat three (Figma 8080:31367): once the check has had a moment, carry on to the new
+     session's details. Replace, so Back does not return to a finished payment. The
+     preview screen has no session, so it stays here. */
+  const bookedSessionId = paidDone?.sessionId;
+  useEffect(() => {
+    if (!bookedSettled || !bookedSessionId) return undefined;
+    const t = setTimeout(() => router.replace(`/profile/sessions/${bookedSessionId}`), 1400);
+    return () => clearTimeout(t);
+  }, [bookedSettled, bookedSessionId, router]);
+
   const back = () => {
     if (modeOpen) { setModeOpen(false); return; }
     if (laterOpen) { closeLater(); return; }
@@ -1288,7 +1298,7 @@ export default function BookingFlow({ slug }) {
             <img className="bfx-hills" src="/design/home2/hero-landscape.webp" alt="" aria-hidden />
             <span className="bfx-hills-fade" aria-hidden />
             <button type="button" className="bfx-booked-go"
-              onClick={() => router.push(paidDone.sessionId ? `/profile/sessions/${paidDone.sessionId}` : '/profile/sessions')}>
+              onClick={() => router.replace(paidDone.sessionId ? `/profile/sessions/${paidDone.sessionId}` : '/profile/sessions')}>
               View my booking
             </button>
           </div>

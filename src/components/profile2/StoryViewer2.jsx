@@ -173,6 +173,19 @@ export default function StoryViewer2({
     if (Math.abs(moved) > 60) go(moved > 0 ? 1 : -1);
   };
 
+  /* In video mode a flick of the wheel or trackpad is one step. A trackpad sends a burst
+     of events per flick, so the next step waits until the burst has gone quiet. */
+  const wheelQuiet = useRef(0);
+  const onWheel = (e) => {
+    if (story || Math.abs(e.deltaY) < 12) return;
+    const now = Date.now();
+    const busy = now - wheelQuiet.current < 400;
+    wheelQuiet.current = now;
+    const dir = e.deltaY > 0 ? 1 : -1;
+    /* A stray scroll must not close the viewer: the wheel stops at the last video. */
+    if (!busy && at + dir < clips.length) go(dir);
+  };
+
   if (!clips.length) return null;
 
   const media = (() => {
@@ -211,6 +224,7 @@ export default function StoryViewer2({
       aria-label={`${name} — ${story ? 'story' : 'video'}`}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
+      onWheel={onWheel}
       onPointerDown={holdStart}
       onPointerUp={holdEnd}
       onPointerCancel={holdEnd}
