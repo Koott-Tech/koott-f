@@ -29,7 +29,9 @@ import { useRouter } from 'next/navigation';
 import { clientApi, publicApi } from '@/lib/backendApi';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
 import { clientTimeZone } from '@/lib/sessionSlots';
-import { dismissFollowUp, isFollowUpDismissed } from '@/lib/followUp';
+import {
+  dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
+} from '@/lib/followUp';
 import { therapistSlug } from '@/components/TherapistProfile';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
@@ -172,13 +174,12 @@ export default function Home2() {
   const isClient = Boolean(user && user.role === 'client' && isAuthenticated?.());
   const userId = user?.id || null;
   useEffect(() => {
-    if (!isClient || isFollowUpDismissed()) { setFollowUp(null); return undefined; }
+    if (!shouldAskFollowUp({ isClient, dismissed: isFollowUpDismissed() })) { setFollowUp(null); return undefined; }
     let off = false;
     (async () => {
       try {
-        const res = await clientApi.getFollowUp();
-        const data = res?.data ?? res;
-        if (!off && data?.suggest && data?.therapist?.name) setFollowUp(data);
+        const data = followUpToShow(await clientApi.getFollowUp());
+        if (!off && data) setFollowUp(data);
       } catch (e) {
         console.warn('Follow-up suggestion not read:', e?.message);
       }

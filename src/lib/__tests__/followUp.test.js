@@ -1,5 +1,7 @@
+/** @jest-environment jsdom */
 import {
-  bookLabel, chipLabel, firstName, followUpLink, followUpSlug, lastSeenLabel, upcomingSlots,
+  FOLLOW_UP_DISMISS_KEY, bookLabel, chipLabel, dismissFollowUp, firstName, followUpLink, followUpSlug,
+  followUpToShow, isFollowUpDismissed, lastSeenLabel, shouldAskFollowUp, upcomingSlots,
 } from '@/lib/followUp';
 
 const tz = 'Asia/Kolkata';
@@ -79,5 +81,61 @@ describe('chip and button labels', () => {
       '2026-11-30T14:30:00.000Z', '2026-12-01T13:30:00.000Z', '2026-12-02T05:00:00.000Z',
     ]);
     expect(upcomingSlots(null, 3, now)).toEqual([]);
+  });
+});
+
+describe('whether to show the sheet', () => {
+  const data = {
+    suggest: true,
+    therapist: { id: 't1', name: 'Irene Cherian' },
+    last_session: { id: 's1', date: '2026-11-26' },
+    slots: [],
+  };
+
+  it('shows the data when there is something to suggest, bare or in the { data } envelope', () => {
+    expect(followUpToShow(data)).toBe(data);
+    expect(followUpToShow({ success: true, data })).toBe(data);
+  });
+
+  it('shows nothing for suggest:false (booked / no history)', () => {
+    expect(followUpToShow({ success: true, data: { suggest: false, reason: 'booked' } })).toBeNull();
+    expect(followUpToShow({ suggest: false, reason: 'no_history' })).toBeNull();
+  });
+
+  it('shows nothing without a therapist name', () => {
+    expect(followUpToShow({ ...data, therapist: null })).toBeNull();
+    expect(followUpToShow({ ...data, therapist: { id: 't1', name: '' } })).toBeNull();
+  });
+
+  it('shows nothing for a failed request', () => {
+    expect(followUpToShow(null)).toBeNull();
+    expect(followUpToShow(undefined)).toBeNull();
+  });
+
+  it('asks only a signed-in client who has not dismissed it', () => {
+    expect(shouldAskFollowUp({ isClient: true, dismissed: false })).toBe(true);
+    expect(shouldAskFollowUp({ isClient: false, dismissed: false })).toBe(false);
+    expect(shouldAskFollowUp({ isClient: true, dismissed: true })).toBe(false);
+  });
+});
+
+describe('session dismissal', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    window.sessionStorage.clear();
+  });
+
+  it('round-trips through sessionStorage', () => {
+    expect(isFollowUpDismissed()).toBe(false);
+    dismissFollowUp();
+    expect(window.sessionStorage.getItem(FOLLOW_UP_DISMISS_KEY)).toBe('1');
+    expect(isFollowUpDismissed()).toBe(true);
+  });
+
+  it('reads as not dismissed, and does not throw, when storage is blocked', () => {
+    jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    expect(() => dismissFollowUp()).not.toThrow();
+    expect(isFollowUpDismissed()).toBe(false);
   });
 });

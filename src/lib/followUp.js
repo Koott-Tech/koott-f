@@ -93,6 +93,20 @@ export function upcomingSlots(slots, n = 3, now = new Date()) {
     .slice(0, n);
 }
 
+/**
+ * What GET /clients/follow-up answered, reduced to what the sheet shows: the data
+ * when there is something to suggest and a therapist to name, otherwise null.
+ * Takes the `{ success, data }` envelope or the bare data; null/undefined (a
+ * failed request) gives null.
+ */
+export function followUpToShow(res) {
+  const data = res?.data ?? res;
+  return data?.suggest && data?.therapist?.name ? data : null;
+}
+
+/** Ask the server at all? Only a signed-in client who has not closed it this browser session. */
+export const shouldAskFollowUp = ({ isClient, dismissed }) => Boolean(isClient) && !dismissed;
+
 /* Dismissal lasts the browser session (sessionStorage), wrapped because storage
    can be blocked or throw in private windows. */
 export const FOLLOW_UP_DISMISS_KEY = 'koott.followUp.dismissed';
