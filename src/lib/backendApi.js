@@ -642,6 +642,45 @@ export const clientApi = {
     return apiRequest('/clients/receipts');
   },
 
+  // What the client paid and what came back (only money actually taken), newest first.
+  async getPayments() {
+    return apiRequest('/clients/payments');
+  },
+
+  // The server-built Google Calendar link for one of the client's sessions: { data: { google, ics } }.
+  async getSessionCalendarLink(sessionId) {
+    return apiRequest(`/clients/sessions/${sessionId}/calendar`);
+  },
+
+  // Download one of the client's sessions as a .ics file (Apple / Outlook calendars).
+  async downloadSessionIcs(sessionId) {
+    const token = getStoredToken();
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+
+    const response = await fetch(`${BACKEND_BASE_URL}/clients/sessions/${sessionId}/calendar.ics`, {
+      method: 'GET',
+      headers: { 'Authorization': `Bearer ${token}` },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ message: 'Failed to download the calendar file' }));
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'koott-session.ics';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    return { success: true };
+  },
+
   // Download receipt (returns blob for PDF download)
   async downloadReceipt(receiptId) {
     const token = getStoredToken();

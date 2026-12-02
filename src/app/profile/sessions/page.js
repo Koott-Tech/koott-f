@@ -10,8 +10,8 @@
  * popups that explain them — this screen links there rather than keeping a second
  * copy of those rules. ?preview also still belongs to that page.
  *
- * The page this replaced is kept beside it as legacy-page.jsx (not a route — Next
- * only serves page.js).
+ * The page this replaced (legacy-page.jsx) was removed once the 2.0 screens covered
+ * it; it is in git history.
  */
 
 import { Suspense } from 'react';

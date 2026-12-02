@@ -13,8 +13,8 @@
  * than anyone's sessions; it is for looking at the design, so it does not ask for
  * a login.
  *
- * The shell this replaced is kept as legacy-layout.jsx, beside it, should any of
- * the sidebar's behaviour be wanted back.
+ * The sidebar shell this replaced (legacy-layout.jsx) was removed once the 2.0
+ * screens covered it; it is in git history should any of its behaviour be wanted back.
  */
 
 import { Suspense, useEffect } from 'react';

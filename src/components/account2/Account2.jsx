@@ -13,10 +13,11 @@
  *   session pack   what is left of a pack, and Book Follow-up
  *   next session   therapist, time in your zone, meet link, a note, Join Session,
  *                  and the "..." menu (add to calendar, reschedule, change therapist, cancel)
- *   the rest       personal details, self help, time zone, log out
+ *   the rest       personal details, payments, self help, time zone, log out
  *
  * It asks the server for the signed-in client (/clients/profile), their sessions
- * (/clients/sessions) and their packs (/clients/packages). The three change actions open
+ * (/clients/sessions) and their packs (/clients/packages). Add to calendar uses the server's
+ * own .ics file and Google link (CalendarMenu in sessions2/shared). The three change actions open
  * My sessions, where the 24-hour rules and their popups already live — this screen does
  * not duplicate that logic.
  */
@@ -26,6 +27,7 @@ import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
+import { CalendarMenu } from '@/components/sessions2/shared';
 
 /* ── reading the server's shapes ─────────────────────────────────────────── */
 
@@ -111,6 +113,7 @@ const I = {
   clockRefresh: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.4 6a6.67 6.67 0 0 1 11.3-3.1L14.6 4.7M14.6 2v2.7h-2.7M14.6 10a6.67 6.67 0 0 1-11.3 3.1L1.4 11.3M1.4 14v-2.7h2.7M8 4.7V8l2 1.3" {...S} strokeWidth={1.4} /></svg>,
   cardRefresh: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14.67 6.67H1.33M7.33 12H4M14.67 7.2V5.07c0-.75 0-1.12-.15-1.41a1.33 1.33 0 0 0-.58-.58c-.29-.15-.66-.15-1.41-.15H3.47c-.75 0-1.12 0-1.41.15-.25.13-.45.33-.58.58-.15.29-.15.66-.15 1.41v5.86c0 .75 0 1.12.15 1.41.13.25.33.45.58.58.29.15.66.15 1.41.15H8M11 14.67l1.33-1.34L11 12M14 10.67l-1.33 1.33 1.33 1.33" {...S} strokeWidth={1.3} /></svg>,
   xClose: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 4 4 12M4 4l8 8" {...S} strokeWidth={1.5} /></svg>,
+  card: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18.33 8.33H1.67" {...S} /><rect x="1.67" y="4.17" width="16.67" height="11.67" rx="2.5" {...S} /><path d="M5 12.5h3.33" {...S} /></svg>,
   user: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.67 17.5c0-1.16 0-1.75-.15-2.22a3.33 3.33 0 0 0-2.13-2.13c-.47-.15-1.06-.15-2.22-.15H7.83c-1.16 0-1.75 0-2.22.15a3.33 3.33 0 0 0-2.13 2.13c-.15.47-.15 1.06-.15 2.22" {...S} /><circle cx="10" cy="6.25" r="3.33" {...S} /></svg>,
   asterisk: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v15M2.5 10h15M4.7 4.7l10.6 10.6M15.3 4.7 4.7 15.3" {...S} /></svg>,
   globe: <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" {...S} /><path d="M2.5 10h15M10 2.5a11.5 11.5 0 0 1 0 15 11.5 11.5 0 0 1 0-15Z" {...S} /></svg>,
@@ -214,18 +217,7 @@ export default function Account2() {
     } catch { /* no clipboard permission — the link is still a link */ }
   }, [meet]);
 
-  const addToCalendar = useCallback(() => {
-    if (!session?._at) return;
-    const end = new Date(session._at.getTime() + (Number(session.duration_minutes) || 50) * 60000);
-    const stamp = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
-    const url = new URL('https://calendar.google.com/calendar/render');
-    url.searchParams.set('action', 'TEMPLATE');
-    url.searchParams.set('text', `Koott session with ${nameOf(therapist) || 'your therapist'}`);
-    url.searchParams.set('dates', `${stamp(session._at)}/${stamp(end)}`);
-    if (meet) url.searchParams.set('details', meet);
-    window.open(url.toString(), '_blank', 'noopener');
-    setMenuOpen(false);
-  }, [session, therapist, meet]);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   /* The 24-hour rules and their popups live on My sessions; send the client there rather
      than keeping a second copy of that logic here. */
@@ -361,7 +353,8 @@ export default function Account2() {
 
               {menuOpen && (
                 <div className="a2-menu" role="menu">
-                  <button type="button" className="a2-menu-row" role="menuitem" onClick={addToCalendar}>{I.calendarPlus}Add to calendar</button>
+                  <CalendarMenu sessionId={session.id} rowClassName="a2-menu-row" role="menuitem"
+                    icon={I.calendarPlus} onDone={closeMenu} />
                   <button type="button" className="a2-menu-row" role="menuitem" onClick={goToSessions}>{I.clockRefresh}Reschedule</button>
                   <button type="button" className="a2-menu-row" role="menuitem" onClick={goToSessions}>{I.cardRefresh}Change therapist</button>
                   <button type="button" className="a2-menu-row is-off" role="menuitem" onClick={goToSessions}>{I.xClose}Cancel Booking</button>
@@ -382,6 +375,7 @@ export default function Account2() {
           {/* 5 — the rest */}
           <div className="a2-more">
             {row(I.user, 'Personal details', () => router.push('/profile/profile'))}
+            {row(I.card, 'Payments', () => router.push('/profile/payments'))}
             {row(I.asterisk, 'Self Help & Assessments', () => router.push('/assessments'))}
             {row(I.globe, 'Time zone', () => router.push('/profile/profile'), {
               right: <span className="a2-more-right"><span className="a2-more-tz">{tzLabel}</span></span>,

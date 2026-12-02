@@ -11,10 +11,12 @@
  *   session info     therapist, date, kind, and the plan it came from
  *   pack             what is left of that pack, and Book Follow-up
  *   billing          fee, coupon, total, and what it saved
- *   invoice          opens the receipt
+ *   calendar         Apple / Outlook (.ics) and Google Calendar, for an upcoming session
+ *   invoice          downloads this session's receipt PDF
  *   reference        booking id and when it was booked
  *
  * Live, not a mock-up: /clients/sessions/:id, /clients/packages, /clients/receipts
+ * (+ /receipts/:id/download), the calendar file and link at /clients/sessions/:id/calendar(.ics),
  * and the rating at /clients/sessions/:id/feedback.
  *
  * Reschedule and cancel are not here. Their 24-hour rules and popups live in
@@ -30,7 +32,7 @@ import { SESSIONS2_CSS } from './sessions2.css';
 // it is drawn with that stylesheet under a nested `.a2` rather than copied here.
 import { ACCOUNT2_CSS } from '@/components/account2/account2.css';
 import {
-  CopyButton, Icon, Stars, dayOf, initials, kindOf, minutesOf, money, nameOf, photoOf, refOf,
+  CalendarMenu, CopyButton, Icon, Stars, dayOf, initials, kindOf, minutesOf, money, nameOf, photoOf, refOf,
   stampOf, startOf, statusOf, whenOf,
 } from './shared';
 
@@ -78,9 +80,16 @@ export default function SessionDetails2({ sessionId }) {
   const router = useRouter();
   const [session, setSession] = useState(null);
   const [pack, setPack] = useState(null);
+  // This session's receipt: 'loading' | 'error' | 'ready' (receipt may still be null then).
   const [receipt, setReceipt] = useState(null);
+  const [receiptState, setReceiptState] = useState('loading');
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
+  const [invoiceError, setInvoiceError] = useState('');
   const [status, setStatus] = useState('loading');
   const [stars, setStars] = useState(0);
+  const [rated, setRated] = useState(false);
+  const [rateBusy, setRateBusy] = useState(false);
+  const [rateError, setRateError] = useState('');
   const [note, setNote] = useState('');
 
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata', []);
@@ -95,20 +104,16 @@ export default function SessionDetails2({ sessionId }) {
         if (!s) { setStatus('missing'); return; }
         setSession(s);
         setStars(Number(s.rating) || 0);
+        setRated(Number(s.rating) > 0);
         setStatus('ready');
 
-        // The pack this session came from, and its receipt, are extras: the page
-        // is useful without either, so they never block it.
-        const [k, rc] = await Promise.all([
-          clientApi.getClientPackages().catch(() => null),
-          clientApi.getReceipts?.().catch(() => null),
-        ]);
+        // The pack this session came from is an extra: the page is useful without
+        // it, so it never blocks it. The receipt loads on its own (loadReceipt).
+        const k = await clientApi.getClientPackages().catch(() => null);
         if (!live) return;
         const packs = k?.data?.clientPackages || k?.data?.packages || [];
         const group = s.package_group_id || s.package_id;
         setPack((Array.isArray(packs) ? packs : []).find((p) => p.id === group || p.package_id === s.package_id) || null);
-        const list = rc?.data?.receipts || rc?.data || [];
-        setReceipt((Array.isArray(list) ? list : []).find((x) => x.session_id === s.id) || null);
       } catch {
         if (live) setStatus('error');
       }
@@ -116,11 +121,75 @@ export default function SessionDetails2({ sessionId }) {
     return () => { live = false; };
   }, [sessionId]);
 
-  const at = useMemo(() => startOf(session), [session]);
-  const rate = useCallback(async (n) => {
-    setStars(n);
-    try { await clientApi.submitSessionFeedback(sessionId, { rating: n }); } catch { /* the stars still show */ }
+  /* This session's receipt, from the client's receipts. Its own loading and error
+     states, and a retry, so View invoice never just does nothing. */
+  const loadReceipt = useCallback(async () => {
+    setReceiptState('loading');
+    setInvoiceError('');
+    try {
+      const rc = await clientApi.getReceipts();
+      const list = rc?.data?.receipts || rc?.data || [];
+      setReceipt((Array.isArray(list) ? list : []).find((x) => String(x.session_id) === String(sessionId)) || null);
+      setReceiptState('ready');
+    } catch {
+      setReceiptState('error');
+    }
   }, [sessionId]);
+
+  useEffect(() => { loadReceipt(); }, [loadReceipt]);
+
+  const openInvoice = useCallback(async () => {
+    if (receiptState === 'error') { loadReceipt(); return; }
+    if (!receipt || invoiceBusy) return;
+    setInvoiceBusy(true);
+    setInvoiceError('');
+    try {
+      // An older receipt is a stored file; a newer one is built as a PDF on request.
+      if (receipt.file_url) {
+        window.open(receipt.file_url, '_blank', 'noopener');
+        return;
+      }
+      const result = await clientApi.downloadReceipt(receipt.id);
+      if (result?.blob) {
+        const url = window.URL.createObjectURL(result.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Receipt-${receipt.receipt_number || receipt.id}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      } else if (result?.data?.downloadUrl || result?.downloadUrl) {
+        window.open(result.data?.downloadUrl || result.downloadUrl, '_blank', 'noopener');
+      } else {
+        throw new Error(result?.message || 'Could not download the invoice.');
+      }
+    } catch (err) {
+      setInvoiceError(err?.message || 'Could not download the invoice. Try again.');
+    } finally {
+      setInvoiceBusy(false);
+    }
+  }, [receipt, receiptState, invoiceBusy, loadReceipt]);
+
+  const at = useMemo(() => startOf(session), [session]);
+  /* One tap saves the rating (the written feedback is optional on the server). If the
+     save fails the stars go back to what they were and the error says so. */
+  const rate = useCallback(async (n) => {
+    if (rated || rateBusy) return;
+    const before = stars;
+    setStars(n);
+    setRateBusy(true);
+    setRateError('');
+    try {
+      await clientApi.submitSessionFeedback(sessionId, { rating: n });
+      setRated(true);
+    } catch (err) {
+      setStars(before);
+      setRateError(err?.message || 'Your rating didn’t save. Try again.');
+    } finally {
+      setRateBusy(false);
+    }
+  }, [sessionId, stars, rated, rateBusy]);
 
   if (status === 'loading' || status === 'error' || status === 'missing') {
     return (
@@ -182,7 +251,9 @@ ${ACCOUNT2_CSS}` }} />
             {over && (
               <div className="s2-panel">
                 <h2 className="s2-panel-title">How was your session?</h2>
-                <Stars value={stars} onRate={rate} big />
+                <Stars value={stars} onRate={rated || rateBusy ? undefined : rate} big />
+                {rated && <span className="s2-k">Thanks — your rating is saved.</span>}
+                {rateError && <span role="alert" className="s2-k" style={{ color: '#A93534' }}>{rateError}</span>}
               </div>
             )}
 
@@ -298,11 +369,34 @@ ${ACCOUNT2_CSS}` }} />
               </div>
             )}
 
+            {upcoming && (
+              <div className="s2-section">
+                <h2 className="s2-panel-title">Add to calendar</h2>
+                <div className="s2-rowlist">
+                  <CalendarMenu sessionId={session.id} icon={Icon.calendarPlus} chevron={Icon.chev} />
+                </div>
+              </div>
+            )}
+
             <div className="s2-rowlist">
-              <button type="button" className="s2-rowlist-row"
-                onClick={() => router.push(receipt ? `/profile/receipts?open=${receipt.id}` : '/profile/receipts')}>
-                {Icon.invoice}<span>View Invoice</span>{Icon.chev}
+              <button
+                type="button"
+                className="s2-rowlist-row"
+                onClick={openInvoice}
+                disabled={receiptState === 'loading' || invoiceBusy || (receiptState === 'ready' && !receipt)}
+                aria-busy={receiptState === 'loading' || invoiceBusy}
+                style={receiptState === 'ready' && !receipt ? { color: '#9CA49F', cursor: 'default' } : undefined}
+              >
+                {Icon.invoice}
+                <span>
+                  {receiptState === 'loading' ? 'Finding your invoice…'
+                    : receiptState === 'error' ? 'Couldn’t load the invoice · Retry'
+                      : !receipt ? 'Invoice not ready yet'
+                        : invoiceBusy ? 'Downloading…' : 'View Invoice'}
+                </span>
+                {receiptState === 'ready' && !receipt ? null : Icon.chev}
               </button>
+              {invoiceError && <span role="alert" style={{ display: 'block', paddingBottom: 12, fontSize: 13, lineHeight: '18px', fontWeight: 500, color: '#A93534' }}>{invoiceError}</span>}
             </div>
 
             <div className="s2-bill">

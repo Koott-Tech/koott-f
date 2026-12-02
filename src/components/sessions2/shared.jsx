@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useState } from 'react';
+import { clientApi } from '@/lib/backendApi';
 
 /* ── icons (Untitled UI, at the Figma stroke weights) ─────────────────────── */
 
@@ -25,10 +26,13 @@ export const Icon = {
   refresh: <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3.3 13.3A13 13 0 0 1 25.3 7l3.4 3.3M28.7 4v6.7h-6.7M28.7 18.7A13 13 0 0 1 6.7 25l-3.4-3.3M3.3 28v-6.7H10" {...S} stroke="#39AC71" strokeWidth={2} /></svg>,
   receipt: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.17 2.5v15l2.08-1.67 1.67 1.67 1.67-1.67 1.66 1.67 1.67-1.67 2.08 1.67v-15l-2.08 1.67-1.67-1.67-1.66 1.67-1.67-1.67L6.25 4.17 4.17 2.5Z" {...S} stroke="#2E7D5A" /><path d="m7.5 10 1.67 1.67L12.5 8.33" {...S} stroke="#2E7D5A" /></svg>,
   invoice: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.17 2.5v15l2.08-1.67 1.67 1.67 1.67-1.67 1.66 1.67 1.67-1.67 2.08 1.67v-15l-2.08 1.67-1.67-1.67-1.66 1.67-1.67-1.67L6.25 4.17 4.17 2.5Z" {...S} stroke="#1C241F" /><path d="m7.5 10 1.67 1.67L12.5 8.33" {...S} stroke="#1C241F" /></svg>,
+  calendarPlus: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.5 8.33h-15M13.33 1.67V5M6.67 1.67V5M10 10.83v5M7.5 13.33h5" {...S} stroke="#1C241F" /><rect x="2.5" y="3.33" width="15" height="15" rx="3" {...S} stroke="#1C241F" /></svg>,
   // status marks: a solid disc with a white glyph, as the design draws them
   done: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#2E7D5A" /><path d="M5.6 9.2 7.8 11.4 12.4 6.6" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   cancelled: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#A93534" /><path d="M11.4 6.6 6.6 11.4M6.6 6.6l4.8 4.8" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" /></svg>,
   missed: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#E48233" /><path d="M9 5.2v4.4" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /><circle cx="9" cy="12.4" r="1" fill="#fff" /></svg>,
+  // a refund on its way (Payments, Figma 8074:13442): an amber clock
+  waiting: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#E48233" /><path d="M9 5.2V9l2.4 1.6" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   booked: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#39AC71" /><path d="M9 5.2V9l2.4 1.6" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   star: (on) => (
     <svg viewBox="0 0 22 22" aria-hidden="true">
@@ -193,5 +197,65 @@ export function Stars({ value = 0, onRate, big = false }) {
         <span key={n} style={{ display: 'flex', width: big ? 32 : 22, height: big ? 32 : 22 }}>{Icon.star(n <= value)}</span>
       )))}
     </span>
+  );
+}
+
+/* ── add to calendar: the server's .ics, or the server's Google link ──────── */
+
+const ERR_STYLE = { display: 'block', padding: '8px 12px', fontSize: 13, lineHeight: '18px', fontWeight: 500, color: '#A93534' };
+
+/**
+ * The two "Add to calendar" rows Account's "..." menu and Session details both use:
+ * "Apple / Outlook (.ics)" downloads the server-built file, "Google Calendar" opens the
+ * server-built link. Each row says when it is working and an error shows under them.
+ *
+ * `rowClassName` lets each screen draw the rows in its own style; `onDone` runs after a
+ * row has done its job (Account closes its menu then).
+ */
+export function CalendarMenu({ sessionId, rowClassName = 's2-rowlist-row', role, icon, chevron, onDone }) {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+
+  const ics = useCallback(async (e) => {
+    e?.stopPropagation?.();
+    if (!sessionId || busy) return;
+    setBusy('ics'); setError('');
+    try {
+      await clientApi.downloadSessionIcs(sessionId);
+      onDone?.();
+    } catch (err) {
+      setError(err?.message || 'Could not download the calendar file. Try again.');
+    } finally { setBusy(''); }
+  }, [sessionId, busy, onDone]);
+
+  const google = useCallback(async (e) => {
+    e?.stopPropagation?.();
+    if (!sessionId || busy) return;
+    setBusy('google'); setError('');
+    // Opened now, inside the tap, so a popup blocker lets it through; it is pointed at
+    // the link once the server has built it, and closed again if that fails.
+    const tab = typeof window !== 'undefined' ? window.open('', '_blank') : null;
+    try {
+      const r = await clientApi.getSessionCalendarLink(sessionId);
+      const link = r?.data?.google;
+      if (!link) throw new Error('That session has no calendar link yet.');
+      if (tab) { tab.opener = null; tab.location.href = link; } else window.location.href = link;
+      onDone?.();
+    } catch (err) {
+      tab?.close();
+      setError(err?.message || 'Could not open Google Calendar. Try again.');
+    } finally { setBusy(''); }
+  }, [sessionId, busy, onDone]);
+
+  return (
+    <>
+      <button type="button" className={rowClassName} role={role} onClick={ics} disabled={!!busy} aria-busy={busy === 'ics'}>
+        {icon}<span>{busy === 'ics' ? 'Downloading…' : 'Apple / Outlook (.ics)'}</span>{chevron}
+      </button>
+      <button type="button" className={rowClassName} role={role} onClick={google} disabled={!!busy} aria-busy={busy === 'google'}>
+        {icon}<span>{busy === 'google' ? 'Opening…' : 'Google Calendar'}</span>{chevron}
+      </button>
+      {error && <span role="alert" style={ERR_STYLE}>{error}</span>}
+    </>
   );
 }
