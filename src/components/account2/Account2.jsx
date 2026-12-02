@@ -248,6 +248,9 @@ export default function Account2() {
   const savedNote = session?.client_note || '';
   const noteChanged = note.trim() !== savedNote;
   const showNoted = Boolean(savedNote) && !editing;
+  // getSessions also lists assessment bookings (ids from assessment_sessions), which the
+  // note endpoint does not know, so the card for one has no note row.
+  const takesNote = session?.type !== 'assessment';
 
   const saveNote = useCallback(async (e) => {
     e.preventDefault();
@@ -409,8 +412,8 @@ export default function Account2() {
                   </div>
                 )}
               </div>
-              <div className="a2-div" />
-              {showNoted ? (
+              {takesNote && <div className="a2-div" />}
+              {!takesNote ? null : showNoted ? (
                 /* Figma 8080:31500: the saved note, one line. Tapping it edits it. */
                 <button type="button" className="a2-ses-noted" onClick={editNote} aria-label={`Your note to your therapist: ${savedNote}. Tap to edit.`}>
                   <span className="a2-ses-noted-label">Notes</span>
