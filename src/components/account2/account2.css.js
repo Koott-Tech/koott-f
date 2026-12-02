@@ -143,12 +143,40 @@ export const ACCOUNT2_CSS = `
   flex:1;min-width:0;font-size:14px;font-weight:600;line-height:20px;color:var(--ink-soft);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-.a2-ses-note{display:flex;align-items:center;min-height:79px;padding:16px;}
+.a2-ses-note{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:79px;padding:16px;}
+.a2-ses-note-row{display:flex;align-items:center;gap:12px;min-width:0;}
 .a2-ses-note input{
-  width:100%;border:0;background:none;outline:none;
+  flex:1;min-width:0;border:0;background:none;outline:none;
   font-size:14px;font-weight:500;line-height:20px;color:var(--ink);
 }
 .a2-ses-note input::placeholder{color:var(--ink-faint);font-weight:500;}
+.a2-ses-note input[readonly]{color:var(--ink-mute);}
+.a2-ses-send{
+  flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;
+  border-radius:9999px;background:var(--green);color:#fff;
+}
+.a2-ses-send svg{width:16px;height:16px;}
+.a2-ses-send:disabled{background:var(--tile);color:var(--ink-faint);cursor:default;}
+.a2-spin{
+  width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--green);
+  animation:a2-spin .8s linear infinite;
+}
+@keyframes a2-spin{to{transform:rotate(360deg);}}
+@media (prefers-reduced-motion:reduce){.a2-spin{animation:none;}}
+.a2 .a2-ses-note-error{font-size:13px;font-weight:500;line-height:18px;color:var(--danger);}
+/* the saved note (Figma 8080:31729 "Notes — Minimal mono": #FEF6E9, pad 16, gap 4) */
+.a2-ses-noted{
+  display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;min-width:0;padding:16px;
+  background:#FEF6E9;text-align:left;
+}
+.a2-ses-noted-label{
+  font-size:11px;font-weight:700;line-height:16px;letter-spacing:.55px;text-transform:uppercase;
+  color:#A77600;opacity:.6;
+}
+.a2-ses-noted-text{
+  display:block;min-width:0;font-size:14px;font-weight:400;line-height:20px;color:#6B746F;opacity:.8;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
 .a2-join{
   display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:36px;padding:8px 16px;
   background:linear-gradient(180deg,#5DC189 0%,#39AC71 100%);

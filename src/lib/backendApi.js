@@ -566,6 +566,16 @@ export const clientApi = {
     });
   },
 
+  // A note from the client to their therapist on their own upcoming session
+  // (sessions.client_note). An empty note clears it. Answers { id, client_note }.
+  async saveSessionNote(sessionId, note) {
+    return apiRequest(`/clients/sessions/${sessionId}/note`, {
+      method: 'PUT',
+      body: JSON.stringify({ note }),
+      silent: true,
+    });
+  },
+
   // The follow-up nudge on Home: last therapist, last session date and a few free
   // slots with them. Its own fetch rather than apiRequest, whose 401/403 handling signs
   // the visitor out and redirects: a nudge must never do that. Parsed JSON on 2xx,
