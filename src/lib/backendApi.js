@@ -567,9 +567,24 @@ export const clientApi = {
   },
 
   // The follow-up nudge on Home: last therapist, last session date and a few free
-  // slots with them. Silent: a failure just means no nudge.
+  // slots with them. Its own fetch rather than apiRequest, whose 401/403 handling signs
+  // the visitor out and redirects: a nudge must never do that. Parsed JSON on 2xx,
+  // null on anything else (no nudge); auth state is never touched.
   async getFollowUp() {
-    return apiRequest('/clients/follow-up', { method: 'GET', silent: true });
+    try {
+      const token = typeof window !== 'undefined' ? getStoredToken() : null;
+      const res = await fetch(`${BACKEND_BASE_URL}/clients/follow-up`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    }
   },
 
   // The client's own refunds, read-only (the admin queue is a different route).

@@ -43,6 +43,10 @@ import { HOME2_CSS } from './home2.css';
 
 const ART = '/design/home2';
 
+// Height of the search row in the stuck bar: `.h2-stick.is-on .h2-stick-search{height:64px}`
+// in home2.css.js. Keep the two in step.
+const STUCK_SEARCH_H = 64;
+
 /* The four tabs, and how each one picks therapists out of the list.
    role  → matched against the therapist's title ("Clinical Psychologist")
    need  → matched against what they help with (area_of_expertise) */
@@ -198,7 +202,10 @@ export default function Home2() {
     requestAnimationFrame(() => {
       const list = listRef.current;
       if (!list) return;
-      const bar = document.querySelector('.h2-stick')?.offsetHeight || 0;
+      // Measured before it sticks, the bar is short of its search row, which opens
+      // once the list is near the top (STUCK_SEARCH_H), so add that row's height.
+      const stick = document.querySelector('.h2-stick');
+      const bar = (stick?.offsetHeight || 0) + (stick && !stick.classList.contains('is-on') ? STUCK_SEARCH_H : 0);
       const top = list.getBoundingClientRect().top + window.scrollY - bar;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     });
