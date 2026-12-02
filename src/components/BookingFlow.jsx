@@ -252,6 +252,10 @@ export default function BookingFlow({ slug }) {
   const [soonBusy, setSoonBusy] = useState(true);
   const [soonErr, setSoonErr] = useState(false);
   const [soonReload, setSoonReload] = useState(0);
+  // The session type each map was fetched for: right after a type change the maps
+  // still hold the previous type's times, and are treated as loading until replaced.
+  const [daysKind, setDaysKind] = useState(null);
+  const [soonKind, setSoonKind] = useState(null);
   const [mode, setMode] = useState('packages');           // 'packages' | 'single'
   const [plan, setPlan] = useState(null);
   const [pendingPlanId, setPendingPlanId] = useState(null); // from a saved draft, applied once packages load
@@ -533,6 +537,7 @@ export default function BookingFlow({ slug }) {
         setDay(key);
         setMonth(new Date(local.getFullYear(), local.getMonth(), 1));
         setVerifyRestoredSlot(true); // still free? checked once that month's times load
+        setWhenMode('later'); // so Select slot shows the held time
       } else {
         resumeAt = Math.min(resumeAt, 1);
         if (draft.slotPassed) { setSlotNotice('passed'); setLostSlot(draft.previousSlot || null); }
@@ -551,6 +556,7 @@ export default function BookingFlow({ slug }) {
     // The profile page's list can be minutes old: check the time is still free once
     // this month's times load (same check as a resumed draft).
     setVerifyRestoredSlot(true);
+    setWhenMode('later'); // so Select slot shows the held time
     // The profile widget can also carry the plan: then only "About yourself" is
     // left to ask. The plan itself is matched once this therapist's packages load,
     // and the step falls back to 2 if that plan has since been withdrawn.
@@ -595,8 +601,8 @@ export default function BookingFlow({ slug }) {
     setDaysBusy(true);
     setDaysErr(false);
     fetchSlots(API, therapist.id, from, to, kind, tz)
-      .then((map) => { if (!off) setOpenDays(map); })
-      .catch(() => { if (!off) { setOpenDays({}); setDaysErr(true); } })
+      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(kind); } })
+      .catch(() => { if (!off) { setOpenDays({}); setDaysKind(kind); setDaysErr(true); } })
       .finally(() => { if (!off) setDaysBusy(false); });
     return () => { off = true; };
   }, [therapist, month, kind, tz]);
@@ -609,8 +615,8 @@ export default function BookingFlow({ slug }) {
     setSoonBusy(true);
     setSoonErr(false);
     fetchSlots(API, therapist.id, from, addDays(from, 13), kind, tz)
-      .then((map) => { if (!off) setSoonMap(map); })
-      .catch(() => { if (!off) { setSoonMap({}); setSoonErr(true); } })
+      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(kind); } })
+      .catch(() => { if (!off) { setSoonMap({}); setSoonKind(kind); setSoonErr(true); } })
       .finally(() => { if (!off) setSoonBusy(false); });
     return () => { off = true; };
   }, [therapist, kind, tz, soonReload]);
@@ -638,7 +644,7 @@ export default function BookingFlow({ slug }) {
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     fetchSlots(API, therapist.id, from, to, kind, tz)
-      .then((map) => { if (!off) { setOpenDays(map); setLiveChecked((n) => n + 1); } })
+      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(kind); setLiveChecked((n) => n + 1); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -648,7 +654,7 @@ export default function BookingFlow({ slug }) {
     let off = false;
     const from = ymd(new Date());
     fetchSlots(API, therapist.id, from, addDays(from, 13), kind, tz)
-      .then((map) => { if (!off) { setSoonMap(map); setSoonErr(false); } })
+      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(kind); setSoonErr(false); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -681,7 +687,11 @@ export default function BookingFlow({ slug }) {
   // Immediate: the four soonest free starts in the next fortnight.
   const soonSlots = earliestSlots(soonMap, 4, new Date().toISOString());
   // The later sheet reads the visible month, and the fortnight for days past its end.
-  const freeOn = (key) => openDays[key] || soonMap[key] || [];
+  const daysStale = daysKind !== kind;
+  const soonStale = soonKind !== kind;
+  const freeOn = (key) => (!daysStale && openDays[key]) || (!soonStale && soonMap[key]) || [];
+  // The sheet waits while either source is loading or still holds another type's times.
+  const sheetBusy = daysBusy || daysStale || soonBusy || soonStale;
   const sheetSlots = day ? freeOn(day) : [];
   const todayKey = ymd(new Date());
 
@@ -788,6 +798,7 @@ export default function BookingFlow({ slug }) {
     setSlot(s);
     setDay(key);
     setMonth(new Date(local.getFullYear(), local.getMonth(), 1));
+    setWhenMode('later');
     setSlotNotice('');
     setSlotSuggestion(null);
     setStep(pkgMode ? 4 : plan ? 3 : 2); // package: review; a plan already chosen: "About yourself"
@@ -829,16 +840,16 @@ export default function BookingFlow({ slug }) {
   const closeLater = () => {
     setLaterOpen(false);
     setLaterPick(null);
-    if (!slot) setWhenMode('now');
+    if (!slot && !pkgMode) setWhenMode('now');
   };
   useEffect(() => {
-    if (!laterOpen || day || soonBusy) return;
+    if (!laterOpen || day || soonBusy || soonKind !== kind) return;
     const first = earliestSlots(soonMap, 1, new Date().toISOString())[0];
     const key = first ? dayKey(first.startsAt, tz) : ymd(new Date());
     const local = fromYmd(key);
     setDay(key);
     setMonth(new Date(local.getFullYear(), local.getMonth(), 1));
-  }, [laterOpen, day, soonBusy, soonMap, tz]);
+  }, [laterOpen, day, soonBusy, soonKind, kind, soonMap, tz]);
 
   // The plan from a saved draft, once this therapist's packages are in.
   useEffect(() => {
@@ -1522,9 +1533,9 @@ export default function BookingFlow({ slug }) {
             {/* Figma 8049:35251: two option cards. Immediate is chosen on arrival and
                 lists the soonest free starts under it; "Schedule for later" opens
                 the date-and-time sheet (8049:35619). */}
-            <div className="bfx-when" role="radiogroup" aria-label="When would you like the session?">
+            <div className="bfx-when" role="group" aria-label="When would you like the session?">
               <button
-                type="button" role="radio" aria-checked={whenMode === 'now'}
+                type="button" aria-pressed={whenMode === 'now'}
                 className={`bfx-when-opt${whenMode === 'now' ? ' is-on' : ''}`}
                 onClick={() => setWhenMode('now')}
               >
@@ -1544,7 +1555,7 @@ export default function BookingFlow({ slug }) {
                 />
               )}
               <button
-                type="button" role="radio" aria-checked={whenMode === 'later'}
+                type="button" aria-pressed={whenMode === 'later'}
                 className={`bfx-when-opt${whenMode === 'later' ? ' is-on' : ''}`}
                 onClick={openLater}
               >
@@ -1938,7 +1949,7 @@ export default function BookingFlow({ slug }) {
                 {k2Days.map((d) => {
                   const key = ymd(d);
                   const free = freeOn(key).length;
-                  const busy = daysBusy && soonBusy;
+                  const busy = sheetBusy;
                   const past = key < todayKey;
                   const off = past || (!busy && free === 0);
                   return (
@@ -2030,8 +2041,8 @@ export default function BookingFlow({ slug }) {
                         </div>
                       );
                     })}
-                    {daysBusy && !sheetSlots.length && <p className="bf-note">Checking…</p>}
-                    {!daysBusy && sheetSlots.length === 0 && <p className="bf-note">No free times that day.</p>}
+                    {sheetBusy && !sheetSlots.length && <p className="bf-note">Checking…</p>}
+                    {!sheetBusy && sheetSlots.length === 0 && <p className="bf-note">No free times that day.</p>}
                   </>
                 ) : <p className="bf-note">Pick a day to see the times.</p>}
               </div>
@@ -2614,9 +2625,14 @@ const CSS = `
   height:76px;display:flex;align-items:center;gap:12px;padding:16px;border:0;border-radius:12px;
   background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;text-align:left;
 }
-.bfx-when-opt.is-on,.bfx-when-opt:hover{
+.bfx-when-opt.is-on{
   background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);
   box-shadow:inset 0 0 0 1.5px #39AC71;
+}
+/* Hover only where there is a real pointer: a tap leaves :hover stuck on touch,
+   which made both cards look chosen. */
+@media (hover:hover){
+  .bfx-when-opt:hover{background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);box-shadow:inset 0 0 0 1.5px #39AC71;}
 }
 .bfx-when-ic{
   width:42px;height:42px;flex:none;display:inline-flex;align-items:center;justify-content:center;

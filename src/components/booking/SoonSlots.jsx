@@ -7,14 +7,14 @@
  * Styled by BookingFlow's `.bfx-when-*` rules.
  */
 
-import { dateLabel, dayKey, timeLabel } from '@/lib/sessionSlots';
+import { addDays, dateLabel, dayKey, timeLabel } from '@/lib/sessionSlots';
 
 /** 'Today' | 'Tomorrow' | 'Thu 4 Dec', judged in the visitor's zone. */
 export function dayWord(startsAt, tz, now = new Date()) {
   const key = dayKey(startsAt, tz);
   const today = dayKey(now, tz);
   if (key === today) return 'Today';
-  if (key === dayKey(new Date(now.getTime() + 864e5), tz)) return 'Tomorrow';
+  if (key === addDays(today, 1)) return 'Tomorrow'; // calendar day, safe across DST changes
   return dateLabel(startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
 }
 
