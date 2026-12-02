@@ -1,5 +1,5 @@
 import {
-  hasInAppHistory, matchesConcern, pendingLoginAction, profileTabPath, therapistProfileHref,
+  hasInAppHistory, matchesConcern, packLeftToBook, pendingLoginAction, profileTabPath, therapistProfileHref,
 } from '@/lib/clientJourney';
 
 const params = (q) => new URLSearchParams(q);
@@ -88,5 +88,21 @@ describe('hasInAppHistory (Account back button)', () => {
   it('opened from a deep link (no history, no referrer) does not go back, so Home', () => {
     expect(hasInAppHistory(win())).toBe(false);
     expect(hasInAppHistory(null)).toBe(false);
+  });
+});
+
+describe('packLeftToBook (Account / session details "Left to use")', () => {
+  it('counts sessions left to book, not left to complete: a booked single session leaves 0', () => {
+    expect(packLeftToBook({ total_sessions: 1, remaining_sessions: 1, remaining_sessions_for_booking: 0 })).toBe(0);
+  });
+
+  it('a 3-pack with one session booked leaves 2', () => {
+    expect(packLeftToBook({ total_sessions: 3, remaining_sessions: 3, remaining_sessions_for_booking: 2 })).toBe(2);
+  });
+
+  it('falls back to remaining_sessions on an older shape, and never goes below 0', () => {
+    expect(packLeftToBook({ remaining_sessions: 2 })).toBe(2);
+    expect(packLeftToBook({ remaining_sessions_for_booking: -1 })).toBe(0);
+    expect(packLeftToBook(null)).toBe(0);
   });
 });

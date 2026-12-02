@@ -28,7 +28,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/backendApi';
 import { SESSIONS2_CSS } from './sessions2.css';
-import { therapistProfileHref as profileHrefOf } from '@/lib/clientJourney';
+import { packLeftToBook, therapistProfileHref as profileHrefOf } from '@/lib/clientJourney';
 // The Join card is the account page's own card — same design, same numbers — so
 // it is drawn with that stylesheet under a nested `.a2` rather than copied here.
 import { ACCOUNT2_CSS } from '@/components/account2/account2.css';
@@ -230,7 +230,7 @@ export default function SessionDetails2({ sessionId }) {
   const off = Number(session.discount_amount) || 0;
   const paid = Number(session.amount ?? fee) || 0;
   const packTotal = Number(pack?.total_sessions || 0);
-  const packLeft = Number(pack?.remaining_sessions || 0);
+  const packLeft = packLeftToBook(pack);
 
   return (
     <div className="s2">
@@ -374,17 +374,20 @@ ${ACCOUNT2_CSS}` }} />
               <div className="s2-panel">
                 <div className="s2-kv">
                   <span className="s2-k">Session Pack</span>
-                  <span className="s2-v">{packTotal} Sessions</span>
+                  <span className="s2-v">{packTotal} Session{packTotal === 1 ? '' : 's'}</span>
                 </div>
                 <div className="s2-div" />
                 <div className="s2-kv">
                   <span className="s2-k">Left to use</span>
                   <span className="s2-v">{packLeft} of {packTotal}</span>
                 </div>
-                <button type="button" className="s2-card-cta is-join" style={{ borderRadius: 9999, height: 32 }}
-                  onClick={() => router.push('/profile/packages')}>
-                  Book Follow-up
-                </button>
+                {/* Nothing left to book: no Book Follow-up. */}
+                {packLeft > 0 && (
+                  <button type="button" className="s2-card-cta is-join" style={{ borderRadius: 9999, height: 32 }}
+                    onClick={() => router.push('/profile/packages')}>
+                    Book Follow-up
+                  </button>
+                )}
               </div>
             )}
 

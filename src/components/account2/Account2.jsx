@@ -30,7 +30,7 @@ import { Gochi_Hand as GochiHand } from 'next/font/google';
 import { clientApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
-import { hasInAppHistory } from '@/lib/clientJourney';
+import { hasInAppHistory, packLeftToBook } from '@/lib/clientJourney';
 import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
 
 const CARE_WHATSAPP = '919539007766';
@@ -201,7 +201,7 @@ export default function Account2() {
         // data.clientPackages; the other two names are older shapes.
         const packs = k?.data?.clientPackages || k?.data?.packages || k?.data || [];
         const open = (Array.isArray(packs) ? packs : [])
-          .filter((q) => Number(q.remaining_sessions) > 0)
+          .filter((q) => packLeftToBook(q) > 0)
           .sort((a, b) => new Date(b.purchased_at || 0) - new Date(a.purchased_at || 0))[0];
         setPack(open || null);
       } finally {
@@ -234,7 +234,7 @@ export default function Account2() {
   const joinable = startsIn != null && startsIn < 15 * 60 * 1000;
 
   const packTotal = Number(pack?.total_sessions || pack?.session_count || pack?.package?.session_count || 0);
-  const packLeft = Number(pack?.remaining_sessions || 0);
+  const packLeft = packLeftToBook(pack);
 
   /* Copying the link matters on a phone, where selecting that much text by hand is
      awkward. The tick falls back to nothing if the clipboard is blocked. */

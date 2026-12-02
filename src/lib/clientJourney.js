@@ -34,6 +34,18 @@ export const matchesConcern = (t, concern) => {
   return (t?.area_of_expertise || []).some((c) => String(c).trim().toLowerCase() === want);
 };
 
+/**
+ * Sessions of a pack still free to book. GET /clients/packages sends two counts:
+ * `remaining_sessions` is left to *complete* (a booked, not yet held session still counts),
+ * `remaining_sessions_for_booking` is left to *book* — what "Left to use" and Book Follow-up
+ * mean. Older shapes without the second count fall back to the first.
+ */
+export const packLeftToBook = (p) => {
+  if (!p) return 0;
+  const n = p.remaining_sessions_for_booking ?? p.remaining_sessions;
+  return Math.max(Number(n) || 0, 0);
+};
+
 export const AUTH_ERROR_KEY = 'auth_error';
 
 /**
