@@ -25,6 +25,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/analytics';
 import Link from 'next/link';
+import { therapistSlug } from '@/lib/therapistSlug';
 import { sizedImg } from '@/lib/imageSize';
 import { DEFAULT_FAQS, extrasFor } from '@/data/therapistExtras';
 import {
@@ -36,11 +37,8 @@ const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const title = (s) => String(s).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-/** "Irene Mariam" -> "irene-mariam" */
-export const therapistSlug = (t) => `${t.first_name || ''}-${t.last_name || ''}`
-  .toLowerCase().trim()
-  .replace(/[^a-z0-9]+/g, '-')
-  .replace(/^-|-$/g, '');
+// Lives in lib so pure modules can use it without this component; re-exported for existing importers.
+export { therapistSlug };
 
 /** package_type -> { kind, sessions } (see lib/sessionSlots packageKind) */
 const readType = (p) => packageKind(p);

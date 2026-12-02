@@ -12,10 +12,11 @@ const LINKS = [
   { label: 'Find a therapist', href: '/book-malayali-psychologists' },
   {
     label: 'Therapy types',
-    // The /counselling/<slug> pages these used to name do not exist (they 404); these
-    // are the routes the footer's SERVICES column already uses for the same four.
+    // The /counselling/<slug> pages these used to name do not exist (they 404). These
+    // follow footerConfig's SERVICES column: Adult Therapy / Adult Psychiatry → the
+    // therapist list, Couples → /online-couples-therapy, Sex Therapy → /sexual-intimacy-issues.
     children: [
-      { label: 'Individual', href: '/counselling' },
+      { label: 'Individual', href: '/book-malayali-psychologists' },
       { label: 'Couples', href: '/online-couples-therapy' },
       { label: 'Psychiatry', href: '/book-malayali-psychologists' },
       { label: 'Sexual wellness', href: '/sexual-intimacy-issues' },

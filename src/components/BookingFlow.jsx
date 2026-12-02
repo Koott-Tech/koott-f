@@ -51,9 +51,9 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
-// The mobile number verified by WhatsApp code, kept for this tab (token lasts 2 h).
 // The care team's WhatsApp, as on the 2.0 Account and Sessions screens.
 const CARE_WHATSAPP = '919539007766';
+// The mobile number verified by WhatsApp code, kept for this tab (token lasts 2 h).
 const VERIFIED_KEY = 'koott_verified_phone';
 const VERIFIED_FOR_MS = 110 * 60 * 1000;
 

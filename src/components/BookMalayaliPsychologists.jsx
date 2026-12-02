@@ -200,7 +200,7 @@ export default function BookMalayaliPsychologists() {
           </p>
         )}
         {status === 'ready' && !visible.length && concern && (
-          <p className="ktf-count"><button type="button" className="ktf-clear" onClick={clearConcern}>Show all therapists</button></p>
+          <p className="ktf-count"><button type="button" className="ktf-clear" onClick={clearConcern}>Clear the {concern} filter</button></p>
         )}
 
         <div className="kh2-tgrid ktf-grid">

@@ -4,7 +4,7 @@
  * what Home does with a pending "please log in", and whether Back stays on Koott.
  */
 
-import { therapistSlug } from '@/components/TherapistProfile';
+import { therapistSlug } from '@/lib/therapistSlug';
 
 /** The pages that exist under app/profile/. Anything else in ?tab= just shows Account. */
 export const PROFILE_TABS = new Set([

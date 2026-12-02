@@ -149,6 +149,8 @@ export default function Home2() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const tabsRef = useRef(null);
+  // The sheet was opened by a pending "please log in" from /profile, so signing in goes there.
+  const authFromProfile = useRef(false);
   const [tabsScrolled, setTabsScrolled] = useState(false);
   const [stuck, setStuck] = useState(false);
   const [slim, setSlim] = useState(false);
@@ -202,6 +204,7 @@ export default function Home2() {
     if (action === 'clear') {
       try { localStorage.removeItem(AUTH_ERROR_KEY); } catch (_) { /* private mode */ }
     } else if (action === 'open') {
+      authFromProfile.current = true;
       setAuthOpen(true);
     }
   }, [authLoading, user, isAuthenticated]);
@@ -296,7 +299,7 @@ export default function Home2() {
   // This page hides the site header, so the menu and the Log In popup live here.
   const logIn = () => {
     if (isAuthenticated?.() && user?.role === 'client') router.push('/profile/sessions');
-    else setAuthOpen(true);
+    else { authFromProfile.current = false; setAuthOpen(true); }
   };
 
   return (
@@ -580,14 +583,18 @@ export default function Home2() {
         <AuthModal
           open={authOpen}
           onClose={() => {
+            authFromProfile.current = false;
             setAuthOpen(false);
             try { localStorage.removeItem(AUTH_ERROR_KEY); } catch (_) { /* private mode */ }
           }}
           preventReload
           onAuthSuccess={(signedIn) => {
             setAuthOpen(false);
+            const fromProfile = authFromProfile.current;
+            authFromProfile.current = false;
             const dashboard = staffDestination(signedIn?.role);
             if (dashboard) router.push(dashboard);
+            else if (fromProfile) router.push('/profile');
           }}
         />
       )}
