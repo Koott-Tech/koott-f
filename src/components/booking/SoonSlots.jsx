@@ -7,16 +7,11 @@
  * Styled by BookingFlow's `.bfx-when-*` rules.
  */
 
-import { addDays, dateLabel, dayKey, timeLabel } from '@/lib/sessionSlots';
+import { dayWord, timeLabel } from '@/lib/sessionSlots';
 
-/** 'Today' | 'Tomorrow' | 'Thu 4 Dec', judged in the visitor's zone. */
-export function dayWord(startsAt, tz, now = new Date()) {
-  const key = dayKey(startsAt, tz);
-  const today = dayKey(now, tz);
-  if (key === today) return 'Today';
-  if (key === addDays(today, 1)) return 'Tomorrow'; // calendar day, safe across DST changes
-  return dateLabel(startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
-}
+// dayWord lives in lib/sessionSlots (shared with the follow-up nudge); re-exported here
+// so existing imports keep working.
+export { dayWord };
 
 export default function SoonSlots({
   slots = [], busy = false, error = false, onRetry, onPick, onLater, tz, selected = null,

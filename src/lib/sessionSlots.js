@@ -93,6 +93,15 @@ export const timeLabel = (instant, tz) => new Date(instant)
 export const dateLabel = (instant, tz, options) => new Date(instant)
   .toLocaleDateString('en-GB', { timeZone: tz, ...options });
 
+/** 'Today' | 'Tomorrow' | 'Thu 4 Dec', judged in the visitor's zone. */
+export function dayWord(startsAt, tz, now = new Date()) {
+  const key = dayKey(startsAt, tz);
+  const today = dayKey(now, tz);
+  if (key === today) return 'Today';
+  if (key === addDays(today, 1)) return 'Tomorrow'; // calendar day, safe across DST changes
+  return dateLabel(startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+}
+
 /** 'Asia/Dubai' -> 'Asia/Dubai · GMT+4' */
 export function zoneLabel(tz) {
   try {

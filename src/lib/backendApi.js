@@ -566,6 +566,12 @@ export const clientApi = {
     });
   },
 
+  // The follow-up nudge on Home: last therapist, last session date and a few free
+  // slots with them. Silent: a failure just means no nudge.
+  async getFollowUp() {
+    return apiRequest('/clients/follow-up', { method: 'GET', silent: true });
+  },
+
   // The client's own refunds, read-only (the admin queue is a different route).
   async getRefunds() {
     return apiRequest('/clients/refunds', { method: 'GET' });

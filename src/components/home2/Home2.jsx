@@ -19,18 +19,24 @@
  * What it asks the server for: the therapist list (/public/psychologists) and the card
  * order with each one's next free start and how many starts are left that day
  * (/public/psychologists/order). Search and the tabs filter that list in the browser.
+ * A signed-in client is also asked about (/clients/follow-up): someone who has had a
+ * session and has nothing booked gets the follow-up sheet (FollowUpSheet) over the page.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { publicApi } from '@/lib/backendApi';
+import { clientApi, publicApi } from '@/lib/backendApi';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
+import { clientTimeZone } from '@/lib/sessionSlots';
+import { dismissFollowUp, isFollowUpDismissed } from '@/lib/followUp';
 import { therapistSlug } from '@/components/TherapistProfile';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
+import { staffDestination } from '@/lib/staffRoles';
 import TherapistCard2 from './TherapistCard2';
 import Menu2 from './Menu2';
+import FollowUpSheet from './FollowUpSheet';
 import { HOME2_CSS } from './home2.css';
 
 const ART = '/design/home2';
@@ -140,6 +146,7 @@ export default function Home2() {
   const [stuck, setStuck] = useState(false);
   const [slim, setSlim] = useState(false);
   const listRef = useRef(null);
+  const [followUp, setFollowUp] = useState(null);
 
   useEffect(() => {
     let off = false;
@@ -157,6 +164,45 @@ export default function Home2() {
     })();
     return () => { off = true; };
   }, []);
+
+  /* The follow-up nudge (Figma 8087:4633). Keyed on the user, so it also comes up
+     right after signing in from the login sheet here, without a reload. Clients
+     only; a failure or `suggest: false` just means no sheet. Once closed it stays
+     closed for the rest of the browser session. */
+  const isClient = Boolean(user && user.role === 'client' && isAuthenticated?.());
+  const userId = user?.id || null;
+  useEffect(() => {
+    if (!isClient || isFollowUpDismissed()) { setFollowUp(null); return undefined; }
+    let off = false;
+    (async () => {
+      try {
+        const res = await clientApi.getFollowUp();
+        const data = res?.data ?? res;
+        if (!off && data?.suggest && data?.therapist?.name) setFollowUp(data);
+      } catch (e) {
+        console.warn('Follow-up suggestion not read:', e?.message);
+      }
+    })();
+    return () => { off = true; };
+  }, [isClient, userId]);
+
+  const closeFollowUp = useCallback(() => {
+    dismissFollowUp();
+    setFollowUp(null);
+  }, []);
+  const bookAnother = useCallback(() => {
+    closeFollowUp();
+    // After the sheet unmounts, so the page can scroll again. The list stops below the
+    // search + categories bar that sticks once the list comes up, not under it.
+    requestAnimationFrame(() => {
+      const list = listRef.current;
+      if (!list) return;
+      const bar = document.querySelector('.h2-stick')?.offsetHeight || 0;
+      const top = list.getBoundingClientRect().top + window.scrollY - bar;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    });
+  }, [closeFollowUp]);
+  const tz = useMemo(clientTimeZone, []);
 
   /* The Figma draws three dots but ships one landscape, so the dots stay on the
      first slide rather than animating over an image that never changes. Once the
@@ -504,7 +550,24 @@ export default function Home2() {
       </section>
 
       <Menu2 open={menuOpen} onClose={() => setMenuOpen(false)} />
-      {authOpen && <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />}
+      {/* No reload after signing in here: Home follows useAuth, so the button turns
+          into "My sessions" and the follow-up sheet comes up in place. Staff still go
+          to their dashboard, which AuthModal would otherwise do after its reload. */}
+      {authOpen && (
+        <AuthModal
+          open={authOpen}
+          onClose={() => setAuthOpen(false)}
+          preventReload
+          onAuthSuccess={(signedIn) => {
+            setAuthOpen(false);
+            const dashboard = staffDestination(signedIn?.role);
+            if (dashboard) router.push(dashboard);
+          }}
+        />
+      )}
+      {followUp && !authOpen && (
+        <FollowUpSheet data={followUp} tz={tz} onClose={closeFollowUp} onBookAnother={bookAnother} />
+      )}
     </div>
   );
 }

@@ -504,14 +504,82 @@ body:has(.h2){overflow-x:clip!important;}
   .h2-cta-body{font-size:16px!important;line-height:24px!important;}
 }
 
+/* ───────── follow-up sheet ─────────
+   Figma "Follow-up · A · Quick rebook" (8087:4633), drawn at 402: veil 70% ink, the
+   close 34 round floating 10 above the sheet's right edge (16 in), sheet r24 top,
+   pad 8/16/34, gap 20; content pad 12 0, gap 20; photo 56; slots gap 8, pad 16; the
+   bottom pad 12 0, gap 12, the 48 green button and the "Book another therapist" link. */
+.fu{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;font-family:'Figtree',ui-sans-serif,system-ui,sans-serif;}
+.fu *,.fu *::before,.fu *::after{box-sizing:border-box;}
+.fu-veil{position:absolute;inset:0;border:0;padding:0;margin:0;background:rgba(13,20,15,.7);cursor:pointer;}
+.fu-col{position:relative;width:100%;max-width:402px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+.fu-x{
+  width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;margin-right:16px;
+  border:0;border-radius:9999px;padding:0;cursor:pointer;
+  background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.fu-sheet{
+  width:100%;display:flex;flex-direction:column;gap:20px;padding:8px 16px 34px;
+  background:#fff;border-radius:24px 24px 0 0;outline:none;
+  max-height:calc(92vh - 44px);max-height:calc(92dvh - 44px);overflow-y:auto;overscroll-behavior:contain;
+}
+.fu-grip{display:block;width:36px;height:4px;border-radius:9999px;background:#CDD3CF;align-self:center;flex:none;}
+.fu-content{display:flex;flex-direction:column;gap:20px;padding:12px 0;}
+.fu-who{display:flex;align-items:center;gap:14px;min-width:0;}
+.fu-photo{width:56px;height:56px;flex:none;border-radius:9999px;object-fit:cover;background:#F0F3F1;}
+.fu-photo.is-blank{display:inline-flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;color:#2E7D5A;}
+.fu-who-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;}
+.fu-name{font-size:16px;line-height:24px;font-weight:600;color:#1C241F;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fu-seen{font-size:14px;line-height:20px;font-weight:400;color:#535E58;}
+.fu-title:not(#_){
+  margin:0!important;font-family:inherit!important;font-size:24px!important;line-height:32px!important;
+  font-weight:600!important;color:#1C241F!important;
+}
+.fu-slots{display:flex;gap:8px;align-items:stretch;}
+.fu-chip{
+  flex:1 0 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px;margin:0;
+  background:#fff;border:1px solid #E3E7E5;border-radius:16px;cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.fu-chip.is-on{
+  padding:15.5px;border:1.5px solid #39AC71;border-radius:12px;
+  background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);
+}
+.fu-chip-day{font-size:11px;line-height:16px;font-weight:600;text-transform:uppercase;color:#535E58;}
+.fu-chip-time{font-size:14px;line-height:20px;font-weight:600;color:#1C241F;}
+.fu-chip.is-on .fu-chip-day,.fu-chip.is-on .fu-chip-time{color:#2E7D5A;}
+.fu-chip:focus-visible,.fu-go:focus-visible,.fu-another:focus-visible,.fu-x:focus-visible{outline:2px solid #39AC71;outline-offset:2px;}
+.fu-bottom{display:flex;flex-direction:column;gap:12px;padding:12px 0;}
+.fu-go{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;padding:0 28px;
+  border-radius:9999px;border:1px solid rgba(255,255,255,.4);text-decoration:none;
+  font-size:16px;line-height:20px;font-weight:600;color:#fff!important;white-space:nowrap;
+  background:linear-gradient(180deg,#5DC189 0%,#39AC71 100%);
+  box-shadow:0 1px 3px rgba(15,72,54,.08),0 11px 7px rgba(15,72,54,.04),0 19px 8px rgba(15,72,54,.02),inset 0 7px 7.2px rgba(255,255,255,.25);
+}
+.fu-another{
+  display:block;width:100%;padding:14px 0 4px;margin:0;border:0;background:none;cursor:pointer;text-align:center;
+  font-family:inherit;font-size:14px;line-height:20px;font-weight:600;color:#535E58;
+}
+/* A bottom sheet across a laptop is just a stripe, so from 1024 it is a centred card. */
+@media (min-width:1024px){
+  .fu{align-items:center;}
+  .fu-sheet{border-radius:24px;}
+}
+@media (prefers-reduced-motion:no-preference){
+  .fu-col{animation:fu-up .26s cubic-bezier(.2,.8,.2,1);}
+  .fu-veil{animation:fu-fade .22s ease;}
+}
+@keyframes fu-up{from{transform:translateY(16px);opacity:0;}to{transform:none;opacity:1;}}
+@keyframes fu-fade{from{opacity:0;}to{opacity:1;}}
+
 /* ───────── tracking ─────────
    globals.css sets letter-spacing on body text (0.01em) and paragraphs (-0.5px) with
    !important, which would flatten the design's own tracking. These rules clear it and
    put back exactly the values the Figma text styles carry. */
 .h2 :is(p,span,li,a,button,input,div,small):not(#_){letter-spacing:normal!important;}
-.h2 .h2-strip:not(#_),.h2 .h2-eyebrow:not(#_),.h2 .tc2-role:not(#_),.h2 .h2-step-no:not(#_){letter-spacing:.55px!important;}
+.h2 .h2-strip:not(#_),.h2 .h2-eyebrow:not(#_),.h2 .tc2-role:not(#_),.h2 .h2-step-no:not(#_),.h2 .fu-chip-day:not(#_){letter-spacing:.55px!important;}
 .h2 .h2-tab-label:not(#_){letter-spacing:.25px!important;}
-.h2 .h2-h2:not(#_),.h2 .h2-cta-title:not(#_),.h2 .h2-menu-row:not(#_){letter-spacing:-.24px!important;}
+.h2 .h2-h2:not(#_),.h2 .h2-cta-title:not(#_),.h2 .h2-menu-row:not(#_),.h2 .fu-title:not(#_){letter-spacing:-.24px!important;}
 .h2 .tc2-name:not(#_),.h2 .h2-step-title:not(#_),.h2 .h2-day-d:not(#_){letter-spacing:-.09px!important;}
 .h2 .h2-day.is-on .h2-day-d:not(#_){letter-spacing:-.12px!important;}
 `;
