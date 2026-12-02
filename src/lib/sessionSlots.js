@@ -31,6 +31,14 @@ export function packageKind(p) {
   return { kind, sessions: Number(p?.session_count) || 1 };
 }
 
+/**
+ * The plan tier marked "Popular" on Select session plan (Figma 7858:85836).
+ * Packages carry no popular field, so this is static config: the 6-session
+ * package of whichever session type is showing.
+ */
+export const POPULAR_SESSION_COUNT = 6;
+export const isPopularPlan = (p) => packageKind(p).sessions === POPULAR_SESSION_COUNT;
+
 export function clientTimeZone() {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || IST;

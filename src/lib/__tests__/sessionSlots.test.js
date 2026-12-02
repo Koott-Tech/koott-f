@@ -1,4 +1,19 @@
-import { earliestSlots, periodOf } from '@/lib/sessionSlots';
+import { earliestSlots, isPopularPlan, periodOf } from '@/lib/sessionSlots';
+
+describe('isPopularPlan', () => {
+  it('marks the 6-session tier of any session type', () => {
+    expect(isPopularPlan({ package_type: 'package_6', session_count: 6 })).toBe(true);
+    expect(isPopularPlan({ package_type: 'couple_package_6', session_count: 6 })).toBe(true);
+    expect(isPopularPlan({ package_type: 'psychiatry_15_package_6', session_count: '6' })).toBe(true);
+  });
+
+  it('leaves other tiers, singles and missing plans unmarked', () => {
+    expect(isPopularPlan({ package_type: 'package_3', session_count: 3 })).toBe(false);
+    expect(isPopularPlan({ package_type: 'package_9', session_count: 9 })).toBe(false);
+    expect(isPopularPlan({ package_type: 'individual', session_count: 1 })).toBe(false);
+    expect(isPopularPlan(null)).toBe(false);
+  });
+});
 
 const s = (startsAt) => ({ date: startsAt.slice(0, 10), time: '00:00:00', startsAt, label: startsAt });
 

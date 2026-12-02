@@ -35,7 +35,7 @@ import { therapistSlug } from '@/components/TherapistProfile';
 import {
   SESSION_MINUTES,
   IST, SESSION_LENGTH_LABEL, addDays, clientTimeZone, dateLabel, dayKey, earliestSlots, fetchSlots, fromYmd,
-  isPsychiatristRecord, istToInstant, packageKind, periodOf, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
+  isPopularPlan, isPsychiatristRecord, istToInstant, packageKind, periodOf, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
 } from '@/lib/sessionSlots';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
@@ -1676,10 +1676,12 @@ export default function BookingFlow({ slug }) {
                   const { sessions } = readType(p);
                   const full = unit * sessions;
                   const saved = Math.max(Math.round(full - Number(p.price || 0)), 0);
+                  // Figma 7967:20009: a single is just the name and the price.
+                  const single = sessions === 1;
                   return (
                     <button
                       key={p.id} type="button"
-                      className={`bfx-planr${(plan ? plan.id === p.id : i === 0) ? ' is-on' : ''}`}
+                      className={`bfx-planr${single ? ' is-single' : ''}${(plan ? plan.id === p.id : i === 0) ? ' is-on' : ''}`}
                       // Picking a plan is the answer to this step — no Continue.
                       onClick={() => { setPlan(p); track('plan_selected', { item_kind: itemKindOf(p) }, { psychologistId: therapist?.id, value: Number(p.price) || 0 }); setModeOpen(true); }}
                     >
@@ -1690,13 +1692,14 @@ export default function BookingFlow({ slug }) {
                               ? (sessions === 1 ? '1 consultation' : `${sessions} consultations`)
                               : (sessions === 1 ? '1 session' : `${sessions} sessions`)}
                           </span>
-                          {saved > 0 && <span className="bfx-planr-save">Save {inr(saved)}</span>}
+                          {!single && isPopularPlan(p) && <span className="bfx-planr-pop">Popular</span>}
+                          {!single && saved > 0 && <span className="bfx-planr-save">Save {inr(saved)}</span>}
                         </span>
-                        <span className="bfx-planr-u">{inr(Math.round(p.price / sessions))} /session</span>
+                        {!single && <span className="bfx-planr-u">{inr(Math.round(p.price / sessions))} /session</span>}
                       </span>
                       <span className="bfx-planr-r">
                         <span className="bfx-planr-p">{inr(p.price)}</span>
-                        {full > p.price && <s className="bfx-planr-was">{inr(full)}</s>}
+                        {!single && full > p.price && <s className="bfx-planr-was">{inr(full)}</s>}
                       </span>
                     </button>
                   );
@@ -2748,6 +2751,13 @@ const CSS = `
 .bfx-planr-save{
   padding:2px 6px;border-radius:9999px;background:#E1F1FF;
   font-family:'Figtree',sans-serif!important;font-size:12px!important;font-weight:600!important;line-height:16px!important;color:#2986CA!important;
+}
+/* Single (7967:20009): 58 tall, the name and the price on one line. */
+.bfx-planr.is-single{min-height:58px;}
+/* "Popular" (7858:85836) sits after the name, before what the plan saves. */
+.bfx-planr-pop{
+  padding:3px 8px;border-radius:9999px;background:#FFEADC;
+  font-family:'Figtree',sans-serif!important;font-size:12px!important;font-weight:500!important;line-height:16px!important;color:#964D09!important;
 }
 .bfx-planr-u{font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:500!important;line-height:20px!important;color:#9CA49F!important;}
 .bfx-planr-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;}
