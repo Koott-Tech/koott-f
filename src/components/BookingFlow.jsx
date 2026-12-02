@@ -80,19 +80,8 @@ const K2_MODE_ICON = {
   chat: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.3 4.2A2.5 2.5 0 0 1 5.8 1.7h8.4a2.5 2.5 0 0 1 2.5 2.5v6.6a2.5 2.5 0 0 1-2.5 2.5H8.1l-3.4 2.9a.8.8 0 0 1-1.4-.6V4.2Z" fill="#4C9F62" /></svg>,
 };
 /* Select slot's two options (Figma 8049:35251): "flash" and "calendar-plus-02",
-   20 px. Not exported to public/design yet, so drawn inline in the same stroke. */
-const WHEN_ICON = {
-  now: (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-      <path d="M10.8 1.7 3.4 10.6c-.3.4-.4.5-.4.7 0 .1.1.3.2.4.1.1.4.1.8.1h6l-.8 6.5 7.4-8.9c.3-.4.4-.5.4-.7 0-.1-.1-.3-.2-.4-.1-.1-.4-.1-.8-.1H10l.8-6.5Z" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ),
-  later: (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
-      <path d="M17.5 8.3h-15m15 2.1V6.8c0-1.4 0-2.1-.3-2.7a2.5 2.5 0 0 0-1.1-1.1c-.5-.3-1.2-.3-2.6-.3H6.5c-1.4 0-2.1 0-2.7.3-.4.2-.8.6-1 1.1-.3.6-.3 1.3-.3 2.7v7c0 1.4 0 2.1.3 2.7.2.4.6.8 1 1 .6.3 1.3.3 2.7.3H10m3.3-15v3.3M6.7 1.7V5M15 17.5v-5m-2.5 2.5h5" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ),
-};
+   20 px, exported from Figma into public/design/booking. */
+const WHEN_ICON = { now: 'when-flash', later: 'when-calendar-plus' };
 const PSYCHIATRY_TYPES = [['psychiatry_15', '15-min consultation'], ['psychiatry_30', '30-min consultation']];
 const TYPE_LABEL = {
   individual: 'Individual therapy', couple: 'Couple therapy',
@@ -130,7 +119,8 @@ const FX_TYPE_LABEL = {
 const FX_TYPE_SHORT = { individual: 'Individual', couple: 'Couple', psychiatry_15: 'Psychiatry', psychiatry_30: 'Psychiatry' };
 const FX_TYPE_ICON = { individual: 'user-03', couple: 'users-02', psychiatry_15: 'user-03', psychiatry_30: 'user-03' };
 const FX_DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-const FX_PERIODS = [['morning', 'slot-morning', 'Morning'], ['afternoon', 'slot-afternoon', 'Afternoon'], ['evening', 'slot-evening', 'Evening']];
+// Icons from Figma 8049:35619 (sun, moon-01). Afternoon is not drawn there; it takes the sun too.
+const FX_PERIODS = [['morning', 'when-sun', 'Morning'], ['afternoon', 'when-sun', 'Afternoon'], ['evening', 'when-moon', 'Evening']];
 const inr2 = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const pairsOf = (list) => list.reduce((acc, x, i) => { if (i % 2 === 0) acc.push([x]); else acc[acc.length - 1].push(x); return acc; }, []);
 
@@ -1539,7 +1529,7 @@ export default function BookingFlow({ slug }) {
                 className={`bfx-when-opt${whenMode === 'now' ? ' is-on' : ''}`}
                 onClick={() => setWhenMode('now')}
               >
-                <span className="bfx-when-ic">{WHEN_ICON.now}</span>
+                <span className="bfx-when-ic"><img src={`/design/booking/${WHEN_ICON.now}.svg`} alt="" width={20} height={20} /></span>
                 <span className="bfx-when-l">Immediate Availability</span>
               </button>
               {whenMode === 'now' && (
@@ -1559,7 +1549,7 @@ export default function BookingFlow({ slug }) {
                 className={`bfx-when-opt${whenMode === 'later' ? ' is-on' : ''}`}
                 onClick={openLater}
               >
-                <span className="bfx-when-ic">{WHEN_ICON.later}</span>
+                <span className="bfx-when-ic"><img src={`/design/booking/${WHEN_ICON.later}.svg`} alt="" width={20} height={20} /></span>
                 <span className="bfx-when-l">Schedule for later</span>
               </button>
               {whenMode === 'later' && slot && (
@@ -1930,16 +1920,16 @@ export default function BookingFlow({ slug }) {
       </div>
 
       {laterOpen && (
-        <div className="bfx-sheet-wrap" role="dialog" aria-modal="true" aria-label="Schedule for later">
+        <div className="bfx-sheet-wrap bfx-when-wrap" role="dialog" aria-modal="true" aria-label="Schedule for later">
           <button type="button" className="bfx-sheet-veil" aria-label="Close" onClick={closeLater} />
+          {/* Figma 8049:35619: the close floats above the sheet's right edge. */}
+          <div className="bfx-when-col">
+          <button type="button" className="bfx-when-x" aria-label="Close" onClick={closeLater}>
+            <img src="/design/booking/when-close.svg" alt="" width={16} height={16} />
+          </button>
           <div className="bfx-sheet bfx-when-sheet">
             <span className="bfx-sheet-grip" aria-hidden />
-            <div className="bfx-when-sheet-top">
-              <h2 className="bfx-sheet-h">Choose a date</h2>
-              <button type="button" className="bfx-when-x" aria-label="Close" onClick={closeLater}>
-                <img src="/design/booking/x-close.svg" alt="" width={20} height={20} />
-              </button>
-            </div>
+            <div className="bfx-sheet-h bfx-when-sheet-h" role="heading" aria-level={2}>Choose a date</div>
             <div className="bfx-when-sheet-body">
             <div className="bfx-sched is-k2">
               {/* The next fortnight as cards, the way the design leads with them.
@@ -1955,12 +1945,13 @@ export default function BookingFlow({ slug }) {
                   return (
                     <button
                       key={key} type="button" disabled={off || busy}
-                      className={`bfx-dayc${day === key ? ' is-on' : ''}${off ? ' is-off' : ''}`}
+                      className={`bfx-dayc${day === key ? ' is-on' : ''}${past ? ' is-off' : ''}${off && !past ? ' is-full' : ''}`}
                       onClick={() => setDay(key)}
                     >
                       <span className="bfx-dayc-k">{key === todayKey ? 'Today' : FX_DOW_FULL[d.getDay()]}</span>
                       <span className="bfx-dayc-n">{d.getDate()}</span>
-                      {off && !past ? <span className="bfx-dayc-full">Full</span> : <span className="bfx-dayc-bar" aria-hidden />}
+                      <span className="bfx-dayc-bar" aria-hidden />
+                      {off && !past && <span className="bfx-dayc-full">Full</span>}
                     </button>
                   );
                 })}
@@ -2049,11 +2040,12 @@ export default function BookingFlow({ slug }) {
             </div>
             </div>
             <div className="bfx-when-sheet-foot">
-              <span className="bfx-when-zone">{`${zoneParts[0]} Timezone`}</span>
               <button type="button" className="bfx-btn" disabled={!laterPick} onClick={() => chooseSlot(laterPick)}>
                 Continue
               </button>
+              <span className="bfx-when-zone">{`${zoneParts[0]} Timezone`}</span>
             </div>
+          </div>
           </div>
         </div>
       )}
@@ -2620,9 +2612,9 @@ const CSS = `
 /* ───────── Select slot · Immediate / Schedule for later (Figma 8049:35251) ─────────
    Two option cards in the type-card style; the selected one takes the pale-green
    fill and the 1.5 #39AC71 stroke. Immediate lists its soonest times under it. */
-.bfx-when{display:flex;flex-direction:column;gap:16px;width:370px;max-width:100%;}
+.bfx-when{display:flex;flex-direction:column;gap:24px;width:370px;max-width:100%;}
 .bfx-when-opt{
-  height:76px;display:flex;align-items:center;gap:12px;padding:16px;border:0;border-radius:12px;
+  min-height:74px;display:flex;align-items:center;gap:12px;padding:16px;border:0;border-radius:12px;
   background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;text-align:left;
 }
 .bfx-when-opt.is-on{
@@ -2634,15 +2626,18 @@ const CSS = `
 @media (hover:hover){
   .bfx-when-opt:hover{background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);box-shadow:inset 0 0 0 1.5px #39AC71;}
 }
+/* A 40 square tile, green/50, radius 8, on both cards. */
 .bfx-when-ic{
-  width:42px;height:42px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  border-radius:50%;background:#F5F7F6;color:#535E58;
+  width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:8px;background:#EFFCF2;
 }
-.bfx-when-opt.is-on .bfx-when-ic{background:#EAF3ED;color:#189E4F;}
+.bfx-when-ic img{display:block;}
 .bfx-when-l{
   font-family:'Figtree',ui-sans-serif,system-ui,sans-serif!important;
   font-size:16px!important;font-weight:500!important;line-height:24px!important;color:#1C241F!important;
 }
+/* The soonest times sit closer to their card than the 24 between the cards. */
+.bfx-when-soon,.bfx-when-state,.bfx-when-picked{margin-top:-12px;}
 .bfx-when-soon{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
 .bfx-when-chip{padding:0 8px;white-space:nowrap;}
 .bfx-when-picked{width:100%;}
@@ -2660,35 +2655,52 @@ const CSS = `
   font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:600!important;line-height:20px!important;color:#189E4F!important;
 }
 
-/* The later sheet (Figma 8049:35619): "Choose a date" and a close, the day strip
-   with View all, a hairline, the chosen day, then its times under Morning /
-   Afternoon / Evening in three columns, and Continue at the foot. */
-.bfx-when-sheet{max-height:92vh;max-height:92dvh;overflow:hidden;gap:16px;padding-bottom:24px;}
+/* The later sheet (Figma 8049:35619, "All dates sheet"). Spacing is the frame's:
+   handle 8/4, header 12 20 8, days 16, divider 20 16, day heading 20, times 16,
+   footer 24 16 34. The close floats 10 above the sheet's right edge. */
+.bfx-when-wrap .bfx-sheet-veil{background:rgba(13,20,15,.7);}
+.bfx-when-col{
+  position:relative;width:100%;max-width:402px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+}
+.bfx-when-x{
+  width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;margin-right:16px;
+  border:0;border-radius:999px;padding:0;cursor:pointer;
+  background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.bfx-sheet.bfx-when-sheet{
+  width:100%;max-width:none;max-height:calc(92vh - 44px);max-height:calc(92dvh - 44px);overflow:hidden;gap:0;padding:0;
+  box-shadow:0 32px 40px rgba(28,36,31,.02),0 16px 24px rgba(28,36,31,.04),0 4px 12px rgba(28,36,31,.04);
+}
 /* The header and Continue stay put; the days and times between them scroll. */
 .bfx-when-sheet > *{flex-shrink:0;}
 .bfx-when-sheet > .bfx-when-sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
-.bfx-when-sheet-top{display:flex;align-items:center;justify-content:space-between;gap:12px;}
-.bfx-when-x{
-  width:36px;height:36px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  border:0;border-radius:50%;background:#F5F7F6;cursor:pointer;padding:0;
-}
-.bfx-when-sheet .bfx-sched.is-k2{width:100%;gap:16px;}
+.bfx-sheet.bfx-when-sheet .bfx-sheet-grip{width:36px;background:#CDD3CF;margin:8px 0 4px;}
+.bfx-when-sheet-h{padding:12px 16px 8px 20px;}
+.bfx-when-sheet .bfx-sched.is-k2{width:100%;gap:0;}
+.bfx-when-sheet .bfx-days{padding:16px;scroll-padding:0 16px;}
+/* The "Full" pill hangs off the card's bottom edge, over a white card. */
+.bfx-when-sheet .bfx-dayc{position:relative;}
+.bfx-when-sheet .bfx-dayc-full{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);white-space:nowrap;}
+.bfx-when-sheet .bfx-dayc.is-full .bfx-dayc-n{color:#6B746F!important;}
+.bfx-when-sheet .bfx-dayc.is-full .bfx-dayc-bar{background:transparent;}
+.bfx-when-sheet .bfx-dayc.is-off .bfx-dayc-bar{background:transparent;}
+.bfx-when-sheet .bfx-cal{padding:0 16px;box-sizing:border-box;}
+.bfx-when-sheet .bfx-rule{margin:20px 16px;}
 /* .bfx-sched aligns its children to the start, which shrank the times to their content. */
-.bfx-when-sheet .bfx-times{align-self:stretch;}
-.bfx-when-period{display:flex;flex-direction:column;gap:8px;}
+.bfx-when-sheet .bfx-times{align-self:stretch;gap:16px;padding:0 16px 16px;}
+.bfx-when-sheet .bfx-times-h{padding:0 4px;}
+.bfx-when-period{display:flex;flex-direction:column;gap:10px;}
 .bfx-when-period-h{
   display:inline-flex;align-items:center;gap:6px;
-  font-family:'Figtree',sans-serif!important;font-size:12px!important;font-weight:600!important;line-height:16px!important;
-  letter-spacing:.6px!important;text-transform:uppercase;color:#6B746F!important;
+  font-family:'Figtree',sans-serif!important;font-size:12px!important;font-weight:500!important;line-height:16px!important;
+  color:#535E58!important;
 }
 .bfx-when-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
-.bfx-when-grid .bfx-tslot{height:44px;}
-.bfx-when-sheet-foot{
-  margin:0 -16px;padding:12px 16px 0;background:#fff;
-  display:flex;flex-direction:column;gap:12px;border-top:1px solid #E3E7E5;
-}
+.bfx-when-grid .bfx-tslot{height:48px;}
+.bfx-when-sheet-foot{padding:24px 16px 34px;background:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.bfx-when-sheet-foot .bfx-btn{width:100%;}
 .bfx-when-zone{
-  align-self:center;font-family:'Figtree',sans-serif!important;font-size:12px!important;font-weight:500!important;
+  font-family:'Figtree',sans-serif!important;font-size:12px!important;font-weight:400!important;
   line-height:16px!important;color:#6B746F!important;
 }
 
@@ -2857,7 +2869,7 @@ const CSS = `
 /* Figma's "Button" on the pay bar: a 370x48 pill with the green gradient, a white
    inside hairline and the stacked green shadows — not the flat 8px slab the
    pre-2.0 .bfx-btn draws. */
-.bfx-paybar .bfx-btn,.bfx-failed-actions .bfx-btn{
+.bfx-paybar .bfx-btn,.bfx-failed-actions .bfx-btn,.bfx-when-sheet-foot .bfx-btn{
   width:370px;max-width:100%;height:48px;border-radius:9999px;
   background:linear-gradient(180deg,#5DC189 0%,#39AC71 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 7px 7.2px rgba(255,255,255,.25),
@@ -2865,7 +2877,7 @@ const CSS = `
   font-family:'Figtree',ui-sans-serif,system-ui,sans-serif!important;
   font-size:16px!important;font-weight:600!important;line-height:20px!important;
 }
-.bfx-paybar .bfx-btn:disabled,.bfx-failed-actions .bfx-btn:disabled{background:#9CA49F;box-shadow:none;}
+.bfx-paybar .bfx-btn:disabled,.bfx-failed-actions .bfx-btn:disabled,.bfx-when-sheet-foot .bfx-btn:disabled{background:#9CA49F;box-shadow:none;}
 
 /* ───────── Koott 2.0, step 12 · Payment failed (Figma 7858:86086) ───────── */
 .bfx-failed{display:flex;flex-direction:column;gap:16px;width:370px;max-width:100%;padding-bottom:220px;}
