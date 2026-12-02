@@ -27,7 +27,7 @@ import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
-import { CalendarMenu } from '@/components/sessions2/shared';
+import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
 
 /* ── reading the server's shapes ─────────────────────────────────────────── */
 
@@ -107,6 +107,7 @@ const I = {
   dots: <svg viewBox="0 0 20 20" aria-hidden="true"><g fill="currentColor"><circle cx="10" cy="4.2" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="10" cy="15.8" r="1.5" /></g></svg>,
   clock: <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" {...S} stroke="#9CA49F" strokeWidth={1.5} /><path d="M8 4.67V8l2 1.33" {...S} stroke="#9CA49F" strokeWidth={1.5} /></svg>,
   video: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14.67 6 11.33 8l3.34 2V6Z" {...S} stroke="#9CA49F" strokeWidth={1.5} /><rect x="1.33" y="4" width="10" height="8" rx="2" {...S} stroke="#9CA49F" strokeWidth={1.5} /></svg>,
+  pin: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.67c2.67-2.67 5.33-5.06 5.33-8a5.33 5.33 0 1 0-10.66 0c0 2.94 2.66 5.33 5.33 8Z" {...S} stroke="#9CA49F" strokeWidth={1.5} /><circle cx="8" cy="6.67" r="2" {...S} stroke="#9CA49F" strokeWidth={1.5} /></svg>,
   checkSmall: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" {...S} stroke="#2E7D5A" strokeWidth={1.6} /></svg>,
   copy: <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.33" y="5.33" width="8.67" height="8.67" rx="2" {...S} stroke="#6B746F" strokeWidth={1.33} /><path d="M10.67 5.33V4c0-1.1-.9-2-2-2H4a2 2 0 0 0-2 2v4.67c0 1.1.9 2 2 2h1.33" {...S} stroke="#6B746F" strokeWidth={1.33} /></svg>,
   calendarPlus: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 6.67H2M10.67 1.33v2.67M5.33 1.33v2.67M8 8.67v4M6 10.67h4" {...S} strokeWidth={1.4} /><rect x="2" y="2.67" width="12" height="12" rx="2.5" {...S} strokeWidth={1.4} /></svg>,
@@ -201,6 +202,8 @@ export default function Account2() {
 
   const therapist = session?.psychologist;
   const meet = session ? meetLinkOf(session) : '';
+  // In person (Figma 8064:25753): the address and Directions instead of the link and Join.
+  const place = placeOf(session);
   const startsIn = session?._at ? session._at.getTime() - Date.now() : null;
   const joinable = startsIn != null && startsIn < 15 * 60 * 1000;
 
@@ -331,7 +334,12 @@ export default function Account2() {
                     </>
                   )}
                 </div>
-                {meet && (
+                {place.inPerson ? (
+                  <div className="a2-ses-row">
+                    <span className="a2-ses-tile" aria-hidden="true">{I.pin}</span>
+                    <span className="a2-ses-place" title={place.address || undefined}>{place.address || 'In-person session'}</span>
+                  </div>
+                ) : meet && (
                   <div className="a2-ses-row">
                     <span className="a2-ses-tile" aria-hidden="true">{I.video}</span>
                     <a className="a2-ses-link" href={meet} target="_blank" rel="noopener noreferrer">{meet}</a>
@@ -346,10 +354,18 @@ export default function Account2() {
               <div className="a2-ses-note">
                 <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Send a note..." aria-label="Send a note to your therapist" />
               </div>
-              <button type="button" className="a2-join" disabled={!meet || !joinable}
-                onClick={() => meet && window.open(meet, '_blank', 'noopener')}>
-                {joinable ? 'Join Session' : 'Join Session'}
-              </button>
+              {place.inPerson ? (
+                /* Directions are useful well before the session, so this is never disabled;
+                   with no address stored there is nowhere to point it, so it is not drawn. */
+                place.mapsUrl && (
+                  <a className="a2-join" href={place.mapsUrl} target="_blank" rel="noopener noreferrer">Directions</a>
+                )
+              ) : (
+                <button type="button" className="a2-join" disabled={!meet || !joinable}
+                  onClick={() => meet && window.open(meet, '_blank', 'noopener')}>
+                  {joinable ? 'Join Session' : 'Join Session'}
+                </button>
+              )}
 
               {menuOpen && (
                 <div className="a2-menu" role="menu">

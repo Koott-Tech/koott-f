@@ -139,6 +139,10 @@ export const ACCOUNT2_CSS = `
   font-size:14px;font-weight:500;line-height:20px;color:var(--ink-soft);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+.a2-ses-place{
+  flex:1;min-width:0;font-size:14px;font-weight:600;line-height:20px;color:var(--ink-soft);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
 .a2-ses-note{display:flex;align-items:center;min-height:79px;padding:16px;}
 .a2-ses-note input{
   width:100%;border:0;background:none;outline:none;

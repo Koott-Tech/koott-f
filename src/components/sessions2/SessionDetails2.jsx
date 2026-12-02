@@ -32,7 +32,7 @@ import { SESSIONS2_CSS } from './sessions2.css';
 // it is drawn with that stylesheet under a nested `.a2` rather than copied here.
 import { ACCOUNT2_CSS } from '@/components/account2/account2.css';
 import {
-  CalendarMenu, CopyButton, Icon, Stars, dayOf, initials, kindOf, minutesOf, money, nameOf, photoOf, refOf,
+  CalendarMenu, CopyButton, Icon, Stars, dayOf, initials, kindOf, minutesOf, money, nameOf, photoOf, placeOf, refOf,
   stampOf, startOf, statusOf, whenOf,
 } from './shared';
 
@@ -221,6 +221,8 @@ export default function SessionDetails2({ sessionId }) {
   const openStatus = ['booked', 'rescheduled', 'confirmed', 'pending'].includes(String(session.status || '').toLowerCase());
   const upcoming = openStatus && !!at && at.getTime() > Date.now() - 60 * 60 * 1000;
   const meet = session.google_meet_link || session.google_meet_join_url || session.google_calendar_link || '';
+  // In person (Figma 8064:25753): the address and Directions instead of the link and Join.
+  const place = placeOf(session);
   // The link opens a quarter of an hour before the session, not before that.
   const joinable = !!at && at.getTime() - Date.now() < 15 * 60 * 1000;
   const fee = Number(session.price ?? session.amount) || 0;
@@ -288,7 +290,12 @@ ${ACCOUNT2_CSS}` }} />
                         </>
                       )}
                     </div>
-                    {meet && (
+                    {place.inPerson ? (
+                      <div className="a2-ses-row">
+                        <span className="a2-ses-tile" aria-hidden="true">{Icon.pin}</span>
+                        <span className="a2-ses-place" title={place.address || undefined}>{place.address || 'In-person session'}</span>
+                      </div>
+                    ) : meet && (
                       <div className="a2-ses-row">
                         <span className="a2-ses-tile" aria-hidden="true">{Icon.video}</span>
                         <a className="a2-ses-link" href={meet} target="_blank" rel="noopener noreferrer">{meet}</a>
@@ -302,14 +309,22 @@ ${ACCOUNT2_CSS}` }} />
                   </div>
                   {/* It opens 15 minutes before; until then it says so rather than
                       looking broken when nothing happens. */}
-                  <button
-                    type="button"
-                    className="a2-join"
-                    disabled={!meet || !joinable}
-                    onClick={() => meet && window.open(meet, '_blank', 'noopener')}
-                  >
-                    {joinable ? 'Join Session' : 'Join Session'}
-                  </button>
+                  {place.inPerson ? (
+                    /* Never disabled: directions are useful well before the session.
+                       With no address stored there is nowhere to point it. */
+                    place.mapsUrl && (
+                      <a className="a2-join" href={place.mapsUrl} target="_blank" rel="noopener noreferrer">Directions</a>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      className="a2-join"
+                      disabled={!meet || !joinable}
+                      onClick={() => meet && window.open(meet, '_blank', 'noopener')}
+                    >
+                      {joinable ? 'Join Session' : 'Join Session'}
+                    </button>
+                  )}
                 </div>
               </div>
             )}

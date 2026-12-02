@@ -150,6 +150,10 @@ export const SESSIONS2_CSS = `
   flex:1;min-width:0;font-size:14px;font-weight:500;line-height:20px;color:var(--ink-soft);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+.s2-place{
+  flex:1;min-width:0;font-size:14px;font-weight:600;line-height:20px;color:var(--ink-soft);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
 .s2-note-row{display:flex;align-items:center;gap:8px;padding:16px;}
 .s2-note-row input{
   flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;

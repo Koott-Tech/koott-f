@@ -28,7 +28,7 @@ import { useRouter } from 'next/navigation';
 import { clientApi, messagesApi } from '@/lib/backendApi';
 import { SESSIONS2_CSS } from './sessions2.css';
 import {
-  CopyButton, Icon, Stars, initials, kindOf, money, nameOf, nearWhen, offsetOf, photoOf, refOf,
+  CopyButton, Icon, Stars, initials, kindOf, money, nameOf, nearWhen, offsetOf, photoOf, placeOf, refOf,
   startOf, statusOf, timeIn, whenOf, zoneLabel,
 } from './shared';
 
@@ -205,6 +205,8 @@ export default function Sessions2() {
                 const isPast = tab === 'past';
                 const canRate = isPast && String(s.status || '').toLowerCase() === 'completed';
                 const meet = meetOf(s);
+                // In person (Figma 8064:25753): the address and Directions instead of the link and Join.
+                const place = placeOf(s);
                 /* The design draws the session you are going to next in full. */
                 const isNext = !isPast && s.id === list[0]?.id;
                 if (isNext) {
@@ -234,7 +236,12 @@ export default function Sessions2() {
                             </>
                           )}
                         </div>
-                        {meet && (
+                        {place.inPerson ? (
+                          <div className="s2-when-row">
+                            <span className="s2-tile" aria-hidden="true">{Icon.pin}</span>
+                            <span className="s2-place" title={place.address || undefined}>{place.address || 'In-person session'}</span>
+                          </div>
+                        ) : meet && (
                           <div className="s2-when-row">
                             <span className="s2-tile" aria-hidden="true">{Icon.video}</span>
                             <a className="s2-meet" href={meet} target="_blank" rel="noopener noreferrer">{meet}</a>
@@ -263,14 +270,24 @@ export default function Sessions2() {
                           )}
                       </div>
 
-                      <button
-                        type="button"
-                        className="s2-card-cta is-join"
-                        disabled={!meet}
-                        onClick={() => meet && window.open(meet, '_blank', 'noopener')}
-                      >
-                        Join Session
-                      </button>
+                      {place.inPerson ? (
+                        /* Never disabled: directions are useful well before the session.
+                           With no address stored there is nowhere to point it. */
+                        place.mapsUrl && (
+                          <a className="s2-card-cta is-join" href={place.mapsUrl} target="_blank" rel="noopener noreferrer">
+                            Directions
+                          </a>
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          className="s2-card-cta is-join"
+                          disabled={!meet}
+                          onClick={() => meet && window.open(meet, '_blank', 'noopener')}
+                        >
+                          Join Session
+                        </button>
+                      )}
                       <button type="button" className="s2-card-cta" onClick={() => router.push(`/profile/sessions/${s.id}`)}>
                         View Details
                       </button>
