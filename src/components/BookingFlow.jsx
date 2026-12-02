@@ -29,12 +29,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
 import SlotUnavailablePopup from '@/components/SlotUnavailablePopup';
+import SoonSlots from '@/components/booking/SoonSlots';
 import { analyticsContext, track, trackPopup } from '@/analytics';
 import { therapistSlug } from '@/components/TherapistProfile';
 import {
   SESSION_MINUTES,
-  IST, SESSION_LENGTH_LABEL, clientTimeZone, dateLabel, dayKey, fetchSlots, fromYmd,
-  isPsychiatristRecord, istToInstant, packageKind, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
+  IST, SESSION_LENGTH_LABEL, addDays, clientTimeZone, dateLabel, dayKey, earliestSlots, fetchSlots, fromYmd,
+  isPsychiatristRecord, istToInstant, packageKind, periodOf, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
 } from '@/lib/sessionSlots';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
@@ -77,6 +78,20 @@ const K2_MODE_ICON = {
   audio: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 14.1v2.5a1.7 1.7 0 0 1-1.8 1.7 16.5 16.5 0 0 1-7.2-2.6 16.2 16.2 0 0 1-5-5A16.5 16.5 0 0 1 1.4 3.4 1.7 1.7 0 0 1 3.1 1.5h2.5a1.7 1.7 0 0 1 1.7 1.4c.1.8.3 1.6.6 2.4a1.7 1.7 0 0 1-.4 1.7l-1 1a13.3 13.3 0 0 0 5 5l1-1a1.7 1.7 0 0 1 1.8-.4c.8.3 1.6.5 2.4.6a1.7 1.7 0 0 1 1.4 1.8Z" fill="#4C9F62" /></svg>,
   video: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18.3 6.7 14.2 10l4.1 3.3V6.7Z" fill="#4C9F62" /><rect x="1.7" y="5" width="11.7" height="10" rx="2.5" fill="#4C9F62" /></svg>,
   chat: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.3 4.2A2.5 2.5 0 0 1 5.8 1.7h8.4a2.5 2.5 0 0 1 2.5 2.5v6.6a2.5 2.5 0 0 1-2.5 2.5H8.1l-3.4 2.9a.8.8 0 0 1-1.4-.6V4.2Z" fill="#4C9F62" /></svg>,
+};
+/* Select slot's two options (Figma 8049:35251): "flash" and "calendar-plus-02",
+   20 px. Not exported to public/design yet, so drawn inline in the same stroke. */
+const WHEN_ICON = {
+  now: (
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
+      <path d="M10.8 1.7 3.4 10.6c-.3.4-.4.5-.4.7 0 .1.1.3.2.4.1.1.4.1.8.1h6l-.8 6.5 7.4-8.9c.3-.4.4-.5.4-.7 0-.1-.1-.3-.2-.4-.1-.1-.4-.1-.8-.1H10l.8-6.5Z" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  later: (
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
+      <path d="M17.5 8.3h-15m15 2.1V6.8c0-1.4 0-2.1-.3-2.7a2.5 2.5 0 0 0-1.1-1.1c-.5-.3-1.2-.3-2.6-.3H6.5c-1.4 0-2.1 0-2.7.3-.4.2-.8.6-1 1.1-.3.6-.3 1.3-.3 2.7v7c0 1.4 0 2.1.3 2.7.2.4.6.8 1 1 .6.3 1.3.3 2.7.3H10m3.3-15v3.3M6.7 1.7V5M15 17.5v-5m-2.5 2.5h5" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
 };
 const PSYCHIATRY_TYPES = [['psychiatry_15', '15-min consultation'], ['psychiatry_30', '30-min consultation']];
 const TYPE_LABEL = {
@@ -225,6 +240,18 @@ export default function BookingFlow({ slug }) {
   const [daysErr, setDaysErr] = useState(false);
   const [day, setDay] = useState(null);                  // local 'YYYY-MM-DD'
   const [slot, setSlot] = useState(null);                // { date, time } in IST + startsAt
+  /* Select slot leads with two options (Figma 8049:35251): "Immediate
+     Availability" (the soonest free starts, chosen on arrival) and "Schedule for
+     later" (the day strip and times in a sheet, 8049:35619). */
+  const [whenMode, setWhenMode] = useState('now');       // 'now' | 'later'
+  const [laterOpen, setLaterOpen] = useState(false);
+  const [laterPick, setLaterPick] = useState(null);      // a time picked in the sheet, kept until Continue
+  // The next 14 local days of free starts, fetched on their own: the month fetch
+  // covers only the visible month, and the soonest times can fall in the next one.
+  const [soonMap, setSoonMap] = useState({});
+  const [soonBusy, setSoonBusy] = useState(true);
+  const [soonErr, setSoonErr] = useState(false);
+  const [soonReload, setSoonReload] = useState(0);
   const [mode, setMode] = useState('packages');           // 'packages' | 'single'
   const [plan, setPlan] = useState(null);
   const [pendingPlanId, setPendingPlanId] = useState(null); // from a saved draft, applied once packages load
@@ -574,6 +601,20 @@ export default function BookingFlow({ slug }) {
     return () => { off = true; };
   }, [therapist, month, kind, tz]);
 
+  // The soonest free starts: today and the 13 days after it, for this session type.
+  useEffect(() => {
+    if (!therapist) return undefined;
+    let off = false;
+    const from = ymd(new Date());
+    setSoonBusy(true);
+    setSoonErr(false);
+    fetchSlots(API, therapist.id, from, addDays(from, 13), kind, tz)
+      .then((map) => { if (!off) setSoonMap(map); })
+      .catch(() => { if (!off) { setSoonMap({}); setSoonErr(true); } })
+      .finally(() => { if (!off) setSoonBusy(false); });
+    return () => { off = true; };
+  }, [therapist, kind, tz, soonReload]);
+
   // Other people book too. While this page is open the free times are re-read every
   // 30 s and whenever the tab comes back into view, quietly (no "checking…" flicker),
   // so a time someone else just took disappears from the calendar. A time this
@@ -598,6 +639,16 @@ export default function BookingFlow({ slug }) {
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     fetchSlots(API, therapist.id, from, to, kind, tz)
       .then((map) => { if (!off) { setOpenDays(map); setLiveChecked((n) => n + 1); } })
+      .catch(() => { /* keep what is shown; the next tick tries again */ });
+    return () => { off = true; };
+  }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The soonest times are re-read on the same tick, just as quietly.
+  useEffect(() => {
+    if (!therapist || !liveTick || soonBusy || paying || confirming || booked) return undefined;
+    let off = false;
+    const from = ymd(new Date());
+    fetchSlots(API, therapist.id, from, addDays(from, 13), kind, tz)
+      .then((map) => { if (!off) { setSoonMap(map); setSoonErr(false); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -627,7 +678,11 @@ export default function BookingFlow({ slug }) {
     ? (therapist.name || `${therapist.first_name || ''} ${therapist.last_name || ''}`.trim())
     : '';
 
-  const slots = day ? (openDays[day] || []) : [];
+  // Immediate: the four soonest free starts in the next fortnight.
+  const soonSlots = earliestSlots(soonMap, 4, new Date().toISOString());
+  // The later sheet reads the visible month, and the fortnight for days past its end.
+  const freeOn = (key) => openDays[key] || soonMap[key] || [];
+  const sheetSlots = day ? freeOn(day) : [];
   const todayKey = ymd(new Date());
 
   // Psychiatrists offer 15/30-min consultations; therapists individual/couple.
@@ -738,6 +793,53 @@ export default function BookingFlow({ slug }) {
     setStep(pkgMode ? 4 : plan ? 3 : 2); // package: review; a plan already chosen: "About yourself"
   };
 
+  /* One handler for every way a time is chosen on Select slot — an Immediate
+     chip or Continue in the later sheet — so the next step never drifts. */
+  const chooseSlot = (x) => {
+    if (!x) return;
+    const key = dayKey(x.startsAt, tz);
+    const local = fromYmd(key);
+    setSlot(x);
+    setDay(key);
+    setMonth(new Date(local.getFullYear(), local.getMonth(), 1));
+    setSlotNotice('');
+    setSlotSuggestion(null);
+    setLaterOpen(false);
+    setLaterPick(null);
+    track('slot_selected', {}, { psychologistId: therapist?.id });
+    setStep(pkgMode ? 4 : 2);
+  };
+
+  // "Schedule for later": opens the sheet on the day already chosen, else the
+  // soonest day with a free time, else today.
+  const openLater = () => {
+    setWhenMode('later');
+    setLaterPick(slot || null);
+    if (slot) {
+      // Open on the time already held, not on a day browsed and left earlier.
+      const key = dayKey(slot.startsAt, tz);
+      const local = fromYmd(key);
+      setDay(key);
+      setMonth(new Date(local.getFullYear(), local.getMonth(), 1));
+    }
+    setLaterOpen(true);
+  };
+  // X or the veil: nothing is chosen. With no time held yet, Immediate comes back
+  // rather than leaving an empty "later" card selected.
+  const closeLater = () => {
+    setLaterOpen(false);
+    setLaterPick(null);
+    if (!slot) setWhenMode('now');
+  };
+  useEffect(() => {
+    if (!laterOpen || day || soonBusy) return;
+    const first = earliestSlots(soonMap, 1, new Date().toISOString())[0];
+    const key = first ? dayKey(first.startsAt, tz) : ymd(new Date());
+    const local = fromYmd(key);
+    setDay(key);
+    setMonth(new Date(local.getFullYear(), local.getMonth(), 1));
+  }, [laterOpen, day, soonBusy, soonMap, tz]);
+
   // The plan from a saved draft, once this therapist's packages are in.
   useEffect(() => {
     if (!pendingPlanId || !packages.length) return;
@@ -814,6 +916,7 @@ export default function BookingFlow({ slug }) {
 
   const back = () => {
     if (modeOpen) { setModeOpen(false); return; }
+    if (laterOpen) { closeLater(); return; }
     if (pkgMode) { if (step <= 1) router.back(); else setStep(1); return; }
     if (needsPhone || step === 0) router.back();
     // Step 3 is skipped on the way forward for a signed-in client, so it is skipped
@@ -1024,6 +1127,9 @@ export default function BookingFlow({ slug }) {
         setPlan(row.package);
         setPkgMode(row);
         setStep(1);
+        // A session from a package already held goes straight to the date-and-time picker.
+        setWhenMode('later');
+        setLaterOpen(true);
       })
       .catch(() => { if (!off) setPkgErr('We could not load your package just now. Please try again.'); });
     return () => { off = true; };
@@ -1413,96 +1519,45 @@ export default function BookingFlow({ slug }) {
                 onClose={() => { trackPopup('slot_unavailable', 'dismissed'); setSlotNotice(''); }}
               />
             )}
-            <div className="bfx-sched is-k2">
-              {/* The next fortnight as cards, the way the design leads with them.
-                  A day with no free start is shown as full rather than hidden, so
-                  the strip does not change length while the slots load. */}
-              <div className="bfx-days" role="group" aria-label="Choose a day">
-                {k2Days.map((d) => {
-                  const key = ymd(d);
-                  const free = openDays[key]?.length || 0;
-                  const past = key < todayKey;
-                  const off = past || (!daysBusy && free === 0);
-                  return (
-                    <button
-                      key={key} type="button" disabled={off || daysBusy}
-                      className={`bfx-dayc${day === key ? ' is-on' : ''}${off ? ' is-off' : ''}`}
-                      onClick={() => setDay(key)}
-                    >
-                      <span className="bfx-dayc-k">{key === todayKey ? 'Today' : FX_DOW_FULL[d.getDay()]}</span>
-                      <span className="bfx-dayc-n">{d.getDate()}</span>
-                      {off && !past ? <span className="bfx-dayc-full">Full</span> : <span className="bfx-dayc-bar" aria-hidden />}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  className={`bfx-viewall${showMonth ? ' is-on' : ''}`}
-                  aria-expanded={showMonth}
-                  onClick={() => setShowMonth((v) => !v)}
-                >
-                  {showMonth ? 'Close' : 'View all'}
-                  <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />
-                </button>
-              </div>
-
-              {showMonth && (
-                <div className="bfx-cal">
-                  <div className="bfx-cal-top">
-                    <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month">
-                      <img src="/design/booking/chevron-left.svg" alt="" width={20} height={20} />
-                    </button>
-                    <span>{MONTHS[month.getMonth()]} {month.getFullYear()}</span>
-                    <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month">
-                      <img src="/design/booking/chevron-right.svg" alt="" width={20} height={20} />
-                    </button>
-                  </div>
-                  <div className="bfx-cal-dow">{FX_DOW.map((d) => <span key={d}>{d}</span>)}</div>
-                  <div className={`bfx-cal-days ${daysBusy ? 'is-busy' : ''}`}>
-                    {grid.map((d, i) => {
-                      if (!d) return <span key={`x${i}`} />;
-                      const key = ymd(d);
-                      const free = openDays[key]?.length || 0;
-                      const off = daysBusy || key < todayKey || free === 0;
-                      return (
-                        <button
-                          key={key} type="button" disabled={off}
-                          className={`bfx-day ${day === key ? 'is-on' : ''} ${!off ? 'has-slots' : ''}`}
-                          onClick={() => { setDay(key); setShowMonth(false); }}
-                        >
-                          {d.getDate()}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {!daysBusy && daysErr && <p className="bf-note">We could not load the free times. Please try again.</p>}
-                </div>
+            {/* Figma 8049:35251: two option cards. Immediate is chosen on arrival and
+                lists the soonest free starts under it; "Schedule for later" opens
+                the date-and-time sheet (8049:35619). */}
+            <div className="bfx-when" role="radiogroup" aria-label="When would you like the session?">
+              <button
+                type="button" role="radio" aria-checked={whenMode === 'now'}
+                className={`bfx-when-opt${whenMode === 'now' ? ' is-on' : ''}`}
+                onClick={() => setWhenMode('now')}
+              >
+                <span className="bfx-when-ic">{WHEN_ICON.now}</span>
+                <span className="bfx-when-l">Immediate Availability</span>
+              </button>
+              {whenMode === 'now' && (
+                <SoonSlots
+                  slots={soonSlots}
+                  busy={soonBusy}
+                  error={soonErr}
+                  tz={tz}
+                  selected={slot?.startsAt || null}
+                  onRetry={() => setSoonReload((n) => n + 1)}
+                  onPick={chooseSlot}
+                  onLater={openLater}
+                />
               )}
-
-              <div className="bfx-rule" aria-hidden />
-
-              <div className="bfx-times">
-                <p className="bfx-times-h">Select start time of therapy</p>
-                {day ? (
-                  <>
-                    <div className="bfx-grid">
-                      {slots.map((x) => (
-                        <button
-                          key={x.startsAt} type="button"
-                          className={`bfx-tslot${slot?.startsAt === x.startsAt ? ' is-on' : ''}`}
-                          onClick={() => { setSlot(x); setSlotNotice(''); setSlotSuggestion(null); track('slot_selected', {}, { psychologistId: therapist?.id }); setStep(pkgMode ? 4 : 2); }}
-                        >
-                          {x.label}
-                        </button>
-                      ))}
-                    </div>
-                    {daysBusy && <p className="bf-note">Checking…</p>}
-                    {!daysBusy && slots.length === 0 && <p className="bf-note">No free times that day.</p>}
-                  </>
-                ) : <p className="bf-note">Pick a day to see the times.</p>}
-                <div className="bfx-tz">Times shown in your time zone<i aria-hidden />{zoneParen}</div>
-              </div>
+              <button
+                type="button" role="radio" aria-checked={whenMode === 'later'}
+                className={`bfx-when-opt${whenMode === 'later' ? ' is-on' : ''}`}
+                onClick={openLater}
+              >
+                <span className="bfx-when-ic">{WHEN_ICON.later}</span>
+                <span className="bfx-when-l">Schedule for later</span>
+              </button>
+              {whenMode === 'later' && slot && (
+                <button type="button" className="bfx-tslot bfx-when-chip is-on bfx-when-picked" onClick={openLater}>
+                  {`${dateLabel(slot.startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}, ${timeLabel(slot.startsAt, tz)}`}
+                </button>
+              )}
             </div>
+            <div className="bfx-tz">Times shown in your time zone<i aria-hidden />{zoneParen}</div>
           </>
         )}
 
@@ -1862,6 +1917,135 @@ export default function BookingFlow({ slug }) {
         </>
         )}
       </div>
+
+      {laterOpen && (
+        <div className="bfx-sheet-wrap" role="dialog" aria-modal="true" aria-label="Schedule for later">
+          <button type="button" className="bfx-sheet-veil" aria-label="Close" onClick={closeLater} />
+          <div className="bfx-sheet bfx-when-sheet">
+            <span className="bfx-sheet-grip" aria-hidden />
+            <div className="bfx-when-sheet-top">
+              <h2 className="bfx-sheet-h">Choose a date</h2>
+              <button type="button" className="bfx-when-x" aria-label="Close" onClick={closeLater}>
+                <img src="/design/booking/x-close.svg" alt="" width={20} height={20} />
+              </button>
+            </div>
+            <div className="bfx-when-sheet-body">
+            <div className="bfx-sched is-k2">
+              {/* The next fortnight as cards, the way the design leads with them.
+                  A day with no free start is shown as full rather than hidden, so
+                  the strip does not change length while the slots load. */}
+              <div className="bfx-days" role="group" aria-label="Choose a day">
+                {k2Days.map((d) => {
+                  const key = ymd(d);
+                  const free = freeOn(key).length;
+                  const busy = daysBusy && soonBusy;
+                  const past = key < todayKey;
+                  const off = past || (!busy && free === 0);
+                  return (
+                    <button
+                      key={key} type="button" disabled={off || busy}
+                      className={`bfx-dayc${day === key ? ' is-on' : ''}${off ? ' is-off' : ''}`}
+                      onClick={() => setDay(key)}
+                    >
+                      <span className="bfx-dayc-k">{key === todayKey ? 'Today' : FX_DOW_FULL[d.getDay()]}</span>
+                      <span className="bfx-dayc-n">{d.getDate()}</span>
+                      {off && !past ? <span className="bfx-dayc-full">Full</span> : <span className="bfx-dayc-bar" aria-hidden />}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  className={`bfx-viewall${showMonth ? ' is-on' : ''}`}
+                  aria-expanded={showMonth}
+                  onClick={() => setShowMonth((v) => !v)}
+                >
+                  {showMonth ? 'Close' : 'View all'}
+                  <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />
+                </button>
+              </div>
+
+              {showMonth && (
+                <div className="bfx-cal">
+                  <div className="bfx-cal-top">
+                    <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month">
+                      <img src="/design/booking/chevron-left.svg" alt="" width={20} height={20} />
+                    </button>
+                    <span>{MONTHS[month.getMonth()]} {month.getFullYear()}</span>
+                    <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month">
+                      <img src="/design/booking/chevron-right.svg" alt="" width={20} height={20} />
+                    </button>
+                  </div>
+                  <div className="bfx-cal-dow">{FX_DOW.map((d) => <span key={d}>{d}</span>)}</div>
+                  <div className={`bfx-cal-days ${daysBusy ? 'is-busy' : ''}`}>
+                    {grid.map((d, i) => {
+                      if (!d) return <span key={`x${i}`} />;
+                      const key = ymd(d);
+                      const free = openDays[key]?.length || 0;
+                      const off = daysBusy || key < todayKey || free === 0;
+                      return (
+                        <button
+                          key={key} type="button" disabled={off}
+                          className={`bfx-day ${day === key ? 'is-on' : ''} ${!off ? 'has-slots' : ''}`}
+                          onClick={() => { setDay(key); setShowMonth(false); }}
+                        >
+                          {d.getDate()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {!daysBusy && daysErr && <p className="bf-note">We could not load the free times. Please try again.</p>}
+                </div>
+              )}
+
+              <div className="bfx-rule" aria-hidden />
+
+              <div className="bfx-times">
+                {day ? (
+                  <>
+                    <p className="bfx-times-h">
+                      {`${day === todayKey ? 'Today' : fromYmd(day).toLocaleDateString('en-GB', { weekday: 'long' })}, `
+                        + fromYmd(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}
+                    </p>
+                    {FX_PERIODS.map(([p, icon, label]) => {
+                      const list = sheetSlots.filter((x) => periodOf(x.startsAt, tz) === p);
+                      if (!list.length) return null;
+                      return (
+                        <div key={p} className="bfx-when-period">
+                          <span className="bfx-when-period-h">
+                            <img src={`/design/booking/${icon}.svg`} alt="" width={16} height={16} />
+                            {label}
+                          </span>
+                          <div className="bfx-when-grid">
+                            {list.map((x) => (
+                              <button
+                                key={x.startsAt} type="button"
+                                aria-pressed={laterPick?.startsAt === x.startsAt}
+                                className={`bfx-tslot${laterPick?.startsAt === x.startsAt ? ' is-on' : ''}`}
+                                onClick={() => setLaterPick(x)}
+                              >
+                                {x.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {daysBusy && !sheetSlots.length && <p className="bf-note">Checking…</p>}
+                    {!daysBusy && sheetSlots.length === 0 && <p className="bf-note">No free times that day.</p>}
+                  </>
+                ) : <p className="bf-note">Pick a day to see the times.</p>}
+              </div>
+            </div>
+            </div>
+            <div className="bfx-when-sheet-foot">
+              <span className="bfx-when-zone">{`${zoneParts[0]} Timezone`}</span>
+              <button type="button" className="bfx-btn" disabled={!laterPick} onClick={() => chooseSlot(laterPick)}>
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {noteOpen && (
         <div className="bfx-sheet-wrap" role="dialog" aria-modal="true" aria-label="Notes to your therapist">
@@ -2422,6 +2606,76 @@ const CSS = `
 .bfx-tslot.is-on{background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);box-shadow:inset 0 0 0 1.5px #39AC71;}
 .bfx-sched.is-k2 .bfx-cal{width:100%;}
 
+/* ───────── Select slot · Immediate / Schedule for later (Figma 8049:35251) ─────────
+   Two option cards in the type-card style; the selected one takes the pale-green
+   fill and the 1.5 #39AC71 stroke. Immediate lists its soonest times under it. */
+.bfx-when{display:flex;flex-direction:column;gap:16px;width:370px;max-width:100%;}
+.bfx-when-opt{
+  height:76px;display:flex;align-items:center;gap:12px;padding:16px;border:0;border-radius:12px;
+  background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;text-align:left;
+}
+.bfx-when-opt.is-on,.bfx-when-opt:hover{
+  background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);
+  box-shadow:inset 0 0 0 1.5px #39AC71;
+}
+.bfx-when-ic{
+  width:42px;height:42px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:50%;background:#F5F7F6;color:#535E58;
+}
+.bfx-when-opt.is-on .bfx-when-ic{background:#EAF3ED;color:#189E4F;}
+.bfx-when-l{
+  font-family:'Figtree',ui-sans-serif,system-ui,sans-serif!important;
+  font-size:16px!important;font-weight:500!important;line-height:24px!important;color:#1C241F!important;
+}
+.bfx-when-soon{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.bfx-when-chip{padding:0 8px;white-space:nowrap;}
+.bfx-when-picked{width:100%;}
+.bfx-when + .bfx-tz{margin-top:16px;}
+.bfx-when-state{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;background:#F5F7F6;
+}
+.bfx-when-msg{
+  margin:0!important;font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:500!important;
+  line-height:20px!important;color:#535E58!important;
+}
+.bfx-when-link{
+  flex:none;height:36px;padding:8px 14px;border:0;border-radius:999px;background:#fff;cursor:pointer;
+  box-shadow:inset 0 0 0 1px #E3E7E5;
+  font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:600!important;line-height:20px!important;color:#189E4F!important;
+}
+
+/* The later sheet (Figma 8049:35619): "Choose a date" and a close, the day strip
+   with View all, a hairline, the chosen day, then its times under Morning /
+   Afternoon / Evening in three columns, and Continue at the foot. */
+.bfx-when-sheet{max-height:92vh;max-height:92dvh;overflow:hidden;gap:16px;padding-bottom:24px;}
+/* The header and Continue stay put; the days and times between them scroll. */
+.bfx-when-sheet > *{flex-shrink:0;}
+.bfx-when-sheet > .bfx-when-sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+.bfx-when-sheet-top{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.bfx-when-x{
+  width:36px;height:36px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:50%;background:#F5F7F6;cursor:pointer;padding:0;
+}
+.bfx-when-sheet .bfx-sched.is-k2{width:100%;gap:16px;}
+/* .bfx-sched aligns its children to the start, which shrank the times to their content. */
+.bfx-when-sheet .bfx-times{align-self:stretch;}
+.bfx-when-period{display:flex;flex-direction:column;gap:8px;}
+.bfx-when-period-h{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:'Figtree',sans-serif!important;font-size:12px!important;font-weight:600!important;line-height:16px!important;
+  letter-spacing:.6px!important;text-transform:uppercase;color:#6B746F!important;
+}
+.bfx-when-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.bfx-when-grid .bfx-tslot{height:44px;}
+.bfx-when-sheet-foot{
+  margin:0 -16px;padding:12px 16px 0;background:#fff;
+  display:flex;flex-direction:column;gap:12px;border-top:1px solid #E3E7E5;
+}
+.bfx-when-zone{
+  align-self:center;font-family:'Figtree',sans-serif!important;font-size:12px!important;font-weight:500!important;
+  line-height:16px!important;color:#6B746F!important;
+}
+
 /* ───────── Koott 2.0, step 2 · Select session plan (Figma 7858:85805) ───────── */
 /* The old head stacks and centres; the design puts the title and the badge on
    one line, title left. */
@@ -2692,7 +2946,7 @@ const CSS = `
   .bfx-top.is-k2{width:100%;max-width:370px;}
   .bf-in.is-fx > .bfx-rv2,
   .bf-in.is-fx > .bfx-failed{max-width:370px;}
-  .bfx-sched.is-k2,.bfx-types,.bfx-plans.is-k2,.bfx-modes,.bfx-else,.bfx-else-rule{margin-left:auto;margin-right:auto;}
+  .bfx-sched.is-k2,.bfx-when,.bfx-types,.bfx-plans.is-k2,.bfx-modes,.bfx-else,.bfx-else-rule{margin-left:auto;margin-right:auto;}
   .bfx-paybar,.bfx-failed-actions{padding-left:0;padding-right:0;}
   .bfx-sheet{border-radius:24px;margin-bottom:24px;}
   .bfx-sheet-wrap{align-items:center;}

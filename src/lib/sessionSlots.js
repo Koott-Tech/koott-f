@@ -137,3 +137,25 @@ export async function fetchSlots(api, psychologistId, fromKey, toKey, kind, tz) 
   Object.values(map).forEach((list) => list.sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
   return map;
 }
+
+/**
+ * The first `n` free starts still ahead of `nowIso`, flat and soonest first,
+ * from a fetchSlots map ({ localDay: [slot] }). Pure, so it is unit-tested.
+ */
+export function earliestSlots(map, n, nowIso) {
+  const now = new Date(nowIso).getTime();
+  return Object.values(map || {})
+    .flat()
+    .filter((s) => s && s.startsAt && new Date(s.startsAt).getTime() > now)
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+    .slice(0, Math.max(0, n));
+}
+
+/** The part of the day a start falls in, in `tz`: morning < 12:00 ≤ afternoon < 17:00 ≤ evening. */
+export function periodOf(startsAt, tz) {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' })
+    .format(new Date(startsAt)));
+  if (h < 12) return 'morning';
+  if (h < 17) return 'afternoon';
+  return 'evening';
+}
