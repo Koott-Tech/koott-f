@@ -35,6 +35,7 @@ import {
 import { therapistSlug } from '@/components/TherapistProfile';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
+import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
 import { staffDestination } from '@/lib/staffRoles';
 import TherapistCard2 from './TherapistCard2';
 import Menu2 from './Menu2';
@@ -195,15 +196,14 @@ export default function Home2() {
      The site header that used to read it is hidden on Home, so open the login sheet here;
      AuthModal shows the message and clears it. Signed in already: just drop it. */
   useEffect(() => {
-    if (authLoading) return;
     let pending = null;
-    try { pending = localStorage.getItem('auth_error'); } catch (_) { return; }
-    if (!pending) return;
-    if (user || isAuthenticated?.()) {
-      try { localStorage.removeItem('auth_error'); } catch (_) { /* private mode */ }
-      return;
+    try { pending = localStorage.getItem(AUTH_ERROR_KEY); } catch (_) { return; }
+    const action = pendingLoginAction({ loading: authLoading, signedIn: !!(user || isAuthenticated?.()), pending });
+    if (action === 'clear') {
+      try { localStorage.removeItem(AUTH_ERROR_KEY); } catch (_) { /* private mode */ }
+    } else if (action === 'open') {
+      setAuthOpen(true);
     }
-    setAuthOpen(true);
   }, [authLoading, user, isAuthenticated]);
 
   const closeFollowUp = useCallback(() => {
@@ -581,7 +581,7 @@ export default function Home2() {
           open={authOpen}
           onClose={() => {
             setAuthOpen(false);
-            try { localStorage.removeItem('auth_error'); } catch (_) { /* private mode */ }
+            try { localStorage.removeItem(AUTH_ERROR_KEY); } catch (_) { /* private mode */ }
           }}
           preventReload
           onAuthSuccess={(signedIn) => {

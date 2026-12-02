@@ -30,20 +30,12 @@ import { Gochi_Hand as GochiHand } from 'next/font/google';
 import { clientApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
+import { hasInAppHistory } from '@/lib/clientJourney';
 import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
 
 const CARE_WHATSAPP = '919539007766';
 const careLink = (text) => `https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent(text)}`;
 
-/* Whether Back stays on Koott. The Navigation API lists only this site's entries, so
-   canGoBack is exactly that; without it, a same-site referrer is the best guess
-   (history.length also counts other sites and the new-tab page). */
-const hasInAppHistory = () => {
-  if (typeof window === 'undefined') return false;
-  const nav = window.navigation;
-  if (nav && typeof nav.canGoBack === 'boolean') return nav.canGoBack;
-  try { return !!document.referrer && new URL(document.referrer).origin === window.location.origin; } catch (_) { return false; }
-};
 
 /* The saved note is written in a hand (Figma 8080:31729, "Notes — Minimal mono"). Only that
    one line uses it, so it is loaded here rather than with the site's fonts. */
@@ -306,7 +298,7 @@ export default function Account2() {
   }, [router, session?.id]);
   // Opened straight from a link there is no in-app page to go back to, so Home.
   const goBack = useCallback(() => {
-    if (hasInAppHistory()) router.back();
+    if (hasInAppHistory(typeof window === 'undefined' ? null : window)) router.back();
     else router.push('/');
   }, [router]);
 

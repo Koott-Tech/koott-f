@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { track } from '@/analytics';
+import { matchesConcern } from '@/lib/clientJourney';
 import { publicApi } from '@/lib/backendApi';
 import { applyTherapistOrder, fetchTherapistOrder } from '@/lib/therapistOrder';
 import TherapistCard, { THERAPIST_CARD_CSS, cardFields, designCardCss, introOf } from '@/components/TherapistCard';
@@ -126,10 +127,7 @@ export default function BookMalayaliPsychologists() {
     const langs = cardFields(t).languages.map((l) => String(l).toLowerCase());
     if (language && !langs.includes(language.toLowerCase())) return false;
     if (!(t.session_modes?.length ? t.session_modes : ['online']).includes(attend)) return false;
-    if (concern) {
-      const want = concern.toLowerCase();
-      if (!(t.area_of_expertise || []).some((c) => String(c).trim().toLowerCase() === want)) return false;
-    }
+    if (!matchesConcern(t, concern)) return false;
     if (quickOn) {
       const role = `${t.designation || ''} ${t.specialization || ''}`;
       const hay = (quickOn.kind === 'need' ? `${role} ${(t.area_of_expertise || []).join(' ')}` : role).toLowerCase();

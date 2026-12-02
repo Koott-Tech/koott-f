@@ -28,7 +28,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/backendApi';
 import { SESSIONS2_CSS } from './sessions2.css';
-import { therapistSlug } from '@/components/TherapistProfile';
+import { therapistProfileHref as profileHrefOf } from '@/lib/clientJourney';
 // The Join card is the account page's own card — same design, same numbers — so
 // it is drawn with that stylesheet under a nested `.a2` rather than copied here.
 import { ACCOUNT2_CSS } from '@/components/account2/account2.css';
@@ -36,14 +36,6 @@ import {
   CalendarMenu, CopyButton, Icon, Stars, dayOf, initials, kindOf, minutesOf, money, nameOf, photoOf, placeOf, refOf,
   stampOf, startOf, statusOf, whenOf,
 } from './shared';
-
-/* The therapist's own profile, as Home links it: by name slug, else by id. */
-const profileHrefOf = (p) => {
-  const slug = p ? therapistSlug(p) : '';
-  if (slug) return `/service-page/${slug}`;
-  if (p?.id) return `/therapist-profile?doctor=${encodeURIComponent(p.id)}`;
-  return '/book-malayali-psychologists';
-};
 
 /** The clock time in a zone, for the card's second line. */
 const timeIn = (date, tz) => (date
