@@ -28,7 +28,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/backendApi';
 import { SESSIONS2_CSS } from './sessions2.css';
-import { packLeftToBook, therapistProfileHref as profileHrefOf } from '@/lib/clientJourney';
+import { joinLabel, packLeftToBook, therapistProfileHref as profileHrefOf } from '@/lib/clientJourney';
+import { useJoinWindow } from '@/lib/useJoinWindow';
 import SessionNote from '@/components/account2/SessionNote';
 // The Join card is the account page's own card — same design, same numbers — so
 // it is drawn with that stylesheet under a nested `.a2` rather than copied here.
@@ -179,6 +180,8 @@ export default function SessionDetails2({ sessionId }) {
   }, [receipt, receiptState, invoiceBusy, loadReceipt, packInvoice, router]);
 
   const at = useMemo(() => startOf(session), [session]);
+  // Join opens 15 minutes before; the hook turns it on at that minute on a page left open.
+  const { now: joinNow, joinable } = useJoinWindow(at);
   /* One tap saves the rating (the written feedback is optional on the server). If the
      save fails the stars go back to what they were and the error says so. */
   const rate = useCallback(async (n) => {
@@ -227,8 +230,6 @@ export default function SessionDetails2({ sessionId }) {
   const meet = session.google_meet_link || session.google_meet_join_url || session.google_calendar_link || '';
   // In person (Figma 8064:25753): the address and Directions instead of the link and Join.
   const place = placeOf(session);
-  // The link opens a quarter of an hour before the session, not before that.
-  const joinable = !!at && at.getTime() - Date.now() < 15 * 60 * 1000;
   const fee = Number(session.price ?? session.amount) || 0;
   const off = Number(session.discount_amount) || 0;
   const paid = Number(session.amount ?? fee) || 0;
@@ -325,7 +326,7 @@ ${ACCOUNT2_CSS}` }} />
                       disabled={!meet || !joinable}
                       onClick={() => meet && window.open(meet, '_blank', 'noopener')}
                     >
-                      {joinable ? 'Join Session' : 'Join Session'}
+                      {joinLabel({ at, now: joinNow, tz, hasLink: !!meet })}
                     </button>
                   )}
                 </div>

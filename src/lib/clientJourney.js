@@ -46,6 +46,29 @@ export const packLeftToBook = (p) => {
   return Math.max(Number(n) || 0, 0);
 };
 
+/** The meeting link opens this long before the start (Account, Session details). */
+export const JOIN_EARLY_MS = 15 * 60 * 1000;
+
+const dayIn = (d, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+
+/**
+ * What the Join button says, so a disabled one explains itself:
+ *   open, with a link       "Join Session"
+ *   open, no link yet       "Link on its way"   (the Meet link is made after booking)
+ *   opens later today       "Join opens at 8:45 AM"  (in the viewer's zone)
+ *   opens on a later day    "Join opens 15 min before"
+ */
+export const joinLabel = ({ at, now = Date.now(), tz = 'Asia/Kolkata', hasLink = true }) => {
+  if (!(at instanceof Date) || Number.isNaN(at.getTime())) return 'Join Session';
+  const opens = new Date(at.getTime() - JOIN_EARLY_MS);
+  if (now >= opens.getTime()) return hasLink ? 'Join Session' : 'Link on its way';
+  if (dayIn(opens, tz) === dayIn(new Date(now), tz)) {
+    const time = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(opens);
+    return `Join opens at ${time}`;
+  }
+  return 'Join opens 15 min before';
+};
+
 export const AUTH_ERROR_KEY = 'auth_error';
 
 /**

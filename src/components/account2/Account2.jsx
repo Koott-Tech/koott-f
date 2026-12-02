@@ -29,7 +29,8 @@ import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
-import { hasInAppHistory, packLeftToBook } from '@/lib/clientJourney';
+import { hasInAppHistory, joinLabel, packLeftToBook } from '@/lib/clientJourney';
+import { useJoinWindow } from '@/lib/useJoinWindow';
 import SessionNote from './SessionNote';
 import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
 
@@ -215,8 +216,8 @@ export default function Account2() {
   const meet = session ? meetLinkOf(session) : '';
   // In person (Figma 8064:25753): the address and Directions instead of the link and Join.
   const place = placeOf(session);
-  const startsIn = session?._at ? session._at.getTime() - Date.now() : null;
-  const joinable = startsIn != null && startsIn < 15 * 60 * 1000;
+  // Join opens 15 minutes before; the hook turns it on at that minute on a page left open.
+  const { now, joinable } = useJoinWindow(session?._at || null);
 
   const packTotal = Number(pack?.total_sessions || pack?.session_count || pack?.package?.session_count || 0);
   const packLeft = packLeftToBook(pack);
@@ -389,7 +390,7 @@ export default function Account2() {
               ) : (
                 <button type="button" className="a2-join" disabled={!meet || !joinable}
                   onClick={() => meet && window.open(meet, '_blank', 'noopener')}>
-                  {joinable ? 'Join Session' : 'Join Session'}
+                  {joinLabel({ at: session._at, now, tz, hasLink: !!meet })}
                 </button>
               )}
 

@@ -1,5 +1,5 @@
 import {
-  hasInAppHistory, matchesConcern, packLeftToBook, pendingLoginAction, profileTabPath, therapistProfileHref,
+  JOIN_EARLY_MS, hasInAppHistory, joinLabel, matchesConcern, packLeftToBook, pendingLoginAction, profileTabPath, therapistProfileHref,
 } from '@/lib/clientJourney';
 
 const params = (q) => new URLSearchParams(q);
@@ -104,5 +104,35 @@ describe('packLeftToBook (Account / session details "Left to use")', () => {
     expect(packLeftToBook({ remaining_sessions: 2 })).toBe(2);
     expect(packLeftToBook({ remaining_sessions_for_booking: -1 })).toBe(0);
     expect(packLeftToBook(null)).toBe(0);
+  });
+});
+
+describe('joinLabel (Account / session details Join button)', () => {
+  const tz = 'Asia/Kolkata';
+  // Session at 9:00 AM IST on Thu 3 Dec 2026 (03:30 UTC); Join opens 8:45 AM IST.
+  const at = new Date('2026-12-03T03:30:00.000Z');
+  const opens = at.getTime() - JOIN_EARLY_MS;
+
+  it('says Join Session once it is open and there is a link', () => {
+    expect(joinLabel({ at, now: opens, tz })).toBe('Join Session');
+    expect(joinLabel({ at, now: at.getTime() + 10 * 60 * 1000, tz })).toBe('Join Session');
+  });
+
+  it('says the link is on its way when open but no link exists yet', () => {
+    expect(joinLabel({ at, now: opens + 1000, tz, hasLink: false })).toBe('Link on its way');
+  });
+
+  it('gives the opening time, in the viewer zone, when it opens later the same day', () => {
+    expect(joinLabel({ at, now: new Date('2026-12-03T00:30:00.000Z').getTime(), tz })).toBe('Join opens at 8:45 AM'); // 6:00 AM IST
+    expect(joinLabel({ at, now: new Date('2026-12-03T00:30:00.000Z').getTime(), tz: 'Europe/London' })).toBe('Join opens at 3:15 AM');
+  });
+
+  it('says 15 min before when it opens on a later day', () => {
+    expect(joinLabel({ at, now: new Date('2026-12-02T12:00:00.000Z').getTime(), tz })).toBe('Join opens 15 min before'); // 5:30 PM IST the day before
+  });
+
+  it('falls back to Join Session with no start time', () => {
+    expect(joinLabel({ at: null })).toBe('Join Session');
+    expect(joinLabel({ at: new Date('nope') })).toBe('Join Session');
   });
 });
