@@ -45,7 +45,9 @@ function PaymentCard({ p, tz, onOpen }) {
         <div className="s2-meta">
           <span className="s2-id">
             <span className="s2-id-k">ID:</span>
-            <span className="s2-id-v">{refOf(ref)}</span>
+            {/* A Razorpay order id is case-sensitive, so it is shown as it is; only a
+                bare payment uuid is shortened. */}
+            <span className="s2-id-v">{p.order_id || refOf(p.id)}</span>
             <CopyButton value={String(ref)} label="Copy the payment id" />
           </span>
           <span className="s2-id-v">{stampOf(p.at, tz)}</span>

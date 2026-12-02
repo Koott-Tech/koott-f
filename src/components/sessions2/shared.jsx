@@ -202,8 +202,6 @@ export function Stars({ value = 0, onRate, big = false }) {
 
 /* ── add to calendar: the server's .ics, or the server's Google link ──────── */
 
-const ERR_STYLE = { display: 'block', padding: '8px 12px', fontSize: 13, lineHeight: '18px', fontWeight: 500, color: '#A93534' };
-
 /**
  * The two "Add to calendar" rows Account's "..." menu and Session details both use:
  * "Apple / Outlook (.ics)" downloads the server-built file, "Google Calendar" opens the
@@ -255,7 +253,7 @@ export function CalendarMenu({ sessionId, rowClassName = 's2-rowlist-row', role,
       <button type="button" className={rowClassName} role={role} onClick={google} disabled={!!busy} aria-busy={busy === 'google'}>
         {icon}<span>{busy === 'google' ? 'Opening…' : 'Google Calendar'}</span>{chevron}
       </button>
-      {error && <span role="alert" style={ERR_STYLE}>{error}</span>}
+      {error && <span role="alert" className="s2-error">{error}</span>}
     </>
   );
 }

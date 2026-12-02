@@ -104,7 +104,7 @@ export default function SessionDetails2({ sessionId }) {
         if (!s) { setStatus('missing'); return; }
         setSession(s);
         setStars(Number(s.rating) || 0);
-        setRated(Number(s.rating) > 0);
+        setRated(Number(s.rating) > 0 || !!s.feedback);
         setStatus('ready');
 
         // The pack this session came from is an extra: the page is useful without
@@ -138,8 +138,13 @@ export default function SessionDetails2({ sessionId }) {
 
   useEffect(() => { loadReceipt(); }, [loadReceipt]);
 
+  /* Receipts are per payment, kept on a pack's first session; a later session from a
+     pack has none of its own, so its row points at the receipts list instead. */
+  const packInvoice = receiptState === 'ready' && !receipt && !!session?.package_id;
+
   const openInvoice = useCallback(async () => {
     if (receiptState === 'error') { loadReceipt(); return; }
+    if (packInvoice) { router.push('/profile/receipts'); return; }
     if (!receipt || invoiceBusy) return;
     setInvoiceBusy(true);
     setInvoiceError('');
@@ -159,8 +164,6 @@ export default function SessionDetails2({ sessionId }) {
         a.click();
         document.body.removeChild(a);
         setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-      } else if (result?.data?.downloadUrl || result?.downloadUrl) {
-        window.open(result.data?.downloadUrl || result.downloadUrl, '_blank', 'noopener');
       } else {
         throw new Error(result?.message || 'Could not download the invoice.');
       }
@@ -169,7 +172,7 @@ export default function SessionDetails2({ sessionId }) {
     } finally {
       setInvoiceBusy(false);
     }
-  }, [receipt, receiptState, invoiceBusy, loadReceipt]);
+  }, [receipt, receiptState, invoiceBusy, loadReceipt, packInvoice, router]);
 
   const at = useMemo(() => startOf(session), [session]);
   /* One tap saves the rating (the written feedback is optional on the server). If the
@@ -253,7 +256,7 @@ ${ACCOUNT2_CSS}` }} />
                 <h2 className="s2-panel-title">How was your session?</h2>
                 <Stars value={stars} onRate={rated || rateBusy ? undefined : rate} big />
                 {rated && <span className="s2-k">Thanks — your rating is saved.</span>}
-                {rateError && <span role="alert" className="s2-k" style={{ color: '#A93534' }}>{rateError}</span>}
+                {rateError && <span role="alert" className="s2-error">{rateError}</span>}
               </div>
             )}
 
@@ -383,20 +386,20 @@ ${ACCOUNT2_CSS}` }} />
                 type="button"
                 className="s2-rowlist-row"
                 onClick={openInvoice}
-                disabled={receiptState === 'loading' || invoiceBusy || (receiptState === 'ready' && !receipt)}
+                disabled={receiptState === 'loading' || invoiceBusy || (receiptState === 'ready' && !receipt && !packInvoice)}
                 aria-busy={receiptState === 'loading' || invoiceBusy}
-                style={receiptState === 'ready' && !receipt ? { color: '#9CA49F', cursor: 'default' } : undefined}
               >
                 {Icon.invoice}
                 <span>
                   {receiptState === 'loading' ? 'Finding your invoice…'
                     : receiptState === 'error' ? 'Couldn’t load the invoice · Retry'
-                      : !receipt ? 'Invoice not ready yet'
-                        : invoiceBusy ? 'Downloading…' : 'View Invoice'}
+                      : packInvoice ? 'Invoice is with your pack’s first booking'
+                        : !receipt ? 'Invoice not ready yet'
+                          : invoiceBusy ? 'Downloading…' : 'View Invoice'}
                 </span>
-                {receiptState === 'ready' && !receipt ? null : Icon.chev}
+                {receiptState === 'ready' && !receipt && !packInvoice ? null : Icon.chev}
               </button>
-              {invoiceError && <span role="alert" style={{ display: 'block', paddingBottom: 12, fontSize: 13, lineHeight: '18px', fontWeight: 500, color: '#A93534' }}>{invoiceError}</span>}
+              {invoiceError && <span role="alert" className="s2-error">{invoiceError}</span>}
             </div>
 
             <div className="s2-bill">

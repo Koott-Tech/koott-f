@@ -213,6 +213,11 @@ export const SESSIONS2_CSS = `
 .s2-rowlist-row > svg{flex:none;width:20px;height:20px;}
 .s2-rowlist-row span{flex:1;min-width:0;}
 .s2-rowlist-row .s2-chev{flex:none;width:18px;height:18px;}
+/* a row that cannot be used yet (an invoice not ready, a calendar file on its way) */
+.s2-rowlist-row:disabled{color:var(--ink-faint);cursor:default;}
+
+/* an inline error under a control (a rating that did not save, a failed download) */
+.s2-error{display:block;padding:8px 0;font-size:13px;font-weight:500;line-height:18px;color:var(--danger);}
 
 /* a wide outline button (Refund details' View invoice) */
 .s2-wide svg{flex:none;width:20px;height:20px;}

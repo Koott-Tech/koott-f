@@ -659,10 +659,16 @@ export const clientApi = {
       throw new Error('No authentication token found');
     }
 
-    const response = await fetch(`${BACKEND_BASE_URL}/clients/sessions/${sessionId}/calendar.ics`, {
-      method: 'GET',
-      headers: { 'Authorization': `Bearer ${token}` },
-    });
+    let response;
+    try {
+      response = await fetch(`${BACKEND_BASE_URL}/clients/sessions/${sessionId}/calendar.ics`, {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+    } catch {
+      // A network failure surfaces as a bare TypeError ("Failed to fetch").
+      throw new Error('Couldn\u2019t reach Koott. Check your connection and try again.');
+    }
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({ message: 'Failed to download the calendar file' }));

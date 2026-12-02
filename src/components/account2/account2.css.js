@@ -165,6 +165,9 @@ export const ACCOUNT2_CSS = `
 .a2-menu-row svg{flex:none;width:16px;height:16px;}
 .a2-menu-row + .a2-menu-row{border-top:1px solid var(--line);}
 .a2-menu-row.is-off{background:var(--tile);color:var(--ink-faint);}
+.a2-menu-row:disabled{color:var(--ink-faint);cursor:default;}
+/* CalendarMenu's inline error (sessions2/shared), inside this menu */
+.a2-menu .s2-error{display:block;padding:8px 12px;font-size:13px;font-weight:500;line-height:18px;color:var(--danger);}
 
 /* 5 — the rest (rows 56, pad 0/16) */
 .a2-more{padding:0 16px;border-radius:24px;border:1px solid var(--line);}
