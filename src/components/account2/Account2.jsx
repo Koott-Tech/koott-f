@@ -36,6 +36,12 @@ import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
    one line uses it, so it is loaded here rather than with the site's fonts. */
 const handFont = GochiHand({ weight: '400', subsets: ['latin'], display: 'swap' });
 
+/* What a failed note save says: the server's own reason for a 4xx (too long, session
+   over, not yours), and a plain retry line for a network error or a 5xx. */
+export const NOTE_RETRY = "Couldn't save your note. Try again.";
+export const noteErrorText = (err) =>
+  (err?.status && err.status < 500 && err.message ? err.message : NOTE_RETRY);
+
 /* ── reading the server's shapes ─────────────────────────────────────────── */
 
 const nameOf = (p) => [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim();
@@ -255,7 +261,7 @@ export default function Account2() {
       setNote(value || '');
       setEditing(false);
     } catch (err) {
-      setNoteError(err?.status && err.status < 500 && err.message ? err.message : "Couldn't save your note. Try again.");
+      setNoteError(noteErrorText(err));
     } finally {
       setSaving(false);
     }
