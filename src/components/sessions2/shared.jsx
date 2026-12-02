@@ -67,8 +67,8 @@ export function startOf(session) {
 /** A couple's session runs 80 minutes, everything else 50. */
 export const minutesOf = (s) => (/couple|marital|relationship/i.test(s?.session_type || '') ? 80 : 50);
 
-/** "Video call · 50 min" — the line under the therapist's name. */
-export const kindOf = (s) => `Video call · ${minutesOf(s)} min`;
+/** "Video call · 50 min", or "In-person · 50 min" — the line under the therapist's name. */
+export const kindOf = (s) => `${s?.session_place === 'in_person' ? 'In-person' : 'Video call'} · ${minutesOf(s)} min`;
 
 /**
  * The booking reference the card shows. There is no booking-code column, so this

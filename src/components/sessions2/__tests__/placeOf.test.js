@@ -1,4 +1,4 @@
-import { placeOf } from '../shared';
+import { kindOf, placeOf } from '../shared';
 
 const ADDRESS = 'First Floor Koott Office, Kochi';
 const SEARCH = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ADDRESS)}`;
@@ -31,5 +31,18 @@ describe('placeOf', () => {
     expect(placeOf({ session_place: null })).toEqual(online);
     expect(placeOf({})).toEqual(online);
     expect(placeOf(null)).toEqual(online);
+  });
+});
+
+describe('kindOf', () => {
+  it('says In-person for an in-person session', () => {
+    expect(kindOf({ session_place: 'in_person' })).toBe('In-person · 50 min');
+    expect(kindOf({ session_place: 'in_person', session_type: 'couple' })).toBe('In-person · 80 min');
+  });
+
+  it('still says Video call for online and legacy (null) sessions', () => {
+    expect(kindOf({ session_place: 'online' })).toBe('Video call · 50 min');
+    expect(kindOf({ session_place: null })).toBe('Video call · 50 min');
+    expect(kindOf({})).toBe('Video call · 50 min');
   });
 });

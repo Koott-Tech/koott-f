@@ -307,8 +307,6 @@ ${ACCOUNT2_CSS}` }} />
                   <div className="a2-ses-note">
                     <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Send a note..." aria-label="Send a note to your therapist" />
                   </div>
-                  {/* It opens 15 minutes before; until then it says so rather than
-                      looking broken when nothing happens. */}
                   {place.inPerson ? (
                     /* Never disabled: directions are useful well before the session.
                        With no address stored there is nowhere to point it. */
@@ -316,6 +314,8 @@ ${ACCOUNT2_CSS}` }} />
                       <a className="a2-join" href={place.mapsUrl} target="_blank" rel="noopener noreferrer">Directions</a>
                     )
                   ) : (
+                    /* It opens 15 minutes before; until then it says so rather than
+                       looking broken when nothing happens. */
                     <button
                       type="button"
                       className="a2-join"
