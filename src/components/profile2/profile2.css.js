@@ -138,6 +138,7 @@ body:has(.tpf){overflow-x:clip!important;}
 .tpf-chip{
   display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 14px;border-radius:9999px;
   background:#fff;border:1px solid var(--line);font-size:14px;font-weight:500;line-height:20px;color:var(--ink-2);
+  text-decoration:none;
 }
 .tpf-chip svg{width:14px;height:14px;}
 .tpf-chip.is-more{background:var(--tile);border-color:transparent;}

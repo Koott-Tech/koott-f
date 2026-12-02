@@ -32,6 +32,19 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
 import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
 
+const CARE_WHATSAPP = '919539007766';
+const careLink = (text) => `https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent(text)}`;
+
+/* Whether Back stays on Koott. The Navigation API lists only this site's entries, so
+   canGoBack is exactly that; without it, a same-site referrer is the best guess
+   (history.length also counts other sites and the new-tab page). */
+const hasInAppHistory = () => {
+  if (typeof window === 'undefined') return false;
+  const nav = window.navigation;
+  if (nav && typeof nav.canGoBack === 'boolean') return nav.canGoBack;
+  try { return !!document.referrer && new URL(document.referrer).origin === window.location.origin; } catch (_) { return false; }
+};
+
 /* The saved note is written in a hand (Figma 8080:31729, "Notes — Minimal mono"). Only that
    one line uses it, so it is loaded here rather than with the site's fonts. */
 const handFont = GochiHand({ weight: '400', subsets: ['latin'], display: 'swap' });
@@ -284,9 +297,18 @@ export default function Account2() {
     el.setSelectionRange(el.value.length, el.value.length);
   }, [editing]);
 
-  /* The 24-hour rules and their popups live on My sessions; send the client there rather
-     than keeping a second copy of that logic here. */
-  const goToSessions = useCallback(() => { setMenuOpen(false); router.push('/profile/sessions'); }, [router]);
+  /* Reschedule / change therapist / cancel go to this session's own page (its "Reschedule
+     or cancel"), rather than keeping a second copy of the 24-hour rules here. 2.0 has no
+     flow of its own for them yet (deferred-work.md). */
+  const goToSession = useCallback(() => {
+    setMenuOpen(false);
+    router.push(session?.id ? `/profile/sessions/${session.id}` : '/profile/sessions');
+  }, [router, session?.id]);
+  // Opened straight from a link there is no in-app page to go back to, so Home.
+  const goBack = useCallback(() => {
+    if (hasInAppHistory()) router.back();
+    else router.push('/');
+  }, [router]);
 
   const row = (icon, label, onClick, extra) => (
     <button type="button" className={`a2-more-row${extra?.danger ? ' is-danger' : ''}`} onClick={onClick}>
@@ -302,7 +324,7 @@ export default function Account2() {
       <style dangerouslySetInnerHTML={{ __html: ACCOUNT2_CSS }} />
       <div className="a2-shell">
         <div className="a2-top">
-          <button type="button" className="a2-back" onClick={() => router.back()} aria-label="Go back">{I.back}</button>
+          <button type="button" className="a2-back" onClick={goBack} aria-label="Go back">{I.back}</button>
         </div>
 
         <div className="a2-body">
@@ -331,10 +353,11 @@ export default function Account2() {
               <span className="a2-shortcut-icon">{I.paperclip}</span>
               <span className="a2-shortcut-label">Reports &amp; Prescription</span>
             </button>
-            <button type="button" className="a2-shortcut" onClick={() => router.push('/profile/contact')}>
+            <a className="a2-shortcut" href={careLink('Hi Koott, I need some help with my account.')}
+              target="_blank" rel="noreferrer">
               <span className="a2-shortcut-icon">{I.helpCircle}</span>
               <span className="a2-shortcut-label">Help &amp; Care Team</span>
-            </button>
+            </a>
           </div>
 
           {/* On a laptop these two become the main column; on a phone the wrapper is
@@ -453,9 +476,9 @@ export default function Account2() {
                 <div className="a2-menu" role="menu">
                   <CalendarMenu sessionId={session.id} rowClassName="a2-menu-row" role="menuitem"
                     icon={I.calendarPlus} onDone={closeMenu} />
-                  <button type="button" className="a2-menu-row" role="menuitem" onClick={goToSessions}>{I.clockRefresh}Reschedule</button>
-                  <button type="button" className="a2-menu-row" role="menuitem" onClick={goToSessions}>{I.cardRefresh}Change therapist</button>
-                  <button type="button" className="a2-menu-row is-off" role="menuitem" onClick={goToSessions}>{I.xClose}Cancel Booking</button>
+                  <button type="button" className="a2-menu-row" role="menuitem" onClick={goToSession}>{I.clockRefresh}Reschedule</button>
+                  <button type="button" className="a2-menu-row" role="menuitem" onClick={goToSession}>{I.cardRefresh}Change therapist</button>
+                  <button type="button" className="a2-menu-row is-off" role="menuitem" onClick={goToSession}>{I.xClose}Cancel Booking</button>
                 </div>
               )}
             </div>
@@ -475,9 +498,12 @@ export default function Account2() {
             {row(I.user, 'Personal details', () => router.push('/profile/profile'))}
             {row(I.card, 'Payments', () => router.push('/profile/payments'))}
             {row(I.asterisk, 'Self Help & Assessments', () => router.push('/assessments'))}
-            {row(I.globe, 'Time zone', () => router.push('/profile/profile'), {
-              right: <span className="a2-more-right"><span className="a2-more-tz">{tzLabel}</span></span>,
-            })}
+            {/* Display only: the time zone follows the device and cannot be edited here. */}
+            <div className="a2-more-row is-static">
+              {I.globe}
+              <span className="a2-more-label">Time zone</span>
+              <span className="a2-more-right"><span className="a2-more-tz">{tzLabel}</span></span>
+            </div>
             {row(I.logout, 'Log out', () => { logout?.(); router.push('/'); }, { danger: true, hideChev: true })}
           </div>
         </div>

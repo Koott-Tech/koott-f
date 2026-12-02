@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 import { PROFILE2_CSS } from './profile2.css';
 import StoryViewer2 from './StoryViewer2';
@@ -279,7 +280,11 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                 <section className="tpf-sec" style={{ gap: 16 }}>
                   <div className="tpf-sec-head"><h2 className="tpf-h2">Can help you with</h2></div>
                   <div className="tpf-chips">
-                    {chips.map((c) => <span key={c} className="tpf-chip">{c}{I.arrow}</span>)}
+                    {chips.map((c) => (
+                      <Link key={c} className="tpf-chip" href={`/book-malayali-psychologists?concern=${encodeURIComponent(c)}`}>
+                        {c}{I.arrow}
+                      </Link>
+                    ))}
                     {!allChips && expertise.length > 5 && (
                       <button type="button" className="tpf-chip is-more" onClick={() => setAllChips(true)}>
                         +{expertise.length - 5} more
@@ -399,17 +404,24 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                       ))}
                     </div>
                     <div className="tpf-panel">
-                      {mediaShown.map((m) => (
-                        <a className="tpf-mcard" key={m.title} href={m.url || undefined}
-                          target={m.url ? '_blank' : undefined} rel="noopener noreferrer">
-                          <span className="tpf-mcard-text">
-                            <span className="tpf-mtype">{m.type}</span>
-                            <span className="tpf-mtitle">{m.title}</span>
-                            {m.meta && <span className="tpf-mmeta">{m.meta}</span>}
-                          </span>
-                          {m.thumb && <img className="tpf-mthumb" src={m.thumb} alt="" />}
-                        </a>
-                      ))}
+                      {mediaShown.map((m) => {
+                        const body = (
+                          <>
+                            <span className="tpf-mcard-text">
+                              <span className="tpf-mtype">{m.type}</span>
+                              <span className="tpf-mtitle">{m.title}</span>
+                              {m.meta && <span className="tpf-mmeta">{m.meta}</span>}
+                            </span>
+                            {m.thumb && <img className="tpf-mthumb" src={m.thumb} alt="" />}
+                          </>
+                        );
+                        // With no url there is nowhere to go, so it is not drawn as a link.
+                        return m.url ? (
+                          <a className="tpf-mcard" key={m.title} href={m.url} target="_blank" rel="noopener noreferrer">{body}</a>
+                        ) : (
+                          <div className="tpf-mcard" key={m.title}>{body}</div>
+                        );
+                      })}
                       {mediaShown.length === 0 && <p className="tpf-mmeta">Nothing here yet.</p>}
                     </div>
                   </>
@@ -430,7 +442,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
               ))}
             </div>
             <p>Every therapist is checked by our clinical team before they join.</p>
-            <a className="tpf-link" href="/about-us">How we choose therapists</a>
+            <Link className="tpf-link" href="/about-us">How we choose therapists</Link>
           </section>
 
           <div className="tpf-spacer" />

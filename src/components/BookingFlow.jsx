@@ -52,6 +52,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 // The mobile number verified by WhatsApp code, kept for this tab (token lasts 2 h).
+// The care team's WhatsApp, as on the 2.0 Account and Sessions screens.
+const CARE_WHATSAPP = '919539007766';
 const VERIFIED_KEY = 'koott_verified_phone';
 const VERIFIED_FOR_MS = 110 * 60 * 1000;
 
@@ -1477,7 +1479,7 @@ export default function BookingFlow({ slug }) {
                   className={`bfx-type ${kind === k ? 'is-on' : ''}`}
                   onClick={() => {
                     if (k === 'others') {
-                      window.open(`https://wa.me/919539007766?text=${encodeURIComponent('Hi Koott, I am looking for a kind of session that is not listed.')}`, '_blank', 'noopener');
+                      window.open(`https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent('Hi Koott, I am looking for a kind of session that is not listed.')}`, '_blank', 'noopener');
                       return;
                     }
                     chooseType(k);
@@ -2126,7 +2128,7 @@ export default function BookingFlow({ slug }) {
               </div>
             ) : (
               <div className="bfx-leave-btns">
-                <a className="bfx-btn-line" href={`https://wa.me/919539007766?text=${encodeURIComponent(`Hi Koott, I need help booking a session with ${name}.`)}`} target="_blank" rel="noreferrer" onClick={stayHere}>WhatsApp Us</a>
+                <a className="bfx-btn-line" href={`https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent(`Hi Koott, I need help booking a session with ${name}.`)}`} target="_blank" rel="noreferrer" onClick={stayHere}>WhatsApp Us</a>
                 <button type="button" className="bfx-btn" onClick={stayHere}>Continue</button>
               </div>
             )}
@@ -2795,6 +2797,8 @@ const CSS = `
    sets the rhythm here, so the title drops the 24 margin the other steps need
    (Figma Body gap=20: title ends 198, the session card starts 218). */
 .bfx-rv2 > .bfx-title{margin:0;}
+/* The top bar sits on the same 370 column, else its back button was clipped at x=0. */
+.bf-in.is-wide > .bfx-top.is-k2{width:370px;max-width:calc(100% - 32px);margin-left:auto;margin-right:auto;}
 .bfx-rv2{display:flex;flex-direction:column;gap:20px;width:370px;max-width:100%;margin:0 auto;padding-bottom:110px;}
 .bfx-rvcard{
   border-radius:24px;background:#fff;overflow:hidden;border:1px solid #E3E7E5;

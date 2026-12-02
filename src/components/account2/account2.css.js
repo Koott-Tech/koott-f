@@ -60,6 +60,7 @@ export const ACCOUNT2_CSS = `
 .a2-shortcut{
   flex:1;min-width:0;height:112px;display:flex;flex-direction:column;justify-content:space-between;
   gap:14px;padding:16px 12px;border-radius:16px;background:var(--tile);text-align:left;
+  text-decoration:none;color:inherit;
 }
 .a2-shortcut-icon{display:flex;justify-content:flex-end;}
 .a2-shortcut-icon svg{width:20px;height:20px;}
@@ -103,9 +104,13 @@ export const ACCOUNT2_CSS = `
 
 /* 4 — the next session (370, white, r24) */
 .a2-session{
-  position:relative;overflow:hidden;
+  position:relative;
   box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04),0 32px 40px rgba(28,36,31,.02);
 }
+/* Not overflow:hidden: that clipped the bottom of the ⋮ menu (Cancel Booking). The
+   bottom row rounds its own corners to the card's instead (24 less the 1px border). */
+.a2-session > .a2-join,
+.a2-session > :last-child:not(.a2-menu){border-bottom-left-radius:23px;border-bottom-right-radius:23px;}
 .a2-ses-head{display:flex;align-items:center;gap:12px;padding:16px;}
 .a2-ses-avatar{
   flex:none;width:48px;height:48px;border-radius:50%;background:var(--tile);overflow:hidden;
@@ -215,6 +220,7 @@ export const ACCOUNT2_CSS = `
 .a2-more-tz{font-size:13px;font-weight:500;line-height:16px;color:#9CA3AF;text-align:center;}
 .a2-more-row .a2-chev{flex:none;width:18px;height:18px;}
 .a2-more-row.is-danger{color:var(--danger);}
+.a2-more-row.is-static{cursor:default;}
 
 .a2-empty{
   display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:20px;

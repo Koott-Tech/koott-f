@@ -114,9 +114,9 @@ export default function PackagesPage() {
         <div className="text-center py-12">
           <FileText className="h-16 w-16 text-gray-400 mx-auto mb-4" />
           <h6 className="text-gray-900 mb-2">No packages purchased yet</h6>
-          <p className="text-gray-600">You can browse therapists and purchase packages from the guide page.</p>
+          <p className="text-gray-600">You can browse therapists and purchase packages from the therapist list.</p>
           <button
-            onClick={() => router.push('/online-child-psychologist')}
+            onClick={() => router.push('/book-malayali-psychologists')}
             className="mt-4 text-white px-6 py-2 rounded-lg font-medium transition-colors duration-200"
             style={{ backgroundColor: '#025545' }}
             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#012f23'}

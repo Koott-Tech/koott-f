@@ -137,7 +137,7 @@ const titleCase = (s) => String(s || '')
 
 export default function Home2() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [rows, setRows] = useState([]);
   const [order, setOrder] = useState(null);
   const [status, setStatus] = useState('loading');
@@ -184,12 +184,27 @@ export default function Home2() {
       try {
         const data = followUpToShow(await clientApi.getFollowUp());
         if (!off && data) setFollowUp(data);
-      } catch (e) {
-        console.warn('Follow-up suggestion not read:', e?.message);
+      } catch (_) {
+        /* no suggestion: the sheet simply doesn't come up */
       }
     })();
     return () => { off = true; };
   }, [isClient, userId]);
+
+  /* A signed-out visit to /profile/* lands here with `auth_error` set (profile/layout.js).
+     The site header that used to read it is hidden on Home, so open the login sheet here;
+     AuthModal shows the message and clears it. Signed in already: just drop it. */
+  useEffect(() => {
+    if (authLoading) return;
+    let pending = null;
+    try { pending = localStorage.getItem('auth_error'); } catch (_) { return; }
+    if (!pending) return;
+    if (user || isAuthenticated?.()) {
+      try { localStorage.removeItem('auth_error'); } catch (_) { /* private mode */ }
+      return;
+    }
+    setAuthOpen(true);
+  }, [authLoading, user, isAuthenticated]);
 
   const closeFollowUp = useCallback(() => {
     dismissFollowUp();
@@ -564,7 +579,10 @@ export default function Home2() {
       {authOpen && (
         <AuthModal
           open={authOpen}
-          onClose={() => setAuthOpen(false)}
+          onClose={() => {
+            setAuthOpen(false);
+            try { localStorage.removeItem('auth_error'); } catch (_) { /* private mode */ }
+          }}
           preventReload
           onAuthSuccess={(signedIn) => {
             setAuthOpen(false);

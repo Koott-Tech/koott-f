@@ -15,6 +15,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { track } from '@/analytics';
 import { publicApi } from '@/lib/backendApi';
 import { applyTherapistOrder, fetchTherapistOrder } from '@/lib/therapistOrder';
@@ -104,6 +105,19 @@ export default function BookMalayaliPsychologists() {
   const closeFilter = useCallback(() => setFilterOpen(false), []);
   const attendOn = THERAPISTS_SECTION.filterPopup.attend.find((m) => m.key === attend);
   const [quick, setQuick] = useState('');
+  /* ?concern=<chip>, sent by the "Can help you with" chips on a therapist's profile:
+     only therapists who list that concern. Read from the URL after mount (not
+     useSearchParams) so the page still renders on the server without a Suspense gap. */
+  const router = useRouter();
+  const pathname = usePathname();
+  const [concern, setConcern] = useState('');
+  useEffect(() => {
+    try { setConcern((new URLSearchParams(window.location.search).get('concern') || '').trim()); } catch (_) { /* no URL */ }
+  }, []);
+  const clearConcern = useCallback(() => {
+    setConcern('');
+    router.replace(pathname || '/book-malayali-psychologists', { scroll: false });
+  }, [router, pathname]);
   const quickOn = THERAPISTS_SECTION.quickFilters.find((f) => f.label === quick);
   const visible = useMemo(() => rows.filter((t) => {
     const q = query.trim().toLowerCase();
@@ -112,13 +126,17 @@ export default function BookMalayaliPsychologists() {
     const langs = cardFields(t).languages.map((l) => String(l).toLowerCase());
     if (language && !langs.includes(language.toLowerCase())) return false;
     if (!(t.session_modes?.length ? t.session_modes : ['online']).includes(attend)) return false;
+    if (concern) {
+      const want = concern.toLowerCase();
+      if (!(t.area_of_expertise || []).some((c) => String(c).trim().toLowerCase() === want)) return false;
+    }
     if (quickOn) {
       const role = `${t.designation || ''} ${t.specialization || ''}`;
       const hay = (quickOn.kind === 'need' ? `${role} ${(t.area_of_expertise || []).join(' ')}` : role).toLowerCase();
       if (![].concat(quickOn.match).some((w) => hay.includes(w))) return false;
     }
     return true;
-  }), [rows, query, language, attend, quickOn]);
+  }), [rows, query, language, attend, quickOn, concern]);
   const linkFor = (t, kind) => {
     const slug = therapistSlug(t);
     if (kind === 'book') return slug ? `/book/${slug}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`;
@@ -166,6 +184,14 @@ export default function BookMalayaliPsychologists() {
           </div>
         </div>
 
+        {concern && (
+          <div className="ktf-concern">
+            <button type="button" className="ktf-concern-pill" onClick={clearConcern} aria-label={`Clear the ${concern} filter`}>
+              Helps with: <b>{concern}</b><span aria-hidden="true">✕</span>
+            </button>
+          </div>
+        )}
+
         {status === 'loading' && <p className="ktf-count">Loading therapists…</p>}
         {status === 'error' && <p className="ktf-count">We couldn’t load the therapist list just now. Please refresh to try again.</p>}
         {status === 'ready' && (
@@ -174,6 +200,9 @@ export default function BookMalayaliPsychologists() {
               ? `${visible.length} therapist${visible.length === 1 ? '' : 's'} available`
               : 'No therapist matches that combination yet. Clear a filter to see everyone.'}
           </p>
+        )}
+        {status === 'ready' && !visible.length && concern && (
+          <p className="ktf-count"><button type="button" className="ktf-clear" onClick={clearConcern}>Show all therapists</button></p>
         )}
 
         <div className="kh2-tgrid ktf-grid">
@@ -229,6 +258,14 @@ const LISTING_CSS = `
   font-weight:500!important;line-height:24px!important;letter-spacing:0!important;color:var(--body)!important;
 }
 .ktf .ktf-grid{margin-top:24px;}
+.ktf-concern{display:flex;justify-content:center;margin-top:24px;}
+.ktf-concern-pill{
+  display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9999px;
+  background:#fff;border:1px solid var(--line, #E3E2E2);font-family:var(--text);font-size:14px;line-height:20px;color:var(--ink);cursor:pointer;
+}
+.ktf-concern-pill b{font-weight:600;}
+.ktf-concern-pill span{margin-left:4px;font-size:12px;color:var(--body);}
+.ktf-clear{font:inherit;color:#025545;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;}
 /* This frame's card chips are Inter 500 (the home page's are 400). */
 .ktf .ktc-chip{font-weight:500!important;}
 /* Figma draws the 1px stroke inside the 20 padding. */

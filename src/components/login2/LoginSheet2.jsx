@@ -63,7 +63,7 @@ const tidyPhone = (v) => String(v || '').replace(/\D/g, '').slice(0, 10);
 const spaced = (v) => (v.length > 5 ? `${v.slice(0, 5)} ${v.slice(5)}` : v);
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, title }) {
+export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, title, notice }) {
   const { login } = useAuth();
   const [shown, setShown] = useState(false);
   const [step, setStep] = useState('phone'); // phone | code | about
@@ -269,6 +269,7 @@ export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, ti
                     ? 'We’ll send you a 6-digit code on WhatsApp.'
                     : 'We’ll send you a text with a verification code.'}
                 </p>
+                {notice && <p className="lgn-note" role="status">{notice}</p>}
               </div>
               {onWhatsapp ? (
                 <div className="lgn-wa">
@@ -369,6 +370,7 @@ export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, ti
                   <div className="lgn-box">
                     <select
                       id="lgn-year"
+                      className="appearance-none"
                       value={about.year}
                       onChange={(e) => setAbout((a) => ({ ...a, year: e.target.value }))}
                     >
@@ -384,6 +386,7 @@ export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, ti
                   <div className="lgn-box">
                     <select
                       id="lgn-gender"
+                      className="appearance-none"
                       value={about.gender}
                       onChange={(e) => setAbout((a) => ({ ...a, gender: e.target.value }))}
                     >

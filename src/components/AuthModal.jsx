@@ -448,6 +448,7 @@ export default function AuthModal({
     return (
       <LoginSheet2
         open
+        notice={error}
         onClose={closeAndReset}
         onEmailMode={() => { setError(""); setEmailMode(true); }}
         onSignedIn={(signedIn) => completeSignIn(signedIn, 'sign_in')}
