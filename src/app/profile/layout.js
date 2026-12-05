@@ -20,7 +20,7 @@
 import { Suspense, useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
-import LogoLoader from '@/components/LogoLoader';
+import { AccountSkeleton } from '@/components/skeletons/Skeletons';
 import { previewFromParams } from '@/lib/dashboardPreview';
 import { hasOwnPhoneHeader } from '@/lib/ownHeaderPaths';
 
@@ -65,7 +65,7 @@ function ProfileGuard({ children }) {
   if (previewing) return <Shell>{children}</Shell>;
 
   if (authLoading || !user) {
-    return <Shell><LogoLoader active /></Shell>;
+    return <Shell><AccountSkeleton /></Shell>;
   }
 
   return <Shell>{children}</Shell>;

@@ -88,31 +88,40 @@ export const HOME2_CSS = `
    stops position:sticky working inside it; clip hides the same overflow without that. */
 body:has(.h2){overflow-x:clip!important;}
 
-/* ───────── the bar that follows the list (7858:80302 → 8036:30214) ─────────
-   The block above the therapist list is 202 tall at rest: the search row (64) and the
-   category row (138). As the list comes up it sticks to the top, and then the categories
-   fold away, leaving the 64 the design's last state shows. */
-.h2-stick{position:sticky;top:0;z-index:6;background:#fff;}
-.h2-stick-search{
-  height:0;overflow:hidden;padding:0 16px;background:#fff;
-  transition:height .22s ease,padding .22s ease;
+/* ───────── the categories and the search that joins them (7858:80302 → 8036:30214) ─────────
+   One sticky category row. Once it has stuck, a fixed search bar (64) slides in over
+   it: scrolling down the row slides up out of sight (search only, the design's last
+   state); scrolling up it slides back under the search (64 + 138). Home2 writes the
+   state to data-bar on both. Transform and opacity only — nothing in the page flow
+   ever changes size — and every move is a transition, so a quick change of direction
+   retargets smoothly instead of restarting. */
+.h2-tabs-mark{display:block;height:0;}
+.h2-tabs-row{
+  position:sticky;top:0;z-index:5;
+  transform:translate3d(0,0,0);opacity:1;will-change:transform;
+  transition:transform 280ms var(--km-ease-out,cubic-bezier(.23,1,.32,1)),opacity 200ms ease;
 }
-.h2-stick.is-on .h2-stick-search{height:64px;padding:8px 16px;}
+.h2-tabs-row[data-bar="up"]{transform:translate3d(0,64px,0);}
+.h2-tabs-row[data-bar="down"]{transform:translate3d(0,-100%,0);opacity:0;pointer-events:none;}
+.h2-float{
+  position:fixed;top:0;left:0;right:0;z-index:6;
+  transform:translate3d(0,-100%,0);will-change:transform;
+  transition:transform 280ms var(--km-ease-out,cubic-bezier(.23,1,.32,1));
+}
+.h2-float:not([data-bar="rest"]){transform:translate3d(0,0,0);}
+.h2-float-search{height:64px;padding:8px 16px;background:#fff;box-shadow:0 1px 0 #EBEBEB;}
 .h2-search.is-slim{
   height:48px;background:#F5F7F6;border:1px solid #E3E7E5;box-shadow:none;
 }
 .h2-search.is-slim input{color:#1C241F;}
 .h2-search.is-slim input::placeholder{color:#6B746F;}
-/* The categories fold away once the list is properly in view. */
-.h2-stick .h2-tabs{
-  max-height:200px;overflow:hidden;
-  transition:max-height .24s ease,opacity .18s ease;
+.h2-tabs-more svg.is-back{transform:rotate(180deg);}
+@media (prefers-reduced-motion:reduce){
+  .h2-float,.h2-tabs-row{transition-duration:1ms;}
 }
-.h2-stick.is-slim .h2-tabs{max-height:0;opacity:0;border-bottom-color:transparent;}
 
 .h2-tabs{
   position:relative;background:#fff;border-bottom:1px solid #EBEBEB;
-  box-shadow:0 9px 19px rgba(244,244,244,.10),0 34px 34px rgba(244,244,244,.09),0 77px 46px rgba(244,244,244,.05);
 }
 .h2-tabs-scroll{
   display:flex;gap:16px;padding:24px 16px 0;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
@@ -121,7 +130,7 @@ body:has(.h2){overflow-x:clip!important;}
 /* The tab widths are Figma's, so each label wraps onto the same two lines it does there. */
 .h2-tab{
   flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;
-  border-radius:28px 28px 0 0;
+  border-radius:28px 28px 0 0;corner-shape:var(--k-corner);
 }
 .h2-tab.is-on{background:linear-gradient(180deg,#FFFFFF 0%,#EBF4EC 100%);}
 .h2-tab img{width:32px;height:32px;filter:grayscale(1);opacity:.7;}
@@ -132,7 +141,7 @@ body:has(.h2){overflow-x:clip!important;}
   font-size:13px;font-weight:500;line-height:18px;letter-spacing:.25px;color:var(--ink-mute);
 }
 .h2-tab.is-on .h2-tab-label{font-weight:600;color:#000;}
-.h2-tab-bar{width:100%;height:4px;border-radius:7px 7px 0 0;background:transparent;}
+.h2-tab-bar{width:100%;height:4px;border-radius:7px 7px 0 0;corner-shape:var(--k-corner);background:transparent;}
 .h2-tab.is-on .h2-tab-bar{border-radius:4px;background:var(--green-bright);}
 .h2-tabs-more{
   position:absolute;right:16px;top:23px;display:flex;align-items:center;justify-content:center;
@@ -156,7 +165,7 @@ body:has(.h2){overflow-x:clip!important;}
 
 /* ───────── therapist card (Koott new branding 10095:8335) ───────── */
 .tc2{
-  width:100%;max-width:362px;display:flex;flex-direction:column;gap:16px;padding:6px;border-radius:24px;
+  width:100%;max-width:362px;display:flex;flex-direction:column;gap:16px;padding:6px;border-radius:24px;corner-shape:var(--k-corner);
   background:#fff;border:1px solid var(--line);overflow:hidden;
   box-shadow:0 2px 5px rgba(28,36,31,.02),0 9px 9px rgba(28,36,31,.02),0 20px 12px rgba(28,36,31,.02),0 36px 14px rgba(28,36,31,.01);
 }
@@ -177,7 +186,8 @@ body:has(.h2){overflow-x:clip!important;}
 .tc2-play:active{transform:scale(.94);}
 .tc2-play img,.tc2-play svg{width:18px;height:18px;}
 /* Play indicator: two soft rings pulse out of the button and a "Tap to listen" pill
-   points at it. Both fade away together (opacity only) 3 s after the card is seen. */
+   points at it. They stay until the voice note is played or the pill's ✕ is tapped,
+   then fade away together (opacity only). */
 .tc2-halo{position:absolute;inset:-1px;border-radius:9999px;pointer-events:none;opacity:1;transition:opacity .6s ease;}
 .tc2-halo.is-fading{opacity:0;}
 .tc2-halo::before,.tc2-halo::after{
@@ -190,12 +200,23 @@ body:has(.h2){overflow-x:clip!important;}
   position:absolute;left:calc(50% + 29px);bottom:9px;z-index:2;display:flex;align-items:center;height:24px;padding:0 10px;
   border-radius:9999px;background:#1C5A3E;color:#fff;font-size:12px;font-weight:600;line-height:16px;white-space:nowrap;
   box-shadow:0 4px 12px rgba(28,90,62,.18);opacity:1;transform:translate3d(0,0,0);
-  transition:opacity .6s ease,transform .6s ease;animation:tc2HintIn .45s cubic-bezier(.2,.8,.2,1) both;pointer-events:none;
+  gap:6px;padding-right:4px;
+  transition:opacity .3s ease,transform .3s var(--km-ease-out,cubic-bezier(.23,1,.32,1));animation:tc2HintIn .45s cubic-bezier(.2,.8,.2,1) both;
 }
+.tc2-hint-x{
+  position:relative;display:flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;
+  border:0;border-radius:9999px;background:rgba(255,255,255,.16);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:background-color 150ms ease,transform 160ms var(--km-ease-out,cubic-bezier(.23,1,.32,1));
+}
+/* A bigger hit area than the 18 px circle it draws. */
+.tc2-hint-x::after{content:"";position:absolute;inset:-10px;}
+.tc2-hint-x:active{transform:scale(.9);}
+@media (hover:hover) and (pointer:fine){.tc2-hint-x:hover{background:rgba(255,255,255,.28);}}
+.tc2-hint-x:focus-visible{outline:2px solid #fff;outline-offset:1px;}
 .tc2-hint::before{
   content:"";position:absolute;left:-4px;top:50%;width:8px;height:8px;margin-top:-4px;background:#1C5A3E;border-radius:1.5px;transform:rotate(45deg);
 }
-.tc2-hint.is-fading{opacity:0;transform:translate3d(-4px,0,0);}
+.tc2-hint.is-fading{opacity:0;transform:translate3d(-4px,0,0);pointer-events:none;}
 @keyframes tc2HintIn{from{opacity:0;transform:translate3d(-6px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
 /* The circular waveform (VoiceRing) sits over the portrait ring while the voice plays. */
 .tc2-wave{
@@ -215,7 +236,7 @@ body:has(.h2){overflow-x:clip!important;}
 .tc2-who{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:0 4px;}
 .tc2-name{padding:0 6px;font-size:18px;font-weight:600;line-height:24px;color:var(--ink);}
 .tc2-role{
-  max-width:100%;padding:2px 6px;border-radius:8px 0 0 8px;background:linear-gradient(90deg,#F3F3F3,#fff);
+  max-width:100%;padding:2px 6px;border-radius:8px 0 0 8px;corner-shape:var(--k-corner);background:linear-gradient(90deg,#F3F3F3,#fff);
   font-size:14px;font-weight:600;line-height:20px;color:#6B746F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .tc2-body{display:flex;flex-direction:column;gap:16px;padding:0 8px;}
@@ -225,8 +246,19 @@ body:has(.h2){overflow-x:clip!important;}
 .tc2-tags::before,.tc2-tags::after{content:"";position:absolute;top:-2px;bottom:-2px;z-index:1;pointer-events:none;}
 .tc2-tags::before{left:-14px;width:24px;background:linear-gradient(270deg,rgba(255,255,255,0),#fff 82%);}
 .tc2-tags::after{right:-1px;width:40px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 80%);}
-.tc2-tags-row{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-right:24px;}
+.tc2-tags-row{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-right:24px;}
 .tc2-tags-row::-webkit-scrollbar{display:none;}
+/* Marquee: two identical sets in a track that slides by one set (−50%), linear and
+   endless, so the seam never shows. Each set carries its trailing gap as padding so
+   both halves are exactly the same width. */
+.tc2-tags-track{display:flex;flex:none;}
+.tc2-tags-set{display:flex;flex:none;align-items:center;gap:8px;}
+.tc2-tags-row.is-marquee{overflow:hidden;padding-right:0;}
+.tc2-tags-row.is-marquee .tc2-tags-set{padding-right:8px;}
+.tc2-tags-track.is-running{animation:tc2-marquee var(--tc2-marquee,12s) linear infinite;will-change:transform;}
+@media (hover:hover) and (pointer:fine){.tc2-tags-row.is-marquee:hover .tc2-tags-track{animation-play-state:paused;}}
+@keyframes tc2-marquee{from{transform:translate3d(0,0,0);}to{transform:translate3d(-50%,0,0);}}
+@media (prefers-reduced-motion:reduce){.tc2-tags-track.is-running{animation:none;}}
 .tc2-tag{
   flex:none;display:flex;align-items:center;height:26px;padding:0 10px;border-radius:9999px;border:1px solid var(--line);
   white-space:nowrap;font-size:13px;font-weight:600;line-height:19px;color:#6B746F;
@@ -240,14 +272,25 @@ body:has(.h2){overflow-x:clip!important;}
 .tc2-rule{display:block;height:1px;background:#F5F5F5;}
 .tc2-rule.is-low{background:#EAEEEC;margin:0 -6px;}
 .tc2-stats{display:flex;gap:6px;}
-.tc2-stat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:8px;background:#F9FAFA;}
+.tc2-stat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:8px;corner-shape:var(--k-corner);background:#F9FAFA;}
 .tc2-stat-l{font-size:12px;font-weight:500;line-height:16px;color:#6B746F;}
 .tc2-stat-v{display:flex;align-items:center;gap:2px;font-size:14px;font-weight:600;line-height:18px;color:var(--ink);white-space:nowrap;}
 .tc2-stat-v small{font-size:11px;font-weight:600;line-height:1.3;letter-spacing:.88px;color:#9CA49F;}
 .tc2-avail{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px 12px;}
 .tc2-avail-l{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 0;}
 .tc2-avail-label{font-size:13px;font-weight:500;line-height:19px;color:#6B746F;}
-.tc2-bolt{flex:none;width:14px;height:14px;}
+.tc2-bolt{position:relative;flex:none;width:14px;height:14px;animation:tc2-flash-glow 3.2s ease-in-out infinite;}
+.tc2-bolt img{display:block;width:14px;height:14px;}
+/* From the cards prototype: a soft highlight sweeps across the bolt, clipped to its shape. */
+.tc2-bolt::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.85) 50%,transparent 70%) no-repeat;
+  background-size:250% 100%;
+  -webkit-mask:url('/design/card2/flash.svg') center/14px 14px no-repeat;mask:url('/design/card2/flash.svg') center/14px 14px no-repeat;
+  animation:tc2-flash-sweep 3.2s ease-in-out infinite;
+}
+@keyframes tc2-flash-sweep{0%,55%{background-position:120% 0;}85%,100%{background-position:-20% 0;}}
+@keyframes tc2-flash-glow{0%,55%,100%{filter:drop-shadow(0 0 0 rgba(52,199,89,0));}72%{filter:drop-shadow(0 0 2.5px rgba(52,199,89,.4));}}
 .tc2-avail-row{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;}
 .tc2-avail-v{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);white-space:nowrap;}
 .tc2-slots{
@@ -260,15 +303,24 @@ body:has(.h2){overflow-x:clip!important;}
   border-radius:9999px;color:#304500;font-size:14px;font-weight:700;line-height:20px;
   background:linear-gradient(180deg,#DDF89A 0%,#D1F46E 100%);box-shadow:inset 0 7px 12.6px rgba(255,255,255,.25);
 }
-/* The design's "clipped shimmer": a soft band of light crossing the button, then a rest. */
+/* From the cards prototype: a thin, blurred, skewed band of light crosses the button
+   every 6 s (transform only), resting most of the cycle. */
 .tc2-book::after{
-  content:"";position:absolute;top:-50px;left:-60px;width:42px;height:140px;transform:rotate(35deg);
-  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55) 50%,rgba(255,255,255,0));
-  animation:tc2-sheen 4s ease-in-out infinite;pointer-events:none;
+  content:"";position:absolute;top:-20px;bottom:-20px;left:-50px;width:26px;pointer-events:none;
+  background:rgba(255,255,255,.14);filter:blur(4px);transform:translateX(0) skewX(-25deg);opacity:0;
+  animation:tc2-shimmer 6s ease-in-out infinite;
 }
-@keyframes tc2-sheen{0%,55%{left:-60px;}85%,100%{left:140%;}}
-.tc2-book:hover{background:linear-gradient(180deg,#D6F48A 0%,#C8EE5C 100%);}
+@keyframes tc2-shimmer{
+  0%,78%{transform:translateX(0) skewX(-25deg);opacity:0;}
+  86%{opacity:1;}
+  100%{transform:translateX(180px) skewX(-25deg);opacity:0;}
+}
+@media (hover:hover) and (pointer:fine){.tc2-book:hover{background:linear-gradient(180deg,#D6F48A 0%,#C8EE5C 100%);}}
+@media (prefers-reduced-motion:reduce){.tc2-bolt,.tc2-bolt::after{animation:none;}}
 @media (prefers-reduced-motion:reduce){.tc2-book::after{animation:none;display:none;}}
+
+/* Cards off screen (data-off, see TherapistCard2) hold every looping animation. */
+.tc2[data-off] *,.tc2[data-off] *::before,.tc2[data-off] *::after{animation-play-state:paused!important;}
 
 /* ───────── how it works ───────── */
 .h2-how{display:flex;flex-direction:column;gap:24px;padding:40px 0;overflow:hidden;}
@@ -286,11 +338,11 @@ body:has(.h2){overflow-x:clip!important;}
 .h2-steps::-webkit-scrollbar{display:none;}
 .h2-step{
   flex:none;width:272px;display:flex;flex-direction:column;gap:16px;padding:6px 6px 16px;
-  border-radius:24px;background:#fff;border:1px solid var(--line);
+  border-radius:24px;corner-shape:var(--k-corner);background:#fff;border:1px solid var(--line);
   box-shadow:0 1px 2px rgba(28,36,31,.04),0 3px 3px rgba(28,36,31,.03),0 8px 5px rgba(28,36,31,.02);
 }
 .h2-step-visual{
-  position:relative;height:140px;border-radius:16px;overflow:hidden;
+  position:relative;height:140px;border-radius:16px;corner-shape:var(--k-corner);overflow:hidden;
   background:linear-gradient(180deg,#F0FBED 0%,#FFFFFF 100%);
 }
 .h2-step-photo{width:100%;height:100%;object-fit:cover;}
@@ -310,12 +362,12 @@ body:has(.h2){overflow-x:clip!important;}
 .h2-days{position:absolute;left:16px;top:29px;display:flex;align-items:center;gap:8.44px;}
 .h2-day{
   display:flex;flex-direction:column;align-items:center;gap:2.1px;padding:10.5px 12.7px;
-  border-radius:8.44px;background:#fff;
+  border-radius:8.44px;corner-shape:var(--k-corner);background:#fff;
 }
 .h2-day-n{font-size:12.65px;font-weight:500;line-height:16.9px;color:var(--ink-soft);}
 .h2-day-d{font-size:18.98px;font-weight:600;line-height:25.3px;letter-spacing:-.09px;color:var(--ink);}
 .h2-day.is-on{
-  gap:5.3px;padding:12px 14px;border-radius:12px;border:2px solid #39AC71;
+  gap:5.3px;padding:12px 14px;border-radius:12px;corner-shape:var(--k-corner);border:2px solid #39AC71;
   background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);
   box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04);
 }
@@ -335,7 +387,7 @@ body:has(.h2){overflow-x:clip!important;}
 
 /* ───────── FAQ ───────── */
 .h2-faq{display:flex;flex-direction:column;gap:20px;padding:48px 16px;}
-.h2-faq-list{border-radius:24px;background:#fff;border:1px solid var(--line);padding:4px 20px;}
+.h2-faq-list{border-radius:24px;corner-shape:var(--k-corner);background:#fff;border:1px solid var(--line);padding:4px 20px;}
 .h2-q{display:flex;flex-direction:column;gap:8px;padding:18px 0;}
 .h2-q + .h2-q{border-top:1px solid var(--line);}
 .h2-q-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;}
@@ -348,7 +400,7 @@ body:has(.h2){overflow-x:clip!important;}
 .h2-cta-wrap{position:relative;padding:0 16px;background:linear-gradient(180deg,#FFFFFF 0%,#FFFFFF 60%,#083226 60%,#083226 100%);}
 .h2-cta{
   display:flex;flex-direction:column;justify-content:space-between;gap:24px;height:301px;
-  padding:40px 24px 24px;border-radius:24px;overflow:hidden;text-align:center;
+  padding:40px 24px 24px;border-radius:24px;corner-shape:var(--k-corner);overflow:hidden;text-align:center;
   background:linear-gradient(180deg,rgba(6,51,39,.72) 0%,rgba(6,51,39,.35) 100%),#063327 url('/design/home2/hero-landscape.webp') center/cover no-repeat;
 }
 .h2-cta-text{display:flex;flex-direction:column;gap:8px;}
@@ -399,11 +451,11 @@ body:has(.h2){overflow-x:clip!important;}
 .h2-helpwrap{display:flex;justify-content:center;padding:0 16px 8px;}
 .h2-help{
   display:flex;align-items:center;gap:14px;width:100%;padding:16px;
-  border-radius:24px;background:#F5F7F6;
+  border-radius:24px;corner-shape:var(--k-corner);background:#F5F7F6;
 }
 .h2-help-tile{
   flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;
-  border-radius:14px;background:#fff;
+  border-radius:14px;corner-shape:var(--k-corner);background:#fff;
 }
 .h2-help-tile svg{width:22px;height:22px;}
 .h2-help-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
@@ -419,14 +471,14 @@ body:has(.h2){overflow-x:clip!important;}
 /* ───────── why people trust Koott (Figma "Trust" 8029:23898) ───────── */
 .h2-trust{padding:40px 16px 0;}
 .h2-trust-panel{
-  display:flex;flex-direction:column;gap:24px;padding:28px 20px 24px;border-radius:32px;
+  display:flex;flex-direction:column;gap:24px;padding:28px 20px 24px;border-radius:32px;corner-shape:var(--k-corner);
   background:linear-gradient(180deg,#F0FBED 0%,#EAF3ED 55%,#FFFFFF 100%);
 }
 .h2-trust-points{display:flex;flex-direction:column;gap:20px;}
 .h2-point{display:flex;gap:14px;}
 .h2-point-tile{
   flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
-  border-radius:12px;background:#fff;
+  border-radius:12px;corner-shape:var(--k-corner);background:#fff;
 }
 .h2-point-tile svg{width:20px;height:20px;}
 .h2-point-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
@@ -435,7 +487,7 @@ body:has(.h2){overflow-x:clip!important;}
 .h2-trust-stats{display:flex;gap:8px;}
 .h2-trust-stat{
   flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:14px 16px;
-  border-radius:20px;background:#fff;
+  border-radius:20px;corner-shape:var(--k-corner);background:#fff;
 }
 .h2-trust-value{font-size:18px;font-weight:600;line-height:24px;color:var(--ink);}
 .h2-trust-label{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-soft);}
@@ -448,7 +500,7 @@ body:has(.h2){overflow-x:clip!important;}
 .h2-reviews::-webkit-scrollbar{display:none;}
 .h2-review{
   flex:none;width:272px;display:flex;flex-direction:column;gap:12px;padding:16px;
-  border-radius:20px;background:#fff;scroll-snap-align:start;
+  border-radius:20px;corner-shape:var(--k-corner);background:#fff;scroll-snap-align:start;
 }
 .h2-stars{display:flex;gap:2px;}
 .h2-stars svg{width:14px;height:14px;}
@@ -476,6 +528,7 @@ body:has(.h2){overflow-x:clip!important;}
   .h2-strip{height:32px;font-size:12px!important;}
   .h2-tabs-scroll{justify-content:center;padding:24px var(--h2-gutter) 0;gap:24px;}
   .h2-tabs-more{display:none;}
+  .h2-float-search{display:flex;justify-content:center;padding:8px var(--h2-gutter);}
 
   /* The card keeps its Figma width (362) and is never stretched past it. The row fits as
      many as the viewport holds — two on a tablet, four at most — and on a narrow tablet
@@ -563,7 +616,7 @@ body:has(.h2){overflow-x:clip!important;}
 }
 .fu-sheet{
   width:100%;display:flex;flex-direction:column;gap:20px;padding:8px 16px 34px;
-  background:#fff;border-radius:24px 24px 0 0;outline:none;
+  background:#fff;border-radius:24px 24px 0 0;corner-shape:var(--k-corner);outline:none;
   max-height:calc(92vh - 44px);max-height:calc(92dvh - 44px);overflow-y:auto;overscroll-behavior:contain;
 }
 .fu-grip{display:block;width:36px;height:4px;border-radius:9999px;background:#CDD3CF;align-self:center;flex:none;}
@@ -581,10 +634,10 @@ body:has(.h2){overflow-x:clip!important;}
 .fu-slots{display:flex;gap:8px;align-items:stretch;}
 .fu-chip{
   flex:1 0 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px;margin:0;
-  background:#fff;border:1px solid #E3E7E5;border-radius:16px;cursor:pointer;font-family:inherit;white-space:nowrap;
+  background:#fff;border:1px solid #E3E7E5;border-radius:16px;corner-shape:var(--k-corner);cursor:pointer;font-family:inherit;white-space:nowrap;
 }
 .fu-chip.is-on{
-  padding:15.5px;border:1.5px solid #39AC71;border-radius:12px;
+  padding:15.5px;border:1.5px solid #39AC71;border-radius:12px;corner-shape:var(--k-corner);
   background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);
 }
 .fu-chip-day{font-size:11px;line-height:16px;font-weight:600;text-transform:uppercase;color:#535E58;}
@@ -606,7 +659,7 @@ body:has(.h2){overflow-x:clip!important;}
 /* A bottom sheet across a laptop is just a stripe, so from 1024 it is a centred card. */
 @media (min-width:1024px){
   .fu{align-items:center;}
-  .fu-sheet{border-radius:24px;}
+  .fu-sheet{border-radius:24px;corner-shape:var(--k-corner);}
 }
 @media (prefers-reduced-motion:no-preference){
   .fu-col{animation:fu-up .26s cubic-bezier(.2,.8,.2,1);}

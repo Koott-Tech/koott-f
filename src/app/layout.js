@@ -137,8 +137,16 @@ export default async function RootLayout({ children }) {
                    the first marks <html> before anything paints, so there is no
                    flash of it on a second page. */
                 var SPLASH_KEY = 'koott_splash_seen';
-                var firstVisit = true;
-                try { firstVisit = sessionStorage.getItem(SPLASH_KEY) !== '1'; } catch (e) { /* private mode */ }
+                /* Only the home page has a preloader. Every other page renders
+                   straight away and shows skeletons while its data loads, so the
+                   loader is switched off before anything paints (html.no-loader). */
+                var onHome = location.pathname === '/';
+                var firstVisit = onHome;
+                if (onHome) {
+                  try { firstVisit = sessionStorage.getItem(SPLASH_KEY) !== '1'; } catch (e) { /* private mode */ }
+                } else {
+                  document.documentElement.classList.add('no-loader');
+                }
                 if (!firstVisit) {
                   document.documentElement.classList.add('splash-done');
                 } else {
@@ -302,6 +310,10 @@ export default async function RootLayout({ children }) {
               opacity: 1 !important;
               visibility: visible !important;
             }
+            /* Pages other than home: no loader at all (see the script above). */
+            html.no-loader #initial-loader { display: none !important; }
+            html.no-loader body:not(.loaded) { overflow: visible !important; }
+            html.no-loader body:not(.loaded) > *:not(#initial-loader) { pointer-events: auto !important; }
             body.loaded #initial-loader {
               opacity: 0 !important;
               pointer-events: none !important;

@@ -13,7 +13,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import ClientDashboard from '@/components/ClientDashboard';
-import LogoLoader from '@/components/LogoLoader';
+import { AccountSkeleton } from '@/components/skeletons/Skeletons';
 import AuthModal from '@/components/AuthModal';
 import { PREVIEWS, previewFromParams, showSwitch } from '@/lib/dashboardPreview';
 
@@ -55,7 +55,7 @@ function DashboardBody() {
   if (isLoading || !isClient) {
     return (
       <div style={{ paddingTop: 63, minHeight: 'calc(100vh - 63px)' }}>
-        <LogoLoader active />
+        <AccountSkeleton />
       </div>
     );
   }

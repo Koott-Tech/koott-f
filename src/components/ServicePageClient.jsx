@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { therapistSlug } from '@/components/TherapistProfile';
 import TherapistProfile2 from '@/components/profile2/TherapistProfile2';
-import LogoLoader from '@/components/LogoLoader';
+import { ProfileSkeleton } from '@/components/skeletons/Skeletons';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
@@ -62,10 +62,11 @@ export default function ServicePageClient() {
     // jumps down when the profile arrives.
     <div style={{
       paddingTop: 63, boxSizing: 'border-box',
-      minHeight: state.status === 'loading' ? 'calc(100vh + 160px)' : '100vh',
+      minHeight: '100vh',
     }}>
-      {/* The site's logo loader covers the wait instead of a line of text. */}
-      <LogoLoader active={state.status === 'loading'} />
+      {/* The profile's own shape, in grey, while it loads. */}
+      {state.status === 'loading' && <ProfileSkeleton />}
+      {state.status !== 'loading' && (
       <div style={{
         maxWidth: 720, margin: '0 auto', padding: '120px 24px', textAlign: 'center',
         fontFamily: 'Inter, system-ui, sans-serif', color: '#100E0E',
@@ -74,6 +75,7 @@ export default function ServicePageClient() {
         {state.status === 'missing' && <p>We could not find that therapist.</p>}
         {state.status === 'error' && <p>We could not load this profile just now. Please try again.</p>}
       </div>
+      )}
     </div>
   );
 }

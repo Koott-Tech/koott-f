@@ -16,8 +16,12 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { animateEl } from '@/lib/motion';
+import SmoothScroll from '@/components/SmoothScroll';
 
 const CLIENT_2 = /^\/($|service-page\/|book\/|profile(\/|$))/;
+// Pages that get inertial wheel scrolling (SmoothScroll): the 2.0 screens and the
+// condition detail pages reached from a profile.
+const SMOOTH = /^\/($|service-page\/|book\/|profile(\/|$)|conditions\/)/;
 
 /* The path last shown, kept outside the component: a move to a new first segment
    remounts this template, and Strict Mode runs effects twice. Either way a path
@@ -39,5 +43,10 @@ export default function Template({ children }) {
     animateEl(el, 'fade');
   }, [path]);
 
-  return <div ref={box}>{children}</div>;
+  return (
+    <div ref={box}>
+      <SmoothScroll enabled={SMOOTH.test(path)} />
+      {children}
+    </div>
+  );
 }

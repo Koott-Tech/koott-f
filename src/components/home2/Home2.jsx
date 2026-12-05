@@ -24,6 +24,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { clientApi, publicApi } from '@/lib/backendApi';
@@ -41,12 +42,16 @@ import TherapistCard2 from './TherapistCard2';
 import Menu2 from './Menu2';
 import FollowUpSheet from './FollowUpSheet';
 import { HOME2_CSS } from './home2.css';
+import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 
 const ART = '/design/home2';
 
-// Height of the search row in the stuck bar: `.h2-stick.is-on .h2-stick-search{height:64px}`
-// in home2.css.js. Keep the two in step.
-const STUCK_SEARCH_H = 64;
+/* The category row sticks to the top. Once it has been stuck this far (px), the
+   search bar joins it; below that it rests on its own, exactly where it was. */
+const BAR_FROM = 64;
+/* How far (px) the page has to move one way before the bar reacts, so a hand
+   resting on a trackpad or a small bounce never flips it. */
+const DIR_SLACK = 12;
 
 /* The four tabs, and how each one picks therapists out of the list.
    role  → matched against the therapist's title ("Clinical Psychologist")
@@ -138,6 +143,45 @@ const titleCase = (s) => (/[A-Z ]/.test(String(s || '')) ? String(s) : String(s 
   .replace(/\bAdhd\b/i, 'ADHD')
   .replace(/\bOcd\b/i, 'OCD'));
 
+/** The four category tabs. */
+function CategoryTabs({ tab, onPick }) {
+  const ref = useRef(null);
+  const [atEnd, setAtEnd] = useState(false);
+  const onScroll = () => {
+    const el = ref.current;
+    if (el) setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
+  };
+  const more = () => {
+    const el = ref.current;
+    if (el) el.scrollBy({ left: atEnd ? -200 : 200, behavior: 'smooth' });
+  };
+  return (
+    <nav className="h2-tabs" aria-label="Kinds of therapy">
+      <div className="h2-tabs-scroll" ref={ref} onScroll={onScroll}>
+        {TABS.map((x) => (
+          <button
+            key={x.key}
+            type="button"
+            className={`h2-tab${tab === x.key ? ' is-on' : ''}`}
+            style={{ width: x.w }}
+            aria-pressed={tab === x.key}
+            onClick={() => onPick(x.key)}
+          >
+            <img src={x.icon} alt="" width={32} height={32} />
+            <span className="h2-tab-label">{x.label}</span>
+            <i className="h2-tab-bar" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <button type="button" className="h2-tabs-more" onClick={more} aria-label="More kinds of therapy">
+        <svg viewBox="0 0 16 16" aria-hidden="true" className={atEnd ? 'is-back' : ''}>
+          <path d="m6 3 5 5-5 5" stroke="#0A243F" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      </button>
+    </nav>
+  );
+}
+
 export default function Home2({ initial = null }) {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -152,12 +196,11 @@ export default function Home2({ initial = null }) {
   const [slide] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const tabsRef = useRef(null);
+  const tabsRowRef = useRef(null);
+  const sentinelRef = useRef(null);
+  const floatRef = useRef(null);
   // The sheet was opened by a pending "please log in" from /profile, so signing in goes there.
   const authFromProfile = useRef(false);
-  const [tabsScrolled, setTabsScrolled] = useState(false);
-  const [stuck, setStuck] = useState(false);
-  const [slim, setSlim] = useState(false);
   const listRef = useRef(null);
   const [followUp, setFollowUp] = useState(null);
 
@@ -250,17 +293,12 @@ export default function Home2({ initial = null }) {
   }, []);
   const bookAnother = useCallback(() => {
     closeFollowUp();
-    // After the sheet unmounts, so the page can scroll again. The list stops below the
-    // search + categories bar that sticks once the list comes up, not under it.
+    // After the sheet unmounts, so the page can scroll again. Stop with the category
+    // row at the top of the screen, the list straight under it.
     requestAnimationFrame(() => {
-      const list = listRef.current;
-      if (!list) return;
-      // Measured before it sticks, the bar is short of its search row, which opens
-      // once the list is near the top (STUCK_SEARCH_H), so add that row's height.
-      const stick = document.querySelector('.h2-stick');
-      const bar = (stick?.offsetHeight || 0) + (stick && !stick.classList.contains('is-on') ? STUCK_SEARCH_H : 0);
-      const top = list.getBoundingClientRect().top + window.scrollY - bar;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      const mark = sentinelRef.current;
+      if (!mark) return;
+      scrollToY(mark.getBoundingClientRect().top + window.scrollY);
     });
   }, [closeFollowUp]);
   const tz = useMemo(clientTimeZone, []);
@@ -300,28 +338,58 @@ export default function Home2({ initial = null }) {
     });
   }, [cards, tab, query]);
 
-  const onTabScroll = useCallback(() => {
-    const el = tabsRef.current;
-    if (el) setTabsScrolled(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
-  }, []);
-  const scrollTabs = () => {
-    const el = tabsRef.current;
-    if (el) el.scrollBy({ left: tabsScrolled ? -200 : 200, behavior: 'smooth' });
-  };
-
-  /* The block above the therapist list collapses as the list comes up, the way the
-     design draws it (7858:80302 → 8036:30214, 202 → 145 → 64): the search joins the
-     category row at the top, then the categories fold away and the search stays. */
+  /* The categories follow the list the way the design draws it (7858:80302 →
+     8036:30214). There is one category row, and it is sticky, so it never jumps or
+     appears twice. Once it is stuck:
+       scrolling down  the row slides away up and the search bar stays (64)
+       scrolling up    the row slides back in under the search bar (64 + 138)
+       near the top    the search bar leaves and the row rests where it was
+     Everything moves by transform and opacity only, and the state is written
+     straight onto the two elements (data-bar), so scrolling never re-renders the
+     page or the 30-odd cards under it. One read per frame at most. */
   useEffect(() => {
-    const onScroll = () => {
-      const top = listRef.current?.getBoundingClientRect().top ?? Infinity;
-      setStuck(top <= 180);
-      setSlim(top <= -120);
+    const row = tabsRowRef.current;
+    const bar = floatRef.current;
+    const mark = sentinelRef.current;
+    if (!row || !bar || !mark) return undefined;
+    let frame = 0;
+    let state = '';
+    let lastY = window.scrollY;
+    let travel = 0; // px moved against the current direction
+    let dir = 'down';
+    const set = (next) => {
+      if (next === state) return;
+      state = next;
+      row.dataset.bar = next;
+      bar.dataset.bar = next;
+      const barShown = next !== 'rest';
+      bar.toggleAttribute('inert', !barShown);
+      bar.setAttribute('aria-hidden', barShown ? 'false' : 'true');
+      row.toggleAttribute('inert', next === 'down');
     };
-    onScroll();
+    const measure = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const dy = y - lastY;
+      lastY = y;
+      if (dy !== 0) {
+        const now = dy > 0 ? 'down' : 'up';
+        if (now === dir) travel = 0;
+        else {
+          travel += Math.abs(dy);
+          if (travel >= DIR_SLACK) { dir = now; travel = 0; }
+        }
+      }
+      const past = -mark.getBoundingClientRect().top; // px the row has been stuck
+      if (past < BAR_FROM) set('rest');
+      else set(dir === 'up' ? 'up' : 'down');
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    measure();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
@@ -394,9 +462,13 @@ export default function Home2({ initial = null }) {
         </div>
       </header>
 
-      {/* ───────────────── the bar that follows the list ───────────────── */}
-      <div className={`h2-stick${stuck ? ' is-on' : ''}${slim ? ' is-slim' : ''}`}>
-        <div className="h2-stick-search" aria-hidden={!stuck}>
+      {/* ───────────────── categories (sticky) + the search that joins them ───────────────── */}
+      <i className="h2-tabs-mark" ref={sentinelRef} aria-hidden="true" />
+      <div className="h2-tabs-row" ref={tabsRowRef} data-bar="rest">
+        <CategoryTabs tab={tab} onPick={setTab} />
+      </div>
+      <div className="h2-float" ref={floatRef} data-bar="rest" aria-hidden="true" inert="">
+        <div className="h2-float-search">
           <label className="h2-search is-slim">
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="#6B746F" strokeWidth="2" fill="none" /><path d="m11 11 3 3" stroke="#6B746F" strokeWidth="2" strokeLinecap="round" /></svg>
             <input
@@ -405,39 +477,15 @@ export default function Home2({ initial = null }) {
               value={query}
               placeholder="Search for therapist, concerns"
               aria-label="Search for a therapist or a concern"
-              tabIndex={stuck ? 0 : -1}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
         </div>
-        <nav className="h2-tabs" aria-label="Kinds of therapy">
-        <div className="h2-tabs-scroll" ref={tabsRef} onScroll={onTabScroll}>
-          {TABS.map((x) => (
-            <button
-              key={x.key}
-              type="button"
-              className={`h2-tab${tab === x.key ? ' is-on' : ''}`}
-              style={{ width: x.w }}
-              aria-pressed={tab === x.key}
-              onClick={() => setTab(x.key)}
-            >
-              <img src={x.icon} alt="" width={32} height={32} />
-              <span className="h2-tab-label">{x.label}</span>
-              <i className="h2-tab-bar" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-        <button type="button" className="h2-tabs-more" onClick={scrollTabs} aria-label="More kinds of therapy">
-          <svg viewBox="0 0 16 16" aria-hidden="true" style={{ transform: tabsScrolled ? 'rotate(180deg)' : 'none' }}>
-            <path d="m6 3 5 5-5 5" stroke="#0A243F" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          </svg>
-        </button>
-        </nav>
       </div>
 
       {/* ───────────────── therapists ───────────────── */}
       <section className="h2-list" id="therapists" aria-label="Therapists" ref={listRef}>
-        {status === 'loading' && <p className="h2-note">Loading therapists…</p>}
+        {status === 'loading' && <CardListSkeleton count={3} />}
         {status === 'error' && <p className="h2-note">We couldn’t load the therapists just now. Please refresh to try again.</p>}
         {status === 'ready' && visible.length === 0 && (
           <p className="h2-note">

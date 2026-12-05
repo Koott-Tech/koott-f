@@ -79,7 +79,7 @@ export const SESSIONS2_CSS = `
 
 /* ───────── active refunds banner (370x66) ───────── */
 .s2-banner{
-  display:flex;align-items:center;gap:12px;width:100%;padding:16px;border-radius:24px;
+  display:flex;align-items:center;gap:12px;width:100%;padding:16px;border-radius:24px;corner-shape:var(--k-corner);
   background:#fff;border:1px solid var(--line);text-align:left;
 }
 .s2-banner-icon{flex:none;display:flex;width:32px;height:32px;}
@@ -99,7 +99,7 @@ export const SESSIONS2_CSS = `
 /* ───────── the card chassis, shared by sessions and refunds ───────── */
 .s2-list{display:flex;flex-direction:column;gap:16px;}
 .s2-card{
-  width:100%;border-radius:24px;background:#fff;overflow:hidden;
+  width:100%;border-radius:24px;corner-shape:var(--k-corner);background:#fff;overflow:hidden;
   border:1px solid var(--line);box-shadow:var(--card-shadow);
 }
 .s2-card-top{display:flex;flex-direction:column;gap:16px;padding:16px;}
@@ -138,7 +138,7 @@ export const SESSIONS2_CSS = `
 .s2-when-row{display:flex;align-items:center;gap:8px;min-width:0;}
 .s2-tile{
   display:flex;align-items:center;justify-content:center;flex:none;width:25px;height:26px;
-  border:1px solid var(--line);border-radius:8px;
+  border:1px solid var(--line);border-radius:8px;corner-shape:var(--k-corner);
 }
 .s2-tile svg{width:14px;height:14px;color:var(--ink-mute);}
 .s2-time{font-size:14px;font-weight:500;line-height:20px;color:var(--ink-soft);white-space:nowrap;}
@@ -189,7 +189,7 @@ export const SESSIONS2_CSS = `
 
 /* ───────── detail panels ───────── */
 .s2-panel{
-  display:flex;flex-direction:column;gap:16px;width:100%;padding:20px;border-radius:24px;background:#fff;
+  display:flex;flex-direction:column;gap:16px;width:100%;padding:20px;border-radius:24px;corner-shape:var(--k-corner);background:#fff;
   border:1px solid var(--line);box-shadow:var(--card-shadow);
 }
 .s2-panel-title{font-size:18px!important;font-weight:600!important;line-height:24px!important;letter-spacing:-.09px!important;color:var(--ink)!important;}
@@ -199,7 +199,7 @@ export const SESSIONS2_CSS = `
 .s2-section{display:flex;flex-direction:column;gap:12px;}
 
 /* billing card: rows then the saved strip */
-.s2-bill{width:100%;border-radius:24px;background:#fff;overflow:hidden;border:1px solid var(--line);}
+.s2-bill{width:100%;border-radius:24px;corner-shape:var(--k-corner);background:#fff;overflow:hidden;border:1px solid var(--line);}
 .s2-bill-rows{display:flex;flex-direction:column;gap:14px;padding:20px;}
 .s2-bill-total .s2-k,.s2-bill-total .s2-v{font-weight:600;color:var(--ink);}
 .s2-saved{
@@ -208,7 +208,7 @@ export const SESSIONS2_CSS = `
 }
 
 /* the one-row list used for View Invoice */
-.s2-rowlist{padding:0 16px;border-radius:24px;border:1px solid var(--line);}
+.s2-rowlist{padding:0 16px;border-radius:24px;corner-shape:var(--k-corner);border:1px solid var(--line);}
 .s2-rowlist-row{
   display:flex;align-items:center;gap:14px;width:100%;padding:16px 0;
   font-size:16px;font-weight:500;line-height:24px;color:var(--ink);text-align:left;
@@ -250,10 +250,10 @@ export const SESSIONS2_CSS = `
 /* ───────── empty, loading and error ───────── */
 .s2-note{
   display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:20px;
-  border-radius:24px;background:var(--tile);
+  border-radius:24px;corner-shape:var(--k-corner);background:var(--tile);
 }
 .s2-note p{font-size:14px!important;font-weight:500!important;line-height:20px!important;color:var(--ink-soft)!important;}
-.s2-skeleton{height:207px;border-radius:24px;background:var(--tile);animation:s2pulse 1.4s ease-in-out infinite;}
+.s2-skeleton{height:207px;border-radius:24px;corner-shape:var(--k-corner);background:var(--tile);animation:s2pulse 1.4s ease-in-out infinite;}
 @keyframes s2pulse{0%,100%{opacity:1}50%{opacity:.55}}
 
 /* ───────── tablet (768 to 899) ─────────

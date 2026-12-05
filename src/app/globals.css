@@ -205,10 +205,19 @@ html, body {
   padding: 0; /* Remove default padding */
 }
 
+/* Figma's 60% corner smoothing, as a CSS superellipse. Rounded 2.0 surfaces
+   (cards, sheets, inputs, chips) add `corner-shape:var(--k-corner)` next to their
+   border-radius; fully round pills and circles don't. Browsers without corner-shape
+   (Safari and Firefox today) ignore it and keep the plain radius. Tune here. */
+:root {
+  --k-corner: superellipse(1.5);
+}
+
 html {
   height: 100%; /* Ensure html takes full height */
   overflow-x: hidden; /* Prevent horizontal scrolling */
-  scroll-behavior: smooth; /* Enable smooth scrolling */
+  /* No scroll-behavior:smooth here: SmoothScroll (Lenis) eases the 2.0 pages and
+     lib/smoothScroll.scrollToY eases deliberate jumps; CSS smoothing fights both. */
   scroll-padding-top: 0.25rem; /* Small offset for anchor links */
 }
 
@@ -425,7 +434,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
     width: 100% !important;
     max-width: 100vw !important;
     position: relative;
-    scroll-behavior: smooth;
   }
   
   /* Box model sitewide; cap width on replaced/media only (avoid `* { max-width }` breaking flex/grid) */

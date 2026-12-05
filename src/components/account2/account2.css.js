@@ -59,7 +59,7 @@ export const ACCOUNT2_CSS = `
 .a2-shortcuts{display:flex;gap:12px;}
 .a2-shortcut{
   flex:1;min-width:0;height:112px;display:flex;flex-direction:column;justify-content:space-between;
-  gap:14px;padding:16px 12px;border-radius:16px;background:var(--tile);text-align:left;
+  gap:14px;padding:16px 12px;border-radius:16px;corner-shape:var(--k-corner);background:var(--tile);text-align:left;
   text-decoration:none;color:inherit;
 }
 .a2-shortcut-icon{display:flex;justify-content:flex-end;}
@@ -74,7 +74,7 @@ export const ACCOUNT2_CSS = `
 
 /* 3 — session pack (370x149, pad 20, gap 16) */
 .a2-card{
-  background:#fff;border-radius:24px;border:1px solid var(--line);
+  background:#fff;border-radius:24px;corner-shape:var(--k-corner);border:1px solid var(--line);
 }
 .a2-pack{
   display:flex;flex-direction:column;gap:16px;padding:20px;
@@ -129,7 +129,7 @@ export const ACCOUNT2_CSS = `
 /* Figma sets each of these icons in a 25x26 tile with a hairline and an 8 radius. */
 .a2-ses-tile{
   flex:none;display:flex;align-items:center;justify-content:center;width:25px;height:26px;
-  border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);
+  border-radius:8px;corner-shape:var(--k-corner);box-shadow:inset 0 0 0 1px var(--line);
 }
 .a2-ses-tile svg{width:16px;height:16px;}
 .a2-ses-copy{flex:none;display:flex;align-items:center;justify-content:center;width:16px;height:16px;}
@@ -193,7 +193,7 @@ export const ACCOUNT2_CSS = `
 
 /* the card's "..." menu (193 wide, rows 44) */
 .a2-menu{
-  position:absolute;right:16px;top:46px;z-index:5;width:193px;overflow:hidden;border-radius:16px;background:#fff;
+  position:absolute;right:16px;top:46px;z-index:5;width:193px;overflow:hidden;border-radius:16px;corner-shape:var(--k-corner);background:#fff;
   border:1px solid var(--line);
   box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04),0 32px 40px rgba(28,36,31,.02);
 }
@@ -209,7 +209,7 @@ export const ACCOUNT2_CSS = `
 .a2-menu .s2-error{display:block;padding:8px 12px;font-size:13px;font-weight:500;line-height:18px;color:var(--danger);}
 
 /* 5 — the rest (rows 56, pad 0/16) */
-.a2-more{padding:0 16px;border-radius:24px;border:1px solid var(--line);}
+.a2-more{padding:0 16px;border-radius:24px;corner-shape:var(--k-corner);border:1px solid var(--line);}
 .a2-more-row{
   display:flex;align-items:center;gap:14px;width:100%;padding:16px 0;
   font-size:16px;font-weight:500;line-height:24px;color:var(--ink);text-align:left;
@@ -227,10 +227,10 @@ export const ACCOUNT2_CSS = `
 
 .a2-empty{
   display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:20px;
-  border-radius:24px;background:var(--tile);
+  border-radius:24px;corner-shape:var(--k-corner);background:var(--tile);
 }
 .a2-empty p{font-size:14px!important;font-weight:500!important;line-height:20px!important;color:var(--ink-soft)!important;}
-.a2-skeleton{height:149px;border-radius:24px;background:var(--tile);animation:a2pulse 1.4s ease-in-out infinite;}
+.a2-skeleton{height:149px;border-radius:24px;corner-shape:var(--k-corner);background:var(--tile);animation:a2pulse 1.4s ease-in-out infinite;}
 @keyframes a2pulse{0%,100%{opacity:1}50%{opacity:.55}}
 
 /* ───────── tablet (768 to 899) ─────────
