@@ -29,6 +29,9 @@ export const LOGIN2_CSS = `
   opacity:0;transition:opacity .22s ease;
 }
 .lgn.is-in{opacity:1;}
+/* Leaving is quicker than arriving (MOTION.md). */
+.lgn:not(.is-in){transition-duration:150ms;}
+.lgn:not(.is-in) .lgn-sheet{transition-duration:200ms;transition-timing-function:var(--km-ease-out,ease-out);}
 .lgn *,.lgn *::before,.lgn *::after{box-sizing:border-box;}
 .lgn :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
 .lgn :where(input,select){font:inherit;color:inherit;background:none;border:0;outline:0;width:100%;}
@@ -37,8 +40,8 @@ export const LOGIN2_CSS = `
 /* ───────── the sheet (402 wide, pad 8/16/34, gap 20) ───────── */
 .lgn-sheet{
   display:flex;flex-direction:column;gap:20px;width:100%;max-width:402px;
-  padding:8px 16px 34px;background:#fff;border-radius:24px 24px 0 0;
-  transform:translateY(16px);transition:transform .26s cubic-bezier(.2,.8,.2,1);
+  padding:8px 16px 34px;background:#fff;border-radius:24px 24px 0 0;corner-shape:var(--k-corner);
+  transform:translateY(100%);transition:transform var(--km-dur-sheet,400ms) var(--km-ease-drawer,cubic-bezier(.32,.72,0,1));
   max-height:94vh;overflow-y:auto;
 }
 .lgn.is-in .lgn-sheet{transform:none;}
@@ -59,14 +62,19 @@ export const LOGIN2_CSS = `
 /* ───────── phone row (country 99x56 + number, both r12) ───────── */
 .lgn-phone{display:flex;gap:6px;}
 .lgn-cc{
-  display:flex;align-items:center;gap:6px;height:56px;padding:0 14px;flex:none;
-  background:#fff;border:1px solid var(--line);border-radius:12px;
+  position:relative;display:flex;align-items:center;gap:6px;height:56px;padding:0 14px;flex:none;cursor:pointer;
+  background:#fff;border:1px solid var(--line);border-radius:12px;corner-shape:var(--k-corner);
 }
+/* The real picker sits invisibly over the flag, code and chevron. */
+.lgn-cc select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;}
+.lgn-cc:focus-within{border-color:var(--line-2);box-shadow:0 0 0 2px var(--line-2);}
+.lgn-flag{font-size:20px;line-height:22px;}
+.lgn-to{color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;}
 .lgn-cc svg{display:block;}
 .lgn-cc b{font-size:16px;line-height:16px;font-weight:500;color:#5C5C5C;}
 .lgn-num{
   display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0;height:56px;padding:0 16px;
-  background:#fff;border:2px solid var(--line);border-radius:12px;
+  background:#fff;border:2px solid var(--line);border-radius:12px;corner-shape:var(--k-corner);
 }
 .lgn-num input{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.09px;}
 .lgn-num input::placeholder{color:var(--ink-faint);font-weight:600;}
@@ -74,7 +82,7 @@ export const LOGIN2_CSS = `
 
 /* The WhatsApp wrap the second screen puts around that row. */
 .lgn-wa{
-  display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:16px;
+  display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:16px;corner-shape:var(--k-corner);
   background:linear-gradient(180deg,#F0FBED 0%,#EAF3ED 55%,#FFFFFF 100%);
 }
 .lgn-wa-tag{display:flex;align-items:center;gap:4px;padding:0 8px;}
@@ -83,9 +91,10 @@ export const LOGIN2_CSS = `
 /* ───────── the code boxes (54x60, space-between) ───────── */
 .lgn-otp{display:flex;justify-content:space-between;gap:4px;}
 .lgn-otp input{
+  transition:background-color 200ms var(--km-ease-out,ease-out),border-color 200ms var(--km-ease-out,ease-out),box-shadow 200ms var(--km-ease-out,ease-out);
   width:54px;height:60px;flex:0 1 54px;min-width:0;text-align:center;
   font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.24px;color:var(--ink);
-  background:#fff;border:1px solid var(--line);border-radius:12px;caret-color:var(--ink-2);
+  background:#fff;border:1px solid var(--line);border-radius:12px;corner-shape:var(--k-corner);caret-color:var(--ink-2);
 }
 .lgn-otp input:placeholder-shown{background:var(--tile);}
 .lgn-otp input:focus{background:#fff;border-color:var(--line);box-shadow:0 0 0 3px var(--line);}
@@ -103,7 +112,7 @@ export const LOGIN2_CSS = `
 .lgn-field{display:flex;flex-direction:column;gap:8px;}
 .lgn-field > label{font-size:14px;line-height:18px;font-weight:500;color:var(--ink-mute);}
 .lgn-box{
-  display:flex;align-items:center;gap:4px;height:56px;padding:0 16px;border-radius:12px;
+  display:flex;align-items:center;gap:4px;height:56px;padding:0 16px;border-radius:12px;corner-shape:var(--k-corner);
   background:var(--tile);border:1px solid var(--line);
 }
 .lgn-box:focus-within{background:#fff;border-color:var(--line-2);box-shadow:0 0 0 2px var(--line-2);}
@@ -138,7 +147,7 @@ export const LOGIN2_CSS = `
   display:flex;align-items:center;justify-content:center;height:40px;padding:0 24px;border-radius:9999px;
   font-size:14px;line-height:18px;font-weight:600;color:var(--ink-soft);
 }
-.lgn-alt:hover{background:var(--tile);}
+@media (hover:hover){.lgn-alt:hover{background:var(--tile);}}
 
 /* ───────── laptops and tablets: the same sheet, centred ───────── */
 @media (min-width:600px){
@@ -146,7 +155,7 @@ export const LOGIN2_CSS = `
   .lgn-wrap{max-width:440px;}
   .lgn .lgn-close{margin-right:0;}
   .lgn-sheet{
-    max-width:440px;border-radius:24px;padding:8px 24px 24px;
+    max-width:440px;border-radius:24px;corner-shape:var(--k-corner);padding:8px 24px 24px;
     box-shadow:0 24px 60px rgba(13,20,15,.25);
     transform:translateY(10px) scale(.99);
   }

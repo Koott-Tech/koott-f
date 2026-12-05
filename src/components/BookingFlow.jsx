@@ -3,14 +3,20 @@
 /**
  * BookingFlow — the stepped booking journey.
  *
- *   0  mobile number     asked first: a 6-digit code on WhatsApp (/phone-verification);
- *                        the verified number + its token go with the payment order
+ *   0  mobile number     asked first, in the PhoneOtpFlow sheet (WhatsApp, or SMS):
+ *                        an existing number signs straight in, a new one fills the
+ *                        About form there and gets an account; the verified number +
+ *                        its token go with the payment order
  *   1  session type      Individual therapy (50 min) / Couple therapy (1 h 20 min);
  *                        psychiatrists: 15-min / 30-min consultation (no couple)
  *   2  date and time     month calendar + the free starts for the chosen day
  *   3  session plan      Packages / Single, priced per package_type
- *   4  about yourself    name, email, age, emergency contact
- *   5  review            everything chosen, then Proceed to pay
+ *   4  about yourself    AboutYouForm (name, year of birth, gender, email, contact)
+ *   5  review            everything chosen; each row opens its step in a sheet to
+ *                        change just that value; then Proceed to pay
+ *
+ * Nothing is chosen for the client: type, when, plan, place and mode all start empty
+ * (a deep link or a saved draft counts as their choice).
  *
  * Slots come from /availability/public/psychologist/:id/slots, which cuts them
  * from the therapist's working hours by session length with a 10-min break
@@ -29,13 +35,18 @@ import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
 import SlotUnavailablePopup from '@/components/SlotUnavailablePopup';
-import SoonSlots from '@/components/booking/SoonSlots';
+import PhoneOtpFlow from '@/components/login2/PhoneOtpFlow';
+import AboutYouForm, { EMPTY_ABOUT, aboutProblem, aboutValid, ageFromYear, yearFromAge } from '@/components/login2/AboutYouForm';
+import EditSheet from '@/components/booking/EditSheet';
+import {
+  FX_TYPE_LABEL, K2_MODE_LABEL, K2_PLACE_LABEL, ModeStep, PlanStep, SlotStep, TypeStep,
+} from '@/components/booking/BookingSteps';
 import { analyticsContext, track, trackPopup } from '@/analytics';
 import { therapistSlug } from '@/components/TherapistProfile';
 import {
   SESSION_MINUTES,
   IST, SESSION_LENGTH_LABEL, addDays, clientTimeZone, dateLabel, dayKey, earliestSlots, fetchSlots, fromYmd,
-  isPopularPlan, isPsychiatristRecord, istToInstant, packageKind, periodOf, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
+  isPsychiatristRecord, istToInstant, packageKind, periodOf, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
 } from '@/lib/sessionSlots';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
@@ -70,23 +81,8 @@ const readType = (p) => packageKind(p);
    length and no plans of its own, so it opens a conversation with the care team
    rather than a booking that could not be priced. */
 const THERAPY_TYPES = [['individual', 'Individual therapy'], ['couple', 'Couple therapy'], ['others', 'Others']];
-// Koott 2.0 draws each kind with its own 42 px illustration (public/design/book2).
-// "others" has no illustration of its own in Figma yet; borrowing another kind's
-// picture would say the wrong thing, so it shows none (the img hides itself).
-const K2_TYPE_ART = { individual: 'individual.svg', couple: 'couple.svg', others: 'others.svg', psychiatry_15: 'psychiatry.png', psychiatry_30: 'psychiatry.png' };
 // The day cards name the weekday in full caps, as the design does.
 const FX_DOW_FULL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-// Figma "6 · Session mode" (7858:85858), in its order.
-const K2_MODES = [['audio', 'Audio call'], ['video', 'Video call'], ['chat', 'Chat']];
-const K2_MODE_LABEL = { audio: 'Audio call', video: 'Video call', chat: 'Chat' };
-const K2_MODE_ICON = {
-  audio: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18 14.1v2.5a1.7 1.7 0 0 1-1.8 1.7 16.5 16.5 0 0 1-7.2-2.6 16.2 16.2 0 0 1-5-5A16.5 16.5 0 0 1 1.4 3.4 1.7 1.7 0 0 1 3.1 1.5h2.5a1.7 1.7 0 0 1 1.7 1.4c.1.8.3 1.6.6 2.4a1.7 1.7 0 0 1-.4 1.7l-1 1a13.3 13.3 0 0 0 5 5l1-1a1.7 1.7 0 0 1 1.8-.4c.8.3 1.6.5 2.4.6a1.7 1.7 0 0 1 1.4 1.8Z" fill="#4C9F62" /></svg>,
-  video: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M18.3 6.7 14.2 10l4.1 3.3V6.7Z" fill="#4C9F62" /><rect x="1.7" y="5" width="11.7" height="10" rx="2.5" fill="#4C9F62" /></svg>,
-  chat: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.3 4.2A2.5 2.5 0 0 1 5.8 1.7h8.4a2.5 2.5 0 0 1 2.5 2.5v6.6a2.5 2.5 0 0 1-2.5 2.5H8.1l-3.4 2.9a.8.8 0 0 1-1.4-.6V4.2Z" fill="#4C9F62" /></svg>,
-};
-/* Select slot's two options (Figma 8049:35251): "flash" and "calendar-plus-02",
-   20 px, exported from Figma into public/design/booking. */
-const WHEN_ICON = { now: 'when-flash', later: 'when-calendar-plus' };
 const PSYCHIATRY_TYPES = [['psychiatry_15', '15-min consultation'], ['psychiatry_30', '30-min consultation']];
 const TYPE_LABEL = {
   individual: 'Individual therapy', couple: 'Couple therapy',
@@ -116,11 +112,7 @@ function loadRazorpay() {
   return razorpayScript;
 }
 
-/* Figma "Stepper/ Booking" (1123:9829) and "Post payment screens" (1123:17819). */
-const FX_TYPE_LABEL = {
-  individual: 'Individual Therapy', couple: 'Couple Therapy',
-  psychiatry_15: '15-min consultation', psychiatry_30: '30-min consultation',
-};
+/* Figma "Post payment screens" (1123:17819). */
 const FX_TYPE_SHORT = { individual: 'Individual', couple: 'Couple', psychiatry_15: 'Psychiatry', psychiatry_30: 'Psychiatry' };
 const FX_TYPE_ICON = { individual: 'user-03', couple: 'users-02', psychiatry_15: 'user-03', psychiatry_30: 'user-03' };
 const FX_DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -203,14 +195,6 @@ async function confirmPayment(resp) {
   return null;
 }
 
-/** Country picker of the WhatsApp number field (Figma: flag, ISO code, chevron). */
-const DIAL_COUNTRIES = [
-  ['IN', '+91', '🇮🇳'], ['AE', '+971', '🇦🇪'], ['SA', '+966', '🇸🇦'], ['QA', '+974', '🇶🇦'],
-  ['KW', '+965', '🇰🇼'], ['OM', '+968', '🇴🇲'], ['BH', '+973', '🇧🇭'], ['US', '+1', '🇺🇸'],
-  ['GB', '+44', '🇬🇧'], ['CA', '+1', '🇨🇦'], ['AU', '+61', '🇦🇺'], ['SG', '+65', '🇸🇬'],
-  ['MY', '+60', '🇲🇾'], ['NZ', '+64', '🇳🇿'], ['DE', '+49', '🇩🇪'], ['IE', '+353', '🇮🇪'],
-];
-
 const Arrow = ({ dir = 'left' }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -228,7 +212,7 @@ export default function BookingFlow({ slug }) {
   const [packages, setPackages] = useState([]);
   const [loadErr, setLoadErr] = useState('');
 
-  const [kind, setKind] = useState('individual');         // SESSION_LENGTH_LABEL key
+  const [kind, setKind] = useState(null);                 // SESSION_LENGTH_LABEL key, once chosen
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [openDays, setOpenDays] = useState({});          // local 'YYYY-MM-DD' -> free slots
   const [daysBusy, setDaysBusy] = useState(true);
@@ -238,7 +222,7 @@ export default function BookingFlow({ slug }) {
   /* Select slot leads with two options (Figma 8049:35251): "Immediate
      Availability" (the soonest free starts, chosen on arrival) and "Schedule for
      later" (the day strip and times in a sheet, 8049:35619). */
-  const [whenMode, setWhenMode] = useState('now');       // 'now' | 'later'
+  const [whenMode, setWhenMode] = useState(null);        // 'now' | 'later', once chosen
   const [laterOpen, setLaterOpen] = useState(false);
   const [laterPick, setLaterPick] = useState(null);      // a time picked in the sheet, kept until Continue
   // The next 14 local days of free starts, fetched on their own: the month fetch
@@ -264,12 +248,14 @@ export default function BookingFlow({ slug }) {
   const [slotNotice, setSlotNotice] = useState('');        // 'passed' | 'taken' — a saved time that no longer stands
   const [lostSlot, setLostSlot] = useState(null);          // that time, to suggest the nearest free one
   const [slotSuggestion, setSlotSuggestion] = useState(null);
-  const [about, setAbout] = useState({
-    name: '', email: '', age: '', dial: '+91', phone: '', emergency: '',
-  });
+  const [about, setAbout] = useState({ ...EMPTY_ABOUT, emergency: '' });
   const [authOpen, setAuthOpen] = useState(false);
-  const [needLogin, setNeedLogin] = useState(false); // testing-phase code on a number with an account
-  const [reverify, setReverify] = useState(false); // after that log-in: verify again, signed in
+  /* A row on Review and pay opens its step in a sheet ('type' | 'slot' | 'plan' |
+     'mode' | 'about'); a choice there changes only that value. */
+  const [editing, setEditing] = useState(null);
+  const [editShown, setEditShown] = useState(null); // kept through the sheet's exit
+  useEffect(() => { if (editing) setEditShown(editing); }, [editing]);
+  const [aboutDraft, setAboutDraft] = useState(EMPTY_ABOUT);
   const [pendingPay, setPendingPay] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payErr, setPayErr] = useState('');
@@ -328,33 +314,25 @@ export default function BookingFlow({ slug }) {
   /* ------------------------- mobile number + code ------------------------ */
 
   const [verified, setVerified] = useState(null);         // { phone, token } once the code checks out
-  const [otpDial, setOtpDial] = useState('+91');
-  const [otpCountry, setOtpCountry] = useState('IN');
-  const [otpNumber, setOtpNumber] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [otpBusy, setOtpBusy] = useState(false);
-  // 6 for a real WhatsApp code; a reserved test number answers with its own
-  // shorter one (PHONE_OTP_TEST_NUMBERS on the backend — temporary).
-  const [otpLen, setOtpLen] = useState(6);
-  const [otpErr, setOtpErr] = useState('');
-  const [otpNote, setOtpNote] = useState('');
-  const [resendIn, setResendIn] = useState(0);
-  const otpPhone = `${otpDial.trim()}${otpNumber.replace(/\D/g, '')}`;
   const [welcome, setWelcome] = useState(null);           // { name, phone } — "we found your account"
   const [aboutBusy, setAboutBusy] = useState(false);
   const [aboutErr, setAboutErr] = useState('');
-  const [emailTaken, setEmailTaken] = useState(false);
   const [authFor, setAuthFor] = useState('pay');           // what the login modal continues to
 
   // A signed-in client whose account already has a number is never asked for it.
   const isClient = user?.role === 'client';
   const accountPhone = usablePhone(user?.profile?.phone_number || user?.phone_number);
   const needsPhone = !verified && !(isAuthenticated() && isClient && accountPhone);
-  /* "About yourself" is not in the Koott 2.0 flow: a signed-in client already gave
-     their name and email when they signed in, so the step is skipped for them and
-     kept for anyone booking without an account. */
-  const needsAbout = !(isAuthenticated() && isClient && about.name.trim() && about.email.trim());
+  /* "About yourself" is skipped for a signed-in client whose account already has
+     their name, email and a valid age (16–120); anyone else fills it. */
+  const accountAboutDone = (() => {
+    if (!user || !isClient) return false;
+    const p = user.profile || {};
+    const nm = [p.first_name, p.last_name].filter((x) => x && x !== 'Pending').join(' ').trim() || user.name || '';
+    const year = p.year_of_birth ? String(p.year_of_birth) : yearFromAge(p.age);
+    return aboutValid({ name: nm, email: user.email, year });
+  })();
+  const needsAbout = !(isAuthenticated() && accountAboutDone);
   // Staff, therapists and admins can't book (sessions belong to a client account): say so on
   // "About yourself" rather than leaving them stuck. The email box is locked only when the
   // signed-in client's account actually supplies it; otherwise it stays typeable.
@@ -369,86 +347,20 @@ export default function BookingFlow({ slug }) {
     } catch (_) { /* private mode */ }
   }, []);
 
-  useEffect(() => {
-    if (resendIn <= 0) return undefined;
-    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [resendIn]);
-
-  const postOtp = async (path, body) => {
-    const res = await fetch(`${API}/phone-verification/${path}`, {
-      method: 'POST',
-      // Signed in: the verified number is attached to this account.
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(body),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || json.success === false) {
-      const err = new Error(json.message || 'Something went wrong. Please try again.');
-      err.retryAfter = json.retryAfter;
-      throw err;
-    }
-    return json.data || {};
-  };
-
-  const sendOtp = async () => {
-    setOtpBusy(true); setOtpErr(''); setOtpNote('');
-    try {
-      const d = await postOtp('send', { phone: otpPhone });
-      setOtpSent(true);
-      setOtpCode('');
-      setResendIn(d.resendAfter || 30);
-      // Local testing only (PHONE_OTP_DEV_ECHO / PHONE_OTP_TEST_NUMBERS) —
-      // before the WhatsApp template is approved.
-      setOtpLen(d.devCode ? String(d.devCode).length : 6);
-      if (d.devCode) setOtpNote(`Test mode — WhatsApp not sent. Your code is ${d.devCode}.`);
-    } catch (e) {
-      setOtpErr(e.message);
-      if (e.retryAfter) setResendIn(e.retryAfter);
-    } finally {
-      setOtpBusy(false);
-    }
-  };
-
-  const verifyOtp = async (code = otpCode) => {
-    if (code.length !== otpLen) return;
-    setOtpBusy(true); setOtpErr(''); setNeedLogin(false);
-    try {
-      const d = await postOtp('verify', { phone: otpPhone, code, psychologistId: therapist?.id, analytics: analyticsContext() });
-      // Testing-phase code on a number that already has an account: log in with the password.
-      if (d.signInRequired) {
-        setOtpErr('This number already has a Koott account. Please log in to continue.');
-        setNeedLogin(true);
-        return;
-      }
-      track('phone_verified', {}, { psychologistId: therapist?.id });
-      // The number already belongs to a Koott client: sign them in and say so.
-      if (d.found && d.auth?.token) {
-        login(d.auth.user, d.auth.token, { remember: true });
-        setWelcome({ name: d.name, phone: d.phone });
-      }
-      const v = { phone: d.phone, token: d.token };
-      setVerified(v);
-      try { sessionStorage.setItem(VERIFIED_KEY, JSON.stringify({ ...v, at: Date.now() })); } catch (_) { /* private mode */ }
-    } catch (e) {
-      setOtpErr(e.message);
-      track('booking_step_error', { step: 'phone', code: 'otp_failed' });
-    } finally {
-      setOtpBusy(false);
-    }
-  };
-
-  // Runs on the render after log-in, so the request carries the new sign-in.
-  useEffect(() => {
-    if (reverify && token) { setReverify(false); verifyOtp(); }
-  }, [reverify, token]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const changeNumber = () => {
-    setOtpSent(false); setOtpCode(''); setOtpErr(''); setOtpNote(''); setResendIn(0);
+  /* The PhoneOtpFlow sheet is done: signed in to the number's account (found), a new
+     account made from its About form (created), or the number attached to the
+     signed-in client. */
+  const phoneDone = (r) => {
+    if (r.auth?.token) login(r.auth.user, r.auth.token, { remember: true, method: 'phone' });
+    if (r.found && r.auth?.token) setWelcome({ name: r.name, phone: r.phone });
+    if (r.about) setAbout((a) => ({ ...a, ...r.about }));
+    const v = { phone: r.phone, token: r.token };
+    setVerified(v);
+    try { sessionStorage.setItem(VERIFIED_KEY, JSON.stringify({ ...v, at: Date.now() })); } catch (_) { /* private mode */ }
   };
 
   const forgetVerified = () => {
-    setVerified(null); changeNumber();
+    setVerified(null);
     try { sessionStorage.removeItem(VERIFIED_KEY); } catch (_) { /* private mode */ }
   };
 
@@ -461,7 +373,8 @@ export default function BookingFlow({ slug }) {
       ...a,
       name: a.name || fullName,
       email: a.email || user.email || '',
-      age: a.age || (p.age ? String(p.age) : ''),
+      year: a.year || (p.year_of_birth ? String(p.year_of_birth) : yearFromAge(p.age)),
+      gender: a.gender || p.gender || '',
       emergency: a.emergency || p.emergency_contact || '',
     }));
   }, [user]);
@@ -471,7 +384,9 @@ export default function BookingFlow({ slug }) {
   const continueAbout = async () => {
     if (isAuthenticated()) { track('details_completed', {}, { psychologistId: therapist?.id }); setStep(4); return; }
     if (!verified?.token) { forgetVerified(); return; }
-    setAboutBusy(true); setAboutErr(''); setEmailTaken(false);
+    const problem = aboutProblem(about);
+    if (problem) { setAboutErr(problem); return; }
+    setAboutBusy(true); setAboutErr('');
     try {
       const res = await fetch(`${API}/phone-verification/create-account`, {
         method: 'POST',
@@ -480,16 +395,18 @@ export default function BookingFlow({ slug }) {
           phoneToken: verified.token,
           name: about.name.trim(),
           email: about.email.trim(),
-          age: about.age,
+          yearOfBirth: Number(about.year),
+          gender: about.gender || undefined,
           emergency: about.emergency,
           psychologistId: therapist?.id,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) {
-        if (json.code === 'EMAIL_EXISTS' || json.code === 'SIGN_IN_REQUIRED') setEmailTaken(true);
         if (json.code === 'PHONE_NOT_VERIFIED') forgetVerified();
-        throw new Error(json.message || 'We could not save your details. Please try again.');
+        throw new Error(json.code === 'EMAIL_EXISTS'
+          ? 'That email already has a Koott account. Please use another address.'
+          : (json.message || 'We could not save your details. Please try again.'));
       }
       const auth = json.data?.auth;
       if (auth?.token) login(auth.user, auth.token, { remember: true, method: 'phone' });
@@ -545,6 +462,7 @@ export default function BookingFlow({ slug }) {
     }
     if (new Date(startsAt) < new Date()) return;
     const key = dayKey(startsAt, tz);
+    const planFromUrl = p.get('plan');
     const local = fromYmd(key);
     setSlot({ date: d, time: t, startsAt });
     setDay(key);
@@ -556,9 +474,10 @@ export default function BookingFlow({ slug }) {
     // The profile widget can also carry the plan: then only "About yourself" is
     // left to ask. The plan itself is matched once this therapist's packages load,
     // and the step falls back to 2 if that plan has since been withdrawn.
-    const planId = p.get('plan');
-    if (planId) setPendingPlanId(planId);
-    setStep(planId ? 3 : 2);
+    // The plan also says the session type (applied when packages load). With neither a
+    // type nor a plan, the client still chooses the type first; the time is kept.
+    if (planFromUrl) setPendingPlanId(planFromUrl);
+    setStep(planFromUrl ? 3 : (type && SESSION_LENGTH_LABEL[type] ? 2 : 0));
   }, [tz, slug]);
 
   /* ----------------------------- load ----------------------------------- */
@@ -590,7 +509,7 @@ export default function BookingFlow({ slug }) {
 
   // Free starts for the visible month and session type, keyed by local day.
   useEffect(() => {
-    if (!therapist) return undefined;
+    if (!therapist || !kind) return undefined;
     let off = false;
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
@@ -605,7 +524,7 @@ export default function BookingFlow({ slug }) {
 
   // The soonest free starts: today and the 13 days after it, for this session type.
   useEffect(() => {
-    if (!therapist) return undefined;
+    if (!therapist || !kind) return undefined;
     let off = false;
     const from = ymd(new Date());
     setSoonBusy(true);
@@ -635,7 +554,7 @@ export default function BookingFlow({ slug }) {
   }, []);
   const [liveChecked, setLiveChecked] = useState(0);       // bumps after each quiet re-read
   useEffect(() => {
-    if (!therapist || !liveTick || daysBusy || paying || confirming || booked) return undefined;
+    if (!therapist || !kind || !liveTick || daysBusy || paying || confirming || booked) return undefined;
     let off = false;
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
@@ -646,7 +565,7 @@ export default function BookingFlow({ slug }) {
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
   // The soonest times are re-read on the same tick, just as quietly.
   useEffect(() => {
-    if (!therapist || !liveTick || soonBusy || paying || confirming || booked) return undefined;
+    if (!therapist || !kind || !liveTick || soonBusy || paying || confirming || booked) return undefined;
     let off = false;
     const from = ymd(new Date());
     fetchSlots(API, therapist.id, from, addDays(from, 13), kind, tz)
@@ -702,8 +621,8 @@ export default function BookingFlow({ slug }) {
      the plan and About yourself without renumbering the steps — the plan step
      opens it, and choosing a mode moves on. */
   const [modeOpen, setModeOpen] = useState(false);
-  const [sessionPlace, setSessionPlace] = useState('online');
-  const [sessionMode, setSessionMode] = useState('video');
+  const [sessionPlace, setSessionPlace] = useState(null);   // 'online' | 'in_person', once chosen
+  const [sessionMode, setSessionMode] = useState(null);     // 'audio' | 'video' | 'chat', once chosen
   /* The countdown on the payment-failed screen. It runs only while that screen is
      up, and it counts to the real expiry of the hold the order took. */
   useEffect(() => {
@@ -728,9 +647,10 @@ export default function BookingFlow({ slug }) {
     return out;
   }, []);
   useEffect(() => {
-    if (!therapist) return;
+    if (!therapist || !kind) return;
+    // A type this therapist does not offer (e.g. a stale link): back to no choice.
     if (isPsychiatrist !== kind.startsWith('psychiatry_')) {
-      setKind(isPsychiatrist ? 'psychiatry_15' : 'individual');
+      setKind(null);
       setSlot(null);
       setDay(null);
     }
@@ -759,7 +679,7 @@ export default function BookingFlow({ slug }) {
   // A time restored from a saved draft must still be free — someone else may have
   // booked it meanwhile. If not, back to the calendar with a notice.
   useEffect(() => {
-    if (!verifyRestoredSlot || daysBusy) return;
+    if (!verifyRestoredSlot || daysBusy || daysKind !== kind) return;
     setVerifyRestoredSlot(false);
     if (daysErr || !slot || !day) return; // can't tell — create-order re-checks before payment
     const stillFree = (openDays[day] || []).some(
@@ -771,7 +691,7 @@ export default function BookingFlow({ slug }) {
       setStep(1);
       setSlotNotice('taken');
     }
-  }, [verifyRestoredSlot, daysBusy, daysErr, openDays, slot, day]);
+  }, [verifyRestoredSlot, daysBusy, daysErr, openDays, slot, day, daysKind, kind]);
 
   // With that notice, offer the nearest free time: same day as the lost one if it has
   // any, else the nearest shown; for a time that has passed, the soonest.
@@ -823,6 +743,8 @@ export default function BookingFlow({ slug }) {
     setLaterOpen(false);
     setLaterPick(null);
     track('slot_selected', {}, { psychologistId: therapist?.id });
+    // Changed from Review and pay: just the time, then back to review.
+    if (editing === 'slot') { setEditing(null); return; }
     afterSlot();
   };
 
@@ -845,7 +767,7 @@ export default function BookingFlow({ slug }) {
   const closeLater = () => {
     setLaterOpen(false);
     setLaterPick(null);
-    if (!slot && !pkgMode) setWhenMode('now');
+    if (!slot && !pkgMode) setWhenMode(null);
   };
   useEffect(() => {
     if (!laterOpen || day || soonBusy || soonKind !== kind) return;
@@ -860,8 +782,11 @@ export default function BookingFlow({ slug }) {
   useEffect(() => {
     if (!pendingPlanId || !packages.length) return;
     const p = packages.find((x) => String(x.id) === String(pendingPlanId));
-    if (p) setPlan(p);
-    else setStep((s) => (s === 0 ? 0 : 2)); // that plan is gone — choose again
+    if (p) {
+      setPlan(p);
+      const k = readType(p).kind;
+      if (k && SESSION_LENGTH_LABEL[k]) setKind(k);
+    } else setStep((s) => (s === 0 ? 0 : 2)); // that plan is gone — choose again
     setPendingPlanId(null);
   }, [pendingPlanId, packages]);
 
@@ -879,7 +804,7 @@ export default function BookingFlow({ slug }) {
         photo: therapist.cover_image_url || therapist.profile_picture_url || '',
       },
       kind,
-      kindLabel: `${TYPE_LABEL[kind]} · ${SESSION_LENGTH_LABEL[kind]}`,
+      kindLabel: kind ? `${TYPE_LABEL[kind]} · ${SESSION_LENGTH_LABEL[kind]}` : '',
       slot: slot ? { date: slot.date, time: slot.time, startsAt: slot.startsAt } : null,
       planId: plan?.id || null,
       planLabel: plan ? (sessions === 1 ? 'Single session' : `${sessions} sessions`) : '',
@@ -892,7 +817,7 @@ export default function BookingFlow({ slug }) {
     true,
     Boolean(slot),
     Boolean(plan),
-    Boolean(about.name.trim() && /.+@.+\..+/.test(about.email)) && !nonClientSignedIn,
+    aboutValid(about) && !nonClientSignedIn, // name, year of birth (16–120) and email
     true,
   ][step];
 
@@ -954,12 +879,51 @@ export default function BookingFlow({ slug }) {
   };
 
   const chooseType = (nextKind) => {
-    // Slots differ by session length, so a time picked for the other type no longer applies.
-    if (nextKind !== kind) { setSlot(null); setDay(null); }
+    // Slots differ by session length, so a time picked for the other type no longer
+    // applies. A time that came with a deep link (no type yet) is kept and re-checked.
+    if (kind && nextKind !== kind) { setSlot(null); setDay(null); }
+    else if (!kind && slot) setVerifyRestoredSlot(true);
     setKind(nextKind);
     setPlan(null);
     setMode('packages');
     setStep(pkgMode ? 1 : 2);
+  };
+
+  /* Review and pay: change one value and come back. A new type keeps the time (it is
+     re-checked against that type's free times) but not a plan priced for the old
+     type, so the plan sheet opens next. */
+  const editType = (nextKind) => {
+    if (nextKind !== kind) {
+      setKind(nextKind);
+      if (slot) setVerifyRestoredSlot(true);
+      if (plan && readType(plan).kind !== nextKind) {
+        setPlan(null);
+        setMode('packages');
+        setEditing('plan');
+        return;
+      }
+    }
+    setEditing(null);
+  };
+  const pickPlan = (p) => {
+    setPlan(p);
+    track('plan_selected', { item_kind: itemKindOf(p) }, { psychologistId: therapist?.id, value: Number(p.price) || 0 });
+    if (editing === 'plan') { setEditing(null); return; }
+    // Picking a plan is the answer to this step — no Continue.
+    if (slot) setModeOpen(true); else setStep(1);
+  };
+  // Where and how: both are needed; the second of the two moves on.
+  const pickPlaceMode = (place, how) => {
+    setSessionPlace(place);
+    setSessionMode(how);
+    if (!place || !how) return;
+    if (editing === 'mode') { setEditing(null); return; }
+    if (modeOpen) { setModeOpen(false); setStep(needsAbout ? 3 : 4); }
+  };
+  const openEdit = (what) => {
+    if (what === 'about') setAboutDraft({ name: about.name, year: about.year, gender: about.gender, email: about.email });
+    if (what === 'slot') setWhenMode(slot ? 'later' : whenMode);
+    setEditing(what);
   };
 
   /* ------------------------------ coupon -------------------------------- */
@@ -1019,7 +983,7 @@ export default function BookingFlow({ slug }) {
         clientEmail: about.email,
         clientPhone: verified?.phone || accountPhone,
         phoneVerificationToken: verified?.token,
-        clientAge: about.age || null,
+        clientAge: ageFromYear(about.year) || null,
         emergencyContact: about.emergency || null,
         clientTimeZone: tz, // confirmation email/WhatsApp show the time in this zone
         // the answers to "How would you like to talk?"; they ride the order and
@@ -1237,17 +1201,32 @@ export default function BookingFlow({ slug }) {
   const initials = name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const planSessions = readType(plan || {}).sessions || 1;
 
+  // A kind of session from the type step (in the flow or its sheet). "Others" has no
+  // length or plans of its own, so it opens a conversation with the care team.
+  const chooseKind = (k) => {
+    if (k === 'others') {
+      window.open(`https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent('Hi Koott, I am looking for a kind of session that is not listed.')}`, '_blank', 'noopener');
+      return;
+    }
+    if (editing === 'type') editType(k); else chooseType(k);
+  };
+  const planStep = (
+    <PlanStep
+      singles={singles} bundles={bundles} viewMode={effectiveMode} onViewMode={setMode}
+      shown={shown} plan={plan} unit={unit} isPsychiatrist={isPsychiatrist} onPick={pickPlan}
+    />
+  );
+  const editTitle = {
+    type: 'Session type', slot: 'Date and time', plan: 'Session plan', mode: 'How would you like to talk?', about: 'Your details',
+  }[editShown] || '';
+  const aboutDraftProblem = aboutProblem(aboutDraft);
+
   return (
     <div className="bf">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-      <div className={`bf-in${needsPhone && !paidDone && !booked && !authLoading ? ' is-signin'
-        : (paidDone || (!booked && !needsPhone && step === 4)) ? ' is-wide' : ' is-fx'}`}>
-        {needsPhone && !paidDone && !booked && !authLoading ? (
-          <button type="button" className="bf-back" onClick={back} aria-label="Back">
-            <img src="/design/booking/arrow-left.svg" alt="" width={24} height={24} />
-          </button>
-        ) : (!paidDone && !booked && !authLoading && step <= 4) ? (
+      <div className={`bf-in${(paidDone || (!booked && !needsPhone && step === 4)) ? ' is-wide' : ' is-fx'}`}>
+        {(!paidDone && !booked && !authLoading && step <= 4) ? (
           /* Koott 2.0 header (Figma "Booking Flow" 7858:85649): a round back
              button, the therapist in a pill, and a spacer the same size as the
              button so the pill sits centred. The step dots the old design used
@@ -1339,96 +1318,6 @@ export default function BookingFlow({ slug }) {
               )}
             </div>
           </div>
-        ) : needsPhone ? (
-          <>
-            <div className="bf-si-head">
-              <div className="bf-si-title" role="heading" aria-level={1}>{otpSent ? 'Enter the code we sent you' : 'Let’s get you signed in'}</div>
-              <p className="bf-si-sub">
-                {otpSent
-                  ? 'We sent a code on WhatsApp. It is valid for 5 minutes.'
-                  : 'Enter your WhatsApp number to receive an OTP'}
-              </p>
-            </div>
-
-            <div className={`bf-otp${otpSent ? ' is-code' : ''}`}>
-              {!otpSent ? (
-                <>
-                  <div className="bf-si-field">
-                    <label className="bf-si-label" htmlFor="bf-wa-number">WhatsApp number</label>
-                    <div className="bf-si-input">
-                      <span className="bf-si-country">
-                        {otpCountry === 'IN'
-                          ? <img src="/design/booking/flag-india.svg" alt="" width={24} height={24} />
-                          : <span className="bf-si-flag" aria-hidden>{(DIAL_COUNTRIES.find((c) => c[0] === otpCountry) || [])[2]}</span>}
-                        <span className="bf-si-iso">{otpCountry}</span>
-                        <img src="/design/booking/chevron-down.svg" alt="" width={20} height={20} />
-                        <select
-                          aria-label="Country" value={otpCountry}
-                          onChange={(e) => {
-                            const c = DIAL_COUNTRIES.find((x) => x[0] === e.target.value);
-                            if (c) { setOtpCountry(c[0]); setOtpDial(c[1]); }
-                          }}
-                        >
-                          {DIAL_COUNTRIES.map(([iso, dial]) => <option key={iso} value={iso}>{iso} {dial}</option>)}
-                        </select>
-                      </span>
-                      <input
-                        id="bf-wa-number" value={otpNumber} inputMode="numeric" autoComplete="tel-national"
-                        aria-label={`WhatsApp number (${otpDial})`}
-                        onChange={(e) => setOtpNumber(e.target.value.replace(/[^\d\s]/g, ''))}
-                        onKeyDown={(e) => { if (e.key === 'Enter' && otpNumber.replace(/\D/g, '').length >= 6) sendOtp(); }}
-                      />
-                    </div>
-                  </div>
-                  <div className="bf-si-actions">
-                    <button
-                      type="button" className="bf-si-btn"
-                      disabled={otpBusy || resendIn > 0 || otpNumber.replace(/\D/g, '').length < 6}
-                      onClick={sendOtp}
-                    >
-                      {otpBusy ? 'Sending…' : resendIn > 0 ? `Get OTP (${resendIn}s)` : 'Get OTP'}
-                    </button>
-                    <button type="button" className="bf-si-alt" onClick={() => { setAuthFor('phone'); setAuthOpen(true); }}>
-                      Try another way
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="bf-otp-to">
-                    Code sent to <strong>{otpPhone}</strong>
-                    <button type="button" className="bf-link" onClick={changeNumber}>Change</button>
-                  </p>
-                  <input
-                    className="bf-code" value={otpCode} inputMode="numeric" autoComplete="one-time-code"
-                    maxLength={otpLen} aria-label={`${otpLen}-digit code`} placeholder={'•'.repeat(otpLen)} autoFocus
-                    onChange={(e) => {
-                      const code = e.target.value.replace(/\D/g, '').slice(0, otpLen);
-                      setOtpCode(code);
-                      if (code.length === otpLen) verifyOtp(code);
-                    }}
-                  />
-                  <button type="button" className="bf-si-btn" disabled={otpBusy || otpCode.length !== otpLen} onClick={() => verifyOtp()}>
-                    {otpBusy ? 'Checking…' : 'Verify and continue'}
-                  </button>
-                  <p className="bf-otp-resend">
-                    {resendIn > 0
-                      ? `You can ask for a new code in ${resendIn}s`
-                      : <button type="button" className="bf-link" disabled={otpBusy} onClick={sendOtp}>Send a new code</button>}
-                  </p>
-                </>
-              )}
-              {otpNote && <p className="bf-otp-note">{otpNote}</p>}
-              {otpErr && (
-                <p className="bf-err">
-                  {otpErr}
-                  {needLogin && (
-                    <button type="button" className="bf-link" onClick={() => { setAuthFor('phone'); setAuthOpen(true); }}>Log in</button>
-                  )}
-                </p>
-              )}
-            </div>
-          </>
         ) : (
         <>
         {/* The summary column, on a tablet and a laptop only. A booking is a short
@@ -1463,7 +1352,7 @@ export default function BookingFlow({ slug }) {
                 </div>
                 <div className="bfx-aside-row">
                   <dt>How</dt>
-                  <dd>{K2_MODE_LABEL[sessionMode] || 'Video call'}</dd>
+                  <dd>{sessionMode ? K2_MODE_LABEL[sessionMode] : <i>Not chosen yet</i>}</dd>
                 </div>
                 <div className="bfx-aside-row">
                   <dt>Plan</dt>
@@ -1487,38 +1376,7 @@ export default function BookingFlow({ slug }) {
         {!payFailed && step === 0 && (
           <>
             <div className="bfx-title" role="heading" aria-level={1}>What kind of session are you looking for?</div>
-            <div className="bfx-types">
-              {typeChoices.map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={`bfx-type ${kind === k ? 'is-on' : ''}`}
-                  onClick={() => {
-                    if (k === 'others') {
-                      window.open(`https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent('Hi Koott, I am looking for a kind of session that is not listed.')}`, '_blank', 'noopener');
-                      return;
-                    }
-                    chooseType(k);
-                  }}
-                >
-                  {/* The illustration is hidden rather than broken if its file is not
-                      there yet: individual.png and couple.png are still to be exported
-                      from Figma, and the label alone reads fine without them. */}
-                  <img
-                    className="bfx-type-ic"
-                    src={`/design/book2/${K2_TYPE_ART[k] || 'individual.svg'}`}
-                    alt=""
-                    width={42}
-                    height={42}
-                    /* Three of these illustrations are not exported yet. Hiding the
-                       image would pull the label left out of the design's 71; going
-                       transparent keeps the 42 the row is built around. */
-                    onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
-                  />
-                  <span className="bfx-type-l">{FX_TYPE_LABEL[k] || label}</span>
-                </button>
-              ))}
-            </div>
+            <TypeStep choices={typeChoices} kind={kind} onChoose={chooseKind} />
 
             {/* Figma 7858:85649: the hairline, then the row that opens the note. */}
             <div className="bfx-else-rule" aria-hidden />
@@ -1551,41 +1409,12 @@ export default function BookingFlow({ slug }) {
             {/* Figma 8049:35251: two option cards. Immediate is chosen on arrival and
                 lists the soonest free starts under it; "Schedule for later" opens
                 the date-and-time sheet (8049:35619). */}
-            <div className="bfx-when" role="group" aria-label="When would you like the session?">
-              <button
-                type="button" aria-pressed={whenMode === 'now'}
-                className={`bfx-when-opt${whenMode === 'now' ? ' is-on' : ''}`}
-                onClick={() => setWhenMode('now')}
-              >
-                <span className="bfx-when-ic"><img src={`/design/booking/${WHEN_ICON.now}.svg`} alt="" width={20} height={20} /></span>
-                <span className="bfx-when-l">Immediate Availability</span>
-              </button>
-              {whenMode === 'now' && (
-                <SoonSlots
-                  slots={soonSlots}
-                  busy={soonBusy}
-                  error={soonErr}
-                  tz={tz}
-                  selected={slot?.startsAt || null}
-                  onRetry={() => setSoonReload((n) => n + 1)}
-                  onPick={chooseSlot}
-                  onLater={openLater}
-                />
-              )}
-              <button
-                type="button" aria-pressed={whenMode === 'later'}
-                className={`bfx-when-opt${whenMode === 'later' ? ' is-on' : ''}`}
-                onClick={openLater}
-              >
-                <span className="bfx-when-ic"><img src={`/design/booking/${WHEN_ICON.later}.svg`} alt="" width={20} height={20} /></span>
-                <span className="bfx-when-l">Schedule for later</span>
-              </button>
-              {whenMode === 'later' && slot && (
-                <button type="button" className="bfx-tslot bfx-when-chip is-on bfx-when-picked" onClick={openLater}>
-                  {`${dateLabel(slot.startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')}, ${timeLabel(slot.startsAt, tz)}`}
-                </button>
-              )}
-            </div>
+            <SlotStep
+              whenMode={whenMode} slot={slot} tz={tz}
+              soonSlots={soonSlots} soonBusy={soonBusy || soonKind !== kind} soonErr={soonErr}
+              onNow={() => setWhenMode('now')} onLater={openLater}
+              onRetry={() => setSoonReload((n) => n + 1)} onPick={chooseSlot}
+            />
             <div className="bfx-tz">Times shown in your time zone<i aria-hidden />{zoneParen}</div>
           </>
         )}
@@ -1639,29 +1468,11 @@ export default function BookingFlow({ slug }) {
         {!payFailed && modeOpen && (
           <>
             <div className="bfx-title" role="heading" aria-level={1}>How would you like to talk?</div>
-            <div className="bfx-seg">
-              {[['online', 'Online'], ['in_person', 'In-person']].map(([k, label]) => (
-                <button
-                  key={k} type="button"
-                  className={`bfx-seg-b ${sessionPlace === k ? 'is-on' : ''}`}
-                  onClick={() => setSessionPlace(k)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="bfx-modes">
-              {K2_MODES.map(([k, label]) => (
-                <button
-                  key={k} type="button"
-                  className={`bfx-mode${sessionMode === k ? ' is-on' : ''}`}
-                  onClick={() => { setSessionMode(k); setModeOpen(false); setStep(needsAbout ? 3 : 4); }}
-                >
-                  <span className="bfx-mode-ic" aria-hidden>{K2_MODE_ICON[k]}</span>
-                  <span className="bfx-mode-l">{label}</span>
-                </button>
-              ))}
-            </div>
+            <ModeStep
+              place={sessionPlace} mode={sessionMode}
+              onPlace={(k) => pickPlaceMode(k, sessionMode)}
+              onMode={(k) => pickPlaceMode(sessionPlace, k)}
+            />
           </>
         )}
 
@@ -1673,68 +1484,21 @@ export default function BookingFlow({ slug }) {
                 beside the price it would have been. */}
             <div className="bfx-head is-k2">
               <div className="bfx-title" role="heading" aria-level={1}>Select session plan</div>
-              <span className="bfx-badge">
+              <span className={`bfx-badge${plan ? '' : ' is-solo'}`}>
                 <span className="bfx-badge-t">{SESSION_LENGTH_LABEL[kind]}</span>
-                <span className="bfx-badge-b">
-                  {(() => {
-                    const n = plan ? readType(plan).sessions : (shown[0] ? readType(shown[0]).sessions : 1);
-                    return `${n} ${isPsychiatrist ? (n === 1 ? 'Consultation' : 'Consultations') : (n === 1 ? 'Session' : 'Sessions')}`;
-                  })()}
-                </span>
+                {/* How many are in the plan — only once one is chosen. */}
+                {plan && (
+                  <span className="bfx-badge-b">
+                    {(() => {
+                      const n = readType(plan).sessions;
+                      return `${n} ${isPsychiatrist ? (n === 1 ? 'Consultation' : 'Consultations') : (n === 1 ? 'Session' : 'Sessions')}`;
+                    })()}
+                  </span>
+                )}
               </span>
             </div>
 
-            <div className="bfx-plan-wrap">
-              {singles.length > 0 && bundles.length > 0 && (
-                <div className="bfx-seg">
-                  {['packages', 'single'].map((m) => (
-                    <button
-                      key={m} type="button"
-                      className={`bfx-seg-b ${effectiveMode === m ? 'is-on' : ''}`}
-                      onClick={() => { setMode(m); setPlan(null); }}
-                    >
-                      {m === 'packages' ? 'Packages' : 'Single'}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="bfx-plans is-k2">
-                {shown.map((p, i) => {
-                  const { sessions } = readType(p);
-                  const full = unit * sessions;
-                  const saved = Math.max(Math.round(full - Number(p.price || 0)), 0);
-                  // Figma 7967:20009: a single is just the name and the price.
-                  const single = sessions === 1;
-                  return (
-                    <button
-                      key={p.id} type="button"
-                      className={`bfx-planr${single ? ' is-single' : ''}${(plan ? plan.id === p.id : i === 0) ? ' is-on' : ''}`}
-                      // Picking a plan is the answer to this step — no Continue.
-                      onClick={() => { setPlan(p); track('plan_selected', { item_kind: itemKindOf(p) }, { psychologistId: therapist?.id, value: Number(p.price) || 0 }); if (slot) setModeOpen(true); else setStep(1); }}
-                    >
-                      <span className="bfx-planr-l">
-                        <span className="bfx-planr-top">
-                          <span className="bfx-planr-n">
-                            {isPsychiatrist
-                              ? (sessions === 1 ? '1 consultation' : `${sessions} consultations`)
-                              : (sessions === 1 ? '1 session' : `${sessions} sessions`)}
-                          </span>
-                          {!single && isPopularPlan(p) && <span className="bfx-planr-pop">Popular</span>}
-                          {!single && saved > 0 && <span className="bfx-planr-save">Save {inr(saved)}</span>}
-                        </span>
-                        {!single && <span className="bfx-planr-u">{inr(Math.round(p.price / sessions))} /session</span>}
-                      </span>
-                      <span className="bfx-planr-r">
-                        <span className="bfx-planr-p">{inr(p.price)}</span>
-                        {!single && full > p.price && <s className="bfx-planr-was">{inr(full)}</s>}
-                      </span>
-                    </button>
-                  );
-                })}
-                {shown.length === 0 && <p className="bf-note">No plans published for this option yet.</p>}
-              </div>
-            </div>
+            {planStep}
           </>
         )}
 
@@ -1742,26 +1506,13 @@ export default function BookingFlow({ slug }) {
           <>
             <div className="bfx-title" role="heading" aria-level={1}>About yourself</div>
             <div className="bfx-form">
-              <label className="bfx-field">
-                <span className="bfx-label">Full name</span>
-                <input value={about.name} placeholder="full name" onChange={(e) => setAbout({ ...about, name: e.target.value })} autoComplete="name" />
-              </label>
-              <label className="bfx-field">
-                <span className="bfx-label">Age</span>
-                <input type="number" min="16" max="120" placeholder="age" value={about.age} onChange={(e) => setAbout({ ...about, age: e.target.value })} />
-              </label>
-              <label className="bfx-field">
-                <span className="bfx-label">Contact number</span>
-                <input className="is-fixed" value={phoneShown} readOnly tabIndex={-1} />
-              </label>
-              <label className="bfx-field">
-                <span className="bfx-label">Email address</span>
-                <input
-                  type="email" value={about.email} placeholder="enter your email" autoComplete="email" readOnly={emailLocked}
-                  className={emailLocked ? 'is-fixed' : ''}
-                  onChange={(e) => setAbout({ ...about, email: e.target.value })}
-                />
-              </label>
+              <AboutYouForm
+                idPrefix="bf-about"
+                value={about}
+                onChange={(v) => { setAboutErr(''); setAbout((a) => ({ ...a, ...v })); }}
+                contact={phoneShown}
+                emailLocked={emailLocked}
+              />
             </div>
             {nonClientSignedIn && (
               <p className="bf-err">
@@ -1769,14 +1520,7 @@ export default function BookingFlow({ slug }) {
                 <button type="button" className="bf-link" onClick={() => logout()}>Log out</button> to book as a client.
               </p>
             )}
-            {aboutErr && (
-              <p className="bf-err">
-                {aboutErr}
-                {emailTaken && (
-                  <button type="button" className="bf-link" onClick={() => { setAuthFor('about'); setAuthOpen(true); }}>Log in</button>
-                )}
-              </p>
-            )}
+            {aboutErr && <p className="bf-err" role="alert">{aboutErr}</p>}
             <button type="button" className="bfx-btn bfx-next" disabled={!canContinue || aboutBusy} onClick={continueAbout}>
               {aboutBusy ? 'Saving…' : 'Next'}
             </button>
@@ -1808,7 +1552,7 @@ export default function BookingFlow({ slug }) {
                   <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />
                 </button>
                 <span className="bfx-rv-div" />
-                <button type="button" className="bfx-rvrow" onClick={() => setStep(1)}>
+                <button type="button" className="bfx-rvrow" onClick={() => openEdit('slot')}>
                   <span className="bfx-rv-kv">
                     <span className="bfx-rv-k">Date and time</span>
                     <span className="bfx-rv-v">
@@ -1818,21 +1562,50 @@ export default function BookingFlow({ slug }) {
                   <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />
                 </button>
                 <span className="bfx-rv-div" />
-                <button type="button" className="bfx-rvrow" onClick={() => setStep(0)}>
+                {/* Session type and plan come from the package in package mode. */}
+                <button type="button" className="bfx-rvrow" disabled={Boolean(pkgMode)} onClick={() => openEdit('type')}>
                   <span className="bfx-rv-kv">
                     <span className="bfx-rv-k">Session</span>
-                    <span className="bfx-rv-v">{K2_MODE_LABEL[sessionMode] || 'Video call'} · {SESSION_MINUTES[kind]} min</span>
+                    <span className="bfx-rv-v">{kind ? `${FX_TYPE_LABEL[kind] || TYPE_LABEL[kind]} · ${SESSION_MINUTES[kind]} min` : 'Not chosen yet'}</span>
                   </span>
-                  <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />
+                  {!pkgMode && <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />}
                 </button>
+                {!pkgMode && (
+                  <>
+                    <span className="bfx-rv-div" />
+                    <button type="button" className="bfx-rvrow" onClick={() => openEdit('mode')}>
+                      <span className="bfx-rv-kv">
+                        <span className="bfx-rv-k">How you&apos;ll talk</span>
+                        <span className="bfx-rv-v">
+                          {sessionMode ? `${K2_MODE_LABEL[sessionMode]}${sessionPlace ? ` · ${K2_PLACE_LABEL[sessionPlace]}` : ''}` : 'Not chosen yet'}
+                        </span>
+                      </span>
+                      <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />
+                    </button>
+                  </>
+                )}
                 <span className="bfx-rv-div" />
-                <button type="button" className="bfx-rvrow" onClick={() => setStep(pkgMode ? 1 : 2)}>
+                <button type="button" className="bfx-rvrow" disabled={Boolean(pkgMode)} onClick={() => openEdit('plan')}>
                   <span className="bfx-rv-kv">
                     <span className="bfx-rv-k">Plan</span>
-                    <span className="bfx-rv-v">{planName}</span>
+                    <span className="bfx-rv-v">{plan || pkgMode ? planName : 'Not chosen yet'}</span>
                   </span>
-                  <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />
+                  {!pkgMode && <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />}
                 </button>
+                {!pkgMode && (
+                  <>
+                    <span className="bfx-rv-div" />
+                    <button type="button" className="bfx-rvrow" onClick={() => openEdit('about')}>
+                      <span className="bfx-rv-kv">
+                        <span className="bfx-rv-k">Your details</span>
+                        <span className="bfx-rv-v">
+                          {[about.name, ageFromYear(about.year) ? `${ageFromYear(about.year)} yrs` : '', about.email].filter(Boolean).join(' · ') || 'Not filled yet'}
+                        </span>
+                      </span>
+                      <img src="/design/booking/chevron-right.svg" alt="" width={16} height={16} />
+                    </button>
+                  </>
+                )}
               </div>
 
               {/* A coupon, if they have one. The design's row (7858:85934): the code
@@ -1938,7 +1711,11 @@ export default function BookingFlow({ slug }) {
                     {confirming ? 'Booking…' : 'Confirm booking'}
                   </button>
                 ) : (
-                  <button type="button" className="bfx-btn" disabled={paying || !slot || !plan} onClick={pay}>
+                  <button
+                    type="button" className="bfx-btn"
+                    disabled={paying || !slot || !plan || !kind || !sessionMode || !sessionPlace || !aboutValid(about)}
+                    onClick={pay}
+                  >
                     {paying ? 'Starting payment…' : `Pay ${inr(coupon ? coupon.finalAmount : total)}`}
                   </button>
                 )}
@@ -2204,17 +1981,90 @@ export default function BookingFlow({ slug }) {
         </div>
       )}
 
+      {/* The number check, as a bottom sheet over the first step (Figma Login 7858:83253).
+          Closing it leaves the booking, as Back did on the old full-page screen. */}
+      <PhoneOtpFlow
+        open={Boolean(therapist) && needsPhone && !authLoading && !paidDone && !booked && !packageParam}
+        title="Enter your phone number"
+        onClose={() => router.back()}
+        authToken={token}
+        verifyExtras={{ psychologistId: therapist?.id, analytics: analyticsContext() }}
+        createExtras={{ psychologistId: therapist?.id }}
+        onCodeVerified={() => track('phone_verified', {}, { psychologistId: therapist?.id })}
+        onCodeFailed={() => track('booking_step_error', { step: 'phone', code: 'otp_failed' })}
+        onDone={phoneDone}
+      />
+
+      {/* Review and pay: one value changed in place. The slot sheet steps aside while
+          the "Schedule for later" sheet is up. */}
+      <EditSheet
+        open={Boolean(editing) && !laterOpen}
+        title={editTitle}
+        onClose={() => {
+          setEditing(null);
+          if (!slot) setWhenMode(null);
+        }}
+        footer={editShown === 'about' ? (
+          <>
+            {aboutErr && <p className="bf-err" role="alert">{aboutErr}</p>}
+            <button
+              type="button" className="bfx-btn" disabled={Boolean(aboutDraftProblem)}
+              onClick={() => {
+                if (aboutDraftProblem) { setAboutErr(aboutDraftProblem); return; }
+                setAbout((a) => ({ ...a, ...aboutDraft, email: emailLocked ? a.email : aboutDraft.email }));
+                setAboutErr('');
+                setEditing(null);
+              }}
+            >
+              Save
+            </button>
+          </>
+        ) : null}
+      >
+        {editShown === 'type' && <TypeStep choices={typeChoices} kind={kind} onChoose={chooseKind} />}
+        {editShown === 'slot' && (
+          <>
+            <SlotStep
+              whenMode={whenMode} slot={slot} tz={tz}
+              soonSlots={soonSlots} soonBusy={soonBusy || soonKind !== kind} soonErr={soonErr}
+              onNow={() => setWhenMode('now')} onLater={openLater}
+              onRetry={() => setSoonReload((n) => n + 1)} onPick={chooseSlot}
+            />
+            <div className="bfx-tz">Times shown in your time zone<i aria-hidden />{zoneParen}</div>
+          </>
+        )}
+        {editShown === 'plan' && (
+          <>
+            {!plan && <p className="bfx-sheet-p">Plans are priced per session type, so choose one for {FX_TYPE_LABEL[kind] || 'this session'}.</p>}
+            {planStep}
+          </>
+        )}
+        {editShown === 'mode' && (
+          <ModeStep
+            place={sessionPlace} mode={sessionMode}
+            onPlace={(k) => pickPlaceMode(k, sessionMode)}
+            onMode={(k) => pickPlaceMode(sessionPlace, k)}
+          />
+        )}
+        {editShown === 'about' && (
+          <AboutYouForm
+            idPrefix="bf-edit"
+            value={aboutDraft}
+            onChange={(v) => { setAboutErr(''); setAboutDraft(v); }}
+            contact={phoneShown}
+            emailLocked={emailLocked}
+          />
+        )}
+      </EditSheet>
+
       <AuthModal
         open={authOpen}
         onClose={() => setAuthOpen(false)}
         preventReload
         onAuthSuccess={() => {
           setAuthOpen(false);
-          // Logged in from "email already has an account" → on to review; else straight to payment.
-          if (authFor === 'about') setStep(4);
-          // Logged in from "this number has an account": verify again, now attached to them.
-          else if (authFor === 'phone') { setNeedLogin(false); setOtpErr(''); setReverify(true); }
-          else if (authFor === 'pay') setPendingPay(true);
+          // Straight on to payment.
+          if (authFor === 'pay') setPendingPay(true);
           // 'package': the package loads by itself once signed in
         }}
       />
@@ -2242,7 +2092,7 @@ const CSS = `
 .bf-choices{display:flex;flex-direction:column;gap:14px;max-width:490px;}
 .bf-choice{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  text-align:left;background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:12px;
+  text-align:left;background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:12px;corner-shape:var(--k-corner);
   padding:20px 22px;cursor:pointer;box-shadow:0 1px 3px rgba(17,17,17,.05);
   font-family:'Inter',system-ui,sans-serif!important;font-size:17px!important;letter-spacing:0!important;color:#111!important;
 }
@@ -2284,25 +2134,25 @@ const CSS = `
 .bf-slots-n{font-family:'Inter',system-ui,sans-serif!important;font-size:13px!important;color:#9AA0A6!important;margin:4px 0 16px;}
 .bf-slot-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .bf-slot{
-  background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:10px;padding:16px 0;cursor:pointer;
+  background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:10px;corner-shape:var(--k-corner);padding:16px 0;cursor:pointer;
   font-family:'Inter',system-ui,sans-serif!important;font-size:15px!important;color:#111!important;
 }
 .bf-slot.is-on{border-color:#189E4F;background:#F1FBF4;}
 .bf-tz{
-  background:#F3F5FB;border-radius:8px;margin:16px 0 0;padding:10px 12px;text-align:center;
+  background:#F3F5FB;border-radius:8px;corner-shape:var(--k-corner);margin:16px 0 0;padding:10px 12px;text-align:center;
   font-family:'Inter',system-ui,sans-serif!important;font-size:12px!important;letter-spacing:.02em!important;color:#5B6B8C!important;
 }
 
 .bf-tabs{display:flex;gap:16px;margin:0 0 22px;}
 .bf-tab{
-  flex:0 0 auto;min-width:170px;background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:10px;
+  flex:0 0 auto;min-width:170px;background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:10px;corner-shape:var(--k-corner);
   padding:14px 0;cursor:pointer;
   font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;color:#9AA0A6!important;
 }
 .bf-tab.is-on{color:#111!important;border-color:rgba(17,17,17,.35);}
 .bf-plans{display:grid;grid-template-columns:repeat(2,minmax(0,290px));gap:18px;}
 .bf-plan{
-  text-align:left;background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:12px;padding:18px 20px;cursor:pointer;
+  text-align:left;background:#fff;border:1px solid rgba(17,17,17,.12);border-radius:12px;corner-shape:var(--k-corner);padding:18px 20px;cursor:pointer;
 }
 .bf-plan.is-on{border-color:#189E4F;box-shadow:0 0 0 1px #189E4F inset;}
 .bf-plan-n{display:block;font-family:'Inter',system-ui,sans-serif!important;font-size:15px!important;color:#111!important;}
@@ -2319,7 +2169,7 @@ const CSS = `
   font-family:'Inter',system-ui,sans-serif!important;font-size:13px!important;color:#6B7280!important;
 }
 .bf-form input{
-  border:1px solid rgba(17,17,17,.15);border-radius:10px;padding:12px 14px;
+  border:1px solid rgba(17,17,17,.15);border-radius:10px;corner-shape:var(--k-corner);padding:12px 14px;
   font-family:'Inter',system-ui,sans-serif!important;font-size:15px!important;color:#111!important;
 }
 .bf-form input:focus{outline:none;border-color:#189E4F;}
@@ -2331,7 +2181,7 @@ const CSS = `
    tear line with a punched notch at each end (circles in the page colour). */
 .bf-ticket{
   display:grid;grid-template-columns:minmax(0,1fr) 280px;max-width:860px;
-  background:#fff;border:1px solid rgba(17,17,17,.1);border-radius:20px;
+  background:#fff;border:1px solid rgba(17,17,17,.1);border-radius:20px;corner-shape:var(--k-corner);
   box-shadow:0 18px 40px -24px rgba(17,60,35,.35),0 2px 6px rgba(17,17,17,.04);
 }
 .bf-tk-main{padding:26px 30px 28px;}
@@ -2346,7 +2196,7 @@ const CSS = `
 }
 .bf-tk-who{display:flex;align-items:center;gap:18px;padding-bottom:22px;border-bottom:1px solid rgba(17,17,17,.08);}
 .bf-tk-photo{
-  width:84px;height:84px;flex:none;border-radius:18px;object-fit:cover;object-position:top;
+  width:84px;height:84px;flex:none;border-radius:18px;corner-shape:var(--k-corner);object-fit:cover;object-position:top;
   background:#E8F5EC;box-shadow:0 0 0 4px #F1FBF4;
 }
 .bf-tk-photo.is-empty{
@@ -2378,7 +2228,7 @@ const CSS = `
 .bf-tk-stub{
   position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:26px;
   padding:26px 26px 28px;background:#F1FBF4;border-left:2px dashed rgba(24,158,79,.35);
-  border-radius:0 20px 20px 0;
+  border-radius:0 20px 20px 0;corner-shape:var(--k-corner);
 }
 .bf-tk-stub::before,.bf-tk-stub::after{
   content:'';position:absolute;left:-13px;width:24px;height:24px;border-radius:50%;
@@ -2394,7 +2244,7 @@ const CSS = `
 
 .bf-actions{margin-top:34px;}
 .bf-next{
-  background:#189E4F;color:#fff;border:0;border-radius:10px;padding:14px 34px;cursor:pointer;
+  background:#189E4F;color:#fff;border:0;border-radius:10px;corner-shape:var(--k-corner);padding:14px 34px;cursor:pointer;
   font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;font-weight:600!important;
 }
 .bf-next:disabled{background:#C9D6CE;cursor:default;}
@@ -2413,7 +2263,7 @@ const CSS = `
   font-family:'Inter',system-ui,sans-serif!important;font-size:13px!important;color:#6B7280!important;
 }
 .bf-otp input{
-  border:1px solid rgba(17,17,17,.15);border-radius:10px;padding:12px 14px;min-width:0;
+  border:1px solid rgba(17,17,17,.15);border-radius:10px;corner-shape:var(--k-corner);padding:12px 14px;min-width:0;
   font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;color:#111!important;
 }
 .bf-otp input:focus{outline:none;border-color:#189E4F;}
@@ -2424,7 +2274,7 @@ const CSS = `
 .bf-otp-to{margin:0;font-family:'Inter',system-ui,sans-serif!important;font-size:15px!important;color:#111!important;}
 .bf-otp-resend{margin:0;font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;color:#6B7280!important;}
 .bf-otp-note{
-  margin:0;background:#FFF6E0;border-radius:8px;padding:10px 12px;
+  margin:0;background:#FFF6E0;border-radius:8px;corner-shape:var(--k-corner);padding:10px 12px;
   font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;color:#8A5A00!important;
 }
 .bf-link{
@@ -2445,7 +2295,7 @@ const CSS = `
   background:rgba(10,30,20,.45);
 }
 .bf-welcome{
-  width:100%;max-width:400px;background:#fff;border-radius:18px;padding:30px 28px 26px;text-align:center;
+  width:100%;max-width:400px;background:#fff;border-radius:18px;corner-shape:var(--k-corner);padding:30px 28px 26px;text-align:center;
   box-shadow:0 24px 60px -20px rgba(0,0,0,.4);
 }
 .bf-welcome-icon{
@@ -2522,7 +2372,7 @@ const CSS = `
 .bfx-head .bfx-title{margin:0;}
 .bfx-sub{font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;font-weight:400!important;line-height:22px!important;color:#373737!important;margin:0;}
 .bfx-btn{
-  height:40px;padding:8px 22px;border:0;border-radius:8px;background:#189E4F;color:#fff!important;cursor:pointer;
+  height:40px;padding:8px 22px;border:0;border-radius:8px;corner-shape:var(--k-corner);background:#189E4F;color:#fff!important;cursor:pointer;
   font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;font-weight:500!important;line-height:24px!important;
 }
 .bfx-btn:disabled{background:#9CA3AF;cursor:default;}
@@ -2531,13 +2381,18 @@ const CSS = `
 /* step 0: session type */
 .bfx-types{display:flex;flex-direction:column;gap:16px;width:338px;max-width:100%;}
 .bfx-type{
-  display:flex;align-items:center;gap:12px;height:64px;padding:16px;background:#fff;border:1px solid #E3E2E2;border-radius:12px;
+  display:flex;align-items:center;gap:12px;height:64px;padding:16px;background:#fff;border:1px solid #E3E2E2;border-radius:12px;corner-shape:var(--k-corner);
   cursor:pointer;text-align:left;box-sizing:border-box;
 }
 .bfx-type-l{font-family:'Poppins',ui-sans-serif,system-ui,sans-serif!important;font-size:20px!important;font-weight:400!important;line-height:30px!important;color:#373737!important;}
-.bfx-type.is-on,.bfx-type:hover{border-color:#189E4F;box-shadow:0 8px 12px #EBF3EE;}
-.bfx-type.is-on .bfx-type-l,.bfx-type:hover .bfx-type-l{font-weight:500!important;color:#0F0F0F!important;}
-.bfx-type.is-on .bfx-ic,.bfx-type:hover .bfx-ic{background:#189E4F;}
+.bfx-type.is-on{border-color:#189E4F;box-shadow:0 8px 12px #EBF3EE;}
+.bfx-type.is-on .bfx-type-l{font-weight:500!important;color:#0F0F0F!important;}
+.bfx-type.is-on .bfx-ic{background:#189E4F;}
+@media (hover:hover){
+  .bfx-type:hover{border-color:#189E4F;box-shadow:0 8px 12px #EBF3EE;}
+  .bfx-type:hover .bfx-type-l{font-weight:500!important;color:#0F0F0F!important;}
+  .bfx-type:hover .bfx-ic{background:#189E4F;}
+}
 
 /* ───────── Koott 2.0, step 0 (Figma "Booking Flow", 7858:85649 at 402) ─────────
    Header 402x56 with pad 4/16/12/16; the pill 139x38; options 370x76 at r12 with
@@ -2576,7 +2431,7 @@ const CSS = `
 
 .bfx-types{width:370px;max-width:100%;gap:16px;}
 .bfx-type{
-  height:76px;gap:12px;padding:16px;border:0;border-radius:12px;
+  height:76px;gap:12px;padding:16px;border:0;border-radius:12px;corner-shape:var(--k-corner);
   box-shadow:inset 0 0 0 1px #E3E7E5;
 }
 .bfx-type-ic{width:42px;height:42px;flex:none;}
@@ -2587,9 +2442,17 @@ const CSS = `
 /* Selected (7858:85701): a white-to-pale-green fill and a 1.5 #39AC71 inside
    stroke. No glow in the design, and the label keeps its 500 — only the card
    changes. */
-.bfx-type.is-on,.bfx-type:hover{
+.bfx-type.is-on{
   background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);
   box-shadow:inset 0 0 0 1.5px #39AC71;
+}
+/* Hover only with a real pointer: on touch a tap leaves :hover stuck, which looked
+   like a choice had been made for the client. */
+@media (hover:hover){
+  .bfx-type:hover{
+    background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);
+    box-shadow:inset 0 0 0 1.5px #39AC71;
+  }
 }
 
 /* ───────── Koott 2.0, step 1 · Select slot (Figma 7858:85753) ─────────
@@ -2606,7 +2469,7 @@ const CSS = `
 .bfx-days::-webkit-scrollbar{display:none;}
 .bfx-dayc{
   flex:none;width:74px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;scroll-snap-align:start;
+  border:0;border-radius:12px;corner-shape:var(--k-corner);background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;scroll-snap-align:start;
 }
 .bfx-dayc-k{font-family:'Figtree',sans-serif!important;font-size:11px!important;font-weight:600!important;line-height:16px!important;letter-spacing:.55px!important;text-transform:uppercase;color:#535E58!important;}
 .bfx-dayc-n{font-family:'Figtree',sans-serif!important;font-size:24px!important;font-weight:500!important;line-height:32px!important;letter-spacing:-.24px!important;color:#1C241F!important;}
@@ -2621,7 +2484,7 @@ const CSS = `
 .bfx-dayc:disabled{cursor:default;}
 .bfx-viewall{
   flex:none;min-width:100px;height:84px;display:inline-flex;align-items:center;justify-content:center;gap:4px;
-  border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;
+  border:0;border-radius:12px;corner-shape:var(--k-corner);background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;
   font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:600!important;line-height:18px!important;color:#6B746F!important;
 }
 .bfx-viewall.is-on{box-shadow:inset 0 0 0 1.5px #39AC71;}
@@ -2633,7 +2496,7 @@ const CSS = `
 .bfx-times-h{font-family:'Figtree',sans-serif!important;font-size:16px!important;font-weight:600!important;line-height:20px!important;color:#1C241F!important;margin:0!important;}
 .bfx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
 .bfx-tslot{
-  height:48px;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;
+  height:48px;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;corner-shape:var(--k-corner);
   background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;
   font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:500!important;line-height:18px!important;color:#1C241F!important;
 }
@@ -2645,7 +2508,7 @@ const CSS = `
    fill and the 1.5 #39AC71 stroke. Immediate lists its soonest times under it. */
 .bfx-when{display:flex;flex-direction:column;gap:24px;width:370px;max-width:100%;}
 .bfx-when-opt{
-  min-height:74px;display:flex;align-items:center;gap:12px;padding:16px;border:0;border-radius:12px;
+  min-height:74px;display:flex;align-items:center;gap:12px;padding:16px;border:0;border-radius:12px;corner-shape:var(--k-corner);
   background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;text-align:left;
 }
 .bfx-when-opt.is-on{
@@ -2660,7 +2523,7 @@ const CSS = `
 /* A 40 square tile, green/50, radius 8, on both cards. */
 .bfx-when-ic{
   width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  border-radius:8px;background:#EFFCF2;
+  border-radius:8px;corner-shape:var(--k-corner);background:#EFFCF2;
 }
 .bfx-when-ic img{display:block;}
 .bfx-when-l{
@@ -2674,7 +2537,7 @@ const CSS = `
 .bfx-when-picked{width:100%;}
 .bfx-when + .bfx-tz{margin-top:16px;}
 .bfx-when-state{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;background:#F5F7F6;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;corner-shape:var(--k-corner);background:#F5F7F6;
 }
 .bfx-when-msg{
   margin:0!important;font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:500!important;
@@ -2745,7 +2608,7 @@ const CSS = `
 .bfx-head.is-k2 .bfx-title{text-align:left;}
 .bfx-badge{
   flex:none;display:flex;flex-direction:column;align-items:stretch;min-width:76px;height:52px;
-  border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px #E3E7E5;
+  border-radius:12px;corner-shape:var(--k-corner);overflow:hidden;box-shadow:inset 0 0 0 1px #E3E7E5;
 }
 .bfx-badge-t{
   padding:4px 12px;background:#E2F7E7;text-align:center;
@@ -2769,7 +2632,7 @@ const CSS = `
    a 46-tall block, plus the stroke Figma reserves. The ring here is inset, so the
    80 is asked for rather than arrived at. */
 .bfx-planr{
-  display:flex;align-items:center;gap:12px;width:100%;min-height:80px;padding:16px;border:0;border-radius:12px;background:#fff;
+  display:flex;align-items:center;gap:12px;width:100%;min-height:80px;padding:16px;border:0;border-radius:12px;corner-shape:var(--k-corner);background:#fff;
   box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;text-align:left;
 }
 .bfx-planr.is-on{background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);box-shadow:inset 0 0 0 1.5px #39AC71;}
@@ -2796,13 +2659,13 @@ const CSS = `
 /* Figma's Content column is 24 apart; the segmented control sits above these. */
 .bfx-modes{display:flex;flex-direction:column;gap:12px;width:370px;max-width:100%;margin-top:24px;}
 .bfx-mode{
-  display:flex;align-items:center;gap:12px;width:100%;height:74px;padding:16px;border:0;border-radius:12px;
+  display:flex;align-items:center;gap:12px;width:100%;height:74px;padding:16px;border:0;border-radius:12px;corner-shape:var(--k-corner);
   background:#fff;box-shadow:inset 0 0 0 1px #E3E7E5;cursor:pointer;text-align:left;
 }
 .bfx-mode.is-on{background:linear-gradient(180deg,#FFFFFF 0%,#EAF3ED 100%);box-shadow:inset 0 0 0 1.5px #39AC71;}
 .bfx-mode-ic{
   flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
-  border-radius:8px;background:#EFFCF2;
+  border-radius:8px;corner-shape:var(--k-corner);background:#EFFCF2;
 }
 .bfx-mode-ic svg{width:20px;height:20px;}
 .bfx-mode-l{font-family:'Figtree',sans-serif!important;font-size:16px!important;font-weight:500!important;line-height:24px!important;color:#1C241F!important;}
@@ -2817,7 +2680,7 @@ const CSS = `
 .bf-in.is-wide > .bfx-top.is-k2{width:370px;max-width:calc(100% - 32px);margin-left:auto;margin-right:auto;}
 .bfx-rv2{display:flex;flex-direction:column;gap:20px;width:370px;max-width:calc(100% - 32px);margin:0 auto;padding-bottom:110px;}
 .bfx-rvcard{
-  border-radius:24px;background:#fff;overflow:hidden;border:1px solid #E3E7E5;
+  border-radius:24px;corner-shape:var(--k-corner);background:#fff;overflow:hidden;border:1px solid #E3E7E5;
   box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04),0 32px 40px rgba(28,36,31,.02);
 }
 .bfx-rvrow{
@@ -2840,7 +2703,7 @@ const CSS = `
   /* The column's own 20 gap spaces this; the extra 12 pushed the bill below the
      635 the design puts it at. */
   display:flex;align-items:center;gap:12px;min-height:70px;padding:14px 16px;
-  border:1px solid #E3E7E5;border-radius:24px;background:#fff;
+  border:1px solid #E3E7E5;border-radius:24px;corner-shape:var(--k-corner);background:#fff;
 }
 .bfx-coupon input{
   flex:1;min-width:0;border:0;outline:0;background:none;
@@ -2868,7 +2731,7 @@ const CSS = `
   margin:-6px 0 12px!important;font-family:'Figtree',sans-serif!important;font-size:12px!important;
   font-weight:500!important;line-height:16px!important;color:#A93534!important;
 }
-.bfx-billc{border-radius:24px;background:#fff;overflow:hidden;border:1px solid #E3E7E5;}
+.bfx-billc{border-radius:24px;corner-shape:var(--k-corner);background:#fff;overflow:hidden;border:1px solid #E3E7E5;}
 .bfx-bill-lines{display:flex;flex-direction:column;gap:12px;padding:16px;}
 .bfx-bl{display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .bfx-bl-k{display:inline-flex;align-items:center;gap:8px;font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:400!important;line-height:20px!important;color:#535E58!important;}
@@ -2937,7 +2800,7 @@ const CSS = `
   font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:400!important;line-height:20px!important;color:#535E58!important;
 }
 .bfx-failed-slot{
-  display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:16px;border-radius:16px;background:#fff;
+  display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:16px;border-radius:16px;corner-shape:var(--k-corner);background:#fff;
   border:1px solid #E3E7E5;
 }
 .bfx-failed-slot-t{font-family:'Figtree',sans-serif!important;font-size:16px!important;font-weight:500!important;line-height:24px!important;color:#1C241F!important;}
@@ -2951,7 +2814,7 @@ const CSS = `
 .bfx-failed-actions .bfx-btn{width:370px;max-width:100%;height:48px;margin:0;}
 .bfx-held{
   display:flex;align-items:center;gap:12px;width:370px;max-width:100%;
-  padding:14px 16px;border-radius:16px;background:#F5F7F6;margin-bottom:8px;
+  padding:14px 16px;border-radius:16px;corner-shape:var(--k-corner);background:#F5F7F6;margin-bottom:8px;
 }
 .bfx-held-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .bfx-held-t{font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:500!important;line-height:20px!important;color:#1C241F!important;}
@@ -2977,7 +2840,7 @@ const CSS = `
 .bfx-sheet-veil{position:absolute;inset:0;border:0;padding:0;background:rgba(13,20,15,.55);cursor:pointer;}
 .bfx-sheet{
   position:relative;width:100%;max-width:402px;display:flex;flex-direction:column;gap:12px;
-  padding:12px 16px 30px;border-radius:24px 24px 0 0;background:#fff;
+  padding:12px 16px 30px;border-radius:24px 24px 0 0;corner-shape:var(--k-corner);background:#fff;
 }
 .bfx-sheet-grip{width:44px;height:4px;border-radius:2px;background:#E3E7E5;align-self:center;margin-bottom:4px;}
 .bfx-sheet-h{
@@ -2989,7 +2852,7 @@ const CSS = `
   line-height:20px!important;color:#535E58!important;
 }
 .bfx-sheet-t{
-  width:100%;min-height:120px;padding:12px;border-radius:12px;border:1px solid #E3E7E5;resize:vertical;outline:none;
+  width:100%;min-height:120px;padding:12px;border-radius:12px;corner-shape:var(--k-corner);border:1px solid #E3E7E5;resize:vertical;outline:none;
   font-family:'Figtree',sans-serif!important;font-size:14px!important;font-weight:500!important;line-height:20px!important;color:#1C241F!important;
 }
 .bfx-sheet-t:focus{border-color:#39AC71;}
@@ -3016,7 +2879,7 @@ const CSS = `
   .bf-in.is-fx > .bfx-failed{max-width:370px;}
   .bfx-sched.is-k2,.bfx-when,.bfx-types,.bfx-plans.is-k2,.bfx-modes,.bfx-else,.bfx-else-rule{margin-left:auto;margin-right:auto;}
   .bfx-paybar,.bfx-failed-actions{padding-left:0;padding-right:0;}
-  .bfx-sheet{border-radius:24px;margin-bottom:24px;}
+  .bfx-sheet{border-radius:24px;corner-shape:var(--k-corner);margin-bottom:24px;}
   .bfx-sheet-wrap{align-items:center;}
 }
 
@@ -3037,7 +2900,7 @@ const CSS = `
     position:sticky;top:96px;align-self:start;
   }
   .bfx-aside-card{
-    display:flex;flex-direction:column;gap:16px;padding:20px;border-radius:24px;background:#fff;
+    display:flex;flex-direction:column;gap:16px;padding:20px;border-radius:24px;corner-shape:var(--k-corner);background:#fff;
     border:1px solid #E3E7E5;
     box-shadow:0 2px 5px rgba(28,36,31,.02),0 9px 9px rgba(28,36,31,.02),0 20px 12px rgba(28,36,31,.02);
   }
@@ -3074,10 +2937,10 @@ const CSS = `
 
 /* step 1: schedule */
 .bfx-title-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-.bfx-who-photo{width:32px;height:32px;border-radius:40px;object-fit:cover;flex:none;}
+.bfx-who-photo{width:32px;height:32px;border-radius:40px;corner-shape:var(--k-corner);object-fit:cover;flex:none;}
 .bfx-who-photo.is-empty{display:inline-flex;align-items:center;justify-content:center;background:#E9F1E4;color:#1B6930;font:600 12px/1 'Inter',sans-serif;}
 .bfx-sched{display:flex;gap:32px;align-items:flex-start;}
-.bfx-cal{width:380px;flex:none;box-sizing:border-box;padding:24px;border:1px solid #E3E2E2;border-radius:16px;background:#fff;display:flex;flex-direction:column;gap:16px;}
+.bfx-cal{width:380px;flex:none;box-sizing:border-box;padding:24px;border:1px solid #E3E2E2;border-radius:16px;corner-shape:var(--k-corner);background:#fff;display:flex;flex-direction:column;gap:16px;}
 .bfx-cal-top{display:flex;align-items:center;justify-content:space-between;height:22px;}
 .bfx-cal-top button{background:none;border:0;padding:0;cursor:pointer;width:20px;height:20px;}
 .bfx-cal-top button img{display:block;}
@@ -3088,14 +2951,14 @@ const CSS = `
 .bfx-cal-days{row-gap:8px;}
 .bfx-cal-days.is-busy{opacity:.55;}
 .bfx-day{
-  width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:40px;background:none;cursor:pointer;
+  width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:40px;corner-shape:var(--k-corner);background:none;cursor:pointer;
   font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;font-weight:400!important;line-height:22px!important;color:#9CA3AF!important;
 }
 .bfx-day:disabled{cursor:default;}
 .bfx-day.has-slots{border-color:#DDEED8;color:#0F0F0F!important;}
 .bfx-day.is-on{background:#189E4F;border-color:#189E4F;color:#fff!important;}
 .bfx-slots{width:500px;max-width:100%;display:flex;flex-direction:column;gap:16px;}
-.bfx-sum{display:flex;flex-direction:column;gap:8px;padding:16px;background:#F0F5ED;border:1px solid #DDEED8;border-radius:12px;}
+.bfx-sum{display:flex;flex-direction:column;gap:8px;padding:16px;background:#F0F5ED;border:1px solid #DDEED8;border-radius:12px;corner-shape:var(--k-corner);}
 .bfx-sum-h{font-family:'Inter',system-ui,sans-serif!important;font-size:18px!important;font-weight:500!important;line-height:26px!important;color:#0F0F0F!important;}
 .bfx-sum-s{display:flex;align-items:center;gap:12px;font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;line-height:22px!important;color:#373737!important;}
 .bfx-sum-s img{margin-right:-6px;}
@@ -3106,12 +2969,12 @@ const CSS = `
 .bfx-period-row{display:flex;flex-wrap:wrap;gap:8px;}
 .bfx-pair{display:flex;gap:12px;}
 .bfx-slot{
-  width:117px;height:58px;padding:16px;background:#fff;border:1px solid #E8EFE5;border-radius:8px;cursor:pointer;box-sizing:border-box;
+  width:117px;height:58px;padding:16px;background:#fff;border:1px solid #E8EFE5;border-radius:8px;corner-shape:var(--k-corner);cursor:pointer;box-sizing:border-box;
   font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;font-weight:500!important;line-height:24px!important;color:#0F0F0F!important;
 }
 .bfx-slot:hover,.bfx-slot.is-on{border-color:#189E4F;}
 .bfx-tz{
-  align-self:flex-start;display:flex;align-items:center;gap:6px;padding:5px 12px;background:#F9F9F9;border-radius:6px;margin-top:0;
+  align-self:flex-start;display:flex;align-items:center;gap:6px;padding:5px 12px;background:#F9F9F9;border-radius:6px;corner-shape:var(--k-corner);margin-top:0;
   font-family:'Inter',system-ui,sans-serif!important;font-size:12px!important;line-height:18px!important;color:#373737!important;
 }
 .bfx-tz i{display:block;width:4px;height:4px;border-radius:50%;background:#D6DCD8;margin:0 2px;}
@@ -3122,17 +2985,17 @@ const CSS = `
 .bfx-plan-wrap{display:flex;flex-direction:column;gap:24px;}
 .bfx-tabs{display:flex;gap:12px;}
 .bfx-tab{
-  height:32px;padding:5px 16px;border:1px solid #E3E2E2;border-radius:56px;background:none;cursor:pointer;
+  height:32px;padding:5px 16px;border:1px solid #E3E2E2;border-radius:56px;corner-shape:var(--k-corner);background:none;cursor:pointer;
   font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;font-weight:400!important;line-height:22px!important;color:#0F0F0F!important;
 }
 .bfx-tab.is-on{background:#EFFFEA;border-color:#BFE3CB;font-weight:500!important;color:#1B6930!important;}
 .bfx-plans{display:flex;flex-wrap:wrap;gap:16px;}
 .bfx-plan{
-  width:278px;height:192px;padding:20px 22px;box-sizing:border-box;background:#fff;border:1px solid #E3E2E2;border-radius:16px;cursor:pointer;
+  width:278px;height:192px;padding:20px 22px;box-sizing:border-box;background:#fff;border:1px solid #E3E2E2;border-radius:16px;corner-shape:var(--k-corner);cursor:pointer;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
 }
 .bfx-plan.is-on,.bfx-plan:hover{border-color:#189E4F;box-shadow:0 8px 12px #EBF3EE;}
-.bfx-plan-chip{padding:3px 12px;border-radius:13px;background:#FAFCF9;font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;line-height:22px!important;color:#373737!important;}
+.bfx-plan-chip{padding:3px 12px;border-radius:13px;corner-shape:var(--k-corner);background:#FAFCF9;font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;line-height:22px!important;color:#373737!important;}
 .bfx-plan-p{display:flex;align-items:center;gap:8px;font-family:'Poppins',ui-sans-serif,system-ui,sans-serif!important;font-size:24px!important;font-weight:500!important;line-height:1.66!important;color:#0F0F0F!important;}
 .bfx-plan-p s{font-family:'Inter',system-ui,sans-serif!important;font-size:18px!important;font-weight:400!important;line-height:26px!important;color:#9CA3AF!important;}
 .bfx-plan-u{font-family:'Inter',system-ui,sans-serif!important;font-size:12px!important;line-height:18px!important;color:#7C7C7C!important;}
@@ -3142,7 +3005,7 @@ const CSS = `
 .bfx-field{display:flex;flex-direction:column;gap:8px;}
 .bfx-label{font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;font-weight:400!important;line-height:22px!important;color:#373737!important;}
 .bfx-field input{
-  height:40px;box-sizing:border-box;padding:0 16px;border:1px solid #E3E2E2;border-radius:8px;background:#fff;width:100%;
+  height:40px;box-sizing:border-box;padding:0 16px;border:1px solid #E3E2E2;border-radius:8px;corner-shape:var(--k-corner);background:#fff;width:100%;
   font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;font-weight:400!important;line-height:24px!important;color:#373737!important;
 }
 .bfx-field input::placeholder{color:#BCBCBC;}
@@ -3153,7 +3016,7 @@ const CSS = `
 
 /* step 4: review & pay (full width, two halves) */
 .bfx-review{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 63px);background:#E9F1E4;}
-.bfx-rv-left{padding:56px 120px 48px;border-radius:16px;}
+.bfx-rv-left{padding:56px 120px 48px;border-radius:16px;corner-shape:var(--k-corner);}
 .bfx-rv-inner{max-width:720px;display:flex;flex-direction:column;gap:0;}
 .bfx-rv-inner .bfx-dots{margin:0 0 32px;}
 .bfx-rv-inner .bfx-title{margin:0 0 24px;}
@@ -3161,7 +3024,7 @@ const CSS = `
 .bfx-bill-h{font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;line-height:24px!important;color:#5C5C5C!important;}
 .bfx-bill-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:'Inter',system-ui,sans-serif!important;font-size:18px!important;line-height:26px!important;color:#0F0F0F!important;}
 .bfx-bill-row strong{font-weight:600!important;}
-.bfx-total{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding:8px 12px;border-radius:8px;background:#F9FFF8;margin:0 0 16px;}
+.bfx-total{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding:8px 12px;border-radius:8px;corner-shape:var(--k-corner);background:#F9FFF8;margin:0 0 16px;}
 .bfx-total-row{display:flex;justify-content:space-between;align-items:center;width:100%;gap:2px;}
 .bfx-total-row span{font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;line-height:24px!important;color:#5C5C5C!important;}
 .bfx-total-row strong{font-family:'Poppins',ui-sans-serif,system-ui,sans-serif!important;font-size:24px!important;font-weight:600!important;line-height:36px!important;color:#189E4F!important;}
@@ -3174,12 +3037,12 @@ const CSS = `
 .bfx-rv-inner .bf-err{margin:-24px 0 16px;}
 .bfx-rv-right{position:relative;padding:98px 120px 24px;overflow:hidden;}
 .bfx-rv-mark{position:absolute;left:452px;top:539px;width:702px;height:587px;pointer-events:none;}
-.bfx-ticket{position:relative;z-index:1;max-width:720px;box-sizing:border-box;padding:40px;border-radius:24px;background:#fff;display:flex;flex-direction:column;gap:72px;}
-.bfx-ticket::before{content:'';position:absolute;left:40px;right:40px;top:23px;height:400px;max-height:calc(100% - 23px);background:#BDBDBD;filter:blur(64px);z-index:-2;border-radius:24px;}
-.bfx-ticket::after{content:'';position:absolute;inset:0;background:#fff;border-radius:24px;z-index:-1;}
-.bfx-tk-band{position:absolute;left:0;right:0;top:0;height:148px;background:#FAFCF9;border-radius:24px 24px 0 0;z-index:0;}
+.bfx-ticket{position:relative;z-index:1;max-width:720px;box-sizing:border-box;padding:40px;border-radius:24px;corner-shape:var(--k-corner);background:#fff;display:flex;flex-direction:column;gap:72px;}
+.bfx-ticket::before{content:'';position:absolute;left:40px;right:40px;top:23px;height:400px;max-height:calc(100% - 23px);background:#BDBDBD;filter:blur(64px);z-index:-2;border-radius:24px;corner-shape:var(--k-corner);}
+.bfx-ticket::after{content:'';position:absolute;inset:0;background:#fff;border-radius:24px;corner-shape:var(--k-corner);z-index:-1;}
+.bfx-tk-band{position:absolute;left:0;right:0;top:0;height:148px;background:#FAFCF9;border-radius:24px 24px 0 0;corner-shape:var(--k-corner);z-index:0;}
 .bfx-tk-who{position:relative;display:flex;align-items:center;gap:8px;}
-.bfx-tk-photo{width:72px;height:72px;border-radius:40px;object-fit:cover;flex:none;}
+.bfx-tk-photo{width:72px;height:72px;border-radius:40px;corner-shape:var(--k-corner);object-fit:cover;flex:none;}
 .bfx-tk-photo.is-empty{display:flex;align-items:center;justify-content:center;background:#E9F1E4;color:#1B6930;font:600 20px/1 'Inter',sans-serif;}
 .bfx-tk-whotxt{display:flex;flex-direction:column;gap:0;}
 .bfx-tk-lbl{margin-bottom:2px;}
@@ -3192,7 +3055,7 @@ const CSS = `
 .bfx-tear i{display:block;width:48px;height:48px;border-radius:50%;background:#E9F1E4;flex:none;}
 .bfx-tear b{display:block;flex:1;height:0;border-top:1px dashed #DDEED8;margin:0 -2px;}
 .bfx-tiles{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:16px;}
-.bfx-tile{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:102px;box-sizing:border-box;padding:16px;border-radius:8px;background:#F9F9F9;}
+.bfx-tile{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:102px;box-sizing:border-box;padding:16px;border-radius:8px;corner-shape:var(--k-corner);background:#F9F9F9;}
 .bfx-tl{font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;line-height:22px!important;color:#5C5C5C!important;}
 .bfx-tile strong{font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;font-weight:500!important;line-height:24px!important;color:#0F0F0F!important;}
 .bfx-tile em{display:flex;align-items:center;gap:4px;margin-top:2px;font-style:normal;font-family:'Inter',system-ui,sans-serif!important;font-size:12px!important;line-height:18px!important;color:#5C5C5C!important;}
@@ -3201,18 +3064,18 @@ const CSS = `
 
 /* "Leaving already?" popups */
 .bfx-leave{position:fixed;left:0;right:0;bottom:0;top:63px;z-index:70;background:rgba(21,21,21,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:167px 16px 16px;box-sizing:border-box;}
-.bfx-leave-card{position:relative;width:331px;max-width:100%;box-sizing:border-box;padding:24px;border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;gap:24px;}
+.bfx-leave-card{position:relative;width:331px;max-width:100%;box-sizing:border-box;padding:24px;border-radius:16px;corner-shape:var(--k-corner);background:#fff;display:flex;flex-direction:column;align-items:center;gap:24px;}
 .bfx-leave-card.is-review{width:426px;}
 .bfx-leave-x{position:absolute;right:16px;top:16px;width:24px;height:24px;padding:0;border:0;background:none;cursor:pointer;}
 .bfx-leave-x img{display:block;}
 .bfx-leave-top{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;}
-.bfx-leave-ic{display:flex;align-items:center;justify-content:center;width:48px;height:48px;box-sizing:border-box;padding:8px;border:1px solid #FFF4E8;border-radius:8px;}
+.bfx-leave-ic{display:flex;align-items:center;justify-content:center;width:48px;height:48px;box-sizing:border-box;padding:8px;border:1px solid #FFF4E8;border-radius:8px;corner-shape:var(--k-corner);}
 .bfx-leave-txt{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;}
 .bfx-leave-h{font-family:'Inter',system-ui,sans-serif!important;font-size:18px!important;font-weight:500!important;line-height:26px!important;color:#0F0F0F!important;}
 .bfx-leave-p{margin:0;text-align:center;font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;font-weight:400!important;line-height:22px!important;color:#373737!important;}
 .bfx-leave-btns{display:flex;gap:16px;justify-content:center;}
 .bfx-btn-line{
-  display:inline-flex;align-items:center;justify-content:center;height:40px;box-sizing:border-box;padding:7px 18px;border:1px solid #BFE3CB;border-radius:8px;background:#fff;cursor:pointer;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;height:40px;box-sizing:border-box;padding:7px 18px;border:1px solid #BFE3CB;border-radius:8px;corner-shape:var(--k-corner);background:#fff;cursor:pointer;text-decoration:none;
   font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;font-weight:500!important;line-height:24px!important;color:#0F0F0F!important;
 }
 .bfx-leave-btns .bfx-btn{display:inline-flex;align-items:center;justify-content:center;}
@@ -3402,7 +3265,7 @@ const CSS = `
 .bf-si-label{font-family:'Inter',system-ui,sans-serif!important;font-size:14px!important;font-weight:400!important;line-height:22px!important;color:#373737!important;}
 .bf-si-input{
   display:flex;align-items:center;gap:12px;height:40px;padding:0 16px;background:#fff;
-  border:1px solid #E3E2E2;border-radius:8px;box-sizing:border-box;
+  border:1px solid #E3E2E2;border-radius:8px;corner-shape:var(--k-corner);box-sizing:border-box;
 }
 .bf-si-input:focus-within{border-color:#189E4F;}
 .bf-si-country{position:relative;display:flex;align-items:center;gap:4px;flex:none;}
@@ -3417,7 +3280,7 @@ const CSS = `
 .is-signin .bf-si-input input:focus{outline:none;}
 .bf-si-actions{display:flex;flex-direction:column;align-items:flex-start;gap:16px;}
 .bf-si-btn{
-  height:40px;padding:8px 22px;border:0;border-radius:8px;background:#189E4F;color:#fff!important;cursor:pointer;
+  height:40px;padding:8px 22px;border:0;border-radius:8px;corner-shape:var(--k-corner);background:#189E4F;color:#fff!important;cursor:pointer;
   font-family:'Inter',system-ui,sans-serif!important;font-size:16px!important;font-weight:500!important;line-height:24px!important;
 }
 .bf-si-btn:disabled{background:#9CA3AF;cursor:default;}
@@ -3451,11 +3314,45 @@ const CSS = `
   .bf-si-btn,.bf-si-alt{flex:0 0 calc(50% - 8px);min-width:0;box-sizing:border-box;}
   .bf-ticket{grid-template-columns:1fr;}
   .bf-tk-main{padding:22px 20px 24px;}
-  .bf-tk-stub{border-left:0;border-top:2px dashed rgba(24,158,79,.35);border-radius:0 0 20px 20px;padding:24px 20px;}
+  .bf-tk-stub{border-left:0;border-top:2px dashed rgba(24,158,79,.35);border-radius:0 0 20px 20px;corner-shape:var(--k-corner);padding:24px 20px;}
   .bf-tk-stub::before,.bf-tk-stub::after{top:-13px;bottom:auto;}
   .bf-tk-stub::before{left:-13px;clip-path:inset(0 0 0 50%);}
   .bf-tk-stub::after{left:auto;right:-13px;clip-path:inset(0 50% 0 0);}
-  .bf-tk-photo{width:68px;height:68px;border-radius:16px;}
+  .bf-tk-photo{width:68px;height:68px;border-radius:16px;corner-shape:var(--k-corner);}
   .bf-tk-name{font-size:19px!important;}
 }
+
+/* Nothing starts selected, so the ring a choice draws is the feedback: it eases
+   in rather than snapping (MOTION.md: colour and shadow, 200 ms, ease-out). */
+.bfx-type,.bfx-tslot,.bfx-when-opt,.bfx-planr,.bfx-mode,.bfx-dayc,.bfx-seg-b{
+  transition:box-shadow 200ms var(--km-ease-out),background-color 200ms var(--km-ease-out);
+}
+.bfx-badge.is-solo{height:auto;}
+.bfx-mode-hint{
+  margin:12px 0 0!important;font-family:'Figtree',sans-serif!important;font-size:14px!important;
+  line-height:20px!important;color:#6B746F!important;
+}
+.bfx-rvrow:disabled{cursor:default;}
+
+/* Review and pay → change one value (EditSheet). */
+.bfx-edit-wrap{z-index:70;}
+.bfx-sheet.bfx-edit-sheet{
+  gap:16px;padding:8px 16px 34px;max-height:90vh;max-height:90dvh;
+  box-shadow:0 32px 40px rgba(28,36,31,.02),0 16px 24px rgba(28,36,31,.04),0 4px 12px rgba(28,36,31,.04);
+}
+.bfx-edit-sheet .bfx-sheet-grip{width:36px;background:#CDD3CF;margin:0 0 4px;}
+.bfx-edit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.bfx-edit-x{
+  flex:none;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;
+  border:0;border-radius:9999px;background:#F5F7F6;color:#535E58;cursor:pointer;
+}
+.bfx-edit-body{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:16px;padding:4px 2px 8px;margin:0 -2px;
+}
+.bfx-edit-body .bfx-types,.bfx-edit-body .bfx-when,.bfx-edit-body .bfx-plans.is-k2,.bfx-edit-body .bfx-modes{width:100%;}
+.bfx-edit-body .bfx-modes{margin-top:8px;}
+.bfx-edit-body .bfx-tz{margin-top:0;}
+.bfx-edit-foot{display:flex;flex-direction:column;gap:8px;}
+.bfx-edit-foot .bf-err{margin:0;}
 `;
