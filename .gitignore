@@ -66,3 +66,6 @@ next-env.d.ts
 *.pkl
 __pycache__/
 .next-check/
+
+# Demo build output (deploy/server/build-frontend.sh)
+/.next-deploy/
