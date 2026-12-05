@@ -246,14 +246,21 @@ body:has(.h2){overflow-x:clip!important;}
 .tc2-hint.is-fading{opacity:0;transform:translate3d(-4px,0,0);pointer-events:none;}
 @keyframes tc2HintIn{from{opacity:0;transform:translate3d(-6px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
 /* The circular waveform (VoiceRing) sits over the portrait ring while the voice plays. */
+/* max-width:none — globals.css caps every svg at its container (the 92 px photo), which
+   squeezed the 124 px ring down behind the portrait. */
 .tc2-wave{
   position:absolute;top:50%;left:50%;z-index:0;overflow:visible;pointer-events:none;
+  width:124px;height:124px;
   opacity:0;transform:translate(-50%,-50%) scale(.9);
   transition:opacity 500ms ease,transform 700ms cubic-bezier(.22,.75,.25,1);
 }
+/* svg:not(:root) in the reset outranks one class, hence the element in the selector. */
+.tc2 svg.tc2-wave{max-width:none;max-height:none;}
 .tc2-wave.is-playing{opacity:1;transform:translate(-50%,-50%) scale(1);}
-.tc2-wave .tick{stroke:#E3E7E5;stroke-width:1.4;stroke-linecap:round;transition:stroke 400ms ease;}
-.tc2-wave .tick.is-played{stroke:#9CA49F;}
+/* A shade darker and a touch thicker than the prototype's, so the ring reads on a small
+   phone screen and on the card's white. */
+.tc2-wave .tick{stroke:#C4CCC7;stroke-width:1.6;stroke-linecap:round;transition:stroke 400ms ease;}
+.tc2-wave .tick.is-played{stroke:#4C9F62;}
 @media (prefers-reduced-motion:reduce){
   .tc2-halo::before,.tc2-halo::after,.tc2-hint,.tc2.is-playing .tc2-play::before{animation:none;}
 }
@@ -315,7 +322,7 @@ body:has(.h2){overflow-x:clip!important;}
 @keyframes tc2-flash-sweep{0%,55%{background-position:120% 0;}85%,100%{background-position:-20% 0;}}
 @keyframes tc2-flash-glow{0%,55%,100%{filter:drop-shadow(0 0 0 rgba(52,199,89,0));}72%{filter:drop-shadow(0 0 2.5px rgba(52,199,89,.4));}}
 .tc2-avail-row{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;}
-.tc2-avail-v{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);white-space:nowrap;}
+.tc2-avail-v{font-size:14px;font-weight:600;line-height:20px;color:var(--ink);white-space:nowrap;}
 .tc2-slots{
   flex:none;margin-left:2px;padding:3px 5px;border-radius:9999px;white-space:nowrap;
   background:linear-gradient(180deg,#FFFFFF 0%,#E2F7E7 100%);box-shadow:inset 0 0 0 1px #46C57A;
@@ -621,8 +628,16 @@ body:has(.h2){overflow-x:clip!important;}
   /* A column floor of 356 keeps every desktop card at its full 362: the row only takes
      another card once that card can be full size, instead of squeezing four to 351. A
      tablet needs the lower floor above, where shrinking is better than one card alone. */
-  .h2{--h2-gutter:56px;--h2-content:900px;--h2-cardgap:28px;--h2-cardmin:356px;}
-  .h2-topbar{height:88px;}
+  /* One page width on a laptop and up: 1200, the next standard step above the 900 the
+     bands from "How it works" down used to have. The bar's contents, the card grid
+     (three full-size cards a row) and every band line up on it; backgrounds still run
+     edge to edge. --h2-edge is the side padding that centres 1200 in the viewport. */
+  .h2{
+    --h2-gutter:56px;--h2-page:1200px;--h2-content:var(--h2-page);--h2-cardgap:28px;--h2-cardmin:356px;
+    --h2-edge:max(var(--h2-gutter),calc((100% - var(--h2-page)) / 2));
+  }
+  .h2-topbar{height:88px;padding-left:var(--h2-edge);padding-right:var(--h2-edge);}
+  .h2-dots{right:var(--h2-edge);}
   /* The bar is wide enough for the menu's links, so the hamburger is not needed. */
   .h2-burger{display:none;}
   .h2-logo{position:static;transform:none;margin-right:auto;}
@@ -638,7 +653,12 @@ body:has(.h2){overflow-x:clip!important;}
   .h2-login{height:38px;padding:0 18px;font-size:15px;}
   .h2-stage{height:420px;}
   .h2-stage-word{top:86px;width:300px;height:132px;}
-  .h2-list{padding:56px var(--h2-gutter);}
+  /* Columns at the card's own 362, spread so the outer cards sit on the page edges. */
+  .h2-list{
+    padding:56px var(--h2-gutter);max-width:calc(var(--h2-page) + 2 * var(--h2-gutter));
+    grid-template-columns:repeat(auto-fill,362px);justify-content:space-between;
+  }
+  .h2-how-head,.h2-steps{max-width:calc(var(--h2-page) + 2 * var(--h2-gutter));margin-left:auto;margin-right:auto;}
   .h2-steps{gap:24px;}
   .h2-how .h2-h2,.h2-faq .h2-h2,.h2-trust .h2-h2{font-size:32px!important;line-height:40px!important;letter-spacing:-.32px!important;}
   .h2-cta{height:340px;}

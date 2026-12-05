@@ -358,8 +358,8 @@ export default async function RootLayout({ children }) {
               justify-content: center;
               background: #083226;
               overflow: hidden;
-              opacity: 1;
-              transition: opacity 400ms ease-out, transform 400ms ease-out;
+              transform: translate3d(0, 0, 0);
+              will-change: transform;
             }
             #koott-splash .kl-glow {
               position: absolute;
@@ -424,6 +424,9 @@ export default async function RootLayout({ children }) {
               from { transform: translate3d(177px, 0, 0); }
               to   { transform: translate3d(0, 20px, 0); }
             }
+            /* Fills the splash, so the badge inside keeps its place when the wrap
+               is transformed during the outro. */
+            #koott-splash .kl-badge-wrap { position: absolute; inset: 0; pointer-events: none; }
             #koott-splash .kl-badge {
               position: absolute;
               left: 50%;
@@ -457,18 +460,37 @@ export default async function RootLayout({ children }) {
               text-align: center;
               color: #C9FFDB;
             }
-            /* It lifts away rather than only fading, as the design shows the page
-               arriving from underneath it. */
+            /* The outro, after Swish (justswish.in): the wordmark and badge settle
+               out first, then the whole green panel lifts away like a curtain — quick
+               off the mark, then a long, soft deceleration into the top edge — and
+               the page is simply there underneath, already in place. Transform only,
+               so the compositor runs it while the page finishes hydrating. */
+            #koott-splash .kl-mark, #koott-splash .kl-badge-wrap, #koott-splash .kl-glow {
+              transition: opacity 320ms cubic-bezier(.23,1,.32,1), transform 420ms cubic-bezier(.23,1,.32,1);
+            }
+            body.loaded #koott-splash .kl-mark { opacity: 0; transform: translate3d(0, -14px, 0) scale(.97); }
+            body.loaded #koott-splash .kl-badge-wrap { opacity: 0; transform: translate3d(0, -10px, 0); }
+            body.loaded #koott-splash .kl-glow { opacity: 0; }
             body.loaded #koott-splash {
-              opacity: 0;
-              transform: translateY(-24px);
+              transform: translate3d(0, -100%, 0);
               pointer-events: none;
               visibility: hidden;
+              transition:
+                transform 1100ms cubic-bezier(.76, 0, .18, 1) 180ms,
+                visibility 0s linear 1300ms;
+            }
+            /* The white loader under the splash must not show through as the panel
+               lifts: on a first visit it goes at once, the splash does the reveal. */
+            html:not(.splash-done):not(.no-loader) body.loaded #initial-loader {
+              transition: none !important;
             }
             @media (prefers-reduced-motion: reduce) {
               #koott-splash .kl-flow, #koott-splash .kl-flow img { animation: none; transform: none; }
               #koott-splash .kl-badge { animation: none; opacity: .4; }
-              body.loaded #koott-splash { transform: none; }
+              body.loaded #koott-splash {
+                transform: none; opacity: 0;
+                transition: opacity 300ms ease-out, visibility 0s linear 300ms;
+              }
             }
           `,
           }}
@@ -533,11 +555,13 @@ export default async function RootLayout({ children }) {
               </span>
             </span>
           </div>
-          <div className="kl-badge" aria-hidden="true">
+          <div className="kl-badge-wrap" aria-hidden="true">
+          <div className="kl-badge">
             <span className="kl-badge-i">
               <svg viewBox="0 0 20 20"><path d="M2.5 4.6h7.1M6 3v1.6m2 0c0 3.1-2.4 5.7-5.5 5.7m5.5-5.7c0 1.7-.9 3.3-2.3 4.4M7.3 9.1 5 6.9m5.4 8.2h6.1m-7.3 2.3 4.2-9.1 4.1 9.1" fill="none" stroke="#C9FFDB" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </span>
             <span className="kl-badge-t">India&rsquo;s trusted Therapy App</span>
+          </div>
           </div>
         </div>
         {/* No page-wide <Suspense> here: it made every notFound() page stream a

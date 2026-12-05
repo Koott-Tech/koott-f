@@ -13,11 +13,12 @@
 import { useEffect, useRef } from 'react';
 import { TICKS } from './introAudio';
 
-const RING_SIZE = 116;
-const INNER_RADIUS = 47;
+const RING_SIZE = 124;
+/* Starts clear of the portrait ring (46) and its swell, so no tick hides behind it. */
+const INNER_RADIUS = 49.5;
 const BUTTON_GAP = 0.56; // radians kept clear each side of 6 o'clock for the 42 px button
-const REST_LENGTH = 2.2;
-const MAX_EXTRA = 8;
+const REST_LENGTH = 3;
+const MAX_EXTRA = 8.5; // the loudest tick still stays inside the card
 const PORTRAIT_SWELL = 0.035;
 
 export default function VoiceRing({ playing, getProgress, readVoice, portraitRef }) {

@@ -18,6 +18,15 @@ export const TICKS = 72;
 const FADE_IN_S = 0.6;
 const FADE_OUT_S = 0.35;
 
+/** A soft, speech-like movement for when the real voice can't be read. */
+function flutter(frame, t) {
+  frame.level = 0.45 + 0.25 * Math.sin(t * 5.1) * Math.sin(t * 1.7);
+  for (let i = 0; i < TICKS; i++) {
+    frame.bands[i] = 0.35 + 0.3 * Math.sin(t * 6 + i * 0.5) * Math.sin(t * 2.3 + i * 0.13);
+  }
+  return frame;
+}
+
 let sharedContext = null;
 let stopActive = null;
 
@@ -122,6 +131,7 @@ export function useIntroAudio(src, onEnded) {
       ramp(g, 1, FADE_IN_S);
     }
     startedAt.current = performance.now();
+    if (buffers.current) buffers.current.heard = false;
     return audio.play().then(() => true).catch(() => {
       if (stopActive === stopSelf.current) stopActive = null;
       return false;
@@ -170,15 +180,14 @@ export function useIntroAudio(src, onEnded) {
     const { raw, frame } = buffers.current;
     const g = graph.current;
 
-    if (!g) {
-      // No analyser (cross-origin clip): a soft, speech-like flutter instead.
-      const t = (performance.now() - startedAt.current) / 1000;
-      frame.level = 0.45 + 0.25 * Math.sin(t * 5.1) * Math.sin(t * 1.7);
-      for (let i = 0; i < TICKS; i++) {
-        frame.bands[i] = 0.35 + 0.3 * Math.sin(t * 6 + i * 0.5) * Math.sin(t * 2.3 + i * 0.13);
-      }
-      return frame;
-    }
+    // No analyser (cross-origin clip): a soft, speech-like flutter instead.
+    if (!g) return flutter(frame, (performance.now() - startedAt.current) / 1000);
+
+    /* Some phone browsers (older iOS Safari above all) play the clip but hand the
+       analyser nothing but silence. If no sound has reached it a moment into playback,
+       the ring falls back to the flutter rather than lying flat. */
+    const sinceStart = (performance.now() - startedAt.current) / 1000;
+    if (!buffers.current.heard && sinceStart > 0.9 && audio.currentTime > 0.5) return flutter(frame, sinceStart);
 
     const { analyser, ctx } = g;
     if (!buffers.current.freq) {
@@ -195,6 +204,7 @@ export function useIntroAudio(src, onEnded) {
       sum += v * v;
     }
     frame.level = Math.min(1, Math.sqrt(sum / wave.length) * 4.2);
+    if (frame.level > 0.02) buffers.current.heard = true;
 
     // Speech lives roughly between 120 Hz and 4 kHz.
     const binHz = ctx.sampleRate / analyser.fftSize;

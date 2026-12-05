@@ -53,7 +53,7 @@ export default function Menu2({ open, onClose }) {
       <div className="h2-menu-panel">
         <div className="h2-menu-head">
           <Link href="/" className="h2-menu-logo" onClick={onClose} aria-label="Koott home">
-            <img src="/design/footer-logo.svg" alt="Koott" width={74} height={23} />
+            <img src="/design/home/logo-dark.svg" alt="Koott" width={74} height={23} />
           </Link>
           <button type="button" className="h2-menu-x" onClick={onClose} aria-label="Close menu">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="#3D4842" strokeWidth="1.8" strokeLinecap="round" /></svg>
