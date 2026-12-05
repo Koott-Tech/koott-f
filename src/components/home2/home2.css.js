@@ -98,18 +98,20 @@ body:has(.h2){overflow-x:clip!important;}
 .h2-tabs-mark{display:block;height:0;}
 .h2-tabs-row{
   position:sticky;top:0;z-index:5;
-  transform:translate3d(0,0,0);opacity:1;will-change:transform;
-  transition:transform 280ms var(--km-ease-out,cubic-bezier(.23,1,.32,1)),opacity 200ms ease;
+  transform:translate3d(0,0,0);opacity:1;will-change:transform,opacity;
+  /* The drawer curve (fast start, long soft landing) on a longer run reads as a glide
+     rather than a snap; opacity trails it so the row dissolves instead of popping. */
+  transition:transform 420ms var(--km-ease-drawer,cubic-bezier(.32,.72,0,1)),opacity 320ms var(--km-ease-out,cubic-bezier(.23,1,.32,1));
 }
 .h2-tabs-row[data-bar="up"]{transform:translate3d(0,64px,0);}
 .h2-tabs-row[data-bar="down"]{transform:translate3d(0,-100%,0);opacity:0;pointer-events:none;}
 .h2-float{
   position:fixed;top:0;left:0;right:0;z-index:6;
-  transform:translate3d(0,-100%,0);will-change:transform;
-  transition:transform 280ms var(--km-ease-out,cubic-bezier(.23,1,.32,1));
+  transform:translate3d(0,-100%,0);opacity:0;will-change:transform,opacity;
+  transition:transform 420ms var(--km-ease-drawer,cubic-bezier(.32,.72,0,1)),opacity 260ms var(--km-ease-out,cubic-bezier(.23,1,.32,1));
 }
-.h2-float:not([data-bar="rest"]){transform:translate3d(0,0,0);}
-.h2-float-search{height:64px;padding:8px 16px;background:#fff;box-shadow:0 1px 0 #EBEBEB;}
+.h2-float:not([data-bar="rest"]){transform:translate3d(0,0,0);opacity:1;}
+.h2-float-search{height:64px;padding:8px 16px;background:#fff;box-shadow:0 1px 0 #EBEBEB,0 8px 24px rgba(28,36,31,.04);}
 .h2-search.is-slim{
   height:48px;background:#F5F7F6;border:1px solid #E3E7E5;box-shadow:none;
 }
@@ -165,26 +167,51 @@ body:has(.h2){overflow-x:clip!important;}
 
 /* ───────── therapist card (Koott new branding 10095:8335) ───────── */
 .tc2{
-  width:100%;max-width:362px;display:flex;flex-direction:column;gap:16px;padding:6px;border-radius:24px;corner-shape:var(--k-corner);
+  width:100%;display:flex;flex-direction:column;gap:16px;padding:6px;border-radius:24px;corner-shape:var(--k-corner);
   background:#fff;border:1px solid var(--line);overflow:hidden;
   box-shadow:0 2px 5px rgba(28,36,31,.02),0 9px 9px rgba(28,36,31,.02),0 20px 12px rgba(28,36,31,.02),0 36px 14px rgba(28,36,31,.01);
 }
 .tc2-head{display:flex;align-items:center;gap:8px;padding:8px 8px 0;}
 .tc2-avatar{position:relative;flex:none;width:93px;display:flex;flex-direction:column;align-items:center;}
-.tc2-photo{position:relative;display:flex;align-items:center;justify-content:center;width:92px;height:92px;margin-bottom:-20px;}
-.tc2-photo > img:first-child,.tc2-photo-fallback{
-  width:80px;height:80px;border-radius:9999px;object-fit:cover;object-position:top center;background:#F5F7F6;
+.tc2-photo{position:relative;display:grid;place-items:center;width:92px;height:92px;margin-bottom:-20px;}
+/* Frame + photo, scaled per frame with the voice level (VoiceRing). */
+.tc2-portrait{position:relative;z-index:1;display:grid;place-items:center;width:92px;height:92px;will-change:transform;}
+/* Background-free cutout inside a quiet circle, as in the prototype. */
+.tc2-face,.tc2-photo-fallback{
+  grid-area:1/1;width:80px;height:80px;border-radius:9999px;object-fit:cover;object-position:50% 12%;background:#F5F5F5;
+  padding:4px 4px 0;box-sizing:border-box;
 }
-.tc2-photo-fallback{display:flex;align-items:center;justify-content:center;color:var(--green);font-size:30px;font-weight:600;}
-.tc2-ring{position:absolute;inset:0;width:92px;height:92px;pointer-events:none;}
+.tc2-photo-fallback{display:flex;align-items:center;justify-content:center;color:var(--green);font-size:30px;font-weight:600;padding:0;}
+.tc2-ring{grid-area:1/1;width:92px;height:92px;pointer-events:none;}
+/* Play / pause (prototype): play is white→#dbdbdb; the pause gradient #dbdbdb→white is
+   cross-faded in on ::after, the icons swap with a turn, and a soft halo breathes out
+   while the voice plays. */
 .tc2-play{
-  position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:9999px;
+  position:relative;z-index:3;display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:9999px;
   background:linear-gradient(180deg,#fff 0%,#DBDBDB 100%);border:1px solid #F8F8F8;
   filter:drop-shadow(0 0 .5px rgba(148,148,148,.1)) drop-shadow(0 1px .5px rgba(148,148,148,.09)) drop-shadow(0 3px 1px rgba(148,148,148,.05));
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 260ms cubic-bezier(.22,.75,.25,1);
 }
-.tc2-play{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.2,.8,.2,1);}
-.tc2-play:active{transform:scale(.94);}
-.tc2-play img,.tc2-play svg{width:18px;height:18px;}
+.tc2-play::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,#DBDBDB,#fff);
+  opacity:0;transition:opacity 400ms ease;
+}
+.tc2-play::before{
+  content:"";position:absolute;inset:-4px;border-radius:inherit;border:1px solid rgba(156,164,159,.4);
+  opacity:0;transition:opacity 400ms ease;pointer-events:none;
+}
+.tc2.is-playing .tc2-play::after{opacity:1;}
+.tc2.is-playing .tc2-play::before{opacity:1;animation:tc2-voice-halo 2.2s ease-out infinite;}
+@keyframes tc2-voice-halo{0%{transform:scale(.92);opacity:.9;}100%{transform:scale(1.22);opacity:0;}}
+.tc2-play:active{transform:scale(.92);}
+.tc2-icon{
+  position:relative;z-index:1;grid-area:1/1;display:flex;align-items:center;justify-content:center;width:24px;
+  transition:opacity 260ms ease,transform 360ms cubic-bezier(.22,.75,.25,1);
+}
+.tc2-icon img{width:18px;height:18px;display:block;}
+.tc2-icon--pause{opacity:0;transform:scale(.6) rotate(-45deg);}
+.tc2.is-playing .tc2-icon--play{opacity:0;transform:scale(.6) rotate(45deg);}
+.tc2.is-playing .tc2-icon--pause{opacity:1;transform:none;}
 /* Play indicator: two soft rings pulse out of the button and a "Tap to listen" pill
    points at it. They stay until the voice note is played or the pill's ✕ is tapped,
    then fade away together (opacity only). */
@@ -220,18 +247,15 @@ body:has(.h2){overflow-x:clip!important;}
 @keyframes tc2HintIn{from{opacity:0;transform:translate3d(-6px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
 /* The circular waveform (VoiceRing) sits over the portrait ring while the voice plays. */
 .tc2-wave{
-  position:absolute;left:-1.66px;top:-1.66px;width:95.32px;height:95.32px;overflow:visible;pointer-events:none;
-  opacity:0;transform:scale(.96);transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1);
+  position:absolute;top:50%;left:50%;z-index:0;overflow:visible;pointer-events:none;
+  opacity:0;transform:translate(-50%,-50%) scale(.9);
+  transition:opacity 500ms ease,transform 700ms cubic-bezier(.22,.75,.25,1);
 }
-.tc2-wave.is-shown{opacity:1;transform:scale(1);}
-.tc2-wave line{
-  stroke-width:1.4;stroke-linecap:round;transition:stroke .25s linear;
-  transform-box:fill-box;transform-origin:50% 100%;
-}
-.tc2-wave.is-playing line{animation:tc2Tick .9s ease-in-out infinite alternate;}
-@keyframes tc2Tick{from{transform:scaleY(.45);}to{transform:scaleY(1.15);}}
+.tc2-wave.is-playing{opacity:1;transform:translate(-50%,-50%) scale(1);}
+.tc2-wave .tick{stroke:#E3E7E5;stroke-width:1.4;stroke-linecap:round;transition:stroke 400ms ease;}
+.tc2-wave .tick.is-played{stroke:#9CA49F;}
 @media (prefers-reduced-motion:reduce){
-  .tc2-halo::before,.tc2-halo::after,.tc2-wave.is-playing line,.tc2-hint{animation:none;}
+  .tc2-halo::before,.tc2-halo::after,.tc2-hint,.tc2.is-playing .tc2-play::before{animation:none;}
 }
 .tc2-who{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:0 4px;}
 .tc2-name{padding:0 6px;font-size:18px;font-weight:600;line-height:24px;color:var(--ink);}
@@ -246,19 +270,18 @@ body:has(.h2){overflow-x:clip!important;}
 .tc2-tags::before,.tc2-tags::after{content:"";position:absolute;top:-2px;bottom:-2px;z-index:1;pointer-events:none;}
 .tc2-tags::before{left:-14px;width:24px;background:linear-gradient(270deg,rgba(255,255,255,0),#fff 82%);}
 .tc2-tags::after{right:-1px;width:40px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 80%);}
-.tc2-tags-row{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-right:24px;}
+.tc2-tags-row{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-right:24px;user-select:none;-webkit-user-select:none;}
 .tc2-tags-row::-webkit-scrollbar{display:none;}
 /* Marquee: two identical sets in a track that slides by one set (−50%), linear and
    endless, so the seam never shows. Each set carries its trailing gap as padding so
    both halves are exactly the same width. */
 .tc2-tags-track{display:flex;flex:none;}
 .tc2-tags-set{display:flex;flex:none;align-items:center;gap:8px;}
-.tc2-tags-row.is-marquee{overflow:hidden;padding-right:0;}
+.tc2-tags-row.is-marquee{overflow:hidden;padding-right:0;cursor:grab;touch-action:pan-y;}
+.tc2-tags-row.is-dragging{cursor:grabbing;}
 .tc2-tags-row.is-marquee .tc2-tags-set{padding-right:8px;}
-.tc2-tags-track.is-running{animation:tc2-marquee var(--tc2-marquee,12s) linear infinite;will-change:transform;}
-@media (hover:hover) and (pointer:fine){.tc2-tags-row.is-marquee:hover .tc2-tags-track{animation-play-state:paused;}}
-@keyframes tc2-marquee{from{transform:translate3d(0,0,0);}to{transform:translate3d(-50%,0,0);}}
-@media (prefers-reduced-motion:reduce){.tc2-tags-track.is-running{animation:none;}}
+/* Moved per frame from JS (drift, drag, fling), so no CSS animation here. */
+.tc2-tags-row.is-marquee .tc2-tags-track{will-change:transform;}
 .tc2-tag{
   flex:none;display:flex;align-items:center;height:26px;padding:0 10px;border-radius:9999px;border:1px solid var(--line);
   white-space:nowrap;font-size:13px;font-weight:600;line-height:19px;color:#6B746F;
@@ -420,12 +443,29 @@ body:has(.h2){overflow-x:clip!important;}
 
 /* ───────── slide-in menu ───────── */
 .h2-menu-wrap{position:fixed;inset:0;z-index:70;display:flex;}
+.h2-menu-veil{
+  position:absolute;inset:0;border:0;padding:0;background:rgba(13,20,15,.70);cursor:pointer;
+  animation:h2-veil-in 320ms var(--km-ease-out,cubic-bezier(.23,1,.32,1)) both;
+}
 .h2-menu-panel{
   position:relative;z-index:2;width:323px;max-width:85vw;height:100%;background:#fff;display:flex;
-  flex-direction:column;animation:h2-slide .22s cubic-bezier(.22,.7,.3,1) both;
+  flex-direction:column;will-change:transform;
+  box-shadow:12px 0 40px rgba(13,20,15,.18);
+  animation:h2-slide-in 420ms var(--km-ease-drawer,cubic-bezier(.32,.72,0,1)) both;
 }
-@keyframes h2-slide{from{transform:translateX(-100%);}to{transform:none;}}
-.h2-menu-veil{flex:1;height:100%;background:rgba(13,20,15,.70);border:0;}
+.h2-menu-wrap[data-closing] .h2-menu-veil{animation:h2-veil-out 260ms var(--km-ease-out,cubic-bezier(.23,1,.32,1)) both;}
+.h2-menu-wrap[data-closing] .h2-menu-panel{animation:h2-slide-out 280ms var(--km-ease-drawer,cubic-bezier(.32,.72,0,1)) both;}
+.h2-menu-wrap[data-closing]{pointer-events:none;}
+/* The links follow the panel in, a beat apart. */
+.h2-menu-item{animation:h2-item-in 420ms var(--km-ease-out,cubic-bezier(.23,1,.32,1)) both;animation-delay:calc(90ms + var(--i,0) * 35ms);}
+@keyframes h2-slide-in{from{transform:translate3d(-100%,0,0);}to{transform:none;}}
+@keyframes h2-slide-out{from{transform:none;}to{transform:translate3d(-100%,0,0);}}
+@keyframes h2-veil-in{from{opacity:0;}to{opacity:1;}}
+@keyframes h2-veil-out{from{opacity:1;}to{opacity:0;}}
+@keyframes h2-item-in{from{opacity:0;transform:translate3d(-12px,0,0);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){
+  .h2-menu-veil,.h2-menu-panel,.h2-menu-item,.h2-menu-wrap[data-closing] .h2-menu-veil,.h2-menu-wrap[data-closing] .h2-menu-panel{animation:none;}
+}
 .h2-menu-head{
   display:flex;align-items:center;justify-content:space-between;height:72px;padding:24px 16px;
   border-bottom:1px solid var(--line);
@@ -435,13 +475,19 @@ body:has(.h2){overflow-x:clip!important;}
 .h2-menu-x svg{width:20px;height:20px;}
 .h2-menu-links{flex:1;overflow-y:auto;padding:12px 20px 0;}
 .h2-menu-item{display:flex;flex-direction:column;}
+.h2-menu-chev{transition:transform 300ms var(--km-ease-out,cubic-bezier(.23,1,.32,1));}
+.h2-menu-row[aria-expanded="true"] .h2-menu-chev{transform:rotate(180deg);}
+/* Opens by height without measuring: the grid row goes from 0fr to 1fr. */
+.h2-menu-subwrap{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 320ms var(--km-ease-out,cubic-bezier(.23,1,.32,1)),opacity 220ms ease;}
+.h2-menu-subwrap[data-open]{grid-template-rows:1fr;opacity:1;}
+.h2-menu-clip{min-height:0;overflow:hidden;}
 .h2-menu-rule{height:1px;background:var(--line);}
 .h2-menu-row{
   display:flex;align-items:center;gap:12px;width:100%;padding:18px 0;text-align:left;
   font-size:24px;font-weight:600;line-height:32px;letter-spacing:-.24px;color:#3D4842;
 }
 .h2-menu-row span{flex:1;min-width:0;}
-.h2-menu-row svg{flex:none;width:22px;height:22px;transition:transform .2s ease;}
+.h2-menu-row svg{flex:none;width:22px;height:22px;}
 .h2-menu-sub{display:flex;flex-direction:column;gap:16px;padding:0 0 18px;margin-top:-4px;}
 .h2-menu-sub a{font-size:16px;font-weight:400;line-height:24px;color:var(--ink-soft);}
 
@@ -542,7 +588,7 @@ body:has(.h2){overflow-x:clip!important;}
   /* The column may be wider than the card; the card stays 362 and sits in the middle of it.
      (A 362 px max on the column itself would make auto-fill count columns at 362 and drop a
      768 px tablet to one card a row.) */
-  .h2-list .tc2{justify-self:center;}
+  .h2-list .tc2{justify-self:center;max-width:362px;}
   .h2-note,.h2-viewall{grid-column:1 / -1;justify-self:center;}
 
   /* Each step's artwork sits at fixed offsets inside the 272-wide Figma card, so the card
@@ -608,7 +654,7 @@ body:has(.h2){overflow-x:clip!important;}
 .fu{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;font-family:'Figtree',ui-sans-serif,system-ui,sans-serif;}
 .fu *,.fu *::before,.fu *::after{box-sizing:border-box;}
 .fu-veil{position:absolute;inset:0;border:0;padding:0;margin:0;background:rgba(13,20,15,.7);cursor:pointer;}
-.fu-col{position:relative;width:100%;max-width:402px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+.fu-col{position:relative;width:100%;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
 .fu-x{
   width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;margin-right:16px;
   border:0;border-radius:9999px;padding:0;cursor:pointer;

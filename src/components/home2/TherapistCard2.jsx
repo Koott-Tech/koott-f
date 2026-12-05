@@ -17,7 +17,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { whenLabel } from '@/lib/nextAvailable';
-import VoiceRing, { TICKS } from './VoiceRing';
+import VoiceRing from './VoiceRing';
+import { useIntroAudio } from './introAudio';
 
 /** Koott has no recorded introductions yet: every card plays this short clip. */
 export const VOICE_PLACEHOLDER = '/audio/voice-placeholder.m4a';
@@ -52,30 +53,33 @@ const rememberHintDismissed = () => {
 };
 
 /**
- * The concern pills. When they don't fit they run as a slow, endless marquee: the set
- * is drawn twice and the track slides by exactly one set, so the loop has no seam.
- * It only moves while the card is on screen, stops under a hovering pointer, and
- * under reduced motion the row is a plain swipeable strip instead.
+ * The concern pills, as the prototype's ConcernTicker. When they don't fit they drift
+ * left on their own; a finger (or a horizontal wheel/trackpad) can drag them either
+ * way and fling them, and the momentum then eases back into the drift. Two identical
+ * sets wrap by exactly one set width, so the loop never shows a seam. Nothing runs
+ * while the card is off screen, under a hovering mouse, or with reduced motion (the
+ * row still drags).
  */
+const AUTO_SPEED = -MARQUEE_PX_S;
 function ConcernMarquee({ tags }) {
   const box = useRef(null);
+  const track = useRef(null);
   const set = useRef(null);
   const [run, setRun] = useState(false);
-  const [dur, setDur] = useState(0);
-  const [seen, setSeen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const offset = useRef(0);
+  const velocity = useRef(AUTO_SPEED);
+  const holding = useRef(false);
+  const hovering = useRef(false);
+  const pointer = useRef({ x: 0, y: 0, time: 0, velocity: 0, id: -1, axis: null });
+  const wheelUntil = useRef(0);
   const key = tags.join('|');
 
   useEffect(() => {
     const el = box.current;
     const one = set.current;
     if (!el || !one || typeof ResizeObserver === 'undefined') return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const measure = () => {
-      const w = one.getBoundingClientRect().width; // one set, its trailing gap included
-      const fits = w <= el.clientWidth + 1;
-      setRun(!fits);
-      if (!fits) setDur(w / MARQUEE_PX_S);
-    };
+    const measure = () => setRun(one.getBoundingClientRect().width > el.clientWidth + 1);
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     ro.observe(one);
@@ -84,31 +88,121 @@ function ConcernMarquee({ tags }) {
   }, [key]);
 
   useEffect(() => {
+    if (!run) {
+      offset.current = 0;
+      if (track.current) track.current.style.transform = '';
+      return undefined;
+    }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const card = box.current?.closest('.tc2');
+    let raf = 0;
+    let last = performance.now();
+    const tick = (time) => {
+      const dt = Math.min((time - last) / 1000, 0.05);
+      last = time;
+      raf = requestAnimationFrame(tick);
+      if (card && card.hasAttribute('data-off')) return;
+      const width = set.current?.offsetWidth ?? 0;
+      if (!holding.current && time > wheelUntil.current) {
+        const drift = reduce || hovering.current ? 0 : AUTO_SPEED;
+        velocity.current += (drift - velocity.current) * (1 - Math.exp(-dt * 1.6));
+        offset.current += velocity.current * dt;
+      }
+      if (width) {
+        offset.current = (((offset.current % width) + width) % width) - width;
+        if (track.current) track.current.style.transform = `translate3d(${offset.current.toFixed(2)}px,0,0)`;
+      }
+    };
+    raf = requestAnimationFrame(tick);
+
     const el = box.current;
-    if (!run || !el || typeof IntersectionObserver === 'undefined') { setSeen(true); return undefined; }
-    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: '40px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      offset.current -= e.deltaX;
+      velocity.current = 0;
+      wheelUntil.current = performance.now() + 350;
+    };
+    el?.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      cancelAnimationFrame(raf);
+      el?.removeEventListener('wheel', onWheel);
+    };
   }, [run]);
 
+  const onPointerDown = (e) => {
+    if (!run || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    pointer.current = { x: e.clientX, y: e.clientY, time: performance.now(), velocity: 0, id: e.pointerId, axis: null };
+    if (e.pointerType === 'mouse') {
+      holding.current = true;
+      velocity.current = 0;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ }
+      setDragging(true);
+    }
+  };
+
+  const onPointerMove = (e) => {
+    const p = pointer.current;
+    if (!run || e.pointerId !== p.id) return;
+    /* On touch, wait to see which way the finger goes: across takes the row, down
+       leaves the page to scroll (touch-action: pan-y hands vertical to the browser). */
+    if (!holding.current) {
+      if (p.axis) return;
+      const dx = Math.abs(e.clientX - p.x);
+      const dy = Math.abs(e.clientY - p.y);
+      if (dx < 4 && dy < 4) return;
+      p.axis = dx > dy ? 'x' : 'y';
+      if (p.axis !== 'x') return;
+      holding.current = true;
+      velocity.current = 0;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
+      setDragging(true);
+    }
+    const now = performance.now();
+    const dx = e.clientX - p.x;
+    const dt = Math.max((now - p.time) / 1000, 0.001);
+    offset.current += dx;
+    p.velocity = p.velocity * 0.6 + (dx / dt) * 0.4;
+    p.x = e.clientX;
+    p.time = now;
+  };
+
+  const onPointerUp = (e) => {
+    if (e.pointerId === pointer.current.id) pointer.current.id = -1;
+    if (!holding.current) return;
+    holding.current = false;
+    const idle = performance.now() - pointer.current.time;
+    const fling = idle > 90 ? 0 : pointer.current.velocity; // a thumb that stopped shouldn't fling
+    velocity.current = Math.max(-1800, Math.min(1800, fling));
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    setDragging(false);
+  };
+
+  const pills = tags.map((tag) => <span className="tc2-tag" key={tag}>{tag}</span>);
   return (
-    <div className={`tc2-tags-row${run ? ' is-marquee' : ''}`} ref={box}>
-      <div
-        className={`tc2-tags-track${run && seen ? ' is-running' : ''}`}
-        style={run ? { '--tc2-marquee': `${dur.toFixed(2)}s` } : undefined}
-      >
-        <span className="tc2-tags-set" ref={set}>
-          {tags.map((tag) => <span className="tc2-tag" key={tag}>{tag}</span>)}
-        </span>
-        {run && (
-          <span className="tc2-tags-set" aria-hidden="true">
-            {tags.map((tag) => <span className="tc2-tag" key={tag}>{tag}</span>)}
-          </span>
-        )}
+    <div
+      className={`tc2-tags-row${run ? ' is-marquee' : ''}${dragging ? ' is-dragging' : ''}`}
+      ref={box}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') hovering.current = true; }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') hovering.current = false; }}
+      role="list"
+      aria-label={`Concerns: ${tags.join(', ')}`}
+    >
+      <div className="tc2-tags-track" ref={track}>
+        <span className="tc2-tags-set" ref={set}>{pills}</span>
+        {run && <span className="tc2-tags-set" aria-hidden="true">{pills}</span>}
       </div>
     </div>
   );
 }
+
+/** The local photos (/therapists/<slug>.webp) each have a background-free copy in
+    /therapists/cutout/, which the card shows inside its quiet grey circle. */
+const cutoutOf = (src) => (/^\/therapists\/[^/]+\.webp$/.test(src) ? src.replace('/therapists/', '/therapists/cutout/') : src);
 
 /** "Within 16 min" while the next start is inside the hour; the card calls that immediate. */
 const IMMEDIATE_MINUTES = 60;
@@ -120,15 +214,15 @@ const minutesTo = (iso) => {
 
 export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, bookHref, hint = false }) {
   const [playing, setPlaying] = useState(false);
-  const [played, setPlayed] = useState(0); // ticks of the ring already played
   // off → on → fading → off. Starts off so the server and first paint agree; it comes
   // up once the splash has gone, unless this browser has already dismissed it.
   const [hintState, setHintState] = useState('off');
-  const audio = useRef(null);
   const cardRef = useRef(null);
   useEffect(() => watchOnScreen(cardRef.current), []);
   const playRef = useRef(null);
+  const portraitRef = useRef(null);
   const voice = t.voice || VOICE_PLACEHOLDER;
+  const intro = useIntroAudio(voice, () => setPlaying(false));
   const mins = minutesTo(nextAt);
   const immediate = mins != null && mins >= 0 && mins <= IMMEDIATE_MINUTES;
   const extra = Number(slotsOnDay) > 1 ? Number(slotsOnDay) - 1 : 0;
@@ -163,44 +257,16 @@ export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, boo
     return () => window.clearTimeout(id);
   }, [hintState]);
 
-  /* Stop the clip if the card leaves the page. */
-  useEffect(() => () => { audio.current?.pause(); }, []);
-
   const toggleVoice = () => {
     if (hintState === 'on') dismissHint();
-    if (!audio.current) {
-      audio.current = new Audio(voice);
-      /* timeupdate (about 4 a second) moves the ring; each tick's colour change
-         is eased in CSS, so the sweep still looks continuous. */
-      audio.current.addEventListener('timeupdate', () => {
-        const a = audio.current;
-        if (a.duration > 0) setPlayed(Math.min(TICKS, Math.ceil((a.currentTime / a.duration) * TICKS)));
-      });
-      audio.current.addEventListener('ended', () => {
-        setPlaying(false);
-        setPlayed(0);
-      });
-    }
     if (playing) {
-      audio.current.pause();
+      intro.pause();
       setPlaying(false);
       return;
     }
-    /* Only one card speaks at a time. */
-    window.dispatchEvent(new CustomEvent('koott:voice', { detail: audio.current }));
-    audio.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    setPlaying(true);
+    intro.play().then((ok) => { if (!ok) setPlaying(false); });
   };
-
-  useEffect(() => {
-    const onOther = (e) => {
-      if (e.detail !== audio.current && audio.current && !audio.current.paused) {
-        audio.current.pause();
-        setPlaying(false);
-      }
-    };
-    window.addEventListener('koott:voice', onOther);
-    return () => window.removeEventListener('koott:voice', onOther);
-  }, []);
 
   const avail = immediate
     ? { label: 'Next available in', value: mins <= 1 ? 'Under a minute' : `${mins} min`, bolt: true }
@@ -211,15 +277,18 @@ export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, boo
      pills sliding under a fade into "View Profile", the three stat tiles, and a lime
      Book now with a slow sheen across it. */
   return (
-    <article className="tc2" ref={cardRef}>
+    <article className={`tc2${playing ? ' is-playing' : ''}`} ref={cardRef}>
       <div className="tc2-head">
         <div className="tc2-avatar">
           <span className="tc2-photo">
-            {t.photo
-              ? <img src={t.photo} alt="" width={80} height={80} loading="lazy" />
-              : <span className="tc2-photo-fallback" aria-hidden="true">{(t.name || '?').charAt(0)}</span>}
-            <img className="tc2-ring" src="/design/card2/ring.svg" alt="" width={92} height={92} aria-hidden="true" />
-            <VoiceRing played={played} playing={playing} shown={playing || played > 0} />
+            <VoiceRing playing={playing} getProgress={intro.getProgress} readVoice={intro.readVoice} portraitRef={portraitRef} />
+            {/* Frame and photo swell together with the voice. */}
+            <span className="tc2-portrait" ref={portraitRef}>
+              <img className="tc2-ring" src="/design/card2/ring.svg" alt="" width={92} height={92} aria-hidden="true" />
+              {t.photo
+                ? <img className="tc2-face" src={cutoutOf(t.photo)} alt="" width={80} height={80} loading="lazy" onError={(e) => { if (e.currentTarget.src.includes('/cutout/')) e.currentTarget.src = t.photo; }} />
+                : <span className="tc2-photo-fallback" aria-hidden="true">{(t.name || '?').charAt(0)}</span>}
+            </span>
           </span>
           <button
             type="button"
@@ -230,9 +299,12 @@ export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, boo
             aria-label={playing ? `Pause ${t.name}'s introduction` : `Play ${t.name}'s introduction`}
           >
             {hintState !== 'off' && <span className={`tc2-halo${hintState === 'fading' ? ' is-fading' : ''}`} aria-hidden="true" />}
-            {playing
-              ? <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><rect x="4" y="3" width="3.5" height="12" rx="1" fill="#1C5A3E" /><rect x="10.5" y="3" width="3.5" height="12" rx="1" fill="#1C5A3E" /></svg>
-              : <img src="/design/card2/play.svg" alt="" width={18} height={18} />}
+            <span className="tc2-icon tc2-icon--play" aria-hidden="true">
+              <img src="/design/card2/play-voice.svg" alt="" width={18} height={18} />
+            </span>
+            <span className="tc2-icon tc2-icon--pause" aria-hidden="true">
+              <img src="/design/card2/pause.svg" alt="" width={18} height={18} />
+            </span>
           </button>
           {hintState !== 'off' && (
             <span className={`tc2-hint${hintState === 'fading' ? ' is-fading' : ''}`}>

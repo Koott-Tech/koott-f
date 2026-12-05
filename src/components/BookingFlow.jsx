@@ -2554,7 +2554,7 @@ const CSS = `
    footer 24 16 34. The close floats 10 above the sheet's right edge. */
 .bfx-when-wrap .bfx-sheet-veil{background:rgba(13,20,15,.7);}
 .bfx-when-col{
-  position:relative;width:100%;max-width:402px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  position:relative;width:100%;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
 }
 .bfx-when-x{
   width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;margin-right:16px;
@@ -2839,7 +2839,7 @@ const CSS = `
 .bfx-sheet-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;}
 .bfx-sheet-veil{position:absolute;inset:0;border:0;padding:0;background:rgba(13,20,15,.55);cursor:pointer;}
 .bfx-sheet{
-  position:relative;width:100%;max-width:402px;display:flex;flex-direction:column;gap:12px;
+  position:relative;width:100%;display:flex;flex-direction:column;gap:12px;
   padding:12px 16px 30px;border-radius:24px 24px 0 0;corner-shape:var(--k-corner);background:#fff;
 }
 .bfx-sheet-grip{width:44px;height:4px;border-radius:2px;background:#E3E7E5;align-self:center;margin-bottom:4px;}
@@ -2865,6 +2865,16 @@ const CSS = `
    unstyled above the question on a phone. */
 .bfx-aside{display:none;}
 
+/* Phones of every width (a 430 Pro Max as much as a 375): the steps run edge to
+   edge inside the page's 16 px gutter instead of stopping at the 370 the design
+   is drawn at, so the side margins match on every phone. */
+@media (max-width:767px){
+  .bfx-head.is-k2,.bfx-types,.bfx-sched.is-k2,.bfx-when,.bfx-plans.is-k2,.bfx-modes,.bfx-failed,.bfx-held,.bfx-failed-alt,
+  .bfx-else,.bfx-else-rule,.bfx-failed-actions .bfx-btn,
+  .bfx-paybar .bfx-btn,.bfx-when-sheet-foot .bfx-btn{width:100%;}
+  .bf-in.is-wide > .bfx-top.is-k2,.bfx-rv2{width:calc(100% - 32px);}
+}
+
 /* ───────── Koott 2.0 on a tablet and a laptop ─────────
    The Figma draws these steps at 402 and nothing wider. A phone has to show one
    thing at a time; a wider screen does not, so from 1024 the step keeps its own
@@ -2880,6 +2890,8 @@ const CSS = `
   .bfx-sched.is-k2,.bfx-when,.bfx-types,.bfx-plans.is-k2,.bfx-modes,.bfx-else,.bfx-else-rule{margin-left:auto;margin-right:auto;}
   .bfx-paybar,.bfx-failed-actions{padding-left:0;padding-right:0;}
   .bfx-sheet{border-radius:24px;corner-shape:var(--k-corner);margin-bottom:24px;}
+  .bfx-sheet,.bfx-when-col{max-width:402px;}
+  .bfx-booked-go{max-width:370px;}
   .bfx-sheet-wrap{align-items:center;}
 }
 
@@ -3161,7 +3173,7 @@ const CSS = `
 .bfx-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:300px;object-fit:cover;object-position:50% 100%;opacity:.34;z-index:0;}
 .bfx-hills-fade{position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(180deg,#fff 0%,rgba(255,255,255,0) 100%);z-index:1;}
 .bfx-booked-go{
-  position:absolute;left:16px;right:16px;bottom:40px;z-index:2;height:48px;max-width:370px;margin:0 auto;border:0;border-radius:9999px;cursor:pointer;
+  position:absolute;left:16px;right:16px;bottom:40px;z-index:2;height:48px;margin:0 auto;border:0;border-radius:9999px;cursor:pointer;
   background:linear-gradient(180deg,#5DC189 0%,#39AC71 100%);color:#fff!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 7px 7.2px rgba(255,255,255,.25),
     0 1px 3px rgba(15,72,54,.08),0 11px 7px rgba(15,72,54,.04),0 19px 8px rgba(15,72,54,.02);

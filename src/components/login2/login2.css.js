@@ -39,14 +39,14 @@ export const LOGIN2_CSS = `
 
 /* ───────── the sheet (402 wide, pad 8/16/34, gap 20) ───────── */
 .lgn-sheet{
-  display:flex;flex-direction:column;gap:20px;width:100%;max-width:402px;
+  display:flex;flex-direction:column;gap:20px;width:100%;
   padding:8px 16px 34px;background:#fff;border-radius:24px 24px 0 0;corner-shape:var(--k-corner);
   transform:translateY(100%);transition:transform var(--km-dur-sheet,400ms) var(--km-ease-drawer,cubic-bezier(.32,.72,0,1));
   max-height:94vh;overflow-y:auto;
 }
 .lgn.is-in .lgn-sheet{transform:none;}
 /* the round glass close above the sheet's right edge (34px, 10px above, 16px in) */
-.lgn-wrap{width:100%;max-width:402px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+.lgn-wrap{width:100%;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
 .lgn .lgn-close{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin-right:16px;border-radius:9999px;
   background:rgba(255,255,255,.2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;}
 .lgn-close svg{width:16px;height:16px;}

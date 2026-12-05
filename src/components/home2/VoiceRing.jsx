@@ -1,45 +1,104 @@
 'use client';
 
 /**
- * Circular waveform around the therapist's portrait (Figma "Waveform ring · 35%
- * progress placeholder", 10095:8342): fine radial ticks of varying length in a
- * 95.32 px ring, the played part in #9CA49F and the rest in #F0F3F1.
+ * Voice ring around the therapist's portrait, as in the Therapist List Cards prototype:
+ * 72 fine radial ticks that run clockwise from just left of the play button (6 o'clock)
+ * round to just right of it. While the intro plays each tick reaches out with the
+ * voice (loudness plus its own speech band), the played part turns darker, and the
+ * portrait swells a touch with the level. Pausing settles everything back.
  *
- * While the voice note plays, every tick breathes (a CSS scale, staggered so it
- * reads as a live waveform) and the played colour sweeps clockwise from the top.
+ * Drawn per frame on the SVG lines directly, so the card never re-renders for it.
  */
 
-const SIZE = 95.32;
-const C = SIZE / 2;
-const R_IN = 42.9; // inner end of every tick, as in the Figma ring
-export const TICKS = 64;
+import { useEffect, useRef } from 'react';
+import { TICKS } from './introAudio';
 
-/* Fixed, seeded lengths so the ring looks the same on the server and the client.
-   Integer maths only (Math.sin rounds differently in Node and browsers, which
-   would trip hydration), rounded to 0.01 px. */
-const LENGTHS = Array.from({ length: TICKS }, (_, i) => {
-  const r = ((i * 2654435761) >>> 0) % 1000 / 1000;
-  return Math.round((1.4 + r * 3.2 + (i % 4 === 0 ? 0.6 : 0)) * 100) / 100;
-});
-const Y1 = Math.round((C - R_IN) * 100) / 100;
+const RING_SIZE = 116;
+const INNER_RADIUS = 47;
+const BUTTON_GAP = 0.56; // radians kept clear each side of 6 o'clock for the 42 px button
+const REST_LENGTH = 2.2;
+const MAX_EXTRA = 8;
+const PORTRAIT_SWELL = 0.035;
 
-export default function VoiceRing({ played = 0, playing = false, shown = false }) {
+export default function VoiceRing({ playing, getProgress, readVoice, portraitRef }) {
+  const arcStart = Math.PI / 2 + BUTTON_GAP;
+  const arcSpan = Math.PI * 2 - BUTTON_GAP * 2;
+  const lineRefs = useRef([]);
+  const lengths = useRef(Array(TICKS).fill(REST_LENGTH));
+  const level = useRef(0);
+  const playingRef = useRef(playing);
+  const frame = useRef(0);
+  playingRef.current = playing;
+
+  useEffect(() => {
+    let last = performance.now();
+    const c = RING_SIZE / 2;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const draw = (time) => {
+      const dt = Math.min((time - last) / 1000, 0.05);
+      last = time;
+      const isPlaying = playingRef.current;
+      const voice = isPlaying ? readVoice() : null;
+
+      // Rise quickly with the voice, settle back gently.
+      const follow = (cur, target, attack, release) =>
+        cur + (target - cur) * (1 - Math.exp(-dt * (target > cur ? attack : release)));
+
+      level.current = follow(level.current, voice?.level ?? 0, 9, 3.2);
+      const portrait = portraitRef.current;
+      if (portrait) {
+        const scale = 1 + (reduce ? 0 : PORTRAIT_SWELL * level.current);
+        portrait.style.transform = `scale(${scale.toFixed(4)})`;
+      }
+
+      const played = isPlaying ? Math.round(getProgress() * TICKS) : 0;
+      let settled = !isPlaying && level.current < 0.002;
+
+      for (let i = 0; i < TICKS; i++) {
+        const band = reduce ? 0 : (voice?.bands[i] ?? 0);
+        const energy = reduce ? 0 : 0.3 * level.current + 0.7 * band * (0.35 + 0.65 * level.current);
+        const target = REST_LENGTH + MAX_EXTRA * Math.min(energy, 1);
+        lengths.current[i] = follow(lengths.current[i], target, 14, 4.5);
+        if (Math.abs(lengths.current[i] - target) > 0.02) settled = false;
+
+        const line = lineRefs.current[i];
+        if (!line) continue;
+        const angle = arcStart + (i / (TICKS - 1)) * arcSpan;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const outer = INNER_RADIUS + lengths.current[i];
+        line.setAttribute('x1', (c + cos * INNER_RADIUS).toFixed(2));
+        line.setAttribute('y1', (c + sin * INNER_RADIUS).toFixed(2));
+        line.setAttribute('x2', (c + cos * outer).toFixed(2));
+        line.setAttribute('y2', (c + sin * outer).toFixed(2));
+        line.setAttribute('class', i < played ? 'tick is-played' : 'tick');
+      }
+
+      if (settled && !isPlaying) {
+        frame.current = 0;
+        return;
+      }
+      frame.current = requestAnimationFrame(draw);
+    };
+
+    if (!frame.current) frame.current = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    };
+  }, [playing, getProgress, readVoice, portraitRef, arcStart, arcSpan]);
+
   return (
     <svg
-      className={`tc2-wave${shown ? ' is-shown' : ''}${playing ? ' is-playing' : ''}`}
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
-      width={SIZE}
-      height={SIZE}
+      className={`tc2-wave${playing ? ' is-playing' : ''}`}
+      width={RING_SIZE}
+      height={RING_SIZE}
+      viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
       aria-hidden="true"
     >
-      {LENGTHS.map((len, i) => (
-        <g key={i} transform={`rotate(${(i * 360) / TICKS} ${C} ${C})`}>
-          <line
-            x1={C} y1={Y1} x2={C} y2={Math.round((Y1 - len) * 100) / 100}
-            stroke={i < played ? '#9CA49F' : '#F0F3F1'}
-            style={{ animationDelay: `${-((i * 137) % 900)}ms` }}
-          />
-        </g>
+      {Array.from({ length: TICKS }, (_, i) => (
+        <line key={i} ref={(n) => { lineRefs.current[i] = n; }} className="tick" />
       ))}
     </svg>
   );

@@ -2,7 +2,7 @@
  * DEMO — placeholder stories, articles, videos and podcasts for the therapist profile
  * (Koott 2.0), so the Media section, the videos rail and the avatar story ring can be
  * seen before therapists publish their own. Every asset is local: thumbnails from
- * /public/design, clips from the hero video, audio from /public/audio.
+ * /public/design, portrait clips from /public/demo, audio from /public/audio.
  *
  * Which profile gets what is fixed, so the demo looks the same on every load:
  *   index 0 in the public list   everything — stories, the videos rail and all three kinds
@@ -18,7 +18,10 @@
 
 export const DEMO_MEDIA_ON = String(process.env.NEXT_PUBLIC_DEMO_MEDIA ?? 'true').toLowerCase() !== 'false';
 
-const CLIP = '/hero-calm-mobile.mp4';
+/* Portrait (9:16) placeholder clips, so a story fills the screen the way a real one will. */
+const CLIP_A = '/demo/story-1.mp4';
+const CLIP_B = '/demo/story-2.mp4';
+const POSTER = { [CLIP_A]: '/demo/story-1.webp', [CLIP_B]: '/demo/story-2.webp' };
 const AUDIO = '/audio/voice-placeholder.m4a';
 const THUMBS = [
   '/design/helps-2.webp', '/design/cta-1.webp', '/design/cta-2.webp', '/design/cta-3.webp',
@@ -26,10 +29,10 @@ const THUMBS = [
 ];
 
 const CLIPS = [
-  { title: 'A short hello', url: CLIP },
-  { title: 'What a first session is like', url: CLIP },
-  { title: 'When to reach out', url: CLIP },
-  { title: 'One breathing exercise', url: CLIP },
+  { title: 'A short hello', url: CLIP_A },
+  { title: 'What a first session is like', url: CLIP_B },
+  { title: 'When to reach out', url: CLIP_A },
+  { title: 'One breathing exercise', url: CLIP_B },
 ];
 
 const ARTICLES = [
@@ -92,10 +95,10 @@ const thumbAt = (i, photo) => (i === 0 && photo ? photo : THUMBS[i % THUMBS.leng
 
 function build({ clips, articles, videos, podcasts }, photo) {
   return {
-    clips: CLIPS.slice(0, clips).map((c, i) => ({ ...c, thumb: thumbAt(i, photo) })),
+    clips: CLIPS.slice(0, clips).map((c, i) => ({ ...c, thumb: thumbAt(i, photo), poster: POSTER[c.url] })),
     media: [
       ...ARTICLES.slice(0, articles).map((m, i) => ({ ...m, type: 'article', thumb: THUMBS[(i + 1) % THUMBS.length], url: '/blog' })),
-      ...VIDEOS.slice(0, videos).map((m, i) => ({ ...m, type: 'video', thumb: THUMBS[(i + 3) % THUMBS.length], url: CLIP })),
+      ...VIDEOS.slice(0, videos).map((m, i) => ({ ...m, type: 'video', thumb: THUMBS[(i + 3) % THUMBS.length], url: i % 2 ? CLIP_B : CLIP_A, poster: POSTER[i % 2 ? CLIP_B : CLIP_A] })),
       ...PODCASTS.slice(0, podcasts).map((m, i) => ({ ...m, type: 'podcast', thumb: thumbAt(i, photo), url: AUDIO })),
     ],
   };

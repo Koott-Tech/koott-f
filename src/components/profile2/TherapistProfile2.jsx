@@ -12,7 +12,7 @@
  *               this block sticks; the hero scrolls away as normal.
  *   hero        the ringed photo (a story ring only when there are clips), name, role, reg.
  *   about       intro video, stats, bio, qualifications, approaches, what they help with
- *               (each chip opens /conditions/<concern>), their videos, their FAQ
+ *               (each chip opens a short popup about it), their videos, their FAQ
  *   sessions    the next three days and their free times, how you can meet, the plans
  *               (7858:82397). Every tap opens /book/<slug> with date, time and plan filled.
  *   media       articles / videos / podcasts (7858:82464)
@@ -34,7 +34,7 @@ import {
   SESSION_LENGTH_LABEL, addDays, clientTimeZone, fetchSlots, fromYmd, isPsychiatristRecord, packageKind, ymd,
 } from '@/lib/sessionSlots';
 import { DEMO_MEDIA_ON, demoMediaFor, orderedForDemo } from '@/data/demoProfileMedia';
-import { concernSlugFor } from '@/data/concernDetails';
+import ConcernSheet from './ConcernSheet';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
@@ -132,6 +132,8 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   const [openFaq, setOpenFaq] = useState(0);
   const [bioOpen, setBioOpen] = useState(false);
   const [allChips, setAllChips] = useState(false);
+  const [concernOpen, setConcernOpen] = useState(null); // raw area_of_expertise value shown in the popup
+  const closeConcern = useCallback(() => setConcernOpen(null), []);
   const [allApproaches, setAllApproaches] = useState(false);
   const [mediaKind, setMediaKind] = useState('article');
   const [shared, setShared] = useState(false);
@@ -321,7 +323,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   const openMedia = (m) => {
     if (m.type === 'podcast') { listen(m.url); return; }
     if (m.type === 'video') {
-      const items = mediaShown.map((x) => ({ title: x.title, url: x.url, thumb: x.thumb }));
+      const items = mediaShown.map((x) => ({ title: x.title, url: x.url, thumb: x.thumb, poster: x.poster }));
       setViewer({ mode: 'video', start: Math.max(0, mediaShown.indexOf(m)), items });
     }
   };
@@ -475,9 +477,9 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                   <div className="tpf-sec-head"><h2 className="tpf-h2">Can help you with</h2></div>
                   <div className="tpf-chips">
                     {chips.map((c) => (
-                      <Link key={c} className="tpf-chip" href={`/conditions/${concernSlugFor(c)}?from=${encodeURIComponent(c)}`}>
+                      <button key={c} type="button" className="tpf-chip" aria-haspopup="dialog" onClick={() => setConcernOpen(c)}>
                         {concernLabel(c)}{I.arrow}
-                      </Link>
+                      </button>
                     ))}
                     {!allChips && expertise.length > 5 && (
                       <button type="button" className="tpf-chip is-more" onClick={() => setAllChips(true)}>
@@ -700,6 +702,8 @@ export default function TherapistProfile2({ therapist, bookHref }) {
           onBook={() => { setViewer(null); router.push(href); }}
         />
       )}
+
+      <ConcernSheet raw={concernOpen} label={concernOpen ? concernLabel(concernOpen) : ''} onClose={closeConcern} />
     </div>
   );
 }

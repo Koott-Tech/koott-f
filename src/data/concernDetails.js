@@ -170,3 +170,15 @@ export function concernFor(raw) {
 }
 
 export const concernSlugFor = (raw) => concernFor(raw).slug;
+
+/**
+ * A short, one- or two-sentence explanation of a concern for the popup a "Can help you
+ * with" chip opens: the first sentence of `what`, plus the second when both together
+ * stay short.
+ */
+export function shortAbout(concern) {
+  const parts = String(concern?.what || '').match(/[^.!?]+[.!?]+(\s|$)/g) || [concern?.what || ''];
+  const first = parts[0].trim();
+  const two = `${first} ${(parts[1] || '').trim()}`.trim();
+  return parts[1] && two.length <= 220 ? two : first;
+}

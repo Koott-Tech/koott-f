@@ -3,8 +3,10 @@
 /**
  * The therapist profile's two full-screen viewers (Koott 2.0):
  *
- *   mode="story"  Figma 7981:20859 — segments across the top that fill as each clip plays,
- *                 a tap on the right half for the next, on the left for the one before.
+ *   mode="story"  Figma 7981:20859 — segments across the top that fill as each clip plays.
+ *                 A tap on the right third goes on, on the left third goes back, in the
+ *                 middle pauses or resumes; pressing and holding anywhere pauses until
+ *                 the finger lifts (without the browser's long-press video menu).
  *   mode="video"  Figma 8012:21196 — one video with play/pause and a scrubber, and the
  *                 next one a swipe up (or a flick of the wheel, or the down arrow) away.
  *
@@ -66,21 +68,24 @@ export default function StoryViewer2({
   const [shown, setShown] = useState(false);
   const [muted, setMuted] = useState(mode === 'story');
   const [playing, setPlaying] = useState(true);
-  const [done, setDone] = useState(0);     // 0–1 through the clip on screen
+  const [held, setHeld] = useState(false);     // a press-and-hold is pausing the story
+  const [tapPaused, setTapPaused] = useState(false); // a centre tap paused it
   const video = useRef(null);
   const touch = useRef(0);
-  /* How far through the clip we were when a press paused it, so the bar carries on
-     from there instead of starting again, and whether the press was long enough to
-     count as a hold rather than a tap. */
-  const through = useRef(0);
-  const held = useRef(false);
-  const holdTimer = useRef(null);
+  /* Progress is drawn every frame straight onto the bars (no re-render), so they glide
+     instead of stepping four times a second with timeupdate. */
+  const through = useRef(0);   // 0–1 through the clip on screen
+  const barRef = useRef(null); // the current segment's fill
+  const trackFill = useRef(null);
+  const trackKnob = useRef(null);
+  const press = useRef({ timer: 0, held: false, x: 0, y: 0, id: -1 });
 
   const clip = clips[at] || null;
   const kind = kindOf(clip?.url);
   const story = mode === 'story';
+  const running = playing && !held && !tapPaused;
 
-  const close = useCallback(() => { setShown(false); setTimeout(() => onClose?.(), 160); }, [onClose]);
+  const close = useCallback(() => { setShown(false); setTimeout(() => onClose?.(), 220); }, [onClose]);
 
   const go = useCallback((step) => {
     setAt((i) => {
@@ -90,7 +95,7 @@ export default function StoryViewer2({
       return n;
     });
     through.current = 0;
-    setDone(0);
+    setTapPaused(false);
     setPlaying(true);
   }, [clips.length, close]);
 
@@ -103,7 +108,11 @@ export default function StoryViewer2({
       if (e.key === 'Escape') close();
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
       if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(-1);
-      if (e.key === ' ' && !story) { e.preventDefault(); setPlaying((p) => !p); }
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (story) setTapPaused((p) => !p);
+        else setPlaying((p) => !p);
+      }
     };
     window.addEventListener('keydown', key);
     return () => {
@@ -113,32 +122,42 @@ export default function StoryViewer2({
     };
   }, [close, go, story]);
 
-  /* A clip we cannot time — an embed, or a still — runs on a timer so the story moves on. */
-  useEffect(() => {
-    if (!story || kind === 'file' || !playing) return undefined;
-    const from = through.current;
-    const started = Date.now();
-    const tick = setInterval(() => {
-      const now = from + (Date.now() - started) / (STORY_SECONDS * 1000);
-      if (now >= 1) { go(1); return; }
-      through.current = now;
-      setDone(now);
-    }, 80);
-    return () => clearInterval(tick);
-  }, [story, kind, playing, at, go]);
-
-  /* play / pause follows the button, and the file's own clock drives the bar */
+  /* The file plays only while nothing is holding it. */
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    if (playing) el.play?.().catch(() => setPlaying(false));
+    if (running) el.play?.().catch(() => setPlaying(false));
     else el.pause?.();
-  }, [playing, at]);
+  }, [running, at]);
 
-  const onTime = () => {
-    const el = video.current;
-    if (el?.duration) setDone(el.currentTime / el.duration);
-  };
+  /* One frame loop draws progress. A file reports its own clock; anything we cannot
+     time (an embed, a still) runs on STORY_SECONDS and moves the story on at the end. */
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const paint = (p) => {
+      const v = Math.min(1, Math.max(0, p));
+      if (barRef.current) barRef.current.style.transform = `scaleX(${v.toFixed(4)})`;
+      if (trackFill.current) trackFill.current.style.transform = `scaleX(${v.toFixed(4)})`;
+      if (trackKnob.current) trackKnob.current.style.left = `${(v * 100).toFixed(3)}%`;
+    };
+    const frame = (now) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      const el = video.current;
+      if (kind === 'file' && el) {
+        if (el.duration) through.current = el.currentTime / el.duration;
+      } else if (story && running) {
+        through.current += dt / STORY_SECONDS;
+        if (through.current >= 1) { go(1); return; }
+      }
+      paint(through.current);
+      raf = requestAnimationFrame(frame);
+    };
+    paint(through.current);
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [kind, story, running, at, go]);
 
   const seek = (e) => {
     const el = video.current;
@@ -146,25 +165,50 @@ export default function StoryViewer2({
     const box = e.currentTarget.getBoundingClientRect();
     const to = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
     el.currentTime = to * el.duration;
-    setDone(to);
+    through.current = to;
   };
 
-  /* Press and hold anywhere to pause, the way a story does; let go and it carries on.
-     A press under a fifth of a second is a tap, and the tap halves still step through. */
-  const holdStart = () => {
-    if (!story) return;
-    held.current = false;
-    holdTimer.current = setTimeout(() => { held.current = true; setPlaying(false); }, 200);
+  /* Story taps. Press and hold anywhere on the picture pauses, the way a story does, and
+     letting go carries on. A quick tap is read by where it lands: left third back, right
+     third on, the middle pauses or resumes. A finger that moved is a swipe, not a tap. */
+  const HOLD_MS = 180;
+  const onPressDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const pr = press.current;
+    clearTimeout(pr.timer);
+    pr.held = false;
+    pr.x = e.clientX;
+    pr.y = e.clientY;
+    pr.id = e.pointerId;
+    pr.timer = setTimeout(() => { pr.held = true; setHeld(true); }, HOLD_MS);
   };
-  const holdEnd = () => {
-    if (!story) return;
-    clearTimeout(holdTimer.current);
-    if (held.current) setPlaying(true);
+  const onPressMove = (e) => {
+    const pr = press.current;
+    if (e.pointerId !== pr.id || pr.held) return;
+    if (Math.abs(e.clientX - pr.x) > 10 || Math.abs(e.clientY - pr.y) > 10) {
+      clearTimeout(pr.timer);
+      pr.id = -1;
+    }
   };
-  /* A tap that was really a hold must not also step the story on. */
-  const step = (n) => { if (held.current) { held.current = false; return; } go(n); };
+  const onPressUp = (e) => {
+    const pr = press.current;
+    clearTimeout(pr.timer);
+    if (pr.held) {
+      pr.held = false;
+      pr.id = -1;
+      setHeld(false);
+      return;
+    }
+    if (e.type !== 'pointerup' || e.pointerId !== pr.id) { pr.id = -1; return; }
+    pr.id = -1;
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width;
+    if (x < 0.3) go(-1);
+    else if (x > 0.7) go(1);
+    else setTapPaused((p) => !p);
+  };
 
-  useEffect(() => () => clearTimeout(holdTimer.current), []);
+  useEffect(() => () => clearTimeout(press.current.timer), []);
 
   /* swipe up for the next video, down for the one before */
   const onTouchStart = (e) => { touch.current = e.touches[0].clientY; };
@@ -192,13 +236,16 @@ export default function StoryViewer2({
     if (kind === 'file') {
       return (
         <video
+          key={clip.url + at}
           ref={video}
           src={clip.url}
-          poster={clip.thumb || undefined}
+          poster={clip.poster || clip.thumb || undefined}
           autoPlay
           playsInline
           muted={muted}
-          onTimeUpdate={onTime}
+          disablePictureInPicture
+          disableRemotePlayback
+          controlsList="nodownload nofullscreen noremoteplayback noplaybackrate"
           onEnded={() => (story ? go(1) : setPlaying(false))}
           onClick={() => !story && setPlaying((p) => !p)}
         />
@@ -207,7 +254,7 @@ export default function StoryViewer2({
     if (kind === 'embed') {
       return <iframe src={embedOf(clip.url)} title={clip.title || name} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
     }
-    if (clip.thumb) return <img src={clip.thumb} alt={clip.title || ''} />;
+    if (clip.thumb) return <img src={clip.thumb} alt={clip.title || ''} draggable={false} />;
     return (
       <div className="svw-fallback">
         <p>{clip.title || 'This one opens on another site.'}</p>
@@ -218,31 +265,35 @@ export default function StoryViewer2({
 
   return (
     <div
-      className={`svw${shown ? ' is-in' : ''}`}
+      className={`svw${shown ? ' is-in' : ''}${story ? ' is-story' : ''}${held ? ' is-held' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`${name} — ${story ? 'story' : 'video'}`}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       onWheel={onWheel}
-      onPointerDown={holdStart}
-      onPointerUp={holdEnd}
-      onPointerCancel={holdEnd}
-      onPointerLeave={holdEnd}
+      onContextMenu={(e) => e.preventDefault()}
     >
       <style dangerouslySetInnerHTML={{ __html: VIEWER2_CSS }} />
 
       <div className="svw-stage">
         <div className="svw-card">
-          <div className="svw-media">{media}</div>
+          <div className="svw-media" key={at}>{media}</div>
 
-          {/* Tapping the halves steps through, the way stories do. The video viewer
-              leaves the picture alone — there, a tap is play and pause. */}
-          {story && clips.length > 1 && (
-            <>
-              <button type="button" className="svw-tap is-back" onClick={() => step(-1)} aria-label="Previous" />
-              <button type="button" className="svw-tap is-next" onClick={() => step(1)} aria-label="Next" />
-            </>
+          {/* The whole picture is one tap surface in a story (see onPressUp). */}
+          {story && (
+            <div
+              className="svw-taps"
+              onPointerDown={onPressDown}
+              onPointerMove={onPressMove}
+              onPointerUp={onPressUp}
+              onPointerCancel={onPressUp}
+              aria-hidden="true"
+            />
+          )}
+
+          {story && (
+            <span className={`svw-paused${tapPaused ? ' is-on' : ''}`} aria-hidden="true">{V.pause}</span>
           )}
 
           <div className="svw-head">
@@ -253,8 +304,11 @@ export default function StoryViewer2({
             {story && (
               <div className="svw-bars">
                 {clips.map((c, i) => (
-                  <span className="svw-bar" key={c.url || c.title || i}>
-                    <em style={{ width: `${i < at ? 100 : i === at ? Math.min(100, done * 100) : 0}%` }} />
+                  <span className="svw-bar" key={c.url ? `${c.url}-${i}` : i}>
+                    <em
+                      ref={i === at ? barRef : undefined}
+                      style={{ transform: `scaleX(${i < at ? 1 : 0})` }}
+                    />
                   </span>
                 ))}
               </div>
@@ -281,7 +335,6 @@ export default function StoryViewer2({
                 role="slider"
                 tabIndex={0}
                 aria-label="Seek"
-                aria-valuenow={Math.round(done * 100)}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 onClick={seek}
@@ -294,8 +347,8 @@ export default function StoryViewer2({
                 }}
               >
                 <i />
-                <em style={{ width: `${done * 100}%` }} />
-                <b style={{ left: `${done * 100}%` }} />
+                <em ref={trackFill} />
+                <b ref={trackKnob} />
               </div>
             </div>
           )}
