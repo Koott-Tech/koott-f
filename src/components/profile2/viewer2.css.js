@@ -33,7 +33,7 @@ export const VIEWER2_CSS = `
 .svw-card{
   position:relative;display:flex;flex-direction:column;justify-content:space-between;
   width:100%;flex:1 1 auto;min-height:0;margin-top:8px;
-  background:rgba(255,255,255,.10);border-radius:24px;overflow:hidden;
+  background:rgba(255,255,255,.10);border-radius:24px;corner-shape:var(--k-corner);overflow:hidden;
 }
 .svw-media{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000;}
 .svw-media video,.svw-media iframe,.svw-media img{width:100%;height:100%;border:0;object-fit:contain;}

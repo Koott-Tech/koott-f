@@ -31,18 +31,43 @@ export const PROFILE2_CSS = `
 /* The design's watermark: the Koott wordmark, large and white, embossed into the grey
    behind the portrait. */
 .tpf-hero::before{
-  content:"";position:absolute;left:50%;top:56px;width:340px;height:113px;transform:translateX(-50%);
+  content:"";position:absolute;left:50%;top:0;width:340px;height:113px;transform:translateX(-50%);
   background:url('/design/home/logo-white.svg') center/contain no-repeat;opacity:.9;pointer-events:none;
   filter:brightness(0) invert(1) drop-shadow(0 1px 1px rgba(28,36,31,.06));
 }
 .tpf-hero > *{position:relative;}
-.tpf-head{display:flex;align-items:center;justify-content:space-between;width:100%;padding:4px 16px 12px;}
+/* ───────── sticky top (Figma 7858:82506) ─────────
+   Header (56) and, inside the sheet, the tabs (52) are the only things that stick. The
+   header is see-through over the hero; once the hero name has scrolled under it, it turns
+   white and the photo + name pill fades in. Opacity and transform only. */
+.tpf-bar{
+  position:sticky;top:var(--tpf-top);z-index:6;display:flex;align-items:center;justify-content:space-between;
+  height:56px;padding:4px 16px 12px;
+}
+.tpf-bar::before{
+  content:'';position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;
+  transition:opacity var(--km-dur-swap,200ms) var(--km-ease-out,ease);
+}
+.tpf-bar.is-pinned::before{opacity:1;}
+.tpf-bar > *{position:relative;}
+.tpf-pill{
+  display:inline-flex;align-items:center;gap:8px;height:38px;max-width:calc(100% - 112px);padding:0 12px 0 8px;
+  border-radius:9999px;background:#fff;border:1px solid var(--line);
+  box-shadow:0 1px 2px rgba(28,36,31,.04),0 3px 3px rgba(28,36,31,.03),0 8px 5px rgba(28,36,31,.02),0 14px 5px rgba(28,36,31,.01);
+  opacity:0;transform:translateY(6px);pointer-events:none;
+  transition:opacity var(--km-dur-swap,200ms) var(--km-ease-out,ease),transform var(--km-dur-swap,200ms) var(--km-ease-out,ease);
+}
+.tpf-bar.is-pinned .tpf-pill{opacity:1;transform:none;pointer-events:auto;}
+.tpf-pill img,.tpf-pill-i{flex:none;width:24px;height:24px;border-radius:9999px;object-fit:cover;background:var(--tile-2);}
+.tpf-pill-i{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--green);}
+.tpf-pill span:last-child{font-size:14px;font-weight:500;line-height:18px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media (prefers-reduced-motion:reduce){.tpf-bar::before,.tpf-pill{transition:none;}.tpf-pill{transform:none;}}
 .tpf-round{
   display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9999px;
   background:#fff;border:1px solid var(--line);
   box-shadow:0 1px 2px rgba(28,36,31,.04),0 3px 3px rgba(28,36,31,.03),0 8px 5px rgba(28,36,31,.02),0 14px 5px rgba(28,36,31,.01);
 }
-.tpf-round svg{width:20px;height:20px;}
+.tpf-round svg,.tpf-round img{width:20px;height:20px;}
 .tpf-avatar-wrap{position:relative;display:flex;align-items:center;justify-content:center;height:150px;margin-top:16px;}
 /* The ring is Figma's 4px angular gradient, drawn as an inside stroke, with the
    frame's own 6px of white padding inside it — 4 + 6 is the 10 that takes the
@@ -55,7 +80,7 @@ export const PROFILE2_CSS = `
   display:block;position:relative;width:150px;height:150px;border-radius:9999px;padding:10px;background:#fff;
   box-shadow:0 4px 10px rgba(156,156,156,.10),0 17px 17px rgba(156,156,156,.09),0 39px 23px rgba(156,156,156,.05);
 }
-.tpf-avatar::before{
+.tpf-avatar.has-story::before{
   content:'';position:absolute;inset:0;border-radius:9999px;padding:4px;
   background:conic-gradient(from 180deg,#BBD83D,#2ECE58,#BBD83D,#28D356,#BBD83D);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
@@ -78,7 +103,7 @@ export const PROFILE2_CSS = `
 
 /* ───────── sheet ───────── */
 .tpf-sheet{
-  background:#fff;border-radius:24px 24px 0 0;
+  background:#fff;border-radius:24px 24px 0 0;corner-shape:var(--k-corner);
   box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04),0 32px 40px rgba(28,36,31,.02);
 }
 .tpf-handle{display:flex;justify-content:center;padding:8px 0 4px;}
@@ -90,8 +115,8 @@ export const PROFILE2_CSS = `
    the scroll container, and only on a page carrying this profile. */
 body:has(.tpf){overflow-x:clip!important;}
 .tpf-tabs{
-  position:sticky;top:var(--tpf-top);z-index:4;display:flex;gap:4px;height:52px;padding:0 16px;
-  background:#fff;border-radius:24px 24px 0 0;
+  position:sticky;top:calc(var(--tpf-top) + 56px);z-index:5;display:flex;gap:4px;height:52px;padding:0 16px;
+  background:#fff;border-bottom:1px solid var(--line);
 }
 /* Profile v3 has two tabs, each filling half the bar: 183 wide inside the 16 of side
    padding with 4 between them, the label centred, and the 2px indicator running the
@@ -99,14 +124,15 @@ body:has(.tpf){overflow-x:clip!important;}
    a laptop, where the sheet is much wider than the 402 the design is drawn at, the two
    stay their own size at the left instead of being stretched half a column each. */
 .tpf-tab{
-  flex:1 1 0;min-width:0;max-width:183px;
+  flex:none;
   display:flex;flex-direction:column;align-items:center;justify-content:space-between;
   padding:0 12px;height:51px;
 }
 .tpf-tab span{margin-top:14px;font-size:16px;font-weight:500;line-height:20px;color:var(--ink-mute);}
-.tpf-tab i{display:block;width:100%;height:2px;border-radius:2px 2px 0 0;background:var(--bright);opacity:0;}
+.tpf-tab i{display:block;width:100%;height:2px;border-radius:2px 2px 0 0;background:var(--bright);opacity:0;transform:scaleX(.6);
+  transition:opacity var(--km-dur-swap,200ms) var(--km-ease-out,ease),transform var(--km-dur-swap,200ms) var(--km-ease-out,ease);}
 .tpf-tab.is-on span{font-weight:600;color:var(--ink);}
-.tpf-tab.is-on i{opacity:1;}
+.tpf-tab.is-on i{opacity:1;transform:none;}
 
 /* shared section furniture */
 .tpf-sec{display:flex;flex-direction:column;}
@@ -122,9 +148,9 @@ body:has(.tpf){overflow-x:clip!important;}
 /* the "meet me" video card */
 .tpf-meet{
   display:flex;align-items:center;gap:16px;width:auto;margin:0 16px;padding:12px 16px 12px 12px;
-  border-radius:16px;background:var(--tile);text-align:left;
+  border-radius:16px;corner-shape:var(--k-corner);background:var(--tile);text-align:left;
 }
-.tpf-meet-thumb{flex:none;width:84px;height:84px;border-radius:12px;object-fit:cover;background:var(--tile-2);}
+.tpf-meet-thumb{flex:none;width:84px;height:84px;border-radius:12px;corner-shape:var(--k-corner);object-fit:cover;background:var(--tile-2);}
 .tpf-meet-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
 .tpf-meet-title{font-size:16px;font-weight:600;line-height:20px;color:var(--ink);}
 .tpf-meet-sub{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);}
@@ -183,7 +209,7 @@ body:has(.tpf){overflow-x:clip!important;}
 .tpf-rail::-webkit-scrollbar{display:none;}
 .tpf-tile{flex:none;width:132px;display:flex;flex-direction:column;align-items:center;gap:8px;}
 .tpf-tile-thumb{
-  width:132px;height:176px;border-radius:16px;object-fit:cover;background:var(--tile);
+  width:132px;height:176px;border-radius:16px;corner-shape:var(--k-corner);object-fit:cover;background:var(--tile);
   box-shadow:0 2px 5px rgba(28,36,31,.02),0 9px 9px rgba(28,36,31,.02),0 20px 12px rgba(28,36,31,.02),0 36px 14px rgba(28,36,31,.01);
 }
 .tpf-tile span{font-size:14px;font-weight:500;line-height:18px;color:var(--ink-2);text-align:center;}
@@ -208,18 +234,28 @@ body:has(.tpf){overflow-x:clip!important;}
   background:var(--tile);font-size:14px;font-weight:500;line-height:18px;color:var(--ink-2);
 }
 .tpf-swc b{font-size:12px;font-weight:500;line-height:16px;color:var(--ink-mute);}
-.tpf-swc.is-on{background:#2A332E;color:#fff;}
+.tpf-swc.is-on{background:var(--dark);color:#fff;}
 .tpf-swc.is-on b{color:#fff;opacity:.6;}
 .tpf-panel{display:flex;flex-direction:column;gap:12px;padding:0 16px;}
 .tpf-mcard{
-  display:flex;align-items:center;gap:14px;padding:12px 12px 12px 16px;border-radius:16px;
+  width:100%;text-align:left;
+  display:flex;align-items:center;gap:14px;padding:12px 12px 12px 16px;border-radius:16px;corner-shape:var(--k-corner);
   background:#fff;border:1px solid var(--line);
 }
 .tpf-mcard-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}
 .tpf-mtype{font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--green);}
 .tpf-mtitle{font-size:14px;font-weight:600;line-height:20px;color:var(--ink);}
 .tpf-mmeta{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);}
-.tpf-mthumb{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--tile);}
+.tpf-mthumb-wrap{position:relative;flex:none;width:64px;height:64px;}
+.tpf-mthumb{width:64px;height:64px;border-radius:10px;corner-shape:var(--k-corner);object-fit:cover;background:var(--tile);}
+.tpf-mplay{
+  position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center;width:28px;height:28px;
+  border-radius:9999px;background:rgba(8,50,38,.72);color:#fff;
+}
+.tpf-mplay svg{width:14px;height:14px;}
+.tpf-panel,.tpf-slots{animation:tpf-in var(--km-dur-swap,200ms) var(--km-ease-out,ease);}
+@keyframes tpf-in{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.tpf-panel,.tpf-slots{animation:none;}}
 
 /* the bar that follows you down the page */
 .tpf-spacer{height:150px;}
@@ -256,13 +292,14 @@ body:has(.tpf){overflow-x:clip!important;}
 .tpf-days{display:flex;align-items:center;gap:16px;}
 .tpf-day{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  width:74px;height:84px;flex:none;padding:10px 0;border-radius:12px;
+  flex:1 1 0;min-width:0;height:84px;padding:10px 0;border-radius:12px;corner-shape:var(--k-corner);
   background:#fff;border:1px solid var(--line);
 }
+.tpf-day:disabled{cursor:default;}
 .tpf-day b{font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--ink-soft);}
 .tpf-day span{font-size:24px;font-weight:500;line-height:32px;letter-spacing:-.24px;color:var(--ink);}
 .tpf-day i{display:block;width:28px;height:4px;border-radius:2px;background:#EAEEEC;overflow:hidden;}
-.tpf-day i em{display:block;height:4px;border-radius:2px;background:#5DC189;}
+.tpf-day i em{display:block;width:100%;height:4px;border-radius:2px;background:#5DC189;transform-origin:left center;}
 .tpf-day.is-on{border-color:var(--bright);box-shadow:0 0 0 1px var(--bright);}
 /* A day with nothing free: grey card, "Full" in place of the bar. */
 .tpf-day.is-full{background:var(--tile);border-color:transparent;}
@@ -272,14 +309,14 @@ body:has(.tpf){overflow-x:clip!important;}
   font-size:12px;font-weight:600;line-height:16px;color:#A93534;
 }
 .tpf-viewall{
-  display:flex;align-items:center;justify-content:center;gap:4px;flex:1 1 0;min-width:88px;height:84px;
-  border-radius:12px;background:#fff;border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;gap:4px;flex:1 1 0;min-width:0;height:84px;
+  border-radius:12px;corner-shape:var(--k-corner);background:#fff;border:1px solid var(--line);
   font-size:14px;font-weight:600;line-height:18px;color:var(--ink-mute);
 }
-.tpf-viewall svg{width:16px;height:16px;}
+.tpf-viewall img{width:16px;height:16px;}
 .tpf-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
 .tpf-slot{
-  display:flex;align-items:center;justify-content:center;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;height:48px;border-radius:12px;corner-shape:var(--k-corner);
   background:#fff;border:1px solid var(--line);
   font-size:14px;font-weight:500;line-height:18px;color:var(--ink);
 }
@@ -287,7 +324,7 @@ body:has(.tpf){overflow-x:clip!important;}
 .tpf-none{padding:0 16px;font-size:14px;line-height:20px;color:var(--ink-mute);}
 
 /* Session plans — one card, a row per plan (370x143 for two rows) */
-.tpf-plans{margin:0 16px;padding:4px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;}
+.tpf-plans{margin:0 16px;padding:4px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;corner-shape:var(--k-corner);}
 .tpf-plan{
   display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;text-align:left;
   border-bottom:1px solid var(--line);
@@ -298,7 +335,7 @@ body:has(.tpf){overflow-x:clip!important;}
 .tpf-plan-text small{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);}
 .tpf-plan-text small.is-save{color:var(--green);}
 .tpf-plan-price{font-size:16px;font-weight:600;line-height:20px;color:var(--ink);white-space:nowrap;}
-.tpf-plan svg{width:16px;height:16px;color:var(--ink-mute);flex:none;}
+.tpf-plan img{width:16px;height:16px;flex:none;}
 
 /* ───────── Koott Verified (402x362 · pad 56/40/32) ───────── */
 .tpf-verified{display:flex;flex-direction:column;align-items:center;gap:8px;padding:56px 40px 32px;text-align:center;}
@@ -329,42 +366,35 @@ body:has(.tpf){overflow-x:clip!important;}
 }
 
 /* ───────── laptop ─────────
-   Two columns. Who they are stays on the left, with the booking card under it, both
-   sticky; the sheet scrolls beside them with its tabs. One column of this at 1200 px
-   is a wide phone, which is what this page used to be. Every component keeps the size
-   Figma gives it — only the page around them changes. */
+   Every component keeps the size Figma gives it — only the page around them changes. */
 @media (min-width:1024px){
   .tpf{--tpf-w:1120px;}
+  /* Two columns: who they are on the left with the booking card under it, the sheet on
+     the right. Nothing sticks here but the sticky top (header + tabs); the hero and the
+     card scroll with the page. */
   .tpf-wrap{
-    display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:40px;
-    align-items:start;padding:24px 40px 56px;
+    display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:40px;
+    align-items:start;padding:0 40px 56px;
   }
-  /* The site header is fixed and 63 tall, so everything sticky clears it. */
-  .tpf{--tpf-top:88px;}
+  .tpf-bar{grid-column:1 / -1;grid-row:1;padding-left:0;padding-right:0;margin:0 -40px;padding:4px 40px 12px;}
   .tpf-hero{
-    position:sticky;top:88px;grid-column:1;grid-row:1;
-    padding:8px 24px 28px;background:#fff;border:1px solid var(--line);border-radius:24px;
+    grid-column:1;grid-row:2;
+    padding:28px 24px 28px;background:#fff;border:1px solid var(--line);border-radius:24px;corner-shape:var(--k-corner);
     box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04);
   }
-  .tpf-head{padding:0;}
+  .tpf-hero::before{top:24px;}
   .tpf-avatar-wrap{margin-top:12px;}
-  /* The booking bar stops floating and becomes the card under the hero, sticking just
-     below it (hero 330 + the grid's 40 gap + its own 16 of padding). */
   .tpf-bookbar{
-    /* The wrapper runs the full height of the column (a one-row grid area is only as
-       tall as the card, and nothing can stick inside that); the card itself sticks in it,
-       just under the hero — hero 330 + the grid's 40 gap + this 16 of padding. */
-    display:block;position:static;grid-column:1;grid-row:2 / span 2;align-self:stretch;
+    display:block;position:static;grid-column:1;grid-row:3;
     inset:auto;padding:16px 0 0;background:none;border:0;box-shadow:none;pointer-events:auto;
   }
   .tpf-bookbar-in{
-    max-width:none;padding:16px;background:#fff;border:1px solid var(--line);border-radius:20px;
+    max-width:none;padding:16px;background:#fff;border:1px solid var(--line);border-radius:20px;corner-shape:var(--k-corner);
     box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04);
-    position:sticky;top:474px;
   }
-  .tpf-sheet{grid-column:2;grid-row:1 / span 3;border-radius:24px;box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04);}
+  .tpf-sheet{grid-column:2;grid-row:2 / span 3;border-radius:24px;corner-shape:var(--k-corner);box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04);}
   .tpf-handle{display:none;}
-  .tpf-tabs{padding:0 24px;}
+  .tpf-tabs{padding:0 24px;border-radius:24px 24px 0 0;corner-shape:var(--k-corner);}
   /* The sheet is wider than a phone, so its own 16 px gutter grows with it. */
   .tpf-sec-head,.tpf-rows,.tpf-chips,.tpf-modes,.tpf-picker,.tpf-bio,.tpf-panel,.tpf-switch,.tpf-faq{padding-left:24px;padding-right:24px;}
   .tpf-plans{margin:0 24px;}
@@ -373,10 +403,9 @@ body:has(.tpf){overflow-x:clip!important;}
   /* Nothing is hidden behind a fixed bar any more. */
   .tpf-spacer{height:24px;}
   .tpf-slots{grid-template-columns:repeat(4,minmax(0,1fr));}
-  /* On a phone "View all" fills the rest of the row; a laptop row is far wider than
-     three days, so it keeps the size the design gives it and the row starts left. */
   .tpf-days{justify-content:flex-start;}
-  .tpf-viewall{flex:0 0 auto;min-width:112px;padding:0 16px;}
+  .tpf-day,.tpf-viewall{flex:0 0 96px;}
+  .tpf-viewall{flex-basis:112px;padding:0 16px;}
 }
 
 @media (min-width:1280px){
@@ -390,7 +419,7 @@ body:has(.tpf){overflow-x:clip!important;}
    !important, which would flatten the design's own tracking. These rules clear it and put
    back exactly the values the Figma text styles carry. */
 .tpf :is(p,span,li,a,button,input,div,small,b,i):not(#_){letter-spacing:normal!important;}
-.tpf .tpf-role:not(#_),.tpf .tpf-reg:not(#_),.tpf .tpf-mtype:not(#_){letter-spacing:.55px!important;}
+.tpf .tpf-role:not(#_),.tpf .tpf-reg:not(#_),.tpf .tpf-mtype:not(#_),.tpf .tpf-day b:not(#_){letter-spacing:.55px!important;}
 .tpf .tpf-name:not(#_){letter-spacing:-.24px!important;}
 .tpf .tpf-h2:not(#_),.tpf .tpf-stat b:not(#_){letter-spacing:-.09px!important;}
 `;

@@ -4,21 +4,22 @@
  * Therapist profile — Koott 2.0.
  *
  * Built to the Figma file "Koott 2.0" (EzLwBjoYNqTa9RMEmOfyQO), section Therapist Profile,
- * screen "Profile v3 · Full page (scroll)" (7858:80652), drawn at 402 px. Every size,
- * space, weight and colour is taken from that screen (see profile2.css.js).
+ * screen "Therapist profile · About" (7858:82301), drawn at 402 px. Every size, space,
+ * weight and colour is taken from that screen (see profile2.css.js).
  *
- *   hero     back / share, the ringed photo, name, role, registration pill
- *   sheet    Overview and Media tabs over a white sheet with a drag handle
- *   overview intro video, three stats, what they help with, approaches, qualifications,
- *            how you can meet, about, their videos, their FAQ
- *   media    articles / videos / podcasts
- *   book bar fixed at the bottom: the next free slot and Book a session
+ *   sticky top  back, a photo + name pill that fades in once the hero name has scrolled
+ *               away, share; and the About / Sessions / Media tabs (7858:82506). Only
+ *               this block sticks; the hero scrolls away as normal.
+ *   hero        the ringed photo (a story ring only when there are clips), name, role, reg.
+ *   about       intro video, stats, bio, qualifications, approaches, what they help with
+ *               (each chip opens /conditions/<concern>), their videos, their FAQ
+ *   sessions    the next three days and their free times, how you can meet, the plans
+ *               (7858:82397). Every tap opens /book/<slug> with date, time and plan filled.
+ *   media       articles / videos / podcasts (7858:82464)
+ *   book bar    fixed at the bottom: the next free slot and Book a session
  *
- * The design shows more than the therapist record holds. Rather than invent content, a
- * block is drawn only when there is something real to put in it — so the registration
- * pill, the intro video, "Approaches I use", the video rail and the media tab stay hidden
- * until those fields exist. What the record does have (experience, languages, price,
- * area_of_expertise, the colleges, session modes, description, three FAQs) is live.
+ * A block is drawn only when there is something to put in it. Until therapists publish
+ * their own, stories and media come from data/demoProfileMedia (NEXT_PUBLIC_DEMO_MEDIA).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,6 +28,13 @@ import Link from 'next/link';
 
 import { PROFILE2_CSS } from './profile2.css';
 import StoryViewer2 from './StoryViewer2';
+import { therapistSlug } from '@/lib/therapistSlug';
+import { scrollToY } from '@/lib/smoothScroll';
+import {
+  SESSION_LENGTH_LABEL, addDays, clientTimeZone, fetchSlots, fromYmd, isPsychiatristRecord, packageKind, ymd,
+} from '@/lib/sessionSlots';
+import { DEMO_MEDIA_ON, demoMediaFor, orderedForDemo } from '@/data/demoProfileMedia';
+import { concernSlugFor } from '@/data/concernDetails';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
@@ -73,11 +81,11 @@ function slotLabel(iso) {
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const S16 = { ...S, strokeWidth: 1.5 };
 const I = {
-  back: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 15 7.5 10l5-5" {...S} /></svg>,
-  share: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.6 11.2a2.6 2.6 0 1 1 0-2.4m0 2.4 6.8 3.4m-6.8-5.8 6.8-3.4m0 0a2.6 2.6 0 1 0 4.6-2.4 2.6 2.6 0 0 0-4.6 2.4Zm0 9.2a2.6 2.6 0 1 0 4.6 2.4 2.6 2.6 0 0 0-4.6-2.4Z" {...S} strokeWidth={1.6} /></svg>,
   verified: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 9.9 2.6l2.4-.2.6 2.3 2 1.4-1 2.2 1 2.2-2 1.4-.6 2.3-2.4-.2L8 15l-1.9-1.6-2.4.2-.6-2.3-2-1.4 1-2.2-1-2.2 2-1.4.6-2.3 2.4.2L8 1Z" fill="url(#p2g)" /><path d="m5.6 8.1 1.7 1.7 3.2-3.3" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><defs><linearGradient id="p2g" x1="0" y1="0" x2="16" y2="16"><stop stopColor="#5DC189" /><stop offset="1" stopColor="#39AC71" /></linearGradient></defs></svg>,
   play: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.3v11.4l9.2-5.7-9.2-5.7Z" fill="currentColor" /></svg>,
-  arrow: <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8M7.6 3.4 11.2 7l-3.6 3.6" {...S16} /></svg>,
+  /* ↗ — the chip opens a page about the concern */
+  arrow: <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 10 10 4M5 4h5v5" {...S16} /></svg>,
+  pause: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5h2.6v11H6.5zM10.9 4.5h2.6v11h-2.6z" fill="currentColor" /></svg>,
   chevDown: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" {...S} strokeWidth={1.6} /></svg>,
   chevRight: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" {...S16} /></svg>,
   tick: <svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="currentColor" /><path d="m4.4 7.2 1.8 1.8 3.4-3.6" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>,
@@ -91,6 +99,23 @@ const I = {
 };
 const MODE_ICON = { 'Video call': I.video, 'Audio call': I.phone, Chat: I.chat, 'In person': I.pin };
 
+/* ── sessions ────────────────────────────────────────────────────────────── */
+
+const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+const MAX_SLOTS_SHOWN = 6;
+/* The day card's bar shows how open a day is; eight free starts reads as a full bar. */
+const FULL_DAY = 8;
+
+/** /book/<slug>?type=&date=&time=&plan= — the params BookingFlow reads on arrival. */
+function bookUrl(base, { kind, slot, plan } = {}) {
+  const q = new URLSearchParams();
+  if (kind && kind !== 'individual') q.set('type', kind);
+  if (slot?.date && slot?.time) { q.set('date', slot.date); q.set('time', slot.time); }
+  if (plan?.id != null) q.set('plan', String(plan.id));
+  const qs = q.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
 /* ── the page ────────────────────────────────────────────────────────────── */
 
 export default function TherapistProfile2({ therapist, bookHref }) {
@@ -98,72 +123,69 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   const t = therapist || {};
   const [details, setDetails] = useState(null);
   const [next, setNext] = useState(null);     // { at, slots }
+  const [demoIndex, setDemoIndex] = useState(-1);
+  const [packages, setPackages] = useState([]);
+  const [slotMap, setSlotMap] = useState(null); // { localDay: [slot] } for the next three days
+  const [day, setDay] = useState(null);
   const [tab, setTab] = useState('about');
+  const [pinned, setPinned] = useState(false); // the hero name has scrolled under the sticky top
   const [openFaq, setOpenFaq] = useState(0);
   const [bioOpen, setBioOpen] = useState(false);
   const [allChips, setAllChips] = useState(false);
   const [allApproaches, setAllApproaches] = useState(false);
   const [mediaKind, setMediaKind] = useState('article');
   const [shared, setShared] = useState(false);
-  /* { mode: 'story' | 'video', start } while a viewer is open (StoryViewer2). */
+  const [listening, setListening] = useState(null); // url of the podcast playing
+  /* { mode: 'story' | 'video', start, items? } while a viewer is open (StoryViewer2). */
   const [viewer, setViewer] = useState(null);
   const secs = useRef({});
+  const nameRef = useRef(null);
+  const audio = useRef(null);
 
   const d = useMemo(() => ({ ...t, ...(details || {}) }), [t, details]);
   const name = nameOf(d);
   const first = firstNameOf(d);
+  const slug = t.slug || therapistSlug(t);
+  const kind = isPsychiatristRecord(d) ? 'psychiatry_30' : 'individual';
+  const tz = useMemo(() => clientTimeZone(), []);
+  const days = useMemo(() => {
+    const today = ymd(new Date());
+    return [today, addDays(today, 1), addDays(today, 2)];
+  }, []);
 
   useEffect(() => {
     if (!t?.id) return undefined;
     let live = true;
     (async () => {
-      const [det, order] = await Promise.all([
+      const [det, order, list, pk] = await Promise.all([
         fetch(`${API}/public/psychologists/${t.id}/details`).then((r) => r.json()).catch(() => null),
         fetch(`${API}/public/psychologists/order?list=default`).then((r) => r.json()).catch(() => null),
+        DEMO_MEDIA_ON ? fetch(`${API}/public/psychologists`).then((r) => r.json()).catch(() => null) : null,
+        fetch(`${API}/public/psychologists/${t.id}/packages`).then((r) => r.json()).catch(() => null),
       ]);
       if (!live) return;
       setDetails(det?.data?.psychologist || null);
       const row = (order?.data?.order || order?.order || []).find?.((x) => x.id === t.id || x.psychologist_id === t.id);
       if (row) setNext({ at: row.nextAvailableAt || row.next_available_at || null, slots: Number(row.slotsOnDay || row.slots_on_day || 0) });
+      const ld = list?.data ?? list?.message ?? list;
+      const rows = ld?.psychologists || (Array.isArray(ld) ? ld : []);
+      setDemoIndex(orderedForDemo(rows).findIndex((x) => x.id === t.id));
+      const pd = pk?.data ?? pk?.message ?? pk;
+      setPackages((pd?.packages || (Array.isArray(pd) ? pd : [])).filter((p) => p.is_active !== false));
     })();
     return () => { live = false; };
   }, [t?.id]);
 
-  /* The tab indicator follows whichever section the page is looking at. */
+  /* Free starts for the three days the Sessions section shows — the same request and
+     shape the booking calendar uses (lib/sessionSlots). */
   useEffect(() => {
-    const onScroll = () => {
-      const at = ['about', 'media']
-        .filter((k) => secs.current[k])
-        // Below the fixed site header (64) and this sheet's own tab bar (52).
-        .filter((k) => secs.current[k].offsetParent !== null)
-        .reduce((on, k) => (secs.current[k].getBoundingClientRect().top <= 124 ? k : on), 'about');
-      setTab((was) => (was === at ? was : at));
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const goTo = useCallback((key) => {
-    const el = secs.current[key];
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - 116;
-    window.scrollTo({ top, behavior: 'smooth' });
-  }, []);
-
-  /* Open the media tab on a kind that actually has something in it. */
-  useEffect(() => {
-    const kinds = ['article', 'video', 'podcast'].filter((k) => (d.profile_media || []).some((m) => m.type === k));
-    if (kinds.length && !kinds.includes(mediaKind)) setMediaKind(kinds[0]);
-  }, [d.profile_media, mediaKind]);
-
-  const share = useCallback(async () => {
-    const url = typeof window !== 'undefined' ? window.location.href : '';
-    try {
-      if (navigator.share) await navigator.share({ title: name, url });
-      else { await navigator.clipboard.writeText(url); setShared(true); setTimeout(() => setShared(false), 1800); }
-    } catch { /* the client closed the sheet */ }
-  }, [name]);
+    if (!t?.id) return undefined;
+    let live = true;
+    fetchSlots(API, t.id, days[0], days[2], kind, tz)
+      .then((map) => { if (live) setSlotMap(map); })
+      .catch(() => { if (live) setSlotMap({}); });
+    return () => { live = false; };
+  }, [t?.id, kind, tz, days]);
 
   /* What the record actually holds. Anything empty hides its block rather than
      showing the design's placeholder copy. */
@@ -184,33 +206,149 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   /* The three list fields arrive parsed from /details (backend utils/profileLists.js). */
   const approaches = Array.isArray(d.approaches) ? d.approaches : [];
   const shownApproaches = allApproaches ? approaches : approaches.slice(0, 3);
-  const videos = Array.isArray(d.profile_videos) ? d.profile_videos : [];
-  const allMedia = Array.isArray(d.profile_media) ? d.profile_media : [];
+
+  /* Real media first; the demo set (data/demoProfileMedia) only fills what is empty. */
+  const demo = useMemo(
+    () => demoMediaFor({ slug, index: demoIndex, photo: photoOf(d) }),
+    [slug, demoIndex, d],
+  );
+  const realVideos = Array.isArray(d.profile_videos) ? d.profile_videos : [];
+  const videos = realVideos.length ? realVideos : demo.clips;
+  const realMedia = Array.isArray(d.profile_media) ? d.profile_media : [];
+  const allMedia = realMedia.length ? realMedia : demo.media;
   const mediaCounts = allMedia.reduce((o, m) => ({ ...o, [m.type]: (o[m.type] || 0) + 1 }), {});
   const mediaKinds = [['article', 'Articles'], ['video', 'Videos'], ['podcast', 'Podcasts']]
     .filter(([k]) => mediaCounts[k]);
-  const mediaShown = allMedia.filter((m) => m.type === mediaKind);
+  const hasMedia = mediaKinds.length > 0;
+  const shownKind = mediaKinds.some(([k]) => k === mediaKind) ? mediaKind : mediaKinds[0]?.[0];
+  const mediaShown = allMedia.filter((m) => m.type === shownKind);
   /* What the two viewers play: the hello first, then their videos. */
   const intro = d.intro_video_url
     ? [{ title: `Meet ${first}`, url: d.intro_video_url, thumb: d.intro_video_thumb || photoOf(d) }]
     : [];
   const clips = [...intro, ...videos];
 
+  /* Sessions: three days, their free starts, and the plans for this session type. */
+  const now = Date.now();
+  const daySlots = (key) => (slotMap?.[key] || []).filter((s) => new Date(s.startsAt).getTime() > now);
+  const openDay = day && daySlots(day).length ? day : days.find((k) => daySlots(k).length) || null;
+  const shownSlots = openDay ? daySlots(openDay).slice(0, MAX_SLOTS_SHOWN) : [];
+  const earliest = days.map(daySlots).flat()[0] || null;
+  const ofKind = packages.filter((p) => packageKind(p).kind === kind);
+  const singles = ofKind.filter((p) => packageKind(p).sessions === 1).sort((a, b) => a.price - b.price);
+  const single = singles[0] || null;
+  const unit = Number(single?.price) || price;
+  const packs = ofKind.filter((p) => packageKind(p).sessions > 1)
+    .sort((a, b) => packageKind(a).sessions - packageKind(b).sessions);
+  const saving = (p) => Math.max(Math.round(unit * packageKind(p).sessions - Number(p.price || 0)), 0);
+  const bestPack = packs.reduce((b, p) => (!b || saving(p) > saving(b) ? p : b), null);
+  const perSession = packs.length ? Math.min(...packs.map((p) => Number(p.price) / packageKind(p).sessions)) : 0;
+  const hasSessions = slotMap !== null || unit > 0 || packs.length > 0 || modes.length > 0;
+  const tabs = [['about', 'About'], hasSessions && ['sessions', 'Sessions'], hasMedia && ['media', 'Media']].filter(Boolean);
+
   const reg = d.registration_number || d.reg_no || '';
-  const href = bookHref || `/book/${t.slug || ''}`;
+  const href = bookHref || `/book/${slug}`;
+  const nextLabel = slotLabel(next?.at) || (earliest ? slotLabel(earliest.startsAt) : '');
+
+  /* ── sticky top: the photo + name pill, and scroll-spy for the tabs ── */
+
+  /* A rootMargin must be a plain, non-negative length. */
+  const px = (n) => (Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0);
+
+  /* Where the sticky block ends: the site header (--tpf-top), the 56 header, the 52 tabs. */
+  const stickyEnd = useCallback(() => {
+    // Where the tabs rest once stuck (their sticky top + height), not where they are now.
+    const el = secs.current.top;
+    if (!el) return 108;
+    return (parseFloat(getComputedStyle(el).top) || 0) + el.getBoundingClientRect().height;
+  }, []);
+
+  /* The pill fades in once the hero name has gone under the sticky header. */
+  useEffect(() => {
+    const el = nameRef.current;
+    const bar = secs.current.bar;
+    if (!el || !bar || typeof IntersectionObserver === 'undefined') return undefined;
+    const top = px(bar.getBoundingClientRect().height + (parseFloat(getComputedStyle(bar).top) || 0));
+    const io = new IntersectionObserver(([e]) => {
+      setPinned(!e.isIntersecting && e.boundingClientRect.top < top);
+    }, { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [name]);
+
+  /* The tab indicator follows the section at the top of the reading area: a band just
+     under the sticky tabs. */
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const keys = tabs.map(([k]) => k);
+    const seen = new Set();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { const k = e.target.dataset.sec; if (e.isIntersecting) seen.add(k); else seen.delete(k); });
+      // The lowest section reaching into the band wins, so a short last section (Media)
+      // still lights up when the page cannot scroll it any higher.
+      const at = [...keys].reverse().find((k) => seen.has(k));
+      if (at) setTab((was) => (was === at ? was : at));
+    }, { rootMargin: `-${px(stickyEnd()) + 1}px 0px -60% 0px`, threshold: 0 });
+    keys.forEach((k) => secs.current[k] && io.observe(secs.current[k]));
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabs.map(([k]) => k).join(), stickyEnd]);
+
+  const goTo = useCallback((key) => {
+    const el = secs.current[key];
+    if (!el) return;
+    setTab(key);
+    // Through lib/smoothScroll, so it eases with Lenis instead of fighting it.
+    scrollToY(el.getBoundingClientRect().top + window.scrollY - stickyEnd());
+  }, [stickyEnd]);
+
+  const share = useCallback(async () => {
+    const url = typeof window !== 'undefined' ? window.location.href : '';
+    try {
+      if (navigator.share) await navigator.share({ title: name, url });
+      else { await navigator.clipboard.writeText(url); setShared(true); setTimeout(() => setShared(false), 1800); }
+    } catch { /* the client closed the sheet */ }
+  }, [name]);
+
+  const listen = useCallback((url) => {
+    const a = audio.current;
+    if (!a) return;
+    if (listening === url) { a.pause(); setListening(null); return; }
+    a.src = url;
+    a.play().then(() => setListening(url)).catch(() => setListening(null));
+  }, [listening]);
+
+  const openMedia = (m) => {
+    if (m.type === 'podcast') { listen(m.url); return; }
+    if (m.type === 'video') {
+      const items = mediaShown.map((x) => ({ title: x.title, url: x.url, thumb: x.thumb }));
+      setViewer({ mode: 'video', start: Math.max(0, mediaShown.indexOf(m)), items });
+    }
+  };
 
   return (
     <div className="tpf">
       <style dangerouslySetInnerHTML={{ __html: PROFILE2_CSS }} />
 
       <div className="tpf-wrap">
+        {/* ── sticky top, part 1: back, the photo + name pill, share ── */}
+        <div className={`tpf-bar${pinned ? ' is-pinned' : ''}`} ref={(el) => { secs.current.bar = el; }}>
+          <button type="button" className="tpf-round" onClick={() => router.back()} aria-label="Go back">
+            <img src="/design/profile/back.svg" width="20" height="20" alt="" />
+          </button>
+          <button type="button" className="tpf-pill" onClick={() => scrollToY(0)}
+            aria-hidden={!pinned} tabIndex={pinned ? 0 : -1}>
+            {photoOf(d) ? <img src={photoOf(d)} alt="" /> : <span className="tpf-pill-i">{initials(name)}</span>}
+            <span>{name}</span>
+          </button>
+          <button type="button" className="tpf-round" onClick={share} aria-label={shared ? 'Link copied' : 'Share this profile'}>
+            <img src="/design/profile/share.svg" width="20" height="20" alt="" />
+          </button>
+        </div>
+
         <header className="tpf-hero">
-          <div className="tpf-head">
-            <button type="button" className="tpf-round" onClick={() => router.back()} aria-label="Go back">{I.back}</button>
-            <button type="button" className="tpf-round" onClick={share} aria-label={shared ? 'Link copied' : 'Share this profile'}>{I.share}</button>
-          </div>
           <div className="tpf-avatar-wrap">
-            {/* The ring is a story ring when there is something behind it. */}
+            {/* The ring is a story ring, drawn only when there is something behind it. */}
             {clips.length > 0 ? (
               <button
                 type="button"
@@ -218,7 +356,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                 onClick={() => setViewer({ mode: 'story', start: 0 })}
                 aria-label={`Watch ${first}'s story`}
               >
-                <span className="tpf-avatar">
+                <span className="tpf-avatar has-story">
                   {photoOf(d)
                     ? <img src={photoOf(d)} alt={name} />
                     : <span className="tpf-initials">{initials(name)}</span>}
@@ -233,7 +371,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
             )}
           </div>
           <div className="tpf-intro">
-            <h1 className="tpf-name">{name}</h1>
+            <h1 className="tpf-name" ref={nameRef}>{name}</h1>
             {d.designation && <span className="tpf-role">{d.designation}</span>}
             {reg && <span className="tpf-reg">{I.verified}Reg. No: {reg}</span>}
           </div>
@@ -242,8 +380,9 @@ export default function TherapistProfile2({ therapist, bookHref }) {
         <div className="tpf-sheet">
           <div className="tpf-handle"><span /></div>
 
-          <div className="tpf-tabs" role="tablist">
-            {[['about', 'Overview'], ['media', 'Media']].map(([key, label]) => (
+          {/* ── sticky top, part 2: the tabs ── */}
+          <div className="tpf-tabs" role="tablist" ref={(el) => { secs.current.top = el; }}>
+            {tabs.map(([key, label]) => (
               <button type="button" role="tab" key={key} aria-selected={tab === key}
                 className={`tpf-tab${tab === key ? ' is-on' : ''}`} onClick={() => goTo(key)}>
                 <span>{label}</span><i />
@@ -251,9 +390,8 @@ export default function TherapistProfile2({ therapist, bookHref }) {
             ))}
           </div>
 
-          {/* One scroll, two sections, as Profile v3 has it: Overview carries everything
-              about the person, Media everything they have written or recorded. */}
-          <div className="tpf-about" ref={(el) => { secs.current.about = el; }}>
+          {/* One scroll, three sections. */}
+          <div className="tpf-about" data-sec="about" ref={(el) => { secs.current.about = el; }}>
               {/* intro video + the three numbers */}
               <div className="tpf-top">
                 {d.intro_video_url && (
@@ -283,20 +421,31 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                 )}
               </div>
 
-              {chips.length > 0 && (
-                <section className="tpf-sec" style={{ gap: 16 }}>
-                  <div className="tpf-sec-head"><h2 className="tpf-h2">Can help you with</h2></div>
-                  <div className="tpf-chips">
-                    {chips.map((c) => (
-                      <Link key={c} className="tpf-chip" href={`/book-malayali-psychologists?concern=${encodeURIComponent(c)}`}>
-                        {concernLabel(c)}{I.arrow}
-                      </Link>
-                    ))}
-                    {!allChips && expertise.length > 5 && (
-                      <button type="button" className="tpf-chip is-more" onClick={() => setAllChips(true)}>
-                        +{expertise.length - 5} more
-                      </button>
+              {bio && (
+                <section className="tpf-sec" style={{ gap: 12 }}>
+                  <div className="tpf-sec-head"><h2 className="tpf-h2">About {first}</h2></div>
+                  <div className="tpf-bio">
+                    <p className={bioOpen ? '' : 'is-clamped'}>{bio}</p>
+                    {bio.length > 150 && (
+                      <button type="button" onClick={() => setBioOpen((v) => !v)}>{bioOpen ? 'Read less' : 'Read more'}</button>
                     )}
+                  </div>
+                </section>
+              )}
+
+              {quals.length > 0 && (
+                <section className="tpf-sec" style={{ gap: 8 }}>
+                  <div className="tpf-sec-head"><h2 className="tpf-h2">Qualifications</h2></div>
+                  <div className="tpf-rows">
+                    {quals.map(([label, place]) => (
+                      <div className="tpf-row is-qual" key={label}>
+                        <span className="tpf-row-ic">{I.cap}</span>
+                        <span className="tpf-row-text">
+                          <span className="tpf-row-title">{label}</span>
+                          <span className="tpf-row-sub">{place}</span>
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </section>
               )}
@@ -321,39 +470,19 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                 </section>
               )}
 
-              {quals.length > 0 && (
-                <section className="tpf-sec" style={{ gap: 8 }}>
-                  <div className="tpf-sec-head"><h2 className="tpf-h2">Qualifications</h2></div>
-                  <div className="tpf-rows">
-                    {quals.map(([label, place]) => (
-                      <div className="tpf-row is-qual" key={label}>
-                        <span className="tpf-row-ic">{I.cap}</span>
-                        <span className="tpf-row-text">
-                          <span className="tpf-row-title">{label}</span>
-                          <span className="tpf-row-sub">{place}</span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {modes.length > 0 && (
+              {chips.length > 0 && (
                 <section className="tpf-sec" style={{ gap: 16 }}>
-                  <div className="tpf-sec-head"><h2 className="tpf-h2">How you can meet</h2></div>
-                  <div className="tpf-modes">
-                    {modes.map((m) => <span className="tpf-mode" key={m}>{MODE_ICON[m] || I.video}{m}</span>)}
-                  </div>
-                </section>
-              )}
-
-              {bio && (
-                <section className="tpf-sec" style={{ gap: 12 }}>
-                  <div className="tpf-sec-head"><h2 className="tpf-h2">About {first}</h2></div>
-                  <div className="tpf-bio">
-                    <p className={bioOpen ? '' : 'is-clamped'}>{bio}</p>
-                    {bio.length > 150 && (
-                      <button type="button" onClick={() => setBioOpen((v) => !v)}>{bioOpen ? 'Read less' : 'Read more'}</button>
+                  <div className="tpf-sec-head"><h2 className="tpf-h2">Can help you with</h2></div>
+                  <div className="tpf-chips">
+                    {chips.map((c) => (
+                      <Link key={c} className="tpf-chip" href={`/conditions/${concernSlugFor(c)}?from=${encodeURIComponent(c)}`}>
+                        {concernLabel(c)}{I.arrow}
+                      </Link>
+                    ))}
+                    {!allChips && expertise.length > 5 && (
+                      <button type="button" className="tpf-chip is-more" onClick={() => setAllChips(true)}>
+                        +{expertise.length - 5} more
+                      </button>
                     )}
                   </div>
                 </section>
@@ -392,52 +521,142 @@ export default function TherapistProfile2({ therapist, bookHref }) {
               )}
           </div>
 
-          {/* Profile v3 has no Sessions section: the slot picker and the session plans
-              live in the booking flow, which the book bar below opens, and the bar
-              already carries the next free start and how many there are. */}
-
-          {/* ── Media ── */}
-          <div className="tpf-break" />
-          <div className="tpf-media" ref={(el) => { secs.current.media = el; }}>
-                <div className="tpf-sec-head"><h2 className="tpf-h2">Writing and media</h2></div>
-                {mediaKinds.length > 0 ? (
-                  <>
-                    <div className="tpf-switch">
-                      {mediaKinds.map(([k, label]) => (
-                        <button type="button" key={k} onClick={() => setMediaKind(k)}
-                          className={`tpf-swc${mediaKind === k ? ' is-on' : ''}`}>
-                          {label}<b>{mediaCounts[k]}</b>
-                        </button>
-                      ))}
-                    </div>
-                    <div className="tpf-panel">
-                      {mediaShown.map((m) => {
-                        const body = (
-                          <>
-                            <span className="tpf-mcard-text">
-                              <span className="tpf-mtype">{m.type}</span>
-                              <span className="tpf-mtitle">{m.title}</span>
-                              {m.meta && <span className="tpf-mmeta">{m.meta}</span>}
-                            </span>
-                            {m.thumb && <img className="tpf-mthumb" src={m.thumb} alt="" />}
-                          </>
-                        );
-                        // With no url there is nowhere to go, so it is not drawn as a link.
-                        return m.url ? (
-                          <a className="tpf-mcard" key={m.title} href={m.url} target="_blank" rel="noopener noreferrer">{body}</a>
-                        ) : (
-                          <div className="tpf-mcard" key={m.title}>{body}</div>
+          {/* ── Sessions (Figma 7858:82397): three days and their times, how you can
+              meet, and the plans. Every tap opens booking with the choice filled in. ── */}
+          {hasSessions && (
+            <>
+              <div className="tpf-break" />
+              <div className="tpf-sessions" data-sec="sessions" ref={(el) => { secs.current.sessions = el; }}>
+                <section className="tpf-sec" style={{ gap: 20 }}>
+                  <div className="tpf-sec-head">
+                    <h2 className="tpf-h2">Next available</h2>
+                    <Link className="tpf-see" href={bookUrl(href, { kind })}>All dates</Link>
+                  </div>
+                  <div className="tpf-picker">
+                    <div className="tpf-days">
+                      {days.map((k) => {
+                        const n = daySlots(k).length;
+                        const date = fromYmd(k);
+                        const label = k === days[0] ? 'Today' : date.toLocaleDateString('en-GB', { weekday: 'short' });
+                        return (
+                          <button type="button" key={k} disabled={!n}
+                            className={`tpf-day${!n ? ' is-full' : ''}${k === openDay ? ' is-on' : ''}`}
+                            onClick={() => setDay(k)} aria-pressed={k === openDay}
+                            aria-label={`${label} ${date.getDate()}: ${n ? `${n} free` : 'no times free'}`}>
+                            <b>{label}</b>
+                            <span>{date.getDate()}</span>
+                            {n > 0 && <i><em style={{ transform: `scaleX(${Math.min(1, n / FULL_DAY)})` }} /></i>}
+                          </button>
                         );
                       })}
-                      {mediaShown.length === 0 && <p className="tpf-mmeta">Nothing here yet.</p>}
+                      <Link className="tpf-viewall" href={bookUrl(href, { kind })}>
+                        View all<img src="/design/profile/arrow-right.svg" width="16" height="16" alt="" />
+                      </Link>
                     </div>
-                  </>
-                ) : (
-                  <div className="tpf-panel">
-                    <p className="tpf-mmeta">{first} has not published anything here yet.</p>
+                    {shownSlots.length > 0 ? (
+                      <div className="tpf-slots" key={openDay}>
+                        {shownSlots.map((s) => (
+                          <Link className="tpf-slot" key={s.startsAt} href={bookUrl(href, { kind, slot: s })}>{s.label}</Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="tpf-none">
+                        {slotMap === null ? 'Looking for free times…' : 'No free times in the next three days. View all for later dates.'}
+                      </p>
+                    )}
                   </div>
+                </section>
+
+                {modes.length > 0 && (
+                  <section className="tpf-sec" style={{ gap: 16 }}>
+                    <div className="tpf-sec-head"><h2 className="tpf-h2">How you can meet</h2></div>
+                    <div className="tpf-modes">
+                      {modes.map((m) => <span className="tpf-mode" key={m}>{MODE_ICON[m] || I.video}{m}</span>)}
+                    </div>
+                  </section>
                 )}
-          </div>
+
+                {(unit > 0 || packs.length > 0) && (
+                  <section className="tpf-sec" style={{ gap: 20 }}>
+                    <div className="tpf-sec-head"><h2 className="tpf-h2">Session plans</h2></div>
+                    <div className="tpf-plans">
+                      {unit > 0 && (
+                        <Link className="tpf-plan" href={bookUrl(href, { kind, slot: single ? earliest : null, plan: single })}>
+                          <span className="tpf-plan-text">
+                            <b>Single session</b>
+                            <small>{SESSION_LENGTH_LABEL[kind]} · audio or video</small>
+                          </span>
+                          <span className="tpf-plan-price">{inr(unit)}</span>
+                          <img src="/design/profile/chevron-right.svg" width="16" height="16" alt="" />
+                        </Link>
+                      )}
+                      {packs.length > 0 && (
+                        <Link className="tpf-plan" href={bookUrl(href, { kind, slot: earliest, plan: bestPack })}>
+                          <span className="tpf-plan-text">
+                            <b>{[...new Set(packs.map((p) => packageKind(p).sessions))].join(' or ')} session packs</b>
+                            {saving(bestPack) > 0
+                              ? <small className="is-save">Save up to {inr(saving(bestPack))} on a {packageKind(bestPack).sessions} session pack</small>
+                              : <small>Book several sessions at once</small>}
+                          </span>
+                          <span className="tpf-plan-price">from {inr(perSession)}</span>
+                          <img src="/design/profile/chevron-right.svg" width="16" height="16" alt="" />
+                        </Link>
+                      )}
+                    </div>
+                  </section>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* ── Media (Figma 7858:82464): hidden altogether when there is nothing in it ── */}
+          {hasMedia && (
+            <>
+              <div className="tpf-break" />
+              <div className="tpf-media" data-sec="media" ref={(el) => { secs.current.media = el; }}>
+                <div className="tpf-sec-head"><h2 className="tpf-h2">Writing and media</h2></div>
+                <div className="tpf-switch">
+                  {mediaKinds.map(([k, label]) => (
+                    <button type="button" key={k} onClick={() => setMediaKind(k)} aria-pressed={shownKind === k}
+                      className={`tpf-swc${shownKind === k ? ' is-on' : ''}`}>
+                      {label}<b>{mediaCounts[k]}</b>
+                    </button>
+                  ))}
+                </div>
+                <div className="tpf-panel" key={shownKind}>
+                  {mediaShown.map((m) => {
+                    const playing = m.type === 'podcast' && listening === m.url;
+                    const body = (
+                      <>
+                        <span className="tpf-mcard-text">
+                          <span className="tpf-mtype">{playing ? 'Playing' : m.type}</span>
+                          <span className="tpf-mtitle">{m.title}</span>
+                          {m.meta && <span className="tpf-mmeta">{m.meta}</span>}
+                        </span>
+                        {m.thumb && (
+                          <span className="tpf-mthumb-wrap">
+                            <img className="tpf-mthumb" src={m.thumb} alt="" />
+                            {m.type !== 'article' && <span className="tpf-mplay">{playing ? I.pause : I.play}</span>}
+                          </span>
+                        )}
+                      </>
+                    );
+                    if (m.type === 'video' || m.type === 'podcast') {
+                      return <button type="button" className="tpf-mcard" key={m.title} onClick={() => openMedia(m)}>{body}</button>;
+                    }
+                    // With no url there is nowhere to go, so it is not drawn as a link.
+                    return m.url ? (
+                      <a className="tpf-mcard" key={m.title} href={m.url}>{body}</a>
+                    ) : (
+                      <div className="tpf-mcard" key={m.title}>{body}</div>
+                    );
+                  })}
+                </div>
+                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                <audio ref={audio} preload="none" onEnded={() => setListening(null)} hidden />
+              </div>
+            </>
+          )}
 
           {/* ── Koott Verified ── */}
           <section className="tpf-verified">
@@ -460,7 +679,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
           <div className="tpf-next">
             <span className="tpf-next-cap">Next available</span>
             <span className="tpf-next-line">
-              <span className="tpf-next-slot">{slotLabel(next?.at) || 'Pick a time'}</span>
+              <span className="tpf-next-slot">{nextLabel || 'Pick a time'}</span>
               {next?.slots > 1 && <span className="tpf-next-pill">+{next.slots - 1} slots</span>}
             </span>
           </div>
@@ -471,7 +690,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
 
       {viewer && (
         <StoryViewer2
-          items={clips}
+          items={viewer.items || clips}
           start={viewer.start}
           mode={viewer.mode}
           name={name}
