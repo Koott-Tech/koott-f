@@ -150,6 +150,8 @@ export const ACCOUNT2_CSS = `
 }
 .a2-ses-note{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:79px;padding:16px;}
 .a2-ses-note-row{display:flex;align-items:center;gap:12px;min-width:0;}
+.a2-ses-note-open{width:100%;text-align:left;cursor:text;}
+.a2-ses-note-ph{font-size:14px;font-weight:500;line-height:20px;color:var(--ink-faint);}
 .a2-ses-note input{
   flex:1;min-width:0;border:0;background:none;outline:none;
   font-size:14px;font-weight:500;line-height:20px;color:var(--ink);
@@ -217,6 +219,7 @@ export const ACCOUNT2_CSS = `
 .a2-more-label{flex:1;min-width:0;}
 .a2-more-right{display:flex;align-items:center;gap:4px;}
 .a2-more-right img{width:22px;height:22px;}
+.a2-flag{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;overflow:hidden;font-size:26px;line-height:1;}
 .a2-more-tz{font-size:13px;font-weight:500;line-height:16px;color:#9CA3AF;text-align:center;}
 .a2-more-row .a2-chev{flex:none;width:18px;height:18px;}
 .a2-more-row.is-danger{color:var(--danger);}

@@ -297,7 +297,7 @@ export default function LeadershipMembersShowcase({
                     key={index}
                     type="button"
                     onClick={() => goToSlide(index)}
-                    className={`${dotBaseClassName} transition-all duration-200 ${
+                    className={`${dotBaseClassName} transition duration-200 ${
                       currentSlide === index ? activeDotClassName : inactiveDotClassName
                     }`}
                     aria-label={`Go to slide ${index + 1}`}

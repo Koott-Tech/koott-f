@@ -230,7 +230,7 @@ const NotificationsPage = () => {
             notifications.map((notification) => (
               <div
                 key={notification.id}
-                className={`bg-white rounded-lg shadow p-4 sm:p-6 transition-all hover:shadow-md ${
+                className={`bg-white rounded-lg shadow p-4 sm:p-6 transition hover:shadow-md ${
                   !notification.is_read ? 'border-l-4 border-[#025545]' : ''
                 }`}
               >

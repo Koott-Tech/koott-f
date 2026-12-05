@@ -903,14 +903,14 @@ body:has(.lp){overflow-x:clip!important;}
 .lp-badge.is-done .lp-badge-tick{opacity:1;transform:none;}
 .lp-badge.is-done{
   background:var(--sage);border-color:var(--sage);color:#1B6930!important;
-  animation:lp-step-pop .3s ease;
+  animation:lp-step-pop var(--km-dur-swap) var(--km-ease-out);
 }
 /* The step being answered: filled, with a ring breathing out of it. */
 .lp-badge.is-active{
   background:var(--primary-dark);border-color:var(--primary-dark);color:#fff!important;
   animation:lp-step-pulse 1.7s ease-out infinite;
 }
-@keyframes lp-step-pop{0%{transform:scale(.55);}65%{transform:scale(1.18);}100%{transform:scale(1);}}
+@keyframes lp-step-pop{from{transform:scale(.9);opacity:.6;}to{transform:scale(1);opacity:1;}}
 @keyframes lp-step-pulse{
   0%{box-shadow:0 0 0 0 rgba(36,138,61,.32);}
   70%{box-shadow:0 0 0 6px rgba(36,138,61,0);}
@@ -1041,7 +1041,7 @@ body:has(.lp){overflow-x:clip!important;}
   box-shadow:0 10px 24px -12px rgba(27,105,48,.35);
   transition:transform .15s ease,box-shadow .15s ease;
 }
-.lp-reel:hover{transform:translateY(-2px);box-shadow:0 14px 28px -12px rgba(27,105,48,.45);}
+@media (hover:hover) and (pointer:fine){.lp-reel:hover{transform:translateY(-2px);box-shadow:0 14px 28px -12px rgba(27,105,48,.45);}}
 .lp-reel-play{
   position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;
   background:rgba(28,28,30,.45);border:1.5px solid rgba(255,255,255,.7);

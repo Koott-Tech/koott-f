@@ -42,6 +42,9 @@ const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || API;
 
 const STEPS = ['type', 'when', 'plan', 'about', 'review'];
+/* Step numbers are ids, not the order. Koott 2.0 ("Booking Flow", 7858:85648) runs
+   type (0) → plan (2) → slot (1) → session mode (modeOpen, over step 1) → About (3,
+   only without an account) → review (4). Package bookings: slot (1) → review (4). */
 // Analytics step ids (koott-backend/analytics/registry.js BOOKING_STEPS); 'phone' is the number check before step 0.
 const STEP_EVENT = ['type', 'time', 'plan', 'about', 'review'];
 const itemKindOf = (p) => (p && readType(p).sessions > 1 ? 'package' : 'session');
@@ -70,7 +73,7 @@ const THERAPY_TYPES = [['individual', 'Individual therapy'], ['couple', 'Couple 
 // Koott 2.0 draws each kind with its own 42 px illustration (public/design/book2).
 // "others" has no illustration of its own in Figma yet; borrowing another kind's
 // picture would say the wrong thing, so it shows none (the img hides itself).
-const K2_TYPE_ART = { individual: 'individual', couple: 'couple', others: 'others', psychiatry_15: 'psychiatry', psychiatry_30: 'psychiatry' };
+const K2_TYPE_ART = { individual: 'individual.svg', couple: 'couple.svg', others: 'others.svg', psychiatry_15: 'psychiatry.png', psychiatry_30: 'psychiatry.png' };
 // The day cards name the weekday in full caps, as the design does.
 const FX_DOW_FULL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // Figma "6 · Session mode" (7858:85858), in its order.
@@ -530,12 +533,13 @@ export default function BookingFlow({ slug }) {
         setMonth(new Date(local.getFullYear(), local.getMonth(), 1));
         setVerifyRestoredSlot(true); // still free? checked once that month's times load
         setWhenMode('later'); // so Select slot shows the held time
-      } else {
-        resumeAt = Math.min(resumeAt, 1);
-        if (draft.slotPassed) { setSlotNotice('passed'); setLostSlot(draft.previousSlot || null); }
+      } else if (draft.slotPassed) {
+        setSlotNotice('passed'); setLostSlot(draft.previousSlot || null);
       }
       if (draft.planId) setPendingPlanId(draft.planId);
-      else resumeAt = Math.min(resumeAt, 2);
+      // Plan comes before the time now: no plan → choose one; a plan but no time → Select slot.
+      if (!draft.planId) resumeAt = resumeAt === 0 ? 0 : 2;
+      else if (!draft.slot?.startsAt) resumeAt = 1;
       setStep(resumeAt);
       return;
     }
@@ -793,7 +797,16 @@ export default function BookingFlow({ slug }) {
     setWhenMode('later');
     setSlotNotice('');
     setSlotSuggestion(null);
-    setStep(pkgMode ? 4 : plan ? 3 : 2); // package: review; a plan already chosen: "About yourself"
+    afterSlot();
+  };
+
+  // After a time: a package goes to review; otherwise "How would you like to talk?"
+  // (the plan was chosen before the time; without one, back to the plans).
+  const afterSlot = () => {
+    if (pkgMode) { setStep(4); return; }
+    if (!plan) { setStep(2); return; }
+    setStep(1);
+    setModeOpen(true);
   };
 
   /* One handler for every way a time is chosen on Select slot — an Immediate
@@ -810,7 +823,7 @@ export default function BookingFlow({ slug }) {
     setLaterOpen(false);
     setLaterPick(null);
     track('slot_selected', {}, { psychologistId: therapist?.id });
-    setStep(pkgMode ? 4 : 2);
+    afterSlot();
   };
 
   // "Schedule for later": opens the sheet on the day already chosen, else the
@@ -848,7 +861,7 @@ export default function BookingFlow({ slug }) {
     if (!pendingPlanId || !packages.length) return;
     const p = packages.find((x) => String(x.id) === String(pendingPlanId));
     if (p) setPlan(p);
-    else setStep((s) => Math.min(s, 2)); // that plan is gone — choose again
+    else setStep((s) => (s === 0 ? 0 : 2)); // that plan is gone — choose again
     setPendingPlanId(null);
   }, [pendingPlanId, packages]);
 
@@ -932,9 +945,12 @@ export default function BookingFlow({ slug }) {
     if (laterOpen) { closeLater(); return; }
     if (pkgMode) { if (step <= 1) router.back(); else setStep(1); return; }
     if (needsPhone || step === 0) router.back();
-    // Step 3 is skipped on the way forward for a signed-in client, so it is skipped
-    // on the way back too, or Back would land on a page they never saw.
-    else setStep((s) => (s === 4 && !needsAbout ? 2 : s - 1));
+    else if (step === 1) setStep(2);   // Select slot → plans
+    else if (step === 2) setStep(0);   // plans → kind of session
+    // "About yourself" is skipped on the way forward for a signed-in client, so it is
+    // skipped on the way back too: review returns to the session mode.
+    else if (step === 4 && needsAbout) setStep(3);
+    else { setStep(1); setModeOpen(true); }
   };
 
   const chooseType = (nextKind) => {
@@ -943,7 +959,7 @@ export default function BookingFlow({ slug }) {
     setKind(nextKind);
     setPlan(null);
     setMode('packages');
-    setStep(1);
+    setStep(pkgMode ? 1 : 2);
   };
 
   /* ------------------------------ coupon -------------------------------- */
@@ -1490,7 +1506,7 @@ export default function BookingFlow({ slug }) {
                       from Figma, and the label alone reads fine without them. */}
                   <img
                     className="bfx-type-ic"
-                    src={`/design/book2/${K2_TYPE_ART[k] || 'individual'}.png`}
+                    src={`/design/book2/${K2_TYPE_ART[k] || 'individual.svg'}`}
                     alt=""
                     width={42}
                     height={42}
@@ -1515,7 +1531,7 @@ export default function BookingFlow({ slug }) {
           </>
         )}
 
-        {!payFailed && step === 1 && (
+        {!payFailed && step === 1 && !modeOpen && (
           <>
             <div className="bfx-title" role="heading" aria-level={1}>Select slot</div>
             {slotNotice && (
@@ -1620,7 +1636,7 @@ export default function BookingFlow({ slug }) {
           </div>
         )}
 
-        {!payFailed && step === 2 && modeOpen && (
+        {!payFailed && modeOpen && (
           <>
             <div className="bfx-title" role="heading" aria-level={1}>How would you like to talk?</div>
             <div className="bfx-seg">
@@ -1695,7 +1711,7 @@ export default function BookingFlow({ slug }) {
                       key={p.id} type="button"
                       className={`bfx-planr${single ? ' is-single' : ''}${(plan ? plan.id === p.id : i === 0) ? ' is-on' : ''}`}
                       // Picking a plan is the answer to this step — no Continue.
-                      onClick={() => { setPlan(p); track('plan_selected', { item_kind: itemKindOf(p) }, { psychologistId: therapist?.id, value: Number(p.price) || 0 }); setModeOpen(true); }}
+                      onClick={() => { setPlan(p); track('plan_selected', { item_kind: itemKindOf(p) }, { psychologistId: therapist?.id, value: Number(p.price) || 0 }); if (slot) setModeOpen(true); else setStep(1); }}
                     >
                       <span className="bfx-planr-l">
                         <span className="bfx-planr-top">
@@ -1773,7 +1789,7 @@ export default function BookingFlow({ slug }) {
           const saving = !pkgMode && sessions > 1 ? Math.max(Math.round(unit * sessions - total), 0) : 0;
           const planName = pkgMode
             ? `Session ${pkgSessionNo} of ${pkgTotal}`
-            : sessions === 1 ? (isPsychiatrist ? 'Single consultation' : 'Single session') : `Package Sessions(${sessions})`;
+            : sessions === 1 ? (isPsychiatrist ? 'Single consultation' : 'Single session') : `${sessions} session pack`; // Figma review: "3 session pack"
           return (
             <div className="bfx-rv2">
               <div className="bfx-title" role="heading" aria-level={1}>Review and pay</div>
@@ -2799,7 +2815,7 @@ const CSS = `
 .bfx-rv2 > .bfx-title{margin:0;}
 /* The top bar sits on the same 370 column, else its back button was clipped at x=0. */
 .bf-in.is-wide > .bfx-top.is-k2{width:370px;max-width:calc(100% - 32px);margin-left:auto;margin-right:auto;}
-.bfx-rv2{display:flex;flex-direction:column;gap:20px;width:370px;max-width:100%;margin:0 auto;padding-bottom:110px;}
+.bfx-rv2{display:flex;flex-direction:column;gap:20px;width:370px;max-width:calc(100% - 32px);margin:0 auto;padding-bottom:110px;}
 .bfx-rvcard{
   border-radius:24px;background:#fff;overflow:hidden;border:1px solid #E3E7E5;
   box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04),0 32px 40px rgba(28,36,31,.02);
@@ -2807,7 +2823,7 @@ const CSS = `
 .bfx-rvrow{
   display:flex;align-items:center;gap:12px;width:100%;padding:16px;border:0;background:none;cursor:pointer;text-align:left;
 }
-.bfx-rvrow > img{flex:none;width:16px;height:16px;opacity:.6;}
+.bfx-rvrow > img:not(.bfx-rv-photo){flex:none;width:16px;height:16px;opacity:.6;}
 .bfx-rv-div{display:block;height:1px;background:#E3E7E5;}
 .bfx-rv-photo{flex:none;width:48px;height:48px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px #F5F7F6;}
 .bfx-rv-photo.is-empty{display:inline-flex;align-items:center;justify-content:center;background:#E9F1E4;color:#1B6930;font:600 16px/1 'Figtree',sans-serif;}
@@ -3333,7 +3349,7 @@ const CSS = `
   .bfx-pair{gap:12px;}
   .bfx-slot{width:calc(50% - 6px);flex:0 0 calc(50% - 6px);min-width:0;}
   .bfx-pair{width:100%;}
-  .bfx-tz{align-self:stretch;justify-content:center;white-space:nowrap;padding:5px 9px;}
+  .bfx-tz{align-self:stretch;justify-content:center;flex-wrap:wrap;text-align:center;padding:5px 9px;}
   .bfx-plans{flex-direction:column;}
   .bfx-plan{width:100%;height:138px;}
   .bfx-form{width:100%;}

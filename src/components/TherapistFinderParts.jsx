@@ -149,7 +149,7 @@ export const FINDER_CSS = `
 .kh2-pop-dim{position:absolute;inset:0;background:rgba(0,0,0,.45);animation:kh2-fade-in .2s ease both;}
 .kh2-pop{
   position:relative;display:flex;flex-direction:column;gap:24px;width:477px;max-width:100%;max-height:100%;overflow-y:auto;
-  padding:24px;background:#fff;border-radius:16px;animation:kh2-pop-in .22s cubic-bezier(.22,.7,.3,1) both;
+  padding:24px;background:#fff;border-radius:16px;animation:kh2-pop-in var(--km-dur-modal) var(--km-ease-out) both;
 }
 @keyframes kh2-pop-in{from{opacity:0;transform:translateY(8px) scale(.98);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){ .kh2-pop,.kh2-pop-dim{animation:none;} }

@@ -208,7 +208,7 @@ function SessionPassTicket({ cms, onRegister, titleId, ended = false }) {
             <button
               type="button"
               onClick={onRegister}
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#189E4F] px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-[#189E4F]/25 transition-all hover:bg-[#12813F] hover:shadow-xl hover:shadow-[#189E4F]/30 sm:w-auto"
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#189E4F] px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-[#189E4F]/25 transition hover:bg-[#12813F] hover:shadow-xl hover:shadow-[#189E4F]/30 sm:w-auto"
             >
               {b.ctaText}
               <ChevronRight className="h-5 w-5 shrink-0" aria-hidden />

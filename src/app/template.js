@@ -15,6 +15,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { animateEl } from '@/lib/motion';
 
 const CLIENT_2 = /^\/($|service-page\/|book\/|profile(\/|$))/;
 
@@ -33,9 +34,9 @@ export default function Template({ children }) {
     shownPath = path;
     if (first || same) return;
     const el = box.current;
-    if (!el?.animate || !CLIENT_2.test(path)) return;
+    if (!el || !CLIENT_2.test(path)) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    animateEl(el, 'fade');
   }, [path]);
 
   return <div ref={box}>{children}</div>;

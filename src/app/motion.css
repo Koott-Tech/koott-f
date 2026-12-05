@@ -1,0 +1,306 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Koott motion system: tokens and primitives
+   One set of curves and durations for every interaction in the app. Read
+   koott-f/MOTION.md before adding motion. Rules in short:
+   - Keyboard actions and anything seen 100+ times a day get no animation.
+   - Enter/exit use --km-ease-out. Things moving on screen use --km-ease-in-out.
+     Colour/hover changes use plain `ease`. Never ease-in.
+   - UI stays under 300ms. Modals, sheets, drawers and toasts are the exceptions.
+   - Animate transform and opacity only (grid-rows collapse is the one exception).
+   - Nothing appears from scale(0): start at .95–.97 plus opacity 0.
+   - Popovers scale from their trigger; modals stay centred.
+   - Reduced motion keeps the fades and drops the movement.
+   - Hover motion only on devices that really hover.
+   Values mirror src/lib/motion.js; change both together.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Curves */
+  --km-ease-out: cubic-bezier(0.23, 1, 0.32, 1);     /* enter, exit, press: the default */
+  --km-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* something moving across the screen */
+  --km-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  /* sheets and drawers (iOS-like) */
+  --km-ease-hover: ease;                             /* colour, border, shadow changes */
+
+  /* Durations */
+  --km-dur-press: 160ms;    /* :active scale feedback */
+  --km-dur-hover: 150ms;    /* colour / shadow / lift on hover */
+  --km-dur-tooltip: 150ms;
+  --km-dur-popover: 180ms;  /* dropdowns, selects, menus, popovers */
+  --km-dur-swap: 200ms;     /* content replacing content in place */
+  --km-dur-enter: 240ms;    /* content arriving (data loaded, section revealed) */
+  --km-dur-modal: 240ms;
+  --km-dur-sheet: 400ms;    /* bottom sheets, side drawers */
+  --km-dur-toast: 400ms;
+  --km-dur-exit: 150ms;     /* every exit: leaving is quicker than arriving */
+  --km-dur-page: 220ms;     /* route change fade (app/template.js) */
+
+  /* Group entrances */
+  --km-stagger: 45ms;
+}
+
+/* ── Feedback ───────────────────────────────────────────────────────────── */
+
+/* Anything pressable: buttons, cards that are links, chips. */
+.km-press {
+  transition: transform var(--km-dur-press) var(--km-ease-out);
+}
+.km-press:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+
+/* Cards that lift on hover. Gated: touch screens fire a sticky hover on tap. */
+.km-lift {
+  transition: transform var(--km-dur-hover) var(--km-ease-out),
+    box-shadow var(--km-dur-hover) var(--km-ease-hover),
+    border-color var(--km-dur-hover) var(--km-ease-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .km-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Link underline that grows from the left on hover (instead of animating width). */
+.km-underline {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--km-dur-popover) var(--km-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .km-underline,
+  .km-underline-host:hover .km-underline {
+    transform: scaleX(1);
+  }
+}
+
+/* ── Overlays ───────────────────────────────────────────────────────────────
+   Enter on mount. To animate the exit, set data-closing on the element and
+   unmount after --km-dur-exit (useMotionPresence in src/lib/motion.js does it). */
+
+.km-scrim {
+  animation: km-fade-in var(--km-dur-modal) var(--km-ease-out) both;
+}
+.km-scrim[data-closing] {
+  animation: km-fade-out var(--km-dur-exit) var(--km-ease-out) both;
+}
+
+/* Centred dialog. Modals keep transform-origin: center. */
+.km-modal {
+  animation: km-modal-in var(--km-dur-modal) var(--km-ease-out) both;
+}
+.km-modal[data-closing] {
+  animation: km-modal-out var(--km-dur-exit) var(--km-ease-out) both;
+}
+
+/* Dropdowns, selects, menus, popovers: scale from the trigger.
+   Radix exposes the trigger side as a variable; otherwise set --km-origin
+   (e.g. "top left", "bottom center") on the element. */
+.km-popover {
+  transform-origin: var(
+    --radix-popover-content-transform-origin,
+    var(--radix-dropdown-menu-content-transform-origin, var(--km-origin, top center))
+  );
+  animation: km-pop-in var(--km-dur-popover) var(--km-ease-out) both;
+}
+.km-popover[data-side="top"],
+.km-popover[data-placement="top"] {
+  --km-pop-y: 4px;
+}
+.km-popover[data-closing],
+.km-popover[data-state="closed"] {
+  animation: km-pop-out var(--km-dur-exit) var(--km-ease-out) both;
+}
+
+/* Tooltip: same as a popover, quicker. */
+.km-tooltip {
+  transform-origin: var(--km-origin, bottom center);
+  animation: km-pop-in var(--km-dur-tooltip) var(--km-ease-out) both;
+}
+
+/* Bottom sheet (mobile dialogs). */
+.km-sheet {
+  animation: km-sheet-in var(--km-dur-sheet) var(--km-ease-drawer) both;
+}
+.km-sheet[data-closing] {
+  animation: km-sheet-out 200ms var(--km-ease-out) both;
+}
+
+/* Dialog that is a bottom sheet on phones and a centred modal from 640px up. */
+.km-sheet-modal {
+  animation: km-sheet-in var(--km-dur-sheet) var(--km-ease-drawer) both;
+}
+@media (min-width: 640px) {
+  .km-sheet-modal {
+    animation: km-modal-in var(--km-dur-modal) var(--km-ease-out) both;
+  }
+}
+
+/* Panels that mount already open and slide in from an edge (detail drawers,
+   mobile menus). For a panel that stays mounted and toggles, use .km-drawer. */
+.km-slide-right {
+  animation: km-slide-right-in var(--km-dur-sheet) var(--km-ease-drawer) both;
+}
+.km-slide-left {
+  animation: km-slide-left-in var(--km-dur-sheet) var(--km-ease-drawer) both;
+}
+
+/* Side drawer from the right (mobile nav, admin sidebar). Transition-driven, so
+   it can reverse mid-way: toggle data-open on it. */
+.km-drawer {
+  transform: translate3d(100%, 0, 0);
+  transition: transform var(--km-dur-sheet) var(--km-ease-drawer);
+}
+.km-drawer[data-open="true"] {
+  transform: translate3d(0, 0, 0);
+}
+.km-drawer-scrim {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--km-dur-sheet) var(--km-ease-out);
+}
+.km-drawer-scrim[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Toasts and banners that can arrive in quick succession: transitions, not
+   keyframes, so a new one retargets instead of restarting. */
+.km-toast {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity var(--km-dur-toast) ease, transform var(--km-dur-toast) ease;
+}
+@starting-style {
+  .km-toast {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+.km-toast[data-closing] {
+  opacity: 0;
+  transform: translateY(100%);
+  transition-duration: 200ms;
+}
+
+/* ── Content ────────────────────────────────────────────────────────────── */
+
+/* Content that arrives: data loaded, a step appears, a result shows. */
+.km-rise {
+  animation: km-rise-in var(--km-dur-enter) var(--km-ease-out) both;
+}
+
+/* Plain fade, for things whose position must not move. */
+.km-fade {
+  animation: km-fade-in var(--km-dur-swap) var(--km-ease-out) both;
+}
+
+/* Content replacing content in the same spot (tab panels, step bodies, price
+   after a coupon). Put a changing `key` on it so it remounts. The slight blur
+   hides the moment both states overlap. */
+.km-swap {
+  animation: km-swap-in var(--km-dur-swap) var(--km-ease-out) both;
+}
+
+/* A group of siblings arriving together: one entrance per container, short
+   uneven steps, never blocks interaction. Items past the 8th arrive with the 8th. */
+.km-stagger > * {
+  animation: km-rise-in var(--km-dur-enter) var(--km-ease-out) both;
+}
+.km-stagger > :nth-child(2) { animation-delay: calc(var(--km-stagger) * 1); }
+.km-stagger > :nth-child(3) { animation-delay: calc(var(--km-stagger) * 1.8); }
+.km-stagger > :nth-child(4) { animation-delay: calc(var(--km-stagger) * 2.5); }
+.km-stagger > :nth-child(5) { animation-delay: calc(var(--km-stagger) * 3.1); }
+.km-stagger > :nth-child(6) { animation-delay: calc(var(--km-stagger) * 3.6); }
+.km-stagger > :nth-child(7) { animation-delay: calc(var(--km-stagger) * 4); }
+.km-stagger > :nth-child(n + 8) { animation-delay: calc(var(--km-stagger) * 4.3); }
+
+/* Accordion / expandable section. Wrap the content in one child:
+   <div class="km-collapse" data-open="true"><div>…</div></div> */
+.km-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--km-dur-enter) var(--km-ease-out);
+}
+.km-collapse > * {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--km-dur-exit) var(--km-ease-out);
+}
+.km-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.km-collapse[data-open="true"] > * {
+  opacity: 1;
+  transition: opacity var(--km-dur-enter) var(--km-ease-out) 40ms;
+}
+
+/* Chevron / caret that turns when its section or menu opens. */
+.km-turn {
+  transition: transform var(--km-dur-popover) var(--km-ease-out);
+}
+[aria-expanded="true"] > .km-turn,
+[data-open="true"] > .km-turn,
+.km-turn[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+/* ── Loading ────────────────────────────────────────────────────────────── */
+
+.km-spin {
+  animation: km-spin 800ms linear infinite;
+}
+.km-skeleton {
+  background: linear-gradient(90deg, #f0f2f1 0%, #e4e8e6 50%, #f0f2f1 100%);
+  background-size: 200% 100%;
+  animation: km-shimmer 1.4s linear infinite;
+}
+
+/* ── Keyframes ──────────────────────────────────────────────────────────── */
+
+@keyframes km-fade-in { from { opacity: 0; } }
+@keyframes km-fade-out { to { opacity: 0; } }
+@keyframes km-modal-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes km-modal-out { to { opacity: 0; transform: scale(0.98); } }
+@keyframes km-pop-in { from { opacity: 0; transform: translateY(calc(var(--km-pop-y, -4px))) scale(0.97); } }
+@keyframes km-pop-out { to { opacity: 0; transform: scale(0.98); } }
+@keyframes km-sheet-in { from { transform: translate3d(0, 100%, 0); } }
+@keyframes km-sheet-out { to { transform: translate3d(0, 100%, 0); } }
+@keyframes km-slide-right-in { from { transform: translate3d(100%, 0, 0); } }
+@keyframes km-slide-left-in { from { transform: translate3d(-100%, 0, 0); } }
+@keyframes km-rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes km-swap-in { from { opacity: 0; filter: blur(2px); } }
+@keyframes km-spin { to { transform: rotate(360deg); } }
+@keyframes km-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ── Reduced motion: keep the fades, drop the movement ──────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .km-modal,
+  .km-popover,
+  .km-tooltip,
+  .km-sheet,
+  .km-sheet-modal,
+  .km-slide-right,
+  .km-slide-left,
+  .km-rise,
+  .km-swap,
+  .km-stagger > * {
+    animation-name: km-fade-in;
+    animation-delay: 0ms;
+  }
+  .km-modal[data-closing],
+  .km-popover[data-closing],
+  .km-popover[data-state="closed"],
+  .km-sheet[data-closing] {
+    animation-name: km-fade-out;
+  }
+  .km-press:active:not(:disabled) { transform: none; }
+  .km-lift:hover { transform: none; }
+  .km-drawer { transition-property: none; }
+  .km-toast { transition-property: opacity; }
+  .km-collapse { transition: none; }
+  .km-turn { transition: none; }
+  .km-spin { animation-duration: 2.4s; }
+  .km-skeleton { animation: none; }
+}

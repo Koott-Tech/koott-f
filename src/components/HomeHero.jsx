@@ -215,9 +215,9 @@ const CSS = `
   display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;
   background:#fff;border-radius:14px;padding:16px 12px 14px;
   box-shadow:0 6px 22px rgba(16,14,14,.10);text-decoration:none;
-  transition:transform .2s ease,box-shadow .2s ease;
+  transition:transform var(--km-dur-hover) var(--km-ease-out),box-shadow var(--km-dur-hover) ease;
 }
-.khh-card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(16,14,14,.14);}
+@media (hover:hover) and (pointer:fine){.khh-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(16,14,14,.14);}}
 .khh-card svg{margin-bottom:8px;}
 .khh-card-t{
   font-family:var(--k-sans)!important;font-size:16px!important;font-weight:700!important;

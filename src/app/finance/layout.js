@@ -118,7 +118,7 @@ export default function FinanceLayout({ children }) {
 
       {/* Mobile sidebar overlay and panel */}
       <div 
-        className={`lg:hidden fixed inset-0 z-50 transition-all duration-500 ease-in-out ${
+        className={`lg:hidden fixed inset-0 z-50 transition duration-500 ease-in-out ${
           isSidebarOpen 
             ? 'opacity-100 visible' 
             : 'opacity-0 invisible pointer-events-none'
@@ -232,9 +232,9 @@ export default function FinanceLayout({ children }) {
       </div>
 
       {/* Main content (adjust margin based on sidebar state) */}
-      <div className={`transition-all duration-300 ease-in-out ${isSidebarOpen ? 'lg:ml-64' : 'lg:ml-0'}`}>
+      <div className={`transition duration-300 ease-in-out ${isSidebarOpen ? 'lg:ml-64' : 'lg:ml-0'}`}>
         {/* Top bar - Fixed header with Finance Stats */}
-        <div className={`hidden lg:block bg-white shadow-sm border-b border-gray-200 fixed top-0 right-0 z-30 transition-all duration-300 ease-in-out ${
+        <div className={`hidden lg:block bg-white shadow-sm border-b border-gray-200 fixed top-0 right-0 z-30 transition duration-300 ease-in-out ${
           isSidebarOpen ? 'left-64' : 'left-0'
         }`}>
           <div className="px-6 py-3">

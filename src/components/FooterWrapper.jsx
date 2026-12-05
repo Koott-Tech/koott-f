@@ -12,7 +12,8 @@ export default function FooterWrapper() {
   // Dashboards render their own chrome; the marketing footer does not belong there.
   // /online-child-psychologist is the public listing, so only the /psychologist
   // dashboard is excluded by that prefix.
-  const hide = isDashboardPath(pathname) || pathname.startsWith('/profile');
+  // The booking flow (Figma "Booking Flow") is a full-screen checkout with no footer.
+  const hide = isDashboardPath(pathname) || pathname.startsWith('/profile') || pathname.startsWith('/book/');
 
   if (hide) return null;
 

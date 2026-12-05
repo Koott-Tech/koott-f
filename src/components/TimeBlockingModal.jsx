@@ -522,7 +522,7 @@ export default function TimeBlockingModal({ isOpen, onClose, onBlock }) {
                               key={slot}
                               type="button"
                               onClick={() => handleTimeSlotToggle(slot)}
-                              className={`p-2 rounded-lg border text-xs transition-all duration-200 w-full h-10 flex items-center justify-center ${
+                              className={`p-2 rounded-lg border text-xs transition duration-200 w-full h-10 flex items-center justify-center ${
                                 isTimeSlotSelected(slot)
                                   ? 'border-red-500 bg-red-50 text-red-700' 
                                   : 'border-gray-300 bg-white hover:border-gray-400 text-gray-700'

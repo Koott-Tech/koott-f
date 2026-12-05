@@ -27,7 +27,15 @@ export const PROFILE2_CSS = `
 .tpf-wrap{max-width:var(--tpf-w);margin:0 auto;}
 
 /* ───────── hero (402x444 on #F9FAFA) ───────── */
-.tpf-hero{display:flex;flex-direction:column;align-items:center;padding-bottom:40px;}
+.tpf-hero{position:relative;display:flex;flex-direction:column;align-items:center;padding-bottom:40px;}
+/* The design's watermark: the Koott wordmark, large and white, embossed into the grey
+   behind the portrait. */
+.tpf-hero::before{
+  content:"";position:absolute;left:50%;top:56px;width:340px;height:113px;transform:translateX(-50%);
+  background:url('/design/home/logo-white.svg') center/contain no-repeat;opacity:.9;pointer-events:none;
+  filter:brightness(0) invert(1) drop-shadow(0 1px 1px rgba(28,36,31,.06));
+}
+.tpf-hero > *{position:relative;}
 .tpf-head{display:flex;align-items:center;justify-content:space-between;width:100%;padding:4px 16px 12px;}
 .tpf-round{
   display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:9999px;

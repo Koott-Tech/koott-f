@@ -354,7 +354,7 @@ export default function Blog() {
               <button
                 key={category}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-4 py-2 rounded-full text-sm font-medium ${BLOG_UI_LINE_HEIGHT_CLASS} whitespace-nowrap flex-shrink-0 transition-all duration-200 ${
+                className={`px-4 py-2 rounded-full text-sm font-medium ${BLOG_UI_LINE_HEIGHT_CLASS} whitespace-nowrap flex-shrink-0 transition duration-200 ${
                   idx === visibleCategories.length - 1 && displayCategories.length <= 7 ? 'mr-4 md:mr-0' : ''
                 }`}
                 style={{
@@ -369,7 +369,7 @@ export default function Blog() {
             {displayCategories.length > 7 && (
               <button
                 onClick={() => setShowAllCategories(!showAllCategories)}
-                className={`px-4 py-2 rounded-full text-sm font-medium ${BLOG_UI_LINE_HEIGHT_CLASS} whitespace-nowrap flex-shrink-0 bg-white border-2 border-[#025545] text-[#025545] hover:bg-[#025545] hover:text-white transition-all duration-200 mr-4 md:mr-0`}
+                className={`px-4 py-2 rounded-full text-sm font-medium ${BLOG_UI_LINE_HEIGHT_CLASS} whitespace-nowrap flex-shrink-0 bg-white border-2 border-[#025545] text-[#025545] hover:bg-[#025545] hover:text-white transition duration-200 mr-4 md:mr-0`}
               >
                 {showAllCategories ? 'Show less' : `+${displayCategories.length - 7} more`}
               </button>

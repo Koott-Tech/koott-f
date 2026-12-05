@@ -5,6 +5,7 @@ import { isDashboardPath } from '@/lib/staffRoles';
 // KoottHeader is the cloned koott.in header. The previous Koott header is kept
 // in Header.jsx, unused, so the swap is easy to reverse.
 import Header from './KoottHeader';
+import { hasOwnPhoneHeader } from '@/lib/ownHeaderPaths';
 
 export default function HeaderWrapper() {
   const pathname = usePathname();
@@ -24,5 +25,14 @@ export default function HeaderWrapper() {
   // The client area used to hide this on phones because its own sidebar carried
   // the navigation there. That sidebar is gone (the dashboard prototype has
   // none), so the header is the navigation at every width.
+  // The 2.0 account screens draw their own back button on a phone (see ownHeaderPaths).
+  if (hasOwnPhoneHeader(pathname)) {
+    return (
+      <div className="koott-hdr-phone-off">
+        <style>{'@media (max-width:767px){.koott-hdr-phone-off{display:none}}'}</style>
+        <Header />
+      </div>
+    );
+  }
   return <Header />;
 }

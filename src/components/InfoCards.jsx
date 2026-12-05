@@ -154,8 +154,8 @@ export default function InfoCards({ cmsData = null, compact = false, hideIcons =
                 href={item.ctaLink || item.link || '#'}
                 className="info-card-cta flex items-center justify-between text-gray-900 group"
               >
-                <h6 className="transition-all group-hover:font-semibold" suppressHydrationWarning>{item.cta}</h6>
-                <span className="text-base md:text-lg group-hover:scale-125 group-hover:translate-x-1 transition-all duration-200 ease-out">→</span>
+                <h6 className="transition group-hover:font-semibold" suppressHydrationWarning>{item.cta}</h6>
+                <span className="text-base md:text-lg group-hover:scale-125 group-hover:translate-x-1 transition duration-200 ease-out">→</span>
               </Link>
             </div>
           </div>

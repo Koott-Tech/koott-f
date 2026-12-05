@@ -27,13 +27,13 @@ export default function BlockedTimeModal({ psychologistId, name, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8"
+      className="km-scrim fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8"
       role="dialog"
       aria-modal="true"
       aria-label={`Blocked time for ${name || 'therapist'}`}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
     >
-      <div className="w-full max-w-3xl rounded-xl bg-white shadow-xl">
+      <div className="km-modal w-full max-w-3xl rounded-xl bg-white shadow-xl">
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
           <div>
             <div className="flex items-center gap-2 text-base font-semibold text-gray-900">

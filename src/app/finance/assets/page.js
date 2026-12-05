@@ -142,8 +142,8 @@ function AssetForm({ form, categories, onClose, onSaved }) {
   const monthly = Number(f.cost) > 0 && Number(f.useful_life_months) > 0 ? (Number(f.cost) - Number(f.salvage_value || 0)) / Number(f.useful_life_months) : null;
   const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm';
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <form onSubmit={submit} className="bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="km-scrim fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <form onSubmit={submit} className="km-modal bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between">
           <div className="text-sm font-semibold">{title}</div>
           <button type="button" onClick={onClose} aria-label="Close" className="text-gray-400"><X className="h-4 w-4" /></button>
@@ -208,8 +208,8 @@ function ExpensePicker({ onClose, onPick }) {
   }, []);
   const shown = (list || []).filter((e) => !q || `${e.description} ${e.category} ${e.custom_category} ${e.vendor_supplier}`.toLowerCase().includes(q.toLowerCase()));
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Pick an expense">
-      <div className="bg-white rounded-lg w-full max-w-2xl max-h-[85vh] flex flex-col">
+    <div className="km-scrim fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Pick an expense">
+      <div className="km-modal bg-white rounded-lg w-full max-w-2xl max-h-[85vh] flex flex-col">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between gap-3">
           <div className="text-sm font-semibold">Which expense was a laptop, furniture or equipment purchase?</div>
           <button type="button" onClick={onClose} aria-label="Close" className="text-gray-400"><X className="h-4 w-4" /></button>

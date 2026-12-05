@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { clientApi, publicApi } from '@/lib/backendApi';
-import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
+import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { clientTimeZone } from '@/lib/sessionSlots';
 import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
@@ -53,10 +53,10 @@ const STUCK_SEARCH_H = 64;
    need  → matched against what they help with (area_of_expertise) */
 const TABS = [
   // `w` is the tab's width in Figma, so each label breaks onto the same two lines.
-  { key: 'all', label: 'All Conditions', icon: '/design/home/tab-consultant.png', w: 91 },
-  { key: 'clinical', label: 'Clinical Psychology', icon: '/design/home/tab-clinical.png', w: 94, kind: 'role', match: ['clinical'] },
-  { key: 'sexual', label: 'Sexual Wellness', icon: '/design/home/tab-sexual.png', w: 78, kind: 'need', match: ['sex', 'intimacy', 'vaginismus', 'erectile', 'ejaculation', 'libido'] },
-  { key: 'psychiatry', label: 'Psychiatry Department', icon: '/design/home/tab-psychiatrist.png', w: 97, kind: 'role', match: ['psychiatr'] },
+  { key: 'all', label: 'All Conditions', icon: '/design/home2/tab-all.svg', w: 91 },
+  { key: 'clinical', label: 'Clinical Psychology', icon: '/design/home2/tab-clinical.svg', w: 94, kind: 'role', match: ['clinical'] },
+  { key: 'sexual', label: 'Sexual Wellness', icon: '/design/home2/tab-sexual.svg', w: 78, kind: 'need', match: ['sex', 'intimacy', 'vaginismus', 'erectile', 'ejaculation', 'libido'] },
+  { key: 'psychiatry', label: 'Psychiatry Department', icon: '/design/home2/tab-psychiatry.svg', w: 97, kind: 'role', match: ['psychiatr'] },
 ];
 
 // The care team's WhatsApp, the same number the client dashboard uses.
@@ -130,18 +130,22 @@ function nextDays() {
   return out;
 }
 
-const titleCase = (s) => String(s || '')
+// Slugs ("bipolar-disorder") become "Bipolar Disorder"; labels already written out
+// ("Anxiety and stress", from the imported profiles) are kept as they are.
+const titleCase = (s) => (/[A-Z ]/.test(String(s || '')) ? String(s) : String(s || '')
   .replace(/[-_]+/g, ' ')
   .replace(/\b\w/g, (c) => c.toUpperCase())
   .replace(/\bAdhd\b/i, 'ADHD')
-  .replace(/\bOcd\b/i, 'OCD');
+  .replace(/\bOcd\b/i, 'OCD'));
 
-export default function Home2() {
+export default function Home2({ initial = null }) {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-  const [rows, setRows] = useState([]);
-  const [order, setOrder] = useState(null);
-  const [status, setStatus] = useState('loading');
+  // The server sends the list inside the page (lib/homeTherapists), so it is on screen
+  // from the first paint; without it (server fetch failed) the browser fetches it.
+  const [rows, setRows] = useState(() => (initial?.list ? applyTherapistOrder(initial.list, orderFromList(initial.order)) : []));
+  const [order, setOrder] = useState(() => orderFromList(initial?.order));
+  const [status, setStatus] = useState(initial?.list ? 'ready' : 'loading');
   const [tab, setTab] = useState('all');
   const [query, setQuery] = useState('');
   const [openFaq, setOpenFaq] = useState(0);
@@ -159,6 +163,18 @@ export default function Home2() {
 
   useEffect(() => {
     let off = false;
+    if (initial?.list) {
+      // The page can be older than the order's minute (it is rebuilt only when
+      // visited). Past two minutes, fetch a fresh order and availability.
+      if (initial.order && Date.now() - initial.at < 2 * 60 * 1000) return undefined;
+      (async () => {
+        const ord = await fetchTherapistOrder('default');
+        if (off || !ord) return;
+        setOrder(ord);
+        setRows(applyTherapistOrder(initial.list, ord));
+      })();
+      return () => { off = true; };
+    }
     (async () => {
       try {
         const [res, ord] = await Promise.all([publicApi.getPsychologists(), fetchTherapistOrder('default')]);
@@ -173,6 +189,25 @@ export default function Home2() {
     })();
     return () => { off = true; };
   }, []);
+
+  /* The preloader (layout.js) holds on a first visit until the list is on screen.
+     Once it has loaded (or failed), wait for the first cards' photos to decode —
+     at most 1.5 s — then tell it to lift. */
+  useEffect(() => {
+    if (status === 'loading' || typeof window === 'undefined' || window.__koottReady) return undefined;
+    let off = false;
+    const ready = () => {
+      if (off || window.__koottReady) return;
+      window.__koottReady = true;
+      try { performance.mark('koott-home-ready'); } catch (_) { /* old browser */ }
+      window.dispatchEvent(new Event('koott:ready'));
+    };
+    const imgs = Array.from(document.querySelectorAll('.tc2 img')).slice(0, 4);
+    const decoded = Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
+    const cap = new Promise((r) => { setTimeout(r, 1500); });
+    requestAnimationFrame(() => { Promise.race([decoded, cap]).then(ready); });
+    return () => { off = true; };
+  }, [status]);
 
   /* The follow-up nudge (Figma 8087:4633). Keyed on the user, so it also comes up
      right after signing in from the login sheet here, without a reload. Clients
@@ -345,7 +380,7 @@ export default function Home2() {
         </div>
 
         <div className="h2-stage">
-          <img className="h2-stage-img" src={`${ART}/hero-landscape.webp`} alt="" width={402} height={270} />
+          <img className="h2-stage-img" src={`${ART}/hero-landscape-2.webp`} alt="" width={402} height={270} />
           {/* The design's headline is drawn artwork, so it is wrapped in the page's
               one h1 and the alt carries the words. Without this the home page has
               no h1 at all. */}
@@ -411,10 +446,11 @@ export default function Home2() {
             <button type="button" className="h2-note-link" onClick={() => { setQuery(''); setTab('all'); }}>Show everyone</button>
           </p>
         )}
-        {visible.map((c) => (
+        {visible.map((c, i) => (
           <TherapistCard2
             key={c.id}
             t={c}
+            hint={i === 0}
             nextAt={order?.nextAt?.get(String(c.id)) || null}
             slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
             profileHref={profileHref(c)}

@@ -154,8 +154,8 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex justify-end" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-slate-900/30" onClick={onClose} aria-hidden />
-      <aside className="relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
+      <div className="km-scrim absolute inset-0 bg-slate-900/30" onClick={onClose} aria-hidden />
+      <aside className="km-slide-right relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Task{saving ? ' · saving…' : ''}</span>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>

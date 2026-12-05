@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./motion.css";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import HeaderWrapper from "@/components/HeaderWrapper";
@@ -148,9 +149,9 @@ export default async function RootLayout({ children }) {
                 let body = document.body;
                 let loader = document.getElementById(LOADER_ID);
                 // No minimum: the loader only covers the time the page really needs.
-                // Long enough for the wipe to finish when the preloader does play;
+                // Long enough for the 2.2 s wave to finish when the preloader does play;
                 // nothing at all on every later page, where it is already hidden.
-                const MIN_DISPLAY_TIME = firstVisit ? 1500 : 0;
+                const MIN_DISPLAY_TIME = firstVisit ? 2300 : 0;
                 let showTime = null; // Track when loader was shown
                 
                 // Show loader immediately on every page load/refresh with smooth fade in
@@ -196,7 +197,29 @@ export default async function RootLayout({ children }) {
                 
                 // Show loader immediately
                 showLoader();
-                
+
+                /* Arriving on the home page, the preloader stays until the therapist
+                   list has come back and been drawn: Home2 fires 'koott:ready' (and
+                   sets window.__koottReady) once it has. Capped at 8 s, so a slow or
+                   failed API never keeps anyone on the splash; Home2 then shows its
+                   own loading or error note. Later pages in the session don't wait. */
+                var HOLD = firstVisit && location.pathname === '/';
+                window.__koottSplashHold = HOLD;
+                if (HOLD) {
+                  var released = false;
+                  var release = function() {
+                    if (released) return;
+                    released = true;
+                    try { performance.mark('koott-splash-release'); } catch (e) { /* old browser */ }
+                    hideLoader();
+                  };
+                  if (window.__koottReady) release();
+                  window.addEventListener('koott:ready', release, { once: true });
+                  setTimeout(release, 8000);
+                  window.addEventListener('pageshow', function(event) {
+                    if (event.persisted) release();
+                  });
+                } else
                 // Hide as soon as the page's HTML is ready — the server-rendered content
                 // is already there. (Waiting for window 'load' held the loader until every
                 // image and font had downloaded.)
@@ -347,15 +370,48 @@ export default async function RootLayout({ children }) {
             }
             #koott-splash .kl-mark img { display: block; width: 153px; height: 51px; }
             #koott-splash .kl-mark-base { opacity: .2; }
-            /* The wipe: a window over the finished wordmark that opens left to right. */
+            /* The fill: water flows in from the left, its wavy front rippling as it
+               goes, and the faint mark turns bright behind it.
+               Smooth by construction: only transform moves (the compositor runs
+               it, so the page loading underneath can't make it stutter). The water
+               body slides right while the bright wordmark inside it slides left by
+               the same amount, so the letters stay put and only the water moves.
+               The wavy front is a static mask on the water, repeated downwards; the
+               water also drifts up one wave as it goes, so the front ripples. */
             #koott-splash .kl-mark-wipe {
               position: absolute;
               inset: 0;
-              width: 0;
               overflow: hidden;
-              animation: klWipe 1100ms cubic-bezier(.22,.61,.36,1) 120ms forwards;
             }
-            @keyframes klWipe { to { width: 153px; } }
+            #koott-splash .kl-flow {
+              position: absolute;
+              left: 0;
+              top: 0;
+              width: 177px;   /* the mark's 153 + the wavy front */
+              height: 71px;   /* the mark's 51 + one wave, for the upward drift */
+              -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 177 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0H160Q172 5 160 10T160 20H0Z'/%3E%3C/svg%3E");
+                      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 177 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0H160Q172 5 160 10T160 20H0Z'/%3E%3C/svg%3E");
+              -webkit-mask-size: 177px 20px;
+                      mask-size: 177px 20px;
+              -webkit-mask-repeat: repeat-y;
+                      mask-repeat: repeat-y;
+              transform: translate3d(-177px, 0, 0);
+              will-change: transform;
+              animation: klFlow 2200ms cubic-bezier(.65,0,.35,1) 100ms forwards;
+            }
+            #koott-splash .kl-flow img {
+              transform: translate3d(177px, 0, 0);
+              will-change: transform;
+              animation: klFlowMark 2200ms cubic-bezier(.65,0,.35,1) 100ms forwards;
+            }
+            @keyframes klFlow {
+              from { transform: translate3d(-177px, 0, 0); }
+              to   { transform: translate3d(0, -20px, 0); }
+            }
+            @keyframes klFlowMark {
+              from { transform: translate3d(177px, 0, 0); }
+              to   { transform: translate3d(0, 20px, 0); }
+            }
             #koott-splash .kl-badge {
               position: absolute;
               left: 50%;
@@ -366,10 +422,11 @@ export default async function RootLayout({ children }) {
               flex-direction: column;
               align-items: center;
               gap: 5px;
-              opacity: 0;
-              animation: klFade 600ms ease-out 900ms forwards;
+              /* There from the first frame; only a short settle, no wait. */
+              opacity: .4;
+              animation: klFade 350ms ease-out both;
             }
-            @keyframes klFade { to { opacity: .4; } }
+            @keyframes klFade { from { opacity: 0; translate: 0 6px; } to { opacity: .4; translate: 0 0; } }
             #koott-splash .kl-badge-i {
               display: flex;
               align-items: center;
@@ -397,7 +454,7 @@ export default async function RootLayout({ children }) {
               visibility: hidden;
             }
             @media (prefers-reduced-motion: reduce) {
-              #koott-splash .kl-mark-wipe { animation: none; width: 153px; }
+              #koott-splash .kl-flow, #koott-splash .kl-flow img { animation: none; transform: none; }
               #koott-splash .kl-badge { animation: none; opacity: .4; }
               body.loaded #koott-splash { transform: none; }
             }
@@ -459,7 +516,9 @@ export default async function RootLayout({ children }) {
           <div className="kl-mark" role="img" aria-label="Koott">
             <img className="kl-mark-base" src="/design/home/logo-white.svg" alt="" width={153} height={51} />
             <span className="kl-mark-wipe">
-              <img src="/design/home/logo-splash.svg" alt="" width={153} height={51} />
+              <span className="kl-flow">
+                <img src="/design/home/logo-splash.svg" alt="" width={153} height={51} />
+              </span>
             </span>
           </div>
           <div className="kl-badge" aria-hidden="true">

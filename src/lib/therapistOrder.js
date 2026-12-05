@@ -15,16 +15,22 @@ export async function fetchTherapistOrder(list = 'default', init = {}) {
     const res = await fetch(`${API}/public/psychologists/order?list=${list}`, init);
     if (!res.ok) return null;
     const json = await res.json();
-    const order = json?.data?.order || [];
-    return {
-      rank: new Map(order.map((o, i) => [String(o.id), i])),
-      nextAt: new Map(order.map((o) => [String(o.id), o.nextAvailableAt || null])),
-      // How many free starts are left on that first free day ("+2 slots" on a card).
-      slotsOnDay: new Map(order.map((o) => [String(o.id), o.slotsOnDay ?? null])),
-    };
+    return orderFromList(json?.data?.order || []);
   } catch (_) {
     return null;
   }
+}
+
+/** The endpoint's raw `order` array → the lookup maps above. The server-rendered home
+    passes the raw array (Maps can't cross from a server to a client component). */
+export function orderFromList(order) {
+  if (!Array.isArray(order)) return null;
+  return {
+    rank: new Map(order.map((o, i) => [String(o.id), i])),
+    nextAt: new Map(order.map((o) => [String(o.id), o.nextAvailableAt || null])),
+    // How many free starts are left on that first free day ("+2 slots" on a card).
+    slotsOnDay: new Map(order.map((o) => [String(o.id), o.slotsOnDay ?? null])),
+  };
 }
 
 /** Sort items by the fetched order; items it does not know keep their place after the rest. */

@@ -601,7 +601,7 @@ export default function Header() {
                   <h2 className="header-nav-item inline-block" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Counselling</h2>
                     <ChevronUpIcon className={`transition-transform ${isFindCareOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-0 bg-indigo-700 transition-all duration-150 group-hover:w-[calc(100%-1.25rem)]"></span>
+                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-[calc(100%-1.25rem)] bg-indigo-700 km-underline"></span>
                   
                   {/* Condition menu — INDIVIDUAL / RELATIONSHIP / SEXUAL & INTIMACY,
                       driven entirely by published rows in counselling_services. */}
@@ -630,7 +630,7 @@ export default function Header() {
                     <h2 className="header-nav-item inline-block" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Assessments</h2>
                     <ChevronUpIcon className={`transition-transform ${isAssessmentsOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-0 bg-indigo-700 transition-all duration-150 group-hover:w-[calc(100%-1.25rem)]"></span>
+                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-[calc(100%-1.25rem)] bg-indigo-700 km-underline"></span>
 
                   {isAssessmentsOpen && (
                     <div className="header-dropdown assessments-dropdown absolute top-full left-1/2 transform -translate-x-1/2 w-96 bg-white rounded-lg shadow-lg border border-gray-100 py-4 z-50 mt-4">
@@ -641,18 +641,18 @@ export default function Header() {
                             onMouseEnter={() => { setActiveSubmenu('assess-adhd'); setClickedSubmenu(null); }}
                             onMouseLeave={(e) => { const rt = e.relatedTarget; if (!rt || !e.currentTarget.contains(rt)) setActiveSubmenu(null); }}
                           >
-                            <div className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition-all duration-200"
+                            <div className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition duration-200"
                               onClick={() => { setClickedSubmenu(clickedSubmenu === 'assess-adhd' ? null : 'assess-adhd'); setActiveSubmenu(null); }}>
-                              <h2 className="text-gray-900 hover:translate-x-1 transition-all duration-200" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>ADHD</h2>
+                              <h2 className="text-gray-900 transition duration-200" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>ADHD</h2>
                               <svg className="w-4 h-4 text-gray-500 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                             </div>
                             {(activeSubmenu === 'assess-adhd' || clickedSubmenu === 'assess-adhd') && (
                               <div className="absolute left-full top-0 -ml-1 w-64 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-50"
                                 onMouseEnter={() => setActiveSubmenu('assess-adhd')} onMouseLeave={() => setActiveSubmenu(null)}>
                                 {assessmentsMenuItems.adhd.map((item, idx) => (
-                                  <div key={idx} className="py-2 cursor-pointer hover:bg-gray-50 px-4 transition-all duration-200"
+                                  <div key={idx} className="py-2 cursor-pointer hover:bg-gray-50 px-4 transition duration-200"
                                     onClick={() => { router.push(item.url); setClickedSubmenu(null); setIsAssessmentsOpen(false); }}>
-                                    <h2 className="text-gray-700 hover:translate-x-1 transition-all duration-200" style={{ fontSize: '14px', fontWeight: 400, lineHeight: '1.2', margin: '0 0 0.5rem 0' }}>{item.name}</h2>
+                                    <h2 className="text-gray-700 transition duration-200" style={{ fontSize: '14px', fontWeight: 400, lineHeight: '1.2', margin: '0 0 0.5rem 0' }}>{item.name}</h2>
                                   </div>
                                 ))}
                               </div>
@@ -664,18 +664,18 @@ export default function Header() {
                             onMouseEnter={() => { setActiveSubmenu('assess-ebs'); setClickedSubmenu(null); }}
                             onMouseLeave={(e) => { const rt = e.relatedTarget; if (!rt || !e.currentTarget.contains(rt)) setActiveSubmenu(null); }}
                           >
-                            <div className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition-all duration-200"
+                            <div className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition duration-200"
                               onClick={() => { setClickedSubmenu(clickedSubmenu === 'assess-ebs' ? null : 'assess-ebs'); setActiveSubmenu(null); }}>
-                              <h2 className="text-gray-900 hover:translate-x-1 transition-all duration-200" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Emotional & Behavioral Screening</h2>
+                              <h2 className="text-gray-900 transition duration-200" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Emotional & Behavioral Screening</h2>
                               <svg className="w-4 h-4 text-gray-500 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                             </div>
                             {(activeSubmenu === 'assess-ebs' || clickedSubmenu === 'assess-ebs') && (
                               <div className="absolute left-full top-0 -ml-1 w-64 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-50"
                                 onMouseEnter={() => setActiveSubmenu('assess-ebs')} onMouseLeave={() => setActiveSubmenu(null)}>
                                 {assessmentsMenuItems.ebs.map((item, idx) => (
-                                  <div key={idx} className="py-2 cursor-pointer hover:bg-gray-50 px-4 transition-all duration-200"
+                                  <div key={idx} className="py-2 cursor-pointer hover:bg-gray-50 px-4 transition duration-200"
                                     onClick={() => { router.push(item.url); setClickedSubmenu(null); setIsAssessmentsOpen(false); }}>
-                                    <h2 className="text-gray-700 hover:translate-x-1 transition-all duration-200" style={{ fontSize: '14px', fontWeight: 400, lineHeight: '1.2', margin: '0 0 0.5rem 0' }}>{item.name}</h2>
+                                    <h2 className="text-gray-700 transition duration-200" style={{ fontSize: '14px', fontWeight: 400, lineHeight: '1.2', margin: '0 0 0.5rem 0' }}>{item.name}</h2>
                                   </div>
                                 ))}
                               </div>
@@ -687,18 +687,18 @@ export default function Header() {
                             onMouseEnter={() => { setActiveSubmenu('assess-intelligence'); setClickedSubmenu(null); }}
                             onMouseLeave={(e) => { const rt = e.relatedTarget; if (!rt || !e.currentTarget.contains(rt)) setActiveSubmenu(null); }}
                           >
-                            <div className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition-all duration-200"
+                            <div className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition duration-200"
                               onClick={() => { setClickedSubmenu(clickedSubmenu === 'assess-intelligence' ? null : 'assess-intelligence'); setActiveSubmenu(null); }}>
-                              <h2 className="text-gray-900 hover:translate-x-1 transition-all duration-200" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Intelligence Test</h2>
+                              <h2 className="text-gray-900 transition duration-200" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Intelligence Test</h2>
                               <svg className="w-4 h-4 text-gray-500 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                             </div>
                             {(activeSubmenu === 'assess-intelligence' || clickedSubmenu === 'assess-intelligence') && (
                               <div className="absolute left-full top-0 -ml-1 w-64 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-50"
                                 onMouseEnter={() => setActiveSubmenu('assess-intelligence')} onMouseLeave={() => setActiveSubmenu(null)}>
                                 {assessmentsMenuItems.intelligence.map((item, idx) => (
-                                  <div key={idx} className="py-2 cursor-pointer hover:bg-gray-50 px-4 transition-all duration-200"
+                                  <div key={idx} className="py-2 cursor-pointer hover:bg-gray-50 px-4 transition duration-200"
                                     onClick={() => { router.push(item.url); setClickedSubmenu(null); setIsAssessmentsOpen(false); }}>
-                                    <h2 className="text-gray-700 hover:translate-x-1 transition-all duration-200" style={{ fontSize: '14px', fontWeight: 400, lineHeight: '1.2', margin: '0 0 0.5rem 0' }}>{item.name}</h2>
+                                    <h2 className="text-gray-700 transition duration-200" style={{ fontSize: '14px', fontWeight: 400, lineHeight: '1.2', margin: '0 0 0.5rem 0' }}>{item.name}</h2>
                                   </div>
                                 ))}
                               </div>
@@ -710,18 +710,18 @@ export default function Header() {
                             onMouseEnter={() => { setActiveSubmenu('assess-projective'); setClickedSubmenu(null); }}
                             onMouseLeave={(e) => { const rt = e.relatedTarget; if (!rt || !e.currentTarget.contains(rt)) setActiveSubmenu(null); }}
                           >
-                            <div className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition-all duration-200"
+                            <div className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition duration-200"
                               onClick={() => { setClickedSubmenu(clickedSubmenu === 'assess-projective' ? null : 'assess-projective'); setActiveSubmenu(null); }}>
-                              <h2 className="text-gray-900 hover:translate-x-1 transition-all duration-200" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Projective Tests</h2>
+                              <h2 className="text-gray-900 transition duration-200" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Projective Tests</h2>
                               <svg className="w-4 h-4 text-gray-500 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                             </div>
                             {(activeSubmenu === 'assess-projective' || clickedSubmenu === 'assess-projective') && (
                               <div className="absolute left-full top-0 -ml-1 w-64 bg-white rounded-lg shadow-lg border border-gray-100 py-2 z-50"
                                 onMouseEnter={() => setActiveSubmenu('assess-projective')} onMouseLeave={() => setActiveSubmenu(null)}>
                                 {assessmentsMenuItems.projective.map((item, idx) => (
-                                  <div key={idx} className="py-2 cursor-pointer hover:bg-gray-50 px-4 transition-all duration-200"
+                                  <div key={idx} className="py-2 cursor-pointer hover:bg-gray-50 px-4 transition duration-200"
                                     onClick={() => { router.push(item.url); setClickedSubmenu(null); setIsAssessmentsOpen(false); }}>
-                                    <h2 className="text-gray-700 hover:translate-x-1 transition-all duration-200" style={{ fontSize: '14px', fontWeight: 400, lineHeight: '1.2', margin: '0 0 0.5rem 0' }}>{item.name}</h2>
+                                    <h2 className="text-gray-700 transition duration-200" style={{ fontSize: '14px', fontWeight: 400, lineHeight: '1.2', margin: '0 0 0.5rem 0' }}>{item.name}</h2>
                                   </div>
                                 ))}
                               </div>
@@ -767,7 +767,7 @@ export default function Header() {
                     <h2 className="header-nav-item inline-block" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Better Parenting</h2>
                     <ChevronUpIcon className={`transition-transform ${isBetterParentingOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-0 bg-indigo-700 transition-all duration-150 group-hover:w-[calc(100%-1.25rem)]"></span>
+                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-[calc(100%-1.25rem)] bg-indigo-700 km-underline"></span>
 
                   {isBetterParentingOpen && (
                     <div className="header-dropdown absolute top-full left-0 mt-4 w-96 bg-white rounded-lg shadow-lg border border-gray-100 py-4 z-50">
@@ -775,13 +775,13 @@ export default function Header() {
                         {betterParentingMenuItems.map((item, idx) => (
                           <div
                             key={idx}
-                            className="py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 flex items-center gap-3 transition-all duration-200"
+                            className="py-2 cursor-pointer hover:bg-gray-50 rounded-md px-2 flex items-center gap-3 transition duration-200"
                             onClick={() => {
                               router.push(item.url);
                               setIsBetterParentingOpen(false);
                             }}
                           >
-                            <span className="text-gray-700 text-sm hover:translate-x-1 transition-all duration-200">
+                            <span className="text-gray-700 text-sm transition duration-200">
                               {item.name}
                             </span>
                           </div>
@@ -811,7 +811,7 @@ export default function Header() {
                     <h2 className="header-nav-item inline-block" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>About Us</h2>
                     <ChevronUpIcon className={`transition-transform ${isAboutOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-0 bg-indigo-700 transition-all duration-150 group-hover:w-[calc(100%-1.25rem)]"></span>
+                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-[calc(100%-1.25rem)] bg-indigo-700 km-underline"></span>
                   
                                      {/* About Us Dropdown */}
                    {isAboutOpen && (
@@ -858,7 +858,7 @@ export default function Header() {
                   <h2 className="header-nav-item inline-block" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>Resources</h2>
                     <ChevronUpIcon className={`transition-transform ${isResourcesOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-0 bg-indigo-700 transition-all duration-150 group-hover:w-[calc(100%-1.25rem)]"></span>
+                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-[calc(100%-1.25rem)] bg-indigo-700 km-underline"></span>
                   
                   {/* Resources Dropdown */}
                   {isResourcesOpen && (
@@ -913,7 +913,7 @@ export default function Header() {
                   >
                     <h2 className="header-nav-item inline-block" style={{ fontSize: '16px', fontWeight: 500, lineHeight: '1.2', margin: 0 }}>View Therapists</h2>
                   </button>
-                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-0 bg-indigo-700 transition-all duration-150 group-hover:w-[calc(100%-1.25rem)]"></span>
+                  <span className="pointer-events-none absolute -bottom-3 left-0 h-0.5 w-[calc(100%-1.25rem)] bg-indigo-700 km-underline"></span>
                 </li>
 
               </ul>
@@ -990,7 +990,7 @@ export default function Header() {
               >
                 <span className="relative">
                   Login
-                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gray-800 transition-all duration-300 ease-out group-hover:w-full"></span>
+                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-gray-800 km-underline"></span>
                 </span>
               </button>
             )}
@@ -1026,7 +1026,7 @@ export default function Header() {
 
         {/* Mobile Menu Sidebar */}
         <div 
-          className={`xl:hidden fixed inset-0 z-50 flex flex-col transition-all duration-500 ease-in-out ${
+          className={`xl:hidden fixed inset-0 z-50 flex flex-col transition duration-500 ease-in-out ${
             isMobileMenuOpen 
               ? 'opacity-100 visible' 
               : 'opacity-0 invisible pointer-events-none'
@@ -1350,8 +1350,8 @@ export default function Header() {
                     <div className="ml-4 space-y-1 py-2">
                       <div className="px-4 py-1 space-y-1">
                         {betterParentingMenuItems.map((item, idx) => (
-                          <div key={idx} className="py-1.5 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition-all duration-200" onClick={() => { router.push(item.url); setIsMobileMenuOpen(false); }}>
-                            <span className="text-gray-700 mobile-menu-item-text hover:translate-x-1 transition-all duration-200" style={{ fontSize: '14px' }}>{item.name}</span>
+                          <div key={idx} className="py-1.5 cursor-pointer hover:bg-gray-50 rounded-md px-2 transition duration-200" onClick={() => { router.push(item.url); setIsMobileMenuOpen(false); }}>
+                            <span className="text-gray-700 mobile-menu-item-text transition duration-200" style={{ fontSize: '14px' }}>{item.name}</span>
                           </div>
                         ))}
                       </div>

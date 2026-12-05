@@ -22,6 +22,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import LogoLoader from '@/components/LogoLoader';
 import { previewFromParams } from '@/lib/dashboardPreview';
+import { hasOwnPhoneHeader } from '@/lib/ownHeaderPaths';
 
 /**
  * The site header is fixed and reserves no space of its own, hence the 63px.
@@ -36,8 +37,11 @@ const Shell = ({ children }) => {
   // rest stay at 1024.
   const path = usePathname() || '';
   const wide = path.startsWith('/profile/sessions') || path === '/profile';
+  // No site header on a phone for the 2.0 screens, so no room is kept for it there.
+  const own = hasOwnPhoneHeader(path);
   return (
-    <div style={{ paddingTop: 63, minHeight: 'calc(100vh - 63px)', background: '#fff' }}>
+    <div className={own ? 'koott-shell-own' : undefined} style={{ paddingTop: 63, minHeight: 'calc(100vh - 63px)', background: '#fff' }}>
+      {own && <style>{'@media (max-width:767px){.koott-shell-own{padding-top:0!important}}'}</style>}
       <div style={{ position: 'relative', maxWidth: wide ? 1228 : 1024, margin: '0 auto', minHeight: 'calc(100vh - 63px)' }}>
         {children}
       </div>

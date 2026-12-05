@@ -251,12 +251,16 @@ export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, ti
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
     >
       <style dangerouslySetInnerHTML={{ __html: LOGIN2_CSS }} />
+      <div className="lgn-wrap">
+      <button type="button" className="lgn-close" onClick={() => onClose?.()} aria-label="Close">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 4 4 12M4 4l8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+      </button>
       <div className="lgn-sheet">
         <div className="lgn-handle"><span /></div>
 
         {step === 'code' && (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img className="lgn-mark" src="/favicon-512.png" alt="" width={48} height={48} />
+          <img className="lgn-mark" src="/design/login2/otp.svg" alt="" width={48} height={48} />
         )}
 
         {step === 'phone' && (
@@ -426,6 +430,7 @@ export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, ti
             </div>
           </>
         )}
+      </div>
       </div>
     </div>
   );

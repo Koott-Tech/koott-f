@@ -836,7 +836,7 @@ export default function AdsLandingPage() {
           .guide-video-card {
             cursor: pointer;
             will-change: transform;
-            transition: transform 0.25s cubic-bezier(.4,2,.6,1), box-shadow 0.2s;
+            transition: transform var(--km-dur-hover) var(--km-ease-out), box-shadow 0.2s;
             z-index: 1;
             width: 100%;
             min-width: 300px;
@@ -1579,11 +1579,11 @@ export default function AdsLandingPage() {
                       
                       {/* Read More Button */}
                       <div className="read-more-button absolute bottom-6 md:bottom-8 left-6">
-                        <button className="bg-white/20 backdrop-blur-md hover:bg-white/30 text-white p-0 h-8 rounded-2xl text-sm font-medium transition-all duration-200 flex items-center shadow-sm border border-white/20 overflow-hidden group">
+                        <button className="bg-white/20 backdrop-blur-md hover:bg-white/30 text-white p-0 h-8 rounded-2xl text-sm font-medium transition duration-200 flex items-center shadow-sm border border-white/20 overflow-hidden group">
                           <span className="px-3">Find more</span>
                            <span className="w-8 h-8 rounded-full flex items-center justify-center group-hover:bg-[#EAE4F4] transition-colors duration-200" style={{ backgroundColor: 'rgb(245, 246, 253)' }}>
                             <svg
-                              className="w-3.5 h-3.5 group-hover:scale-110 transition-all duration-200"
+                              className="w-3.5 h-3.5 group-hover:scale-110 transition duration-200"
                               fill="none"
                               stroke="#000000"
                               strokeOpacity="0.6"
@@ -1940,7 +1940,7 @@ export default function AdsLandingPage() {
                               fontSize: '0.875rem',
                               fontWeight: 600,
                               cursor: 'pointer',
-                              transition: 'all 0.2s ease',
+                              transition: 'color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease',
                               boxShadow: '0 2px 4px rgba(63, 46, 115, 0.2)'
                             }}
                             onMouseEnter={(e) => {
@@ -2237,7 +2237,7 @@ export default function AdsLandingPage() {
                       </svg>
                     </button>
                     <div
-                      className={`overflow-hidden transition-all duration-300 ease-out ${
+                      className={`overflow-hidden transition duration-300 ease-out ${
                         isOpen ? "max-h-96 md:max-h-64 opacity-100" : "max-h-0 opacity-0"
                       }`}
                     >

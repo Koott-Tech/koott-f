@@ -234,7 +234,7 @@ const PsychologistCalendarView = ({ psychologistId, psychologistName, onClose })
                       <div
                         key={day}
                         onClick={() => isAvailable && setSelectedDate(new Date(year, month, day))}
-                        className={`text-center py-1 rounded-lg transition-all duration-200 text-xs cursor-pointer border ${
+                        className={`text-center py-1 rounded-lg transition duration-200 text-xs cursor-pointer border ${
                           isSelected
                             ? 'bg-[#025545] text-white font-bold shadow-lg border-[#025545]'
                             : isToday && shouldHighlightAvailable

@@ -275,7 +275,7 @@ function EditTherapistModal({ therapist, onClose, onSaved }) {
             <button
               type="submit"
               disabled={loading}
-              className="flex-2 bg-[#025545] text-white px-8 py-2 rounded-xl hover:bg-[#012f23] disabled:opacity-50 transition-all text-sm font-medium flex items-center justify-center gap-2"
+              className="flex-2 bg-[#025545] text-white px-8 py-2 rounded-xl hover:bg-[#012f23] disabled:opacity-50 transition text-sm font-medium flex items-center justify-center gap-2"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               {therapist.psychologist?.id ? 'Update Profile' : 'Link Profile'}
@@ -476,7 +476,7 @@ export default function TherapistsPage() {
           return (
             <div
               key={`${row.name || 'n'}-${row.email || 'e'}-${idx}`}
-              className={`bg-white border-2 shadow-sm hover:shadow-md transition-all p-6 w-full rounded-lg ${isDuplicateRow ? 'border-amber-300' : 'border-gray-200'}`}
+              className={`bg-white border-2 shadow-sm hover:shadow-md transition p-6 w-full rounded-lg ${isDuplicateRow ? 'border-amber-300' : 'border-gray-200'}`}
             >
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div className="flex items-center gap-4 flex-1">

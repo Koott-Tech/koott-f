@@ -1323,8 +1323,8 @@ export default function DoctorModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+    <div className="km-scrim fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="km-modal bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         <div className="sticky top-0 z-10 flex-shrink-0 bg-white/95 backdrop-blur border-b border-slate-200 px-6 py-4">
           <div className="flex justify-between items-center">
             <p className="text-sm font-semibold text-slate-800 tracking-tight">

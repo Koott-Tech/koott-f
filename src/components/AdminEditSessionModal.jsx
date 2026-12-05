@@ -370,8 +370,8 @@ export default function AdminEditSessionModal({
   if (!isOpen || !session) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-50 p-4 transition-all duration-300">
-      <div className="bg-white rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.2)] max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col transform transition-all duration-300 scale-100 border border-white/20">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-50 p-4 transition duration-300">
+      <div className="bg-white rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.2)] max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col transform transition duration-300 scale-100 border border-white/20">
         {/* Header */}
         <div className="flex items-center justify-between px-8 py-5 border-b border-slate-100 bg-gradient-to-r from-[#025545] to-[#189e4f] flex-shrink-0">
           <div className="flex items-center gap-4">
@@ -393,7 +393,7 @@ export default function AdminEditSessionModal({
             </div>
             <button
               onClick={onClose}
-              className="p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition-all duration-200 disabled:opacity-50"
+              className="p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition duration-200 disabled:opacity-50"
               disabled={isLoading}
               aria-label="Close"
             >
@@ -425,7 +425,7 @@ export default function AdminEditSessionModal({
                 
                 {/* Current Doctor Display */}
                 <div className="group relative">
-                  <div className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white text-slate-900 font-bold text-sm shadow-sm group-hover:border-[#025545]/30 transition-all">
+                  <div className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white text-slate-900 font-bold text-sm shadow-sm group-hover:border-[#025545]/30 transition">
                     {(() => {
                       if (psychologistId) {
                         const selectedPsych = psychologists.find(p => p.id === psychologistId);
@@ -445,7 +445,7 @@ export default function AdminEditSessionModal({
                   <button
                     type="button"
                     onClick={() => setShowDoctorDropdown(!showDoctorDropdown)}
-                    className="mt-3 w-full px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all text-xs font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-[0.98]"
+                    className="mt-3 w-full px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition text-xs font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-[0.98]"
                     disabled={isLoading || isLoadingData}
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${showDoctorDropdown ? 'rotate-180' : ''} transition-transform duration-300`} />
@@ -463,7 +463,7 @@ export default function AdminEditSessionModal({
                         placeholder="Filter by name..."
                         value={searchPsychologist}
                         onChange={(e) => setSearchPsychologist(e.target.value)}
-                        className="w-full pl-10 pr-3 py-2.5 border border-slate-100 rounded-xl bg-slate-50 focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all text-sm outline-none"
+                        className="w-full pl-10 pr-3 py-2.5 border border-slate-100 rounded-xl bg-slate-50 focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition text-sm outline-none"
                       />
                     </div>
                     <select
@@ -475,7 +475,7 @@ export default function AdminEditSessionModal({
                         }
                       }}
                       required
-                      className="w-full px-3 py-3 border border-slate-200 rounded-xl bg-white focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all text-sm outline-none font-medium cursor-pointer"
+                      className="w-full px-3 py-3 border border-slate-200 rounded-xl bg-white focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition text-sm outline-none font-medium cursor-pointer"
                       disabled={isLoading || isLoadingData}
                     >
                       <option value="">Select Specialist</option>
@@ -500,7 +500,7 @@ export default function AdminEditSessionModal({
                 
                 {/* Current Client Display */}
                 <div className="group relative">
-                  <div className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm group-hover:border-[#025545]/30 transition-all">
+                  <div className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm group-hover:border-[#025545]/30 transition">
                     <div className="text-sm font-bold text-slate-900">
                       {(() => {
                         if (clientId && clients.length > 0) {
@@ -526,7 +526,7 @@ export default function AdminEditSessionModal({
                   <button
                     type="button"
                     onClick={() => setShowClientDropdown(!showClientDropdown)}
-                    className="mt-3 w-full px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all text-xs font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-[0.98]"
+                    className="mt-3 w-full px-4 py-2.5 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition text-xs font-bold flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-[0.98]"
                     disabled={isLoading || isLoadingData}
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${showClientDropdown ? 'rotate-180' : ''} transition-transform duration-300`} />
@@ -544,7 +544,7 @@ export default function AdminEditSessionModal({
                         placeholder="Filter by name..."
                         value={searchClient}
                         onChange={(e) => setSearchClient(e.target.value)}
-                        className="w-full pl-10 pr-3 py-2.5 border border-slate-100 rounded-xl bg-slate-50 focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all text-sm outline-none"
+                        className="w-full pl-10 pr-3 py-2.5 border border-slate-100 rounded-xl bg-slate-50 focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition text-sm outline-none"
                       />
                     </div>
                     <select
@@ -556,7 +556,7 @@ export default function AdminEditSessionModal({
                         }
                       }}
                       required
-                      className="w-full px-3 py-3 border border-slate-200 rounded-xl bg-white focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all text-sm outline-none font-medium cursor-pointer"
+                      className="w-full px-3 py-3 border border-slate-200 rounded-xl bg-white focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition text-sm outline-none font-medium cursor-pointer"
                       disabled={isLoading || isLoadingData}
                     >
                       <option value="">Select Client</option>
@@ -589,7 +589,7 @@ export default function AdminEditSessionModal({
                       value={scheduledDate}
                       onChange={(e) => setScheduledDate(e.target.value)}
                       required
-                      className="w-full pl-12 pr-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                      className="w-full pl-12 pr-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                       disabled={isLoading}
                     />
                   </div>
@@ -605,7 +605,7 @@ export default function AdminEditSessionModal({
                       value={scheduledTime}
                       onChange={(e) => setScheduledTime(e.target.value)}
                       required
-                      className="w-full pl-12 pr-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                      className="w-full pl-12 pr-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                       disabled={isLoading}
                     />
                   </div>
@@ -620,7 +620,7 @@ export default function AdminEditSessionModal({
                       type="date"
                       value={originalScheduledDate}
                       onChange={(e) => setOriginalScheduledDate(e.target.value)}
-                      className="w-full pl-12 pr-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold bg-slate-50 text-slate-500 focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                      className="w-full pl-12 pr-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold bg-slate-50 text-slate-500 focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                       disabled={isLoading}
                     />
                   </div>
@@ -656,7 +656,7 @@ export default function AdminEditSessionModal({
                   <select
                     value={sessionType}
                     onChange={(e) => setSessionType(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                   >
                     <option value="individual">Individual</option>
@@ -673,7 +673,7 @@ export default function AdminEditSessionModal({
                     type="number"
                     value={sessionCount}
                     onChange={(e) => setSessionCount(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -686,7 +686,7 @@ export default function AdminEditSessionModal({
                     type="number"
                     value={packageSessionNumber}
                     onChange={(e) => setPackageSessionNumber(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -701,7 +701,7 @@ export default function AdminEditSessionModal({
                     type="text"
                     value={packageGroupId}
                     onChange={(e) => setPackageGroupId(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-mono focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-mono focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -714,7 +714,7 @@ export default function AdminEditSessionModal({
                     type="text"
                     value={packageId}
                     onChange={(e) => setPackageId(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-mono focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-mono focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -735,7 +735,7 @@ export default function AdminEditSessionModal({
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                   required
-                  className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none cursor-pointer"
+                  className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none cursor-pointer"
                   disabled={isLoading}
                 >
                   {availableStatuses.map(statusOption => (
@@ -762,7 +762,7 @@ export default function AdminEditSessionModal({
                       onChange={(e) => setPrice(e.target.value)}
                       min="0"
                       step="0.01"
-                      className="w-full pl-10 pr-4 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                      className="w-full pl-10 pr-4 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                       disabled={isLoading}
                     />
                   </div>
@@ -782,7 +782,7 @@ export default function AdminEditSessionModal({
                       onChange={(e) => setTherapistCommission(e.target.value)}
                       min="0"
                       step="0.01"
-                      className="w-full pl-10 pr-4 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all outline-none"
+                      className="w-full pl-10 pr-4 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition outline-none"
                       disabled={isLoading}
                     />
                   </div>
@@ -810,7 +810,7 @@ export default function AdminEditSessionModal({
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-semibold text-sm outline-none focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all"
+                    className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-semibold text-sm outline-none focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition"
                     disabled={isLoading}
                   >
                     <option value="cash">Cash Settlement</option>
@@ -830,7 +830,7 @@ export default function AdminEditSessionModal({
                     type="text"
                     value={transactionId}
                     onChange={(e) => setTransactionId(e.target.value)}
-                    className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm outline-none focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all"
+                    className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm outline-none focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition"
                     placeholder="Enter txn ID"
                     disabled={isLoading}
                   />
@@ -844,7 +844,7 @@ export default function AdminEditSessionModal({
                     type="text"
                     value={razorpayOrderId}
                     onChange={(e) => setRazorpayOrderId(e.target.value)}
-                    className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-mono text-xs focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-mono text-xs focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     placeholder="order_..."
                     disabled={isLoading}
                   />
@@ -857,7 +857,7 @@ export default function AdminEditSessionModal({
                     type="text"
                     value={razorpayPaymentId}
                     onChange={(e) => setRazorpayPaymentId(e.target.value)}
-                    className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-mono text-xs focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-mono text-xs focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     placeholder="pay_..."
                     disabled={isLoading}
                   />
@@ -880,7 +880,7 @@ export default function AdminEditSessionModal({
                     type="text"
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -892,7 +892,7 @@ export default function AdminEditSessionModal({
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none min-h-[80px]"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none min-h-[80px]"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -904,7 +904,7 @@ export default function AdminEditSessionModal({
                   <textarea
                     value={sessionNotes}
                     onChange={(e) => setSessionNotes(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none min-h-[100px]"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none min-h-[100px]"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -916,7 +916,7 @@ export default function AdminEditSessionModal({
                   <textarea
                     value={sessionSummary}
                     onChange={(e) => setSessionSummary(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none min-h-[100px]"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none min-h-[100px]"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -929,7 +929,7 @@ export default function AdminEditSessionModal({
                     type="text"
                     value={report}
                     onChange={(e) => setReport(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition-all outline-none"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                     placeholder="None"
                   />
@@ -944,7 +944,7 @@ export default function AdminEditSessionModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-900 transition-all disabled:opacity-50"
+            className="px-6 py-2.5 text-sm font-bold text-slate-500 hover:text-slate-900 transition disabled:opacity-50"
             disabled={isLoading}
           >
             Discard
@@ -954,7 +954,7 @@ export default function AdminEditSessionModal({
             form={undefined /* attached via button below */}
             onClick={(e) => { e.preventDefault(); handleSubmit(e); }}
             disabled={isLoading || isLoadingData}
-            className="px-10 py-3 bg-gradient-to-r from-[#025545] to-[#189e4f] text-white rounded-2xl hover:shadow-xl hover:shadow-[#025545]/20 transition-all disabled:opacity-50 disabled:scale-[0.98] flex items-center gap-3 text-sm font-bold active:scale-95 shadow-lg shadow-[#025545]/10"
+            className="px-10 py-3 bg-gradient-to-r from-[#025545] to-[#189e4f] text-white rounded-2xl hover:shadow-xl hover:shadow-[#025545]/20 transition disabled:opacity-50 disabled:scale-[0.98] flex items-center gap-3 text-sm font-bold active:scale-95 shadow-lg shadow-[#025545]/10"
           >
             {isLoading ? (
               <>

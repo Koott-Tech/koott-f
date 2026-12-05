@@ -4,13 +4,15 @@
  * The note to the therapist on an upcoming session card (S6). Account's next-session card
  * and Session details draw the same card, so both use this.
  *
- * Empty: a "Send a note..." input with a send button (Enter also saves). Saved: the NOTES
- * block (Figma 8080:31500), one handwritten line; tapping it reopens the input. Saving an
- * empty input clears the note. A failed save keeps the text and says why underneath.
+ * On the card: "Send a note..." when there is none, or the NOTES block (Figma 8080:31500),
+ * one handwritten line, when there is. Tapping either opens the bottom sheet (Figma
+ * 8074:13727) to write it. Saving an empty note clears it. A failed save keeps the sheet
+ * open with the text and says why underneath.
  * Kept on the session: PUT /clients/sessions/:id/note. Styles are ACCOUNT2_CSS (.a2-ses-*).
  */
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Gochi_Hand as GochiHand } from 'next/font/google';
 import { clientApi } from '@/lib/backendApi';
 
@@ -24,30 +26,82 @@ export const NOTE_RETRY = "Couldn't save your note. Try again.";
 export const noteErrorText = (err) =>
   (err?.status && err.status < 500 && err.message ? err.message : NOTE_RETRY);
 
-const S = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' };
-const SEND = (
-  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 9 14.33 1.67M7 9l2.33 4.67c.1.2.36.2.45 0L14.33 1.67M7 9 2.33 6.67c-.2-.1-.2-.36 0-.45L14.33 1.67" {...S} strokeWidth={1.5} /></svg>
+/* The sheet (Figma 8074:14082 "Notes to Irene"): it rises from the bottom over a dark
+   scrim, with a close button above it, the note written in the hand on amber paper, and
+   one Send. It is portalled to <body>, outside .a2, so its styles travel with it. */
+const SHEET_CSS = `
+/* The card's own line (also drawn by ACCOUNT2_CSS on Account and Session details; here
+   so My sessions, which does not load that sheet, draws it the same). */
+.ns-trigger.a2-ses-note{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:79px;padding:16px;width:100%;text-align:left;cursor:text;}
+.ns-trigger .a2-ses-note-ph{font-size:14px;font-weight:500;line-height:20px;color:#9CA49F;}
+.ns-trigger.a2-ses-noted{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;min-width:0;padding:16px;background:#FEF6E9;text-align:left;}
+.ns-trigger .a2-ses-noted-label{font-size:11px;font-weight:700;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:#A77600;opacity:.6;}
+.ns-trigger .a2-ses-noted-text{display:block;min-width:0;font-size:14px;font-weight:400;line-height:20px;color:#6B746F;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ns-scrim{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  background:rgba(13,20,15,.7);animation:ns-fade var(--km-dur-modal) var(--km-ease-out) both;}
+.ns-wrap{width:100%;max-width:480px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+.ns-close{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin-right:16px;border-radius:9999px;
+  background:rgba(255,255,255,.2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;}
+.ns-close svg{width:16px;height:16px;}
+.ns-sheet{width:100%;display:flex;flex-direction:column;gap:20px;padding:8px 16px calc(24px + env(safe-area-inset-bottom));
+  background:#fff;border-radius:24px 24px 0 0;animation:ns-up var(--km-dur-sheet) var(--km-ease-drawer) both;font-family:inherit;}
+.ns-handle{align-self:center;width:36px;height:4px;border-radius:9999px;background:#CDD3CF;}
+.ns-body{display:flex;flex-direction:column;gap:24px;padding:12px 0;}
+.ns-title{margin:0;font-size:24px!important;font-weight:600!important;line-height:32px!important;letter-spacing:-.24px!important;color:#1C241F;}
+.ns-paper{display:flex;padding:16px;border-radius:12px;background:#FEF6E9;}
+.ns-paper textarea{flex:1;min-width:0;min-height:108px;max-height:40vh;resize:none;border:0;outline:none;background:none;
+  font-size:16px;line-height:27px;color:#6B746F;}
+.ns-paper textarea::placeholder{color:#6B746F;opacity:.55;}
+.ns-error{margin:0;font-size:13px;font-weight:500;line-height:18px;color:#B42318;}
+.ns-foot{padding:12px 0;}
+.ns-send{position:relative;width:100%;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:9999px;
+  border:1px solid rgba(255,255,255,.4);color:#fff;font-size:16px;font-weight:600;line-height:20px;
+  background:linear-gradient(180deg,#5DC189 0%,#39AC71 100%);box-shadow:inset 0 7px 7.2px rgba(255,255,255,.25),0 1px 1.5px rgba(15,72,54,.08),0 11px 3.5px rgba(15,72,54,.04);}
+.ns-send:disabled{opacity:.55;cursor:default;}
+.ns-send .a2-spin{border-color:rgba(255,255,255,.4);border-top-color:#fff;width:14px;height:14px;border-radius:50%;border-width:2px;border-style:solid;animation:ns-spin .8s linear infinite;}
+@keyframes ns-fade{from{opacity:0}to{opacity:1}}
+@keyframes ns-up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes ns-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ns-scrim,.ns-sheet{animation:none}}
+`;
+
+const CLOSE = (
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12 4 4 12M4 4l8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
 );
+
+/** "Irene" from the session's therapist, for the sheet's title. */
+const firstNameOf = (s) => {
+  const p = s?.psychologist || s?.therapist || {};
+  return (p.first_name || String(p.name || '').split(/\s+/)[0] || '').trim();
+};
 
 /** `session` needs `id` and `client_note`; `onSaved(value)` gets the stored note (or null). */
 export default function SessionNote({ session, onSaved }) {
   const savedNote = session?.client_note || '';
   const [note, setNote] = useState(savedNote);
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const errorId = useId();
+  const titleId = useId();
 
   // Another session (or a note saved elsewhere) resets the input to what is stored.
   useEffect(() => {
     setNote(session?.client_note || '');
-    setEditing(false);
+    setOpen(false);
     setError('');
   }, [session?.id, session?.client_note]);
 
   const changed = note.trim() !== savedNote;
-  const showNoted = Boolean(savedNote) && !editing;
+  const who = firstNameOf(session);
+
+  const close = useCallback(() => {
+    if (saving) return;
+    setOpen(false);
+    setNote(savedNote);
+    setError('');
+  }, [saving, savedNote]);
 
   const save = useCallback(async (e) => {
     e.preventDefault();
@@ -58,7 +112,7 @@ export default function SessionNote({ session, onSaved }) {
       const r = await clientApi.saveSessionNote(session.id, note);
       const value = r?.data?.client_note ?? null;
       setNote(value || '');
-      setEditing(false);
+      setOpen(false);
       onSaved?.(value);
     } catch (err) {
       setError(noteErrorText(err));
@@ -67,45 +121,72 @@ export default function SessionNote({ session, onSaved }) {
     }
   }, [session?.id, note, saving, changed, onSaved]);
 
-  const edit = useCallback(() => {
+  const start = useCallback(() => {
     setNote(savedNote);
     setError('');
-    setEditing(true);
+    setOpen(true);
   }, [savedNote]);
 
-  // Opening the input over a saved note puts the cursor in it, at the end.
+  // While the sheet is up: the cursor goes to the end of the note, Escape closes it,
+  // and the page behind it does not scroll.
   useEffect(() => {
-    if (!editing || !inputRef.current) return;
+    if (!open) return undefined;
     const el = inputRef.current;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-  }, [editing]);
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    const key = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', key);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = prev; };
+  }, [open, close]);
 
-  if (showNoted) {
-    return (
-      /* Figma 8080:31500: the saved note, one line. Tapping it edits it. */
-      <button type="button" className="a2-ses-noted" onClick={edit} aria-label={`Your note to your therapist: ${savedNote}. Tap to edit.`}>
-        <span className="a2-ses-noted-label">Notes</span>
-        <span className={`a2-ses-noted-text ${handFont.className}`}>{savedNote}</span>
-      </button>
-    );
-  }
+  const trigger = savedNote ? (
+    /* Figma 8080:31500: the saved note, one line. Tapping it opens the sheet to edit it. */
+    <button type="button" className="ns-trigger a2-ses-noted" onClick={start} aria-label={`Your note to your therapist: ${savedNote}. Tap to edit.`}>
+      <span className="a2-ses-noted-label">Notes</span>
+      <span className={`a2-ses-noted-text ${handFont.className}`}>{savedNote}</span>
+    </button>
+  ) : (
+    <button type="button" className="ns-trigger a2-ses-note a2-ses-note-open" onClick={start}>
+      <span className="a2-ses-note-row"><span className="a2-ses-note-ph">Send a note...</span></span>
+    </button>
+  );
+
+  const sheet = open && typeof document !== 'undefined' ? createPortal(
+    <div className="ns-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div className="ns-wrap">
+        <button type="button" className="ns-close" onClick={close} aria-label="Close">{CLOSE}</button>
+        <form className="ns-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={save} aria-busy={saving}>
+          <span className="ns-handle" aria-hidden="true" />
+          <div className="ns-body">
+            <h2 className="ns-title" id={titleId}>{who ? `Notes to ${who}` : 'Notes to your therapist'}</h2>
+            <div className="ns-paper">
+              <textarea ref={inputRef} value={note} maxLength={1000} className={handFont.className}
+                onChange={(e) => { setNote(e.target.value); if (error) setError(''); }}
+                placeholder="Anything you'd like them to know before the session…"
+                aria-label="Send a note to your therapist"
+                aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
+                readOnly={saving} />
+            </div>
+            {error && <p className="ns-error" id={errorId} role="alert">{error}</p>}
+          </div>
+          <div className="ns-foot">
+            <button type="submit" className="ns-send" disabled={saving || !changed}
+              aria-label={saving ? 'Saving your note' : 'Save note'}>
+              {saving ? <span className="a2-spin" aria-hidden="true" /> : 'Send'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>,
+    document.body,
+  ) : null;
 
   return (
-    <form className="a2-ses-note" onSubmit={save} aria-busy={saving}>
-      <div className="a2-ses-note-row">
-        <input ref={inputRef} value={note} maxLength={1000}
-          onChange={(e) => { setNote(e.target.value); if (error) setError(''); }}
-          onKeyDown={(e) => { if (e.key === 'Escape' && editing && !saving) { setEditing(false); setNote(savedNote); setError(''); } }}
-          placeholder="Send a note..." aria-label="Send a note to your therapist"
-          aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
-          readOnly={saving} />
-        <button type="submit" className="a2-ses-send" disabled={saving || !changed}
-          aria-label={saving ? 'Saving your note' : 'Save note'}>
-          {saving ? <span className="a2-spin" aria-hidden="true" /> : SEND}
-        </button>
-      </div>
-      {error && <p className="a2-ses-note-error" id={errorId} role="alert">{error}</p>}
-    </form>
+    <>
+      <style dangerouslySetInnerHTML={{ __html: SHEET_CSS }} />
+      {trigger}
+      {sheet}
+    </>
   );
 }

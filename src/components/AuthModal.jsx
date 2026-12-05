@@ -462,7 +462,7 @@ export default function AuthModal({
       onClick={(e)=>{ if (e.target === e.currentTarget) closeAndReset(); }}
       style={{ display: open ? undefined : "none" }}
     >
-      <div className={`w-full max-w-[520px] rounded-xl bg-white shadow-xl py-3 transition-all duration-500 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+      <div className={`w-full max-w-[520px] rounded-xl bg-white shadow-xl py-3 transition duration-(--km-dur-modal) ease-(--km-ease-out) ${mounted ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-[0.97]'}`}>
         {/* Header with logo and close */}
         <div className="relative px-3 py-3">
           <div className="w-36 h-10 mx-auto bg-center bg-no-repeat bg-contain" style={{ backgroundImage: "url('/logo.png')" }} />

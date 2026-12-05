@@ -226,7 +226,7 @@ export default function TherapistCarousel({ therapists = [] }) {
             <span className="text-gray-900 text-lg font-medium group cursor-pointer inline-flex items-center gap-2">
               View more
               <span className="text-gray-600">→</span>
-                <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-gray-900 transition-all duration-300 ease-out group-hover:w-full" />
+                <span className="absolute bottom-0 left-0 h-0.5 w-full bg-gray-900 km-underline" />
               </span>
           </div>
         </a>

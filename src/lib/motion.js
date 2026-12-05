@@ -1,0 +1,180 @@
+/**
+ * Koott motion system, JS side. The same curves and durations as
+ * src/app/motion.css, for framer-motion, the Web Animations API and inline
+ * styles. Change both files together. Rules: koott-f/MOTION.md.
+ * No 'use client' here: the constants work anywhere; the hook only in client components.
+ */
+
+import { useEffect, useRef, useState } from 'react';
+
+/* ── Curves ─────────────────────────────────────────────────────────────── */
+
+/** Cubic-bezier control points, for framer-motion `ease`. */
+export const ease = {
+  out: [0.23, 1, 0.32, 1], // enter, exit, press: the default
+  inOut: [0.77, 0, 0.175, 1], // something moving across the screen
+  drawer: [0.32, 0.72, 0, 1], // sheets and drawers
+};
+
+/** The same curves as CSS strings, for WAAPI and inline styles. */
+export const easeCss = {
+  out: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  inOut: 'cubic-bezier(0.77, 0, 0.175, 1)',
+  drawer: 'cubic-bezier(0.32, 0.72, 0, 1)',
+  hover: 'ease',
+};
+
+/* ── Durations (milliseconds) ───────────────────────────────────────────── */
+
+export const ms = {
+  press: 160,
+  hover: 150,
+  tooltip: 150,
+  popover: 180,
+  swap: 200,
+  enter: 240,
+  modal: 240,
+  sheet: 400,
+  toast: 400,
+  exit: 150,
+  page: 220,
+  stagger: 45,
+};
+
+/** The same durations in seconds, for framer-motion. */
+export const sec = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, v / 1000]));
+
+/** Springs, for gestures and anything that must stay interruptible. */
+export const spring = {
+  /** Drag release, sheets that follow a finger. */
+  gentle: { type: 'spring', duration: 0.5, bounce: 0.2 },
+  /** Small UI that should settle without overshoot (toggles, indicators). */
+  snappy: { type: 'spring', duration: 0.35, bounce: 0 },
+};
+
+/* ── framer-motion presets ─────────────────────────────────────────────── */
+
+const t = (duration, curve = ease.out) => ({ duration, ease: curve });
+
+/** Spread onto a motion element: <motion.div {...presets.modal} />. */
+export const presets = {
+  fade: {
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: t(sec.swap) },
+    exit: { opacity: 0, transition: t(sec.exit) },
+  },
+  scrim: {
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: t(sec.modal) },
+    exit: { opacity: 0, transition: t(sec.exit) },
+  },
+  modal: {
+    initial: { opacity: 0, y: 8, scale: 0.97 },
+    animate: { opacity: 1, y: 0, scale: 1, transition: t(sec.modal) },
+    exit: { opacity: 0, scale: 0.98, transition: t(sec.exit) },
+  },
+  popover: {
+    initial: { opacity: 0, y: -4, scale: 0.97 },
+    animate: { opacity: 1, y: 0, scale: 1, transition: t(sec.popover) },
+    exit: { opacity: 0, scale: 0.98, transition: t(sec.exit) },
+  },
+  sheet: {
+    initial: { y: '100%' },
+    animate: { y: 0, transition: t(sec.sheet, ease.drawer) },
+    exit: { y: '100%', transition: t(0.2) },
+  },
+  rise: {
+    initial: { opacity: 0, y: 8 },
+    animate: { opacity: 1, y: 0, transition: t(sec.enter) },
+    exit: { opacity: 0, transition: t(sec.exit) },
+  },
+  /** Something arriving that deserves a small moment (rare: success, first-time). */
+  pop: {
+    initial: { opacity: 0, scale: 0.9 },
+    animate: { opacity: 1, scale: 1, transition: spring.gentle },
+    exit: { opacity: 0, scale: 0.98, transition: t(sec.exit) },
+  },
+};
+
+/** A container whose children stagger in: <motion.ul variants={list} initial="hidden" animate="show">. */
+export const list = {
+  hidden: {},
+  show: { transition: { staggerChildren: sec.stagger } },
+};
+export const listItem = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: t(sec.enter) },
+};
+
+/**
+ * Reduced-motion version of a preset: keeps the opacity, drops movement.
+ * const reduce = useReducedMotion(); <motion.div {...(reduce ? calm(presets.modal) : presets.modal)} />
+ */
+export function calm(preset) {
+  const strip = (s) =>
+    s && typeof s === 'object'
+      ? { opacity: s.opacity ?? 1, ...(s.transition ? { transition: { duration: sec.swap } } : {}) }
+      : s;
+  return { initial: strip(preset.initial), animate: strip(preset.animate), exit: strip(preset.exit) };
+}
+
+/* ── Helpers ────────────────────────────────────────────────────────────── */
+
+export function prefersReducedMotion() {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Keep an element mounted while its exit animation plays (the CSS primitives
+ * animate out when data-closing is set).
+ *
+ *   const { mounted, closing } = useMotionPresence(open);
+ *   if (!mounted) return null;
+ *   <div className="km-scrim" data-closing={closing || undefined}>
+ *     <div className="km-modal" data-closing={closing || undefined}>…</div>
+ *   </div>
+ */
+export function useMotionPresence(open, exitMs = ms.exit) {
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const timer = useRef(null);
+
+  useEffect(() => {
+    clearTimeout(timer.current);
+    if (open) {
+      setMounted(true);
+      setClosing(false);
+      return undefined;
+    }
+    if (!mounted) return undefined;
+    if (prefersReducedMotion()) {
+      setMounted(false);
+      return undefined;
+    }
+    setClosing(true);
+    timer.current = setTimeout(() => {
+      setMounted(false);
+      setClosing(false);
+    }, exitMs);
+    return () => clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, exitMs]);
+
+  return { mounted, closing };
+}
+
+/**
+ * Run a one-off animation with the Web Animations API (off the main thread,
+ * no library). Skipped under reduced motion unless the keyframes only fade.
+ *   animateEl(node, 'fade');  animateEl(node, 'rise');
+ */
+const WAAPI = {
+  fade: { frames: [{ opacity: 0 }, { opacity: 1 }], duration: ms.page },
+  rise: { frames: [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], duration: ms.enter },
+};
+export function animateEl(el, name = 'fade') {
+  const p = WAAPI[name];
+  if (!el?.animate || !p) return null;
+  const frames = prefersReducedMotion() ? WAAPI.fade.frames : p.frames;
+  return el.animate(frames, { duration: p.duration, easing: easeCss.out });
+}

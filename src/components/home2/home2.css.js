@@ -28,11 +28,11 @@ export const HOME2_CSS = `
 
 /* ───────── hero ───────── */
 .h2-hero{
-  position:relative;display:flex;flex-direction:column;gap:1px;overflow:hidden;
+  position:relative;display:flex;flex-direction:column;gap:1px;overflow:hidden;overflow:clip;
   background:linear-gradient(180deg,#083226 0%,#189874 100%);
 }
 .h2-hero-glow{
-  position:absolute;left:-62px;top:96px;width:512px;height:313px;border-radius:50%;
+  position:absolute;left:-62px;bottom:0;width:512px;height:313px;border-radius:50%;
   background:#FBFFDA;filter:blur(121.6px);opacity:.6;pointer-events:none;
 }
 .h2-topbar{
@@ -66,7 +66,11 @@ export const HOME2_CSS = `
 .h2-search input::-webkit-search-cancel-button{filter:invert(1);opacity:.6;}
 
 .h2-stage{position:relative;height:270px;}
-.h2-stage-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;}
+.h2-stage-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
+  /* Figma's alpha mask (7858:79953): clear for the top 13.5%, then the photo comes in
+     over the hero's own gradient, so the search bar sits in one continuous scene. */
+  -webkit-mask-image:linear-gradient(180deg,transparent 13.5%,#000 100%);
+          mask-image:linear-gradient(180deg,transparent 13.5%,#000 100%);}
 .h2-stage-word{position:absolute;left:50%;top:42px;transform:translateX(-50%);width:202px;height:89px;
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));margin:0;padding:0;}
 .h2-dots{position:absolute;right:16px;top:215px;display:flex;align-items:center;gap:8px;}
@@ -150,82 +154,121 @@ body:has(.h2){overflow-x:clip!important;}
 }
 .h2-viewall:hover{background:#E6EBE8;}
 
-/* ───────── therapist card ───────── */
-/* The hairline is a ring, not a border: Figma centres the stroke, so it must not eat
-   2 px of the inside (the panel is exactly 350 wide at 402). */
+/* ───────── therapist card (Koott new branding 10095:8335) ───────── */
 .tc2{
-  width:100%;max-width:362px;padding:6px;border-radius:24px;background:#fff;
-  box-shadow:0 0 0 1px var(--line),0 2px 5px rgba(28,36,31,.02),0 9px 9px rgba(28,36,31,.02),0 20px 12px rgba(28,36,31,.02),0 36px 14px rgba(28,36,31,.01);
-  overflow:hidden;
+  width:100%;max-width:362px;display:flex;flex-direction:column;gap:16px;padding:6px;border-radius:24px;
+  background:#fff;border:1px solid var(--line);overflow:hidden;
+  box-shadow:0 2px 5px rgba(28,36,31,.02),0 9px 9px rgba(28,36,31,.02),0 20px 12px rgba(28,36,31,.02),0 36px 14px rgba(28,36,31,.01);
 }
-.tc2-top{border-radius:16px;padding:6px 8px;background:linear-gradient(180deg,var(--tc2-tint) 0%,#FFFFFF 100%);}
-.tc2-head{display:flex;align-items:center;gap:12px;padding:8px 16px;}
-.tc2-photo{flex:none;display:block;width:85px;height:85px;overflow:hidden;}
-.tc2-photo img{width:100%;height:100%;object-fit:cover;object-position:top center;}
-.tc2-photo-fallback{
-  display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:12px;
-  background:#EAF3ED;color:var(--green);font-size:30px;font-weight:600;
+.tc2-head{display:flex;align-items:center;gap:8px;padding:8px 8px 0;}
+.tc2-avatar{position:relative;flex:none;width:93px;display:flex;flex-direction:column;align-items:center;}
+.tc2-photo{position:relative;display:flex;align-items:center;justify-content:center;width:92px;height:92px;margin-bottom:-20px;}
+.tc2-photo > img:first-child,.tc2-photo-fallback{
+  width:80px;height:80px;border-radius:9999px;object-fit:cover;object-position:top center;background:#F5F7F6;
 }
-.tc2-who{display:flex;flex-direction:column;justify-content:center;gap:0;min-width:0;}
-.tc2-name{font-size:18px;font-weight:600;line-height:24px;letter-spacing:-.09px;color:var(--ink);}
-.tc2-role{
-  padding:4px 0;font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;
-  text-transform:uppercase;color:var(--ink-soft);
+.tc2-photo-fallback{display:flex;align-items:center;justify-content:center;color:var(--green);font-size:30px;font-weight:600;}
+.tc2-ring{position:absolute;inset:0;width:92px;height:92px;pointer-events:none;}
+.tc2-play{
+  position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:9999px;
+  background:linear-gradient(180deg,#fff 0%,#DBDBDB 100%);border:1px solid #F8F8F8;
+  filter:drop-shadow(0 0 .5px rgba(148,148,148,.1)) drop-shadow(0 1px .5px rgba(148,148,148,.09)) drop-shadow(0 3px 1px rgba(148,148,148,.05));
 }
-.tc2-voice{display:flex;align-items:center;gap:4px;height:38px;}
+.tc2-play{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.2,.8,.2,1);}
+.tc2-play:active{transform:scale(.94);}
+.tc2-play img,.tc2-play svg{width:18px;height:18px;}
+/* Play indicator: two soft rings pulse out of the button and a "Tap to listen" pill
+   points at it. Both fade away together (opacity only) 3 s after the card is seen. */
+.tc2-halo{position:absolute;inset:-1px;border-radius:9999px;pointer-events:none;opacity:1;transition:opacity .6s ease;}
+.tc2-halo.is-fading{opacity:0;}
+.tc2-halo::before,.tc2-halo::after{
+  content:"";position:absolute;inset:0;border-radius:9999px;border:1.5px solid #4C9F62;opacity:0;
+  will-change:transform,opacity;animation:tc2Pulse 1.8s cubic-bezier(.2,.6,.3,1) infinite;
+}
+.tc2-halo::after{animation-delay:.9s;}
+@keyframes tc2Pulse{0%{transform:scale(1);opacity:.55;}100%{transform:scale(1.7);opacity:0;}}
+.tc2-hint{
+  position:absolute;left:calc(50% + 29px);bottom:9px;z-index:2;display:flex;align-items:center;height:24px;padding:0 10px;
+  border-radius:9999px;background:#1C5A3E;color:#fff;font-size:12px;font-weight:600;line-height:16px;white-space:nowrap;
+  box-shadow:0 4px 12px rgba(28,90,62,.18);opacity:1;transform:translate3d(0,0,0);
+  transition:opacity .6s ease,transform .6s ease;animation:tc2HintIn .45s cubic-bezier(.2,.8,.2,1) both;pointer-events:none;
+}
+.tc2-hint::before{
+  content:"";position:absolute;left:-4px;top:50%;width:8px;height:8px;margin-top:-4px;background:#1C5A3E;border-radius:1.5px;transform:rotate(45deg);
+}
+.tc2-hint.is-fading{opacity:0;transform:translate3d(-4px,0,0);}
+@keyframes tc2HintIn{from{opacity:0;transform:translate3d(-6px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
+/* The circular waveform (VoiceRing) sits over the portrait ring while the voice plays. */
 .tc2-wave{
-  flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:38px;padding:0 8px;border-radius:9999px;
-  background:#fff;overflow:hidden;
-  box-shadow:inset 0 0 0 1px var(--line-soft),0 0 1px rgba(148,148,148,.10),0 1px 1px rgba(148,148,148,.09),0 3px 2px rgba(148,148,148,.05);
+  position:absolute;left:-1.66px;top:-1.66px;width:95.32px;height:95.32px;overflow:visible;pointer-events:none;
+  opacity:0;transform:scale(.96);transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1);
 }
-.tc2-wave.is-off{opacity:.6;}
-.tc2-play{flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:36px;}
-.tc2-play svg{width:18px;height:18px;}
-.tc2-bars{flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:16px;overflow:hidden;}
-.tc2-bars i{flex:none;width:3px;border-radius:9999px;background:var(--line);}
-.tc2-profile{
-  flex:none;display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 12px;
-  border-radius:9999px;background:#fff;
-  box-shadow:inset 0 0 0 1px var(--line-soft),0 0 1px rgba(148,148,148,.10),0 1px 1px rgba(148,148,148,.09),0 3px 2px rgba(148,148,148,.05);
-  color:var(--green);font-size:14px;font-weight:600;line-height:18px;
+.tc2-wave.is-shown{opacity:1;transform:scale(1);}
+.tc2-wave line{
+  stroke-width:1.4;stroke-linecap:round;transition:stroke .25s linear;
+  transform-box:fill-box;transform-origin:50% 100%;
 }
-.tc2-profile svg{width:16px;height:16px;}
-.tc2-tags{padding:8px;overflow:hidden;}
-.tc2-tags-row{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;}
+.tc2-wave.is-playing line{animation:tc2Tick .9s ease-in-out infinite alternate;}
+@keyframes tc2Tick{from{transform:scaleY(.45);}to{transform:scaleY(1.15);}}
+@media (prefers-reduced-motion:reduce){
+  .tc2-halo::before,.tc2-halo::after,.tc2-wave.is-playing line,.tc2-hint{animation:none;}
+}
+.tc2-who{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:0 4px;}
+.tc2-name{padding:0 6px;font-size:18px;font-weight:600;line-height:24px;color:var(--ink);}
+.tc2-role{
+  max-width:100%;padding:2px 6px;border-radius:8px 0 0 8px;background:linear-gradient(90deg,#F3F3F3,#fff);
+  font-size:14px;font-weight:600;line-height:20px;color:#6B746F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.tc2-body{display:flex;flex-direction:column;gap:16px;padding:0 8px;}
+.tc2-row{position:relative;display:flex;align-items:center;gap:16px;}
+.tc2-tags{position:relative;flex:1;min-width:0;}
+/* The pills slide under a white fade on both edges, as the design draws them. */
+.tc2-tags::before,.tc2-tags::after{content:"";position:absolute;top:-2px;bottom:-2px;z-index:1;pointer-events:none;}
+.tc2-tags::before{left:-14px;width:24px;background:linear-gradient(270deg,rgba(255,255,255,0),#fff 82%);}
+.tc2-tags::after{right:-1px;width:40px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 80%);}
+.tc2-tags-row{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-right:24px;}
 .tc2-tags-row::-webkit-scrollbar{display:none;}
-.tc2-tag-wrap{display:flex;align-items:center;gap:8px;}
-.tc2-dot{flex:none;width:6px;height:6px;border-radius:50%;background:#CDD3CF;}
 .tc2-tag{
-  flex:none;padding:3px 10px;border-radius:9999px;white-space:nowrap;
-  font-size:14px;font-weight:600;line-height:18px;color:var(--ink-soft);
+  flex:none;display:flex;align-items:center;height:26px;padding:0 10px;border-radius:9999px;border:1px solid var(--line);
+  white-space:nowrap;font-size:13px;font-weight:600;line-height:19px;color:#6B746F;
 }
-.tc2-bottom{display:flex;flex-direction:column;gap:20px;padding:0 12px 16px;}
-.tc2-stats-wrap{display:flex;flex-direction:column;gap:16px;}
-.tc2-rule{height:1px;background:var(--line-soft);}
-.tc2-rule.is-low{background:#EAEEEC;}
+.tc2-profile{
+  flex:none;display:inline-flex;align-items:center;gap:2px;padding:8px 8px 8px 12px;border-radius:9999px;
+  background:#fff;border:1px solid #F0F3F1;color:#6B746F;font-size:12px;font-weight:700;line-height:19px;
+  filter:drop-shadow(0 0 .5px rgba(148,148,148,.1)) drop-shadow(0 1px .5px rgba(148,148,148,.09)) drop-shadow(0 3px 1px rgba(148,148,148,.05));
+}
+.tc2-profile img{width:16px;height:16px;}
+.tc2-rule{display:block;height:1px;background:#F5F5F5;}
+.tc2-rule.is-low{background:#EAEEEC;margin:0 -6px;}
 .tc2-stats{display:flex;gap:6px;}
-.tc2-stat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:8px;background:var(--tile);}
-.tc2-stat-l{font-size:12px;font-weight:500;line-height:16px;color:var(--ink-soft);}
+.tc2-stat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:8px;background:#F9FAFA;}
+.tc2-stat-l{font-size:12px;font-weight:500;line-height:16px;color:#6B746F;}
 .tc2-stat-v{display:flex;align-items:center;gap:2px;font-size:14px;font-weight:600;line-height:18px;color:var(--ink);white-space:nowrap;}
-.tc2-stat-v small{font-size:12px;font-weight:500;line-height:16px;color:#6B746F;}
-.tc2-avail{display:flex;align-items:center;justify-content:space-between;gap:12px;}
-.tc2-avail-l{display:flex;flex-direction:column;gap:4px;min-width:0;}
-.tc2-avail-label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
-.tc2-bolt{flex:none;width:11px;height:13px;}
-.tc2-avail-row{display:flex;align-items:center;gap:6px;min-height:22px;}
-.tc2-avail-v{font-size:14px;font-weight:600;line-height:18px;color:var(--ink);white-space:nowrap;}
+.tc2-stat-v small{font-size:11px;font-weight:600;line-height:1.3;letter-spacing:.88px;color:#9CA49F;}
+.tc2-avail{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px 12px;}
+.tc2-avail-l{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 0;}
+.tc2-avail-label{font-size:13px;font-weight:500;line-height:19px;color:#6B746F;}
+.tc2-bolt{flex:none;width:14px;height:14px;}
+.tc2-avail-row{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;}
+.tc2-avail-v{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);white-space:nowrap;}
 .tc2-slots{
-  flex:none;padding:3px 5px;border-radius:9999px;white-space:nowrap;
+  flex:none;margin-left:2px;padding:3px 5px;border-radius:9999px;white-space:nowrap;
   background:linear-gradient(180deg,#FFFFFF 0%,#E2F7E7 100%);box-shadow:inset 0 0 0 1px #46C57A;
   font-size:12px;font-weight:500;line-height:16px;color:var(--green);
 }
 .tc2-book{
-  flex:none;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 20px;
-  border-radius:9999px;color:#fff;font-size:14px;font-weight:600;line-height:18px;
-  background:linear-gradient(180deg,#5DC189 0%,#39AC71 100%);border:1px solid rgba(255,255,255,.4);
-  box-shadow:0 1px 3px rgba(15,72,54,.08),0 11px 7px rgba(15,72,54,.04),0 19px 8px rgba(15,72,54,.02),inset 0 7px 7.2px rgba(255,255,255,.25);
+  position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 20px;
+  border-radius:9999px;color:#304500;font-size:14px;font-weight:700;line-height:20px;
+  background:linear-gradient(180deg,#DDF89A 0%,#D1F46E 100%);box-shadow:inset 0 7px 12.6px rgba(255,255,255,.25);
 }
-.tc2-book:hover{background:linear-gradient(180deg,#53b57e 0%,#2f9e66 100%);}
+/* The design's "clipped shimmer": a soft band of light crossing the button, then a rest. */
+.tc2-book::after{
+  content:"";position:absolute;top:-50px;left:-60px;width:42px;height:140px;transform:rotate(35deg);
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55) 50%,rgba(255,255,255,0));
+  animation:tc2-sheen 4s ease-in-out infinite;pointer-events:none;
+}
+@keyframes tc2-sheen{0%,55%{left:-60px;}85%,100%{left:140%;}}
+.tc2-book:hover{background:linear-gradient(180deg,#D6F48A 0%,#C8EE5C 100%);}
+@media (prefers-reduced-motion:reduce){.tc2-book::after{animation:none;display:none;}}
 
 /* ───────── how it works ───────── */
 .h2-how{display:flex;flex-direction:column;gap:24px;padding:40px 0;overflow:hidden;}
@@ -577,9 +620,10 @@ body:has(.h2){overflow-x:clip!important;}
    !important, which would flatten the design's own tracking. These rules clear it and
    put back exactly the values the Figma text styles carry. */
 .h2 :is(p,span,li,a,button,input,div,small):not(#_){letter-spacing:normal!important;}
-.h2 .h2-strip:not(#_),.h2 .h2-eyebrow:not(#_),.h2 .tc2-role:not(#_),.h2 .h2-step-no:not(#_),.h2 .fu-chip-day:not(#_){letter-spacing:.55px!important;}
+.h2 .h2-strip:not(#_),.h2 .h2-eyebrow:not(#_),.h2 .h2-step-no:not(#_),.h2 .fu-chip-day:not(#_){letter-spacing:.55px!important;}
 .h2 .h2-tab-label:not(#_){letter-spacing:.25px!important;}
 .h2 .h2-h2:not(#_),.h2 .h2-cta-title:not(#_),.h2 .h2-menu-row:not(#_),.h2 .fu-title:not(#_){letter-spacing:-.24px!important;}
+.h2 .tc2-stat-v small:not(#_){letter-spacing:.88px!important;}
 .h2 .tc2-name:not(#_),.h2 .h2-step-title:not(#_),.h2 .h2-day-d:not(#_){letter-spacing:-.09px!important;}
 .h2 .h2-day.is-on .h2-day-d:not(#_){letter-spacing:-.12px!important;}
 `;

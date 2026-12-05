@@ -144,8 +144,8 @@ function SettlementForm({ onClose, onSaved, stillWith }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Record Razorpay settlement">
-      <form onSubmit={submit} className="bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="km-scrim fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Record Razorpay settlement">
+      <form onSubmit={submit} className="km-modal bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between">
           <div className="text-sm font-semibold text-gray-900">Record Razorpay settlement</div>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close"><X className="h-4 w-4" /></button>

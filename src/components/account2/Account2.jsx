@@ -30,6 +30,7 @@ import { clientApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
 import { hasInAppHistory, joinLabel, packLeftToBook } from '@/lib/clientJourney';
+import { countryOfZone, flagEmoji } from '@/lib/timeZoneCountry';
 import { useJoinWindow } from '@/lib/useJoinWindow';
 import SessionNote from './SessionNote';
 import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
@@ -49,6 +50,14 @@ const roleOf = (p) => p?.designation || p?.specialization
   || (Array.isArray(p?.area_of_expertise) ? p.area_of_expertise[0] : '') || 'Psychologist';
 const meetLinkOf = (s) => s?.google_meet_link || s?.google_meet_join_url || s?.google_calendar_link || '';
 const photoOf = (p) => p?.cover_image_url || p?.profile_image || p?.image_url || '';
+const DEFAULT_AVATAR = '/design/account2/avatar-default.webp';
+
+/** "+919847012345" → "(+91) 98470 12345", as the design prints it. */
+const prettyPhone = (p) => {
+  const m = String(p || '').replace(/\s+/g, '').match(/^\+?(91)(\d{5})(\d{5})$/);
+  return m ? `(+${m[1]}) ${m[2]} ${m[3]}` : p;
+};
+
 const initials = (n) => (n || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '·';
 
 /** A session's start as a real Date. Times are stored IST; the browser shows them local. */
@@ -210,7 +219,10 @@ export default function Account2() {
   const fullName = nameOf(profile) || nameOf(user) || user?.email || 'Your account';
   const phone = profile?.phone_number || profile?.phone || user?.phone_number || '';
   const since = monthYear(profile?.created_at || user?.created_at);
-  const avatar = photoOf(profile);
+  // Everyone gets the same Koott character for now (Figma 8055:4163). A set to draw
+  // from at random comes later; people cannot change it themselves.
+  const avatar = DEFAULT_AVATAR;
+  const zoneCountry = countryOfZone(tz);
 
   const therapist = session?.psychologist;
   const meet = session ? meetLinkOf(session) : '';
@@ -280,7 +292,7 @@ export default function Account2() {
             <div className="a2-id-text">
               <h1 className="a2-name">{fullName}</h1>
               <div className="a2-id-meta">
-                {phone && <span className="a2-phone">{phone}</span>}
+                {phone && <span className="a2-phone">{prettyPhone(phone)}</span>}
                 {phone && since && <span className="a2-dot" />}
                 {since && <span className="a2-since">{since}</span>}
               </div>
@@ -291,16 +303,16 @@ export default function Account2() {
           <div className="a2-shortcuts">
             <button type="button" className="a2-shortcut" onClick={() => router.push('/profile/sessions')}>
               <span className="a2-shortcut-icon">{I.calendarCheck}</span>
-              <span className="a2-shortcut-label">My Sessions</span>
+              <span className="a2-shortcut-label">My<br />Sessions</span>
             </button>
             <button type="button" className="a2-shortcut" onClick={() => router.push('/profile/reports')}>
               <span className="a2-shortcut-icon">{I.paperclip}</span>
-              <span className="a2-shortcut-label">Reports &amp; Prescription</span>
+              <span className="a2-shortcut-label">Reports &amp;<br />Prescription</span>
             </button>
             <a className="a2-shortcut" href={careLink('Hi Koott, I need some help with my account.')}
               target="_blank" rel="noreferrer">
               <span className="a2-shortcut-icon">{I.helpCircle}</span>
-              <span className="a2-shortcut-label">Help &amp; Care Team</span>
+              <span className="a2-shortcut-label">Help &amp;<br />Care Team</span>
             </a>
           </div>
 
@@ -424,7 +436,15 @@ export default function Account2() {
             <div className="a2-more-row is-static">
               {I.globe}
               <span className="a2-more-label">Time zone</span>
-              <span className="a2-more-right"><span className="a2-more-tz">{tzLabel}</span></span>
+              <span className="a2-more-right" title={tz}>
+                {zoneCountry.code === 'IN'
+                  ? <img src="/design/account2/flag-in.svg" alt="" width={22} height={22} />
+                  : zoneCountry.code
+                    ? <span className="a2-flag" aria-hidden="true">{flagEmoji(zoneCountry.code)}</span>
+                    : I.globe}
+                <span className="a2-more-tz">{zoneCountry.label || tzLabel}</span>
+              </span>
+              {I.chev}
             </div>
             {row(I.logout, 'Log out', () => { logout?.(); router.push('/'); }, { danger: true, hideChev: true })}
           </div>

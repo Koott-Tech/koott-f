@@ -42,9 +42,9 @@ export default function ConfirmModal({
   const styles = variantStyles[variant] || variantStyles.danger;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 transition-all duration-300">
-      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={showLoading ? undefined : onClose} aria-hidden="true" />
-      <div className="relative bg-white rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.2)] max-w-md w-full overflow-hidden transform transition-all duration-300 scale-100 border border-white/20 animate-in zoom-in-95">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div className="km-scrim absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={showLoading ? undefined : onClose} aria-hidden="true" />
+      <div className="relative bg-white rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.2)] max-w-md w-full overflow-hidden border border-white/20 km-modal">
         {/* Header */}
         <div className={`flex items-center justify-between px-8 py-5 border-b border-slate-100 ${variant === 'danger' ? 'bg-rose-50/50' : 'bg-amber-50/50'}`}>
           <div className="flex items-center gap-4">
@@ -60,7 +60,7 @@ export default function ConfirmModal({
           <button
             onClick={onClose}
             disabled={showLoading || disabled}
-            className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all duration-200 disabled:opacity-50"
+            className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition duration-200 disabled:opacity-50"
             aria-label="Close"
           >
             <X className="h-6 w-6" />
@@ -79,7 +79,7 @@ export default function ConfirmModal({
           <button
             onClick={onClose}
             disabled={showLoading || disabled}
-            className="flex-1 px-6 py-3 text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-2xl transition-all duration-200 disabled:opacity-50"
+            className="flex-1 px-6 py-3 text-sm font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-2xl transition duration-200 disabled:opacity-50"
           >
             {cancelText}
           </button>
@@ -97,11 +97,11 @@ export default function ConfirmModal({
               }
             }}
             disabled={showLoading || disabled}
-            className={`flex-1 px-6 py-3 rounded-2xl transition-all duration-300 ${
+            className={`km-press flex-1 px-6 py-3 rounded-2xl transition-colors duration-150 ${
               variant === 'danger' 
                 ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-200' 
                 : 'bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-100'
-            } disabled:opacity-50 disabled:scale-[0.98] font-bold text-sm flex items-center justify-center gap-2 active:scale-95`}
+            } disabled:opacity-50 font-bold text-sm flex items-center justify-center gap-2`}
           >
             {showLoading ? (
               <>

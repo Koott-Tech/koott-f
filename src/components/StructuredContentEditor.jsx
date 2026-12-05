@@ -1094,8 +1094,8 @@ const StructuredContentEditor = ({ content, onChange, onImageUpload }) => {
 
       {/* Link Dialog */}
       {linkDialog.isOpen && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+        <div className="km-scrim fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="km-modal bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">
               {linkDialog.isEdit ? 'Edit Link' : 'Add Link'}
             </h3>

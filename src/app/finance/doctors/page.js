@@ -480,7 +480,7 @@ export default function FinanceDoctors() {
               visibleDoctors.length > 0 ? visibleDoctors.map((doctor) => (
                 <div
                   key={doctor.psychologist_id}
-                  className="bg-white border-2 border-gray-200 shadow-sm hover:shadow-md transition-all p-6 w-full rounded-lg"
+                  className="bg-white border-2 border-gray-200 shadow-sm hover:shadow-md transition p-6 w-full rounded-lg"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div className="flex items-center gap-6 flex-1 min-w-0">

@@ -171,7 +171,7 @@ const Guide = () => {
             font-size: 1.1rem;
             cursor: pointer;
             box-shadow: 0 6px 24px rgba(0,0,0,0.18), 0 2px 12px rgba(0,0,0,0.12);
-            transition: all 0.4s cubic-bezier(.4,2,.6,1);
+            transition: color var(--km-dur-hover) var(--km-ease-out), background-color var(--km-dur-hover) var(--km-ease-out), border-color var(--km-dur-hover) var(--km-ease-out), box-shadow var(--km-dur-hover) var(--km-ease-out), opacity var(--km-dur-hover) var(--km-ease-out), transform var(--km-dur-hover) var(--km-ease-out);
             z-index: 1;
           }
           .find-therapist-btn:hover {
@@ -211,7 +211,7 @@ const Guide = () => {
             .guide-video-card {
               cursor: pointer;
               will-change: transform;
-              transition: transform 0.25s cubic-bezier(.4,2,.6,1), box-shadow 0.2s;
+              transition: transform var(--km-dur-hover) var(--km-ease-out), box-shadow 0.2s;
               z-index: 1;
               width: 100%;
               max-width: 280px;
@@ -573,8 +573,8 @@ const Guide = () => {
             onClick={closeDoctorModal}
           >
             <style>{`
-              .doctor-modal-overlay { opacity: 0; animation: overlayFadeIn 200ms ease forwards; }
-              .doctor-modal-overlay.closing { animation: overlayFadeOut 200ms ease forwards; }
+              .doctor-modal-overlay { opacity: 0; animation: overlayFadeIn var(--km-dur-modal) var(--km-ease-out) forwards; }
+              .doctor-modal-overlay.closing { animation: overlayFadeOut var(--km-dur-exit) var(--km-ease-out) forwards; }
               @keyframes overlayFadeIn { from { opacity: 0; } to { opacity: 1; } }
               @keyframes overlayFadeOut { from { opacity: 1; } to { opacity: 0; } }
               @media (max-width: 768px) {
@@ -606,7 +606,7 @@ const Guide = () => {
                   position: relative;
                   opacity: 0;
                   transform: translateY(8px) scale(0.98);
-                  animation: modalIn 220ms ease forwards;
+                  animation: modalIn var(--km-dur-modal) var(--km-ease-out) forwards;
                 }
                 /* Responsive desktop: scale modal down gently as width shrinks */
                 @media (max-width: 1200px) and (min-width: 769px) {
@@ -622,7 +622,7 @@ const Guide = () => {
                     object-fit: contain !important; /* avoid aggressive crop/zoom */
                   }
                 }
-                .doctor-modal.closing { animation: modalOut 200ms ease forwards; }
+                .doctor-modal.closing { animation: modalOut var(--km-dur-exit) var(--km-ease-out) forwards; }
                 @keyframes modalIn { 
                   from { opacity: 0; transform: translateY(8px) scale(0.98); }
                   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -713,7 +713,7 @@ const Guide = () => {
                   font-weight: 600;
                   border-radius: 12px;
                   cursor: pointer;
-                  transition: all 0.2s;
+                  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
                   min-width: 140px;
                 }
                 
@@ -974,7 +974,7 @@ const Guide = () => {
                   justifyContent: "center",
                   cursor: "pointer",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-                  transition: "all 0.2s",
+                  transition: "color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s",
                   zIndex: 20
                 }}
                 onClick={closeDoctorModal}
@@ -1190,7 +1190,7 @@ const Guide = () => {
                   font-weight: 600;
                   border-radius: 12px;
                   cursor: pointer;
-                  transition: all 0.2s;
+                  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
                 }
                 @media (max-width: 768px) {
                   .datetime-modal {
@@ -1257,7 +1257,7 @@ const Guide = () => {
                           padding: "4px 2px",
                           borderRadius: "4px",
                           cursor: isAvailable ? "pointer" : "default",
-                          transition: "all 0.2s",
+                          transition: "color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s",
                           fontSize: "11px",
                           fontWeight: 500,
                           backgroundColor: isSelected ? "#27ae60" : "transparent",
@@ -1296,7 +1296,7 @@ const Guide = () => {
                           borderRadius: "6px",
                           border: `2px solid ${isSelected ? "#27ae60" : "#e1e5e9"}`,
                           cursor: "pointer",
-                          transition: "all 0.2s",
+                          transition: "color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s",
                           fontSize: "12px",
                           fontWeight: 500,
                           backgroundColor: isSelected ? "#f0f9f0" : "transparent",
@@ -1385,7 +1385,7 @@ const Guide = () => {
                   font-weight: 600;
                   border-radius: 12px;
                   cursor: pointer;
-                  transition: all 0.2s;
+                  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
                 }
                 @media (max-width: 768px) {
                   .payment-modal {

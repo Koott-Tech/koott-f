@@ -45,8 +45,10 @@ export default function ServicePageClient() {
 
   if (state.status === 'ready') {
     return (
-      // Header.jsx is fixed and reserves no space of its own.
-      <div style={{ paddingTop: 63 }}>
+      // Header.jsx is fixed and reserves no space of its own. On a phone there is no
+      // site header here (ownHeaderPaths), so no room is kept and the tabs stick at 0.
+      <div className="spc-own" style={{ paddingTop: 63 }}>
+        <style>{'@media (max-width:767px){.spc-own{padding-top:0!important}.spc-own .tpf{--tpf-top:0px}}'}</style>
         <TherapistProfile2
           therapist={state.therapist}
           bookHref={`/book/${slug}`}

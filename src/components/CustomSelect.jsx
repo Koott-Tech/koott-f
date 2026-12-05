@@ -332,7 +332,7 @@ export const CUSTOM_SELECT_CSS = `
 .ks-trigger:focus-visible,.ks-trigger.is-open{outline:none;border-color:#189E4F;box-shadow:0 0 0 3px rgba(24,158,79,.16);}
 .ks-value{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ks-value.is-placeholder{color:#9A9A9A;}
-.ks-chev{flex:none;color:#189E4F;transition:transform .2s ease;}
+.ks-chev{flex:none;color:#189E4F;transition:transform var(--km-dur-popover) var(--km-ease-out);}
 .ks-trigger.is-open .ks-chev{transform:rotate(180deg);}
 .ks-native{
   position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;
@@ -343,10 +343,11 @@ export const CUSTOM_SELECT_CSS = `
   width:max-content;max-width:min(360px,calc(100vw - 16px));overflow:hidden;
   background:#fff;border:1px solid rgba(24,158,79,.18);border-radius:14px;
   box-shadow:0 14px 34px rgba(16,40,28,.14),0 3px 8px rgba(16,40,28,.06);
-  animation:ks-in .14s ease-out;transform-origin:top center;
+  animation:ks-in var(--km-dur-popover) var(--km-ease-out);transform-origin:top center;
 }
 .ks-menu.is-up{transform-origin:bottom center;animation-name:ks-in-up;}
 @keyframes ks-in{from{opacity:0;transform:translateY(-4px) scale(.98);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.ks-menu,.ks-menu.is-up{animation-name:km-fade-in;}.ks-chev{transition:none;}}
 @keyframes ks-in-up{from{opacity:0;transform:translateY(4px) scale(.98);}to{opacity:1;transform:none;}}
 .ks-search{
   display:flex;align-items:center;gap:8px;flex:none;margin:6px 6px 2px;padding:0 10px;

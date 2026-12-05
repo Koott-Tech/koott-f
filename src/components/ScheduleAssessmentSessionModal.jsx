@@ -194,8 +194,8 @@ export default function ScheduleAssessmentSessionModal({
   const todayStr = dateStr(today);
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+    <div className="km-scrim fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="km-modal bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div className="flex items-center space-x-3">
@@ -367,7 +367,7 @@ export default function ScheduleAssessmentSessionModal({
                           key={time}
                           type="button"
                           onClick={() => setSelectedTime(time)}
-                          className={`p-2 rounded-lg border text-xs transition-all duration-200 w-full h-10 flex items-center justify-center ${
+                          className={`p-2 rounded-lg border text-xs transition duration-200 w-full h-10 flex items-center justify-center ${
                             selectedTime === time
                               ? 'bg-purple-600 text-white border-purple-600'
                               : 'border-gray-300 bg-white hover:border-gray-400 text-gray-700'

@@ -25,7 +25,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { clientApi, messagesApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/backendApi';
+import SessionNote from '@/components/account2/SessionNote';
 import { SESSIONS2_CSS } from './sessions2.css';
 import {
   CopyButton, Icon, Stars, initials, kindOf, money, nameOf, nearWhen, offsetOf, photoOf, placeOf, refOf,
@@ -44,9 +45,6 @@ export default function Sessions2() {
   const [refunds, setRefunds] = useState([]);
   const [status, setStatus] = useState('loading');
   const [tab, setTab] = useState('upcoming');
-  /* The note on the next session: what is typed, and how the send went. */
-  const [note, setNote] = useState('');
-  const [noteState, setNoteState] = useState('');   // '' | 'sending' | 'sent' | 'failed'
   const [rating, setRating] = useState({});
 
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata', []);
@@ -112,28 +110,10 @@ export default function Sessions2() {
 
   const list = tab === 'upcoming' ? upcoming : past;
 
-  /* "Send a note" is a real message to the therapist: it opens (or finds) the
-     conversation for this session and posts what was typed. */
-  const sendNote = useCallback(async (sessionId) => {
-    const text = note.trim();
-    if (!text || noteState === 'sending') return;
-    setNoteState('sending');
-    try {
-      const made = await messagesApi.createConversation(sessionId);
-      /* This endpoint answers in two shapes and puts its payload under `message`:
-         { conversation: {...} } the first time, { conversationId } every time after. */
-      const box = (made && typeof made.message === 'object' ? made.message : null) ?? made?.data ?? made;
-      const id = box?.conversation?.id || box?.conversationId || box?.id;
-      if (!id) throw new Error('no conversation');
-      await messagesApi.sendMessage(id, { content: text });
-      setNote('');
-      setNoteState('sent');
-      setTimeout(() => setNoteState(''), 2600);
-    } catch (_) {
-      setNoteState('failed');
-      setTimeout(() => setNoteState(''), 3200);
-    }
-  }, [note, noteState]);
+  /* The note is kept on the session (the same one Account and Session details show). */
+  const noteSaved = useCallback((id, value) => {
+    setRows((all) => all.map((x) => (x.id === id ? { ...x, client_note: value } : x)));
+  }, []);
 
   return (
     <div className="s2">
@@ -251,24 +231,7 @@ export default function Sessions2() {
                       </div>
 
                       <div className="s2-div" />
-                      <div className="s2-note-row">
-                        <input
-                          value={note}
-                          onChange={(e) => setNote(e.target.value)}
-                          onKeyDown={(e) => { if (e.key === 'Enter') sendNote(s.id); }}
-                          placeholder="Send a note..."
-                          aria-label={`Send a note to ${nameOf(who) || 'your therapist'}`}
-                        />
-                        {noteState === 'sent'
-                          ? <span className="s2-note-said">Sent</span>
-                          : (
-                            <button type="button" className="s2-note-send"
-                              disabled={!note.trim() || noteState === 'sending'}
-                              onClick={() => sendNote(s.id)}>
-                              {noteState === 'sending' ? 'Sending…' : noteState === 'failed' ? 'Try again' : 'Send'}
-                            </button>
-                          )}
-                      </div>
+                      <SessionNote session={s} onSaved={(v) => noteSaved(s.id, v)} />
 
                       {place.inPerson ? (
                         /* Never disabled: directions are useful well before the session.

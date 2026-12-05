@@ -103,7 +103,7 @@ export default function BlogNewsletterFooterCta() {
               setSubmitError(null);
               setOpen(true);
             }}
-            className="text-white px-5 py-2.5 md:px-7 md:py-2.5 rounded-3xl text-sm md:text-base font-semibold transition-all duration-200 shadow-sm"
+            className="text-white px-5 py-2.5 md:px-7 md:py-2.5 rounded-3xl text-sm md:text-base font-semibold transition duration-200 shadow-sm"
             style={{ backgroundColor: "#025545" }}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#012f23")}
             onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#025545")}

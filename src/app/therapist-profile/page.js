@@ -71,7 +71,7 @@ function BookingLoadingAnimation() {
     >
       {/* Calendar Icon Animation */}
       <motion.div
-        initial={{ scale: 0, opacity: 0, y: 20 }}
+        initial={{ scale: 0.9, opacity: 0, y: 8 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         transition={
           isMobile
@@ -1633,7 +1633,7 @@ const TherapistProfileContent = () => {
         </svg>
       </button>
       <div
-        className={`overflow-hidden transition-all duration-300 ease-out ${
+        className={`overflow-hidden transition duration-300 ease-out ${
           openFAQ === index ? "max-h-96 md:max-h-64 opacity-100" : "max-h-0 opacity-0"
         }`}
       >
@@ -1672,7 +1672,7 @@ const TherapistProfileContent = () => {
         </svg>
       </button>
       <div
-        className={`overflow-hidden transition-all duration-300 ease-out ${
+        className={`overflow-hidden transition duration-300 ease-out ${
           openFAQ === index ? "max-h-96 md:max-h-64 opacity-100" : "max-h-0 opacity-0"
         }`}
       >
@@ -2420,7 +2420,7 @@ const TherapistProfileContent = () => {
                             handleDateSelect(day);
                           }
                         }}
-                        className={`text-center py-1 rounded-lg transition-all duration-200 text-xs ${
+                        className={`text-center py-1 rounded-lg transition duration-200 text-xs ${
                           isSelected
                             ? 'bg-[#025545] text-white font-bold shadow-lg cursor-pointer border border-[#025545]'
                             : (isToday && isActuallyAvailable)
@@ -2513,7 +2513,7 @@ const TherapistProfileContent = () => {
                                 <button
                                   key={time}
                                   onClick={() => handleTimeSelect(time)}
-                                  className={`p-2 rounded-lg border text-xs transition-all duration-200 w-full h-10 flex items-center justify-center ${
+                                  className={`p-2 rounded-lg border text-xs transition duration-200 w-full h-10 flex items-center justify-center ${
                                     selectedTime === time
                                       ? 'border-[#025545] bg-[#025545] text-white font-bold shadow-lg' 
                                       : 'border-gray-300 bg-white hover:border-[#025545] text-gray-700'
@@ -2619,7 +2619,7 @@ const TherapistProfileContent = () => {
                                       prev.filter((f) => f !== 'Package')
                                     );
                                   }}
-                                  className={`p-2 rounded-lg border text-sm transition-all duration-200 w-full text-left ${
+                                  className={`p-2 rounded-lg border text-sm transition duration-200 w-full text-left ${
                                     selectedPackage?.id === pkg.id
                                       ? 'border-[#025545] bg-[#f2fff1] text-[#025545] shadow-md'
                                       : 'border-gray-300 hover:border-[#025545] text-gray-700 hover:shadow-sm'
@@ -2745,7 +2745,7 @@ const TherapistProfileContent = () => {
                           setSelectedPrice(selectedDoctor.price);
                           setMissingFields((prev) => prev.filter((f) => f !== 'Package'));
                         }}
-                        className={`p-2 rounded-lg border text-sm transition-all duration-200 w-full text-left ${
+                        className={`p-2 rounded-lg border text-sm transition duration-200 w-full text-left ${
                           selectedPackage?.id === 'individual'
                             ? 'border-[#025545] bg-[#f2fff1] text-[#025545] shadow-md'
                             : 'border-gray-300 hover:border-[#025545] text-gray-700 hover:shadow-sm'
@@ -2790,7 +2790,7 @@ const TherapistProfileContent = () => {
                                   setSelectedPrice(pkg.price);
                                   setMissingFields((prev) => prev.filter((f) => f !== 'Package'));
                                 }}
-                                className={`p-2 rounded-lg border text-sm transition-all duration-200 w-full text-left ${
+                                className={`p-2 rounded-lg border text-sm transition duration-200 w-full text-left ${
                                   selectedPackage?.id === pkg.id
                                     ? 'border-[#025545] bg-[#f2fff1] text-[#025545] shadow-md'
                                     : 'border-gray-300 hover:border-[#025545] text-gray-700 hover:shadow-sm'

@@ -206,8 +206,8 @@ function DepositForm({ form, onClose, onSaved }) {
   };
   const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm';
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Record TDS payment">
-      <form onSubmit={submit} className="bg-white rounded-lg w-full max-w-md">
+    <div className="km-scrim fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Record TDS payment">
+      <form onSubmit={submit} className="km-modal bg-white rounded-lg w-full max-w-md">
         <div className="p-4 border-b border-gray-200 flex items-center justify-between">
           <div className="text-sm font-semibold">Record TDS paid to government · {monthName(f.period_month)}</div>
           <button type="button" onClick={onClose} aria-label="Close" className="text-gray-400"><X className="h-4 w-4" /></button>

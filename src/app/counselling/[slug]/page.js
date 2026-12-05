@@ -343,7 +343,7 @@ export default async function CounsellingDynamicPage({ params, searchParams }) {
         <a href="/online-child-psychologist" className="inline-flex items-center justify-center text-gray-900 text-lg group">
           <span className="relative cursor-pointer">
             View more →
-            <span className="absolute bottom-0 left-0 h-0.5 w-0 bg-gray-900 transition-all duration-300 ease-out group-hover:w-full" />
+            <span className="absolute bottom-0 left-0 h-0.5 w-full bg-gray-900 km-underline" />
           </span>
         </a>
       </div>

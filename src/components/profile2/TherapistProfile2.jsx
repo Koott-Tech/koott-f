@@ -46,6 +46,13 @@ const asList = (v) => {
   return [];
 };
 
+/** "bipolar-disorder" → "Bipolar disorder", "adhd" → "ADHD": the record keeps slugs. */
+const ACRONYMS = /^(adhd|ocd|ptsd|cbt|dbt|act|emdr|lgbtq\+?)$/i;
+const concernLabel = (s) => {
+  const words = String(s || '').replace(/[-_]+/g, ' ').trim().split(/\s+/);
+  return words.map((w, i) => (ACRONYMS.test(w) ? w.toUpperCase() : i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(' ');
+};
+
 const MODE_LABEL = { online: 'Video call', video: 'Video call', audio: 'Audio call', phone: 'Audio call', chat: 'Chat', in_person: 'In person', offline: 'In person' };
 
 /** "Today, 8:25 PM" for the bar at the bottom. */
@@ -282,7 +289,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                   <div className="tpf-chips">
                     {chips.map((c) => (
                       <Link key={c} className="tpf-chip" href={`/book-malayali-psychologists?concern=${encodeURIComponent(c)}`}>
-                        {c}{I.arrow}
+                        {concernLabel(c)}{I.arrow}
                       </Link>
                     ))}
                     {!allChips && expertise.length > 5 && (

@@ -202,8 +202,8 @@ export default function UserModal({ isOpen, onClose, onSave, user = null, mode =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+    <div className="km-scrim fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="km-modal bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex-shrink-0 flex items-center justify-end px-6 py-3 border-b border-slate-200">
           <button
             type="button"

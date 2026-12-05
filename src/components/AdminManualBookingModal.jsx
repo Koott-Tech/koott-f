@@ -1523,7 +1523,7 @@ export default function AdminManualBookingModal({
                   <button
                     type="button"
                     onClick={() => setScheduleAllUpfront(false)}
-                    className={`text-left rounded-lg border px-3 py-2.5 text-sm transition-all ${!scheduleAllUpfront ? 'border-[#025545] bg-[#025545]/5 ring-2 ring-[#025545]/15' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                    className={`text-left rounded-lg border px-3 py-2.5 text-sm transition ${!scheduleAllUpfront ? 'border-[#025545] bg-[#025545]/5 ring-2 ring-[#025545]/15' : 'border-slate-200 bg-white hover:border-slate-300'}`}
                   >
                     <div className="font-semibold text-slate-900">Book first session now</div>
                     <div className="text-xs text-slate-500 mt-0.5">Schedule the rest later, one at a time</div>
@@ -1531,7 +1531,7 @@ export default function AdminManualBookingModal({
                   <button
                     type="button"
                     onClick={() => setScheduleAllUpfront(true)}
-                    className={`text-left rounded-lg border px-3 py-2.5 text-sm transition-all ${scheduleAllUpfront ? 'border-[#025545] bg-[#025545]/5 ring-2 ring-[#025545]/15' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                    className={`text-left rounded-lg border px-3 py-2.5 text-sm transition ${scheduleAllUpfront ? 'border-[#025545] bg-[#025545]/5 ring-2 ring-[#025545]/15' : 'border-slate-200 bg-white hover:border-slate-300'}`}
                   >
                     <div className="font-semibold text-slate-900">Schedule all {packageCount} now</div>
                     <div className="text-xs text-slate-500 mt-0.5">Pick {packageCount} dates upfront</div>
@@ -1740,7 +1740,7 @@ export default function AdminManualBookingModal({
                                 handleDateSelect(day);
                               }
                             }}
-                            className={`text-center py-1 rounded-lg transition-all duration-200 text-xs cursor-pointer ${
+                            className={`text-center py-1 rounded-lg transition duration-200 text-xs cursor-pointer ${
                               isSelected
                                 ? 'bg-[#025545] text-white font-bold shadow-lg'
                                 : isToday

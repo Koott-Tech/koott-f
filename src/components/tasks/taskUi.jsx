@@ -246,8 +246,8 @@ export function Modal({ open, onClose, title, children, wide = false }) {
   // otherwise be positioned inside that sidebar instead of over the screen.
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden />
-      <div className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}>
+      <div className="km-scrim absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden />
+      <div className={`km-sheet-modal relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}>
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="text-base font-semibold text-slate-900" role="heading" aria-level={2}>{title}</div>
           <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>

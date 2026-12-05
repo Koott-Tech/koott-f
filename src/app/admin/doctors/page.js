@@ -553,7 +553,7 @@ export default function DoctorsPage() {
               data-doctor-card
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, filteredIndex)}
-              className={`bg-white border-2 transition-all p-6 w-full rounded-[10px] ${
+              className={`bg-white border-2 transition p-6 w-full rounded-[10px] ${
                 isDragging 
                   ? 'opacity-50 border-[#025545] shadow-lg' 
                   : 'border-gray-200 shadow-sm hover:shadow-md hover:border-gray-300'

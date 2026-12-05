@@ -133,7 +133,7 @@ const NotificationPopup = ({
       <div 
         className={`
           relative bg-white rounded-lg shadow-xl border-2 max-w-md w-full mx-4
-          transform transition-all duration-300 ease-in-out
+          transform transition duration-300 ease-in-out
           ${isVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}
         `}
         style={styles.borderColor ? { borderColor: styles.borderColor } : {}}

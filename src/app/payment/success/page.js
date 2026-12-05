@@ -1688,7 +1688,7 @@ function PaymentSuccessContent() {
             fontSize: '16px',
             fontWeight: '600',
             boxShadow: 'inset 0 0 0 2px #025545',
-            transition: 'all 0.2s ease-in-out'
+            transition: 'color 0.2s ease-in-out, background-color 0.2s ease-in-out, border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out, opacity 0.2s ease-in-out, transform 0.2s ease-in-out'
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.backgroundColor = '#025545';

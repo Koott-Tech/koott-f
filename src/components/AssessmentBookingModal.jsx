@@ -663,8 +663,8 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
   };
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center px-4 bg-black/40 backdrop-blur-sm" onClick={(e)=>{ if (e.target === e.currentTarget) onClose?.(); }}>
-      <div className="w-full max-w-4xl rounded-2xl bg-white shadow-xl overflow-hidden">
+    <div className="km-scrim fixed inset-0 z-[1000] flex items-center justify-center px-4 bg-black/40 backdrop-blur-sm" onClick={(e)=>{ if (e.target === e.currentTarget) onClose?.(); }}>
+      <div className="km-modal w-full max-w-4xl rounded-2xl bg-white shadow-xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b">
           <div>
@@ -688,7 +688,7 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
                         key={`${slot.time}-${slot.doctorId}`}
                         type="button"
                         onClick={()=>{ setSelectedTime(slot.time); setSelectedSlot(slot); }}
-                        className={`p-2 rounded-lg border text-xs transition-all duration-200 w-full h-10 flex items-center justify-center ${
+                        className={`p-2 rounded-lg border text-xs transition duration-200 w-full h-10 flex items-center justify-center ${
                           selectedTime === slot.time && selectedSlot?.doctorId === slot.doctorId
                             ? 'bg-[#025545] text-white border-[#025545]'
                             : 'border-gray-300 bg-white hover:border-gray-400 text-gray-700'

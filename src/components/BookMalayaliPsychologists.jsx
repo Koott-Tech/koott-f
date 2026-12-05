@@ -296,7 +296,7 @@ const LISTING_CSS = `
   .ktf .ktf-grid .ktc-foot{min-height:66px;padding:0 12px;border:1px solid #DDEED8;}
   .ktf .ktf-grid .ktc-book{width:120px;text-transform:none;}
   .ktf .kh2-pop-wrap{align-items:flex-end;padding:0;}
-  .ktf .kh2-pop{width:100%;max-height:calc(100% - 24px);padding:32px 24px 24px;gap:24px;border-radius:24px 24px 0 0;animation-name:ktf-sheet-in;}
+  .ktf .kh2-pop{width:100%;max-height:calc(100% - 24px);padding:32px 24px 24px;gap:24px;border-radius:24px 24px 0 0;animation:ktf-sheet-in var(--km-dur-sheet) var(--km-ease-drawer) both;}
   .ktf .kh2-pop-langs,.ktf .kh2-pop-modes{gap:16px;}
   .ktf .kh2-pop-h{font-size:18px!important;line-height:26px!important;margin-bottom:16px;}
 }

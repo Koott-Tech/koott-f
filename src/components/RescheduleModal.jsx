@@ -577,7 +577,7 @@ export default function RescheduleModal({ isOpen, onClose, session, onReschedule
                               handleDateSelect(day);
                             }
                           }}
-                          className={`text-center py-0.5 sm:py-1 rounded-lg transition-all duration-200 text-xs ${
+                          className={`text-center py-0.5 sm:py-1 rounded-lg transition duration-200 text-xs ${
                             session.session_type === 'free_assessment' 
                               ? (
                                 // Free assessment styling - same as free assessment page
@@ -793,7 +793,7 @@ export default function RescheduleModal({ isOpen, onClose, session, onReschedule
                               <button
                                 key={time}
                                 onClick={() => handleTimeSelect(time)}
-                                className={`p-1 sm:p-2 rounded-lg border text-xs transition-all duration-200 w-full h-8 sm:h-10 flex items-center justify-center ${
+                                className={`p-1 sm:p-2 rounded-lg border text-xs transition duration-200 w-full h-8 sm:h-10 flex items-center justify-center ${
                                   selectedTime === time
                                     ? 'border-[#025545] bg-[#025545] text-white font-bold shadow-lg'
                                     : 'border-gray-300 bg-white hover:border-[#025545] text-gray-700'
@@ -826,7 +826,7 @@ export default function RescheduleModal({ isOpen, onClose, session, onReschedule
               <button
                 onClick={handleRescheduleClick}
                 disabled={!selectedDate || !selectedTime || isRescheduling}
-                className={`w-full py-2 sm:py-3 px-4 sm:px-6 rounded-lg font-semibold transition-all duration-200 text-sm sm:text-base text-white shadow-sm ${
+                className={`w-full py-2 sm:py-3 px-4 sm:px-6 rounded-lg font-semibold transition duration-200 text-sm sm:text-base text-white shadow-sm ${
                   selectedDate && selectedTime && !isRescheduling
                     ? 'cursor-pointer'
                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'

@@ -68,7 +68,7 @@ export default function Hero() {
                 >
                   <span className="relative">
                     How does it work?
-                    <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gray-800 transition-all duration-300 ease-out group-hover:w-full"></span>
+                    <span className="absolute bottom-0 left-0 w-full h-0.5 bg-gray-800 km-underline"></span>
                   </span>
                   <div className="w-5 h-5 border border-gray-800 rounded-full flex items-center justify-center">
                     <svg

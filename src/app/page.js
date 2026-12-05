@@ -14,17 +14,24 @@
 
 import Home2 from '@/components/home2/Home2';
 import { buildMetadata, PAGE_SEO, organizationJsonLd, JsonLd } from '@/lib/seo';
+import { getHomeTherapists, ORDER_TTL_S } from '@/lib/homeTherapists';
 
 export const metadata = buildMetadata(PAGE_SEO.home);
 
-export default function Home() {
+// Rebuilt in the background at most once a minute (the card order's lifetime); the
+// profiles inside stay cached for an hour unless a listing change drops them sooner.
+// Every visitor gets the last built page at once — nobody waits on the rebuild.
+export const revalidate = ORDER_TTL_S;
+
+export default async function Home() {
+  const initial = await getHomeTherapists();
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
       {/* Koott 2.0 home (Figma "Home (WIP)"). It carries its own header inside the hero,
           so HeaderWrapper hides the site header on "/". The previous home (KoottHome) is
           still in the repository, unused, so the swap is easy to reverse. */}
-      <Home2 />
+      <Home2 initial={initial} />
     </>
   );
 }

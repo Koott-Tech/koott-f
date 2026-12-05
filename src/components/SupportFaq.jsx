@@ -355,7 +355,7 @@ export default function SupportFaq() {
                           <button className="inline-flex items-center gap-2 text-sm font-bold text-gray-800 hover:text-gray-900 cursor-pointer group relative">
                             <span className="relative">
                               Get started
-                              <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gray-800 transition-all duration-300 ease-out group-hover:w-full"></span>
+                              <span className="absolute bottom-0 left-0 w-full h-0.5 bg-gray-800 km-underline"></span>
                             </span>
                             <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

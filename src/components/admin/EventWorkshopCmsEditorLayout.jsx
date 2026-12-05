@@ -24,7 +24,7 @@ export default function EventWorkshopCmsEditorLayout({
       {showSidebar ? (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          className="km-scrim fixed inset-0 z-40 bg-black/50 md:hidden"
           aria-label="Close editor"
           onClick={() => setShowSidebar(false)}
         />

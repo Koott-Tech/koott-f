@@ -123,8 +123,8 @@ export default function QuickContactModal({ open, onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-4" onClick={(e)=>{ if (e.target === e.currentTarget) onClose?.(); }}>
-      <div className={`w-full max-w-[420px] rounded-xl bg-white shadow-xl transition-all duration-500 ease-out opacity-100 translate-y-0`}>
+    <div className="km-scrim fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-4" onClick={(e)=>{ if (e.target === e.currentTarget) onClose?.(); }}>
+      <div className={`km-modal w-full max-w-[420px] rounded-xl bg-white shadow-xl`}>
         <div className="relative p-4">
           <h6 className="text-center text-gray-900 text-base md:text-lg font-semibold">Add your details</h6>
           <button aria-label="Close" onClick={onClose} className="absolute right-4 top-4 text-gray-500 hover:text-gray-700">✕</button>

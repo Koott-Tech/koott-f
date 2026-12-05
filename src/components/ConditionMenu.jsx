@@ -47,9 +47,9 @@ const Item = ({ m, onNavigate }) => (
   <Link
     href={`/${m.slug}`}
     onClick={onNavigate}
-    className="block py-2 px-4 hover:bg-gray-50 transition-all duration-200"
+    className="block py-2 px-4 hover:bg-gray-50 transition duration-200"
   >
-    <span className="text-gray-700 hover:translate-x-1 inline-block transition-all duration-200" style={itemStyle}>
+    <span className="text-gray-700 inline-block transition duration-200" style={itemStyle}>
       {m.label}
     </span>
   </Link>
@@ -109,7 +109,7 @@ export function ConditionCategoryFlyout({ category, onNavigate }) {
           onMouseLeave={(e) => { if (pointerLeft(e)) close(); }}
         >
           <div
-            className="flex items-center justify-between py-2 px-4 cursor-pointer hover:bg-gray-50 transition-all duration-200"
+            className="flex items-center justify-between py-2 px-4 cursor-pointer hover:bg-gray-50 transition duration-200"
             onClick={(e) => (openGroup === g.label ? close() : openAt(g.label, e.currentTarget.parentElement))}
           >
             <span className="kcm-label text-gray-900" style={itemStyle}>{g.label}</span>
@@ -153,7 +153,7 @@ export function ConditionMenuPanel({ onNavigate }) {
         >
           {/* Opens on hover, and on click too so it works on touch and hybrid devices. */}
           <div
-            className="flex items-center justify-between py-2 px-4 cursor-pointer hover:bg-gray-50 transition-all duration-200"
+            className="flex items-center justify-between py-2 px-4 cursor-pointer hover:bg-gray-50 transition duration-200"
             onClick={() => { setOpenCat(openCat === cat.key ? null : cat.key); setOpenGroup(null); }}
           >
             <span className="kcm-label text-gray-900" style={headStyle}>{cat.label}</span>
@@ -174,7 +174,7 @@ export function ConditionMenuPanel({ onNavigate }) {
                   }}
                 >
                   <div
-                    className="flex items-center justify-between py-2 px-4 cursor-pointer hover:bg-gray-50 transition-all duration-200"
+                    className="flex items-center justify-between py-2 px-4 cursor-pointer hover:bg-gray-50 transition duration-200"
                     onClick={() => setOpenGroup(openGroup === g.label ? null : g.label)}
                   >
                     <span className="kcm-label text-gray-900" style={itemStyle}>{g.label}</span>

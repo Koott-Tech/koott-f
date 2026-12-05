@@ -276,7 +276,7 @@ export default function GuideModal({ open, onClose, defaultCategory = null }) {
             {options.map((opt, idx) => (
               <button key={idx} type="button" onClick={() => handleOptionClick(opt.key)} className="block w-full text-left">
                 <div
-                  className={`flex items-center gap-3 p-3 md:p-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-all duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${selected && selected !== opt.key ? 'opacity-0 translate-y-2 scale-[0.98]' : ''}`}
+                  className={`flex items-center gap-3 p-3 md:p-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${selected && selected !== opt.key ? 'opacity-0 translate-y-2 scale-[0.98]' : ''}`}
                   style={{ transitionDelay: `${idx * 220}ms` }}
                 >
                   <div className="relative w-20 h-20 md:w-24 md:h-24 rounded-lg overflow-hidden flex-shrink-0">
@@ -354,7 +354,7 @@ export default function GuideModal({ open, onClose, defaultCategory = null }) {
                               setTimeout(() => setMounted(true), 50);
                             }, 200);
                           }}
-                          className={`w-full text-left transition-all duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
+                          className={`w-full text-left transition duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
                           style={{ transitionDelay: `${idx * 220}ms`, touchAction: 'manipulation' }}
                         >
                           <div className="flex items-center justify-between p-3 md:p-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50">
@@ -385,7 +385,7 @@ export default function GuideModal({ open, onClose, defaultCategory = null }) {
                           e.stopPropagation();
                           handleSubmenuItemClick(item);
                         }}
-                        className={`w-full text-left transition-all duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${selectedSubmenuItem && selectedSubmenuItem !== item.slug ? 'opacity-0 translate-y-2 scale-[0.98] pointer-events-none' : ''}`}
+                        className={`w-full text-left transition duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${selectedSubmenuItem && selectedSubmenuItem !== item.slug ? 'opacity-0 translate-y-2 scale-[0.98] pointer-events-none' : ''}`}
                         style={{ transitionDelay: `${idx * 220}ms`, touchAction: 'manipulation' }}
                       >
                         <div className="flex items-center gap-3 p-3 md:p-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100">
@@ -415,7 +415,7 @@ export default function GuideModal({ open, onClose, defaultCategory = null }) {
                           e.stopPropagation();
                           handleSubmenuItemClick(item);
                         }}
-                        className={`w-full text-left transition-all duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${selectedSubmenuItem && selectedSubmenuItem !== item.slug ? 'opacity-0 translate-y-2 scale-[0.98] pointer-events-none' : ''}`}
+                        className={`w-full text-left transition duration-700 ease-out ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'} ${selectedSubmenuItem && selectedSubmenuItem !== item.slug ? 'opacity-0 translate-y-2 scale-[0.98] pointer-events-none' : ''}`}
                         style={{ transitionDelay: `${idx * 220}ms`, touchAction: 'manipulation' }}
                       >
                         <div className="flex items-center gap-3 p-3 md:p-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100">

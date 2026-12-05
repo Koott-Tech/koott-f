@@ -213,7 +213,7 @@ function RecipientPicker({
   const [email, setEmail] = useState('');
 
   const inputClass =
-    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition-all bg-white';
+    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition bg-white';
   const labelClass = 'block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1';
   const doctorRecipients = (doctors || []).map(normalizeDoctorRecipient).filter(r => r.email);
   const operationalRecipients = (savedRecipients || []).map(r => ({
@@ -398,7 +398,7 @@ function PayoutReceiptForm({
   };
 
   const inputClass =
-    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition-all bg-white';
+    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition bg-white';
   const labelClass = 'block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1';
   const subtotal = data.rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
   const tdsPercent = parseFloat(data.tdsPercent);
@@ -635,7 +635,7 @@ function SalaryCertificateForm({
   const [employeeEditor, setEmployeeEditor] = useState(null);
   const [employeeSaving, setEmployeeSaving] = useState(false);
   const inputClass =
-    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition-all bg-white';
+    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition bg-white';
   const labelClass = 'block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1';
 
   const updateField = (key, value) => onChange({ ...data, [key]: value });
@@ -1404,7 +1404,7 @@ export default function ReceiptsPage() {
           {/* Payout Receipt Template */}
           <button
             onClick={() => openTemplate('payoutReceipt')}
-            className="group text-left bg-white border border-gray-100 hover:border-[#025545] rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#025545]/30 flex items-center gap-3"
+            className="group text-left bg-white border border-gray-100 hover:border-[#025545] rounded-xl p-4 shadow-sm hover:shadow-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-[#025545]/30 flex items-center gap-3"
           >
             <div className="w-8 h-8 rounded-lg bg-[#025545]/10 flex items-center justify-center shrink-0 group-hover:bg-[#025545] transition-colors">
               <FileText className="h-4 w-4 text-[#025545] group-hover:text-white transition-colors" />
@@ -1417,7 +1417,7 @@ export default function ReceiptsPage() {
           </button>
           <button
             onClick={() => openTemplate('salaryCertificate')}
-            className="group text-left bg-white border border-gray-100 hover:border-[#025545] rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#025545]/30 flex items-center gap-3"
+            className="group text-left bg-white border border-gray-100 hover:border-[#025545] rounded-xl p-4 shadow-sm hover:shadow-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-[#025545]/30 flex items-center gap-3"
           >
             <div className="w-8 h-8 rounded-lg bg-[#025545]/10 flex items-center justify-center shrink-0 group-hover:bg-[#025545] transition-colors">
               <Briefcase className="h-4 w-4 text-[#025545] group-hover:text-white transition-colors" />

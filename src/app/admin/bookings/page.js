@@ -1063,7 +1063,7 @@ export default function BookingsPage() {
                   onClick={() => setFilterStatus(tab.value)}
                   className={`
                     relative px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap
-                    transition-all duration-200 ease-out
+                    transition duration-200 ease-out
                     ${isActive
                       ? 'bg-[#025545] text-white shadow-sm'
                       : 'text-gray-600 hover:text-[#025545] hover:bg-[#025545]/8 active:bg-[#025545]/12'
@@ -1090,7 +1090,7 @@ export default function BookingsPage() {
                 onClick={() => setSourceFilter(tab.value)}
                 className={`
                   relative px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap
-                  transition-all duration-200 ease-out
+                  transition duration-200 ease-out
                   ${isActive
                     ? 'bg-[#025545] text-white shadow-sm'
                     : 'text-gray-600 hover:text-[#025545] hover:bg-[#025545]/8 active:bg-[#025545]/12'
@@ -1120,7 +1120,7 @@ export default function BookingsPage() {
                   onClick={() => setPlatformFilterType(tab.value)}
                   className={`
                     relative px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap
-                    transition-all duration-200 ease-out
+                    transition duration-200 ease-out
                     ${isActive
                       ? 'bg-[#025545] text-white shadow-sm'
                       : 'text-gray-600 hover:text-[#025545] hover:bg-[#025545]/8 active:bg-[#025545]/12'
@@ -1584,7 +1584,7 @@ export default function BookingsPage() {
                         const targetUrl = att.url.startsWith('/') ? `${window.location.origin}${att.url}` : att.url;
                         return (
                           <a key={idx} href={targetUrl} target="_blank" rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-purple-300 hover:bg-purple-50 text-xs font-medium text-gray-600 hover:text-purple-700 transition-all">
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-purple-300 hover:bg-purple-50 text-xs font-medium text-gray-600 hover:text-purple-700 transition">
                             <FileText className="h-3 w-3 shrink-0" />
                             View Attachment {parsed.attachments.length > 1 ? idx + 1 : ''}
                           </a>

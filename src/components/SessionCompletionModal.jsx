@@ -214,7 +214,7 @@ export default function SessionCompletionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 transition-all duration-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 transition duration-300">
       <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={isSubmitting ? undefined : handleClose} aria-hidden="true" />
       <div className={`relative w-full max-h-[90vh] flex flex-col rounded-3xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-white/20 overflow-hidden ${wide ? "max-w-4xl" : "max-w-2xl"}`}>
         {/* Header */}
@@ -230,7 +230,7 @@ export default function SessionCompletionModal({
               </p>
             </div>
           </div>
-          <button type="button" onClick={handleClose} className="p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition-all" disabled={isSubmitting} aria-label="Close">
+          <button type="button" onClick={handleClose} className="p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition" disabled={isSubmitting} aria-label="Close">
             <X className="h-6 w-6" />
           </button>
         </div>
@@ -267,7 +267,7 @@ export default function SessionCompletionModal({
                   value={formData.summary}
                   onChange={(e) => handleInputChange("summary", e.target.value)}
                   placeholder="Warm summary the client will receive…"
-                  className={`w-full h-24 px-3 py-2.5 border rounded-xl resize-none text-sm transition-all duration-200 focus:outline-none shadow-sm ${
+                  className={`w-full h-24 px-3 py-2.5 border rounded-xl resize-none text-sm transition duration-200 focus:outline-none shadow-sm ${
                     errors.summary
                       ? "border-rose-500 ring-4 ring-rose-500/10"
                       : "border-slate-200 focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10"
@@ -289,7 +289,7 @@ export default function SessionCompletionModal({
                   value={formData.report}
                   onChange={(e) => handleInputChange("report", e.target.value)}
                   placeholder="Observations and clinical notes for other therapists..."
-                  className="w-full h-24 px-3 py-2.5 border border-slate-200 rounded-xl resize-none text-sm focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10 transition-all duration-200 focus:outline-none shadow-sm"
+                  className="w-full h-24 px-3 py-2.5 border border-slate-200 rounded-xl resize-none text-sm focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10 transition duration-200 focus:outline-none shadow-sm"
                   disabled={isSubmitting}
                 />
               </div>
@@ -306,7 +306,7 @@ export default function SessionCompletionModal({
                   value={formData.client_opening_statement}
                   onChange={(e) => handleInputChange("client_opening_statement", e.target.value)}
                   placeholder="Client's opening statement or description of issue..."
-                  className="w-full h-24 px-3 py-2.5 border border-slate-200 rounded-xl resize-none text-sm focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10 transition-all duration-200 focus:outline-none shadow-sm"
+                  className="w-full h-24 px-3 py-2.5 border border-slate-200 rounded-xl resize-none text-sm focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10 transition duration-200 focus:outline-none shadow-sm"
                   disabled={isSubmitting}
                 />
               </div>
@@ -320,7 +320,7 @@ export default function SessionCompletionModal({
                   value={formData.message_to_operations}
                   onChange={(e) => handleInputChange("message_to_operations", e.target.value)}
                   placeholder="Message regarding booking, payments, or scheduling issues..."
-                  className={`w-full h-24 px-3 py-2.5 border rounded-xl resize-none text-sm transition-all duration-200 focus:outline-none shadow-sm ${
+                  className={`w-full h-24 px-3 py-2.5 border rounded-xl resize-none text-sm transition duration-200 focus:outline-none shadow-sm ${
                     errors.message_to_operations
                       ? "border-rose-500 ring-4 ring-rose-500/10"
                       : "border-slate-200 focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10"
@@ -384,7 +384,7 @@ export default function SessionCompletionModal({
                   </span>
                 )}
               </div>
-              <div className={`relative overflow-hidden rounded-xl border bg-white transition-all duration-200 ${
+              <div className={`relative overflow-hidden rounded-xl border bg-white transition duration-200 ${
                 errors.summary_notes
                   ? "border-rose-500 ring-4 ring-rose-500/10"
                   : "border-slate-200 focus-within:border-[#025545] focus-within:ring-4 focus-within:ring-[#025545]/10"
@@ -452,7 +452,7 @@ export default function SessionCompletionModal({
                     type="date"
                     value={formData.completion_date}
                     onChange={(e) => handleInputChange("completion_date", e.target.value)}
-                    className="w-full pl-10 pr-3 py-2.5 border rounded-xl text-sm transition-all duration-200 focus:outline-none shadow-sm border-slate-200 focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10"
+                    className="w-full pl-10 pr-3 py-2.5 border rounded-xl text-sm transition duration-200 focus:outline-none shadow-sm border-slate-200 focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10"
                     disabled={isSubmitting}
                     required
                   />
@@ -464,14 +464,14 @@ export default function SessionCompletionModal({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-4 px-8 py-5 border-t border-slate-100 bg-slate-50/50 flex-shrink-0">
-          <button type="button" onClick={handleClose} className="px-5 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all" disabled={isSubmitting}>
+          <button type="button" onClick={handleClose} className="px-5 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition" disabled={isSubmitting}>
             Go Back
           </button>
           <button
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="px-6 py-2 text-sm font-bold text-white bg-gradient-to-r from-[#025545] to-[#189e4f] hover:shadow-lg rounded-xl transition-all disabled:opacity-50 flex items-center gap-2"
+            className="px-6 py-2 text-sm font-bold text-white bg-gradient-to-r from-[#025545] to-[#189e4f] hover:shadow-lg rounded-xl transition disabled:opacity-50 flex items-center gap-2"
           >
             {isSubmitting ? (<><Loader2 className="h-4 w-4 animate-spin" />Finalizing…</>) : "Complete Session"}
           </button>

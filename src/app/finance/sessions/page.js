@@ -604,7 +604,7 @@ export default function FinanceSessionsPage() {
                   onClick={() => setFilterStatus(tab.value)}
                   className={`
                     relative px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap
-                    transition-all duration-200 ease-out
+                    transition duration-200 ease-out
                     ${isActive
                       ? 'bg-[#025545] text-white shadow-sm'
                       : 'text-gray-600 hover:text-[#025545] hover:bg-[#025545]/8 active:bg-[#025545]/12'
@@ -629,7 +629,7 @@ export default function FinanceSessionsPage() {
                   onClick={() => setSessionFilterType(tab.value)}
                   className={`
                     relative px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap
-                    transition-all duration-200 ease-out
+                    transition duration-200 ease-out
                     ${isActive
                       ? 'bg-[#025545] text-white shadow-sm'
                       : 'text-gray-600 hover:text-[#025545] hover:bg-[#025545]/8 active:bg-[#025545]/12'

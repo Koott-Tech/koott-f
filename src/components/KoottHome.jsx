@@ -1259,8 +1259,8 @@ const CSS = `
 .kh2-h1-rot{display:grid!important;clip-path:inset(-.1em 0);}
 .kh2-h1-rot > span{grid-area:1 / 1;}
 .kh2-h1-size{visibility:hidden;}
-.kh2-h1-word{display:block;animation:kh2-word-in .3s linear .3s both;}
-.kh2-h1-word.is-out{animation:kh2-word-out .3s linear both;}
+.kh2-h1-word{display:block;animation:kh2-word-in .3s var(--km-ease-out) .2s both;}
+.kh2-h1-word.is-out{animation:kh2-word-out .2s var(--km-ease-out) both;}
 .kh2-h1-word.is-first{animation:none;}
 @keyframes kh2-word-out{from{opacity:1;transform:none;}to{opacity:0;transform:translateY(-1.25em);}}
 @keyframes kh2-word-in{from{opacity:0;transform:translateY(1.25em);}to{opacity:1;transform:none;}}
@@ -1416,7 +1416,7 @@ const CSS = `
 .kh2-pop-dim{position:absolute;inset:0;background:rgba(0,0,0,.45);animation:kh2-fade-in .2s ease both;}
 .kh2-pop{
   position:relative;display:flex;flex-direction:column;gap:24px;width:477px;max-width:100%;max-height:100%;overflow-y:auto;
-  padding:24px;background:#fff;border-radius:16px;animation:kh2-pop-in .22s cubic-bezier(.22,.7,.3,1) both;
+  padding:24px;background:#fff;border-radius:16px;animation:kh2-pop-in var(--km-dur-modal) var(--km-ease-out) both;
 }
 @keyframes kh2-pop-in{from{opacity:0;transform:translateY(8px) scale(.98);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){ .kh2-pop,.kh2-pop-dim{animation:none;} }
@@ -1586,13 +1586,13 @@ const CSS = `
   background:#FAFCF9;border:1px solid var(--line);border-radius:16px;padding:32px;
 }
 .kh2-offer-body{grid-area:1 / 1;}
-.kh2-offer-body.is-out{animation:kh2-offer-out .18s cubic-bezier(.4,0,1,1) both;}
-.kh2-offer-body.is-in{animation:kh2-offer-in .38s .2s cubic-bezier(0,0,.2,1) both;}
+.kh2-offer-body.is-out{animation:kh2-offer-out var(--km-dur-exit) var(--km-ease-out) both;}
+.kh2-offer-body.is-in{animation:kh2-offer-in var(--km-dur-enter) .12s var(--km-ease-out) both;}
 .kh2-offer-body.is-first{animation:none;}
 @keyframes kh2-offer-out{from{opacity:1;transform:none;}to{opacity:0;transform:translateY(-6px);}}
 @keyframes kh2-offer-in{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:reduce){
-  .kh2-offer-body.is-out{animation:kh2-fade-out .16s ease-in both;}
+  .kh2-offer-body.is-out{animation:kh2-fade-out var(--km-dur-exit) var(--km-ease-out) both;}
   .kh2-offer-body.is-in{animation:kh2-fade-in .26s .18s ease-out both;}
   .kh2-offer-body.is-first{animation:none;}
 }
@@ -1860,9 +1860,9 @@ const CSS = `
      it and wraps where the design wraps. */
   display:flex;flex-direction:column;min-height:346px;padding:16px;text-decoration:none;
   background:#fff;box-shadow:0 0 0 1px #F4F4F4;border-radius:16px;
-  transition:box-shadow .2s ease,transform .2s ease;
+  transition:box-shadow var(--km-dur-hover) ease,transform var(--km-dur-hover) var(--km-ease-out);
 }
-.kh2-post:hover{box-shadow:0 0 0 1px var(--line-green);transform:translateY(-2px);}
+@media (hover:hover) and (pointer:fine){.kh2-post:hover{box-shadow:0 0 0 1px var(--line-green);transform:translateY(-2px);}}
 .kh2-post-img{display:block;width:100%;height:210px;object-fit:cover;border-radius:12px;background:#EFF4F0;}
 .kh2-post-img.is-blank{background:linear-gradient(180deg,#F0FFEC 0%,#D4FFC2 100%);}
 .kh2-post-t{

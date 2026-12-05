@@ -84,8 +84,8 @@ function LeadPanel({ lead, onClose, onSaved, meKey }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex justify-end" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-slate-900/30" onClick={onClose} aria-hidden />
-      <aside className="relative flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white p-5 shadow-2xl">
+      <div className="km-scrim absolute inset-0 bg-slate-900/30" onClick={onClose} aria-hidden />
+      <aside className="km-slide-right relative flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white p-5 shadow-2xl">
         <div className="mb-3 flex items-start justify-between gap-2">
           <div>
             <div className="text-lg font-semibold text-slate-900">{lead.name || 'Lead'}</div>

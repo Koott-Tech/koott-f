@@ -71,7 +71,7 @@ export default function FaqPage({ content: override } = {}) {
                     <Chevron className={`h-3 w-3 md:h-4 md:w-4 lg:h-5 lg:w-5 text-gray-800 transition-transform flex-shrink-0 ${open ? "rotate-180" : "rotate-0"}`} />
                   </button>
                   <div
-                    className={`overflow-hidden transition-all duration-300 ease-out ${
+                    className={`overflow-hidden transition duration-300 ease-out ${
                       open ? "max-h-96 md:max-h-64 opacity-100" : "max-h-0 opacity-0"
                     }`}
                   >

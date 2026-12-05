@@ -106,6 +106,9 @@ export default function WhatsAppWidget() {
           .whatsapp-widget-wiggle {
             animation: whatsappSlowShake 6s ease-in-out infinite;
           }
+          @media (prefers-reduced-motion: reduce) {
+            .whatsapp-widget-wiggle { animation: none; }
+          }
         `
       }} />
       <div

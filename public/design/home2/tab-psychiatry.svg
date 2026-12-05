@@ -1,0 +1,81 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg x="4.4443" y="3.0349" width="22.8978" height="25.9126" viewBox="0 0 22.8978 25.9126" overflow="visible">
+<g id="Group">
+<g id="Vector">
+<path d="M10.761 1.62509C8.65367 1.62509 6.94549 3.43688 6.94549 5.67195C6.94549 7.90683 8.65374 9.71862 10.761 9.71862C12.8683 9.71862 14.5765 7.90683 14.5765 5.67195C14.5765 3.43688 12.8682 1.62509 10.761 1.62509Z" fill="url(#psychiatry_paint0_linear_0_4)"/>
+<path d="M12.0733 12.7731C12.5393 10.2572 10.5424 8.54919 8.26333 8.15278C5.99311 7.70807 3.51769 8.58922 3.05312 11.1054C2.73646 12.8501 2.87742 15.0961 2.62722 17.7627C2.48226 19.3088 2.42939 21.1699 2.48902 22.939C2.39023 25.7955 5.07513 25.6959 5.07513 25.6959L9.06836 25.7164C9.06836 25.7164 11.3633 25.8651 11.8875 22.0837C11.9768 21.6025 12.0025 20.0631 12.1415 18.0759C12.2898 15.9548 11.9019 13.6834 12.0733 12.7731Z" fill="url(#psychiatry_paint1_linear_0_4)"/>
+<path d="M0.01293 15.8329C-0.200623 17.662 2.28818 18.4512 3.38563 17.9066C4.15188 17.5263 4.04081 13.565 3.90404 11.2092C3.8678 10.585 3.10529 10.3613 2.7408 10.8692C1.67374 12.3564 0.150503 14.6548 0.01293 15.8329Z" fill="url(#psychiatry_paint2_linear_0_4)"/>
+</g>
+<g id="Group_2" filter="url(#psychiatry_filter0_n_0_4)">
+<g id="Vector_2" filter="url(#filter1_n_0_4)">
+<path d="M21.0581 11.6586C21.0588 9.09991 18.7848 7.78357 16.4715 7.80801C14.1583 7.78351 11.8843 9.09991 11.8849 11.6586C11.894 14.4598 11.877 16.9108 11.8886 22.8891C11.8945 25.7542 14.2407 25.9125 14.2407 25.9125H18.7023C18.7023 25.9125 21.0486 25.7542 21.0544 22.8891C21.0659 16.9108 21.0489 14.4598 21.0581 11.6586Z" fill="url(#psychiatry_paint3_linear_0_4)"/>
+<path d="M19.5227 0.221205C17.544 -0.503396 15.3169 0.6106 14.5486 2.70929C13.7801 4.80805 14.7612 7.09674 16.7401 7.82122C18.7188 8.54575 20.9458 7.43182 21.7142 5.33313C22.4828 3.23437 21.5017 0.945618 19.5227 0.221205Z" fill="url(#psychiatry_paint4_linear_0_4)"/>
+<path d="M19.5835 18.2795C20.5436 18.9996 22.769 18.7123 22.8925 16.8602C22.9674 15.7347 22.2339 13.6997 21.6542 12.2915C21.4198 11.7221 20.6447 11.7626 20.4622 12.3507C19.8252 14.4036 18.9091 17.7738 19.5835 18.2795Z" fill="url(#psychiatry_paint5_linear_0_4)"/>
+<path d="M8.53852 12.7157C7.58302 13.1934 3.27807 10.0411 3.27807 10.0411C2.95251 9.81224 2.33709 10.3452 2.18055 10.6576C2.02412 10.97 1.94163 11.6682 2.35233 11.9394C2.35233 11.9394 7.36251 15.8416 8.53846 15.3638C9.56507 14.9467 13.4822 12.1712 14.4605 11.473C14.604 11.3706 14.706 11.2177 14.7134 11.0417C14.7359 10.5012 14.5688 9.84453 14.4009 9.33353C14.2594 8.90318 13.7388 8.77507 13.386 9.05921C12.0651 10.1231 9.26164 12.3541 8.53852 12.7157Z" fill="url(#psychiatry_paint6_linear_0_4)"/>
+</g>
+</g>
+</g>
+<defs>
+<filter id="psychiatry_filter0_n_0_4" x="2.05242" y="0" width="20.8454" height="25.9125" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.71428573131561279 0.71428573131561279" stitchTiles="stitch" numOctaves="3" result="noise" seed="6005" />
+<feColorMatrix in="noise" type="luminanceToAlpha" result="alphaNoise" />
+<feComponentTransfer in="alphaNoise" result="coloredNoise1">
+<feFuncA type="discrete" tableValues="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "/>
+</feComponentTransfer>
+<feComposite operator="in" in2="shape" in="coloredNoise1" result="noise1Clipped" />
+<feFlood flood-color="rgba(247, 246, 246, 0.25)" result="color1Flood" />
+<feComposite operator="in" in2="noise1Clipped" in="color1Flood" result="color1" />
+<feMerge result="effect1_noise_0_4">
+<feMergeNode in="shape" />
+<feMergeNode in="color1" />
+</feMerge>
+</filter>
+<filter id="filter1_n_0_4" x="2.05242" y="0" width="20.8454" height="25.9125" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="0.71428573131561279 0.71428573131561279" stitchTiles="stitch" numOctaves="3" result="noise" seed="6005" />
+<feColorMatrix in="noise" type="luminanceToAlpha" result="alphaNoise" />
+<feComponentTransfer in="alphaNoise" result="coloredNoise1">
+<feFuncA type="discrete" tableValues="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "/>
+</feComponentTransfer>
+<feComposite operator="in" in2="shape" in="coloredNoise1" result="noise1Clipped" />
+<feFlood flood-color="rgba(247, 246, 246, 0.25)" result="color1Flood" />
+<feComposite operator="in" in2="noise1Clipped" in="color1Flood" result="color1" />
+<feMerge result="effect1_noise_0_4">
+<feMergeNode in="shape" />
+<feMergeNode in="color1" />
+</feMerge>
+</filter>
+<linearGradient id="psychiatry_paint0_linear_0_4" x1="7.28824" y1="1.62509" x2="7.28824" y2="25.7171" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1B6930"/>
+<stop offset="1" stop-color="#4C9F62"/>
+</linearGradient>
+<linearGradient id="psychiatry_paint1_linear_0_4" x1="7.28824" y1="1.62509" x2="7.28824" y2="25.7171" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1B6930"/>
+<stop offset="1" stop-color="#4C9F62"/>
+</linearGradient>
+<linearGradient id="psychiatry_paint2_linear_0_4" x1="7.28824" y1="1.62509" x2="7.28824" y2="25.7171" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1B6930"/>
+<stop offset="1" stop-color="#4C9F62"/>
+</linearGradient>
+<linearGradient id="psychiatry_paint3_linear_0_4" x1="12.4751" y1="2.64263e-08" x2="12.4751" y2="25.9125" gradientUnits="userSpaceOnUse">
+<stop stop-color="#61CA7D"/>
+<stop offset="1" stop-color="#4C9F62"/>
+</linearGradient>
+<linearGradient id="psychiatry_paint4_linear_0_4" x1="12.4751" y1="2.64263e-08" x2="12.4751" y2="25.9125" gradientUnits="userSpaceOnUse">
+<stop stop-color="#61CA7D"/>
+<stop offset="1" stop-color="#4C9F62"/>
+</linearGradient>
+<linearGradient id="psychiatry_paint5_linear_0_4" x1="12.4751" y1="2.64263e-08" x2="12.4751" y2="25.9125" gradientUnits="userSpaceOnUse">
+<stop stop-color="#61CA7D"/>
+<stop offset="1" stop-color="#4C9F62"/>
+</linearGradient>
+<linearGradient id="psychiatry_paint6_linear_0_4" x1="12.4751" y1="2.64263e-08" x2="12.4751" y2="25.9125" gradientUnits="userSpaceOnUse">
+<stop stop-color="#61CA7D"/>
+<stop offset="1" stop-color="#4C9F62"/>
+</linearGradient>
+</defs>
+</svg>
+</svg>

@@ -86,7 +86,7 @@ export default function PsychologistLayout({ children }) {
 
       {/* Mobile sidebar overlay and panel */}
       <div 
-        className={`lg:hidden fixed inset-0 z-50 transition-all duration-500 ease-in-out ${
+        className={`lg:hidden fixed inset-0 z-50 transition duration-500 ease-in-out ${
           isSidebarOpen 
             ? 'opacity-100 visible' 
             : 'opacity-0 invisible pointer-events-none'
@@ -244,7 +244,7 @@ export default function PsychologistLayout({ children }) {
       </div>
 
       {/* Main content (push right for desktop left sidebar) */}
-      <div className={`lg:ml-64 transition-all duration-300 ease-in-out`}>
+      <div className={`lg:ml-64 transition duration-300 ease-in-out`}>
         {/* Top bar - Fixed header */}
         <div className="hidden lg:block bg-white shadow-sm border-b border-gray-200 fixed top-0 right-0 left-64 z-30 min-h-[4.5rem]">
           <div className="flex min-h-[4.5rem] items-center px-6">

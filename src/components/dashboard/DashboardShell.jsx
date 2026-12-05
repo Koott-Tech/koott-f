@@ -111,8 +111,8 @@ export default function DashboardShell({ title, roles, nav, children, headerActi
       </header>
       {menu && (
         <div className="fixed inset-0 z-[96] lg:hidden" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setMenu(false)} aria-hidden />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-[#033D30] shadow-2xl">
+          <div className="km-scrim absolute inset-0 bg-slate-900/50" onClick={() => setMenu(false)} aria-hidden />
+          <aside className="km-slide-left absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-[#033D30] shadow-2xl">
             <div className="flex items-center justify-between pr-2">
               {brand}
               <button type="button" onClick={() => setMenu(false)} className="rounded-lg p-2 text-white hover:bg-white/10" aria-label="Close menu">✕</button>

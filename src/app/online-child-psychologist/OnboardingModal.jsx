@@ -123,7 +123,7 @@ const OnboardingModal = ({ open, onClose, onComplete }) => {
                 fontSize: '16px',
                 fontWeight: 500,
                 cursor: 'pointer',
-                transition: 'all 0.2s',
+                transition: 'color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s',
                 textAlign: 'left'
               }}
             >
@@ -146,7 +146,7 @@ const OnboardingModal = ({ open, onClose, onComplete }) => {
                 fontSize: '16px',
                 fontWeight: 600,
                 cursor: 'pointer',
-                transition: 'all 0.2s'
+                transition: 'color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s'
               }}
             >
               Back
@@ -164,7 +164,7 @@ const OnboardingModal = ({ open, onClose, onComplete }) => {
               fontSize: '16px',
               fontWeight: 600,
               cursor: answers[questions[currentStep].id] ? 'pointer' : 'not-allowed',
-              transition: 'all 0.2s'
+              transition: 'color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s'
             }}
           >
             {currentStep === questions.length - 1 ? 'Find My Therapist' : 'Next'}
@@ -187,7 +187,7 @@ const OnboardingModal = ({ open, onClose, onComplete }) => {
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            transition: 'all 0.2s'
+            transition: 'color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s'
           }}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2">

@@ -42,6 +42,11 @@ export const LOGIN2_CSS = `
   max-height:94vh;overflow-y:auto;
 }
 .lgn.is-in .lgn-sheet{transform:none;}
+/* the round glass close above the sheet's right edge (34px, 10px above, 16px in) */
+.lgn-wrap{width:100%;max-width:402px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+.lgn .lgn-close{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin-right:16px;border-radius:9999px;
+  background:rgba(255,255,255,.2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;}
+.lgn-close svg{width:16px;height:16px;}
 .lgn-handle{display:flex;justify-content:center;height:4px;}
 .lgn-handle span{width:36px;height:4px;border-radius:9999px;background:var(--line-2);}
 .lgn-mark{width:48px;height:48px;}
@@ -138,6 +143,8 @@ export const LOGIN2_CSS = `
 /* ───────── laptops and tablets: the same sheet, centred ───────── */
 @media (min-width:600px){
   .lgn{align-items:center;padding:24px;}
+  .lgn-wrap{max-width:440px;}
+  .lgn .lgn-close{margin-right:0;}
   .lgn-sheet{
     max-width:440px;border-radius:24px;padding:8px 24px 24px;
     box-shadow:0 24px 60px rgba(13,20,15,.25);

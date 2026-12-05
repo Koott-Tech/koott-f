@@ -88,7 +88,7 @@
   color: var(--bec-text-secondary);
   border-radius: var(--bec-radius-lg);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .sidebarNavBtn:hover {
@@ -133,7 +133,7 @@
   text-align: center;
   cursor: pointer;
   background: linear-gradient(135deg, var(--bec-bg-subtle) 0%, var(--bec-bg) 100%);
-  transition: all 0.25s ease;
+  transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
 }
 
 .addImageZone:hover {
@@ -282,7 +282,7 @@
   color: var(--bec-text);
   border-radius: var(--bec-radius);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .toolbarBtn:hover {
@@ -325,7 +325,7 @@
   color: var(--bec-text);
   cursor: pointer;
   min-width: 110px;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .toolbarSelect:hover {
@@ -365,7 +365,7 @@
   color: var(--bec-text);
   border-radius: var(--bec-radius);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .blockTypeDropdownItem:hover {
@@ -502,7 +502,7 @@
   background: var(--bec-bg);
   color: var(--bec-text);
   box-sizing: border-box;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .settingsInput:focus {
@@ -531,7 +531,7 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .tagChip:hover {
@@ -567,7 +567,7 @@
   cursor: pointer;
   font-size: 13px;
   font-weight: 500;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .addBtn:hover {
@@ -587,7 +587,7 @@
   font-size: 14px;
   font-weight: 500;
   color: var(--bec-text-secondary);
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
 .featuredImageUpload:hover {
@@ -623,7 +623,7 @@
   border: none;
   border-radius: 50%;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .featuredImageRemove:hover {
@@ -646,7 +646,7 @@
   font-size: 13px;
   font-weight: 500;
   color: #059669;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
 .seoToggleBtn:hover {
