@@ -1,0 +1,153 @@
+/* ---------------------------------------------------------------------------
+ * Koott theme for BoardUI (admin redesign S0.3)
+ *
+ * Loaded after theme.css by admin.css, so every value here wins. BoardUI's own
+ * files stay close to what the CLI wrote; Koott's choices live here.
+ *
+ * This sheet is only imported by the admin layouts, but once loaded it stays
+ * in the page after a client-side navigation to a public page. So nothing in
+ * the @theme block may give a name the site also uses a different value:
+ *   - purple, violet and indigo are the site's Koott greens (src/app/globals.css)
+ *     and are repeated here exactly;
+ *   - fonts, shadows, slate-200 and blue-400 go back to Tailwind's defaults,
+ *     which is what the site uses.
+ * New names (accent-*, neutral-*, status-*) are only used by BoardUI.
+ * --------------------------------------------------------------------------- */
+
+@theme {
+  /* ----- The site's Koott greens, copied from src/app/globals.css ---------- */
+  --color-purple-50: #f2fff1;
+  --color-purple-100: #d7fec5;
+  --color-purple-200: #d7fec5;
+  --color-purple-300: #189e4f;
+  --color-purple-400: #189e4f;
+  --color-purple-500: #189e4f;
+  --color-purple-600: #025545;
+  --color-purple-700: #025545;
+  --color-purple-800: #012f23;
+  --color-purple-900: #012f23;
+  --color-violet-50: #f2fff1;
+  --color-violet-100: #d7fec5;
+  --color-violet-200: #d7fec5;
+  --color-violet-300: #189e4f;
+  --color-violet-400: #189e4f;
+  --color-violet-500: #189e4f;
+  --color-violet-600: #025545;
+  --color-violet-700: #025545;
+  --color-violet-800: #012f23;
+  --color-violet-900: #012f23;
+  --color-indigo-50: #f2fff1;
+  --color-indigo-100: #d7fec5;
+  --color-indigo-200: #d7fec5;
+  --color-indigo-300: #189e4f;
+  --color-indigo-400: #189e4f;
+  --color-indigo-500: #189e4f;
+  --color-indigo-600: #025545;
+  --color-indigo-700: #025545;
+  --color-indigo-800: #012f23;
+  --color-indigo-900: #012f23;
+
+  /* ----- Accent: Koott green ------------------------------------------------
+   * Built in OKLCH around #025545 (hue 174), which is the 700 step. White text
+   * needs 600 or darker (600 is 5.0:1 on white, 700 is 8.8:1).               */
+  --color-accent-50:  #ecfdf7;
+  --color-accent-100: #dbf6ed;
+  --color-accent-200: #c4e9de;
+  --color-accent-300: #a3d6c6;
+  --color-accent-400: #78b8a6;
+  --color-accent-500: #519986;
+  --color-accent-600: #317b68;
+  --color-accent-700: #025545;
+  --color-accent-800: #004033;
+  --color-accent-900: #003127;
+  --color-accent-950: #001d16;
+
+  /* ----- Neutrals tinted toward the Koott green (the site uses no neutral-*).
+   * 100 and 200 keep BoardUI's lighter steps (#f7f7f7, #ebebeb): they fill inputs. */
+  --color-neutral-25:  #f9fdfb;
+  --color-neutral-50:  #f7fbfa;
+  --color-neutral-100: #f6f8f7;
+  --color-neutral-200: #ebeeed;
+  --color-neutral-300: #cfd6d4;
+  --color-neutral-400: #9ca3a0;
+  --color-neutral-500: #646a68; /* 4.7:1 on the field fill (neutral-200), 5.5:1 on white */
+  --color-neutral-600: #4e5452;
+  --color-neutral-700: #3c4140;
+  --color-neutral-800: #222726;
+  --color-neutral-900: #141817;
+  --color-neutral-925: #0e1311;
+  --color-neutral-950: #070b0a;
+
+  /* ----- Back to Tailwind's defaults, which the site uses ------------------ */
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-blue-400:  oklch(70.7% 0.165 254.624);
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+               "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+               "Liberation Mono", "Courier New", monospace;
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+
+  /* ----- Booking status -----------------------------------------------------
+   * One pair per status, for chips and row markers: bg-status-upcoming-bg
+   * text-status-upcoming-text. Every text colour is 4.5:1 or more on its bg. */
+  --color-status-upcoming-bg:        var(--color-sky-50);
+  --color-status-upcoming-text:      var(--color-sky-800);
+  --color-status-upcoming-dot:       var(--color-sky-500);
+  --color-status-needs-marking-bg:   var(--color-amber-50);
+  --color-status-needs-marking-text: var(--color-amber-800);
+  --color-status-needs-marking-dot:  var(--color-amber-500);
+  --color-status-completed-bg:       var(--color-accent-50);
+  --color-status-completed-text:     var(--color-accent-700);
+  --color-status-completed-dot:      var(--color-accent-500);
+  --color-status-no-show-bg:         var(--color-rose-50);
+  --color-status-no-show-text:       var(--color-rose-800);
+  --color-status-no-show-dot:        var(--color-rose-500);
+  --color-status-cancelled-bg:       var(--color-neutral-100);
+  --color-status-cancelled-text:     var(--color-neutral-600);
+  --color-status-cancelled-dot:      var(--color-neutral-400);
+}
+
+/* Semantic overrides. These sit on :root like BoardUI's own and only name
+ * tokens the site does not use. */
+:root {
+  /* BoardUI's secondary and tertiary text fail WCAG AA on white with these
+   * neutrals (tertiary would be 2.6:1), so both move one step darker. Placeholders sit on the
+   * grey field fill, which is why neutral-500 is a little darker than an even ramp. */
+  --color-text-secondary:   var(--color-neutral-600); /* 7.7:1 */
+  --color-text-tertiary:    var(--color-neutral-500); /* 5.5:1 */
+  --color-text-placeholder: var(--color-neutral-500);
+
+  /* The primary button carries white text, so it starts at 600, not 500. */
+  --gradient-button-primary-default: linear-gradient(180deg, var(--color-accent-600) 0%, var(--color-accent-700) 100%);
+  --gradient-button-primary-hover:   linear-gradient(180deg, var(--color-accent-700) 0%, var(--color-accent-800) 100%);
+  --gradient-button-primary-active:  linear-gradient(180deg, var(--color-accent-800) 0%, var(--color-accent-900) 100%);
+}
+
+/* ---------------------------------------------------------------------------
+ * The admin root
+ *
+ * Put class="board-root" on the element that holds BoardUI screens (the new
+ * admin shell). Figtree is already loaded for the whole site by the
+ * Google Fonts link in src/app/layout.js, so no second copy is loaded here.
+ * --------------------------------------------------------------------------- */
+.board-root {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+}
+
+/* src/app/globals.css sets font-family, size, line-height, letter-spacing and
+ * weight on h1-h6 and p with !important (and a :not(#_) version for headings).
+ * Inside BoardUI screens those would beat the type-scale utilities. revert-layer
+ * here drops every unlayered !important value, so the utility classes (or the
+ * inherited value) apply. Legacy admin pages shown inside the new shell wrap
+ * their content in .board-legacy and keep the site's type. */
+.board-root :is(h1, h2, h3, h4, h5, h6, p):not(.board-legacy, .board-legacy *):not(#_):not(#_) {
+  font-family: revert-layer !important;
+  font-size: revert-layer !important;
+  line-height: revert-layer !important;
+  letter-spacing: revert-layer !important;
+  font-weight: revert-layer !important;
+}
