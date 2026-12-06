@@ -26,7 +26,8 @@ export const revalidate = 0;
 export const fetchCache = 'force-no-store';
 
 // Dynamic metadata for Better Parenting pages
-export async function generateMetadata({ params, searchParams }) {
+export async function generateMetadata(props) {
+  const searchParams = await props.searchParams;
   const { slug } = await params;
   const isPreview =
     searchParams?.preview === '1' || searchParams?.preview === 'true';
@@ -150,7 +151,8 @@ async function fetchPublicTherapists(limit = 6) {
   return [];
 }
 
-export default async function BetterParentingDynamicPage({ params, searchParams }) {
+export default async function BetterParentingDynamicPage(props) {
+  const searchParams = await props.searchParams;
   const { slug } = await params;
   const isPreview = searchParams?.preview === '1' || searchParams?.preview === 'true';
   const data = await fetchBetterParentingPage(slug, { preview: isPreview });

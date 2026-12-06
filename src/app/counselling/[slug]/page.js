@@ -42,71 +42,72 @@ const FALLBACK_META = {
   },
 };
 
-export async function generateMetadata({ params, searchParams }) {
+export async function generateMetadata(props) {
+  const searchParams = await props.searchParams;
   const { slug } = await params;
   const isPreview = searchParams?.preview === '1' || searchParams?.preview === 'true';
-  
-    try {
-    // Try to fetch from API for dynamic metadata
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
-    const timestamp = Date.now();
-    const previewSuffix = isPreview ? '&preview=1' : '';
-    const response = await fetch(`${baseUrl}/counselling/${slug}?t=${timestamp}${previewSuffix}`, {
-      cache: 'no-store'
-    });
-    
-    if (response.ok) {
-      const data = await response.json();
-      if (data?.success) {
-        const service = data.data || data.message;
-        if (service && typeof service === 'object' && !Array.isArray(service)) {
-          const title =
-            service.seo_title ||
-            service.hero_title ||
-            `${slug?.replace(/[-_]/g, ' ')} - Koott`;
-          const description =
-            service.seo_description ||
-            service.hero_subtext ||
-            'Specialized counseling services for children and families.';
-          // Always use logo.png for social sharing (as per requirements)
-          const ogImage = 'https://www.koott.in/logo.png';
 
-          return {
+  try {
+  // Try to fetch from API for dynamic metadata
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+  const timestamp = Date.now();
+  const previewSuffix = isPreview ? '&preview=1' : '';
+  const response = await fetch(`${baseUrl}/counselling/${slug}?t=${timestamp}${previewSuffix}`, {
+    cache: 'no-store'
+  });
+  
+  if (response.ok) {
+    const data = await response.json();
+    if (data?.success) {
+      const service = data.data || data.message;
+      if (service && typeof service === 'object' && !Array.isArray(service)) {
+        const title =
+          service.seo_title ||
+          service.hero_title ||
+          `${slug?.replace(/[-_]/g, ' ')} - Koott`;
+        const description =
+          service.seo_description ||
+          service.hero_subtext ||
+          'Specialized counseling services for children and families.';
+        // Always use logo.png for social sharing (as per requirements)
+        const ogImage = 'https://www.koott.in/logo.png';
+
+        return {
+          title,
+          description,
+          openGraph: {
             title,
             description,
-            openGraph: {
-              title,
-              description,
-              type: 'website',
-              siteName: 'Koott',
-              url: `https://www.koott.in/counselling/${slug}`,
-              images: [
-                {
-                  url: ogImage,
-                  width: 1200,
-                  height: 630,
-                  alt: 'Koott logo',
-                },
-              ],
-            },
-            twitter: {
-              card: 'summary_large_image',
-              title,
-              description,
-              images: [ogImage],
-            },
-            alternates: {
-              canonical: `https://www.koott.in/counselling/${slug}`,
-            },
-          };
-        }
+            type: 'website',
+            siteName: 'Koott',
+            url: `https://www.koott.in/counselling/${slug}`,
+            images: [
+              {
+                url: ogImage,
+                width: 1200,
+                height: 630,
+                alt: 'Koott logo',
+              },
+            ],
+          },
+          twitter: {
+            card: 'summary_large_image',
+            title,
+            description,
+            images: [ogImage],
+          },
+          alternates: {
+            canonical: `https://www.koott.in/counselling/${slug}`,
+          },
+        };
       }
     }
-  } catch (error) {
-    console.error('Error fetching metadata (non-critical):', error);
-    // Fall through to static metadata
   }
-  
+} catch (error) {
+  console.error('Error fetching metadata (non-critical):', error);
+  // Fall through to static metadata
+}
+
   // Fallback to static metadata if API fails
   const meta = FALLBACK_META[slug] || {
     title: `${slug?.replace(/[-_]/g, ' ') || 'Counseling'} - Koott`,
@@ -172,7 +173,8 @@ async function fetchPublicTherapists(limit = 6) {
   return [];
 }
 
-export default async function CounsellingDynamicPage({ params, searchParams }) {
+export default async function CounsellingDynamicPage(props) {
+  const searchParams = await props.searchParams;
   const { slug } = await params;
   const isPreview = searchParams?.preview === '1' || searchParams?.preview === 'true';
 
@@ -188,7 +190,7 @@ export default async function CounsellingDynamicPage({ params, searchParams }) {
 
   // Try to fetch from CMS
   const serviceData = await fetchCounsellingService(slug, { preview: isPreview });
-  
+
   if (!serviceData) {
     return <CounsellingNotFound slug={slug} />;
   }

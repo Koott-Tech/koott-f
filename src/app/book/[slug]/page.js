@@ -12,8 +12,9 @@ import { therapistSlugExists } from '@/lib/therapistLookup';
 export const revalidate = 300;
 export async function generateStaticParams() { return []; }
 
-export default async function BookPage({ params }) {
-  // null = list unavailable → render and let BookingFlow show its own message
-  if ((await therapistSlugExists(params.slug)) === false) notFound();
-  return <BookPageClient />;
+export default async function BookPage(props) {
+ const params = await props.params;
+ // null = list unavailable → render and let BookingFlow show its own message
+ if ((await therapistSlugExists(params.slug)) === false) notFound();
+ return <BookPageClient />;
 }

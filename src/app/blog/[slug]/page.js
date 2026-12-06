@@ -23,7 +23,8 @@ async function loadPost(slug) {
   return BLOG_SAMPLE_POSTS.find((p) => p.slug === slug) || null;
 }
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const post = await loadPost(params.slug);
   // Called here (before any HTML streams) so an unknown slug answers a real 404.
   if (!post) notFound();
@@ -37,7 +38,8 @@ export async function generateMetadata({ params }) {
   });
 }
 
-export default async function BlogPostPage({ params }) {
+export default async function BlogPostPage(props) {
+  const params = await props.params;
   const post = await loadPost(params.slug);
   if (!post) notFound();
   return (
