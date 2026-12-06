@@ -1,0 +1,244 @@
+/**
+ * The admin navigation, in one place (admin redesign S1.1, decisions D1, D2, D12).
+ *
+ * The sidebar, the top bar's breadcrumb, the ⌘K palette's "Go to" list and the
+ * phone tab bar all read this file. Both /admin and /superadmin use it: one
+ * shell, with items gated by role.
+ *
+ * Each item is { label, href, icon, roles, countKey }:
+ * - icon: a Remix icon component. Each item has its own; no icon is used twice.
+ * - roles: who sees the item. Defaults to the group's roles.
+ * - countKey: the field of GET /admin/nav-counts (S1.4) shown as a badge.
+ * - planned: the page is not built yet. The item is kept here so its place is
+ *   decided, but navFor() leaves it out until the page exists.
+ */
+import {
+  RiHome5Line,
+  RiSunLine,
+  RiTaskLine,
+  RiInboxLine,
+  RiCalendarEventLine,
+  RiGroupLine,
+  RiCalendarScheduleLine,
+  RiSurveyLine,
+  RiHistoryLine,
+  RiStethoscopeLine,
+  RiTeamLine,
+  RiCalendarCheckLine,
+  RiUserAddLine,
+  RiPhoneLine,
+  RiPieChartLine,
+  RiCoupon3Line,
+  RiTicket2Line,
+  RiContactsBook2Line,
+  RiOrganizationChart,
+  RiGraduationCapLine,
+  RiBriefcaseLine,
+  RiFolder3Line,
+  RiShieldKeyholeLine,
+  RiArticleLine,
+  RiUserSearchLine,
+  RiPagesLine,
+  RiQuestionnaireLine,
+  RiParentLine,
+  RiAlarmWarningLine,
+  RiFileListLine,
+  RiLineChartLine,
+  RiFocus3Line,
+  RiCalendar2Line,
+  RiWallet3Line,
+  RiUserStarLine,
+  RiGroup2Line,
+  RiReceiptLine,
+  RiArrowUpCircleLine,
+  RiFundsLine,
+  RiScales3Line,
+  RiBuilding2Line,
+  RiBankLine,
+  RiDashboardLine,
+  RiVideoChatLine,
+  RiFileList3Line,
+  RiTimeLine,
+  RiMessage3Line,
+  RiNotification3Line,
+  RiSettings3Line,
+  RiSearchLine,
+  RiMenuLine,
+} from '@remixicon/react';
+
+export const ADMIN = ['admin', 'superadmin'];
+export const SUPERADMIN = ['superadmin'];
+
+/** The badge counts GET /admin/nav-counts returns (S1.4). */
+export const COUNT_KEYS = ['tasksOpen', 'inboxUnread', 'rescheduleRequests', 'leadsToCall', 'sessionsToMark'];
+
+export const NAV_GROUPS = [
+  {
+    id: 'daily',
+    label: 'Daily work',
+    roles: ADMIN,
+    items: [
+      { label: 'Home', href: '/admin', icon: RiHome5Line },
+      // Not in the plan's list, but the page exists and Phase 1 must reach every
+      // page. Home takes over its job in S3.3; it can go then.
+      { label: 'Today', href: '/admin/today', icon: RiSunLine },
+      { label: 'Tasks', href: '/admin/tasks', icon: RiTaskLine, countKey: 'tasksOpen' },
+      { label: 'Inbox', href: '/admin/inbox', icon: RiInboxLine, countKey: 'inboxUnread', planned: 'S1.5' },
+    ],
+  },
+  {
+    id: 'clients',
+    label: 'Clients & sessions',
+    roles: ADMIN,
+    items: [
+      { label: 'Bookings', href: '/admin/bookings', icon: RiCalendarEventLine, countKey: 'sessionsToMark' },
+      // The client list is today's Users page. Each client opens in a drawer (D11).
+      { label: 'Clients', href: '/admin/users', icon: RiGroupLine },
+      { label: 'Rescheduling', href: '/admin/rescheduling', icon: RiCalendarScheduleLine, countKey: 'rescheduleRequests' },
+      { label: 'Assessment sessions', href: '/admin/assessment-sessions', icon: RiSurveyLine },
+      // Not in the plan's list; it moves into the client drawer in S3.2.
+      { label: 'Client timeline', href: '/admin/timeline', icon: RiHistoryLine },
+    ],
+  },
+  {
+    id: 'therapists',
+    label: 'Therapists',
+    roles: ADMIN,
+    items: [
+      { label: 'Therapists', href: '/admin/therapists', icon: RiStethoscopeLine },
+      { label: 'Groups', href: '/admin/therapist-groups', icon: RiTeamLine },
+      { label: 'Calendar sync', href: '/admin/calendar', icon: RiCalendarCheckLine },
+      { label: 'Onboarding', href: '/admin/therapist-onboarding', icon: RiUserAddLine },
+    ],
+  },
+  {
+    id: 'growth',
+    label: 'Growth',
+    roles: ADMIN,
+    items: [
+      { label: 'Leads', href: '/admin/leads', icon: RiPhoneLine, countKey: 'leadsToCall' },
+      { label: 'Lead sources', href: '/admin/lead-sources', icon: RiPieChartLine },
+      { label: 'Coupons', href: '/admin/coupons', icon: RiCoupon3Line },
+      { label: 'Events', href: '/admin/events', icon: RiTicket2Line },
+    ],
+  },
+  {
+    id: 'team',
+    label: 'Team',
+    roles: ADMIN,
+    items: [
+      { label: 'People', href: '/admin/people', icon: RiContactsBook2Line },
+      { label: 'Teams', href: '/admin/teams', icon: RiOrganizationChart },
+      { label: 'Training', href: '/admin/training', icon: RiGraduationCapLine },
+      { label: 'Job applications', href: '/admin/applications', icon: RiBriefcaseLine },
+      { label: 'Documents', href: '/admin/documents', icon: RiFolder3Line },
+      { label: 'Roles & access', href: '/admin/roles', icon: RiShieldKeyholeLine, planned: 'Phase 4' },
+    ],
+  },
+  {
+    id: 'content',
+    label: 'Content',
+    roles: ADMIN,
+    items: [
+      { label: 'Blogs', href: '/admin/blogs', icon: RiArticleLine },
+      { label: 'Careers', href: '/admin/careers', icon: RiUserSearchLine },
+      { label: 'Event pages', href: '/admin/events-cms', icon: RiPagesLine },
+      { label: 'Assessment pages', href: '/superadmin/assessments', icon: RiQuestionnaireLine, roles: SUPERADMIN },
+      { label: 'Better Parenting', href: '/superadmin/better-parenting', icon: RiParentLine, roles: SUPERADMIN },
+    ],
+  },
+  {
+    id: 'compliance',
+    label: 'Compliance',
+    roles: ADMIN,
+    items: [
+      { label: 'Safety alerts', href: '/admin/safety', icon: RiAlarmWarningLine },
+      { label: 'Access log', href: '/admin/access-log', icon: RiFileListLine },
+    ],
+  },
+  {
+    id: 'finance',
+    label: 'Finance',
+    roles: SUPERADMIN,
+    items: [
+      { label: 'Finance overview', href: '/superadmin/finance', icon: RiLineChartLine },
+      { label: 'Targets & forecast', href: '/superadmin/finance/targets', icon: RiFocus3Line },
+      { label: 'Session revenue', href: '/superadmin/finance/sessions', icon: RiCalendar2Line },
+      { label: 'Payouts', href: '/superadmin/finance/payouts', icon: RiWallet3Line },
+      { label: 'Therapist earnings', href: '/superadmin/finance/doctors', icon: RiUserStarLine },
+      { label: 'Group earnings', href: '/superadmin/finance/groups', icon: RiGroup2Line },
+      { label: 'Expenses', href: '/superadmin/finance/expenses', icon: RiReceiptLine },
+      { label: 'Income', href: '/superadmin/finance/income', icon: RiArrowUpCircleLine },
+      { label: 'Profit & loss', href: '/superadmin/finance/profit-loss', icon: RiFundsLine },
+      { label: 'Balance sheet', href: '/superadmin/finance/balance-sheet', icon: RiScales3Line },
+      { label: 'Fixed assets', href: '/superadmin/finance/assets', icon: RiBuilding2Line },
+      { label: 'TDS', href: '/superadmin/finance/tds', icon: RiBankLine },
+    ],
+  },
+  {
+    id: 'psychologist',
+    label: 'Psychologist',
+    roles: SUPERADMIN,
+    items: [
+      { label: 'Psychologist overview', href: '/superadmin/psychologist', icon: RiDashboardLine },
+      { label: 'My sessions', href: '/superadmin/psychologist/sessions', icon: RiVideoChatLine },
+      { label: 'My assessments', href: '/superadmin/psychologist/assessments', icon: RiFileList3Line },
+      { label: 'Availability', href: '/superadmin/psychologist/availability', icon: RiTimeLine },
+      { label: 'Messages', href: '/superadmin/psychologist/messages', icon: RiMessage3Line },
+      { label: 'Notifications', href: '/superadmin/psychologist/notifications', icon: RiNotification3Line },
+      { label: 'Settings', href: '/superadmin/psychologist/settings', icon: RiSettings3Line },
+    ],
+  },
+];
+
+/**
+ * Phone tab bar (D15, S1.7). Search opens the ⌘K palette and More opens the
+ * full nav as a left drawer, so those two are actions, not links.
+ */
+export const MOBILE_TABS = [
+  { label: 'Home', href: '/admin', icon: RiHome5Line },
+  { label: 'Bookings', href: '/admin/bookings', icon: RiCalendarEventLine, countKey: 'sessionsToMark' },
+  { label: 'Leads', href: '/admin/leads', icon: RiPhoneLine, countKey: 'leadsToCall' },
+  { label: 'Search', action: 'search', icon: RiSearchLine },
+  { label: 'More', action: 'more', icon: RiMenuLine },
+];
+
+const allowed = (roles, role) => Boolean(role) && roles.includes(role);
+const itemRoles = (item, group) => item.roles || group.roles;
+
+/**
+ * The groups and items a role sees, without planned pages and without empty
+ * groups. Pass { includePlanned: true } to keep planned pages (for the kit).
+ */
+export function navFor(role, { includePlanned = false } = {}) {
+  return NAV_GROUPS
+    .filter((g) => allowed(g.roles, role))
+    .map((g) => ({
+      ...g,
+      items: g.items
+        .filter((i) => allowed(itemRoles(i, g), role) && (includePlanned || !i.planned))
+        .map((i) => ({ ...i, roles: itemRoles(i, g) })),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** Every item a role sees, each with its group's label (for ⌘K "Go to"). */
+export function flatNavFor(role, options) {
+  return navFor(role, options).flatMap((g) => g.items.map((i) => ({ ...i, group: g.label, groupId: g.id })));
+}
+
+/**
+ * The item that owns a path, for the active state and the breadcrumb: the
+ * longest href that is the path or a parent of it, so /admin/bookings/123
+ * matches Bookings and /admin matches Home only on /admin itself (or a child
+ * no other item owns). Returns { group, item } or null.
+ */
+export function matchNav(pathname, role) {
+  const path = (pathname || '').replace(/\/+$/, '') || '/';
+  let best = null;
+  for (const item of flatNavFor(role)) {
+    const owns = path === item.href || path.startsWith(`${item.href}/`);
+    if (owns && (!best || item.href.length > best.href.length)) best = item;
+  }
+  return best ? { group: best.group, item: best } : null;
+}
