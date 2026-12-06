@@ -1,7 +1,7 @@
 'use client';
 import { useDashBase } from '@/lib/dashBase';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Trash2 } from 'lucide-react';
@@ -9,7 +9,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNotification } from '@/contexts/NotificationContext';
 import { careersApi } from '@/lib/backendApi';
 
-export default function EditCareerPage({ params }) {
+export default function EditCareerPage(props) {
+  const params = use(props.params);
   const dashBase = useDashBase();
   const id = params?.id;
   const { isAuthenticated, hasRole, hasAnyRole, isLoading: authLoading } = useAuth();

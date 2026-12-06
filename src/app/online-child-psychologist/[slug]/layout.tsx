@@ -56,7 +56,7 @@ function toAbsoluteOgImage(rawUrl: string | null | undefined): string {
   return `https://www.koott.in${normalized.startsWith('/') ? normalized : `/${normalized}`}`;
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   
   try {

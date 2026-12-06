@@ -14,14 +14,16 @@
 
 import Home2 from '@/components/home2/Home2';
 import { buildMetadata, PAGE_SEO, organizationJsonLd, JsonLd } from '@/lib/seo';
-import { getHomeTherapists, ORDER_TTL_S } from '@/lib/homeTherapists';
+import { getHomeTherapists } from '@/lib/homeTherapists';
 
 export const metadata = buildMetadata(PAGE_SEO.home);
 
 // Rebuilt in the background at most once a minute (the card order's lifetime); the
 // profiles inside stay cached for an hour unless a listing change drops them sooner.
 // Every visitor gets the last built page at once — nobody waits on the rebuild.
-export const revalidate = ORDER_TTL_S;
+// Next 15 reads this value at build time, so it must be a literal: keep it equal to
+// ORDER_TTL_S in lib/homeTherapists.js.
+export const revalidate = 60;
 
 export default async function Home() {
   const initial = await getHomeTherapists();

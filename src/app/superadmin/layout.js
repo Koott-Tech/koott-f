@@ -1,5 +1,8 @@
 'use client';
 
+// BoardUI with the Koott theme, for the admin redesign. Only the admin layouts
+// load it; see src/styles/board/koott-theme.css for why it is safe on the site.
+import '@/styles/board/admin.css';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';

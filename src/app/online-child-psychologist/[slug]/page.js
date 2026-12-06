@@ -12,7 +12,7 @@
  * - Consider splitting into smaller components for better code splitting in future
  */
 
-import React, { useState, useEffect, Suspense, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, Suspense, useMemo, useCallback, use } from 'react';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -1934,7 +1934,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       <AnimatePresence>
         {isBooking && <BookingLoadingAnimation />}
       </AnimatePresence>
-      
+
       <style jsx>{`
         @media (min-width: 768px) and (max-width: 1180px) and (max-height: 1180px) {
           .therapist-header-padding {
@@ -2189,7 +2189,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
           </div>
         </div>
       </div>
-      
+
       {/* Calendar and About Section */}
       <div className="w-full p-4 md:p-8 bg-white">
         <div className="max-w-6xl mx-auto">
@@ -2878,7 +2878,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
           </div>
         </div>
       </div>
-      
+
       {/* FAQ Section - Mobile View */}
       <div className="w-full px-4 lg:px-6 pb-0 bg-white lg:hidden therapist-faq-mobile-section" style={{ marginTop: '4rem' }}>
         <div className="max-w-6xl mx-auto">
@@ -2905,7 +2905,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
           )}
         </div>
       </div>
-      
+
       {/* Support Contact Section */}
       <div className="w-screen max-w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-auto md:h-[100px] bg-[#025545] flex items-center justify-center py-4 md:py-0 mt-8 md:mt-12" style={{ marginBottom: 0 }}>
         <p className="text-white text-xs md:text-sm text-center px-4 support-contact-text">
@@ -3340,7 +3340,8 @@ const TherapistProfileLoading = () => (
 );
 
 // Main component with route params
-export default function TherapistProfilePage({ params }) {
+export default function TherapistProfilePage(props) {
+  const params = use(props.params);
   const [doctorSlug, setDoctorSlug] = React.useState(null);
   const [packageId, setPackageId] = React.useState(null);
 

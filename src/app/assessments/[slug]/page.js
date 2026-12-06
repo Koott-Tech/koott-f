@@ -21,7 +21,8 @@ export const fetchCache = 'force-no-store';
 export const dynamicParams = true;
 
 // Dynamic metadata for assessment pages
-export async function generateMetadata({ params, searchParams }) {
+export async function generateMetadata(props) {
+  const searchParams = await props.searchParams;
   const { slug } = await params;
   const isPreview =
     searchParams?.preview === '1' || searchParams?.preview === 'true';
@@ -176,10 +177,11 @@ async function fetchPublicTherapists(limit = 6) {
   return [];
 }
 
-export default async function AssessmentDynamicPage({ params, searchParams }) {
+export default async function AssessmentDynamicPage(props) {
+  const searchParams = await props.searchParams;
   const { slug } = await params;
   const isPreview = searchParams?.preview === '1' || searchParams?.preview === 'true';
-  
+
   // Fetch data in parallel to reduce TTFB - don't block on therapists
   const [data, therapists] = await Promise.all([
     fetchAssessment(slug, { preview: isPreview }),

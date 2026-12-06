@@ -1,0 +1,5 @@
+/* The admin stylesheet: BoardUI with the Koott theme. Import it only from the
+ * admin and superadmin layouts, never from src/app/layout.js. The public site
+ * keeps src/app/globals.css alone. */
+@import "./globals.css";
+@import "./koott-theme.css";

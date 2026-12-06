@@ -16,14 +16,16 @@ async function redirectOldSlug(slug) {
   if (clean && clean !== slug && (await loadJob(clean))) permanentRedirect(`/jobs/${clean}`);
 }
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   if (!(await loadJob(params.slug))) await redirectOldSlug(params.slug);
   // Called here (before any HTML streams) so an unknown slug answers a real 404.
   if (!(await loadJob(params.slug))) notFound();
   return jobMetadata(params.slug);
 }
 
-export default async function JobPage({ params }) {
+export default async function JobPage(props) {
+  const params = await props.params;
   const job = await loadJob(params.slug);
   if (!job) notFound();
   return (

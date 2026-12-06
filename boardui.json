@@ -1,0 +1,16 @@
+{
+  "paths": {
+    "components": "src/components/board",
+    "utils": "src/lib/board",
+    "hooks": "src/lib/board/hooks",
+    "styles": "src/styles/board",
+    "lib": "src/lib/board/lib"
+  },
+  "aliases": {
+    "components": "@/components/board",
+    "utils": "@/lib/board",
+    "hooks": "@/lib/board/hooks",
+    "styles": "@/styles/board",
+    "lib": "@/lib/board/lib"
+  }
+}

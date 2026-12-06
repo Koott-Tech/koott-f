@@ -16,7 +16,8 @@ async function fetchEventPageRow(slug) {
   return json.data;
 }
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const row = await fetchEventPageRow(params.slug);
   if (!row) {
     return { title: { absolute: "Event | Koott" } };
@@ -60,7 +61,8 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function DynamicEventPage({ params }) {
+export default async function DynamicEventPage(props) {
+  const params = await props.params;
   const row = await fetchEventPageRow(params.slug);
   if (!row) {
     notFound();
