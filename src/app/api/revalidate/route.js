@@ -25,7 +25,10 @@ export async function POST(req) {
   if (!secret || !same(req.headers.get('x-revalidate-secret'), secret)) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
-  revalidateTag(THERAPISTS_TAG);
+  // Next 16 needs a cache-life profile. { expire: 0 } expires the tag at once,
+  // as revalidateTag(tag) did on Next 15; 'max' would serve the old list to the
+  // next visitor while it refreshes.
+  revalidateTag(THERAPISTS_TAG, { expire: 0 });
   revalidatePath('/');
   return NextResponse.json({ ok: true, revalidated: THERAPISTS_TAG });
 }

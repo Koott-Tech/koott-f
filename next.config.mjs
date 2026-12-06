@@ -27,12 +27,6 @@ const nextConfig = {
       },
     ];
   },
-  // Next 14 with ESLint 8 and the flat eslint.config.mjs linted nothing during the
-  // build. On Next 15 + ESLint 9 the build lints for real and finds 7 old errors
-  // (<a> where <Link> is expected, one conditional hook in app/dashboard). Until those
-  // are fixed, the build skips lint as it effectively did before; `npm run lint` still
-  // reports them.
-  eslint: { ignoreDuringBuilds: true },
   // Strip console.* in production (logs only on localhost/dev)
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
@@ -86,23 +80,18 @@ const nextConfig = {
     ],
     // Also allow unoptimized images if needed (fallback)
     unoptimized: false,
+    // Next 16 raised the default cache time to 4 hours and dropped 16 from the
+    // default sizes. Keep Next 15's values so images change no sooner or later
+    // than before.
+    minimumCacheTTL: 60,
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
   // Force cache busting
   generateBuildId: async () => {
     return `build-${Date.now()}`;
   },
-  // Optimize bundle size
-  webpack: (config, { isServer }) => {
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        net: false,
-        tls: false,
-      };
-    }
-    return config;
-  },
+  // The webpack() fallback for fs, net and tls in browser bundles was removed for
+  // Next 16, which builds with Turbopack: no client code imports those modules.
   // Redirect old URLs to canonical psychologist listing
   async redirects() {
     return [
