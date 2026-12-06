@@ -5,6 +5,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { SocketProvider } from '@/contexts/SocketContext';
 import { NotificationProvider } from '@/contexts/NotificationContext';
 import { memo } from 'react';
+import BookingGate from '@/components/booking/BookingGate';
 
 const ConditionalProviders = memo(({ children }) => {
   const pathname = usePathname();
@@ -23,6 +24,7 @@ const ConditionalProviders = memo(({ children }) => {
     // For static pages, only load minimal providers
     return (
       <AuthProvider>
+        <BookingGate />
         {children}
       </AuthProvider>
     );
@@ -31,6 +33,9 @@ const ConditionalProviders = memo(({ children }) => {
   // For dynamic pages (dashboards, login, etc.), load all providers
   return (
     <AuthProvider>
+      {/* First child in both trees, so it stays mounted from / to /book/<slug>
+          and its sheet can slide away over the booking page. */}
+      <BookingGate />
       <SocketProvider>
         <NotificationProvider>
           {children}

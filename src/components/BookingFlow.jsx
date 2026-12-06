@@ -42,7 +42,11 @@ import {
   FX_TYPE_LABEL, K2_MODE_LABEL, K2_PLACE_LABEL, ModeStep, PlanStep, SlotStep, TypeStep,
 } from '@/components/booking/BookingSteps';
 import { analyticsContext, track, trackPopup } from '@/analytics';
-import { therapistSlug } from '@/components/TherapistProfile';
+import { loadBookingPackages, loadBookingTherapist } from '@/lib/bookingData';
+// The mobile number verified by code is kept for this tab (token lasts 2 h); the gate writes it too.
+import {
+  VERIFIED_FOR_MS, VERIFIED_KEY, clearBookingHandoff, readBookingHandoff,
+} from '@/components/booking/BookingGate';
 import {
   SESSION_MINUTES,
   IST, SESSION_LENGTH_LABEL, addDays, clientTimeZone, dateLabel, dayKey, earliestSlots, fetchSlots, fromYmd,
@@ -67,9 +71,6 @@ const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 // The care team's WhatsApp, as on the 2.0 Account and Sessions screens.
 const CARE_WHATSAPP = '919539007766';
-// The mobile number verified by WhatsApp code, kept for this tab (token lasts 2 h).
-const VERIFIED_KEY = 'koott_verified_phone';
-const VERIFIED_FOR_MS = 110 * 60 * 1000;
 
 // A stored number worth using (sign-up leaves a bare "+91" when none was given).
 const usablePhone = (p) => (String(p || '').replace(/\D/g, '').length >= 8 ? String(p).trim() : '');
@@ -347,6 +348,16 @@ export default function BookingFlow({ slug }) {
     } catch (_) { /* private mode */ }
   }, []);
 
+  /* Arrived from the booking gate (the number was checked over the page the visitor
+     was on): it already counted booking_started, and a returning number's
+     "We found your account" is said here. */
+  const [handoff] = useState(() => (typeof window === 'undefined' ? null : readBookingHandoff(slug)));
+  useEffect(() => {
+    if (!handoff) return;
+    clearBookingHandoff();
+    if (handoff.welcome) setWelcome(handoff.welcome);
+  }, [handoff]);
+
   /* The PhoneOtpFlow sheet is done: signed in to the number's account (found), a new
      account made from its About form (created), or the number attached to the
      signed-in client. */
@@ -486,20 +497,14 @@ export default function BookingFlow({ slug }) {
     let off = false;
     (async () => {
       try {
-        const res = await fetch(`${API}/public/psychologists`);
-        const json = await res.json();
-        const d = json?.data ?? json?.message ?? json;
-        const list = d?.psychologists || (Array.isArray(d) ? d : []);
-        const found = list.find((t) => therapistSlug(t) === slug);
+        // Often already on its way: the booking gate starts these while the number is checked.
+        const found = await loadBookingTherapist(slug);
         if (off) return;
         if (!found) { setLoadErr('We could not find that therapist.'); return; }
         setTherapist(found);
 
-        const pk = await fetch(`${API}/public/psychologists/${found.id}/packages`);
-        const pj = await pk.json();
-        const pd = pj?.data ?? pj?.message ?? pj;
-        const rows = pd?.packages || (Array.isArray(pd) ? pd : []);
-        if (!off) setPackages(rows.filter((p) => p.is_active !== false));
+        const rows = await loadBookingPackages(found.id);
+        if (!off) setPackages(rows);
       } catch (_) {
         if (!off) setLoadErr('We could not load this booking page just now.');
       }
@@ -1077,7 +1082,7 @@ export default function BookingFlow({ slug }) {
   // booking_started once the therapist is known; then one event per screen
   // shown, and checkout_started on the review screen with its price.
   useEffect(() => {
-    if (therapist?.id) track('booking_started', { mode: packageParam ? 'package' : 'new' }, { psychologistId: therapist.id });
+    if (therapist?.id && !handoff) track('booking_started', { mode: packageParam ? 'package' : 'new' }, { psychologistId: therapist.id });
   }, [therapist?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!therapist?.id) return;

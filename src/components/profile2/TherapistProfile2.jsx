@@ -35,6 +35,7 @@ import {
 } from '@/lib/sessionSlots';
 import { DEMO_MEDIA_ON, demoMediaFor, orderedForDemo } from '@/data/demoProfileMedia';
 import ConcernSheet from './ConcernSheet';
+import { openBooking } from '@/components/booking/BookingGate';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
@@ -685,7 +686,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
               {next?.slots > 1 && <span className="tpf-next-pill">+{next.slots - 1} slots</span>}
             </span>
           </div>
-          <button type="button" className="tpf-book" onClick={() => router.push(href)}>Book a session</button>
+          <button type="button" className="tpf-book" onClick={() => openBooking(router, href)}>Book a session</button>
         </div>
       </div>
       </div>
@@ -699,7 +700,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
           photo={photoOf(d)}
           verified={!!reg}
           onClose={() => setViewer(null)}
-          onBook={() => { setViewer(null); router.push(href); }}
+          onBook={() => { setViewer(null); openBooking(router, href); }}
         />
       )}
 
