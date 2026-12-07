@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 // jsdom has neither; the form drawers' ComboBox and React Aria use them.
@@ -29,6 +29,7 @@ const mockApi = {
   getAllSessions: jest.fn(),
   getSessionDetails: jest.fn(),
   getPackagesWithRemaining: jest.fn(),
+  getClientSummary: jest.fn(),
 };
 jest.mock('../../../../lib/backendApi.js', () => ({
   sessionsApi: {
@@ -40,6 +41,7 @@ jest.mock('../../../../lib/backendApi.js', () => ({
     getTherapistOptions: async () => ({ success: true, data: [{ id: 'p1', first_name: 'Ravi', last_name: 'Rao' }] }),
     getRecordHistory: async () => [],
     getPackagesWithRemaining: (...a) => mockApi.getPackagesWithRemaining(...a),
+    getClientSummary: (...a) => mockApi.getClientSummary(...a),
   },
 }));
 
@@ -71,12 +73,14 @@ jest.mock('next/navigation', () => {
       const search = React.useSyncExternalStore(subscribe, () => window.location.search);
       return React.useMemo(() => new URLSearchParams(search), [search]);
     },
+    usePathname: () => React.useSyncExternalStore(subscribe, () => window.location.pathname),
   };
 });
 
 import { clearSavedViewsCache } from '@/components/admin/kit';
 import BookingsPage from '../BookingsPage';
 import { clearBookingCache } from '../BookingDrawer';
+import { clearClientSummaryCache } from '../../clients/useClientSummary';
 
 const go = (url) => window.history.replaceState(null, '', url);
 
@@ -84,6 +88,18 @@ beforeEach(() => {
   go('/admin/bookings');
   clearSavedViewsCache();
   clearBookingCache();
+  clearClientSummaryCache();
+  mockApi.getClientSummary.mockReset().mockResolvedValue({
+    client: { id: 'c1', userId: 'u9', name: 'Asha Menon', phone: '99999', email: 'asha@example.com', createdAt: '2026-01-01' },
+    stats: { sessions: 1, completed: 0, paid: 0, paidAmount: 0, noShows: 0, cancelled: 0 },
+    nextSession: null,
+    packages: [],
+    recentSessions: [{ id: 's2', scheduledAt: '2026-11-01T10:00:00+05:30', status: 'completed', therapistName: 'Ravi Rao', sessionType: 'individual' }],
+    payments: [],
+    notes: [],
+    leadSource: null,
+    timeline: [],
+  });
   mockApi.getAllSessions.mockReset().mockResolvedValue({
     success: true,
     data: { sessions: [mockSession], pagination: { total: 1 } },
@@ -142,6 +158,26 @@ test('?refund= for a cancelled booking says there is nothing to cancel', async (
   await waitFor(() => expect(mockToast.info).toHaveBeenCalled());
   expect(screen.queryByText('Cancel and refund?')).not.toBeInTheDocument();
   expect(window.location.search).toBe('?booking=s1');
+});
+
+test('a client name opens the client drawer; a session there opens its booking', async () => {
+  render(<BookingsPage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Open client Asha Menon' }));
+  expect(new URLSearchParams(window.location.search).get('client')).toBe('c1');
+  const drawer = await screen.findByRole('dialog', { name: 'Asha Menon' });
+  expect(mockApi.getClientSummary).toHaveBeenCalledWith('c1');
+  expect(mockApi.getSessionDetails).not.toHaveBeenCalled(); // the row click didn't fire
+  fireEvent.click(within(drawer).getByRole('button', { name: /Open the booking/ }));
+  await waitFor(() => expect(window.location.search).toBe('?booking=s2'));
+  await waitFor(() => expect(mockApi.getSessionDetails).toHaveBeenCalledWith('s2'));
+});
+
+test('?new=1&client=<id> (⌘K "New booking for …") opens the form, not the client drawer', async () => {
+  go('/admin/bookings?new=1&client=u9');
+  render(<BookingsPage />);
+  expect(await screen.findByRole('dialog', { name: 'New booking' })).toBeInTheDocument();
+  expect(window.location.search).toBe('');
+  expect(mockApi.getClientSummary).not.toHaveBeenCalled();
 });
 
 test('?new=1 opens the new-booking form drawer', async () => {

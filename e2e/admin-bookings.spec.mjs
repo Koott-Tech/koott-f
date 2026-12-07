@@ -74,7 +74,8 @@ test('book → reschedule → mark complete → Undo; no-show → Undo', async (
   await expect(table.getByText('Asha Menon')).toBeVisible();
 
   /* ---------------------------------------------------------- reschedule */
-  await table.getByText('Asha Menon').click();
+  // The row opens the booking; the client's name itself opens the client drawer.
+  await table.getByText('asha@e2e.test').click();
   const drawer = page.getByRole('dialog', { name: 'Asha Menon' });
   await expect(drawer).toBeVisible();
   await drawer.getByRole('button', { name: 'Reschedule' }).click();

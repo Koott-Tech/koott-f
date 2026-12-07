@@ -6,6 +6,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { Chip } from '@/components/board/base/badges/chip';
 import { toast } from '@/components/board/base/toast/toast';
 import { DetailDrawer, HistorySection } from '@/components/admin/kit';
+import { ClientLink } from '@/components/admin/clients/ClientLink';
 import { sessionsApi } from '@/lib/backendApi';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
 import {
@@ -191,7 +192,9 @@ export default function BookingDrawer({
           content: (
             <dl className="grid grid-cols-[8.5rem_1fr] gap-x-4 gap-y-2">
               <Field label="Status">{statusChip(booking).label}</Field>
-              <Field label="Client">{clientName(booking) || '—'}</Field>
+              <Field label="Client">
+                <ClientLink clientId={booking.client_id || booking.client?.id}>{clientName(booking) || '—'}</ClientLink>
+              </Field>
               <Field label="Email">{clientEmail(booking) || '—'}</Field>
               <Field label="Phone">{clientPhone(booking) || '—'}</Field>
               <Field label="Therapist">{therapistName(booking) || '—'}</Field>

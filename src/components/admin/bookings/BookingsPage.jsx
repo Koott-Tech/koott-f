@@ -8,6 +8,7 @@ import { Chip } from '@/components/board/base/badges/chip';
 import { SearchField } from '@/components/board/base/search-field/search-field';
 import { Select, SelectItem } from '@/components/board/base/select/select';
 import BoardRoot from '@/components/admin/BoardRoot';
+import { ClientDrawerProvider, ClientLink } from '@/components/admin/clients/ClientLink';
 import {
   AdminTable,
   FilterPanel,
@@ -105,7 +106,9 @@ function sessionColumns(now) {
       className: 'min-w-48',
       format: (_v, row) => (
         <span className="flex min-w-0 flex-col">
-          <span className="text-body-medium text-text-primary">{clientName(row) || '—'}</span>
+          <span className="text-body-medium text-text-primary">
+            <ClientLink clientId={row.client_id || row.client?.id}>{clientName(row) || '—'}</ClientLink>
+          </span>
           <span className="truncate text-caption-1-regular text-text-secondary">{clientEmail(row) || '—'}</span>
           <span className="text-caption-1-regular text-text-secondary">{clientPhone(row) || '—'}</span>
         </span>
@@ -149,7 +152,11 @@ const nameOf = (person) => `${person?.first_name || ''} ${person?.last_name || '
 
 function packageColumns() {
   return [
-    textColumn('client', 'Client', { id: 'client', className: 'min-w-40', format: (v) => nameOf(v) }),
+    textColumn('client', 'Client', {
+      id: 'client',
+      className: 'min-w-40',
+      format: (v, row) => <ClientLink clientId={row.client_id || v?.id}>{nameOf(v)}</ClientLink>,
+    }),
     textColumn('psychologist', 'Therapist', { id: 'therapist', className: 'min-w-36', format: (v) => nameOf(v) }),
     textColumn('package', 'Plan', {
       id: 'plan',
@@ -271,6 +278,10 @@ export default function BookingsPage() {
   /* ?open=, ?refund=, ?new=1 → the drawer or a flow */
   const searchParams = useSearchParams();
   const [autoAction, setAutoAction] = useState(null);
+  // ⌘K's "New booking for …" links ?new=1&client=<id>: that `client` is not
+  // the client drawer's key here, so the drawer holds while ?new=1 is in the
+  // URL (the effect below drops both).
+  const holdClient = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1';
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -290,6 +301,7 @@ export default function BookingsPage() {
     qs.delete('open');
     qs.delete('refund');
     qs.delete('new');
+    if (isNew) qs.delete('client'); // see holdClient
     if (open) qs.set('booking', open);
     const search = qs.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`);
@@ -359,78 +371,82 @@ export default function BookingsPage() {
   return (
     <>
       <BoardRoot>
-        <div className="flex flex-col gap-6 p-4 sm:p-6">
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <h1 className="text-title-1-semibold text-text-primary">Bookings</h1>
-              <p className="text-body-regular text-text-secondary">
-                {isPackages
-                  ? 'Packages with sessions left: their upcoming sessions, and the next one to book.'
-                  : `${statusFilterLabel(f.filters.status)} sessions. Click a row for details, history and actions.`}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="small" leadingIcon={RiFileAddLine} onClick={actions.addRecord}>
-                Add record
-              </Button>
-              <Button size="small" leadingIcon={RiAddLine} onClick={actions.newBooking}>
-                New booking
-              </Button>
-            </div>
-          </header>
+        {/* Client names (table and drawer) open the client drawer, ?client=<id>;
+            a session clicked there opens here, in the booking drawer. */}
+        <ClientDrawerProvider onOpenBooking={openDrawer} isPaused={holdClient}>
+          <div className="flex flex-col gap-6 p-4 sm:p-6">
+            <header className="flex flex-wrap items-end justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <h1 className="text-title-1-semibold text-text-primary">Bookings</h1>
+                <p className="text-body-regular text-text-secondary">
+                  {isPackages
+                    ? 'Packages with sessions left: their upcoming sessions, and the next one to book.'
+                    : `${statusFilterLabel(f.filters.status)} sessions. Click a row for details, history and actions.`}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" size="small" leadingIcon={RiFileAddLine} onClick={actions.addRecord}>
+                  Add record
+                </Button>
+                <Button size="small" leadingIcon={RiAddLine} onClick={actions.newBooking}>
+                  New booking
+                </Button>
+              </div>
+            </header>
 
-          <div className="flex items-start gap-4">
-            <FilterPanel config={config} filters={f} page={SAVED_VIEWS_PAGE} />
-            <AdminTable
-              aria-label={isPackages ? 'Packages with sessions left' : 'Bookings'}
-              className="min-w-0 flex-1"
-              list={list}
-              columns={columns}
-              rowLabel={(row) => (isPackages ? nameOf(row.client) : clientName(row) || 'Booking')}
-              onRowClick={isPackages ? undefined : (row) => drawer.open(row.id)}
-              primaryAction={
-                isPackages
-                  ? (pkg) =>
-                      pkg.package?.can_book_next === true && pkg.package_id
-                        ? { label: 'Book next session', onAction: () => actions.bookNext(pkg) }
-                        : null
-                  : actions.primaryFor
-              }
-              rowActions={isPackages ? undefined : actions.menuFor}
-              onSearchShortcut={() => searchBox.current?.querySelector('input')?.focus()}
-              exportUrl={exportUrl}
-              exportFileName="bookings.csv"
-              search={search}
-              toolbar={toolbar}
-              noun={isPackages ? 'packages' : 'bookings'}
-              emptyIcon={RiCalendarCloseLine}
-              emptyMessage={isPackages ? 'No packages with sessions left.' : 'No bookings match these filters.'}
-              emptyActionLabel={isPackages ? undefined : 'Clear filters'}
-              onEmptyAction={
-                isPackages
-                  ? undefined
-                  : () => {
-                      f.reset();
-                      setTyped('');
-                    }
-              }
-            />
+            <div className="flex items-start gap-4">
+              <FilterPanel config={config} filters={f} page={SAVED_VIEWS_PAGE} />
+              <AdminTable
+                aria-label={isPackages ? 'Packages with sessions left' : 'Bookings'}
+                className="min-w-0 flex-1"
+                list={list}
+                columns={columns}
+                rowLabel={(row) => (isPackages ? nameOf(row.client) : clientName(row) || 'Booking')}
+                onRowClick={isPackages ? undefined : (row) => drawer.open(row.id)}
+                primaryAction={
+                  isPackages
+                    ? (pkg) =>
+                        pkg.package?.can_book_next === true && pkg.package_id
+                          ? { label: 'Book next session', onAction: () => actions.bookNext(pkg) }
+                          : null
+                    : actions.primaryFor
+                }
+                rowActions={isPackages ? undefined : actions.menuFor}
+                onSearchShortcut={() => searchBox.current?.querySelector('input')?.focus()}
+                exportUrl={exportUrl}
+                exportFileName="bookings.csv"
+                search={search}
+                toolbar={toolbar}
+                noun={isPackages ? 'packages' : 'bookings'}
+                emptyIcon={RiCalendarCloseLine}
+                emptyMessage={isPackages ? 'No packages with sessions left.' : 'No bookings match these filters.'}
+                emptyActionLabel={isPackages ? undefined : 'Clear filters'}
+                onEmptyAction={
+                  isPackages
+                    ? undefined
+                    : () => {
+                        f.reset();
+                        setTyped('');
+                      }
+                }
+              />
+            </div>
           </div>
-        </div>
 
-        <BookingDrawer
-          bookingId={drawer.id}
-          isOpen={drawer.isOpen}
-          onClose={drawer.close}
-          actions={actions}
-          listRow={drawerRow}
-          patch={drawer.id ? patches[drawer.id] : null}
-          onLoaded={onLoaded}
-          autoAction={autoAction}
-          onAutoActionDone={() => setAutoAction(null)}
-        />
-        <BookingDialogs actions={actions} />
-        <BookingForms actions={actions} />
+          <BookingDrawer
+            bookingId={drawer.id}
+            isOpen={drawer.isOpen}
+            onClose={drawer.close}
+            actions={actions}
+            listRow={drawerRow}
+            patch={drawer.id ? patches[drawer.id] : null}
+            onLoaded={onLoaded}
+            autoAction={autoAction}
+            onAutoActionDone={() => setAutoAction(null)}
+          />
+          <BookingDialogs actions={actions} />
+          <BookingForms actions={actions} />
+        </ClientDrawerProvider>
       </BoardRoot>
     </>
   );

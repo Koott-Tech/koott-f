@@ -1171,6 +1171,21 @@ export const adminApi = {
   },
 
   /**
+   * The client drawer's bundle (redesign S3.2): GET /admin/clients/:id/summary,
+   * :id = clients.id or users.id. Admins and Operations. One request, no
+   * retries, never signs out (a 403/404 stays in the drawer). Each call logs a
+   * 'viewed client' access, so callers cache it (useClientSummary: 30 s).
+   * Resolves data { client, stats, nextSession, packages, recentSessions,
+   * payments, notes, leadSource, timeline }; errors carry err.status.
+   */
+  async getClientSummary(id) {
+    const body = await requestWithoutSignOut(`/admin/clients/${encodeURIComponent(id)}/summary`, {
+      fallbackMessage: (status) => (status === 404 ? 'Client not found.' : `The client failed to load (${status})`),
+    });
+    return body?.data ?? null;
+  },
+
+  /**
    * Therapists for a filter's options (Bookings, redesign S3.1): one
    * background request, no retries (the admin API is rate limited per person).
    */
