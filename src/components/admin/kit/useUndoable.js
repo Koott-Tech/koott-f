@@ -1,0 +1,83 @@
+'use client';
+
+import { useCallback, useEffect, useInsertionEffect, useRef } from 'react';
+import { toast } from '@/components/board/base/toast/toast';
+
+/**
+ * useUndoable(action, inverse, { message, timeout = 8000, apply, rollback, errorMessage, undoneMessage })
+ *
+ * Returns `run(...args)`. run:
+ *   1. calls `apply(...args)` (optional, sync): the optimistic local change;
+ *   2. awaits `action(...args)`. If it throws, calls `rollback(...args)` and
+ *      shows an error toast; run resolves to { ok: false, error };
+ *   3. otherwise shows a toast (`message`, a string or (result, ...args) => string)
+ *      with an Undo button for `timeout` ms, and resolves to { ok: true, result }.
+ * Undo (inside the window) calls `rollback(...args)` then awaits
+ * `inverse(result, ...args)`. If inverse throws, `apply(...args)` runs again
+ * and an error toast shows. After `timeout` Undo does nothing.
+ * `inverse` is a plain async function, so pages wire their revert endpoint in.
+ */
+export default function useUndoable(action, inverse, options = {}) {
+  const latest = useRef({ action, inverse, options });
+  useInsertionEffect(() => {
+    latest.current = { action, inverse, options };
+  });
+  const timers = useRef(new Set());
+
+  useEffect(() => {
+    const set = timers.current;
+    return () => {
+      set.forEach(clearTimeout);
+      set.clear();
+    };
+  }, []);
+
+  return useCallback(async (...args) => {
+    const { action: act, options: opts } = latest.current;
+    const {
+      message = 'Done',
+      timeout = 8000,
+      apply,
+      rollback,
+      errorMessage = 'That didn’t work. Nothing was changed.',
+      undoneMessage = 'Undone',
+      undoErrorMessage = 'Couldn’t undo that.',
+    } = opts;
+
+    apply?.(...args);
+    let result;
+    try {
+      result = await act(...args);
+    } catch (error) {
+      rollback?.(...args);
+      toast.error(errorMessage, { description: error?.message });
+      return { ok: false, error };
+    }
+
+    let open = true;
+    const timer = setTimeout(() => {
+      open = false;
+      timers.current.delete(timer);
+    }, timeout);
+    timers.current.add(timer);
+
+    const undo = async () => {
+      if (!open) return;
+      open = false;
+      clearTimeout(timer);
+      timers.current.delete(timer);
+      rollback?.(...args);
+      try {
+        await latest.current.inverse(result, ...args);
+        toast.success(undoneMessage);
+      } catch (error) {
+        apply?.(...args);
+        toast.error(undoErrorMessage, { description: error?.message });
+      }
+    };
+
+    const title = typeof message === 'function' ? message(result, ...args) : message;
+    toast.success(title, { duration: timeout, actions: [{ label: 'Undo', onClick: undo }] });
+    return { ok: true, result, undo };
+  }, []);
+}
