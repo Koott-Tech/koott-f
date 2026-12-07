@@ -12,16 +12,31 @@ export const TABLE_SHORTCUTS = Object.freeze([
   { keys: ['?'], label: 'Show these shortcuts' },
 ]);
 
+// Inputs that take no typed text: the list keys still work while one has focus.
+const NON_TEXT_INPUT_TYPES = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image']);
 const TYPING_SELECTOR =
-  'input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], [role="combobox"], [role="searchbox"]';
+  'textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], [role="combobox"], [role="searchbox"]';
 // Focus inside one of these means a menu, listbox or dialog owns the keys.
 const OVERLAY_SELECTOR = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
-const INTERACTIVE_SELECTOR = 'button, a[href], summary, [role="button"], [role="link"], [role="menuitem"], [role="option"]';
+const INTERACTIVE_SELECTOR =
+  'button, input, a[href], summary, [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"]';
 
-/** True while the person is typing somewhere: those keys are theirs. */
+function isTextInput(el) {
+  if (String(el.tagName).toUpperCase() !== 'INPUT') return false;
+  const type = String(el.getAttribute('type') || 'text').toLowerCase();
+  return !NON_TEXT_INPUT_TYPES.has(type);
+}
+
+/**
+ * True while the person is typing somewhere: those keys are theirs. Text
+ * inputs, textareas, selects and contenteditable count; checkboxes, radios,
+ * switches, buttons and other inputs that take no text don't.
+ */
 export function isTypingTarget(target) {
   if (!target || typeof target.closest !== 'function') return false;
-  return target.isContentEditable === true || target.closest(TYPING_SELECTOR) !== null;
+  if (target.isContentEditable === true) return true;
+  if (isTextInput(target)) return true;
+  return target.closest(TYPING_SELECTOR) !== null;
 }
 
 function modalIsOpen(doc) {
