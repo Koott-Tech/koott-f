@@ -10,9 +10,13 @@
  * <RazorpaySettlementPanel compact />             numbers only (Dashboard)
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Landmark, Plus, X } from 'lucide-react';
+import { RiAddLine, RiBankLine, RiCloseLine } from '@remixicon/react';
+import { Button } from '@/components/board/base/buttons/button';
 import { financeApi } from '@/lib/backendApi';
 import { cachedRequest } from '@/lib/requestCache';
+import { CARD, FIELD, LABEL, TABLE, TEXTAREA, TableScroll } from './financeUi';
+import { StatCard } from '@/components/admin/kit';
+
 
 const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const inr2 = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -41,68 +45,61 @@ export default function RazorpaySettlementPanel({ compact = false, onSaved, refr
   ];
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-5 mb-4 sm:mb-6">
+    <div className={`${CARD} p-4 sm:p-5`}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2">
-          <span className="p-2 rounded-lg bg-indigo-50 text-indigo-600"><Landmark className="h-4 w-4" /></span>
+          <span className="rounded-lg bg-stat-card-icon-background p-2 text-accent-700"><RiBankLine className="size-4" aria-hidden /></span>
           <div>
-            <div className="text-sm font-semibold text-gray-900">Razorpay settlements</div>
-            <p className="text-xs text-gray-500">Razorpay pays out every few days after taking its fee. Record each payout when it reaches the bank.</p>
+            <h2 className="text-body-semibold text-text-primary">Razorpay settlements</h2>
+            <p className="text-caption-1-regular text-text-secondary">Razorpay pays out every few days after taking its fee. Record each payout when it reaches the bank.</p>
           </div>
         </div>
         {!compact && (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="flex items-center gap-2 px-3 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm"
-          >
-            <Plus className="h-4 w-4" /> Record Razorpay settlement
-          </button>
+          <Button size="small" leadingIcon={RiAddLine}
+            onClick={() => setOpen(true)}>
+            Record Razorpay settlement
+          </Button>
         )}
       </div>
       {loadError ? (
-        <p className="text-xs text-red-600">{loadError}</p>
+        <p className="text-caption-1-regular text-text-destructive">{loadError}</p>
       ) : (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
           {tiles.map(([label, value, hint]) => (
-            <div key={label} className="rounded-lg border border-gray-200 p-3">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{label}</p>
-              <p className="mt-1 text-base sm:text-lg font-semibold text-gray-900">{summary ? inr(value) : '…'}</p>
-              <p className="text-[11px] text-gray-500">{hint}</p>
-            </div>
+            <StatCard key={label} label={label} value={summary ? inr(value) : '…'} hint={hint} />
           ))}
         </div>
       )}
       {summary && summary.ready === false && (
-        <p className="mt-2 text-xs text-amber-700">Recording settlements needs the database update (RUN_PENDING_0027.sql).</p>
+        <p className="mt-2 text-caption-1-regular text-amber-800">Recording settlements needs the database update (RUN_PENDING_0027.sql).</p>
       )}
       {!compact && summary?.recent?.length > 0 && (
-        <div className="mt-4 overflow-x-auto">
-          <table className="min-w-full text-xs">
+        <TableScroll className="-mx-4 mt-4 sm:-mx-5">
+          <table className={TABLE}>
             <thead>
-              <tr className="text-left text-gray-500 border-b border-gray-200">
-                <th className="py-1.5 pr-3 font-medium">Received on</th>
-                <th className="py-1.5 pr-3 font-medium">Collected</th>
-                <th className="py-1.5 pr-3 font-medium">Received</th>
-                <th className="py-1.5 pr-3 font-medium">Fee</th>
-                <th className="py-1.5 pr-3 font-medium">Settlement ID</th>
-                <th className="py-1.5 font-medium">Status</th>
+              <tr className="text-left">
+                <th>Received on</th>
+                <th>Collected</th>
+                <th>Received</th>
+                <th>Fee</th>
+                <th>Settlement ID</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
               {summary.recent.map((r) => (
-                <tr key={r.id} className="border-b border-gray-100 text-gray-700">
-                  <td className="py-1.5 pr-3">{r.date ? new Date(`${r.date}T00:00:00`).toLocaleDateString('en-IN') : '—'}</td>
-                  <td className="py-1.5 pr-3">{r.gross == null ? '—' : inr2(r.gross)}</td>
-                  <td className="py-1.5 pr-3">{r.received == null ? '—' : inr2(r.received)}</td>
-                  <td className="py-1.5 pr-3 font-medium text-amber-700">{inr2(r.fee)}</td>
-                  <td className="py-1.5 pr-3 font-mono">{r.reference_number || '—'}</td>
-                  <td className="py-1.5 capitalize">{r.approval_status}</td>
+                <tr key={r.id} className="text-text-secondary">
+                  <td>{r.date ? new Date(`${r.date}T00:00:00`).toLocaleDateString('en-IN') : '—'}</td>
+                  <td>{r.gross == null ? '—' : inr2(r.gross)}</td>
+                  <td>{r.received == null ? '—' : inr2(r.received)}</td>
+                  <td className="font-medium text-amber-800">{inr2(r.fee)}</td>
+                  <td className="font-mono">{r.reference_number || '—'}</td>
+                  <td className="capitalize">{r.approval_status}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {open && (
         <SettlementForm
@@ -144,49 +141,49 @@ function SettlementForm({ onClose, onSaved, stillWith }) {
   };
 
   return (
-    <div className="km-scrim fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Record Razorpay settlement">
-      <form onSubmit={submit} className="km-modal bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-          <div className="text-sm font-semibold text-gray-900">Record Razorpay settlement</div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close"><X className="h-4 w-4" /></button>
+    <div className="km-scrim fixed inset-0 bg-neutral-950/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Record Razorpay settlement">
+      <form onSubmit={submit} className="km-modal rounded-xl bg-background-full shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="p-4 border-b border-separator-border flex items-center justify-between">
+          <h2 className="text-body-semibold text-text-primary">Record Razorpay settlement</h2>
+          <Button variant="ghost" size="xs" iconOnly leadingIcon={RiCloseLine} onClick={onClose} aria-label="Close" />
         </div>
         <div className="p-4 space-y-4">
-          <p className="text-xs text-gray-600">
+          <p className="text-caption-1-regular text-text-secondary">
             Copy the figures from the Razorpay dashboard settlement.
             {stillWith > 0 ? ` About ${inr(stillWith)} is still with Razorpay.` : ''}
           </p>
           <label className="block">
-            <span className="block text-sm font-medium text-gray-700 mb-1">Date it reached our bank</span>
-            <input type="date" value={date} max={todayIST()} onChange={(e) => setDate(e.target.value)} required className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+            <span className={`block mb-1 ${LABEL}`}>Date it reached our bank</span>
+            <input type="date" value={date} max={todayIST()} onChange={(e) => setDate(e.target.value)} required className={`${FIELD} w-full`} />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="block text-sm font-medium text-gray-700 mb-1">Razorpay collected (₹)</span>
-              <input type="number" min="0" step="0.01" value={gross} onChange={(e) => setGross(e.target.value)} required placeholder="e.g. 150000" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+              <span className={`block mb-1 ${LABEL}`}>Razorpay collected (₹)</span>
+              <input type="number" min="0" step="0.01" value={gross} onChange={(e) => setGross(e.target.value)} required placeholder="e.g. 150000" className={`${FIELD} w-full`} />
             </label>
             <label className="block">
-              <span className="block text-sm font-medium text-gray-700 mb-1">Received in bank (₹)</span>
-              <input type="number" min="0" step="0.01" value={received} onChange={(e) => setReceived(e.target.value)} required placeholder="e.g. 125000" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+              <span className={`block mb-1 ${LABEL}`}>Received in bank (₹)</span>
+              <input type="number" min="0" step="0.01" value={received} onChange={(e) => setReceived(e.target.value)} required placeholder="e.g. 125000" className={`${FIELD} w-full`} />
             </label>
           </div>
-          <div className={`rounded-lg px-3 py-2 text-sm ${fee != null && !invalid ? 'bg-amber-50 text-amber-800' : 'bg-gray-50 text-gray-500'}`}>
+          <div className={`rounded-xl px-3 py-2 text-body-regular ${fee != null && !invalid ? 'bg-status-needs-marking-bg text-status-needs-marking-text' : 'bg-background-secondary-default text-text-secondary'}`}>
             {fee == null ? 'Razorpay fee = collected − received' : invalid ? 'Received can’t be more than collected.' : <>Razorpay fee: <strong>{inr2(fee)}</strong>, added to expenses as “Razorpay fees”.</>}
           </div>
           <label className="block">
-            <span className="block text-sm font-medium text-gray-700 mb-1">Settlement ID (optional)</span>
-            <input type="text" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="setl_…" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+            <span className={`block mb-1 ${LABEL}`}>Settlement ID (optional)</span>
+            <input type="text" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="setl_…" className={`${FIELD} w-full`} />
           </label>
           <label className="block">
-            <span className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</span>
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+            <span className={`block mb-1 ${LABEL}`}>Notes (optional)</span>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={`${TEXTAREA} w-full`} />
           </label>
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          {err && <p className="text-body-regular text-text-destructive">{err}</p>}
         </div>
-        <div className="p-4 border-t border-gray-200 flex gap-3">
-          <button type="submit" disabled={saving || invalid} className="flex-1 px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] disabled:opacity-50 text-sm">
+        <div className="p-4 border-t border-separator-border flex gap-3">
+          <Button className="flex-1" type="submit" disabled={saving || invalid}>
             {saving ? 'Saving…' : 'Save settlement'}
-          </button>
-          <button type="button" onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-sm">Cancel</button>
+          </Button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
         </div>
       </form>
     </div>

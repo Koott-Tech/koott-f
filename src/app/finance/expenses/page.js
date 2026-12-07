@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { RiAddLine, RiCloseLine, RiMore2Fill, RiReceiptLine } from '@remixicon/react';
+import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
-import { Receipt, Plus, Check, X, Edit, Trash2, MoreVertical, Eye } from 'lucide-react';
+import { Check, Edit, Trash2, Eye } from 'lucide-react';
 import { financeApi } from '@/lib/backendApi';
 import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
 import { PeriodFilter, periodValue, periodLabel } from '@/components/finance/statementUi';
@@ -14,6 +16,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { CARD, FIELD, FinancePage, LABEL, PageSpinner, Pill, TABLE, TEXTAREA, TableScroll } from '@/components/finance/financeUi';
+import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
+import { EmptyState } from '@/components/admin/kit';
 
 export default function FinanceExpenses() {
   const { user, isAuthenticated, hasRole, isLoading: authLoading } = useAuth();
@@ -242,128 +247,98 @@ export default function FinanceExpenses() {
   if (!isLoading) everLoaded.current = true;
   if (authLoading || (isLoading && !everLoaded.current)) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderBottomColor: '#025545' }}></div>
-      </div>
+      <FinancePage title="Expenses">
+        <PageSpinner />
+      </FinancePage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2 sm:p-3 lg:p-4">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-2 sm:mb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div role="heading" aria-level="2" className="text-lg sm:text-xl lg:text-2xl font-semibold text-gray-900 mb-1">Expense Management</div>
-          </div>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] transition-colors text-sm sm:text-base w-full sm:w-auto justify-center"
-          >
-            <Plus className="h-4 w-4 sm:h-5 sm:w-5" />
-            Add Expense
-          </button>
-        </div>
-
+    <FinancePage
+      maxWidth="max-w-7xl"
+      title="Expense Management"
+      actions={
+        <Button size="small" leadingIcon={RiAddLine} onClick={() => setShowAddModal(true)}>
+          Add Expense
+        </Button>
+      }
+    >
         {/* Razorpay payouts: collected − received = Razorpay fee, saved as an expense */}
         <RazorpaySettlementPanel onSaved={() => { if (activeTab === 'additional') loadExpenses(); else setActiveTab('additional'); }} />
 
         {error ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 sm:p-6 mb-4 sm:mb-6">
-            <p className="text-red-700">{error}</p>
+          <div role="alert" className="rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">
+            {error}
           </div>
         ) : (
           <>
             {/* Period: earlier months are kept, pick one to see them */}
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <PeriodFilter value={period} onChange={setPeriod} />
-              <p className="text-sm text-gray-600">
+              <p className="text-body-regular text-text-secondary">
                 {periodLabel(period)} · {expenses.length} {activeTab === 'subscription' ? 'subscription' : 'additional'} expense{expenses.length === 1 ? '' : 's'} · ₹{Math.round(expenses.reduce((s, e) => s + (parseFloat(e.total_amount || e.amount) || 0), 0)).toLocaleString('en-IN')}
               </p>
             </div>
 
             {/* Tabs */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-4 sm:mb-6">
-              <div className="flex border-b border-gray-200">
-                <button
-                  onClick={() => setActiveTab('subscription')}
-                  className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-                    activeTab === 'subscription'
-                      ? 'text-[#025545] border-b-2 border-[#025545] bg-purple-50'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                  }`}
-                >
-                  Subscription
-                </button>
-                <button
-                  onClick={() => setActiveTab('additional')}
-                  className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
-                    activeTab === 'additional'
-                      ? 'text-[#025545] border-b-2 border-[#025545] bg-purple-50'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                  }`}
-                >
-                  Additional
-                </button>
-              </div>
-            </div>
+            <Tabs selectedKey={activeTab} onSelectionChange={(k) => setActiveTab(String(k))}>
+              <TabList aria-label="Expense type" className="overflow-x-auto">
+                <Tab id="subscription">Subscription</Tab>
+                <Tab id="additional">Additional</Tab>
+              </TabList>
+            </Tabs>
 
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-            <div className="overflow-x-auto -mx-3 sm:mx-0">
-              <div className="inline-block min-w-full align-middle">
-                <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+            <div className={`${CARD} overflow-hidden`}>
+            <TableScroll>
+                <table className={TABLE}>
+                <thead>
                   <tr>
-                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
-                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase hidden sm:table-cell">Description</th>
-                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
-                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
+                      <th className="text-left">Date</th>
+                      <th className="text-left">Category</th>
+                      <th className="text-left hidden sm:table-cell">Description</th>
+                      <th className="text-left">Amount</th>
+                      <th className="text-left">Status</th>
+                      <th className="text-center!">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody>
                   {expenses.length > 0 ? (
                     expenses.map((expense) => (
-                      <tr key={expense.id} className="hover:bg-gray-50">
-                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
+                      <tr key={expense.id} className="hover:bg-background-secondary-hover">
+                          <td className="whitespace-nowrap text-text-primary">
                           {new Date(expense.date).toLocaleDateString('en-IN')}
                         </td>
-                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
+                          <td className="whitespace-nowrap text-text-primary">
                           {expense.display_category || expense.custom_category || expense.category}
                           {expense.expense_type === 'subscription' && expense.history && expense.history.length > 1 && (
-                            <span className="ml-2 text-xs text-gray-500" title={`History: ${expense.history.length} months`}>
+                            <span className="ml-2 text-caption-1-regular text-text-secondary" title={`History: ${expense.history.length} months`}>
                               ({expense.history.length} months)
                             </span>
                           )}
                         </td>
-                          <td className="px-3 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm text-gray-900 hidden sm:table-cell">
+                          <td className="text-text-primary hidden sm:table-cell">
                           {expense.description}
                         </td>
-                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
+                          <td className="whitespace-nowrap font-semibold text-text-primary">
                           ₹{(expense.amount || 0).toLocaleString('en-IN')}
                         </td>
-                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                          <td className="whitespace-nowrap">
                           {approvingExpenseId === expense.id ? (
-                            <span className="inline-flex items-center px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">
-                              <div className="h-3 w-3 mr-1 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                              Approving...
-                            </span>
+                            <Pill tone="blue">Approving...</Pill>
                           ) : (
-                            <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                              (expense.status === 'approved' || expense.approval_status === 'approved') ? 'bg-green-100 text-green-800' :
-                              (expense.status === 'pending' || expense.approval_status === 'pending') ? 'bg-yellow-100 text-yellow-800' :
-                              'bg-gray-100 text-gray-800'
-                            }`}>
+                            <Pill className="capitalize" tone={
+                              (expense.status === 'approved' || expense.approval_status === 'approved') ? 'green' :
+                              (expense.status === 'pending' || expense.approval_status === 'pending') ? 'amber' :
+                              'gray'
+                            }>
                               {expense.status || expense.approval_status || 'Pending'}
-                            </span>
+                            </Pill>
                           )}
                         </td>
-                          <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-center">
+                          <td className="whitespace-nowrap text-center">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <button className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100">
-                                  <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5" />
-                                </button>
+                                <Button variant="ghost" size="small" iconOnly leadingIcon={RiMore2Fill} aria-label="More actions" />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-48">
                                 <DropdownMenuItem onClick={() => handleView(expense)} className="cursor-pointer">
@@ -379,12 +354,12 @@ export default function FinanceExpenses() {
                                   <>
                                     <DropdownMenuItem 
                                       onClick={() => handleApprove(expense.id)} 
-                                      className="cursor-pointer text-green-600"
+                                      className="cursor-pointer text-accent-700"
                                       disabled={approvingExpenseId === expense.id}
                                     >
                                       {approvingExpenseId === expense.id ? (
                                         <>
-                                          <div className="h-4 w-4 mr-2 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                                          <div className="h-4 w-4 mr-2 border-2 border-accent-600 border-t-transparent rounded-full animate-spin" />
                                           Approving...
                                         </>
                                       ) : (
@@ -399,7 +374,7 @@ export default function FinanceExpenses() {
                                 )}
                                 <DropdownMenuItem 
                                   onClick={() => handleDeleteClick(expense.id)} 
-                                  className="cursor-pointer text-red-600"
+                                  className="cursor-pointer text-text-destructive"
                                 >
                                   <Trash2 className="h-4 w-4 mr-2" />
                                   Delete
@@ -411,52 +386,47 @@ export default function FinanceExpenses() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="6" className="px-6 py-8 text-center text-gray-500">
-                        No expenses found
+                      <td colSpan="6">
+                        <EmptyState icon={RiReceiptLine} message="No expenses in this period. Add one, or pick an earlier period." />
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
-            </div>
-          </div>
+          </TableScroll>
           </div>
           </>
         )}
 
         {/* Add Expense Modal */}
         {showAddModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-gray-200">
+          <div className="fixed inset-0 bg-neutral-950/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-6 border-b border-separator-border">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-gray-900" style={{ fontSize: '14px', lineHeight: '1.25rem', letterSpacing: 'normal' }}>Add New Expense</h2>
-                  <button
-                    onClick={() => setShowAddModal(false)}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    ✕
-                  </button>
+                  <h2 className="text-headline-semibold text-text-primary">Add New Expense</h2>
+                  <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close"
+                    onClick={() => setShowAddModal(false)} />
                 </div>
               </div>
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                  <label className={`block mb-2 ${LABEL}`}>Date</label>
                   <input
                     type="date"
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                  <label className={`block mb-2 ${LABEL}`}>Category</label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   >
                     <option value="">Select category</option>
                     {categories.map((cat) => (
@@ -465,17 +435,17 @@ export default function FinanceExpenses() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                  <label className={`block mb-2 ${LABEL}`}>Description</label>
                   <input
                     type="text"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+                  <label className={`block mb-2 ${LABEL}`}>Amount</label>
                   <input
                     type="number"
                     value={formData.amount}
@@ -483,15 +453,15 @@ export default function FinanceExpenses() {
                     required
                     min="0"
                     step="0.01"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+                  <label className={`block mb-2 ${LABEL}`}>Payment Method</label>
                   <select
                     value={formData.payment_method}
                     onChange={(e) => setFormData({ ...formData, payment_method: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   >
                     <option value="bank_transfer">Bank Transfer</option>
                     <option value="cash">Cash</option>
@@ -502,37 +472,33 @@ export default function FinanceExpenses() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Reference Number</label>
+                  <label className={`block mb-2 ${LABEL}`}>Reference Number</label>
                   <input
                     type="text"
                     value={formData.reference_number}
                     onChange={(e) => setFormData({ ...formData, reference_number: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                  <label className={`block mb-2 ${LABEL}`}>Notes</label>
                   <textarea
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     rows={3}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${TEXTAREA} w-full`}
                   />
                 </div>
                 <div className="flex gap-4 pt-4">
-                  <button
-                    type="submit"
-                    className="flex-1 px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] transition-colors"
-                  >
+                  <Button className="flex-1"
+                    type="submit">
                     Add Expense
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="secondary" className="flex-1"
                     type="button"
-                    onClick={() => setShowAddModal(false)}
-                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
+                    onClick={() => setShowAddModal(false)}>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>
@@ -541,12 +507,12 @@ export default function FinanceExpenses() {
 
         {/* Edit Expense Modal */}
         {showEditModal && editingExpense && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-gray-200">
+          <div className="fixed inset-0 bg-neutral-950/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-6 border-b border-separator-border">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-gray-900" style={{ fontSize: '14px', lineHeight: '1.25rem', letterSpacing: 'normal' }}>Edit Expense</h2>
-                  <button
+                  <h2 className="text-headline-semibold text-text-primary">Edit Expense</h2>
+                  <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close"
                     onClick={() => {
                       setShowEditModal(false);
                       setEditingExpense(null);
@@ -559,38 +525,34 @@ export default function FinanceExpenses() {
                         reference_number: '',
                         notes: ''
                       });
-                    }}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    ✕
-                  </button>
+                    }} />
                 </div>
               </div>
               <form onSubmit={handleUpdate} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                  <label className={`block mb-2 ${LABEL}`}>Date</label>
                   <input
                     type="date"
                     value={formData.date}
                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Expense Type</label>
+                  <label className={`block mb-2 ${LABEL}`}>Expense Type</label>
                   <select
                     value={formData.expense_type}
                     onChange={(e) => setFormData({ ...formData, expense_type: e.target.value })}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   >
                     <option value="subscription">Subscription (Monthly Recurring)</option>
                     <option value="additional">Additional (One-time Investment)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                  <label className={`block mb-2 ${LABEL}`}>Category</label>
                   <select
                     value={formData.category}
                     onChange={(e) => {
@@ -603,7 +565,7 @@ export default function FinanceExpenses() {
                       });
                     }}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   >
                     <option value="">Select category</option>
                     {categories.map((cat) => (
@@ -618,22 +580,22 @@ export default function FinanceExpenses() {
                       onChange={(e) => setFormData({ ...formData, custom_category: e.target.value })}
                       placeholder="Enter custom category name"
                       required
-                      className="w-full mt-2 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                      className={`${FIELD} w-full mt-2`}
                     />
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                  <label className={`block mb-2 ${LABEL}`}>Description</label>
                   <input
                     type="text"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+                  <label className={`block mb-2 ${LABEL}`}>Amount</label>
                   <input
                     type="number"
                     value={formData.amount}
@@ -641,15 +603,15 @@ export default function FinanceExpenses() {
                     required
                     min="0"
                     step="0.01"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+                  <label className={`block mb-2 ${LABEL}`}>Payment Method</label>
                   <select
                     value={formData.payment_method}
                     onChange={(e) => setFormData({ ...formData, payment_method: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   >
                     <option value="bank_transfer">Bank Transfer</option>
                     <option value="cash">Cash</option>
@@ -660,31 +622,29 @@ export default function FinanceExpenses() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Reference Number</label>
+                  <label className={`block mb-2 ${LABEL}`}>Reference Number</label>
                   <input
                     type="text"
                     value={formData.reference_number}
                     onChange={(e) => setFormData({ ...formData, reference_number: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${FIELD} w-full`}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                  <label className={`block mb-2 ${LABEL}`}>Notes</label>
                   <textarea
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     rows={3}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+                    className={`${TEXTAREA} w-full`}
                   />
                 </div>
                 <div className="flex gap-4 pt-4">
-                  <button
-                    type="submit"
-                    className="flex-1 px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] transition-colors"
-                  >
+                  <Button className="flex-1"
+                    type="submit">
                     Update Expense
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="secondary" className="flex-1"
                     type="button"
                     onClick={() => {
                       setShowEditModal(false);
@@ -698,11 +658,9 @@ export default function FinanceExpenses() {
                         reference_number: '',
                         notes: ''
                       });
-                    }}
-                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
+                    }}>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>
@@ -711,27 +669,23 @@ export default function FinanceExpenses() {
 
         {/* Delete Confirmation Modal */}
         {showDeleteConfirm && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-md w-full">
+          <div className="fixed inset-0 bg-neutral-950/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-xl shadow-xl max-w-md w-full">
               <div className="p-6">
-                <h2 className="text-sm font-semibold text-gray-900 mb-4" style={{ fontSize: '14px', lineHeight: '1.25rem', letterSpacing: 'normal' }}>Delete Expense</h2>
-                <p className="text-gray-600 mb-6">Are you sure you want to delete this expense? This action cannot be undone.</p>
+                <h2 className="mb-4 text-headline-semibold text-text-primary">Delete Expense</h2>
+                <p className="text-text-secondary mb-6">Are you sure you want to delete this expense? This action cannot be undone.</p>
                 <div className="flex gap-4">
-                  <button
-                    onClick={handleDeleteConfirm}
-                    className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-                  >
+                  <Button variant="danger" className="flex-1"
+                    onClick={handleDeleteConfirm}>
                     Delete
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="secondary" className="flex-1"
                     onClick={() => {
                       setShowDeleteConfirm(false);
                       setDeletingExpenseId(null);
-                    }}
-                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-                  >
+                    }}>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -740,27 +694,23 @@ export default function FinanceExpenses() {
 
         {/* View Expense Details Modal */}
         {showViewModal && viewingExpense && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-gray-200">
+          <div className="fixed inset-0 bg-neutral-950/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-6 border-b border-separator-border">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-gray-900" style={{ fontSize: '14px', lineHeight: '1.25rem', letterSpacing: 'normal' }}>Expense Details</h2>
-                  <button
+                  <h2 className="text-headline-semibold text-text-primary">Expense Details</h2>
+                  <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close"
                     onClick={() => {
                       setShowViewModal(false);
                       setViewingExpense(null);
-                    }}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    ✕
-                  </button>
+                    }} />
                 </div>
               </div>
               <div className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Date</label>
-                    <p className="text-sm text-gray-900">
+                    <label className={`block mb-1 ${LABEL}`}>Date</label>
+                    <p className="text-body-regular text-text-primary">
                       {new Date(viewingExpense.date).toLocaleDateString('en-IN', { 
                         year: 'numeric', 
                         month: 'long', 
@@ -769,79 +719,79 @@ export default function FinanceExpenses() {
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Expense Type</label>
-                    <p className="text-sm text-gray-900 capitalize">
+                    <label className={`block mb-1 ${LABEL}`}>Expense Type</label>
+                    <p className="text-body-regular text-text-primary capitalize">
                       {viewingExpense.expense_type === 'subscription' ? 'Subscription (Monthly Recurring)' : 'Additional (One-time Investment)'}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Category</label>
-                    <p className="text-sm text-gray-900">
+                    <label className={`block mb-1 ${LABEL}`}>Category</label>
+                    <p className="text-body-regular text-text-primary">
                       {viewingExpense.display_category || viewingExpense.custom_category || viewingExpense.category}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Status</label>
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                      (viewingExpense.status === 'approved' || viewingExpense.approval_status === 'approved') ? 'bg-green-100 text-green-800' :
-                      (viewingExpense.status === 'pending' || viewingExpense.approval_status === 'pending') ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-gray-100 text-gray-800'
+                    <label className={`block mb-1 ${LABEL}`}>Status</label>
+                    <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${
+                      (viewingExpense.status === 'approved' || viewingExpense.approval_status === 'approved') ? 'bg-accent-100 text-accent-700' :
+                      (viewingExpense.status === 'pending' || viewingExpense.approval_status === 'pending') ? 'bg-amber-50 text-amber-800' :
+                      'bg-background-tertiary-default text-text-primary'
                     }`}>
                       {viewingExpense.status || viewingExpense.approval_status || 'Pending'}
                     </span>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Amount</label>
-                    <p className="text-sm font-semibold text-gray-900">
+                    <label className={`block mb-1 ${LABEL}`}>Amount</label>
+                    <p className="text-body-regular font-semibold text-text-primary">
                       ₹{(viewingExpense.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Total Amount</label>
-                    <p className="text-sm font-semibold text-gray-900">
+                    <label className={`block mb-1 ${LABEL}`}>Total Amount</label>
+                    <p className="text-body-regular font-semibold text-text-primary">
                       ₹{(viewingExpense.total_amount || viewingExpense.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Payment Method</label>
-                    <p className="text-sm text-gray-900 capitalize">
+                    <label className={`block mb-1 ${LABEL}`}>Payment Method</label>
+                    <p className="text-body-regular text-text-primary capitalize">
                       {viewingExpense.payment_method ? viewingExpense.payment_method.replace('_', ' ') : 'N/A'}
                     </p>
                   </div>
                   {viewingExpense.vendor_supplier && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-500 mb-1">Vendor/Supplier</label>
-                      <p className="text-sm text-gray-900">{viewingExpense.vendor_supplier}</p>
+                      <label className={`block mb-1 ${LABEL}`}>Vendor/Supplier</label>
+                      <p className="text-body-regular text-text-primary">{viewingExpense.vendor_supplier}</p>
                     </div>
                   )}
                   {viewingExpense.reference_number && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-500 mb-1">Reference Number</label>
-                      <p className="text-sm text-gray-900">{viewingExpense.reference_number}</p>
+                      <label className={`block mb-1 ${LABEL}`}>Reference Number</label>
+                      <p className="text-body-regular text-text-primary">{viewingExpense.reference_number}</p>
                     </div>
                   )}
                 </div>
                 {viewingExpense.description && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Description</label>
-                    <p className="text-sm text-gray-900">{viewingExpense.description}</p>
+                    <label className={`block mb-1 ${LABEL}`}>Description</label>
+                    <p className="text-body-regular text-text-primary">{viewingExpense.description}</p>
                   </div>
                 )}
                 {viewingExpense.notes && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-1">Notes</label>
-                    <p className="text-sm text-gray-900 whitespace-pre-wrap">{viewingExpense.notes}</p>
+                    <label className={`block mb-1 ${LABEL}`}>Notes</label>
+                    <p className="text-body-regular text-text-primary whitespace-pre-wrap">{viewingExpense.notes}</p>
                   </div>
                 )}
                 {viewingExpense.expense_type === 'subscription' && viewingExpense.history && viewingExpense.history.length > 1 && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-500 mb-2">Subscription History</label>
-                    <div className="bg-gray-50 rounded-lg p-4 max-h-60 overflow-y-auto">
+                    <label className={`block mb-2 ${LABEL}`}>Subscription History</label>
+                    <div className="bg-background-secondary-default rounded-lg p-4 max-h-60 overflow-y-auto">
                       <div className="space-y-2">
                         {viewingExpense.history.map((hist, idx) => (
-                          <div key={hist.id || idx} className="flex items-center justify-between py-2 border-b border-gray-200 last:border-0">
+                          <div key={hist.id || idx} className="flex items-center justify-between py-2 border-b border-separator-border last:border-0">
                             <div>
-                              <p className="text-sm font-medium text-gray-900">
+                              <p className="text-body-regular font-medium text-text-primary">
                                 {new Date(hist.date).toLocaleDateString('en-IN', { 
                                   year: 'numeric', 
                                   month: 'long', 
@@ -849,10 +799,10 @@ export default function FinanceExpenses() {
                                 })}
                               </p>
                               {hist.description && (
-                                <p className="text-xs text-gray-600 mt-1">{hist.description}</p>
+                                <p className="text-caption-1-regular text-text-secondary mt-1">{hist.description}</p>
                               )}
                             </div>
-                            <p className="text-sm font-semibold text-gray-900">
+                            <p className="text-body-regular font-semibold text-text-primary">
                               ₹{(hist.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </p>
                           </div>
@@ -862,22 +812,19 @@ export default function FinanceExpenses() {
                   </div>
                 )}
                 <div className="flex justify-end pt-4">
-                  <button
+                  <Button
                     onClick={() => {
                       setShowViewModal(false);
                       setViewingExpense(null);
-                    }}
-                    className="px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] transition-colors"
-                  >
+                    }}>
                     Close
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </FinancePage>
   );
 }
 
