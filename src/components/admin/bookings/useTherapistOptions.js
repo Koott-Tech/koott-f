@@ -21,6 +21,9 @@ function toOptions(res) {
     .map((p) => ({
       value: String(p.id),
       label: `${(p.first_name || '').trim()} ${(p.last_name || '').trim()}`.trim() || p.email || 'Unnamed therapist',
+      email: p.email || '',
+      // The session price the new-booking form prefills its amount from.
+      price: p.individual_session_price ?? p.price ?? null,
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -35,17 +38,27 @@ function load() {
   return promise;
 }
 
-/** [{ value: id, label: name }] for a therapist filter; [] until loaded or on failure. */
+/**
+ * [{ value: id, label: name, email, price }] for a therapist filter or
+ * picker; [] until loaded or on failure. The Bookings forms read the same
+ * cached list (with { status: 'loading' | 'ready' | 'error' } through
+ * useTherapistList).
+ */
 export default function useTherapistOptions() {
-  const [options, setOptions] = useState([]);
+  return useTherapistList().options;
+}
+
+/** { options, status }: the cached therapist list and whether it has loaded. */
+export function useTherapistList() {
+  const [state, setState] = useState({ options: [], status: 'loading' });
   useEffect(() => {
     let live = true;
     load()
-      .then((list) => live && setOptions(list))
-      .catch(() => {});
+      .then((list) => live && setState({ options: list, status: 'ready' }))
+      .catch(() => live && setState({ options: [], status: 'error' }));
     return () => {
       live = false;
     };
   }, []);
-  return options;
+  return state;
 }

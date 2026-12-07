@@ -21,11 +21,12 @@ import {
   useUrlFilters,
 } from '@/components/admin/kit';
 import { adminApi, sessionsApi } from '@/lib/backendApi';
+import { useAuth } from '@/contexts/AuthContext';
 import { refundsApi } from '@/lib/staffApi';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
 import BookingDialogs from './BookingDialogs';
 import BookingDrawer from './BookingDrawer';
-import LegacyBookingModals from './LegacyBookingModals';
+import BookingForms from './BookingForms';
 import useBookingActions from './useBookingActions';
 import useTherapistOptions from './useTherapistOptions';
 import { SCHEMA, SORTS, filterConfig, sortId, statusFilterLabel, toApiParams } from './bookingFilters';
@@ -209,6 +210,7 @@ function packageColumns() {
  * refund, `?new=1` starts a new booking. Must sit inside <Suspense> (it reads the URL).
  */
 export default function BookingsPage() {
+  const { user } = useAuth();
   const [now] = useState(() => new Date());
   const f = useUrlFilters(SCHEMA);
   const drawer = useDrawerParam('booking');
@@ -252,10 +254,10 @@ export default function BookingsPage() {
     });
   }, []);
 
-  // The old modals and the drawer both trap focus: close the drawer while
-  // one is open, and bring it back after.
-  const returnTo = useRef(null);
+  // Forms open as drawers over the booking drawer (FormDrawer keeps focus
+  // in the top one), so the booking drawer stays open underneath.
   const actions = useBookingActions({
+    role: user?.role, // Mark complete: admin/superadmin only, not Operations
     onPatch,
     onReload: reload,
     onRemoved: (id) => {
@@ -264,17 +266,6 @@ export default function BookingsPage() {
       if (drawer.id === id) drawer.close();
     },
     onOpen: (booking) => drawer.open(booking.id),
-    beforeModal: () => {
-      if (drawer.isOpen) {
-        returnTo.current = drawer.id;
-        drawer.close();
-      }
-    },
-    afterModal: () => {
-      const id = returnTo.current;
-      returnTo.current = null;
-      if (id) drawer.open(id);
-    },
   });
 
   /* ?open=, ?refund=, ?new=1 → the drawer or a flow */
@@ -439,10 +430,8 @@ export default function BookingsPage() {
           onAutoActionDone={() => setAutoAction(null)}
         />
         <BookingDialogs actions={actions} />
+        <BookingForms actions={actions} />
       </BoardRoot>
-
-      {/* Outside BoardRoot: the old modals keep the site's type (see the file). */}
-      <LegacyBookingModals actions={actions} />
     </>
   );
 }

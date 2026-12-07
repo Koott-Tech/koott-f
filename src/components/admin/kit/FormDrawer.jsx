@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { RiErrorWarningLine } from '@remixicon/react';
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components/board/base/drawer/drawer';
 import { AlertDialog } from '@/components/board/base/modal/modal';
@@ -8,6 +8,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { SpinnerGlyph } from '@/components/board/base/spinner/spinner';
 import { cx } from '@/lib/board/cx';
 import { DRAWER_OVERLAY_PHONE, DRAWER_PANEL_PHONE } from './DetailDrawer';
+import useKeepDrawerFocus from './useKeepDrawerFocus';
 
 const FormDrawerContext = createContext(null);
 
@@ -120,6 +121,12 @@ function Pending({ className }) {
  *   does the same. Otherwise onSaved(result) runs and the drawer closes.
  * - Closing with unsaved changes (Cancel, the close button, Escape or the
  *   backdrop) asks "Discard changes?" first. Closing is blocked while saving.
+ * - isSubmitDisabled turns Save off (a file still uploading, say);
+ *   submitDisabledLabel replaces its label meanwhile.
+ * - It can open over a DetailDrawer (an action in the drawer opens a form):
+ *   the two stack, and focus stays in the top one (useKeepDrawerFocus), so
+ *   the detail drawer needn't close first. The form error is scrolled into
+ *   view when it appears.
  */
 export default function FormDrawer({
   isOpen,
@@ -133,6 +140,8 @@ export default function FormDrawer({
   onSaved,
   submitLabel = 'Save',
   pendingLabel = 'Saving…',
+  isSubmitDisabled = false,
+  submitDisabledLabel,
   cancelLabel = 'Cancel',
   discardTitle = 'Discard changes?',
   discardDescription = 'Your changes haven’t been saved.',
@@ -152,6 +161,13 @@ export default function FormDrawer({
   const [seen, setSeen] = useState({ open: Boolean(isOpen), key: initKey });
 
   const isDirty = isDirtyValues(values, baseline);
+
+  const focusAnchorRef = useRef(null);
+  useKeepDrawerFocus(Boolean(isOpen), focusAnchorRef);
+  const formErrorRef = useRef(null);
+  useEffect(() => {
+    if (formError) formErrorRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [formError]);
 
   // Derived state: reset on open; adopt new initial values while untouched.
   if (seen.open !== Boolean(isOpen) || seen.key !== initKey) {
@@ -227,7 +243,7 @@ export default function FormDrawer({
 
   const submit = async (event) => {
     event?.preventDefault?.();
-    if (isSubmitting) return;
+    if (isSubmitting || isSubmitDisabled) return;
     const current = values;
     const clientErrors = cleanErrors(validate?.(current));
     if (Object.keys(clientErrors).length) {
@@ -276,12 +292,14 @@ export default function FormDrawer({
         overlayClassName={DRAWER_OVERLAY_PHONE}
         className={cx(DRAWER_PANEL_PHONE, className)}
       >
+        <span ref={focusAnchorRef} hidden />
         <DrawerHeader title={title} description={description || undefined} />
         <FormDrawerContext.Provider value={form}>
           <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-2">
             <DrawerBody className="pt-2">
               {formError ? (
                 <p
+                  ref={formErrorRef}
                   role="alert"
                   className="mb-4 flex items-start gap-2 rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground"
                 >
@@ -295,8 +313,13 @@ export default function FormDrawer({
               <Button type="button" variant="secondary" disabled={isSubmitting} onClick={requestClose}>
                 {cancelLabel}
               </Button>
-              <Button type="submit" aria-busy={isSubmitting || undefined} leadingIcon={isSubmitting ? Pending : undefined}>
-                {isSubmitting ? pendingLabel : submitLabel}
+              <Button
+                type="submit"
+                disabled={isSubmitDisabled && !isSubmitting}
+                aria-busy={isSubmitting || undefined}
+                leadingIcon={isSubmitting ? Pending : undefined}
+              >
+                {isSubmitting ? pendingLabel : isSubmitDisabled && submitDisabledLabel ? submitDisabledLabel : submitLabel}
               </Button>
             </DrawerFooter>
           </form>

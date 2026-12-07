@@ -1,4 +1,4 @@
-# Bookings page parity (admin redesign S3.1, part A)
+# Bookings page parity (admin redesign S3.1, parts A and B)
 
 Every action, filter and piece of information on the old
 `src/app/admin/bookings/page.js` (1,869 lines, replaced in this change) and
@@ -6,8 +6,8 @@ where it lives now. `/operations/bookings` renders the same page.
 
 Files: `BookingsPage.jsx` (table, filter panel, saved views), `BookingDrawer.jsx`,
 `useBookingActions.js`, `BookingDialogs.jsx` (typed confirms),
-`LegacyBookingModals.jsx` (the old modals, unchanged), `bookingFilters.js`,
-`bookingFormat.js`.
+`BookingForms.jsx` and `forms/` (the form drawers that replace the old
+modals, part B), `bookingFilters.js`, `bookingFormat.js`.
 
 ## Page header
 
@@ -15,8 +15,8 @@ Files: `BookingsPage.jsx` (table, filter panel, saved views), `BookingDrawer.jsx
 |---|---|---|
 | Title "Bookings Management" | "Bookings" heading, with the current status in the subtitle | ✅ |
 | Count badge "N bookings · in selected range" | Table footer "Showing X of N bookings" (server total for the filters) | ✅ |
-| Create Manual Booking button (`AdminManualBookingModal`) | **New booking** button; also `?new=1` (⌘K "New booking") | ✅ |
-| Add record button (`AdminManualBookingModal recordOnly`) | **Add record** button | ✅ |
+| Create Manual Booking button (`AdminManualBookingModal`) | **New booking** button (form drawer); also `?new=1` (⌘K "New booking") | ✅ |
+| Add record button (`AdminManualBookingModal recordOnly`) | **Add record** button (form drawer) | ✅ |
 
 ## Filters (all in the URL, all in saved views)
 
@@ -64,7 +64,7 @@ Differences, on purpose:
 ## Row actions (old ⋮ menu and icons)
 
 Primary action on the row (D6): **Mark complete** for an overdue open
-session, **Book next** for a completed package session. Everything else is in
+session (admins and superadmins only, see below), **Book next** for a completed package session. Everything else is in
 ⋮, and in the drawer (header buttons or its ⋮).
 
 | Old | Now | Undo | |
@@ -76,7 +76,7 @@ session, **Book next** for a completed package session. Everything else is in
 | Edit (`AdminEditSessionModal`) | ⋮ **Edit**; drawer ⋮ Edit; drawer Notes → **Edit notes** | Yes, when the edit changed only the status or only the therapist | ✅ |
 | Book Next Session (`AdminBookNextPackageSessionModal`) | ⋮ **Book next session**; row primary; packages view | — | ✅ |
 | Reschedule (`AdminRescheduleModal`) | ⋮ **Reschedule**; drawer header button | — (the server can't revert a date) | ✅ |
-| Mark as Completed (`SessionCompletionModal`, fields optional) | ⋮ **Mark complete**; row primary when overdue; drawer primary | — (see below) | ✅ |
+| Mark as Completed (`SessionCompletionModal`, fields optional) | ⋮ **Mark complete**; row primary when overdue; drawer primary. Admin and superadmin only | Yes (see below) | ✅ |
 | Mark No Show (confirm, then client or therapist) | ⋮ **No-show: client didn't join** / **No-show: therapist didn't join**, done at once | Yes | ✅ |
 | Transfer Therapist (`AdminTransferSessionModal`) | ⋮ **Transfer therapist** | No (emails, fees) | ✅ |
 | On Hold (confirm: cancel without refund) | ⋮ **Put on hold (no refund)**, done at once | Yes (the server makes a new Meet link) | ✅ |
@@ -86,9 +86,20 @@ session, **Book next** for a completed package session. Everything else is in
 The availability rules are the old menu's, unchanged (`allowedActions` in
 `bookingFormat.js`).
 
-**Mark complete has no Undo.** `POST /admin/sessions/:id/complete` records
-the therapist's commission and doesn't log an undoable change, so
-`revertSession` would refuse it. Undo for it needs koott-b work first.
+**Mark complete has Undo** (koott-b 0f1936d). After the form saves, the
+toast's Undo calls `revertSession(id, { field: 'status', to: <status before> })`,
+same 60 s / newest-change rules as the others; the server also removes the
+commission and the client's notification. Clear messages for its refusals:
+`commission_paid` ("The therapist has already been paid for this session…")
+and `slot_taken` ("Someone else has booked this slot since…"); other codes
+show the server's message.
+
+**Operations can't mark sessions complete** (user decision). On
+`/operations/bookings` Mark complete is left out everywhere: the row's primary
+action, ⋮, the drawer, and `markComplete` / `completeSession` refuse. Only
+`admin` and `superadmin` (`isAdminRole`, from `useAuth()`'s role) get it. The
+complete endpoint already answered 404 to Operations (koott-b treats only
+admin/superadmin as admins), so nothing they could do is lost.
 
 ## Session details modal → drawer Details
 
@@ -102,26 +113,66 @@ the therapist's commission and doesn't log an undoable change, so
 | Session ID (first 8 characters) | Details → Booking ID (in full) | ✅ |
 | — | New: Source, Meet link, Notes (notes, summary, session notes, session summary), History | ➕ |
 
-## Old modals: still used, from where
+## Old modals → form drawers (part B)
 
-Rendered by `LegacyBookingModals.jsx`, outside the page's `BoardRoot`, opened
-from `useBookingActions`. The drawer closes while one is open and comes back
-after (both trap focus). A later part turns them into `FormDrawer`s.
+Each old modal is now a BoardUI `FormDrawer` in `forms/`, rendered by
+`BookingForms.jsx` inside the page's `BoardRoot` and opened from
+`useBookingActions` (`modal.kind`). Every field, rule and API call of the old
+modal is kept. A form opened from the booking drawer opens over it; the
+booking drawer stays open underneath and gets focus back after
+(`useKeepDrawerFocus` in `FormDrawer`). The old modal files stay until
+Phase 6; `LegacyBookingModals.jsx` (part A's wrapper) is removed.
 
-| Modal | Opened by |
-|---|---|
-| `AdminManualBookingModal` | New booking button, `?new=1` |
-| `AdminManualBookingModal recordOnly` | Add record button |
-| `AdminRescheduleModal` | Reschedule |
-| `AdminTransferSessionModal` | Transfer therapist |
-| `AdminEditSessionModal` | Edit, Edit notes |
-| `AdminBookNextPackageSessionModal` | Book next session (row, ⋮, packages view) |
-| `SessionCompletionModal` | Mark complete |
-| `ConfirmModal` | No longer used here: Delete uses `TypedConfirmModal` (D10) |
+| Old modal | Form drawer | Opened by |
+|---|---|---|
+| `AdminManualBookingModal` | `ManualBookingForm` ("New booking") | New booking button, `?new=1` |
+| `AdminManualBookingModal recordOnly` | `ManualBookingForm recordOnly` ("Add session record") | Add record button |
+| `AdminRescheduleModal` | `RescheduleForm` | Reschedule |
+| `AdminTransferSessionModal` | `TransferForm` | Transfer therapist |
+| `AdminEditSessionModal` | `EditBookingForm` | Edit, Edit notes |
+| `AdminBookNextPackageSessionModal` | `BookNextForm` | Book next session (row, ⋮, packages view) |
+| `SessionCompletionModal` | `CompleteSessionForm` ("Mark complete") | Mark complete (admin/superadmin) |
+| `ConfirmModal` | No longer used here: Delete uses `TypedConfirmModal` (D10) | |
+
+Changes in the move:
+
+- **Transfer fee now reaches the server.** `adminApi.transferSession` used
+  to drop `transfer_fee_amount`, `transfer_fee_method` and
+  `transfer_fee_receipt_url`, though koott-b reads them; it sends them now.
+- **Fewer calls** (shared rate limit on `/api/admin/*`): free times are read
+  for the one picked day (`adminApi.getFreeTimes`) and cached 30 s; the old
+  30 s polling is gone (it re-reads when the window regains focus, at most
+  every 30 s). The month-range availability calls the reschedule and new
+  booking modals made, whose results nothing used, are dropped. The client
+  search is server-side (`adminApi.searchClients`), debounced 300 ms and
+  cached; the therapist list is shared and cached.
+- **Edit loads the full booking** before it can save, so fields the table
+  row doesn't carry aren't sent back empty.
+- **New client password.** As before, the form has no password field: one is
+  generated (14 characters, meets the policy).
+- **Uploads** (payment screenshots, completion attachments) use
+  `adminApi.uploadImage`, with the old types and the 15 MB limit.
+- The drawer's "Loading booking…" title workaround is gone: `DetailDrawer`
+  now always names its dialog (`aria-label` falls back to the title,
+  `ariaLabel`, "Loading…" or "Details").
+- A toast's action (Undo) stays clickable while a drawer is open: the
+  Toaster region is a React Aria top layer, so the open drawer doesn't make it
+  inert.
 
 The old inline modals (details, feedback, therapist message, no-show
 confirm, cancel & refund confirm, on-hold confirm) are gone: their content is
 in the drawer, and their confirms are Undo toasts or typed confirms.
+
+## End-to-end test
+
+`npm run e2e` (Playwright, not part of `npm test`; first time:
+`npx playwright install chromium`). It starts `next dev` on port 3100 (its
+own `.next-e2e` folder), signs in as an admin through localStorage the way
+`AuthContext` restores a session, and answers every backend call in the page
+(`e2e/support/mockBackend.mjs`; anything else off localhost is refused). The
+flow (`e2e/admin-bookings.spec.mjs`): create a booking → reschedule it from
+its drawer → mark it complete → Undo; then mark another booking a client
+no-show → Undo.
 
 ## Links into the page
 

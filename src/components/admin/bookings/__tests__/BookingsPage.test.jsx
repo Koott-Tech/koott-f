@@ -2,6 +2,14 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
+// jsdom has neither; the form drawers' ComboBox and React Aria use them.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+globalThis.CSS ??= { escape: (s) => String(s) };
+
 const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(), info: jest.fn() });
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
@@ -40,18 +48,7 @@ jest.mock('../../../../lib/staffApi.js', () => ({
   refundsApi: { list: (...a) => mockRefunds.list(...a) },
 }));
 
-// The old modals are mocked: they fetch on their own. Each renders its props.
-function mockModal(name) {
-  return function MockModal(props) {
-    return props.isOpen ? <div data-testid={`${name}${props.recordOnly ? '-record' : ''}`}>{name}</div> : null;
-  };
-}
-jest.mock('../../../AdminManualBookingModal', () => mockModal('manual'));
-jest.mock('../../../AdminRescheduleModal', () => mockModal('reschedule'));
-jest.mock('../../../AdminTransferSessionModal', () => mockModal('transfer'));
-jest.mock('../../../AdminBookNextPackageSessionModal', () => mockModal('bookNext'));
-jest.mock('../../../AdminEditSessionModal', () => mockModal('edit'));
-jest.mock('../../../SessionCompletionModal', () => mockModal('complete'));
+jest.mock('../../../../contexts/AuthContext.js', () => ({ useAuth: () => ({ user: { id: 'u1', role: 'admin' } }) }));
 
 jest.mock('next/navigation', () => {
   const React = require('react');
@@ -147,10 +144,10 @@ test('?refund= for a cancelled booking says there is nothing to cancel', async (
   expect(window.location.search).toBe('?booking=s1');
 });
 
-test('?new=1 opens the new-booking flow', async () => {
+test('?new=1 opens the new-booking form drawer', async () => {
   go('/admin/bookings?new=1');
   render(<BookingsPage />);
-  expect(await screen.findByTestId('manual')).toBeInTheDocument();
+  expect(await screen.findByRole('dialog', { name: 'New booking' })).toBeInTheDocument();
   expect(window.location.search).toBe('');
 });
 

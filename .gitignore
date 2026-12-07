@@ -69,3 +69,6 @@ __pycache__/
 
 # Demo build output (deploy/server/build-frontend.sh)
 /.next-deploy/
+
+# Playwright e2e dev server output (npm run e2e)
+/.next-e2e/

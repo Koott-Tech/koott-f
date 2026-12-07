@@ -115,3 +115,38 @@ test('useKeepDrawerFocus does nothing while closed or when focus is elsewhere', 
   await nextFrame();
   expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
 });
+
+test('stays named, without a React Aria warning, when the title arrives after loading', () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const { rerender } = render(
+      <BoardRoot>
+        <DetailDrawer isOpen onClose={() => {}} isLoading aria-label="Booking" />
+      </BoardRoot>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Booking' })).toBeInTheDocument();
+    rerender(
+      <BoardRoot>
+        <DetailDrawer isOpen onClose={() => {}} title="Asha Menon" aria-label="Booking" />
+      </BoardRoot>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Asha Menon' })).toBeInTheDocument();
+    const dialogWarnings = warn.mock.calls.filter(([msg]) => /dialog/i.test(String(msg)));
+    expect(dialogWarnings).toEqual([]);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+test('useKeepDrawerFocus: a dialog underneath (a detail drawer under a form drawer) doesn’t stop it', async () => {
+  const under = document.createElement('div');
+  under.setAttribute('role', 'dialog');
+  document.body.prepend(under);
+  try {
+    render(<Plain />);
+    document.body.appendChild(document.createElement('p'));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Plain' })).toHaveFocus());
+  } finally {
+    under.remove();
+  }
+});

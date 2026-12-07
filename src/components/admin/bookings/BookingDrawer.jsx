@@ -39,7 +39,8 @@ export function clearBookingCache(id) {
   else cache.delete(String(id));
 }
 
-function loadBooking(id, force) {
+/** GET /admin/sessions/:id, cached 30 s (also used by the edit form). */
+export function loadBooking(id, force) {
   const key = String(id);
   const hit = cache.get(key);
   if (!force && hit && Date.now() - hit.at < CACHE_MS) return hit.promise;
@@ -322,7 +323,7 @@ export default function BookingDrawer({
       isOpen={isOpen}
       onClose={onClose}
       aria-label="Booking"
-      title={booking ? clientName(booking) || 'Booking' : error ? 'Booking' : 'Loading booking…'}
+      title={booking ? clientName(booking) || 'Booking' : error ? 'Booking' : undefined}
       subtitle={
         booking
           ? `${therapistName(booking) || 'No therapist'} · ${formatDate(booking.scheduled_date)} at ${formatTime(booking.scheduled_time)}`

@@ -20,6 +20,7 @@ import {
 import { toast } from '@/components/board/base/toast/toast';
 import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
 import { adminApi, sessionsApi } from '@/lib/backendApi';
+import { isAdminRole } from '@/lib/staffRoles';
 import { allowedActions, clientName, getMeetLink, isPastDue, statusChip } from './bookingFormat';
 
 /** A `{ success: false }` body (apiRequest resolves some failures) → an Error. */
@@ -29,6 +30,26 @@ function ensureOk(res, fallback) {
 }
 
 const nameOf = (b) => clientName(b) || 'Booking';
+
+/**
+ * The revert endpoint's 409 codes, in words. Others keep the server's
+ * message (nothing_to_undo, already_undone, not_undoable, too_late,
+ * not_previous_value, changed_since).
+ */
+export const UNDO_CODE_MESSAGES = {
+  commission_paid: 'The therapist has already been paid for this session, so its completion can’t be undone.',
+  slot_taken: 'Someone else has booked this slot since, so the session can’t go back to it.',
+};
+
+/** A revert error with a clearer message for the codes above. */
+export function withUndoMessage(error) {
+  const text = error?.code && UNDO_CODE_MESSAGES[error.code];
+  if (!text) return error;
+  const out = new Error(text);
+  out.code = error.code;
+  out.status = error.status;
+  return out;
+}
 const therapistIdOf = (b) => b?.psychologist_id || b?.psychologist?.id || null;
 
 /**
@@ -40,21 +61,25 @@ const therapistIdOf = (b) => b?.psychologist_id || b?.psychologist?.id || null;
  *     onReload: list.reload,                     // after a change the server shapes
  *     onRemoved: (id) => …,                      // after delete
  *     onOpen: (booking) => drawer.open(booking.id),
- *     beforeModal, afterModal,                   // around the legacy modals
+ *     role: user?.role,                          // from useAuth(); Mark complete is
+ *                                                // admin/superadmin only (not Operations)
+ *     beforeModal, afterModal,                   // optional, around a form drawer
  *   });
  *   <AdminTable primaryAction={actions.primaryFor} rowActions={actions.menuFor} … />
  *   <BookingDialogs actions={actions} />        // typed confirms (BoardUI)
- *   <LegacyBookingModals actions={actions} />   // the old modals, outside BoardRoot
+ *   <BookingForms actions={actions} />          // the form drawers (BoardUI)
  *
  * Direct actions, with an Undo toast (useUndoable → adminApi.revertSession):
  * - markNoShow(booking, 'client' | 'therapist')
+ * - completeSession(booking, form) (the Mark complete form's submit).
  * - putOnHold(booking): cancel without refund; the slot is freed.
  * - after editSaved(…) when only the status or only the therapist changed.
  * Confirmed with a typed confirm (no Undo): askCancelRefund / cancelRefund,
  * askDelete / deleteBooking.
- * Opened in the old modals (no Undo; the server can't revert them):
- * markComplete → completeSession, reschedule, transfer, edit, bookNext,
- * newBooking, addRecord. openMeet opens the Meet link.
+ * Opened as form drawers (BookingForms; no Undo, the server can't revert
+ * them): markComplete (then completeSession, which has Undo), reschedule,
+ * transfer, edit, bookNext, newBooking, addRecord. openMeet opens the Meet link.
+ * Undo errors with a 409 code read as UNDO_CODE_MESSAGES.
  *
  * State: modal { kind, booking } | null (closeModal), confirm { kind:
  * 'refund' | 'delete', booking } with confirmOpen / setConfirmOpen, and
@@ -68,6 +93,9 @@ export default function useBookingActions(options = {}) {
     opts.current = options;
   });
   const call = useCallback((name, ...args) => opts.current[name]?.(...args), []);
+  // Only admins and superadmins mark sessions complete; Operations doesn't
+  // (user decision; the complete endpoint also refuses them).
+  const canComplete = isAdminRole(options.role);
 
   const [modal, setModal] = useState(null);
   const [confirm, setConfirm] = useState(null);
@@ -104,6 +132,8 @@ export default function useBookingActions(options = {}) {
     async (booking) => {
       try {
         await adminApi.revertSession(booking.id, { field: 'status', to: booking.status });
+      } catch (error) {
+        throw withUndoMessage(error);
       } finally {
         changed(booking.id);
       }
@@ -172,36 +202,50 @@ export default function useBookingActions(options = {}) {
 
   const markComplete = useCallback(
     (booking) => {
+      if (!canComplete) return;
       if (booking?.status === 'completed') {
         toast.error('This session is already completed.');
         return;
       }
       openModal('complete', booking);
     },
-    [openModal],
+    [openModal, canComplete],
   );
 
-  /** SessionCompletionModal's submit. Throws on failure so the modal stays open. */
+  // Completion already saved by completeSession; this shows it with Undo.
+  // The server reverses the commission and the client's notification too
+  // (koott-b 0f1936d); it refuses once the therapist is paid (commission_paid)
+  // or the slot was taken meanwhile (slot_taken).
+  const offerCompleteUndo = useUndoable(
+    async (_booking, res) => res,
+    (_res, booking) => revertStatus(booking),
+    {
+      message: (_res, booking) => `${nameOf(booking)}: completed`,
+      apply: (booking) => call('onPatch', booking.id, { status: 'completed' }),
+      rollback: (booking) => call('onPatch', booking.id, { status: booking.status }),
+    },
+  );
+
+  /**
+   * The Mark complete form's submit: POST /admin/sessions/:id/complete, then
+   * an Undo toast (revertSession to the status before). Throws on failure so
+   * the form stays open with the error.
+   */
   const completeSession = useCallback(
     async (booking, form = {}) => {
-      try {
-        const res = await adminApi.completeSession(booking.id, {
-          summary: form.summary?.trim?.() || '',
-          report: form.report?.trim?.() || '',
-          summary_notes: form.summary_notes?.trim?.() || '',
-          completion_date: form.completion_date || '',
-        });
-        ensureOk(res, 'Couldn’t complete the session.');
-      } catch (error) {
-        toast.error('Couldn’t mark it complete.', { description: error?.message });
-        throw error;
-      }
-      call('onPatch', booking.id, { status: 'completed' });
-      toast.success(`${nameOf(booking)}: completed`);
+      if (!canComplete) throw new Error('Only admins can mark a session complete.');
+      const res = await adminApi.completeSession(booking.id, {
+        summary: form.summary?.trim?.() || '',
+        report: form.report?.trim?.() || '',
+        summary_notes: form.summary_notes?.trim?.() || '',
+        completion_date: form.completion_date || '',
+      });
+      ensureOk(res, 'Couldn’t complete the session.');
       changed(booking.id);
       closeModal();
+      return offerCompleteUndo(booking, res);
     },
-    [call, changed, closeModal],
+    [canComplete, changed, closeModal, offerCompleteUndo],
   );
 
   const reschedule = useCallback((booking) => openModal('reschedule', booking), [openModal]);
@@ -228,18 +272,29 @@ export default function useBookingActions(options = {}) {
   );
 
   const edit = useCallback((booking) => openModal('edit', booking), [openModal]);
-  /** AdminEditSessionModal saved (it shows its own success message). */
+  /**
+   * The edit form saved. Offers Undo (a toast) when only the status or only
+   * the therapist changed, and returns whether it did, so the form can show
+   * its own "saved" toast otherwise.
+   */
   const editSaved = useCallback(
     (booking, updated) => {
       call('onReload');
       changed(booking?.id);
-      if (!booking || !updated || typeof updated !== 'object') return;
+      if (!booking || !updated || typeof updated !== 'object') return false;
       const statusChanged = updated.status != null && updated.status !== booking.status;
       const therapistChanged =
         updated.psychologist_id != null && updated.psychologist_id !== therapistIdOf(booking);
       // The server can undo one field changed on its own; offer that only.
-      if (statusChanged && !therapistChanged) offerEditUndo(booking, 'status', booking.status, updated);
-      else if (therapistChanged && !statusChanged) offerEditUndo(booking, 'psychologist_id', therapistIdOf(booking), updated);
+      if (statusChanged && !therapistChanged) {
+        offerEditUndo(booking, 'status', booking.status, updated);
+        return true;
+      }
+      if (therapistChanged && !statusChanged) {
+        offerEditUndo(booking, 'psychologist_id', therapistIdOf(booking), updated);
+        return true;
+      }
+      return false;
     },
     [call, changed, offerEditUndo],
   );
@@ -344,7 +399,7 @@ export default function useBookingActions(options = {}) {
       if (can.message && !inDrawer) add('message', 'View message', RiMessage2Line, () => view(booking));
       if (can.bookNext) add('bookNext', 'Book next session', RiStackLine, () => bookNext(booking));
       if (can.reschedule) add('reschedule', 'Reschedule', RiCalendarScheduleLine, () => reschedule(booking));
-      if (can.complete) add('complete', 'Mark complete', RiCheckboxCircleLine, () => markComplete(booking));
+      if (can.complete && canComplete) add('complete', 'Mark complete', RiCheckboxCircleLine, () => markComplete(booking));
       if (can.noShow) {
         add('noShowClient', 'No-show: client didn’t join', RiUserUnfollowLine, () => markNoShow(booking, 'client'));
         add('noShowTherapist', 'No-show: therapist didn’t join', RiUserForbidLine, () => markNoShow(booking, 'therapist'));
@@ -355,7 +410,7 @@ export default function useBookingActions(options = {}) {
       add('delete', 'Delete', RiDeleteBinLine, () => askDelete(booking), { isDanger: true });
       return items;
     },
-    [view, openMeet, edit, bookNext, reschedule, markComplete, markNoShow, transfer, putOnHold, askCancelRefund, askDelete],
+    [view, openMeet, edit, bookNext, reschedule, markComplete, canComplete, markNoShow, transfer, putOnHold, askCancelRefund, askDelete],
   );
 
   /** The one action shown on the row (D6): what the booking most needs next. */
@@ -363,7 +418,7 @@ export default function useBookingActions(options = {}) {
     (booking) => {
       if (!booking) return null;
       const can = allowedActions(booking);
-      if (can.complete && isPastDue(booking)) {
+      if (can.complete && canComplete && isPastDue(booking)) {
         return { id: 'complete', label: 'Mark complete', icon: RiCheckboxCircleLine, onAction: () => markComplete(booking) };
       }
       if (booking.status === 'completed' && can.bookNext) {
@@ -371,7 +426,7 @@ export default function useBookingActions(options = {}) {
       }
       return null;
     },
-    [markComplete, bookNext],
+    [markComplete, canComplete, bookNext],
   );
 
   return {

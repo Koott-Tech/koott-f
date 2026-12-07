@@ -101,3 +101,14 @@ test('readSubmitError: field errors, express-style details, or a message', () =>
   expect(readSubmitError(Object.assign(new Error('x'), { details: [{ path: 'c', msg: 'C' }] }))).toEqual({ fieldErrors: { c: 'C' }, formError: null });
   expect(readSubmitError(new Error('Server says no'))).toEqual({ fieldErrors: {}, formError: 'Server says no' });
 });
+
+test('isSubmitDisabled holds Save with its own label', () => {
+  render(
+    <BoardRoot>
+      <FormDrawer isOpen onClose={() => {}} title="Upload" isSubmitDisabled submitDisabledLabel="Uploading…" onSubmit={jest.fn()}>
+        <p>Body</p>
+      </FormDrawer>
+    </BoardRoot>,
+  );
+  expect(screen.getByRole('button', { name: 'Uploading…' })).toBeDisabled();
+});

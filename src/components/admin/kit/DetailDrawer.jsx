@@ -180,7 +180,9 @@ function ErrorBody({ error, onRetry }) {
  *
  * - isOpen / onClose (or onOpenChange(open)): controlled. Escape, the
  *   backdrop and the close button all call onClose.
- * - title (names the dialog; "Loading…" until given), subtitle (described-by).
+ * - title (names the dialog), subtitle (described-by). Without a title (or
+ *   with a node title) the dialog is named by aria-label, else "Loading…" /
+ *   "Details"; the header shows "Loading…" while isLoading.
  * - chips: [{ label, color }] (BoardUI Chip colours) or nodes.
  * - primaryAction / secondaryActions: header buttons; menuActions: the ⋮ menu.
  *   Action = { id?, label, onPress, icon?, isPending?, isDisabled?, isDanger? }.
@@ -220,6 +222,12 @@ export default function DetailDrawer({
   const secondary = secondaryActions.filter(Boolean);
   const menu = menuActions.filter(Boolean);
   const hasActions = showActions && (primaryAction || secondary.length || menu.length);
+  // Always name the dialog with aria-label (the title when it is text). React
+  // Aria finds the heading only on the first render after aria-label goes
+  // away, so toggling it (no title while loading, then a title) left the
+  // dialog unnamed and warned.
+  const dialogLabel =
+    typeof title === 'string' && title.trim() ? title : ariaLabel || (isLoading ? 'Loading…' : 'Details');
   const focusAnchorRef = useRef(null);
   useKeepDrawerFocus(Boolean(isOpen), focusAnchorRef);
 
@@ -229,12 +237,12 @@ export default function DetailDrawer({
       onOpenChange={handleOpenChange}
       placement="end"
       size={size}
-      aria-label={title ? undefined : ariaLabel}
+      aria-label={dialogLabel}
       overlayClassName={DRAWER_OVERLAY_PHONE}
       className={cx(DRAWER_PANEL_PHONE, className)}
     >
       <span ref={focusAnchorRef} hidden />
-      <DrawerHeader title={title ?? (isLoading ? 'Loading…' : ariaLabel ?? 'Details')} description={subtitle || undefined}>
+      <DrawerHeader title={title || (isLoading ? 'Loading…' : ariaLabel || 'Details')} description={subtitle || undefined}>
         {!isLoading ? <Chips chips={chips} /> : null}
         {hasActions ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">

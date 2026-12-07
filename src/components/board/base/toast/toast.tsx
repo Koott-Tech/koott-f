@@ -199,6 +199,10 @@ export function Toaster({
       role="region"
       aria-live="polite"
       aria-relevant="additions text"
+      // React Aria hides (inerts) everything outside an open modal, but keeps
+      // top-layer elements usable: a toast's action (e.g. Undo) stays
+      // clickable while a drawer or dialog is open.
+      data-react-aria-top-layer="true"
       className={cx("z-130", className)}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}

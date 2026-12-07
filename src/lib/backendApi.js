@@ -1342,11 +1342,19 @@ export const adminApi = {
     });
   },
 
-  // Transfer a platform session to a different therapist (optionally with a new date/time)
-  async transferSession(sessionId, { new_psychologist_id, new_date, new_time, new_duration }) {
+  // Transfer a platform session to a different therapist (optionally with a new date/time,
+  // and an extra amount collected: transfer_fee_amount / _method / _receipt_url, which
+  // the server records as a payment).
+  async transferSession(sessionId, {
+    new_psychologist_id, new_date, new_time, new_duration,
+    transfer_fee_amount, transfer_fee_method, transfer_fee_receipt_url,
+  }) {
     return apiRequest(`/admin/sessions/${sessionId}/transfer`, {
       method: 'POST',
-      body: JSON.stringify({ new_psychologist_id, new_date, new_time, new_duration }),
+      body: JSON.stringify({
+        new_psychologist_id, new_date, new_time, new_duration,
+        transfer_fee_amount, transfer_fee_method, transfer_fee_receipt_url,
+      }),
     });
   },
 
@@ -1499,6 +1507,28 @@ export const adminApi = {
       method: 'PUT',
       body: JSON.stringify({ groupId: groupId || null }),
     });
+  },
+
+  /**
+   * One day's free start times for a therapist (the Bookings forms, redesign
+   * S3.1): GET /admin/psychologists/:id/availability for that date. No
+   * retries (the admin API is rate limited per person); callers cache it.
+   */
+  async getFreeTimes(psychologistId, date, { type, excludeSessionId } = {}) {
+    const q = new URLSearchParams({ startDate: date, endDate: date });
+    if (type) q.set('type', type);
+    if (excludeSessionId) q.set('excludeSessionId', excludeSessionId);
+    return apiRequest(`/admin/psychologists/${encodeURIComponent(psychologistId)}/availability?${q}`, {
+      retries: 0,
+      silent: true,
+    });
+  },
+
+  /** Clients matching a name or email (the Bookings forms' client picker). No retries. */
+  async searchClients(search = '', { limit = 100 } = {}) {
+    const q = new URLSearchParams({ role: 'client', limit: String(limit), light: '1' });
+    if (search) q.set('search', search);
+    return apiRequest(`/admin/users?${q}`, { retries: 0, silent: true });
   },
 
   async getPsychologistAvailabilityForReschedule(psychologistId, startDate, endDate, { type, excludeSessionId } = {}) {

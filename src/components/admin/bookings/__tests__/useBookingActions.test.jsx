@@ -48,6 +48,7 @@ function setup(overrides = {}) {
     onOpen: jest.fn(),
     beforeModal: jest.fn(),
     afterModal: jest.fn(),
+    role: 'admin',
     ...overrides,
   };
   const hook = renderHook(() => useBookingActions(callbacks));
@@ -152,11 +153,53 @@ describe('mark complete', () => {
     expect(callbacks.onPatch).toHaveBeenCalledWith('s1', { status: 'completed' });
     expect(result.current.modal).toBeNull();
     expect(callbacks.afterModal).toHaveBeenCalledWith('complete', booked);
-    // The server can't undo a completion: no Undo button.
-    expect(lastUndo()).toBeUndefined();
+    expect(mockToast.success.mock.calls.at(-1)[0]).toBe('Asha Menon: completed');
+
+    // Undo puts the status back to what it was (koott-b reverses the commission too).
+    mockAdmin.revertSession.mockResolvedValue({ reverted: { field: 'status', from: 'completed', to: 'booked' } });
+    await act(async () => {
+      await lastUndo().onClick();
+    });
+    expect(mockAdmin.revertSession).toHaveBeenCalledWith('s1', { field: 'status', to: 'booked' });
+    expect(callbacks.onPatch).toHaveBeenLastCalledWith('s1', { status: 'booked' });
   });
 
-  test('a failure throws (the modal stays open) and changes nothing', async () => {
+  test.each([
+    ['commission_paid', /already been paid/],
+    ['slot_taken', /booked this slot/],
+  ])('Undo refused with %s says why and keeps it completed', async (code, message) => {
+    mockAdmin.completeSession.mockResolvedValue({ success: true });
+    const refused = Object.assign(new Error('Conflict'), { code, status: 409 });
+    mockAdmin.revertSession.mockRejectedValue(refused);
+    const { result, callbacks } = setup();
+    act(() => result.current.markComplete(booked));
+    await act(async () => {
+      await result.current.completeSession(booked, {});
+    });
+    await act(async () => {
+      await lastUndo().onClick();
+    });
+    const [title, opts] = mockToast.error.mock.calls.at(-1);
+    expect(title).toBe('Couldn’t undo that.');
+    expect(opts.description).toMatch(message);
+    expect(callbacks.onPatch).toHaveBeenLastCalledWith('s1', { status: 'completed' });
+  });
+
+  test('other undo codes keep the server’s message', async () => {
+    mockAdmin.completeSession.mockResolvedValue({ success: true });
+    mockAdmin.revertSession.mockRejectedValue(Object.assign(new Error('Too late to undo.'), { code: 'too_late' }));
+    const { result } = setup();
+    act(() => result.current.markComplete(booked));
+    await act(async () => {
+      await result.current.completeSession(booked, {});
+    });
+    await act(async () => {
+      await lastUndo().onClick();
+    });
+    expect(mockToast.error.mock.calls.at(-1)[1].description).toBe('Too late to undo.');
+  });
+
+  test('a failure throws (the form stays open with the error) and changes nothing', async () => {
     mockAdmin.completeSession.mockRejectedValue(new Error('nope'));
     const { result, callbacks } = setup();
     act(() => result.current.markComplete(booked));
@@ -345,6 +388,22 @@ describe('menus', () => {
     const { result } = setup();
     expect(result.current.primaryFor({ ...booked, scheduled_date: '2000-01-01' })).toMatchObject({ id: 'complete' });
     expect(result.current.primaryFor(booked)).toBeNull();
+  });
+
+  test('Operations gets no Mark complete: not in the menu, the drawer or the row, and it won’t open', async () => {
+    const { result, callbacks } = setup({ role: 'operations' });
+    const overdue = { ...booked, scheduled_date: '2000-01-01' };
+    expect(ids(result.current.menuFor(overdue))).not.toContain('complete');
+    expect(ids(result.current.menuFor(overdue, { inDrawer: true }))).not.toContain('complete');
+    expect(result.current.primaryFor(overdue)).toBeNull();
+    act(() => result.current.markComplete(overdue));
+    expect(result.current.modal).toBeNull();
+    expect(callbacks.beforeModal).not.toHaveBeenCalled();
+    await expect(result.current.completeSession(overdue, {})).rejects.toThrow();
+    expect(mockAdmin.completeSession).not.toHaveBeenCalled();
+    // Superadmins and admins keep it; an unknown role doesn't get it.
+    expect(ids(setup({ role: 'superadmin' }).result.current.menuFor(overdue))).toContain('complete');
+    expect(ids(setup({ role: undefined }).result.current.menuFor(overdue))).not.toContain('complete');
   });
 
   test('on hold is not offered again; cancelled offers only edit and delete', () => {

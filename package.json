@@ -10,6 +10,7 @@
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage --maxWorkers=2 --passWithNoTests",
+    "e2e": "playwright test",
     "boardui": "node scripts/boardui.mjs"
   },
   "dependencies": {
