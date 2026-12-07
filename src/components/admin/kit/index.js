@@ -21,6 +21,7 @@ export { default as SavedViews } from './SavedViews';
 export { default as FilterPanel, FilterPanelButton, FilterPanelBody } from './FilterPanel';
 export { default as useDrawerParam } from './useDrawerParam';
 export { default as DetailDrawer, DetailSection } from './DetailDrawer';
+export { default as useKeepDrawerFocus } from './useKeepDrawerFocus';
 export { default as HistorySection, clearHistoryCache } from './HistorySection';
 export {
   formatHistoryEntry,

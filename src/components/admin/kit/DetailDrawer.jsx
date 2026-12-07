@@ -1,6 +1,6 @@
 'use client';
 
-import { isValidElement, useState } from 'react';
+import { isValidElement, useRef, useState } from 'react';
 import { RiErrorWarningLine, RiMore2Fill } from '@remixicon/react';
 import { Drawer, DrawerBody, DrawerHeader } from '@/components/board/base/drawer/drawer';
 import { Button } from '@/components/board/base/buttons/button';
@@ -15,6 +15,7 @@ import {
   DropdownTrigger,
 } from '@/components/board/base/dropdown/dropdown';
 import { cx } from '@/lib/board/cx';
+import useKeepDrawerFocus from './useKeepDrawerFocus';
 
 // Full screen below 640px: no inset, no rounded corners.
 export const DRAWER_OVERLAY_PHONE = 'max-sm:p-0';
@@ -188,7 +189,8 @@ function ErrorBody({ error, onRetry }) {
  *   (onRetry). Actions hide while either shows.
  * - size: 'md' (400px) or 'lg' (600px, default). Full screen below 640px.
  * Focus moves into the drawer on open and back to what had it (the table
- * row) on close.
+ * row) on close. If focus would fall to <body> while it is open (a confirm
+ * opened from ⋮ closed and the ⋮ menu is gone), it goes back to the drawer.
  */
 export default function DetailDrawer({
   isOpen,
@@ -218,6 +220,8 @@ export default function DetailDrawer({
   const secondary = secondaryActions.filter(Boolean);
   const menu = menuActions.filter(Boolean);
   const hasActions = showActions && (primaryAction || secondary.length || menu.length);
+  const focusAnchorRef = useRef(null);
+  useKeepDrawerFocus(Boolean(isOpen), focusAnchorRef);
 
   return (
     <Drawer
@@ -229,6 +233,7 @@ export default function DetailDrawer({
       overlayClassName={DRAWER_OVERLAY_PHONE}
       className={cx(DRAWER_PANEL_PHONE, className)}
     >
+      <span ref={focusAnchorRef} hidden />
       <DrawerHeader title={title ?? (isLoading ? 'Loading…' : ariaLabel ?? 'Details')} description={subtitle || undefined}>
         {!isLoading ? <Chips chips={chips} /> : null}
         {hasActions ? (
