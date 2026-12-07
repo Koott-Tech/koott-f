@@ -167,6 +167,15 @@ const nextConfig = {
       { source: '/copy-of-kerala', destination: '/online-counseling-in-kerala', permanent: true },
       { source: '/copy-of-business', destination: '/business', permanent: true },
       { source: '/copy-of-better-you', destination: '/', permanent: true },
+
+      // ----- admin redesign S1.2: superadmins use the shared pages at /admin
+      // /superadmin keeps Finance, Psychologist and its own CMS pages. These
+      // old URLs only wrapped the /admin pages; temporary (307) while the
+      // admin is being redesigned, so browsers do not cache them for good.
+      { source: '/superadmin', destination: '/admin', permanent: false },
+      { source: '/superadmin/admin/:path*', destination: '/admin/:path*', permanent: false },
+      { source: '/superadmin/blogs/:path*', destination: '/admin/blogs/:path*', permanent: false },
+      { source: '/superadmin/tasks', destination: '/admin/tasks', permanent: false },
     ];
   },
   // Rewrite analytics requests to bypass ad blockers
