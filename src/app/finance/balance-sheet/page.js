@@ -11,10 +11,12 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Printer, Plus, Pencil, Trash2, X } from 'lucide-react';
+import { RiAddLine, RiCloseLine, RiDeleteBinLine, RiPencilLine, RiPrinterLine } from '@remixicon/react';
+import { Button } from '@/components/board/base/buttons/button';
 import { financeApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, fyOf, Row, SectionTitle, Notice } from '@/components/finance/statementUi';
+import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
 
 const SECTION_LABEL = {
   equity: "Shareholders' / owner's funds",
@@ -56,26 +58,24 @@ export default function BalanceSheetPage() {
   ));
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2 sm:p-3 lg:p-4 print:bg-white">
-      <div className="max-w-5xl mx-auto">
-        <div className="mb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-3 print:hidden">
-          <div>
-            <div role="heading" aria-level="2" className="text-lg sm:text-xl lg:text-2xl font-semibold text-gray-900">Balance Sheet</div>
-            <p className="text-xs text-gray-500 mt-1">What the company owns and owes on a date.</p>
-          </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="text-sm text-gray-700">As at{' '}
-              <input type="date" value={asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} className="ml-1 px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white" />
-            </label>
-            <button type="button" onClick={() => setAsOf(todayIST())} className="px-3 py-1.5 text-sm text-[#025545] hover:underline">Today</button>
-            <button type="button" onClick={() => setAsOf(`${fyEnd}-03-31`)} className="px-3 py-1.5 text-sm text-[#025545] hover:underline">31 Mar {fyEnd}</button>
-            <button type="button" onClick={() => window.print()} className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white"><Printer className="h-4 w-4" /> Print</button>
-          </div>
-        </div>
-
+    <FinancePage
+      maxWidth="max-w-5xl"
+      title="Balance Sheet"
+      description="What the company owns and owes on a date."
+      actions={
+        <>
+          <label className="flex items-center gap-1.5 text-body-regular text-text-secondary">As at
+            <input type="date" value={asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} className={FIELD} />
+          </label>
+          <Button variant="ghost" size="small" onClick={() => setAsOf(todayIST())}>Today</Button>
+          <Button variant="ghost" size="small" onClick={() => setAsOf(`${fyEnd}-03-31`)}>31 Mar {fyEnd}</Button>
+          <Button variant="secondary" size="small" leadingIcon={RiPrinterLine} onClick={() => window.print()}>Print</Button>
+        </>
+      }
+    >
         {error && <Notice tone="red">{error}</Notice>}
         {loading && !data ? (
-          <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-10 w-10 border-b-2" style={{ borderBottomColor: '#025545' }} /></div>
+          <PageSpinner />
         ) : data && (
           <>
             {!data.ready.manual_items && <Notice>Bank balances, capital and loans need the database update first (RUN_PENDING_0029.sql).</Notice>}
@@ -89,14 +89,15 @@ export default function BalanceSheetPage() {
             )}
             {data.ready.manual_items && Math.abs(t.difference) < 1 && <Notice tone="green">Balanced: assets equal equity and liabilities.</Notice>}
 
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 print:shadow-none print:border-0">
+            <div className={`${CARD} p-4 sm:p-6 print:border-0`}>
               <div className="text-center mb-4">
-                <div className="text-base font-semibold text-gray-900">Balance Sheet as at {fmtDate(data.as_of)}</div>
-                <div className="text-xs text-gray-500">amounts in ₹</div>
+                <h2 className="text-headline-semibold text-text-primary">Balance Sheet as at {fmtDate(data.as_of)}</h2>
+                <div className="text-caption-1-regular text-text-secondary">amounts in ₹</div>
               </div>
-              <table className="w-full text-sm">
+              <TableScroll>
+              <table className="w-full min-w-[360px] text-body-regular">
                 <thead>
-                  <tr className="text-xs text-gray-500 border-b border-gray-200">
+                  <tr className="text-caption-1-regular text-text-secondary border-b border-separator-border">
                     <th className="text-left font-medium py-1.5">Particulars</th>
                     <th className="text-right font-medium py-1.5">Amount</th>
                   </tr>
@@ -119,17 +120,20 @@ export default function BalanceSheetPage() {
                   <Row label="Total assets" value={t.assets} bold top />
                 </tbody>
               </table>
+              </TableScroll>
               {data.fixed_assets.length > 0 && (
                 <div className="mt-6">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[#025545] mb-1">Fixed assets schedule</div>
-                  <table className="w-full text-xs">
-                    <thead><tr className="text-gray-500 border-b border-gray-200"><th className="text-left py-1 font-medium">Category</th><th className="text-right py-1 font-medium">Items</th><th className="text-right py-1 font-medium">Cost</th><th className="text-right py-1 font-medium">Depreciation to date</th><th className="text-right py-1 font-medium">Net</th></tr></thead>
+                  <div className="text-caption-1-regular font-semibold uppercase tracking-wide text-accent-700 mb-1">Fixed assets schedule</div>
+                  <TableScroll className="-mx-4 sm:-mx-6">
+                  <table className={TABLE}>
+                    <thead><tr><th>Category</th><th className="text-right!">Items</th><th className="text-right!">Cost</th><th className="text-right!">Depreciation to date</th><th className="text-right!">Net</th></tr></thead>
                     <tbody>
                       {data.fixed_assets.map((f) => (
-                        <tr key={f.name} className="border-b border-gray-100"><td className="py-1">{f.name}</td><td className="py-1 text-right">{f.count}</td><td className="py-1 text-right">{inr(f.cost)}</td><td className="py-1 text-right">{inr(f.depreciation)}</td><td className="py-1 text-right font-medium">{inr(f.net)}</td></tr>
+                        <tr key={f.name}><td>{f.name}</td><td className="text-right">{f.count}</td><td className="text-right">{inr(f.cost)}</td><td className="text-right">{inr(f.depreciation)}</td><td className="text-right">{inr(f.net)}</td></tr>
                       ))}
                     </tbody>
                   </table>
+                  </TableScroll>
                 </div>
               )}
             </div>
@@ -137,8 +141,7 @@ export default function BalanceSheetPage() {
             {data.ready.manual_items && <ManualItems asOf={asOf} onChanged={load} editing={editing} setEditing={setEditing} />}
           </>
         )}
-      </div>
-    </div>
+    </FinancePage>
   );
 }
 
@@ -157,37 +160,37 @@ function ManualItems({ asOf, onChanged, editing, setEditing }) {
     if (r?.success) { load(); onChanged(); } else setMsg(r?.message || 'Could not remove');
   };
   return (
-    <div className="mt-4 bg-white rounded-lg border border-gray-200 p-4 print:hidden">
+    <div className={`${CARD} p-4 print:hidden`}>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div>
-          <div className="text-sm font-semibold text-gray-900">Entered balances</div>
-          <p className="text-xs text-gray-500">Bank, cash, capital, loans, deposits, GST and other items the system can&apos;t work out. Add a new row with a new date when a balance changes; older rows stay as history.</p>
+          <h2 className="text-body-semibold text-text-primary">Entered balances</h2>
+          <p className="text-caption-1-regular text-text-secondary">Bank, cash, capital, loans, deposits, GST and other items the system can&apos;t work out. Add a new row with a new date when a balance changes; older rows stay as history.</p>
         </div>
-        <button type="button" onClick={() => setEditing({ section: 'cash_bank', name: '', amount: '', as_of: asOf, notes: '' })} className="flex items-center gap-1.5 px-3 py-2 bg-[#025545] text-white rounded-lg text-sm"><Plus className="h-4 w-4" /> Add balance</button>
+        <Button size="small" leadingIcon={RiAddLine} onClick={() => setEditing({ section: 'cash_bank', name: '', amount: '', as_of: asOf, notes: '' })}>Add balance</Button>
       </div>
-      {msg && <p className="text-xs text-red-600 mb-2">{msg}</p>}
+      {msg && <p className="text-caption-1-regular text-text-destructive mb-2">{msg}</p>}
       {d.items.length === 0 ? (
-        <p className="text-sm text-gray-500 py-4">Nothing entered yet. Start with your bank balance and capital.</p>
+        <p className="text-body-regular text-text-secondary py-4">Nothing entered yet. Start with your bank balance and capital.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead><tr className="text-left text-xs text-gray-500 border-b border-gray-200"><th className="py-1.5 pr-3 font-medium">Date</th><th className="py-1.5 pr-3 font-medium">Section</th><th className="py-1.5 pr-3 font-medium">Item</th><th className="py-1.5 pr-3 font-medium text-right">Balance</th><th className="py-1.5 font-medium" /></tr></thead>
+        <TableScroll className="-mx-4">
+          <table className={TABLE}>
+            <thead><tr><th>Date</th><th>Section</th><th>Item</th><th className="text-right!">Balance</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {d.items.map((it) => (
-                <tr key={it.id} className="border-b border-gray-100">
-                  <td className="py-1.5 pr-3 whitespace-nowrap">{fmtDate(it.as_of)}</td>
-                  <td className="py-1.5 pr-3 text-gray-600">{SECTION_LABEL[it.section]}</td>
-                  <td className="py-1.5 pr-3">{it.name}{it.notes && <span className="block text-[11px] text-gray-400">{it.notes}</span>}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{inr(it.amount, { dash: false })}</td>
-                  <td className="py-1.5 text-right whitespace-nowrap">
-                    <button type="button" aria-label={`Edit ${it.name}`} onClick={() => setEditing({ ...it, amount: String(it.amount) })} className="p-1 text-gray-500 hover:text-gray-800"><Pencil className="h-4 w-4" /></button>
-                    <button type="button" aria-label={`Remove ${it.name}`} onClick={() => remove(it)} className="p-1 text-gray-500 hover:text-rose-700"><Trash2 className="h-4 w-4" /></button>
+                <tr key={it.id}>
+                  <td className="whitespace-nowrap">{fmtDate(it.as_of)}</td>
+                  <td className="text-text-secondary">{SECTION_LABEL[it.section]}</td>
+                  <td>{it.name}{it.notes && <span className="block text-caption-2-regular text-text-tertiary">{it.notes}</span>}</td>
+                  <td className="text-right tabular-nums">{inr(it.amount, { dash: false })}</td>
+                  <td className="text-right whitespace-nowrap">
+                    <Button variant="ghost" size="xs" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${it.name}`} onClick={() => setEditing({ ...it, amount: String(it.amount) })} />
+                    <Button variant="ghost" size="xs" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Remove ${it.name}`} onClick={() => remove(it)} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {editing && <ItemForm item={editing} hints={d.hints} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); onChanged(); }} />}
     </div>
@@ -207,39 +210,39 @@ function ItemForm({ item, hints, onClose, onSaved }) {
   };
   const listId = `hints-${f.section}`;
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Balance">
-      <form onSubmit={submit} className="bg-white rounded-lg w-full max-w-md">
-        <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-          <div className="text-sm font-semibold">{f.id ? 'Edit balance' : 'Add balance'}</div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-gray-400"><X className="h-4 w-4" /></button>
+    <div className="fixed inset-0 bg-neutral-950/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Balance">
+      <form onSubmit={submit} className="w-full max-w-md rounded-xl bg-background-full shadow-xl">
+        <div className="p-4 border-b border-separator-border flex items-center justify-between">
+          <h2 className="text-body-semibold text-text-primary">{f.id ? 'Edit balance' : 'Add balance'}</h2>
+          <Button variant="ghost" size="xs" iconOnly leadingIcon={RiCloseLine} aria-label="Close" onClick={onClose} />
         </div>
         <div className="p-4 space-y-3">
-          <label className="block text-sm"><span className="block text-xs font-medium text-gray-600 mb-1">Section</span>
-            <select value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+          <label className="block text-body-regular"><span className={`block mb-1 ${LABEL}`}>Section</span>
+            <select value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })} className={`${FIELD} w-full`}>
               {Object.entries(SECTION_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </label>
-          <label className="block text-sm"><span className="block text-xs font-medium text-gray-600 mb-1">Item</span>
-            <input list={listId} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required placeholder={(hints[f.section] || [])[0]} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          <label className="block text-body-regular"><span className={`block mb-1 ${LABEL}`}>Item</span>
+            <input list={listId} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required placeholder={(hints[f.section] || [])[0]} className={`${FIELD} w-full`} />
             <datalist id={listId}>{(hints[f.section] || []).map((h) => <option key={h} value={h} />)}</datalist>
           </label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm"><span className="block text-xs font-medium text-gray-600 mb-1">Balance (₹)</span>
-              <input type="number" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+            <label className="block text-body-regular"><span className={`block mb-1 ${LABEL}`}>Balance (₹)</span>
+              <input type="number" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required className={`${FIELD} w-full`} />
             </label>
-            <label className="block text-sm"><span className="block text-xs font-medium text-gray-600 mb-1">On date</span>
-              <input type="date" value={f.as_of} onChange={(e) => setF({ ...f, as_of: e.target.value })} required className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+            <label className="block text-body-regular"><span className={`block mb-1 ${LABEL}`}>On date</span>
+              <input type="date" value={f.as_of} onChange={(e) => setF({ ...f, as_of: e.target.value })} required className={`${FIELD} w-full`} />
             </label>
           </div>
-          <p className="text-[11px] text-gray-500">Enter the balance on that date, not the change. Use a negative number for items that reduce a section (e.g. drawings). TDS paid to the government is recorded on the TDS page.</p>
-          <label className="block text-sm"><span className="block text-xs font-medium text-gray-600 mb-1">Notes (optional)</span>
-            <input value={f.notes || ''} onChange={(e) => setF({ ...f, notes: e.target.value })} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          <p className="text-caption-2-regular text-text-secondary">Enter the balance on that date, not the change. Use a negative number for items that reduce a section (e.g. drawings). TDS paid to the government is recorded on the TDS page.</p>
+          <label className="block text-body-regular"><span className={`block mb-1 ${LABEL}`}>Notes (optional)</span>
+            <input value={f.notes || ''} onChange={(e) => setF({ ...f, notes: e.target.value })} className={`${FIELD} w-full`} />
           </label>
-          {err && <p className="text-sm text-red-600">{err}</p>}
+          {err && <p className="text-body-regular text-text-destructive">{err}</p>}
         </div>
-        <div className="p-4 border-t border-gray-200 flex gap-3">
-          <button type="submit" disabled={saving} className="flex-1 px-4 py-2 bg-[#025545] text-white rounded-lg text-sm disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
-          <button type="button" onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg text-sm">Cancel</button>
+        <div className="p-4 border-t border-separator-border flex gap-3">
+          <Button type="submit" disabled={saving} className="flex-1">{saving ? 'Saving…' : 'Save'}</Button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
         </div>
       </form>
     </div>
