@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
+const RECHECK_MS = [120, 400];
 
 function focusIsLost(doc) {
   const active = doc.activeElement;
@@ -35,6 +36,7 @@ export default function useKeepDrawerFocus(isOpen, anchorRef) {
     const doc = anchorRef.current?.ownerDocument ?? document;
     const win = doc.defaultView ?? window;
     let frame = 0;
+    const timers = new Set();
 
     const check = () => {
       frame = 0;
@@ -43,8 +45,22 @@ export default function useKeepDrawerFocus(isOpen, anchorRef) {
       if (!focusIsLost(doc) || otherDialogOpen(doc, dialog)) return;
       dialog.focus({ preventScroll: true });
     };
+    // In the browser, focus can reach <body> after the last DOM change: React
+    // Aria restores focus to a trigger that is already gone, and a closing
+    // dialog stays in the DOM through its exit animation. So look again a
+    // little later as well; each check is cheap and does nothing when focus
+    // is fine.
     const schedule = () => {
       if (!frame) frame = win.requestAnimationFrame(check);
+      for (const t of timers) win.clearTimeout(t);
+      timers.clear();
+      for (const ms of RECHECK_MS) {
+        const t = win.setTimeout(() => {
+          timers.delete(t);
+          check();
+        }, ms);
+        timers.add(t);
+      }
     };
 
     const observer = new win.MutationObserver(schedule);
@@ -57,6 +73,7 @@ export default function useKeepDrawerFocus(isOpen, anchorRef) {
       observer.disconnect();
       doc.removeEventListener('focusout', onFocusOut);
       if (frame) win.cancelAnimationFrame(frame);
+      for (const t of timers) win.clearTimeout(t);
     };
   }, [isOpen, anchorRef]);
 }
