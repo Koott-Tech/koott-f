@@ -1040,6 +1040,32 @@ export const adminApi = {
     return apiRequest(`/admin/search?q=${encodeURIComponent(q)}`, { retries: 0, silent: true });
   },
 
+  /**
+   * A list endpoint's CSV export (redesign S2.1): GET `endpoint` (with its
+   * filters and format=csv) carrying the auth header, one request, no retries.
+   * Resolves { blob, filename }; the filename comes from Content-Disposition.
+   */
+  async downloadCsv(endpoint, fallbackName = 'export.csv') {
+    const url = `${BACKEND_BASE_URL}${endpoint}`;
+    const get = (token) => fetch(url, {
+      headers: { Accept: 'text/csv', ...(token && { Authorization: `Bearer ${token}` }) },
+    });
+    const token = typeof window !== 'undefined' ? getStoredToken() : null;
+    let response = await get(token);
+    if (response.status === 401 && globalRefreshTokenCallback && token) {
+      const newToken = await globalRefreshTokenCallback();
+      if (newToken && newToken !== token) response = await get(newToken);
+    }
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.message || body?.error || `Export failed (${response.status})`);
+    }
+    const disposition = response.headers.get('content-disposition') || '';
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    const filename = match ? decodeURIComponent(match[1]) : fallbackName;
+    return { blob: await response.blob(), filename };
+  },
+
   // Get all users
   async getUsers(params = {}) {
     const queryParams = new URLSearchParams();

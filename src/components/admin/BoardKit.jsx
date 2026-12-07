@@ -42,7 +42,7 @@ import { Tooltip, TooltipTrigger } from '@/components/board/base/tooltip/tooltip
 import { Pagination } from '@/components/board/base/pagination/pagination';
 import { Drawer } from '@/components/board/base/drawer/drawer';
 import { ModalTrigger, Modal, ModalHeader, ModalBody, AlertDialog } from '@/components/board/base/modal/modal';
-import { toast, Toaster } from '@/components/board/base/toast/toast';
+import { toast } from '@/components/board/base/toast/toast';
 import { CommandPalette, CommandPaletteItem, CommandPaletteSection } from '@/components/board/base/command-palette/command-palette';
 import { StatCards } from '@/components/board/application/dashboard/stat-cards';
 import { RevenueChartCard } from '@/components/board/application/dashboard/revenue-chart-card';
@@ -306,7 +306,6 @@ export default function BoardKit() {
           </div>
         </Section>
       </div>
-      <Toaster />
     </BoardRoot>
   );
 }
