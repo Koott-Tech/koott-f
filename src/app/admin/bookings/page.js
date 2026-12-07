@@ -346,18 +346,15 @@ export default function BookingsPage() {
   const handleDeleteSession = async () => {
     if (!sessionToDelete || isDeleting) return; // Prevent double-clicks
 
-    console.log('🗑️ [DELETE] Starting delete operation, setting isDeleting to true');
     setIsDeleting(true);
     
     try {
       let response;
       // Check if it's an assessment session or regular session
       if (sessionToDelete.session_type === 'assessment' || sessionToDelete.type === 'assessment') {
-        console.log('🗑️ [DELETE] Deleting assessment session');
         // Delete assessment session via admin API
         response = await adminApi.deleteAssessmentSession(sessionToDelete.id);
       } else {
-        console.log('🗑️ [DELETE] Deleting regular session');
         // Delete regular session
         response = await sessionsApi.deleteSession(sessionToDelete.id);
       }
@@ -367,7 +364,6 @@ export default function BookingsPage() {
         throw new Error(response?.message || 'Failed to delete session');
       }
 
-      console.log('🗑️ [DELETE] Session deleted, reloading bookings...');
       // Reload bookings to get fresh data from server
       await loadBookings();
       
@@ -379,7 +375,6 @@ export default function BookingsPage() {
         setSelectedSession(null);
       }
 
-      console.log('🗑️ [DELETE] Closing modal and resetting state');
       // Close confirmation modal AFTER loading completes
       setShowDeleteConfirm(false);
       setSessionToDelete(null);
@@ -906,16 +901,6 @@ export default function BookingsPage() {
     return ma - mb;
   });
 
-  // Debug logging
-  useEffect(() => {
-    console.log('Pagination state:', {
-      currentPage,
-      totalPages,
-      totalBookings,
-      displayBookingsLength: displayBookings.length,
-      shouldShowPagination: totalPages > 1
-    });
-  }, [currentPage, totalPages, totalBookings, displayBookings.length]);
 
   const statusTabs = [
     { label: 'All', value: 'all' },

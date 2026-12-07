@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { useAdminSidebar } from '@/contexts/AdminSidebarContext';
 
@@ -51,13 +51,22 @@ beforeEach(() => {
 });
 
 describe('AdminShell', () => {
+  it('shows the phone tab bar; More opens the nav drawer and the top bar has no menu button', async () => {
+    render(<AdminShell area="admin"><p>bookings page</p></AdminShell>);
+    const tabs = screen.getByRole('navigation', { name: 'Tabs' });
+    expect(within(tabs).getByRole('link', { name: /Bookings/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument();
+    fireEvent.click(within(tabs).getByRole('button', { name: 'More' }));
+    expect(await screen.findByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
+  });
+
   it('shows the page inside .board-legacy with the grouped nav and the active item', () => {
     render(<AdminShell area="admin"><p>bookings page</p></AdminShell>);
     const page = screen.getByText('bookings page');
     expect(page.closest('main')).toHaveClass('board-legacy');
     expect(page.closest('.board-root')).not.toBeNull();
     expect(screen.getByRole('group', { name: 'Clients & sessions' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Bookings', current: 'page' })).toHaveAttribute('href', '/admin/bookings');
+    expect(within(screen.getByRole('complementary', { name: 'Side menu' })).getByRole('link', { name: 'Bookings', current: 'page' })).toHaveAttribute('href', '/admin/bookings');
     expect(screen.getByRole('heading', { name: 'Bookings' })).toBeInTheDocument();
     // Admins do not see the superadmin groups.
     expect(screen.queryByRole('group', { name: 'Finance' })).not.toBeInTheDocument();

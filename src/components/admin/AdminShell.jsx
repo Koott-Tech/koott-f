@@ -7,8 +7,8 @@
  *   inside the shell do not need their own.
  * - A grouped left sidebar from navFor(role) (src/lib/admin/nav.js), folding to
  *   an icon rail on laptops. Pages fold it through AdminSidebarContext.
- * - Below 1024px the same nav opens in a left drawer from the top bar's menu
- *   button. (S1.7 adds the bottom tab bar.)
+ * - Below 1024px a bottom tab bar (AdminTabBar, S1.7) shows Home, Bookings,
+ *   Leads, Search and More; More opens the full nav in a left drawer.
  * - The top bar is AdminTopBar (S1.3): breadcrumb, ⌘K search, bell, account.
  *   The bell opens AdminInbox (S1.5); search and ⌘K / Ctrl+K open
  *   AdminCommandPalette (S1.6).
@@ -16,7 +16,7 @@
  *   site's type for them.
  *
  * Counts come from useNavCounts (S1.4) and reach the nav's NavCountBadge and
- * the bell. The loading skeleton below is S1.8's to refine.
+ * the bell. While auth loads the shell shows skeletons, never a spinner (S1.8).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -29,6 +29,7 @@ import AdminNav from '@/components/admin/AdminNav';
 import AdminTopBar, { isSearchShortcut } from '@/components/admin/AdminTopBar';
 import AdminInbox from '@/components/admin/AdminInbox';
 import AdminCommandPalette from '@/components/admin/AdminCommandPalette';
+import AdminTabBar from '@/components/admin/AdminTabBar';
 import { Drawer } from '@/components/board/base/drawer/drawer';
 import { CloseButton } from '@/components/board/base/buttons/close-button';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
@@ -146,14 +147,13 @@ export default function AdminShell({ area = 'admin', children }) {
             onLogout={ready ? handleLogout : undefined}
             isSidebarOpen={isSidebarOpen}
             onToggleSidebar={sidebarValue.toggleSidebar}
-            onOpenMobileNav={() => setMobileNavOpen(true)}
             onOpenSearch={ready ? openSearch : undefined}
             onOpenInbox={ready ? openInbox : undefined}
             inboxCount={inboxCount}
             inboxRef={inboxRef}
             actions={ready ? <TaskDock inline /> : null}
           />
-          <main className="board-legacy min-w-0 flex-1">
+          <main className="board-legacy min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
             {ready ? children : <ContentSkeleton />}
           </main>
         </div>
@@ -162,6 +162,7 @@ export default function AdminShell({ area = 'admin', children }) {
           <>
             <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
             <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} />
+            <AdminTabBar pathname={pathname} counts={counts} onSearch={openSearch} onMore={() => setMobileNavOpen(true)} />
           </>
         )}
 
