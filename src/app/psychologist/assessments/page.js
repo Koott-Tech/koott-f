@@ -2,21 +2,25 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { psychologistApi } from "../../../lib/backendApi";
-import { 
-  Calendar, 
-  Clock, 
-  User,
-  Package,
-  CheckCircle,
-  AlertCircle,
-  FileText,
-  Phone,
-  Mail,
+import {
+  Calendar,
   Trash2,
-  MoreVertical,
   Eye,
   CheckCircle2
 } from "lucide-react";
+import {
+  RiCalendarLine,
+  RiCheckboxCircleLine,
+  RiErrorWarningLine,
+  RiFolderOpenLine,
+  RiMore2Fill,
+  RiPhoneLine,
+  RiTimeLine,
+} from "@remixicon/react";
+import { Button } from "@/components/board/base/buttons/button";
+import { Chip } from "@/components/board/base/badges/chip";
+import { EmptyState } from "@/components/admin/kit";
+import { CARD, KitPage, PageSpinner } from "@/components/admin/kit/pageUi";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,9 +64,9 @@ export default function PsychologistAssessments() {
     const progress = assessmentProgress[packageKey];
     if (!progress) return null;
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#025545]/10 text-[#025545]">
+      <Chip color="lime">
         {progress.completed}/{progress.total} sessions
-      </span>
+      </Chip>
     );
   };
 
@@ -319,40 +323,35 @@ export default function PsychologistAssessments() {
   };
 
   const getStatusBadge = (status) => {
+    // BoardUI Chip colours
     const statusConfig = {
-      booked: { bg: 'bg-[#025545]/10', text: 'text-[#025545]', label: 'Booked' },
-      pending: { bg: 'bg-orange-100', text: 'text-orange-800', label: 'Pending' },
-      completed: { bg: 'bg-green-100', text: 'text-green-800', label: 'Completed' },
-      reserved: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Reserved' }
+      booked: { color: 'blue', label: 'Booked' },
+      pending: { color: 'orange', label: 'Pending' },
+      completed: { color: 'lime', label: 'Completed' },
+      reserved: { color: 'yellow', label: 'Reserved' }
     };
     
-    const config = statusConfig[status] || { bg: 'bg-gray-100', text: 'text-gray-800', label: status };
+    const config = statusConfig[status] || { color: 'gray', label: status };
     return (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${config.bg} ${config.text}`}>
+      <Chip color={config.color}>
         {config.label}
-      </span>
+      </Chip>
     );
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#025545] mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading assessments...</p>
-        </div>
-      </div>
+      <KitPage>
+        <PageSpinner label="Loading assessments" />
+      </KitPage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-600 text-lg">{error}</p>
-        </div>
-      </div>
+      <KitPage>
+        <EmptyState icon={RiErrorWarningLine} message={error} />
+      </KitPage>
     );
   }
 
@@ -375,235 +374,170 @@ export default function PsychologistAssessments() {
     return progress && progress.completed === 3 && progress.pending.length === 0;
   });
 
-  return (
-    <div className="px-4 sm:px-6 lg:px-8">
-      <div className="sm:flex sm:items-center">
-        <div className="sm:flex-auto">
-          <h6 className="font-semibold text-gray-900">Assessments</h6>
+  // One assessment row: client, badges, title, date and time. `menu` is the row's action menu.
+  const renderAssessmentRow = (session, { icon: Icon, iconClassName, showPhone, menu }) => (
+    <li key={session.id} className="flex flex-col items-start justify-between gap-3 px-4 py-4 sm:flex-row">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className={`flex size-10 shrink-0 items-center justify-center rounded-full ${iconClassName}`}>
+          <Icon className="size-5" aria-hidden />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-body-medium text-text-primary">
+              {session.client?.first_name} {session.client?.last_name}
+            </p>
+            {getStatusBadge(session.status)}
+            <Chip color="purple">Assessment</Chip>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-body-regular text-text-secondary">
+              {session.assessment_title || session.assessment?.hero_title || 'Assessment'}
+            </p>
+            {renderProgressBadge(session)}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption-1-regular text-text-secondary">
+            <span className="flex items-center gap-1">
+              <RiCalendarLine className="size-4" aria-hidden />
+              {formatDate(session.scheduled_date)}
+            </span>
+            <span className="flex items-center gap-1">
+              <RiTimeLine className="size-4" aria-hidden />
+              {formatTime(session.scheduled_time)}
+            </span>
+            {showPhone && session.client?.phone_number && (
+              <span className="flex items-center gap-1">
+                <RiPhoneLine className="size-4" aria-hidden />
+                {session.client.phone_number}
+              </span>
+            )}
+          </div>
         </div>
       </div>
+      <div className="flex items-center gap-2 self-end sm:self-start">{menu}</div>
+    </li>
+  );
 
-      {/* Error Message */}
-      {error && (
-        <div className="mt-4 bg-red-50 border border-red-200 rounded-md p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <AlertCircle className="h-5 w-5 text-red-400" />
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-red-800">{error}</p>
-            </div>
-          </div>
-        </div>
-      )}
+  const menuTrigger = (
+    <DropdownMenuTrigger asChild>
+      <Button variant="ghost" size="small" iconOnly leadingIcon={RiMore2Fill} aria-label="More actions" />
+    </DropdownMenuTrigger>
+  );
 
+  return (
+    <KitPage title="Assessments">
       {/* Upcoming Assessments */}
       {upcomingAssessments.length > 0 && (
-        <div className="mt-8">
-          <p className="font-medium text-gray-900 mb-4">
+        <section aria-labelledby="upcoming-assessments-title" className={CARD}>
+          <h2 id="upcoming-assessments-title" className="border-b border-separator-border px-4 py-3 text-body-semibold text-text-primary">
             Upcoming Assessments ({upcomingAssessments.length})
-          </p>
-          <div className="bg-white shadow rounded-lg overflow-hidden">
-            <div className="divide-y divide-gray-200">
-              {upcomingAssessments.map((session) => (
-                <div key={session.id} className="px-4 sm:px-6 py-4 hover:bg-gray-50 transition-colors">
-                  <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                    <div className="flex items-start gap-4 flex-1">
-                      <div className="flex-shrink-0">
-                        <div className="h-12 w-12 rounded-full bg-purple-100 flex items-center justify-center">
-                          <Package className="h-6 w-6 text-purple-600" />
-                        </div>
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <p className="text-base font-medium text-gray-900">
-                            {session.client?.first_name} {session.client?.last_name}
-                          </p>
-                          {getStatusBadge(session.status)}
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                            Assessment
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className="text-sm font-medium text-gray-700">
-                            {session.assessment_title || session.assessment?.hero_title || 'Assessment'}
-                          </p>
-                          {renderProgressBadge(session)}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-gray-500">
-                          <div className="flex items-center gap-1">
-                            <Calendar className="h-4 w-4" />
-                            <span>{formatDate(session.scheduled_date)}</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-4 w-4" />
-                            <span>{formatTime(session.scheduled_time)}</span>
-                          </div>
-                          {session.client?.phone_number && (
-                            <div className="flex items-center gap-1">
-                              <Phone className="h-4 w-4" />
-                              <span>{session.client.phone_number}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100">
-                            <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem onClick={() => handleViewDetails(session)} className="cursor-pointer">
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          {session.status !== 'completed' && (
+          </h2>
+          <ul className="divide-y divide-separator-border">
+            {upcomingAssessments.map((session) => renderAssessmentRow(session, {
+              icon: RiFolderOpenLine,
+              iconClassName: 'bg-status-purple-background text-status-purple-text',
+              showPhone: true,
+              menu: (
+                <DropdownMenu>
+                  {menuTrigger}
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onClick={() => handleViewDetails(session)} className="cursor-pointer">
+                      <Eye className="h-4 w-4 mr-2" />
+                      View Details
+                    </DropdownMenuItem>
+                    {session.status !== 'completed' && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem 
+                          onClick={() => openCompleteSessionModal(session)}
+                          disabled={completingSessions.has(session.id)}
+                          className="cursor-pointer"
+                        >
+                          {completingSessions.has(session.id) ? (
                             <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem 
-                                onClick={() => openCompleteSessionModal(session)}
-                                disabled={completingSessions.has(session.id)}
-                                className="cursor-pointer"
-                              >
-                                {completingSessions.has(session.id) ? (
-                                  <>
-                                    <div className="h-4 w-4 mr-2 border-2 border-gray-600 border-t-transparent rounded-full animate-spin" />
-                                    Completing...
-                                  </>
-                                ) : (
-                                  <>
-                                    <CheckCircle2 className="h-4 w-4 mr-2" />
-                                    Complete Session
-                                  </>
-                                )}
-                              </DropdownMenuItem>
+                              <div className="h-4 w-4 mr-2 border-2 border-gray-600 border-t-transparent rounded-full animate-spin" />
+                              Completing...
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircle2 className="h-4 w-4 mr-2" />
+                              Complete Session
                             </>
                           )}
-                          {/* Show "Book Next Session" button ONLY if this session is completed AND there are pending sessions */}
-                          {hasPendingForNext(session) && (
-                            <>
-                              <DropdownMenuItem 
-                                onClick={() => openScheduleModal(session)} 
-                                className="cursor-pointer"
-                              >
-                                <Calendar className="h-4 w-4 mr-2" />
-                                Book Next Session
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                            </>
-                          )}
-                          <DropdownMenuItem 
-                            onClick={() => handleDeleteAssessmentSession(session)} 
-                            className="cursor-pointer text-red-600"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {/* Show "Book Next Session" button ONLY if this session is completed AND there are pending sessions */}
+                    {hasPendingForNext(session) && (
+                      <>
+                        <DropdownMenuItem 
+                          onClick={() => openScheduleModal(session)} 
+                          className="cursor-pointer"
+                        >
+                          <Calendar className="h-4 w-4 mr-2" />
+                          Book Next Session
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                      </>
+                    )}
+                    <DropdownMenuItem 
+                      onClick={() => handleDeleteAssessmentSession(session)} 
+                      className="cursor-pointer text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ),
+            }))}
+          </ul>
+        </section>
       )}
 
       {/* Completed Assessments */}
       {completedAssessments.length > 0 && (
-        <div className="mt-8">
-          <p className="font-medium text-gray-900 mb-4">
+        <section aria-labelledby="completed-assessments-title" className={CARD}>
+          <h2 id="completed-assessments-title" className="border-b border-separator-border px-4 py-3 text-body-semibold text-text-primary">
             Completed Assessments ({completedAssessments.length})
-          </p>
-          <div className="bg-white shadow rounded-lg overflow-hidden">
-            <div className="divide-y divide-gray-200">
-              {completedAssessments.map((session) => (
-                <div key={session.id} className="px-4 sm:px-6 py-4 hover:bg-gray-50 transition-colors">
-                  <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                    <div className="flex items-start gap-4 flex-1">
-                      <div className="flex-shrink-0">
-                        <div className="h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center">
-                          <CheckCircle className="h-6 w-6 text-gray-600" />
-                        </div>
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <p className="text-base font-medium text-gray-900">
-                            {session.client?.first_name} {session.client?.last_name}
-                          </p>
-                          {getStatusBadge(session.status)}
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                            Assessment
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className="text-sm font-medium text-gray-700">
-                            {session.assessment_title || session.assessment?.hero_title || 'Assessment'}
-                          </p>
-                          {renderProgressBadge(session)}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-gray-500">
-                          <div className="flex items-center gap-1">
-                            <Calendar className="h-4 w-4" />
-                            <span>{formatDate(session.scheduled_date)}</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Clock className="h-4 w-4" />
-                            <span>{formatTime(session.scheduled_time)}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100">
-                            <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem onClick={() => handleViewDetails(session)} className="cursor-pointer">
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          {/* Show "Book Next Session" button ONLY if this session is completed AND there are pending sessions */}
-                          {hasPendingForNext(session) && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem 
-                                onClick={() => openScheduleModal(session)} 
-                                className="cursor-pointer"
-                              >
-                                <Calendar className="h-4 w-4 mr-2" />
-                                Book Next Session
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+          </h2>
+          <ul className="divide-y divide-separator-border">
+            {completedAssessments.map((session) => renderAssessmentRow(session, {
+              icon: RiCheckboxCircleLine,
+              iconClassName: 'bg-background-tertiary-default text-text-secondary',
+              showPhone: false,
+              menu: (
+                <DropdownMenu>
+                  {menuTrigger}
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onClick={() => handleViewDetails(session)} className="cursor-pointer">
+                      <Eye className="h-4 w-4 mr-2" />
+                      View Details
+                    </DropdownMenuItem>
+                    {/* Show "Book Next Session" button ONLY if this session is completed AND there are pending sessions */}
+                    {hasPendingForNext(session) && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem 
+                          onClick={() => openScheduleModal(session)} 
+                          className="cursor-pointer"
+                        >
+                          <Calendar className="h-4 w-4 mr-2" />
+                          Book Next Session
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ),
+            }))}
+          </ul>
+        </section>
       )}
 
       {/* Empty State */}
       {assessments.length === 0 && (
-        <div className="mt-6 sm:mt-8 bg-white shadow rounded-lg">
-          <div className="px-4 sm:px-6 py-12 text-center">
-            <Package className="mx-auto h-12 w-12 text-gray-400" />
-            <p className="mt-4 text-sm font-medium text-gray-900">No assessment sessions</p>
-            <p className="mt-1 text-sm text-gray-500">
-              You don't have any assessment sessions yet.
-            </p>
-          </div>
+        <div className={CARD}>
+          <EmptyState icon={RiFolderOpenLine} message="No assessment sessions. You don't have any assessment sessions yet." />
         </div>
       )}
 
@@ -641,7 +575,7 @@ export default function PsychologistAssessments() {
           onScheduleSuccess={handleScheduleSuccess}
         />
       )}
-    </div>
+    </KitPage>
   );
 }
 
