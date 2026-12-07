@@ -22,7 +22,6 @@ import {
   RiGroupLine,
   RiCalendarScheduleLine,
   RiSurveyLine,
-  RiHistoryLine,
   RiStethoscopeLine,
   RiTeamLine,
   RiCalendarCheckLine,
@@ -93,12 +92,12 @@ export const NAV_GROUPS = [
     roles: ADMIN,
     items: [
       { label: 'Bookings', href: '/admin/bookings', icon: RiCalendarEventLine, countKey: 'sessionsToMark' },
-      // The client list is today's Users page. Each client opens in a drawer (D11).
+      // The Clients page keeps the old Users page's URL. Each client opens in a
+      // drawer (D11, S3.2), which also replaced the Client timeline page
+      // (/admin/timeline now redirects here).
       { label: 'Clients', href: '/admin/users', icon: RiGroupLine },
       { label: 'Rescheduling', href: '/admin/rescheduling', icon: RiCalendarScheduleLine, countKey: 'rescheduleRequests' },
       { label: 'Assessment sessions', href: '/admin/assessment-sessions', icon: RiSurveyLine },
-      // Not in the plan's list; it moves into the client drawer in S3.2.
-      { label: 'Client timeline', href: '/admin/timeline', icon: RiHistoryLine },
     ],
   },
   {
