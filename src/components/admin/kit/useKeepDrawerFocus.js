@@ -12,6 +12,25 @@ const GIVE_UP_MS = 3000;
 // The admin shell's <main> (AdminShell's MAIN_ID, tabIndex -1).
 const MAIN_SELECTOR = '#admin-main';
 
+// The last element outside any dialog that had focus: the drawer's opener.
+// React Aria doesn't always return focus to it (a drawer opened from a table
+// row by keyboard ends with focus on <body>), so restoreAfterClose does.
+let lastOutsideFocus = null;
+let trackingDoc = null;
+function trackOutsideFocus(doc) {
+  if (trackingDoc === doc) return;
+  trackingDoc = doc;
+  doc.addEventListener(
+    'focusin',
+    (event) => {
+      const el = event.target;
+      if (el instanceof Element && !el.closest(DIALOG_SELECTOR)) lastOutsideFocus = el;
+    },
+    true,
+  );
+}
+if (typeof document !== 'undefined') trackOutsideFocus(document);
+
 function focusIsLost(doc) {
   const active = doc.activeElement;
   return !active || active === doc.body || active === doc.documentElement;
@@ -45,10 +64,11 @@ function anyDialogInDocument(doc) {
  * After a drawer closes, React Aria returns focus to the element that had it
  * when the drawer opened. When there was none (opened from the URL, from ⌘K
  * on another page) or it is gone (a ⋮ menu item, a re-rendered row), focus
- * would fall to <body>: send it to the page's <main> instead, so the next
+ * would fall to <body>: send it back to the opener if it is still on the
+ * page (React Aria misses a table row opened by keyboard), else to the page's <main> instead, so the next
  * Tab starts from the page, not the top of the document.
  */
-function restoreAfterClose(doc) {
+function restoreAfterClose(doc, opener) {
   const win = doc.defaultView ?? window;
   let timer = 0;
   const stop = () => {
@@ -59,6 +79,10 @@ function restoreAfterClose(doc) {
   const check = () => {
     stop();
     if (!focusIsLost(doc) || anyDialogInDocument(doc)) return;
+    if (opener?.isConnected) {
+      opener.focus({ preventScroll: true });
+      if (doc.activeElement === opener) return;
+    }
     const main = doc.querySelector(MAIN_SELECTOR) ?? doc.querySelector('main');
     if (!main) return;
     if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
@@ -94,6 +118,10 @@ export default function useKeepDrawerFocus(isOpen, anchorRef) {
     if (!isOpen || typeof document === 'undefined') return undefined;
     const doc = anchorRef.current?.ownerDocument ?? document;
     const win = doc.defaultView ?? window;
+    trackOutsideFocus(doc);
+    const active = doc.activeElement;
+    const opener =
+      active && active !== doc.body && !active.closest?.(DIALOG_SELECTOR) ? active : lastOutsideFocus;
     let frame = 0;
     const timers = new Set();
 
@@ -133,7 +161,7 @@ export default function useKeepDrawerFocus(isOpen, anchorRef) {
       doc.removeEventListener('focusout', onFocusOut);
       if (frame) win.cancelAnimationFrame(frame);
       for (const t of timers) win.clearTimeout(t);
-      restoreAfterClose(doc);
+      restoreAfterClose(doc, opener);
     };
   }, [isOpen, anchorRef]);
 }
