@@ -39,6 +39,10 @@ import { shellAccess, isCmsEditorPath, pageTitleFor } from '@/lib/admin/shell';
 import { NavCountsContext, useNavCounts } from '@/lib/admin/useNavCounts';
 import { cx } from '@/lib/board/cx';
 
+/** The page area's id: the skip link's target, and where focus goes when a drawer closes with nothing to return to. */
+export const MAIN_ID = 'admin-main';
+const SIDEBAR_ID = 'admin-sidebar';
+
 export default function AdminShell({ area = 'admin', children }) {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const router = useRouter();
@@ -117,8 +121,10 @@ export default function AdminShell({ area = 'admin', children }) {
   return (
     <NavCountsContext.Provider value={countsValue}>
       <BoardRoot className="min-h-screen bg-background-primary-default text-text-primary">
+        <SkipLink />
         {/* Laptop sidebar */}
         <aside
+          id={SIDEBAR_ID}
           aria-label="Side menu"
           className={cx(
             'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border-button-default bg-background-secondary-default lg:flex',
@@ -146,6 +152,7 @@ export default function AdminShell({ area = 'admin', children }) {
             onLogout={ready ? handleLogout : undefined}
             isSidebarOpen={isSidebarOpen}
             onToggleSidebar={toggleSidebar}
+            sidebarId={SIDEBAR_ID}
             onOpenSearch={ready ? openSearch : undefined}
             onOpenInbox={ready ? openInbox : undefined}
             inboxCount={inboxCount}
@@ -157,9 +164,11 @@ export default function AdminShell({ area = 'admin', children }) {
               editors (the blog editor, the event page builder) fill it via
               `in-data-[admin-cms-editor]:` instead of their own 100dvh. */}
           <main
+            id={MAIN_ID}
+            tabIndex={-1}
             data-admin-cms-editor={isCmsEditor ? '' : undefined}
             className={cx(
-              'board-legacy min-w-0',
+              'board-legacy min-w-0 outline-none',
               isCmsEditor
                 ? 'relative h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] flex-none overflow-y-auto overflow-x-hidden lg:h-[calc(100dvh-4rem)]'
                 : 'flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0',
@@ -173,7 +182,13 @@ export default function AdminShell({ area = 'admin', children }) {
           <>
             <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
             <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} />
-            <AdminTabBar pathname={pathname} counts={counts} onSearch={openSearch} onMore={() => setMobileNavOpen(true)} />
+            <AdminTabBar
+              pathname={pathname}
+              counts={counts}
+              onSearch={openSearch}
+              onMore={() => setMobileNavOpen(true)}
+              isMoreOpen={isMobileNavOpen}
+            />
           </>
         )}
 
@@ -200,6 +215,31 @@ export default function AdminShell({ area = 'admin', children }) {
         </Drawer>
       </BoardRoot>
     </NavCountsContext.Provider>
+  );
+}
+
+/**
+ * "Skip to main content": the first stop on Tab, hidden until focused. It
+ * moves focus to <main> (tabIndex -1) without adding a #hash to the URL.
+ */
+function SkipLink() {
+  return (
+    <a
+      href={`#${MAIN_ID}`}
+      onClick={(event) => {
+        const main = document.getElementById(MAIN_ID);
+        if (!main) return;
+        event.preventDefault();
+        main.focus();
+      }}
+      className={cx(
+        'sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50',
+        'focus:rounded-2lg focus:bg-background-primary-default focus:px-3 focus:py-2 focus:text-body-medium focus:text-text-primary focus:shadow-xs',
+        'focus:outline-none focus:ring-2 focus:ring-border-focus-ring',
+      )}
+    >
+      Skip to main content
+    </a>
   );
 }
 

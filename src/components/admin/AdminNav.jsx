@@ -66,12 +66,14 @@ export default function AdminNav({ groups, activeHref, counts = {}, collapsed = 
 
 function AdminNavItem({ item, isActive, count, collapsed, onNavigate }) {
   const Icon = item.icon;
+  // The rail hides the label and the badge, so its name carries both.
+  const railLabel = count > 0 ? `${item.label}, ${count > 99 ? '99+' : count} waiting` : item.label;
   return (
     <Link
       href={item.href}
       onClick={onNavigate}
       aria-current={isActive ? 'page' : undefined}
-      aria-label={collapsed ? item.label : undefined}
+      aria-label={collapsed ? railLabel : undefined}
       title={collapsed ? item.label : undefined}
       className={cx(
         'flex h-10 items-center gap-3 rounded-2lg px-2.5 outline-none',

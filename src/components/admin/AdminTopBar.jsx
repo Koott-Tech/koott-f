@@ -44,7 +44,8 @@ export function isSearchShortcut(event) {
  *   "Group › Page" breadcrumb, then the page title as the h1
  * - user: { email, role } or null while auth loads
  * - onLogout(): signs out
- * - isSidebarOpen, onToggleSidebar(): the laptop sidebar fold (lg and up)
+ * - isSidebarOpen, onToggleSidebar(): the laptop sidebar fold (lg and up);
+ *   sidebarId: the sidebar's id, for the toggle's aria-controls
  * - onOpenMobileNav(): opens the nav drawer (below lg)
  * - onOpenSearch(): the ⌘K trigger (S1.6 palette)
  * - onOpenInbox(), inboxCount: the bell (S1.5 inbox); a count > 0 shows a badge
@@ -58,6 +59,7 @@ export default function AdminTopBar({
   onLogout,
   isSidebarOpen = true,
   onToggleSidebar,
+  sidebarId,
   onOpenMobileNav,
   onOpenSearch,
   onOpenInbox,
@@ -83,6 +85,7 @@ export default function AdminTopBar({
           size="small"
           aria-label={toggleLabel}
           aria-expanded={isSidebarOpen}
+          aria-controls={sidebarId}
           title={toggleLabel}
           onClick={onToggleSidebar}
           className="hidden lg:inline-flex"
@@ -106,6 +109,7 @@ export default function AdminTopBar({
               type="button"
               onClick={onOpenSearch}
               aria-label="Search"
+              aria-haspopup="dialog"
               aria-keyshortcuts="Meta+K Control+K"
               className="hidden h-9 min-w-48 cursor-pointer items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default px-3 text-body-2-medium text-text-tertiary shadow-xs outline-none transition-colors duration-150 hover:bg-background-primary-hover hover:text-text-secondary focus-visible:ring-2 focus-visible:ring-border-focus-ring md:inline-flex"
             >
@@ -113,13 +117,13 @@ export default function AdminTopBar({
               <span className="flex-1 text-left">Search</span>
               <Kbd aria-hidden>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>
             </button>
-            <IconButton icon={RiSearchLine} aria-label="Search" onClick={onOpenSearch} className="md:hidden" />
+            <IconButton icon={RiSearchLine} aria-label="Search" aria-haspopup="dialog" onClick={onOpenSearch} className="md:hidden" />
           </>
         )}
         {actions}
         {onOpenInbox && (
           <span ref={inboxRef} className="relative inline-flex">
-            <IconButton icon={RiNotification3Line} aria-label={inboxLabel} onClick={onOpenInbox} />
+            <IconButton icon={RiNotification3Line} aria-label={inboxLabel} aria-haspopup="dialog" onClick={onOpenInbox} />
             {unread > 0 && (
               <span
                 aria-hidden

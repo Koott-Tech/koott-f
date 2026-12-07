@@ -23,9 +23,9 @@ const tabClass = (active) => cx(
  * - pathname: the current path, for the active tab
  * - counts: { [countKey]: number }, from useNavCounts
  * - onSearch(): opens the ⌘K palette
- * - onMore(): opens the full nav drawer
+ * - onMore(): opens the full nav drawer; isMoreOpen: that drawer is open
  */
-export default function AdminTabBar({ pathname = '', counts = {}, onSearch, onMore }) {
+export default function AdminTabBar({ pathname = '', counts = {}, onSearch, onMore, isMoreOpen = false }) {
   const actions = { search: onSearch, more: onMore };
   return (
     <nav
@@ -57,7 +57,13 @@ export default function AdminTabBar({ pathname = '', counts = {}, onSearch, onMo
                   {body}
                 </Link>
               ) : (
-                <button type="button" onClick={actions[tab.action]} className={tabClass(false)}>
+                <button
+                  type="button"
+                  onClick={actions[tab.action]}
+                  aria-haspopup="dialog"
+                  aria-expanded={tab.action === 'more' ? isMoreOpen : undefined}
+                  className={tabClass(false)}
+                >
                   {body}
                 </button>
               )}
