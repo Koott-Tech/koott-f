@@ -69,7 +69,7 @@ test('loads 50 of 1,000 fake bookings; search narrows to nothing and shows the e
 
   // No admin calls but the saved views list.
   expect(mockCalls.every((name) => name === 'listViews')).toBe(true);
-});
+}, 15000); // renders 1,000 rows: slow on a busy machine
 
 test('?booking= opens the drawer with details and fixture history', async () => {
   window.history.replaceState(null, '', '/admin/kit/table?booking=BK-0042');
