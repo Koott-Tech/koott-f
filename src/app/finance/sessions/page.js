@@ -1119,7 +1119,7 @@ export default function FinanceSessionsPage() {
                                     step="1"
                                     value={commissionEditValue}
                                     onChange={(e) => setCommissionEditValue(e.target.value)}
-                                    className={`${FIELD} w-full`}
+                                    className={`${FIELD} w-full pl-9`}
                                     autoFocus
                                   />
                                 </div>

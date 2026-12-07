@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { RiCloseLine, RiDeleteBinLine, RiDownloadLine, RiFileTextLine, RiLoader4Line, RiMore2Fill, RiPencilLine, RiSave3Line, RiSearchLine, RiWallet3Line } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
-import { Eye, Check, User, Loader2, CheckCircle, Search } from 'lucide-react';
+import { Eye, Check, User, Loader2, CheckCircle } from 'lucide-react';
 import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
 import { financeApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
@@ -1174,13 +1174,13 @@ export default function FinancePayouts() {
                         Session Details <span className="font-normal text-text-tertiary">({selectedDetailCount} shown)</span>
                       </div>
                       <div className="relative w-full sm:w-80">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
+                        <RiSearchLine className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground-icon-tertiary" aria-hidden />
                         <input
                           type="search"
                           value={detailClientSearch}
                           onChange={(e) => setDetailClientSearch(e.target.value)}
                           placeholder="Search client name or email"
-                          className={`${FIELD} w-full`}
+                          className={`${FIELD} w-full pl-9`}
                         />
                       </div>
                     </div>
