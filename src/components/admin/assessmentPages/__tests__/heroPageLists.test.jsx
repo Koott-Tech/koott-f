@@ -109,8 +109,8 @@ test('Assessment pages: New and Edit open the builder under /admin from /superad
   await within(t2).findByText('ADHD assessment');
   fireEvent.click(within(t2).getAllByRole('button', { name: 'Edit' })[0]);
   expect(mockPush).toHaveBeenLastCalledWith('/marketing/assessments/edit/a1');
-  // /admin/views is admins only: no saved views on Marketing's page.
-  expect(document.getElementById('views-assessment-pages')).toBeNull();
+  // koott-b lets marketing use /admin/views: saved views show on Marketing's page too.
+  expect(document.getElementById('views-assessment-pages')).not.toBeNull();
 });
 
 test('Assessment pages: ?open= opens the drawer, and Delete needs the title typed', async () => {

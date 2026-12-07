@@ -159,8 +159,8 @@ function HeroPageDrawer({ kind, page: p, pageId, isOpen, onClose, isLoading, err
  * the browser by status and the search. The drawer (`?<drawerKey>=<id>`;
  * `?open=` maps to it) shows the summary. New and Edit go to the kind's
  * full-page builder for the dashboard it is opened in; Delete asks for the
- * hero title (or slug) typed. No CSV. Saved views on /admin and
- * /superadmin only (/admin/views is admins only). Must sit inside
+ * hero title (or slug) typed. No CSV. Saved views on every dashboard that
+ * uses it (koott-b lets marketing use /admin/views). Must sit inside
  * <Suspense>; wraps itself in its own BoardRoot.
  */
 export default function HeroPagesList({ kind }) {
@@ -174,7 +174,7 @@ export default function HeroPagesList({ kind }) {
 function HeroPagesBody({ kind }) {
   const router = useRouter();
   const base = useDashBase();
-  const viewsPage = base === '/marketing' ? undefined : kind.viewsPage;
+  const viewsPage = kind.viewsPage;
   const f = useUrlFilters(HERO_PAGES_SCHEMA);
   const [typed, setTyped] = useUrlSearch(f, 'q');
   const drawer = useDrawerParam(kind.drawerKey);
