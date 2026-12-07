@@ -14,7 +14,8 @@ import { readWorkingHours } from './workingHours';
 const CACHE_MS = 30_000;
 const caches = new Map(); // name → Map(key → { at, promise })
 
-function cached(name, key, load, { force = false } = {}) {
+/** load() once per (name, key) for 30 s; { force } asks again. Shared with the Groups page. */
+export function cached(name, key, load, { force = false } = {}) {
   if (!caches.has(name)) caches.set(name, new Map());
   const cache = caches.get(name);
   const hit = cache.get(key);

@@ -1,30 +1,17 @@
-'use client';
+import { Suspense } from 'react';
+import TherapistGroupsPage from '@/components/admin/therapistGroups/TherapistGroupsPage';
 
-/**
- * Admin → Therapist groups. Create groups (A, B, C …), put each therapist in one,
- * and watch sales, sessions and open slots per group. Internal only — finance sees
- * the same report read-only at /finance/groups; clients never see groups.
- */
+// /admin/therapist-groups (admin redesign S3.5). The page lives in
+// src/components/admin/therapistGroups/: groups, members, the booking-page
+// order and the group report; PARITY.md there maps the old page. It reads
+// the URL (member filters, the report's dates), hence Suspense, and wraps
+// itself in its own BoardRoot.
+export const metadata = { title: 'Therapist groups' };
 
-import { useState } from 'react';
-import { Users } from 'lucide-react';
-import TherapistGroupsManager from '@/components/admin/TherapistGroupsManager';
-import TherapistGroupsReport from '@/components/admin/TherapistGroupsReport';
-import ListingPatternEditor from '@/components/admin/ListingPatternEditor';
-
-export default function TherapistGroupsPage() {
-  const [refreshKey, setRefreshKey] = useState(0);
+export default function AdminTherapistGroupsPage() {
   return (
-    <div className="mx-auto max-w-[1280px] space-y-5 p-4 md:p-8">
-      <div className="flex items-center gap-2">
-        <Users className="h-5 w-5 text-[#025545]" />
-        <div>
-          <div className="text-xl font-semibold text-gray-900">Therapist groups</div>
-        </div>
-      </div>
-      <TherapistGroupsManager onChanged={() => setRefreshKey((k) => k + 1)} />
-      <ListingPatternEditor refreshKey={refreshKey} />
-      <TherapistGroupsReport refreshKey={refreshKey} />
-    </div>
+    <Suspense fallback={null}>
+      <TherapistGroupsPage />
+    </Suspense>
   );
 }
