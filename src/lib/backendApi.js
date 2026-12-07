@@ -2807,6 +2807,19 @@ export const financeApi = {
   },
 };
 
+// Leads (operations and admins). The list and every write are in
+// staffApi.leadsApi; this is the single-lead read for a drawer opened by link.
+export const leadsApi = {
+  /**
+   * GET /leads/:id → { success, data: { lead } }, `lead` shaped like one item
+   * of the list's `leads`. Throws with err.status 400 (not a UUID) or 404
+   * ("Lead not found."). One request, no retries (shared rate limit).
+   */
+  async get(id) {
+    return apiRequest(`/leads/${encodeURIComponent(id)}`, { retries: 0, silent: true });
+  },
+};
+
 // Default export with common methods for backward compatibility
 export const backendApi = {
   auth: authApi,

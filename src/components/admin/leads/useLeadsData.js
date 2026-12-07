@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react';
 import { stableKey } from '@/components/admin/kit';
+import { leadsApi as leadApi } from '@/lib/backendApi';
 import { leadsApi } from '@/lib/staffApi';
 
 // GET /api/leads shares the admin rate limit (100 requests / 15 min /
@@ -10,10 +11,12 @@ import { leadsApi } from '@/lib/staffApi';
 // polling (the old page polled every minute).
 const CACHE_MS = 30_000;
 const cache = new Map(); // stableKey(query) → { at, promise }
+const byId = new Map(); // lead id → { at, promise } (findLeadById)
 
-/** Forget cached lead lists (after any change to a lead). */
+/** Forget cached lead lists and single leads (after any change to a lead). */
 export function clearLeadsCache() {
   cache.clear();
+  byId.clear();
 }
 
 /** leadsApi.list(query), cached for 30 s per query. Failures aren't cached. */
@@ -103,11 +106,26 @@ export function useLeadBoard({ query, enabled = true, onCounts }) {
 
 /**
  * One lead by id, for a drawer opened by link (?lead= / ?open=) when the
- * lead isn't in the list on screen. There is no GET /api/leads/:id, so this
- * looks in the newest 1,000 leads (all stages, no filters; cached 30 s).
- * Resolves to the lead or null.
+ * lead isn't in the list on screen: GET /api/leads/:id (no retries; the
+ * answer is kept 30 s, so the list loading meanwhile doesn't ask twice).
+ * Resolves to the lead, or null when there is no such lead (404, or 400 for
+ * an id that isn't a UUID). Other failures throw and aren't kept (the
+ * drawer offers Retry).
  */
-export async function findLeadById(id) {
-  const { leads } = readLeads(await loadLeads({}));
-  return leads.find((l) => String(l.id) === String(id)) ?? null;
+export function findLeadById(id) {
+  const key = String(id);
+  const hit = byId.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.promise;
+  const promise = leadApi.get(key).then(
+    (res) => res?.data?.lead ?? null,
+    (err) => {
+      if (err?.status === 404 || err?.status === 400) return null;
+      throw err;
+    },
+  );
+  byId.set(key, { at: Date.now(), promise });
+  promise.catch(() => {
+    if (byId.get(key)?.promise === promise) byId.delete(key);
+  });
+  return promise;
 }

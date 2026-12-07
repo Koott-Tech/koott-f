@@ -34,7 +34,7 @@ the inbox, ⌘K) becomes `lead=<id>`; task links already used `lead=`.
 | Polled the list every minute | No polling (shared admin rate limit). Lists are cached 30 s per query and dropped after any change. |
 | Loading text / error line | Skeleton columns or table rows; an error with **Retry**. |
 | Card: name, age, source, came-from chip, "Not contacted 2h+", "Follow-up due", owner | Same on the board card (BoardUI chips). In the table: Lead, Stage, Source, Came from, Owner, Next follow-up (with the warnings), Arrived. |
-| `?lead=<id>` opened the panel (if in the list) | `?lead=<id>` opens the drawer. A lead not on screen is looked up in the newest 1,000 leads (there is no single-lead endpoint); else the drawer says so. |
+| `?lead=<id>` opened the panel (if in the list) | `?lead=<id>` opens the drawer. A lead not on screen is fetched by id (`GET /api/leads/:id`, one request, no retries); a 404 or a malformed id makes the drawer say the lead doesn't exist. |
 | "+ Add lead" modal (name, phone, email, source, notes) | **Add lead** → a form drawer with the same fields. The new lead's drawer opens after saving. |
 
 ## Lead panel → lead drawer (`?lead=<id>`)

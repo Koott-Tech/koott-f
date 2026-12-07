@@ -21,12 +21,14 @@ const mockLeads = {
   viewed: jest.fn(),
 };
 const mockTasks = { create: jest.fn(), people: jest.fn() };
+const mockLeadGet = jest.fn();
 jest.mock('../../../../lib/staffApi.js', () => ({
   leadsApi: new Proxy({}, { get: (_t, k) => (...a) => mockLeads[k](...a) }),
   tasksApi: new Proxy({}, { get: (_t, k) => (...a) => mockTasks[k](...a) }),
   staffFetch: jest.fn(async () => ({})),
 }));
 jest.mock('../../../../lib/backendApi.js', () => ({
+  leadsApi: { get: (...a) => mockLeadGet(...a) },
   adminApi: {
     getRecordHistory: async () => [],
     getClientSummary: async () => ({ client: { id: 'c9', name: 'Asha Menon' } }),
@@ -88,6 +90,7 @@ beforeEach(() => {
   go('/admin/leads');
   clearLeadsCache();
   Object.values(mockLeads).forEach((fn) => fn.mockReset());
+  mockLeadGet.mockReset().mockRejectedValue(Object.assign(new Error('Lead not found.'), { status: 404 }));
   mockToast.success.mockReset();
   mockToast.error.mockReset();
   mockToast.info.mockReset();
@@ -154,18 +157,29 @@ test('?open=<id> becomes ?lead=<id>, opens the drawer and logs one view', async 
   expect(mockLeads.viewed).toHaveBeenCalledTimes(1);
 });
 
-test('a lead not on the board is looked up in the newest leads', async () => {
-  mockLeads.list.mockImplementation(async (q) =>
-    q?.stage ? listAnswer([lead()]) : listAnswer([lead(), lead({ id: 'l7', name: 'Old Client', stage: 'converted', client_id: 'c9' })]),
-  );
+test('a lead not on the board is fetched by id', async () => {
+  mockLeads.list.mockImplementation(async () => listAnswer([lead()]));
+  mockLeadGet.mockResolvedValue({ success: true, data: { lead: lead({ id: 'l7', name: 'Old Client', stage: 'converted', client_id: 'c9' }) } });
   go('/admin/leads?lead=l7');
   render(<LeadsPage />);
   const dialog = await screen.findByRole('dialog', { name: 'Old Client' });
-  expect(mockLeads.list).toHaveBeenCalledWith({});
+  expect(mockLeadGet).toHaveBeenCalledWith('l7');
+  expect(mockLeadGet).toHaveBeenCalledTimes(1);
+  expect(mockLeads.list).not.toHaveBeenCalledWith({});
   // Converted: a link to the client drawer, and no Convert button.
   fireEvent.click(within(dialog).getByRole('button', { name: 'Open client Old Client' }));
   expect(qs().get('client')).toBe('c9');
   expect(within(dialog).queryByRole('button', { name: 'Convert to client' })).not.toBeInTheDocument();
+});
+
+test('a lead id the server doesn’t know (404) says so in the drawer', async () => {
+  mockLeads.list.mockImplementation(async () => listAnswer([lead()]));
+  mockLeadGet.mockRejectedValue(Object.assign(new Error('Lead not found.'), { status: 404 }));
+  go('/admin/leads?lead=00000000-0000-4000-8000-000000000000');
+  render(<LeadsPage />);
+  const dialog = await screen.findByRole('dialog', { name: 'Lead' });
+  expect(await within(dialog).findByText(/This lead doesn’t exist/)).toBeInTheDocument();
+  expect(mockLeadGet).toHaveBeenCalledTimes(1);
 });
 
 test('a stage change in the drawer offers Undo, which puts the old stage back', async () => {

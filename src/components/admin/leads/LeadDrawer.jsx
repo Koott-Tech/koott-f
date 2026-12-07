@@ -293,7 +293,7 @@ export default function LeadDrawer({ leadId, isOpen, onClose, lead, isLoading, e
         menuActions={lead ? [{ id: 'task', label: 'Add a task', icon: RiTaskLine, onPress: () => onTask?.(lead) }] : []}
         sections={sections}
         isLoading={!lead && isLoading}
-        error={!lead && !isLoading ? error || (leadId ? 'This lead isn’t in the newest 1,000 leads, or it doesn’t exist.' : null) : null}
+        error={!lead && !isLoading ? error || (leadId ? 'This lead doesn’t exist. It may have been deleted, or the link is wrong.' : null) : null}
         onRetry={onRetry}
       />
       <AlertDialog
