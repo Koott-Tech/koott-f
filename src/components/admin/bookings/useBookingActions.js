@@ -1,0 +1,411 @@
+'use client';
+
+import { useCallback, useInsertionEffect, useRef, useState } from 'react';
+import {
+  RiArrowLeftRightLine,
+  RiCalendarScheduleLine,
+  RiChat3Line,
+  RiCheckboxCircleLine,
+  RiDeleteBinLine,
+  RiEditLine,
+  RiEyeLine,
+  RiMessage2Line,
+  RiPauseCircleLine,
+  RiRefund2Line,
+  RiStackLine,
+  RiUserForbidLine,
+  RiUserUnfollowLine,
+  RiVideoOnLine,
+} from '@remixicon/react';
+import { toast } from '@/components/board/base/toast/toast';
+import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
+import { adminApi, sessionsApi } from '@/lib/backendApi';
+import { allowedActions, clientName, getMeetLink, isPastDue, statusChip } from './bookingFormat';
+
+/** A `{ success: false }` body (apiRequest resolves some failures) → an Error. */
+function ensureOk(res, fallback) {
+  if (res && res.success === false) throw new Error(res.message || res.error || fallback);
+  return res;
+}
+
+const nameOf = (b) => clientName(b) || 'Booking';
+const therapistIdOf = (b) => b?.psychologist_id || b?.psychologist?.id || null;
+
+/**
+ * useBookingActions(options): every action on a booking (admin redesign
+ * S3.1), shared by the Bookings table's row menu and the booking drawer.
+ *
+ *   const actions = useBookingActions({
+ *     onPatch: (id, patch) => list.setRows(…),  // optimistic local change
+ *     onReload: list.reload,                     // after a change the server shapes
+ *     onRemoved: (id) => …,                      // after delete
+ *     onOpen: (booking) => drawer.open(booking.id),
+ *     beforeModal, afterModal,                   // around the legacy modals
+ *   });
+ *   <AdminTable primaryAction={actions.primaryFor} rowActions={actions.menuFor} … />
+ *   <BookingDialogs actions={actions} />        // typed confirms (BoardUI)
+ *   <LegacyBookingModals actions={actions} />   // the old modals, outside BoardRoot
+ *
+ * Direct actions, with an Undo toast (useUndoable → adminApi.revertSession):
+ * - markNoShow(booking, 'client' | 'therapist')
+ * - putOnHold(booking): cancel without refund; the slot is freed.
+ * - after editSaved(…) when only the status or only the therapist changed.
+ * Confirmed with a typed confirm (no Undo): askCancelRefund / cancelRefund,
+ * askDelete / deleteBooking.
+ * Opened in the old modals (no Undo; the server can't revert them):
+ * markComplete → completeSession, reschedule, transfer, edit, bookNext,
+ * newBooking, addRecord. openMeet opens the Meet link.
+ *
+ * State: modal { kind, booking } | null (closeModal), confirm { kind:
+ * 'refund' | 'delete', booking } with confirmOpen / setConfirmOpen, and
+ * version, bumped after every settled change (a drawer reloads on it).
+ * Builders: menuFor(booking, { inDrawer }) → [{ id, label, icon, isDanger,
+ * onAction }], primaryFor(booking) → { id, label, icon, onAction } | null.
+ */
+export default function useBookingActions(options = {}) {
+  const opts = useRef(options);
+  useInsertionEffect(() => {
+    opts.current = options;
+  });
+  const call = useCallback((name, ...args) => opts.current[name]?.(...args), []);
+
+  const [modal, setModal] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [version, setVersion] = useState(0);
+
+  const changed = useCallback((id) => {
+    if (id) clearHistoryCache(id);
+    setVersion((v) => v + 1);
+  }, []);
+
+  /* ---------------------------------------------------- modal plumbing */
+
+  const modalRef = useRef(null);
+  const openModal = useCallback(
+    (kind, booking = null) => {
+      call('beforeModal', kind, booking);
+      modalRef.current = { kind, booking };
+      setModal(modalRef.current);
+    },
+    [call],
+  );
+  const closeModal = useCallback(() => {
+    const m = modalRef.current;
+    if (!m) return;
+    modalRef.current = null;
+    setModal(null);
+    call('afterModal', m.kind, m.booking);
+  }, [call]);
+
+  /* ------------------------------------------- undoable status changes */
+
+  const revertStatus = useCallback(
+    async (booking) => {
+      try {
+        await adminApi.revertSession(booking.id, { field: 'status', to: booking.status });
+      } finally {
+        changed(booking.id);
+      }
+    },
+    [changed],
+  );
+
+  const runNoShow = useUndoable(
+    async (booking, by) => ensureOk(await adminApi.markNoShow(booking.id, by), 'Couldn’t mark the no-show.'),
+    (_res, booking) => revertStatus(booking),
+    {
+      message: (_res, booking, by) => `${nameOf(booking)}: ${by === 'therapist' ? 'therapist' : 'client'} no-show`,
+      apply: (booking, by) => call('onPatch', booking.id, { status: 'no_show', no_show_by: by }),
+      rollback: (booking) => call('onPatch', booking.id, { status: booking.status, no_show_by: booking.no_show_by ?? null }),
+      errorMessage: 'Couldn’t mark the no-show. Nothing was changed.',
+    },
+  );
+  const markNoShow = useCallback(
+    async (booking, by = 'client') => {
+      const out = await runNoShow(booking, by === 'therapist' ? 'therapist' : 'client');
+      if (out.ok) changed(booking.id);
+      return out;
+    },
+    [runNoShow, changed],
+  );
+
+  const runHold = useUndoable(
+    async (booking) => ensureOk(await adminApi.cancelOnlySession(booking.id), 'Couldn’t put it on hold.'),
+    (_res, booking) => revertStatus(booking),
+    {
+      message: (_res, booking) => `${nameOf(booking)}: on hold. The slot is free; reschedule when the client confirms a time.`,
+      apply: (booking) => call('onPatch', booking.id, { status: 'on_hold' }),
+      rollback: (booking) => call('onPatch', booking.id, { status: booking.status }),
+      errorMessage: 'Couldn’t put it on hold. Nothing was changed.',
+    },
+  );
+  const putOnHold = useCallback(
+    async (booking) => {
+      const out = await runHold(booking);
+      if (out.ok) changed(booking.id);
+      return out;
+    },
+    [runHold, changed],
+  );
+
+  // An edit in the old modal already saved; this only offers Undo for it.
+  const offerEditUndo = useUndoable(
+    async (_booking, _field, _to, updated) => updated,
+    async (_res, booking, field, to) => {
+      try {
+        await adminApi.revertSession(booking.id, { field, to });
+      } finally {
+        changed(booking.id);
+        call('onReload');
+      }
+    },
+    {
+      message: (_res, booking, field, _to, updated) =>
+        field === 'status'
+          ? `${nameOf(booking)}: ${statusChip(updated).label}`
+          : `${nameOf(booking)}: moved to another therapist`,
+    },
+  );
+
+  /* ------------------------------------------------- modal-led actions */
+
+  const markComplete = useCallback(
+    (booking) => {
+      if (booking?.status === 'completed') {
+        toast.error('This session is already completed.');
+        return;
+      }
+      openModal('complete', booking);
+    },
+    [openModal],
+  );
+
+  /** SessionCompletionModal's submit. Throws on failure so the modal stays open. */
+  const completeSession = useCallback(
+    async (booking, form = {}) => {
+      try {
+        const res = await adminApi.completeSession(booking.id, {
+          summary: form.summary?.trim?.() || '',
+          report: form.report?.trim?.() || '',
+          summary_notes: form.summary_notes?.trim?.() || '',
+          completion_date: form.completion_date || '',
+        });
+        ensureOk(res, 'Couldn’t complete the session.');
+      } catch (error) {
+        toast.error('Couldn’t mark it complete.', { description: error?.message });
+        throw error;
+      }
+      call('onPatch', booking.id, { status: 'completed' });
+      toast.success(`${nameOf(booking)}: completed`);
+      changed(booking.id);
+      closeModal();
+    },
+    [call, changed, closeModal],
+  );
+
+  const reschedule = useCallback((booking) => openModal('reschedule', booking), [openModal]);
+  const rescheduled = useCallback(
+    (booking, updated) => {
+      call('onPatch', booking.id, updated && typeof updated === 'object' ? updated : {});
+      toast.success(`${nameOf(booking)}: rescheduled`);
+      changed(booking.id);
+    },
+    [call, changed],
+  );
+
+  const transfer = useCallback(
+    (booking) => openModal('transfer', { ...booking, psychologist_id: therapistIdOf(booking) }),
+    [openModal],
+  );
+  const transferred = useCallback(
+    (booking) => {
+      closeModal();
+      call('onReload');
+      changed(booking?.id);
+    },
+    [call, changed, closeModal],
+  );
+
+  const edit = useCallback((booking) => openModal('edit', booking), [openModal]);
+  /** AdminEditSessionModal saved (it shows its own success message). */
+  const editSaved = useCallback(
+    (booking, updated) => {
+      call('onReload');
+      changed(booking?.id);
+      if (!booking || !updated || typeof updated !== 'object') return;
+      const statusChanged = updated.status != null && updated.status !== booking.status;
+      const therapistChanged =
+        updated.psychologist_id != null && updated.psychologist_id !== therapistIdOf(booking);
+      // The server can undo one field changed on its own; offer that only.
+      if (statusChanged && !therapistChanged) offerEditUndo(booking, 'status', booking.status, updated);
+      else if (therapistChanged && !statusChanged) offerEditUndo(booking, 'psychologist_id', therapistIdOf(booking), updated);
+    },
+    [call, changed, offerEditUndo],
+  );
+
+  const bookNext = useCallback((bookingOrPackage) => openModal('bookNext', bookingOrPackage), [openModal]);
+  const bookedNext = useCallback(
+    (booking) => {
+      closeModal();
+      call('onReload');
+      changed(booking?.id);
+    },
+    [call, changed, closeModal],
+  );
+
+  const newBooking = useCallback(() => openModal('newBooking'), [openModal]);
+  const addRecord = useCallback(() => openModal('addRecord'), [openModal]);
+  const created = useCallback(
+    (kind) => {
+      call('onReload');
+      changed(null);
+      toast.success(kind === 'addRecord' ? 'Session record added.' : 'Booking created.');
+    },
+    [call, changed],
+  );
+
+  /* ------------------------------------------------- typed confirmations */
+
+  const askCancelRefund = useCallback((booking) => {
+    setConfirm({ kind: 'refund', booking });
+    setConfirmOpen(true);
+  }, []);
+  const askDelete = useCallback((booking) => {
+    setConfirm({ kind: 'delete', booking });
+    setConfirmOpen(true);
+  }, []);
+
+  /** Cancel + refund. No Undo: a refund request goes to Operations. Throws on failure. */
+  const cancelRefund = useCallback(
+    async (booking) => {
+      let res;
+      try {
+        res = ensureOk(await adminApi.cancelRefundSession(booking.id), 'Couldn’t cancel.');
+      } catch (error) {
+        toast.error('Couldn’t cancel and refund.', { description: error?.message });
+        throw error;
+      }
+      call('onPatch', booking.id, { status: 'cancelled' });
+      toast.success(res?.message || 'Session cancelled. The refund is waiting for Operations to approve.');
+      call('onReload');
+      changed(booking.id);
+    },
+    [call, changed],
+  );
+
+  /** Delete (assessment sessions through their own endpoint). Throws on failure. */
+  const deleteBooking = useCallback(
+    async (booking) => {
+      try {
+        const isAssessment = booking.session_type === 'assessment' || booking.type === 'assessment';
+        const res = isAssessment
+          ? await adminApi.deleteAssessmentSession(booking.id)
+          : await sessionsApi.deleteSession(booking.id);
+        if (!res || res.success !== true) throw new Error(res?.message || 'Couldn’t delete the session.');
+      } catch (error) {
+        toast.error('Couldn’t delete the booking.', { description: error?.message || error?.error });
+        throw error;
+      }
+      call('onRemoved', booking.id);
+      toast.success(`${nameOf(booking)}: booking deleted`);
+      changed(booking.id);
+    },
+    [call, changed],
+  );
+
+  /* ---------------------------------------------------------- the rest */
+
+  const openMeet = useCallback((booking) => {
+    const link = getMeetLink(booking);
+    if (!link) {
+      toast.error('No Google Meet link is available for this session yet.');
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.open(link.startsWith('http') ? link : `https://${link}`, '_blank', 'noopener,noreferrer');
+    }
+  }, []);
+
+  const view = useCallback((booking) => call('onOpen', booking), [call]);
+
+  /* ------------------------------------------------------------ menus */
+
+  const menuFor = useCallback(
+    (booking, { inDrawer = false } = {}) => {
+      if (!booking) return [];
+      const can = allowedActions(booking);
+      const items = [];
+      const add = (id, label, icon, onAction, extra = {}) => items.push({ id, label, icon, onAction, ...extra });
+      if (!inDrawer) add('view', 'View details', RiEyeLine, () => view(booking));
+      if (can.meet && !inDrawer) add('meet', 'Open Meet', RiVideoOnLine, () => openMeet(booking));
+      add('edit', 'Edit', RiEditLine, () => edit(booking));
+      if (can.feedback && !inDrawer) add('feedback', 'View feedback', RiChat3Line, () => view(booking));
+      if (can.message && !inDrawer) add('message', 'View message', RiMessage2Line, () => view(booking));
+      if (can.bookNext) add('bookNext', 'Book next session', RiStackLine, () => bookNext(booking));
+      if (can.reschedule) add('reschedule', 'Reschedule', RiCalendarScheduleLine, () => reschedule(booking));
+      if (can.complete) add('complete', 'Mark complete', RiCheckboxCircleLine, () => markComplete(booking));
+      if (can.noShow) {
+        add('noShowClient', 'No-show: client didn’t join', RiUserUnfollowLine, () => markNoShow(booking, 'client'));
+        add('noShowTherapist', 'No-show: therapist didn’t join', RiUserForbidLine, () => markNoShow(booking, 'therapist'));
+      }
+      if (can.transfer) add('transfer', 'Transfer therapist', RiArrowLeftRightLine, () => transfer(booking));
+      if (can.hold) add('hold', 'Put on hold (no refund)', RiPauseCircleLine, () => putOnHold(booking));
+      if (can.cancelRefund) add('cancelRefund', 'Cancel + refund', RiRefund2Line, () => askCancelRefund(booking), { isDanger: true });
+      add('delete', 'Delete', RiDeleteBinLine, () => askDelete(booking), { isDanger: true });
+      return items;
+    },
+    [view, openMeet, edit, bookNext, reschedule, markComplete, markNoShow, transfer, putOnHold, askCancelRefund, askDelete],
+  );
+
+  /** The one action shown on the row (D6): what the booking most needs next. */
+  const primaryFor = useCallback(
+    (booking) => {
+      if (!booking) return null;
+      const can = allowedActions(booking);
+      if (can.complete && isPastDue(booking)) {
+        return { id: 'complete', label: 'Mark complete', icon: RiCheckboxCircleLine, onAction: () => markComplete(booking) };
+      }
+      if (booking.status === 'completed' && can.bookNext) {
+        return { id: 'bookNext', label: 'Book next', icon: RiStackLine, onAction: () => bookNext(booking) };
+      }
+      return null;
+    },
+    [markComplete, bookNext],
+  );
+
+  return {
+    // state
+    modal,
+    closeModal,
+    confirm,
+    confirmOpen,
+    setConfirmOpen,
+    version,
+    // actions
+    view,
+    openMeet,
+    markComplete,
+    completeSession,
+    markNoShow,
+    putOnHold,
+    reschedule,
+    rescheduled,
+    transfer,
+    transferred,
+    edit,
+    editSaved,
+    bookNext,
+    bookedNext,
+    newBooking,
+    addRecord,
+    created,
+    askCancelRefund,
+    cancelRefund,
+    askDelete,
+    deleteBooking,
+    // builders
+    menuFor,
+    primaryFor,
+  };
+}

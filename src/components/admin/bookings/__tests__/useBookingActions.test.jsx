@@ -1,0 +1,381 @@
+/** @jest-environment jsdom */
+import { act, renderHook } from '@testing-library/react';
+
+const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(), info: jest.fn() });
+jest.mock('../../../board/base/toast/toast.tsx', () => ({
+  get toast() {
+    return mockToast;
+  },
+  Toaster: () => null,
+}));
+
+const mockAdmin = {
+  markNoShow: jest.fn(),
+  cancelOnlySession: jest.fn(),
+  completeSession: jest.fn(),
+  cancelRefundSession: jest.fn(),
+  deleteAssessmentSession: jest.fn(),
+  revertSession: jest.fn(),
+  getRecordHistory: jest.fn(),
+};
+const mockSessions = { deleteSession: jest.fn() };
+jest.mock('../../../../lib/backendApi.js', () => ({
+  get adminApi() {
+    return mockAdmin;
+  },
+  get sessionsApi() {
+    return mockSessions;
+  },
+}));
+
+import useBookingActions from '@/components/admin/bookings/useBookingActions';
+
+const booked = {
+  id: 's1',
+  status: 'booked',
+  client_id: 'c1',
+  psychologist_id: 'p1',
+  client: { first_name: 'Asha', last_name: 'Menon' },
+  scheduled_date: '2099-01-01',
+  scheduled_time: '10:00:00',
+};
+
+function setup(overrides = {}) {
+  const callbacks = {
+    onPatch: jest.fn(),
+    onReload: jest.fn(),
+    onRemoved: jest.fn(),
+    onOpen: jest.fn(),
+    beforeModal: jest.fn(),
+    afterModal: jest.fn(),
+    ...overrides,
+  };
+  const hook = renderHook(() => useBookingActions(callbacks));
+  return { ...hook, callbacks };
+}
+
+/** The Undo button of the newest success toast. */
+const lastUndo = () => {
+  const calls = mockToast.success.mock.calls;
+  return calls[calls.length - 1][1]?.actions?.[0];
+};
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  Object.values(mockAdmin).forEach((fn) => fn.mockReset());
+  mockSessions.deleteSession.mockReset();
+  mockToast.success.mockReset();
+  mockToast.error.mockReset();
+  mockToast.info.mockReset();
+});
+afterEach(() => jest.useRealTimers());
+
+describe('no-show', () => {
+  test('marks a therapist no-show at once, then Undo reverts the status', async () => {
+    mockAdmin.markNoShow.mockResolvedValue({ success: true });
+    mockAdmin.revertSession.mockResolvedValue({ reverted: true });
+    const { result, callbacks } = setup();
+
+    let out;
+    await act(async () => {
+      out = await result.current.markNoShow(booked, 'therapist');
+    });
+    expect(out.ok).toBe(true);
+    expect(mockAdmin.markNoShow).toHaveBeenCalledWith('s1', 'therapist');
+    expect(callbacks.onPatch).toHaveBeenCalledWith('s1', { status: 'no_show', no_show_by: 'therapist' });
+    expect(mockToast.success).toHaveBeenCalledWith('Asha Menon: therapist no-show', expect.anything());
+    expect(result.current.version).toBe(1);
+
+    await act(async () => {
+      await lastUndo().onClick();
+    });
+    expect(mockAdmin.revertSession).toHaveBeenCalledWith('s1', { field: 'status', to: 'booked' });
+    expect(callbacks.onPatch).toHaveBeenLastCalledWith('s1', { status: 'booked', no_show_by: null });
+    expect(result.current.version).toBe(2);
+  });
+
+  test('anything but "therapist" is a client no-show', async () => {
+    mockAdmin.markNoShow.mockResolvedValue({ success: true });
+    const { result } = setup();
+    await act(async () => {
+      await result.current.markNoShow(booked, 'whoever');
+    });
+    expect(mockAdmin.markNoShow).toHaveBeenCalledWith('s1', 'client');
+  });
+
+  test('a failure rolls back and says so', async () => {
+    mockAdmin.markNoShow.mockResolvedValue({ success: false, message: 'Session is in the future' });
+    const { result, callbacks } = setup();
+    let out;
+    await act(async () => {
+      out = await result.current.markNoShow(booked, 'client');
+    });
+    expect(out.ok).toBe(false);
+    expect(callbacks.onPatch).toHaveBeenLastCalledWith('s1', { status: 'booked', no_show_by: null });
+    expect(mockToast.error).toHaveBeenCalledWith(expect.any(String), { description: 'Session is in the future' });
+    expect(result.current.version).toBe(0);
+  });
+});
+
+test('put on hold: cancel without refund, with Undo', async () => {
+  mockAdmin.cancelOnlySession.mockResolvedValue({ success: true });
+  mockAdmin.revertSession.mockResolvedValue({});
+  const { result, callbacks } = setup();
+  await act(async () => {
+    await result.current.putOnHold(booked);
+  });
+  expect(mockAdmin.cancelOnlySession).toHaveBeenCalledWith('s1');
+  expect(callbacks.onPatch).toHaveBeenCalledWith('s1', { status: 'on_hold' });
+  await act(async () => {
+    await lastUndo().onClick();
+  });
+  expect(mockAdmin.revertSession).toHaveBeenCalledWith('s1', { field: 'status', to: 'booked' });
+});
+
+describe('mark complete', () => {
+  test('opens the completion modal, then completes with the form', async () => {
+    mockAdmin.completeSession.mockResolvedValue({ success: true });
+    const { result, callbacks } = setup();
+    act(() => result.current.markComplete(booked));
+    expect(result.current.modal).toEqual({ kind: 'complete', booking: booked });
+    expect(callbacks.beforeModal).toHaveBeenCalledWith('complete', booked);
+
+    await act(async () => {
+      await result.current.completeSession(booked, { summary: ' ok ', report: 'r', completion_date: '2099-01-01' });
+    });
+    expect(mockAdmin.completeSession).toHaveBeenCalledWith('s1', {
+      summary: 'ok',
+      report: 'r',
+      summary_notes: '',
+      completion_date: '2099-01-01',
+    });
+    expect(callbacks.onPatch).toHaveBeenCalledWith('s1', { status: 'completed' });
+    expect(result.current.modal).toBeNull();
+    expect(callbacks.afterModal).toHaveBeenCalledWith('complete', booked);
+    // The server can't undo a completion: no Undo button.
+    expect(lastUndo()).toBeUndefined();
+  });
+
+  test('a failure throws (the modal stays open) and changes nothing', async () => {
+    mockAdmin.completeSession.mockRejectedValue(new Error('nope'));
+    const { result, callbacks } = setup();
+    act(() => result.current.markComplete(booked));
+    await act(async () => {
+      await expect(result.current.completeSession(booked, {})).rejects.toThrow('nope');
+    });
+    expect(callbacks.onPatch).not.toHaveBeenCalled();
+    expect(result.current.modal?.kind).toBe('complete');
+  });
+
+  test('an already completed session is refused', () => {
+    const { result } = setup();
+    act(() => result.current.markComplete({ ...booked, status: 'completed' }));
+    expect(result.current.modal).toBeNull();
+    expect(mockToast.error).toHaveBeenCalled();
+  });
+});
+
+describe('cancel + refund', () => {
+  test('asks first, then cancels, reloads and offers no Undo', async () => {
+    mockAdmin.cancelRefundSession.mockResolvedValue({ success: true, message: 'Refund sent to Operations.' });
+    const { result, callbacks } = setup();
+    act(() => result.current.askCancelRefund(booked));
+    expect(result.current.confirm).toEqual({ kind: 'refund', booking: booked });
+    expect(result.current.confirmOpen).toBe(true);
+
+    await act(async () => {
+      await result.current.cancelRefund(booked);
+    });
+    expect(mockAdmin.cancelRefundSession).toHaveBeenCalledWith('s1');
+    expect(callbacks.onPatch).toHaveBeenCalledWith('s1', { status: 'cancelled' });
+    expect(callbacks.onReload).toHaveBeenCalled();
+    expect(mockToast.success).toHaveBeenCalledWith('Refund sent to Operations.');
+    expect(lastUndo()).toBeUndefined();
+  });
+
+  test('a refused cancel throws so the dialog stays open', async () => {
+    mockAdmin.cancelRefundSession.mockResolvedValue({ success: false, error: 'Already refunded' });
+    const { result, callbacks } = setup();
+    await act(async () => {
+      await expect(result.current.cancelRefund(booked)).rejects.toThrow('Already refunded');
+    });
+    expect(callbacks.onPatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('delete', () => {
+  test('a session goes through sessionsApi, an assessment through its own endpoint', async () => {
+    mockSessions.deleteSession.mockResolvedValue({ success: true });
+    mockAdmin.deleteAssessmentSession.mockResolvedValue({ success: true });
+    const { result, callbacks } = setup();
+    act(() => result.current.askDelete(booked));
+    expect(result.current.confirm).toEqual({ kind: 'delete', booking: booked });
+
+    await act(async () => {
+      await result.current.deleteBooking(booked);
+    });
+    expect(mockSessions.deleteSession).toHaveBeenCalledWith('s1');
+    expect(callbacks.onRemoved).toHaveBeenCalledWith('s1');
+
+    await act(async () => {
+      await result.current.deleteBooking({ ...booked, id: 'a1', session_type: 'assessment' });
+    });
+    expect(mockAdmin.deleteAssessmentSession).toHaveBeenCalledWith('a1');
+  });
+
+  test('a failed delete throws and keeps the row', async () => {
+    mockSessions.deleteSession.mockResolvedValue({ success: false, message: 'Has payments' });
+    const { result, callbacks } = setup();
+    await act(async () => {
+      await expect(result.current.deleteBooking(booked)).rejects.toThrow('Has payments');
+    });
+    expect(callbacks.onRemoved).not.toHaveBeenCalled();
+  });
+});
+
+describe('modals', () => {
+  test('transfer passes the therapist id from the nested record', () => {
+    const { result } = setup();
+    act(() => result.current.transfer({ ...booked, psychologist_id: null, psychologist: { id: 'p9' } }));
+    expect(result.current.modal.kind).toBe('transfer');
+    expect(result.current.modal.booking.psychologist_id).toBe('p9');
+  });
+
+  test('transferred and bookedNext close the modal and reload', () => {
+    const { result, callbacks } = setup();
+    act(() => result.current.transfer(booked));
+    act(() => result.current.transferred(booked));
+    expect(result.current.modal).toBeNull();
+    expect(callbacks.onReload).toHaveBeenCalledTimes(1);
+    act(() => result.current.bookNext(booked));
+    act(() => result.current.bookedNext(booked));
+    expect(result.current.modal).toBeNull();
+    expect(callbacks.onReload).toHaveBeenCalledTimes(2);
+  });
+
+  test('reschedule merges the updated session into the row', () => {
+    const { result, callbacks } = setup();
+    act(() => result.current.reschedule(booked));
+    expect(result.current.modal).toEqual({ kind: 'reschedule', booking: booked });
+    act(() => result.current.rescheduled(booked, { id: 's1', status: 'rescheduled', scheduled_date: '2099-02-02' }));
+    expect(callbacks.onPatch).toHaveBeenCalledWith('s1', { id: 's1', status: 'rescheduled', scheduled_date: '2099-02-02' });
+  });
+
+  test('new booking and add record open their modals; created reloads', () => {
+    const { result, callbacks } = setup();
+    act(() => result.current.newBooking());
+    expect(result.current.modal).toEqual({ kind: 'newBooking', booking: null });
+    act(() => result.current.closeModal());
+    act(() => result.current.addRecord());
+    expect(result.current.modal.kind).toBe('addRecord');
+    act(() => result.current.created('addRecord'));
+    expect(callbacks.onReload).toHaveBeenCalled();
+    expect(mockToast.success).toHaveBeenCalledWith('Session record added.');
+  });
+
+  test('closeModal twice calls afterModal once', () => {
+    const { result, callbacks } = setup();
+    act(() => result.current.edit(booked));
+    act(() => result.current.closeModal());
+    act(() => result.current.closeModal());
+    expect(callbacks.afterModal).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('edit', () => {
+  test('a therapist-only change offers Undo through revertSession', async () => {
+    mockAdmin.revertSession.mockResolvedValue({});
+    const { result, callbacks } = setup();
+    await act(async () => {
+      result.current.editSaved(booked, { ...booked, psychologist_id: 'p2' });
+    });
+    expect(callbacks.onReload).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await lastUndo().onClick();
+    });
+    expect(mockAdmin.revertSession).toHaveBeenCalledWith('s1', { field: 'psychologist_id', to: 'p1' });
+    expect(callbacks.onReload).toHaveBeenCalledTimes(2);
+  });
+
+  test('a status-only change offers Undo of the status', async () => {
+    mockAdmin.revertSession.mockResolvedValue({});
+    const { result } = setup();
+    await act(async () => {
+      result.current.editSaved(booked, { ...booked, status: 'cancelled' });
+    });
+    await act(async () => {
+      await lastUndo().onClick();
+    });
+    expect(mockAdmin.revertSession).toHaveBeenCalledWith('s1', { field: 'status', to: 'booked' });
+  });
+
+  test('both changed, or neither: no Undo', async () => {
+    const { result } = setup();
+    await act(async () => {
+      result.current.editSaved(booked, { ...booked, status: 'cancelled', psychologist_id: 'p2' });
+      result.current.editSaved(booked, { ...booked });
+    });
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe('menus', () => {
+  const ids = (items) => items.map((i) => i.id);
+
+  test('an upcoming booking offers the full set', () => {
+    const { result } = setup();
+    expect(ids(result.current.menuFor({ ...booked, google_meet_link: 'meet.google.com/x' }))).toEqual([
+      'view', 'meet', 'edit', 'reschedule', 'complete', 'noShowClient', 'noShowTherapist', 'transfer', 'hold', 'cancelRefund', 'delete',
+    ]);
+  });
+
+  test('a completed package session: message, feedback, book next; no status actions', () => {
+    const { result } = setup();
+    const done = { ...booked, status: 'completed', session_type: 'package', session_count: 4, package_session_number: 1, rating: 5 };
+    expect(ids(result.current.menuFor(done))).toEqual(['view', 'edit', 'feedback', 'message', 'bookNext', 'delete']);
+    expect(result.current.primaryFor(done)).toMatchObject({ id: 'bookNext' });
+  });
+
+  test('in the drawer, the view items are left out', () => {
+    const { result } = setup();
+    expect(ids(result.current.menuFor(booked, { inDrawer: true }))).not.toContain('view');
+  });
+
+  test('an overdue session’s row action is Mark complete; a future one has none', () => {
+    const { result } = setup();
+    expect(result.current.primaryFor({ ...booked, scheduled_date: '2000-01-01' })).toMatchObject({ id: 'complete' });
+    expect(result.current.primaryFor(booked)).toBeNull();
+  });
+
+  test('on hold is not offered again; cancelled offers only edit and delete', () => {
+    const { result } = setup();
+    expect(ids(result.current.menuFor({ ...booked, status: 'on_hold' }))).not.toContain('hold');
+    expect(ids(result.current.menuFor({ ...booked, status: 'cancelled' }))).toEqual([
+      'view', 'edit', 'complete', 'noShowClient', 'noShowTherapist', 'delete',
+    ]);
+  });
+
+  test('menu items run their actions', async () => {
+    mockAdmin.markNoShow.mockResolvedValue({ success: true });
+    const { result, callbacks } = setup();
+    const items = result.current.menuFor(booked);
+    act(() => items.find((i) => i.id === 'view').onAction());
+    expect(callbacks.onOpen).toHaveBeenCalledWith(booked);
+    await act(async () => {
+      await items.find((i) => i.id === 'noShowTherapist').onAction();
+    });
+    expect(mockAdmin.markNoShow).toHaveBeenCalledWith('s1', 'therapist');
+    act(() => items.find((i) => i.id === 'cancelRefund').onAction());
+    expect(result.current.confirm.kind).toBe('refund');
+  });
+});
+
+test('openMeet opens the link in a new tab, or says there is none', () => {
+  const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+  const { result } = setup();
+  act(() => result.current.openMeet({ ...booked, google_meet_link: 'meet.google.com/abc' }));
+  expect(open).toHaveBeenCalledWith('https://meet.google.com/abc', '_blank', 'noopener,noreferrer');
+  act(() => result.current.openMeet(booked));
+  expect(mockToast.error).toHaveBeenCalled();
+  open.mockRestore();
+});

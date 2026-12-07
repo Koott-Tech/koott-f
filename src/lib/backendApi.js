@@ -1170,6 +1170,14 @@ export const adminApi = {
     return res?.data ?? res;
   },
 
+  /**
+   * Therapists for a filter's options (Bookings, redesign S3.1): one
+   * background request, no retries (the admin API is rate limited per person).
+   */
+  async getTherapistOptions() {
+    return apiRequest('/admin/psychologists?limit=1000', { retries: 0, silent: true });
+  },
+
   // Get all users
   async getUsers(params = {}) {
     const queryParams = new URLSearchParams();

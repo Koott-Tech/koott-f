@@ -1,0 +1,38 @@
+'use client';
+
+import { TypedConfirmModal } from '@/components/admin/kit';
+import { clientName, formatDate, formatPrice, formatTime } from './bookingFormat';
+
+/**
+ * The typed confirmations for Cancel + refund and Delete (D10), driven by
+ * useBookingActions' `confirm` state. Render it inside the page's BoardRoot.
+ * The person types the client's name (or REFUND / DELETE when there is none).
+ */
+export default function BookingDialogs({ actions }) {
+  const { confirm, confirmOpen, setConfirmOpen } = actions;
+  const booking = confirm?.booking;
+  const name = clientName(booking);
+  const when = booking ? `${formatDate(booking.scheduled_date)} at ${formatTime(booking.scheduled_time)}` : '';
+  const isRefund = confirm?.kind === 'refund';
+  const expected = name || (isRefund ? 'REFUND' : 'DELETE');
+
+  return (
+    <TypedConfirmModal
+      isOpen={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      title={isRefund ? 'Cancel and refund?' : 'Delete this booking?'}
+      description={
+        !booking
+          ? undefined
+          : isRefund
+            ? `${name || 'This'} session on ${when} is cancelled and the therapist’s Google Calendar event is removed, so the slot reopens. A refund request${booking.price != null ? ` for ${formatPrice(booking.price)}` : ''} goes to Operations; Razorpay refunds it once they approve. This can’t be undone.`
+            : `${name ? `${name}’s` : 'This'} session on ${when} is deleted. This can’t be undone.`
+      }
+      expectedText={expected}
+      inputLabel={`Type “${expected}” to confirm`}
+      confirmLabel={isRefund ? 'Cancel + refund' : 'Delete'}
+      pendingLabel={isRefund ? 'Cancelling…' : 'Deleting…'}
+      onConfirm={() => (isRefund ? actions.cancelRefund(booking) : actions.deleteBooking(booking))}
+    />
+  );
+}
