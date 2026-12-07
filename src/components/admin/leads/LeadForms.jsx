@@ -16,17 +16,19 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * PeoplePicker: type to find a staff member (GET /api/tasks/people, loaded
  * once per page, as the old AssigneePicker). value / onChange: a people key,
  * 'user:<id>' or 'psychologist:<id>'. Picking nothing leaves the value as it is.
+ * filter(person) (optional) keeps only some people (the Blog calendar's
+ * therapists).
  */
-export function PeoplePicker({ label, value, onChange, meKey, isDisabled, error, hint, placeholder = 'Search people', 'aria-label': ariaLabel }) {
+export function PeoplePicker({ label, value, onChange, meKey, isDisabled, error, hint, placeholder = 'Search people', filter, 'aria-label': ariaLabel }) {
   const { people, error: loadError, loaded } = usePeople();
   const items = useMemo(
     () =>
-      people.map((p) => ({
+      (filter ? people.filter(filter) : people).map((p) => ({
         id: p.key,
         label: p.key === meKey ? `${p.name} (me)` : p.name,
         sub: [p.roleLabel, ...(p.teams || []).map((t) => t.name)].filter(Boolean).join(' · '),
       })),
-    [people, meKey],
+    [people, meKey, filter],
   );
   return (
     <div className="flex flex-col gap-1">

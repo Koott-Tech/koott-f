@@ -2,10 +2,20 @@
 // the first Tab stop, and the phone tab bar fits a 375px screen. /marketing
 // (S7.1): the marketing role gets its own nav and none of the admin-only calls.
 // S7.2: every analytics section is its own page, fits 375px, and the old
-// /marketing/sections?section= links land on them.
+// /marketing/sections?section= links land on them. S7.3: the content and
+// work pages fit 375px too.
 import { expect, test } from '@playwright/test';
 import { openAs, topBarTitle } from './support/smoke.mjs';
-import { MARKETING_API, MARKETING_HIGHLIGHTS, MARKETING_TRAFFIC } from './support/smokePages.mjs';
+import {
+  ASSESSMENT_PAGES_API,
+  BETTER_PARENTING_API,
+  BLOG_CALENDAR_API,
+  EVENT_RESULTS_API,
+  MARKETING_API,
+  MARKETING_HIGHLIGHTS,
+  MARKETING_TRAFFIC,
+  TASK,
+} from './support/smokePages.mjs';
 
 test.describe('admin shell', () => {
   let tab;
@@ -160,6 +170,63 @@ test('marketing: every analytics section fits a 375px screen, and old /marketing
       await page.goto(`/marketing/sections?${query}`);
       await expect(page).toHaveURL(to);
       expect(page.url()).toContain('range=last7');
+    }
+    expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test('S7.3: the marketing content and work pages fit a 375px screen', async ({ browser }, testInfo) => {
+  const tab = await openAs(browser, testInfo, 'marketing', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  try {
+    const { page } = tab;
+    tab.setApi({
+      ...BLOG_CALENDAR_API,
+      ...EVENT_RESULTS_API,
+      ...ASSESSMENT_PAGES_API,
+      'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-mkt' } },
+    });
+    const pages = [
+      ['/marketing/blog-calendar', 'Blog calendar', 'Sleep and teens'],
+      ['/marketing/blog-calendar?view=month', 'Blog calendar', 'This month'],
+      ['/marketing/event-results', 'Event results', 'Mindful parenting'],
+      ['/marketing/assessments', 'Assessment pages', 'ADHD assessment'],
+      ['/marketing/assessments?assessmentPage=a1', 'Assessment pages', 'ADHD assessment'],
+      ['/marketing/tasks', null, 'Call Asha about her package'],
+    ];
+    for (const [path, heading, shows] of pages) {
+      await page.goto(path);
+      const main = page.locator('main');
+      if (heading) await expect(main.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+      await expect(page.getByText(shows).first()).toBeVisible();
+      expect(await fits(page), `${path} is no wider than the screen`).toBeLessThanOrEqual(0);
+    }
+    // One TaskDock: the shell's, in the top bar.
+    await page.goto('/marketing/tasks');
+    await expect(page.getByText('Call Asha about her package').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Quick add a task' })).toHaveCount(1);
+    expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+test('S7.3: Assessment pages and Better Parenting fit a 375px screen as superadmin', async ({ browser }, testInfo) => {
+  const tab = await openAs(browser, testInfo, 'superadmin', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  try {
+    const { page } = tab;
+    tab.setApi({ ...ASSESSMENT_PAGES_API, ...BETTER_PARENTING_API });
+    for (const [path, heading, shows] of [
+      ['/superadmin/assessments', 'Assessment pages', 'ADHD assessment'],
+      ['/superadmin/better-parenting', 'Better Parenting', 'Parenting toddlers'],
+    ]) {
+      await page.goto(path);
+      await expect(page.locator('main').getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+      await expect(page.locator('main').getByText(shows).first()).toBeVisible();
+      expect(await fits(page), `${path} is no wider than the screen`).toBeLessThanOrEqual(0);
     }
     expect(tab.errors, 'no uncaught or console errors').toEqual([]);
   } finally {

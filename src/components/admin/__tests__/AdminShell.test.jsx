@@ -243,7 +243,9 @@ describe('AdminShell as marketing (S7.1)', () => {
     const group = within(side).getByRole('group', { name: 'Marketing' });
     expect(within(group).getByRole('link', { name: 'Highlights', current: 'page' })).toHaveAttribute('href', '/marketing');
     expect(within(side).getByRole('group', { name: 'Clients & sessions' })).toBeInTheDocument();
-    expect(within(side).queryByRole('link', { name: 'Blog calendar' })).not.toBeInTheDocument();
+    // S7.3: Blog calendar (no /admin version) is in their Marketing group; Blog (they have /admin/blogs) isn't.
+    expect(within(group).getByRole('link', { name: 'Blog calendar' })).toHaveAttribute('href', '/marketing/blog-calendar');
+    expect(within(side).queryByRole('link', { name: 'Blog' })).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Inbox, 3 unread' })).toBeInTheDocument();
     expect(mockApi.getNavCounts).toHaveBeenCalledTimes(1);
   });

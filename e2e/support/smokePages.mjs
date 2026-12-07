@@ -362,7 +362,7 @@ const LEAD_SOURCES = {
   bookingChannels: [{ label: 'Website', channel: 'website', bookings: 5, clients: 3, revenue: 7500 }],
 };
 
-const TASK = {
+export const TASK = {
   id: 'tk1',
   title: 'Call Asha about her package',
   status: 'todo',
@@ -483,13 +483,28 @@ const APPLICATIONS_API = {
 const LEAD_SOURCES_API = { 'GET /leads/sources': LEAD_SOURCES };
 const BLOGS_API = { 'GET /blogs/admin': { blogs: [BLOG], pagination: { page: 1, limit: 200, total: 1 } } };
 const EVENT_PAGES_API = { 'GET /event-pages/admin': { pages: [EVENT_PAGE], pagination: { page: 1, limit: 200, total: 1 } } };
-const ASSESSMENT_PAGES_API = {
+// S7.3: koott-b blogCalendarController.calendar and leadsController.eventResults.
+export const BLOG_CALENDAR_API = {
+  'GET /blog-calendar': {
+    items: [
+      { kind: 'plan', stage: 'planned', id: 'tp1', title: 'Exam stress', date: `${TODAY}T04:30:00.000Z`, taskId: 'tp1' },
+      { kind: 'post', stage: 'drafted', id: 'b2', slug: 'sleep-teens', title: 'Sleep and teens', status: 'draft', date: `${TODAY}T05:00:00.000Z`, reviewer: null, reviewTaskId: null },
+      { kind: 'post', stage: 'published', id: 'b1', slug: 'child-sleep', title: 'Helping your child sleep', status: 'published', date: CREATED, reviewer: null, reviewTaskId: null },
+    ],
+  },
+};
+export const EVENT_RESULTS_API = {
+  'GET /leads/event-results': {
+    events: [{ slug: 'mindful-parenting', title: 'Mindful parenting', registrations: 10, attended: 6, converted: 3, paying: 2, first: CREATED, last: CREATED }],
+  },
+};
+export const ASSESSMENT_PAGES_API = {
   'GET /assessments/admin': {
     assessments: [{ id: 'a1', slug: 'adhd', hero_title: 'ADHD assessment', seo_title: 'ADHD assessment', status: 'published', category: 'Child', menu_order: 0, created_at: CREATED, updated_at: CREATED }],
     pagination: { page: 1, limit: 200, total: 1, totalPages: 1 },
   },
 };
-const BETTER_PARENTING_API = {
+export const BETTER_PARENTING_API = {
   'GET /better-parenting/admin': {
     pages: [{ id: 'bp1', slug: 'toddlers', hero_title: 'Parenting toddlers', hero_subtext: 'Calm mornings', status: 'draft', menu_order: 0, created_at: CREATED, updated_at: CREATED }],
     pagination: { page: 1, limit: 200, total: 1, totalPages: 1 },
@@ -971,8 +986,9 @@ export const DASHBOARD_PAGES = [
   { path: '/marketing/blogs', role: 'marketing', shell: 'admin', title: 'Blog', heading: 'Blog posts', table: 'Blog posts', shows: 'Helping your child sleep', api: BLOGS_API },
   { path: '/marketing/events-cms', role: 'marketing', shell: 'admin', title: 'Event pages', heading: 'Event pages', table: 'Event pages', shows: 'Parenting workshop', api: EVENT_PAGES_API },
   { path: '/marketing/event-registrations', role: 'marketing', shell: 'admin', title: 'Event registrations', heading: 'Event registrations', table: 'Event registrations', shows: 'Lakshmi Nair', api: EVENTS_API },
-  { path: '/marketing/blog-calendar', role: 'marketing', shell: 'admin', title: 'Blog calendar', api: { 'GET /blog-calendar': { items: [] } } },
-  { path: '/marketing/event-results', role: 'marketing', shell: 'admin', title: 'Event results', api: { 'GET /leads/event-results': { events: [] } } },
+  { path: '/marketing/blog-calendar', role: 'marketing', shell: 'admin', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
+  { path: '/marketing/blog-calendar?view=month', role: 'marketing', shell: 'admin', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
+  { path: '/marketing/event-results', role: 'marketing', shell: 'admin', title: 'Event results', heading: 'Event results', table: 'Event results', shows: 'Mindful parenting', api: EVENT_RESULTS_API },
   { path: '/marketing/assessments', role: 'marketing', shell: 'admin', title: 'Assessments', heading: 'Assessment pages', table: 'Assessment pages', shows: 'ADHD assessment', drawer: { query: 'assessmentPage=a1', name: 'ADHD assessment' }, api: ASSESSMENT_PAGES_API },
   { path: '/marketing/tasks', role: 'marketing', shell: 'admin', title: 'Tasks', shows: 'Call Asha about her package', api: { 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-mkt' } } } },
   // Admins open /marketing in the same shell, with "Marketing › Highlights".
@@ -981,6 +997,8 @@ export const DASHBOARD_PAGES = [
   { path: '/marketing/reports', role: 'admin', shell: 'admin', title: 'Reports', heading: 'Reports', shows: 'Booking Funnel', api: MARKETING_API },
   { path: '/marketing/reports/booking-funnel', role: 'admin', shell: 'admin', title: 'Reports', heading: 'Booking Funnel', table: 'Booking Funnel', shows: 'Started booking', api: MARKETING_API },
   { path: '/marketing/real-time', role: 'admin', shell: 'admin', title: 'Real-time', heading: 'Real-time', shows: 'Pages they are on', api: MARKETING_API },
+  { path: '/marketing/blog-calendar', role: 'admin', shell: 'admin', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
+  { path: '/marketing/event-results', role: 'admin', shell: 'admin', title: 'Event results', heading: 'Event results', table: 'Event results', shows: 'Mindful parenting', api: EVENT_RESULTS_API },
   { path: '/marketing/bookings', role: 'admin', shell: 'admin', title: 'Bookings & slots', heading: 'Bookings & slots', table: 'Teams', shows: 'Group A', api: MARKETING_API },
   { path: '/operations/bookings', role: 'operations', heading: 'Bookings', table: 'Bookings', shows: 'Asha Menon', drawer: { query: 'booking=s1', name: 'Asha Menon' }, api: BOOKINGS_API },
   { path: '/operations/clients', role: 'operations', heading: 'Clients', table: 'Clients', shows: 'Asha Menon', drawer: { query: 'client=c1', name: 'Asha Menon' }, api: CLIENTS_API },
