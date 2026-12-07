@@ -13,6 +13,7 @@ const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
 const mockFetch = jest.fn();
+const mockPush = jest.fn();
 const mockTasks = { create: jest.fn() };
 jest.mock('../../../../lib/staffApi.js', () => ({
   staffFetch: (...a) => mockFetch(...a),
@@ -44,6 +45,7 @@ jest.mock('next/navigation', () => {
       return React.useMemo(() => new URLSearchParams(search), [search]);
     },
     usePathname: () => '/hr/onboarding',
+    useRouter: () => ({ push: mockPush, replace: jest.fn() }),
   };
 });
 
@@ -118,6 +120,8 @@ test('?open=<id> opens the drawer with each missing step’s link and Ask to con
   fireEvent.click(within(drawer).getByRole('button', { name: 'Ask to connect' }));
   await waitFor(() => expect(mockTasks.create).toHaveBeenCalledWith(expect.objectContaining({ title: 'Connect your Google Calendar', assignee_id: 'p1' })));
   expect(await within(drawer).findByText('Task sent')).toBeInTheDocument();
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Open in Therapists' }));
+  expect(mockPush).toHaveBeenCalledWith('/hr/therapists?therapist=p1');
 });
 
 test('the Still to do filter narrows the table through the URL', async () => {

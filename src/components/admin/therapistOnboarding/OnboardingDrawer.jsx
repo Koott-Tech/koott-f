@@ -12,8 +12,9 @@ import { firstName, isComplete, stepLink } from './onboardingData';
  * Therapist groups) or, for the calendar, "Ask to connect" (a task to the
  * therapist). The primary action sends the 10-step onboarding checklist.
  * sent: { 'id:calendar': true, 'id:checklist': true } for this visit.
+ * onOpenTherapist(t): go to that therapist on the Therapists page.
  */
-export default function OnboardingDrawer({ therapist, therapistId, isOpen, onClose, isLoading, error, onRetry, base, sent, busy, onTask }) {
+export default function OnboardingDrawer({ therapist, therapistId, isOpen, onClose, isLoading, error, onRetry, base, sent, busy, onTask, onOpenTherapist }) {
   const t = therapist;
   const complete = isComplete(t);
   const checklistSent = Boolean(t && sent[`${t.id}:checklist`]);
@@ -113,7 +114,7 @@ export default function OnboardingDrawer({ therapist, therapistId, isOpen, onClo
             }
           : undefined
       }
-      secondaryActions={t ? [{ id: 'therapist', label: 'Open in Therapists', icon: RiExternalLinkLine, onPress: () => window.location.assign(`${base}/therapists?therapist=${encodeURIComponent(t.id)}`) }] : []}
+      secondaryActions={t ? [{ id: 'therapist', label: 'Open in Therapists', icon: RiExternalLinkLine, onPress: () => onOpenTherapist(t) }] : []}
       sections={sections}
       size="md"
       isLoading={!t && isLoading}

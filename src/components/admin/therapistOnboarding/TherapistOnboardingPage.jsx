@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { RiCalendarCheckLine, RiExternalLinkLine, RiEyeLine, RiListCheck3, RiMailSendLine, RiRefreshLine, RiUserAddLine } from '@remixicon/react';
 import { Chip } from '@/components/board/base/badges/chip';
 import { Button, ButtonLink } from '@/components/board/base/buttons/button';
@@ -136,7 +137,8 @@ function OnboardingBody({ base }) {
     setTyped('');
   };
   const filtered = f.activeCount || typed;
-  const therapistHref = (t) => `${base}/therapists?therapist=${encodeURIComponent(t.id)}`;
+  const router = useRouter();
+  const openTherapist = (t) => router.push(`${base}/therapists?therapist=${encodeURIComponent(t.id)}`);
 
   return (
     <>
@@ -189,7 +191,7 @@ function OnboardingBody({ base }) {
                   ? { id: 'checklist', label: 'Send checklist', icon: RiMailSendLine, onAction: () => sendTask(t, 'checklist') }
                   : null,
                 calendarOpen ? { id: 'calendar', label: 'Ask to connect calendar', icon: RiCalendarCheckLine, onAction: () => sendTask(t, 'calendar') } : null,
-                { id: 'therapist', label: 'Open in Therapists', icon: RiExternalLinkLine, onAction: () => window.location.assign(therapistHref(t)) },
+                { id: 'therapist', label: 'Open in Therapists', icon: RiExternalLinkLine, onAction: () => openTherapist(t) },
               ].filter(Boolean);
             }}
             onSearchShortcut={() => searchBox.current?.querySelector('input')?.focus()}
@@ -222,6 +224,7 @@ function OnboardingBody({ base }) {
         sent={sent}
         busy={busy}
         onTask={sendTask}
+        onOpenTherapist={openTherapist}
       />
     </>
   );
