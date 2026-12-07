@@ -4,6 +4,13 @@ import { useEffect } from 'react';
 
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
 const RECHECK_MS = [120, 400];
+// After a close, React Aria puts focus back on the opener a frame after the
+// dialog leaves the DOM (at the end of its exit animation). Look once the
+// dialogs are gone and that has had time to happen; give up after a while.
+const AFTER_GONE_MS = 100;
+const GIVE_UP_MS = 3000;
+// The admin shell's <main> (AdminShell's MAIN_ID, tabIndex -1).
+const MAIN_SELECTOR = '#admin-main';
 
 function focusIsLost(doc) {
   const active = doc.activeElement;
@@ -26,6 +33,48 @@ function dialogOnTop(doc, dialog) {
 }
 
 /**
+ * Any dialog in the document, the closing one included: it stays in the DOM
+ * through its exit animation, and React Aria restores focus only when it
+ * goes, so wait for that rather than step in first.
+ */
+function anyDialogInDocument(doc) {
+  return doc.querySelector(DIALOG_SELECTOR) !== null;
+}
+
+/**
+ * After a drawer closes, React Aria returns focus to the element that had it
+ * when the drawer opened. When there was none (opened from the URL, from ⌘K
+ * on another page) or it is gone (a ⋮ menu item, a re-rendered row), focus
+ * would fall to <body>: send it to the page's <main> instead, so the next
+ * Tab starts from the page, not the top of the document.
+ */
+function restoreAfterClose(doc) {
+  const win = doc.defaultView ?? window;
+  let timer = 0;
+  const stop = () => {
+    observer.disconnect();
+    win.clearTimeout(timer);
+    win.clearTimeout(giveUp);
+  };
+  const check = () => {
+    stop();
+    if (!focusIsLost(doc) || anyDialogInDocument(doc)) return;
+    const main = doc.querySelector(MAIN_SELECTOR) ?? doc.querySelector('main');
+    if (!main) return;
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+    main.focus({ preventScroll: true });
+  };
+  const watch = () => {
+    win.clearTimeout(timer);
+    if (!anyDialogInDocument(doc)) timer = win.setTimeout(check, AFTER_GONE_MS);
+  };
+  const observer = new win.MutationObserver(watch);
+  observer.observe(doc.body, { childList: true, subtree: true });
+  const giveUp = win.setTimeout(stop, GIVE_UP_MS);
+  watch();
+}
+
+/**
  * Keeps focus inside an open drawer. When focus would drop to <body> while
  * the drawer is open (a nested dialog closed and the ⋮ menu that opened it is
  * gone, or the focused button was re-rendered away), it goes back to the
@@ -37,7 +86,8 @@ function dialogOnTop(doc, dialog) {
  * Watches DOM changes and focusout while open; checks one frame later, after
  * React Aria has had its turn to restore focus. Used by DetailDrawer and
  * FormDrawer; with a form drawer open over a detail drawer, only the top one
- * acts.
+ * acts. On close, if focus has nowhere to go back to, it goes to the shell's
+ * <main> (see restoreAfterClose).
  */
 export default function useKeepDrawerFocus(isOpen, anchorRef) {
   useEffect(() => {
@@ -83,6 +133,7 @@ export default function useKeepDrawerFocus(isOpen, anchorRef) {
       doc.removeEventListener('focusout', onFocusOut);
       if (frame) win.cancelAnimationFrame(frame);
       for (const t of timers) win.clearTimeout(t);
+      restoreAfterClose(doc);
     };
   }, [isOpen, anchorRef]);
 }

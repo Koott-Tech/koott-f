@@ -418,6 +418,7 @@ export default function BookingsPage() {
                 search={search}
                 toolbar={toolbar}
                 noun={isPackages ? 'packages' : 'bookings'}
+                sort={isPackages ? undefined : { id: f.filters.sort || 'created_at', direction: f.filters.order || 'desc' }}
                 emptyIcon={RiCalendarCloseLine}
                 emptyMessage={isPackages ? 'No packages with sessions left.' : 'No bookings match these filters.'}
                 emptyActionLabel={isPackages ? undefined : 'Clear filters'}

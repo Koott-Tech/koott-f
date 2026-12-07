@@ -191,7 +191,8 @@ function ErrorBody({ error, onRetry }) {
  *   (onRetry). Actions hide while either shows.
  * - size: 'md' (400px) or 'lg' (600px, default). Full screen below 640px.
  * Focus moves into the drawer on open and back to what had it (the table
- * row) on close. If focus would fall to <body> while it is open (a confirm
+ * row) on close; when nothing had it (opened from the URL or ⌘K) or that is
+ * gone, to the shell's <main>. If focus would fall to <body> while it is open (a confirm
  * opened from ⋮ closed and the ⋮ menu is gone), it goes back to the drawer.
  */
 export default function DetailDrawer({

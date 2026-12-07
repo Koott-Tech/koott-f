@@ -2,6 +2,43 @@
 
 import { useCallback, useEffect, useInsertionEffect, useRef } from 'react';
 import { toast } from '@/components/board/base/toast/toast';
+import { isTypingTarget } from './useTableShortcuts';
+
+// ⌘Z / Ctrl+Z runs the newest Undo still open. The toast's Undo button is
+// out of reach by Tab while a drawer holds focus, so this is the keyboard
+// path to it. Typing fields keep their own undo.
+const openUndos = [];
+let listening = false;
+
+export function isUndoShortcut(event) {
+  if (!event || event.defaultPrevented || event.isComposing) return false;
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return false;
+  if (String(event.key).toLowerCase() !== 'z') return false;
+  return !isTypingTarget(event.target);
+}
+
+function onUndoKey(event) {
+  if (!openUndos.length || !isUndoShortcut(event)) return;
+  event.preventDefault();
+  openUndos[openUndos.length - 1]();
+}
+
+function addOpenUndo(undo) {
+  openUndos.push(undo);
+  if (!listening && typeof document !== 'undefined') {
+    document.addEventListener('keydown', onUndoKey);
+    listening = true;
+  }
+}
+
+function removeOpenUndo(undo) {
+  const i = openUndos.findIndex((fn) => fn === undo || fn.undo === undo);
+  if (i >= 0) openUndos.splice(i, 1);
+  if (!openUndos.length && listening) {
+    document.removeEventListener('keydown', onUndoKey);
+    listening = false;
+  }
+}
 
 /**
  * useUndoable(action, inverse, { message, timeout = 8000, apply, rollback, errorMessage, undoneMessage })
@@ -14,7 +51,9 @@ import { toast } from '@/components/board/base/toast/toast';
  *      with an Undo button for `timeout` ms, and resolves to { ok: true, result }.
  * Undo (inside the window) calls `rollback(...args)` then awaits
  * `inverse(result, ...args)`. If inverse throws, `apply(...args)` runs again
- * and an error toast shows. After `timeout` Undo does nothing.
+ * and an error toast shows. After `timeout` Undo does nothing. While the
+ * window is open, ⌘Z / Ctrl+Z (outside a text field) runs the newest open
+ * Undo of any useUndoable on the page.
  * `inverse` is a plain async function, so pages wire their revert endpoint in.
  */
 export default function useUndoable(action, inverse, options = {}) {
@@ -23,12 +62,16 @@ export default function useUndoable(action, inverse, options = {}) {
     latest.current = { action, inverse, options };
   });
   const timers = useRef(new Set());
+  const undos = useRef(new Set());
 
   useEffect(() => {
     const set = timers.current;
+    const mine = undos.current;
     return () => {
       set.forEach(clearTimeout);
       set.clear();
+      mine.forEach(removeOpenUndo);
+      mine.clear();
     };
   }, []);
 
@@ -58,6 +101,7 @@ export default function useUndoable(action, inverse, options = {}) {
     const timer = setTimeout(() => {
       open = false;
       timers.current.delete(timer);
+      removeOpenUndo(undo);
     }, timeout);
     timers.current.add(timer);
 
@@ -66,6 +110,7 @@ export default function useUndoable(action, inverse, options = {}) {
       open = false;
       clearTimeout(timer);
       timers.current.delete(timer);
+      removeOpenUndo(undo);
       rollback?.(...args);
       try {
         await latest.current.inverse(result, ...args);
@@ -77,7 +122,15 @@ export default function useUndoable(action, inverse, options = {}) {
     };
 
     const title = typeof message === 'function' ? message(result, ...args) : message;
-    toast.success(title, { duration: timeout, actions: [{ label: 'Undo', onClick: undo }] });
+    const toastId = toast.success(title, { duration: timeout, actions: [{ label: 'Undo', onClick: undo }] });
+    // The shortcut path: undo, and take the toast away as its button does.
+    const undoByKey = () => {
+      toast.dismiss(toastId);
+      return undo();
+    };
+    undoByKey.undo = undo;
+    undos.current.add(undoByKey);
+    addOpenUndo(undoByKey);
     return { ok: true, result, undo };
   }, []);
 }

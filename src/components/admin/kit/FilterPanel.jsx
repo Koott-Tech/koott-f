@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { parseDate } from '@internationalized/date';
 import { RiFilter3Line, RiSideBarLine } from '@remixicon/react';
 import { Counter } from '@/components/board/base/badges/counter';
@@ -49,6 +49,18 @@ const ANY = '__any';
 export default function FilterPanel({ config, filters, page, title = 'Filters', defaultCollapsed = false, className, children }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const count = filters.activeCount;
+  // Show/Hide swap one button for another: focus follows to the new one.
+  const toggleRef = useRef(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    toggleRef.current?.focus();
+  });
+  const setCollapsedFocus = (next) => {
+    moveFocus.current = true;
+    setCollapsed(next);
+  };
 
   if (collapsed) {
     return (
@@ -56,9 +68,10 @@ export default function FilterPanel({ config, filters, page, title = 'Filters', 
         <IconButton
           icon={RiSideBarLine}
           size="small"
+          ref={toggleRef}
           aria-label={count ? `Show filters (${count} on)` : 'Show filters'}
           aria-expanded={false}
-          onClick={() => setCollapsed(false)}
+          onClick={() => setCollapsedFocus(false)}
         />
         {count ? <Counter aria-hidden>{count}</Counter> : null}
       </aside>
@@ -74,13 +87,25 @@ export default function FilterPanel({ config, filters, page, title = 'Filters', 
         className,
       )}
     >
-      <PanelHeader title={title} count={count} onClear={() => filters.reset()}>
+      <PanelHeader
+        title={title}
+        count={count}
+        onClear={() => {
+          filters.reset();
+          // "Clear all" hides itself; don't leave focus on <body>.
+          requestAnimationFrame(() => {
+            const active = document.activeElement;
+            if (!active || active === document.body) toggleRef.current?.focus();
+          });
+        }}
+      >
         <IconButton
+          ref={toggleRef}
           icon={RiSideBarLine}
           size="small"
           aria-label="Hide filters"
           aria-expanded
-          onClick={() => setCollapsed(true)}
+          onClick={() => setCollapsedFocus(true)}
         />
       </PanelHeader>
       <FilterPanelBody config={config} filters={filters} page={page}>

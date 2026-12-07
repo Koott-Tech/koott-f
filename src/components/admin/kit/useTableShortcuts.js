@@ -10,6 +10,7 @@ export const TABLE_SHORTCUTS = Object.freeze([
   { keys: ['e'], label: 'Edit the row' },
   { keys: ['/'], label: 'Search' },
   { keys: ['?'], label: 'Show these shortcuts' },
+  { keys: ['⌘ / Ctrl', 'Z'], label: 'Undo the last change (while its toast shows)' },
 ]);
 
 // Inputs that take no typed text: the list keys still work while one has focus.

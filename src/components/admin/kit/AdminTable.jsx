@@ -71,6 +71,9 @@ const NO_ROW_CLICK = 'button, a, input, select, textarea, label, [role="button"]
  * - maxHeight: the scroller's height (the header sticks inside it).
  * - keyboardShortcuts (default true): j/k, Enter, e, /, ? on the document.
  *   Use one AdminTable with shortcuts per page.
+ * - sort: { id, direction: 'asc' | 'desc' }: the order the list is in (set by
+ *   a sort control in the toolbar). The column with that id gets aria-sort,
+ *   so a screen reader announces the order on its header.
  */
 export default function AdminTable({
   list,
@@ -94,6 +97,7 @@ export default function AdminTable({
   noun,
   maxHeight = 'calc(100dvh - 16rem)',
   keyboardShortcuts = true,
+  sort,
   className,
   'aria-label': ariaLabel,
 }) {
@@ -265,7 +269,13 @@ export default function AdminTable({
           </Button>
         ) : null}
         {keyboardShortcuts ? (
-          <IconButton icon={RiKeyboardLine} size="small" aria-label="Keyboard shortcuts" onClick={() => setHelpOpen(true)} />
+          <IconButton
+            icon={RiKeyboardLine}
+            size="small"
+            aria-label="Keyboard shortcuts"
+            aria-haspopup="dialog"
+            onClick={() => setHelpOpen(true)}
+          />
         ) : null}
       </div>
 
@@ -284,6 +294,7 @@ export default function AdminTable({
                   <th
                     key={header.id}
                     scope="col"
+                    aria-sort={sortState(sort, header.column.id)}
                     className={cx('sticky top-0 z-10', meta.align === 'end' && 'text-end', meta.className)}
                   >
                     {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
@@ -482,6 +493,15 @@ function ShortcutsDialog({ isOpen, onOpenChange }) {
       </ModalBody>
     </Modal>
   );
+}
+
+/** aria-sort for a column: 'ascending' / 'descending' on the sorted one. */
+export function sortState(sort, columnId) {
+  if (!sort?.id || sort.id !== columnId) return undefined;
+  const dir = String(sort.direction || '').toLowerCase();
+  if (dir === 'asc' || dir === 'ascending') return 'ascending';
+  if (dir === 'desc' || dir === 'descending') return 'descending';
+  return undefined;
 }
 
 function defaultRowId(row) {
