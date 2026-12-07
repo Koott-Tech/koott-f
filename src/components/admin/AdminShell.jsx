@@ -196,9 +196,10 @@ function BrandLink({ collapsed = false }) {
   return (
     <Link href="/admin" aria-label="Koott admin home" className="flex items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
       {collapsed ? (
-        <img src="/favicon-32.png" alt="" width={28} height={28} className="size-7" />
+        <img src="/favicon-32.png" alt="" width={28} height={28} style={{ width: 28, height: 28 }} />
       ) : (
-        <img src="/logo-sidebar.png" alt="" width={110} height={36} className="h-9 w-auto object-contain" />
+        // Sized inline: the site's unlayered `img { height: auto }` (globals.css) beats Tailwind's h-9.
+        <img src="/logo-sidebar.png" alt="" width={110} height={36} style={{ height: 36, width: 'auto' }} className="object-contain" />
       )}
     </Link>
   );
