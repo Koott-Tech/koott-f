@@ -6,7 +6,6 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Save, Eye, PanelLeft, PanelLeftClose } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAdminSidebar } from '@/contexts/AdminSidebarContext';
 import { useNotification } from '@/contexts/NotificationContext';
 import BlogEditor from '@/components/BlogEditor';
 import { getStoredToken } from '@/lib/authStorage';
@@ -17,7 +16,6 @@ export default function EditBlogPage() {
   const id = params?.id;
   const { user, isAuthenticated, hasRole, hasAnyRole, isLoading: authLoading } = useAuth();
   const { showError, showSuccess } = useNotification();
-  const { setSidebarOpen } = useAdminSidebar() || {};
   const router = useRouter();
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,13 +24,6 @@ export default function EditBlogPage() {
   const [saving, setSaving] = useState(false);
   const [showEditorSidebar, setShowEditorSidebar] = useState(false);
   const blogEditorRef = useRef(null);
-
-  // Hide admin sidebar when editor opens
-  useEffect(() => {
-    if (setSidebarOpen) {
-      setSidebarOpen(false);
-    }
-  }, [setSidebarOpen]);
 
   useEffect(() => {
     if (!id || authLoading) return;

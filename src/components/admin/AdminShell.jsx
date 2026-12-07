@@ -6,7 +6,8 @@
  * - Sign-in and role check: see shellAccess in src/lib/admin/shell.js. Pages
  *   inside the shell do not need their own.
  * - A grouped left sidebar from navFor(role) (src/lib/admin/nav.js), folding to
- *   an icon rail on laptops. Pages fold it through AdminSidebarContext.
+ *   an icon rail on laptops. The top bar toggles it; CMS editor routes
+ *   (isCmsEditorPath) fold it on the way in and restore it on the way out.
  * - Below 1024px a bottom tab bar (AdminTabBar, S1.7) shows Home, Bookings,
  *   Leads, Search and More; More opens the full nav in a left drawer.
  * - The top bar is AdminTopBar (S1.3): breadcrumb, ⌘K search, bell, account.
@@ -23,7 +24,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
-import { AdminSidebarContext } from '@/contexts/AdminSidebarContext';
 import TaskDock from '@/components/tasks/TaskDock';
 import BoardRoot from '@/components/admin/BoardRoot';
 import AdminNav from '@/components/admin/AdminNav';
@@ -73,11 +73,7 @@ export default function AdminShell({ area = 'admin', children }) {
     }
   }
 
-  const sidebarValue = useMemo(() => ({
-    isSidebarOpen,
-    setSidebarOpen: setIsSidebarOpen,
-    toggleSidebar: () => setIsSidebarOpen((open) => !open),
-  }), [isSidebarOpen]);
+  const toggleSidebar = useCallback(() => setIsSidebarOpen((open) => !open), []);
 
   // ----- Nav --------------------------------------------------------------
   const groups = useMemo(() => (ready ? navFor(role) : []), [ready, role]);
@@ -119,93 +115,91 @@ export default function AdminShell({ area = 'admin', children }) {
     : (collapsed) => <NavSkeleton collapsed={collapsed} />;
 
   return (
-    <AdminSidebarContext.Provider value={sidebarValue}>
-      <NavCountsContext.Provider value={countsValue}>
-        <BoardRoot className="min-h-screen bg-background-primary-default text-text-primary">
-          {/* Laptop sidebar */}
-          <aside
-            aria-label="Side menu"
-            className={cx(
-              'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border-button-default bg-background-secondary-default lg:flex',
-              'transition-[width] duration-300 ease-in-out motion-reduce:transition-none',
-              isSidebarOpen ? 'w-64' : 'w-[72px]',
-            )}
-          >
-            <SidebarBrand collapsed={!isSidebarOpen} />
-            <div className={cx('flex-1 overflow-y-auto overflow-x-hidden py-4', isSidebarOpen ? 'px-3' : 'px-2')}>
-              {nav(!isSidebarOpen)}
-            </div>
-          </aside>
-
-          <div
-            className={cx(
-              'flex min-h-screen min-w-0 flex-col',
-              'transition-[padding] duration-300 ease-in-out motion-reduce:transition-none',
-              isSidebarOpen ? 'lg:pl-64' : 'lg:pl-[72px]',
-            )}
-          >
-            <AdminTopBar
-              title={title}
-              group={group}
-              user={ready ? user : null}
-              onLogout={ready ? handleLogout : undefined}
-              isSidebarOpen={isSidebarOpen}
-              onToggleSidebar={sidebarValue.toggleSidebar}
-              onOpenSearch={ready ? openSearch : undefined}
-              onOpenInbox={ready ? openInbox : undefined}
-              inboxCount={inboxCount}
-              inboxRef={inboxRef}
-              actions={ready ? <TaskDock inline /> : null}
-            />
-            {/* A CMS editor gets exactly the space under the top bar (and, on
-                phones, above the tab bar) and scrolls inside it. Full-height
-                editors (the blog editor, the event page builder) fill it via
-                `in-data-[admin-cms-editor]:` instead of their own 100dvh. */}
-            <main
-              data-admin-cms-editor={isCmsEditor ? '' : undefined}
-              className={cx(
-                'board-legacy min-w-0',
-                isCmsEditor
-                  ? 'relative h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] flex-none overflow-y-auto overflow-x-hidden lg:h-[calc(100dvh-4rem)]'
-                  : 'flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0',
-              )}
-            >
-              {ready ? children : <ContentSkeleton />}
-            </main>
-          </div>
-
-          {ready && (
-            <>
-              <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
-              <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} />
-              <AdminTabBar pathname={pathname} counts={counts} onSearch={openSearch} onMore={() => setMobileNavOpen(true)} />
-            </>
+    <NavCountsContext.Provider value={countsValue}>
+      <BoardRoot className="min-h-screen bg-background-primary-default text-text-primary">
+        {/* Laptop sidebar */}
+        <aside
+          aria-label="Side menu"
+          className={cx(
+            'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border-button-default bg-background-secondary-default lg:flex',
+            'transition-[width] duration-300 ease-in-out motion-reduce:transition-none',
+            isSidebarOpen ? 'w-64' : 'w-[72px]',
           )}
+        >
+          <SidebarBrand collapsed={!isSidebarOpen} />
+          <div className={cx('flex-1 overflow-y-auto overflow-x-hidden py-4', isSidebarOpen ? 'px-3' : 'px-2')}>
+            {nav(!isSidebarOpen)}
+          </div>
+        </aside>
 
-          {/* Phone and tablet: the same nav in a left drawer */}
-          <Drawer
-            placement="start"
-            size="sm"
-            isOpen={isMobileNavOpen}
-            onOpenChange={setMobileNavOpen}
-            aria-label="Menu"
-            className="py-0"
-          >
-            {({ close }) => (
-              <div className="flex h-full min-h-0 flex-col">
-                <div className="flex h-16 shrink-0 items-center justify-between px-4">
-                  <BrandLink />
-                  <CloseButton size="md" aria-label="Close menu" onClick={close} />
-                </div>
-                <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
-                  {nav(false, close)}
-                </div>
-              </div>
+        <div
+          className={cx(
+            'flex min-h-screen min-w-0 flex-col',
+            'transition-[padding] duration-300 ease-in-out motion-reduce:transition-none',
+            isSidebarOpen ? 'lg:pl-64' : 'lg:pl-[72px]',
+          )}
+        >
+          <AdminTopBar
+            title={title}
+            group={group}
+            user={ready ? user : null}
+            onLogout={ready ? handleLogout : undefined}
+            isSidebarOpen={isSidebarOpen}
+            onToggleSidebar={toggleSidebar}
+            onOpenSearch={ready ? openSearch : undefined}
+            onOpenInbox={ready ? openInbox : undefined}
+            inboxCount={inboxCount}
+            inboxRef={inboxRef}
+            actions={ready ? <TaskDock inline /> : null}
+          />
+          {/* A CMS editor gets exactly the space under the top bar (and, on
+              phones, above the tab bar) and scrolls inside it. Full-height
+              editors (the blog editor, the event page builder) fill it via
+              `in-data-[admin-cms-editor]:` instead of their own 100dvh. */}
+          <main
+            data-admin-cms-editor={isCmsEditor ? '' : undefined}
+            className={cx(
+              'board-legacy min-w-0',
+              isCmsEditor
+                ? 'relative h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] flex-none overflow-y-auto overflow-x-hidden lg:h-[calc(100dvh-4rem)]'
+                : 'flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0',
             )}
-          </Drawer>
-        </BoardRoot>
-      </NavCountsContext.Provider>
-    </AdminSidebarContext.Provider>
+          >
+            {ready ? children : <ContentSkeleton />}
+          </main>
+        </div>
+
+        {ready && (
+          <>
+            <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
+            <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} />
+            <AdminTabBar pathname={pathname} counts={counts} onSearch={openSearch} onMore={() => setMobileNavOpen(true)} />
+          </>
+        )}
+
+        {/* Phone and tablet: the same nav in a left drawer */}
+        <Drawer
+          placement="start"
+          size="sm"
+          isOpen={isMobileNavOpen}
+          onOpenChange={setMobileNavOpen}
+          aria-label="Menu"
+          className="py-0"
+        >
+          {({ close }) => (
+            <div className="flex h-full min-h-0 flex-col">
+              <div className="flex h-16 shrink-0 items-center justify-between px-4">
+                <BrandLink />
+                <CloseButton size="md" aria-label="Close menu" onClick={close} />
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
+                {nav(false, close)}
+              </div>
+            </div>
+          )}
+        </Drawer>
+      </BoardRoot>
+    </NavCountsContext.Provider>
   );
 }
 

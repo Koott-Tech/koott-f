@@ -1,7 +1,6 @@
 /** @jest-environment jsdom */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { useAdminSidebar } from '@/contexts/AdminSidebarContext';
 
 const replace = jest.fn();
 const push = jest.fn();
@@ -33,9 +32,11 @@ const authAs = (role, extra = {}) => ({
 });
 
 function SidebarProbe() {
-  const { isSidebarOpen, toggleSidebar } = useAdminSidebar();
-  return <button type="button" onClick={toggleSidebar}>probe {isSidebarOpen ? 'open' : 'folded'}</button>;
+  return <p>probe</p>;
 }
+// The laptop sidebar's state, read from the top bar's toggle.
+const sidebarToggle = () => screen.getByRole('button', { name: /(Collapse|Expand) side menu/ });
+const expectSidebar = (state) => expect(sidebarToggle()).toHaveAttribute('aria-expanded', state === 'open' ? 'true' : 'false');
 
 beforeEach(() => {
   mockApi.getNavCounts.mockReset().mockResolvedValue({
@@ -114,25 +115,25 @@ describe('AdminShell', () => {
     expect(push).toHaveBeenCalledWith('/');
   });
 
-  it('gives pages the sidebar context, and the top bar toggle folds it', () => {
+  it('the top bar toggle folds and unfolds the sidebar', () => {
     render(<AdminShell area="admin"><SidebarProbe /></AdminShell>);
-    expect(screen.getByText('probe open')).toBeInTheDocument();
+    expectSidebar('open');
     fireEvent.click(screen.getByRole('button', { name: 'Collapse side menu' }));
-    expect(screen.getByText('probe folded')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('probe folded'));
-    expect(screen.getByText('probe open')).toBeInTheDocument();
+    expectSidebar('folded');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand side menu' }));
+    expectSidebar('open');
   });
 
   it('folds the sidebar in a CMS editor and restores it on the way out', () => {
     mockPath = '/admin/blogs';
     const { rerender } = render(<AdminShell area="admin"><SidebarProbe /></AdminShell>);
-    expect(screen.getByText('probe open')).toBeInTheDocument();
+    expectSidebar('open');
     mockPath = '/admin/blogs/12/edit';
     act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
-    expect(screen.getByText('probe folded')).toBeInTheDocument();
+    expectSidebar('folded');
     mockPath = '/admin/blogs';
     act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
-    expect(screen.getByText('probe open')).toBeInTheDocument();
+    expectSidebar('open');
   });
 
   it('folds for every CMS editor route (new, create, edit) and sizes <main> for it', () => {
@@ -143,15 +144,15 @@ describe('AdminShell', () => {
     ['/admin/blogs/new', '/admin/careers/new', '/admin/careers/7/edit', '/admin/events-cms/create', '/admin/events-cms/7/edit'].forEach((path) => {
       mockPath = '/admin/careers';
       act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
-      expect(screen.getByText('probe open')).toBeInTheDocument();
+      expectSidebar('open');
       mockPath = path;
       act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
-      expect(screen.getByText('probe folded')).toBeInTheDocument();
+      expectSidebar('folded');
       expect(main()).toHaveAttribute('data-admin-cms-editor');
     });
     mockPath = '/admin/events-cms';
     act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
-    expect(screen.getByText('probe open')).toBeInTheDocument();
+    expectSidebar('open');
     expect(main()).not.toHaveAttribute('data-admin-cms-editor');
   });
 

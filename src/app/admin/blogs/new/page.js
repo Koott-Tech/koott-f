@@ -1,12 +1,11 @@
 'use client';
 import { useDashBase } from '@/lib/dashBase';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Save, PanelLeft, PanelLeftClose } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAdminSidebar } from '@/contexts/AdminSidebarContext';
 import { useNotification } from '@/contexts/NotificationContext';
 import BlogEditor from '@/components/BlogEditor';
 import { getStoredToken } from '@/lib/authStorage';
@@ -35,7 +34,6 @@ export default function NewBlogPage() {
   const dashBase = useDashBase();
   const { user, isAuthenticated, hasRole, hasAnyRole, isLoading: authLoading } = useAuth();
   const { showError, showSuccess } = useNotification();
-  const { setSidebarOpen } = useAdminSidebar() || {};
   const router = useRouter();
   const [blog, setBlog] = useState(() => initialBlogState(user?.name || ''));
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -43,13 +41,6 @@ export default function NewBlogPage() {
   const [saving, setSaving] = useState(false);
   const [showEditorSidebar, setShowEditorSidebar] = useState(false);
   const blogEditorRef = useRef(null);
-
-  // Hide admin sidebar when editor opens
-  useEffect(() => {
-    if (setSidebarOpen) {
-      setSidebarOpen(false);
-    }
-  }, [setSidebarOpen]);
 
   if (!authLoading && (!isAuthenticated() || !hasAnyRole(['admin', 'marketing']))) {
     router.push('/');
