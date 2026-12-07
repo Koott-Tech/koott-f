@@ -71,7 +71,7 @@ export default function Menu2({ open, onClose }) {
                       <path d="m6 9 5 5 5-5" stroke="#3D4842" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
                     </svg>
                   </button>
-                  <div className="h2-menu-subwrap" data-open={openTypes || undefined} inert={openTypes ? undefined : ''}>
+                  <div className="h2-menu-subwrap" data-open={openTypes || undefined} inert={!openTypes}>
                     <div className="h2-menu-clip">
                       <div className="h2-menu-sub">
                         {l.children.map((c) => (

@@ -287,6 +287,31 @@ export default function Home2({ initial = null }) {
     }
   }, [authLoading, user, isAuthenticated]);
 
+  /* /?login=1 (old /staff-login links, signed-out dashboards, task links): open the
+     Log In popup. The site header used to do this, but it is hidden on Home. ?next= is
+     kept for staffDestination after sign-in; someone already signed in goes on to
+     their dashboard. Mirrors KoottHeader. */
+  useEffect(() => {
+    if (authLoading) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('login') !== '1') return;
+    try {
+      const next = params.get('next');
+      if (next) sessionStorage.setItem('koott_signin_next', next);
+      else sessionStorage.removeItem('koott_signin_next');
+    } catch (_) { /* storage blocked */ }
+    params.delete('login'); params.delete('next');
+    const rest = params.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+    if (user && isAuthenticated?.()) {
+      const dest = staffDestination(user.role);
+      if (dest) window.location.replace(dest);
+      return;
+    }
+    authFromProfile.current = false;
+    setAuthOpen(true);
+  }, [authLoading, user, isAuthenticated]);
+
   const closeFollowUp = useCallback(() => {
     dismissFollowUp();
     setFollowUp(null);
@@ -467,7 +492,7 @@ export default function Home2({ initial = null }) {
       <div className="h2-tabs-row" ref={tabsRowRef} data-bar="rest">
         <CategoryTabs tab={tab} onPick={setTab} />
       </div>
-      <div className="h2-float" ref={floatRef} data-bar="rest" aria-hidden="true" inert="">
+      <div className="h2-float" ref={floatRef} data-bar="rest" aria-hidden="true" inert>
         <div className="h2-float-search">
           <label className="h2-search is-slim">
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="#6B746F" strokeWidth="2" fill="none" /><path d="m11 11 3 3" stroke="#6B746F" strokeWidth="2" strokeLinecap="round" /></svg>
