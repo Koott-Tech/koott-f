@@ -86,7 +86,7 @@ export default function AssessmentsAdminPage() {
         <div>
           <h5 className="font-bold text-gray-900">Assessments</h5>
         </div>
-        <button onClick={() => router.push(`${dashBase}/assessments/create`)} className="bg-[#189e4f] text-white px-6 py-3 rounded-lg hover:bg-[#189e4f]">Create New</button>
+        <button onClick={() => router.push(`${dashBase}/assessments/create`)} className="bg-accent-700 text-white px-6 py-3 rounded-lg hover:bg-accent-800">Create New</button>
       </div>
 
       {error && <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">{error}</div>}
@@ -101,7 +101,7 @@ export default function AssessmentsAdminPage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by slug or title..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#189e4f]"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-accent-600"
             />
           </div>
         </div>

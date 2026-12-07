@@ -21,7 +21,7 @@ function Field({ label, children }) {
 
 function TextInput({ value, onChange, rows = 1, type = "text", ...rest }) {
   const cls =
-    "box-border w-full min-w-0 max-w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-[#025545] focus:ring-1 focus:ring-[#025545]";
+    "box-border w-full min-w-0 max-w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-accent-700 focus:ring-1 focus:ring-accent-700";
   if (rows > 1) {
     return <textarea className={cls} rows={rows} value={value || ""} onChange={(e) => onChange(e.target.value)} {...rest} />;
   }
@@ -72,12 +72,12 @@ function EditorSection({ title, children, sectionKey }) {
       className="mb-4 min-w-0 max-w-full overflow-x-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
       data-editor-section={sectionKey || undefined}
     >
-      <div className="border-b border-gray-100 bg-gradient-to-r from-[#025545]/6 to-transparent px-4 py-3">
+      <div className="border-b border-gray-100 bg-gradient-to-r from-accent-700/6 to-transparent px-4 py-3">
         {/* div not h3: globals.css forces h3 { font-size: 36px !important } site-wide */}
         <div
           role="heading"
           aria-level={3}
-          className="break-words text-[#025545]"
+          className="break-words text-accent-700"
           style={{
             fontSize: "0.8125rem",
             lineHeight: "1.25rem",
@@ -215,7 +215,7 @@ export default function EventWorkshopCmsForm({ cms, setCms }) {
 
           <Field label="Method">
             <select
-              className="box-border w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-[#025545] focus:ring-1 focus:ring-[#025545]"
+              className="box-border w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-accent-700 focus:ring-1 focus:ring-accent-700"
               value={cms.method || "Online"}
               onChange={(e) => patch((p) => ({ ...p, method: e.target.value }))}
             >
@@ -238,7 +238,7 @@ export default function EventWorkshopCmsForm({ cms, setCms }) {
           </Field>
           <Field label="Event Mode">
             <select
-              className="box-border w-full min-w-0 max-w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-[#025545] focus:outline-none focus:ring-1 focus:ring-[#025545]"
+              className="box-border w-full min-w-0 max-w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-accent-700 focus:outline-none focus:ring-1 focus:ring-accent-700"
               value={cms.eventMode || 'online'}
               onChange={(e) => patch((p) => ({ ...p, eventMode: e.target.value }))}
             >
@@ -274,7 +274,7 @@ export default function EventWorkshopCmsForm({ cms, setCms }) {
           <div className="flex flex-col gap-3">
             {(cms.materials || []).map((m, i) => (
               <div key={i} className="flex items-center justify-between rounded border border-gray-200 bg-gray-50 px-3 py-2">
-                <a href={m.url} target="_blank" rel="noreferrer" className="truncate text-sm font-medium text-[#025545] hover:underline">
+                <a href={m.url} target="_blank" rel="noreferrer" className="truncate text-sm font-medium text-accent-700 hover:underline">
                   {m.name}
                 </a>
                 <button

@@ -114,8 +114,8 @@ export default function AdminFreeTimes({
                 key={t} type="button" onClick={() => onChange?.(t)}
                 className={`rounded-lg border px-3 py-1 text-xs font-medium ${
                   String(value).slice(0, 5) === t
-                    ? 'bg-[#025545] text-white border-[#025545]'
-                    : 'bg-white text-gray-800 border-gray-200 hover:border-[#025545]'
+                    ? 'bg-accent-700 text-white border-accent-700'
+                    : 'bg-white text-gray-800 border-gray-200 hover:border-accent-700'
                 }`}
               >
                 {labels[t] || t}
@@ -138,7 +138,7 @@ export default function AdminFreeTimes({
         <button
           type="button"
           onClick={() => { setCustom((c) => !c); setLostNote(''); if (custom) onChange?.(''); }}
-          className="text-xs font-semibold text-[#025545] hover:underline"
+          className="text-xs font-semibold text-accent-700 hover:underline"
         >
           {custom ? 'Show available times' : customLabel}
         </button>
@@ -155,8 +155,8 @@ export default function AdminFreeTimes({
                 onClick={() => { setLostNote(''); onChange?.(t); }}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
                   String(value).slice(0, 5) === t
-                    ? 'bg-[#025545] text-white border-[#025545]'
-                    : 'bg-white text-gray-800 border-gray-200 hover:border-[#025545]'
+                    ? 'bg-accent-700 text-white border-accent-700'
+                    : 'bg-white text-gray-800 border-gray-200 hover:border-accent-700'
                 }`}
               >
                 {labels[t] || t}
@@ -166,7 +166,7 @@ export default function AdminFreeTimes({
         ) : (
           <p className="text-xs text-gray-500">
             No free times that day in the therapist&apos;s hours.{' '}
-            <button type="button" className="font-semibold text-[#025545] hover:underline" onClick={() => setCustom(true)}>
+            <button type="button" className="font-semibold text-accent-700 hover:underline" onClick={() => setCustom(true)}>
               Set a custom time
             </button>
           </p>

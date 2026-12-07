@@ -144,9 +144,9 @@ export default function NewBlogPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#fafbfc] flex items-center justify-center in-data-[admin-cms-editor]:min-h-full">
+      <div className="min-h-screen bg-neutral-50 flex items-center justify-center in-data-[admin-cms-editor]:min-h-full">
         <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#025545] border-t-transparent" />
+          <div className="animate-spin rounded-full h-10 w-10 border-2 border-accent-700 border-t-transparent" />
           <p className="text-sm text-gray-500">Loading editor...</p>
         </div>
       </div>
@@ -154,7 +154,7 @@ export default function NewBlogPage() {
   }
 
   return (
-    <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#fafbfc] in-data-[admin-cms-editor]:h-full">
+    <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-neutral-50 in-data-[admin-cms-editor]:h-full">
       {/* Editor: single chrome (nav + formatting toolbar) via BlogEditor */}
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <BlogEditor
@@ -202,7 +202,7 @@ export default function NewBlogPage() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={saving}
-                className="flex items-center gap-1.5 px-4 py-1.5 bg-[#025545] text-white text-sm font-medium rounded-lg hover:bg-[#012f23] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
+                className="flex items-center gap-1.5 px-4 py-1.5 bg-accent-700 text-white text-sm font-medium rounded-lg hover:bg-accent-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
               >
                 <Save className="h-4 w-4" />
                 <span>{saving ? 'Creating...' : 'Create'}</span>
