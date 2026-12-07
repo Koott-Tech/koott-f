@@ -1,8 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { RiCloseLine, RiMore2Fill, RiSave3Line, RiSearchLine, RiUserStarLine } from '@remixicon/react';
+import { EmptyState } from '@/components/admin/kit';
+import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
-import { Edit, Save, X, TrendingUp, Calendar, Wallet, Eye, User, MoreVertical, Filter, Search } from 'lucide-react';
+import { Edit, Calendar, Eye, User } from 'lucide-react';
 import { financeApi } from '@/lib/backendApi';
 import { useNotification } from '@/contexts/NotificationContext';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
@@ -16,17 +19,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE } from '@/components/finance/financeUi';
 
 /** Rupee-prefixed amount field for commission editing — unified focus ring and layout */
 function CommissionAmountField({ id, label, value, onChange }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-xs font-medium text-slate-700 leading-snug">
+      <label htmlFor={id} className={`block ${LABEL}`}>
         {label}
       </label>
-      <div className="flex rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden transition-[box-shadow,border-color] focus-within:shadow-md focus-within:ring-2 focus-within:ring-[#025545]/25 focus-within:border-[#025545]">
+      <div className="flex overflow-hidden rounded-2lg bg-background-tertiary-default ring-2 ring-inset ring-transparent transition-shadow focus-within:ring-border-focus-ring">
         <span
-          className="inline-flex items-center shrink-0 px-3 py-2.5 bg-slate-50 text-slate-600 text-sm font-semibold tabular-nums border-r border-slate-200"
+          className="inline-flex shrink-0 items-center border-r border-separator-border px-3 text-body-semibold text-text-secondary tabular-nums"
           aria-hidden
         >
           ₹
@@ -37,7 +41,7 @@ function CommissionAmountField({ id, label, value, onChange }) {
           inputMode="decimal"
           value={value}
           onChange={onChange}
-          className="min-w-0 flex-1 border-0 bg-transparent py-2.5 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="min-w-0 flex-1 bg-transparent px-3 py-2 text-body-regular text-text-primary outline-none placeholder:text-text-tertiary"
           min={0}
           step="0.01"
           placeholder="0.00"
@@ -424,9 +428,9 @@ export default function FinanceDoctors() {
 
   if (isLoading && doctors.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-[#025545]"></div>
-      </div>
+      <FinancePage title="Therapist earnings">
+        <PageSpinner />
+      </FinancePage>
     );
   }
 
@@ -443,36 +447,34 @@ export default function FinanceDoctors() {
     : doctors;
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6">
-      <div className="space-y-6">
+    <FinancePage maxWidth="max-w-7xl" title="Therapist earnings" description="Sessions, company earnings and payouts per therapist, and each therapist's commission.">
         {/* Date Range Filter */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3">
+        <div className={`${CARD} p-3`}>
           <div className="flex flex-col gap-4 md:flex-row md:flex-wrap items-start md:items-center md:justify-between">
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-gray-400" />
-              <span className="text-sm font-medium text-gray-700">Date Range:</span>
+              <span className="text-body-medium text-text-secondary">Date range</span>
               <DateRangePicker
                 selectedRange={dateRange}
                 onSelect={setDateRange}
               />
             </div>
             <div className="relative w-full md:w-80">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 type="search"
+                aria-label="Search therapists"
                 value={doctorSearch}
                 onChange={(e) => setDoctorSearch(e.target.value)}
                 placeholder="Search therapist name or email"
-                className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-[#025545] focus:ring-2 focus:ring-[#025545]/20"
+                className={`${FIELD} w-full`}
               />
-              <p className="mt-1 text-xs text-gray-400">Showing {visibleDoctors.length} of {doctors.length}</p>
+              <p className="mt-1 text-caption-1-regular text-text-tertiary">Showing {visibleDoctors.length} of {doctors.length}</p>
             </div>
           </div>
         </div>
 
         {error ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
-            <p className="text-red-700">{error}</p>
+          <div role="alert" className="rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">
+            {error}
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -480,32 +482,32 @@ export default function FinanceDoctors() {
               visibleDoctors.length > 0 ? visibleDoctors.map((doctor) => (
                 <div
                   key={doctor.psychologist_id}
-                  className="bg-white border-2 border-gray-200 shadow-sm hover:shadow-md transition p-6 w-full rounded-lg"
+                  className={`${CARD} w-full p-4 sm:p-5`}
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <div className="flex items-center gap-6 flex-1 min-w-0">
-                      <div className="w-40 shrink-0 text-sm font-semibold text-gray-900">
+                    <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+                      <div className="text-body-semibold text-text-primary sm:w-40 sm:shrink-0">
                         {doctor.psychologist?.first_name} {doctor.psychologist?.last_name}
                       </div>
                       {doctor.is_fast_list ? (
-                        <div className="text-xs text-slate-400">—</div>
+                        <div className="text-caption-1-regular text-text-tertiary">—</div>
                       ) : (
-                        <div className="flex flex-wrap items-stretch gap-y-3 text-sm min-w-0">
+                        <div className="flex flex-wrap items-stretch gap-y-3 text-body-regular min-w-0">
                           {[
-                            { label: 'Total Sessions', value: doctor.total_sessions_finance ?? doctor.total_sessions ?? 0, valueClass: 'text-gray-900' },
-                            { label: 'Upcoming', value: doctor.upcoming_sessions ?? doctor.pending_sessions ?? 0, valueClass: 'text-amber-700' },
-                            { label: 'Completed', value: doctor.completed_sessions || 0, valueClass: 'text-emerald-700' },
-                            { label: 'Company Earnings', value: formatAmount(doctor.total_commission_to_company), valueClass: 'text-sky-700' },
-                            { label: 'Pending Payout', value: formatAmount(doctor.pending_payout), valueClass: 'text-orange-700' },
-                            { label: 'Not Yet Due', value: formatAmount(doctor.not_due_payout ?? doctor.payout_not_due), valueClass: 'text-green-700' },
+                            { label: 'Total Sessions', value: doctor.total_sessions_finance ?? doctor.total_sessions ?? 0, valueClass: 'text-text-primary' },
+                            { label: 'Upcoming', value: doctor.upcoming_sessions ?? doctor.pending_sessions ?? 0, valueClass: 'text-amber-800' },
+                            { label: 'Completed', value: doctor.completed_sessions || 0, valueClass: 'text-accent-700' },
+                            { label: 'Company Earnings', value: formatAmount(doctor.total_commission_to_company), valueClass: 'text-sky-800' },
+                            { label: 'Pending Payout', value: formatAmount(doctor.pending_payout), valueClass: 'text-orange-800' },
+                            { label: 'Not Yet Due', value: formatAmount(doctor.not_due_payout ?? doctor.payout_not_due), valueClass: 'text-accent-700' },
                           ].map((item, index, arr) => (
                             <div key={item.label} className="flex items-stretch">
                               <div className="min-w-[110px] pr-4">
-                                <div className="text-[11px] uppercase tracking-wide text-gray-500">{item.label}</div>
-                                <div className={`mt-1 text-base font-semibold ${item.valueClass}`}>{item.value}</div>
+                                <div className="text-caption-1-regular text-text-secondary">{item.label}</div>
+                                <div className={`mt-0.5 text-headline-semibold tabular-nums ${item.valueClass}`}>{item.value}</div>
                               </div>
                               {index < arr.length - 1 ? (
-                                <div className="px-1 pr-4 flex items-center text-gray-300 text-lg font-light">|</div>
+                                <div aria-hidden className="mr-4 w-px self-stretch bg-separator-border" />
                               ) : null}
                             </div>
                           ))}
@@ -517,27 +519,19 @@ export default function FinanceDoctors() {
                     <div className="flex items-center gap-2 self-start lg:self-center">
                       {editingId === doctor.psychologist_id ? (
                         <>
-                          <button
-                            onClick={() => handleSave(doctor.psychologist_id)}
-                            className="px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-                            title="Save"
-                          >
-                            <Save className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={handleCancel}
-                            className="px-3 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
-                            title="Cancel"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
+                          <Button size="small" leadingIcon={RiSave3Line}
+                            onClick={() => handleSave(doctor.psychologist_id)}>
+                            Save
+                          </Button>
+                          <Button variant="secondary" size="small" leadingIcon={RiCloseLine}
+                            onClick={handleCancel}>
+                            Cancel
+                          </Button>
                         </>
                       ) : (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <button className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100">
-                              <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5" />
-                            </button>
+                            <Button variant="ghost" size="small" iconOnly leadingIcon={RiMore2Fill} aria-label="More actions" />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuItem
@@ -569,19 +563,19 @@ export default function FinanceDoctors() {
 
                   {/* Commission Settings Section - Always visible when editing, expandable when viewing */}
                   {editingId === doctor.psychologist_id ? (
-                    <div className="mt-5 pt-5 border-t border-slate-200">
-                      <div className="text-sm font-semibold text-slate-900 mb-1">Commission settings</div>
-                      <p className="text-xs text-slate-500 mb-4">
+                    <div className="mt-5 pt-5 border-t border-separator-border">
+                      <h2 className="mb-1 text-body-semibold text-text-primary">Commission settings</h2>
+                      <p className="text-caption-1-regular text-text-secondary mb-4">
                         Amounts below are what the doctor receives; company share is calculated from listed session prices.
                       </p>
                       {/* auto-fit grid: no empty trailing columns when only individual + fallback (or few cards) */}
                       <div className="grid grid-cols-1 gap-4 lg:gap-5 md:[grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))]">
                         {/* Column 1: Individual Session */}
-                        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                          <div className="text-sm font-semibold text-slate-900 mb-1">Individual session</div>
-                          <div className="mb-4 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs text-slate-600">
+                        <div className="rounded-xl border border-separator-border bg-background-full p-4 ">
+                          <div className="text-body-regular font-semibold text-text-primary mb-1">Individual session</div>
+                          <div className="mb-4 rounded-lg border border-separator-border bg-background-secondary-default/80 px-3 py-2 text-caption-1-regular text-text-secondary">
                             List price{' '}
-                            <span className="font-semibold text-slate-800">
+                            <span className="font-semibold text-text-primary">
                               ₹{doctor.individual_session_price ? doctor.individual_session_price.toLocaleString('en-IN') : 'Not set'}
                             </span>
                           </div>
@@ -597,7 +591,7 @@ export default function FinanceDoctors() {
                                 }
                               />
                               {editCommissions.doctor_commission_first_session && doctor.individual_session_price > 0 && (
-                                <p className="mt-1.5 text-xs text-slate-600">
+                                <p className="mt-1.5 text-caption-1-regular text-text-secondary">
                                   Company: ₹
                                   {(doctor.individual_session_price -
                                     parseFloat(editCommissions.doctor_commission_first_session || 0)).toLocaleString('en-IN')}
@@ -615,7 +609,7 @@ export default function FinanceDoctors() {
                                 }
                               />
                               {editCommissions.doctor_commission_followup && doctor.individual_session_price > 0 && (
-                                <p className="mt-1.5 text-xs text-slate-600">
+                                <p className="mt-1.5 text-caption-1-regular text-text-secondary">
                                   Company: ₹
                                   {(doctor.individual_session_price -
                                     parseFloat(editCommissions.doctor_commission_followup || 0)).toLocaleString('en-IN')}
@@ -643,7 +637,7 @@ export default function FinanceDoctors() {
                                   setEditCommissions({ ...editCommissions, doctor_commission_couple_followup: e.target.value })
                                 }
                               />
-                              <p className="mt-1 text-xs text-slate-400">Leave blank to use same as couple session</p>
+                              <p className="mt-1 text-caption-1-regular text-text-tertiary">Leave blank to use same as couple session</p>
                             </div>
                           </div>
                         </div>
@@ -657,8 +651,8 @@ export default function FinanceDoctors() {
                           const companyCommissionValue = editCommissions[key] || '';
 
                           return (
-                            <div key={key} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                              <div className="text-sm font-semibold text-slate-900 mb-4">{label}</div>
+                            <div key={key} className="rounded-xl border border-separator-border bg-background-full p-4 ">
+                              <div className="text-body-regular font-semibold text-text-primary mb-4">{label}</div>
                               <div className="space-y-4">
                                 <CommissionAmountField
                                   id={`dc-${doctor.psychologist_id}-${key}-company`}
@@ -689,8 +683,8 @@ export default function FinanceDoctors() {
                           );
                         })}
 
-                        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                          <div className="text-sm font-semibold text-slate-900 mb-4">Legacy package fallback</div>
+                        <div className="rounded-xl border border-separator-border bg-background-full p-4 ">
+                          <div className="text-body-regular font-semibold text-text-primary mb-4">Legacy package fallback</div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <CommissionAmountField
                               id={`dc-${doctor.psychologist_id}-pkg-first-fb`}
@@ -719,28 +713,28 @@ export default function FinanceDoctors() {
                       </div>
                     </div>
                   ) : expandedCards.has(doctor.psychologist_id) && (
-                    <div className="mt-4 pt-4 border-t border-gray-200">
-                      <div className="text-sm font-semibold text-gray-900 mb-4">Commission Settings</div>
+                    <div className="mt-4 pt-4 border-t border-separator-border">
+                      <div className="text-body-regular font-semibold text-text-primary mb-4">Commission Settings</div>
                       <div className="space-y-4">
                         {/* Individual Session Commission (Therapist gets) */}
                         <div>
-                          <label className="block text-xs font-medium text-gray-700 mb-2">
+                          <label className="block text-caption-1-regular font-medium text-text-secondary mb-2">
                             Individual Session
                           </label>
-                          <div className="bg-blue-50 p-2 rounded mb-2">
-                            <div className="text-xs text-gray-600">Session Price (from Admin Profile):</div>
-                            <div className="text-sm font-semibold text-gray-900">
+                          <div className="bg-sky-50 p-2 rounded mb-2">
+                            <div className="text-caption-1-regular text-text-secondary">Session Price (from Admin Profile):</div>
+                            <div className="text-body-regular font-semibold text-text-primary">
                               ₹{doctor.individual_session_price ? doctor.individual_session_price.toLocaleString('en-IN') : 'Not Set'}
                             </div>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                            <div className="bg-white border border-gray-200 rounded p-2">
-                              <div className="text-xs text-gray-600">First Session (Therapist gets)</div>
-                              <div className="text-sm font-semibold text-gray-900">₹{doctor.doctor_commission_first_session || 0}</div>
+                            <div className="bg-background-full border border-separator-border rounded p-2">
+                              <div className="text-caption-1-regular text-text-secondary">First Session (Therapist gets)</div>
+                              <div className="text-body-regular font-semibold text-text-primary">₹{doctor.doctor_commission_first_session || 0}</div>
                             </div>
-                            <div className="bg-white border border-gray-200 rounded p-2">
-                              <div className="text-xs text-gray-600">Follow-up Session (Therapist gets)</div>
-                              <div className="text-sm font-semibold text-gray-900">₹{doctor.doctor_commission_followup || 0}</div>
+                            <div className="bg-background-full border border-separator-border rounded p-2">
+                              <div className="text-caption-1-regular text-text-secondary">Follow-up Session (Therapist gets)</div>
+                              <div className="text-body-regular font-semibold text-text-primary">₹{doctor.doctor_commission_followup || 0}</div>
                             </div>
                           </div>
                         </div>
@@ -748,29 +742,29 @@ export default function FinanceDoctors() {
                         {/* Package Commissions (Therapist gets) */}
                         {doctor.package_commissions && doctor.package_commissions.length > 0 && (
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-2">Package Commissions</label>
+                            <label className="block text-caption-1-regular font-medium text-text-secondary mb-2">Package Commissions</label>
                             <div className="space-y-3">
                               {doctor.package_commissions.map((pkg) => (
-                                <div key={pkg.type} className="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                                <div key={pkg.type} className="bg-background-secondary-default p-3 rounded-lg border border-separator-border">
                                   <div className="mb-3">
-                                    <div className="text-sm font-medium text-gray-900 mb-1">
+                                    <div className="text-body-regular font-medium text-text-primary mb-1">
                                       {pkg.name || `${pkg.session_count} Session Package`}
                                     </div>
-                                    <div className="bg-blue-50 p-2 rounded">
-                                      <div className="text-xs text-gray-600">Full Package Price (from Admin Profile):</div>
-                                      <div className="text-sm font-semibold text-gray-900">
+                                    <div className="bg-sky-50 p-2 rounded">
+                                      <div className="text-caption-1-regular text-text-secondary">Full Package Price (from Admin Profile):</div>
+                                      <div className="text-body-regular font-semibold text-text-primary">
                                         ₹{pkg.price.toLocaleString('en-IN')} (Full Package)
                                       </div>
                                     </div>
                                   </div>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                    <div className="bg-white border border-gray-200 rounded p-2">
-                                      <div className="text-xs text-gray-600">First Session (Therapist gets)</div>
-                                      <div className="text-sm font-semibold text-gray-900">₹{pkg.doctor_commission_first_session || 0}</div>
+                                    <div className="bg-background-full border border-separator-border rounded p-2">
+                                      <div className="text-caption-1-regular text-text-secondary">First Session (Therapist gets)</div>
+                                      <div className="text-body-regular font-semibold text-text-primary">₹{pkg.doctor_commission_first_session || 0}</div>
                                     </div>
-                                    <div className="bg-white border border-gray-200 rounded p-2">
-                                      <div className="text-xs text-gray-600">Follow-up Session (Therapist gets)</div>
-                                      <div className="text-sm font-semibold text-gray-900">₹{pkg.doctor_commission_followup || 0}</div>
+                                    <div className="bg-background-full border border-separator-border rounded p-2">
+                                      <div className="text-caption-1-regular text-text-secondary">Follow-up Session (Therapist gets)</div>
+                                      <div className="text-body-regular font-semibold text-text-primary">₹{pkg.doctor_commission_followup || 0}</div>
                                     </div>
                                   </div>
                                 </div>
@@ -781,15 +775,15 @@ export default function FinanceDoctors() {
 
                         {(!doctor.package_commissions || doctor.package_commissions.length === 0) && (
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-2">Package Commissions (Fallback)</label>
+                            <label className="block text-caption-1-regular font-medium text-text-secondary mb-2">Package Commissions (Fallback)</label>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                              <div className="bg-white border border-gray-200 rounded p-2">
-                                <div className="text-xs text-gray-600">First Session (Therapist gets)</div>
-                                <div className="text-sm font-semibold text-gray-900">₹{doctor.doctor_commission_first_session_package || 0}</div>
+                              <div className="bg-background-full border border-separator-border rounded p-2">
+                                <div className="text-caption-1-regular text-text-secondary">First Session (Therapist gets)</div>
+                                <div className="text-body-regular font-semibold text-text-primary">₹{doctor.doctor_commission_first_session_package || 0}</div>
                               </div>
-                              <div className="bg-white border border-gray-200 rounded p-2">
-                                <div className="text-xs text-gray-600">Follow-up Session (Therapist gets)</div>
-                                <div className="text-sm font-semibold text-gray-900">₹{doctor.doctor_commission_followup_package || 0}</div>
+                              <div className="bg-background-full border border-separator-border rounded p-2">
+                                <div className="text-caption-1-regular text-text-secondary">Follow-up Session (Therapist gets)</div>
+                                <div className="text-body-regular font-semibold text-text-primary">₹{doctor.doctor_commission_followup_package || 0}</div>
                               </div>
                             </div>
                           </div>
@@ -799,13 +793,13 @@ export default function FinanceDoctors() {
                   )}
                 </div>
               )) : (
-                <div className="rounded-lg border border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
-                  No doctors match this search.
+                <div className={CARD}>
+                  <EmptyState icon={RiSearchLine} message="No therapists match this search." />
                 </div>
               )
             ) : (
-              <div className="text-center py-12 bg-white rounded-lg">
-                <p className="text-gray-500">No therapists found</p>
+              <div className={CARD}>
+                <EmptyState icon={RiUserStarLine} message="No therapists found." />
               </div>
             )}
           </div>
@@ -813,35 +807,32 @@ export default function FinanceDoctors() {
 
         {/* Detail Modal */}
         {isDetailModalOpen && selectedDoctor && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col border border-slate-200/80">
+          <div className="fixed inset-0 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-2xl shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col border border-separator-border/80">
               {/* Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-separator-border bg-background-secondary-default/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-gray-200 flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-neutral-200 flex items-center justify-center overflow-hidden flex-shrink-0">
                     {getDoctorImageUrl(selectedDoctor) ? (
                       <img
                         src={getDoctorImageUrl(selectedDoctor)}
                         alt={`${selectedDoctor.psychologist?.first_name} ${selectedDoctor.psychologist?.last_name}`}
-                        className="w-full h-full object-cover"
+                        className="object-cover"
+                        style={{ width: '100%', height: '100%' }}
                       />
                     ) : (
-                      <User className="h-6 w-6 text-gray-500" />
+                      <User className="h-6 w-6 text-text-secondary" />
                     )}
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-slate-900 tracking-tight">
+                    <div className="text-body-regular font-semibold text-text-primary tracking-tight">
                       {selectedDoctor.psychologist?.first_name} {selectedDoctor.psychologist?.last_name}
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">{selectedDoctor.psychologist?.email}</p>
+                    <p className="text-caption-1-regular text-text-secondary mt-0.5">{selectedDoctor.psychologist?.email}</p>
                   </div>
                 </div>
-                <button
-                  onClick={() => setIsDetailModalOpen(false)}
-                  className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close"
+                  onClick={() => setIsDetailModalOpen(false)} />
               </div>
 
               {/* Content */}
@@ -849,36 +840,36 @@ export default function FinanceDoctors() {
                 <div className="space-y-5">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {/* Commission Settings */}
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Commission Settings</div>
+                    <div className="rounded-xl border border-separator-border bg-background-secondary-default/30 p-4">
+                      <div className="text-caption-1-regular font-semibold text-text-secondary uppercase tracking-wider mb-3">Commission Settings</div>
                       <div className="space-y-3">
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Individual - First Session (Therapist gets)</p>
-                          <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
+                          <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Individual - First Session (Therapist gets)</p>
+                          <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
                             ₹{selectedDoctor.doctor_commission_first_session || 0}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Individual - Follow-up Session (Therapist gets)</p>
-                          <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
+                          <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Individual - Follow-up Session (Therapist gets)</p>
+                          <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
                             ₹{selectedDoctor.doctor_commission_followup || 0}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Package - First Session (Therapist gets)</p>
-                          <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
+                          <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Package - First Session (Therapist gets)</p>
+                          <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
                             ₹{selectedDoctor.doctor_commission_first_session_package || 0}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Package - Follow-up Session (Therapist gets)</p>
-                          <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
+                          <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Package - Follow-up Session (Therapist gets)</p>
+                          <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
                             ₹{selectedDoctor.doctor_commission_followup_package || 0}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Couple Session (Therapist gets)</p>
-                          <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
+                          <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Couple Session (Therapist gets)</p>
+                          <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
                             ₹{selectedDoctor.doctor_commission_couple || 0}
                           </div>
                         </div>
@@ -886,19 +877,19 @@ export default function FinanceDoctors() {
                           const pkgComm = selectedDoctor.doctor_commission_packages || {};
                           const companyComm = selectedDoctor.commission_amounts?.[key] || 0;
                           return (
-                            <div key={key} className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
-                              <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
-                              <div className="flex justify-between text-sm">
-                                <span className="text-slate-500">Company</span>
-                                <span className="font-medium text-slate-900">₹{companyComm || 0}</span>
+                            <div key={key} className="rounded-lg border border-separator-border bg-background-full p-3 space-y-2">
+                              <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide">{label}</p>
+                              <div className="flex justify-between text-body-regular">
+                                <span className="text-text-secondary">Company</span>
+                                <span className="font-medium text-text-primary">₹{companyComm || 0}</span>
                               </div>
-                              <div className="flex justify-between text-sm">
-                                <span className="text-slate-500">Therapist first</span>
-                                <span className="font-medium text-slate-900">₹{pkgComm[`${key}_first_session`] || 0}</span>
+                              <div className="flex justify-between text-body-regular">
+                                <span className="text-text-secondary">Therapist first</span>
+                                <span className="font-medium text-text-primary">₹{pkgComm[`${key}_first_session`] || 0}</span>
                               </div>
-                              <div className="flex justify-between text-sm">
-                                <span className="text-slate-500">Therapist follow-up</span>
-                                <span className="font-medium text-slate-900">₹{pkgComm[`${key}_followup`] || 0}</span>
+                              <div className="flex justify-between text-body-regular">
+                                <span className="text-text-secondary">Therapist follow-up</span>
+                                <span className="font-medium text-text-primary">₹{pkgComm[`${key}_followup`] || 0}</span>
                               </div>
                             </div>
                           );
@@ -907,77 +898,77 @@ export default function FinanceDoctors() {
                     </div>
 
                     {/* Session Prices */}
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Session Prices</div>
+                    <div className="rounded-xl border border-separator-border bg-background-secondary-default/30 p-4">
+                      <div className="text-caption-1-regular font-semibold text-text-secondary uppercase tracking-wider mb-3">Session Prices</div>
                       <div className="space-y-2">
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-slate-500">Individual:</span>
-                          <span className="text-sm font-medium text-slate-900">
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-text-secondary">Individual:</span>
+                          <span className="text-body-regular font-medium text-text-primary">
                             ₹{selectedDoctor.individual_session_price ? selectedDoctor.individual_session_price.toLocaleString('en-IN') : 'N/A'}
                           </span>
                         </div>
                         {selectedDoctor.package_prices && selectedDoctor.package_prices.length > 0 ? (
                           selectedDoctor.package_prices.map((pkg, idx) => (
-                            <div key={idx} className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                              <span className="text-xs text-slate-500">{pkg.session_count} Sessions:</span>
-                              <span className="text-sm font-medium text-slate-900">₹{pkg.price.toLocaleString('en-IN')}</span>
+                            <div key={idx} className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                              <span className="text-caption-1-regular text-text-secondary">{pkg.session_count} Sessions:</span>
+                              <span className="text-body-regular font-medium text-text-primary">₹{pkg.price.toLocaleString('en-IN')}</span>
                             </div>
                           ))
                         ) : (
-                          <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                            <span className="text-xs text-slate-500">Package:</span>
-                            <span className="text-sm text-slate-400">N/A</span>
+                          <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                            <span className="text-caption-1-regular text-text-secondary">Package:</span>
+                            <span className="text-body-regular text-text-tertiary">N/A</span>
                           </div>
                         )}
                       </div>
                     </div>
 
                     {/* Session Statistics */}
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Session Statistics</div>
+                    <div className="rounded-xl border border-separator-border bg-background-secondary-default/30 p-4">
+                      <div className="text-caption-1-regular font-semibold text-text-secondary uppercase tracking-wider mb-3">Session Statistics</div>
                       <div className="space-y-2">
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-slate-500">Individual:</span>
-                          <span className="text-sm font-medium text-slate-900">{selectedDoctor.individual_sessions || 0}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-text-secondary">Individual:</span>
+                          <span className="text-body-regular font-medium text-text-primary">{selectedDoctor.individual_sessions || 0}</span>
                         </div>
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-slate-500">Package:</span>
-                          <span className="text-sm font-medium text-slate-900">{selectedDoctor.package_sessions || 0}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-text-secondary">Package:</span>
+                          <span className="text-body-regular font-medium text-text-primary">{selectedDoctor.package_sessions || 0}</span>
                         </div>
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-slate-500">Total:</span>
-                          <span className="text-sm font-semibold text-slate-900">{selectedDoctor.total_sessions_finance ?? selectedDoctor.total_sessions ?? 0}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-text-secondary">Total:</span>
+                          <span className="text-body-regular font-semibold text-text-primary">{selectedDoctor.total_sessions_finance ?? selectedDoctor.total_sessions ?? 0}</span>
                         </div>
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-amber-600">Upcoming:</span>
-                          <span className="text-sm font-semibold text-amber-800">{selectedDoctor.upcoming_sessions ?? selectedDoctor.pending_sessions ?? 0}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-amber-800">Upcoming:</span>
+                          <span className="text-body-regular font-semibold text-amber-800">{selectedDoctor.upcoming_sessions ?? selectedDoctor.pending_sessions ?? 0}</span>
                         </div>
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-emerald-600">Completed:</span>
-                          <span className="text-sm font-semibold text-emerald-800">{selectedDoctor.completed_sessions || 0}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-accent-700">Completed:</span>
+                          <span className="text-body-regular font-semibold text-accent-700">{selectedDoctor.completed_sessions || 0}</span>
                         </div>
                       </div>
                     </div>
 
                     {/* Revenue Statistics */}
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Revenue Statistics</div>
+                    <div className="rounded-xl border border-separator-border bg-background-secondary-default/30 p-4">
+                      <div className="text-caption-1-regular font-semibold text-text-secondary uppercase tracking-wider mb-3">Revenue Statistics</div>
                       <div className="space-y-2">
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-slate-500">Total Revenue:</span>
-                          <span className="text-sm font-medium text-slate-900">{formatAmount(selectedDoctor.total_revenue)}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-text-secondary">Total Revenue:</span>
+                          <span className="text-body-regular font-medium text-text-primary">{formatAmount(selectedDoctor.total_revenue)}</span>
                         </div>
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-orange-600">Pending Payout:</span>
-                          <span className="text-sm font-medium text-orange-700">{formatAmount(selectedDoctor.pending_payout)}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-orange-800">Pending Payout:</span>
+                          <span className="text-body-regular font-medium text-orange-800">{formatAmount(selectedDoctor.pending_payout)}</span>
                         </div>
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-green-600">Not Yet Due:</span>
-                          <span className="text-sm font-medium text-green-700">{formatAmount(selectedDoctor.not_due_payout ?? selectedDoctor.payout_not_due)}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-accent-700">Not Yet Due:</span>
+                          <span className="text-body-regular font-medium text-accent-700">{formatAmount(selectedDoctor.not_due_payout ?? selectedDoctor.payout_not_due)}</span>
                         </div>
-                        <div className="flex justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
-                          <span className="text-xs text-blue-600">Company Earnings:</span>
-                          <span className="text-sm font-medium text-blue-700">{formatAmount(selectedDoctor.total_commission_to_company)}</span>
+                        <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
+                          <span className="text-caption-1-regular text-sky-800">Company Earnings:</span>
+                          <span className="text-body-regular font-medium text-sky-800">{formatAmount(selectedDoctor.total_commission_to_company)}</span>
                         </div>
                       </div>
                     </div>
@@ -985,24 +976,24 @@ export default function FinanceDoctors() {
 
                   {/* Monthly Breakdown */}
                   {selectedDoctor.monthly_breakdown && selectedDoctor.monthly_breakdown.length > 0 && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Monthly Breakdown</div>
+                    <div className="rounded-xl border border-separator-border bg-background-secondary-default/30 p-4">
+                      <div className="text-caption-1-regular font-semibold text-text-secondary uppercase tracking-wider mb-3">Monthly Breakdown</div>
                       <div className="space-y-2 max-h-64 overflow-y-auto">
                         {selectedDoctor.monthly_breakdown.map((month, idx) => (
-                          <div key={idx} className="bg-white border border-slate-200 rounded-lg px-4 py-3">
+                          <div key={idx} className="bg-background-full border border-separator-border rounded-lg px-4 py-3">
                             <div className="flex justify-between items-center mb-1">
-                              <span className="text-sm font-medium text-slate-900">
+                              <span className="text-body-regular font-medium text-text-primary">
                                 {new Date(month.month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                               </span>
-                              <span className="text-sm font-semibold text-slate-900">
+                              <span className="text-body-regular font-semibold text-text-primary">
                                 ₹{(month.total_revenue || 0).toLocaleString('en-IN')}
                               </span>
                             </div>
-                            <div className="flex justify-between text-xs text-slate-500">
+                            <div className="flex justify-between text-caption-1-regular text-text-secondary">
                               <span>Therapist share: {formatAmount(month.to_doctor_wallet)}</span>
                               <span>Company: {formatAmount(month.commission_to_company)}</span>
                             </div>
-                            <div className="flex justify-between text-xs text-slate-400 mt-0.5">
+                            <div className="flex justify-between text-caption-1-regular text-text-tertiary mt-0.5">
                               <span>Individual: {month.individual_sessions || 0}</span>
                               <span>Package: {month.package_sessions || 0}</span>
                             </div>
@@ -1015,13 +1006,11 @@ export default function FinanceDoctors() {
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-end px-6 py-4 border-t border-slate-200 bg-slate-50/30 flex-shrink-0">
-                <button
-                  onClick={() => setIsDetailModalOpen(false)}
-                  className="px-4 py-2 text-[#025545] bg-white border border-[#025545]/40 rounded-lg hover:bg-[#025545]/10 transition-colors text-sm font-medium"
-                >
+              <div className="flex items-center justify-end px-6 py-4 border-t border-separator-border bg-background-secondary-default/30 flex-shrink-0">
+                <Button variant="secondary"
+                  onClick={() => setIsDetailModalOpen(false)}>
                   Close
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -1029,37 +1018,33 @@ export default function FinanceDoctors() {
 
         {/* Bookings list modal */}
         {isBookingsModalOpen && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-200/80">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+          <div className="fixed inset-0 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-separator-border/80">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-separator-border bg-background-secondary-default/50">
                 <div>
-                  <div className="text-sm font-semibold text-slate-900">Booked Sessions</div>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <div className="text-body-regular font-semibold text-text-primary">Booked Sessions</div>
+                  <p className="text-caption-1-regular text-text-secondary mt-0.5">
                     {bookingsDoctor?.psychologist?.first_name} {bookingsDoctor?.psychologist?.last_name}
                   </p>
                 </div>
-                <button
-                  onClick={() => setIsBookingsModalOpen(false)}
-                  className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close"
+                  onClick={() => setIsBookingsModalOpen(false)} />
               </div>
               <div className="p-4 overflow-auto">
                 {bookingsLoading ? (
-                  <div className="py-10 text-center text-sm text-gray-500">Loading...</div>
+                  <PageSpinner label="Loading bookings" className="py-10" />
                 ) : bookingRows.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-gray-500">No bookings found for this therapist.</div>
+                  <div className="py-10 text-center text-body-regular text-text-secondary">No bookings found for this therapist.</div>
                 ) : (
-                  <table className="w-full text-sm border-collapse">
+                  <table className={TABLE}>
                     <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
-                        <th className="text-left px-3 py-2 font-medium">Order ID</th>
-                        <th className="text-left px-3 py-2 font-medium">Client Name</th>
-                        <th className="text-left px-3 py-2 font-medium">Email</th>
-                        <th className="text-left px-3 py-2 font-medium">Booked At (IST)</th>
-                        <th className="text-left px-3 py-2 font-medium">Session Date</th>
-                        <th className="text-left px-3 py-2 font-medium">Paid Via</th>
+                      <tr>
+                        <th>Order ID</th>
+                        <th>Client Name</th>
+                        <th>Email</th>
+                        <th>Booked At (IST)</th>
+                        <th>Session Date</th>
+                        <th>Paid Via</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1079,13 +1064,13 @@ export default function FinanceDoctors() {
                           : '—';
                         const sessionDate = row?.session_date ? new Date(row.session_date).toLocaleDateString('en-IN') : '—';
                         return (
-                          <tr key={row.id} className="border-b border-slate-100">
-                            <td className="px-3 py-2 text-slate-700">{row?.order_id || row?.id || '—'}</td>
-                            <td className="px-3 py-2 text-slate-700">{clientName}</td>
-                            <td className="px-3 py-2 text-slate-700">{row?.client?.email || '—'}</td>
-                            <td className="px-3 py-2 text-slate-700">{bookedDate}</td>
-                            <td className="px-3 py-2 text-slate-700">{sessionDate}</td>
-                            <td className="px-3 py-2 text-slate-700">
+                          <tr key={row.id}>
+                            <td className="whitespace-nowrap text-text-secondary">{row?.order_id || row?.id || '—'}</td>
+                            <td className="whitespace-nowrap text-text-secondary">{clientName}</td>
+                            <td className="whitespace-nowrap text-text-secondary">{row?.client?.email || '—'}</td>
+                            <td className="whitespace-nowrap text-text-secondary">{bookedDate}</td>
+                            <td className="whitespace-nowrap text-text-secondary">{sessionDate}</td>
+                            <td className="whitespace-nowrap text-text-secondary">
                               {row?.payment_channel === 'razorpay' ? 'Razorpay' : row?.payment_channel === 'direct' ? 'Bank / UPI' : '—'}
                             </td>
                           </tr>
@@ -1098,7 +1083,6 @@ export default function FinanceDoctors() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </FinancePage>
   );
 }
