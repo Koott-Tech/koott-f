@@ -1017,6 +1017,49 @@ export const psychologistApi = {
 };
 
 // Admin API
+/**
+ * One request that never signs the person out: apiRequest clears the session
+ * on any 401/403, but some admin endpoints answer 403 by design (history for
+ * Operations, undoing someone else's change). A 401 tries the token refresh
+ * once. No retries (the admin API is rate limited per person).
+ * Resolves the parsed body. Throws an Error with err.status (0: unreachable),
+ * and err.code / err.errors when the backend sends them.
+ */
+async function requestWithoutSignOut(endpoint, { method = 'GET', body, fallbackMessage } = {}) {
+  const url = `${BACKEND_BASE_URL}${endpoint}`;
+  const send = (token) => fetch(url, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+  const token = typeof window !== 'undefined' ? getStoredToken() : null;
+  let response;
+  try {
+    response = await send(token);
+    if (response.status === 401 && globalRefreshTokenCallback && token) {
+      const newToken = await globalRefreshTokenCallback();
+      if (newToken && newToken !== token) response = await send(newToken);
+    }
+  } catch {
+    const err = new Error('Couldn’t reach the server.');
+    err.status = 0;
+    throw err;
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data?.success === false) {
+    const err = new Error(data?.message || data?.error || fallbackMessage?.(response.status) || `Request failed (${response.status})`);
+    err.status = response.status;
+    if (data?.code) err.code = data.code;
+    if (data?.errors && typeof data.errors === 'object' && !Array.isArray(data.errors)) err.errors = data.errors;
+    throw err;
+  }
+  return data;
+}
+
 export const adminApi = {
   // ----- Admin shell (redesign S1.4-S1.6) -----------------------------------
   // One request each, no retries and no console noise: these run in the
@@ -1103,29 +1146,9 @@ export const adminApi = {
    * Errors carry err.status (403: not allowed to see history).
    */
   async getRecordHistory(recordId) {
-    const url = `${BACKEND_BASE_URL}/leads/access-log?record=${encodeURIComponent(recordId)}`;
-    const get = (token) => fetch(url, {
-      headers: { Accept: 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    const body = await requestWithoutSignOut(`/leads/access-log?record=${encodeURIComponent(recordId)}`, {
+      fallbackMessage: (status) => `History failed to load (${status})`,
     });
-    const token = typeof window !== 'undefined' ? getStoredToken() : null;
-    let response;
-    try {
-      response = await get(token);
-      if (response.status === 401 && globalRefreshTokenCallback && token) {
-        const newToken = await globalRefreshTokenCallback();
-        if (newToken && newToken !== token) response = await get(newToken);
-      }
-    } catch {
-      const err = new Error('Couldn’t reach the server.');
-      err.status = 0;
-      throw err;
-    }
-    const body = await response.json().catch(() => null);
-    if (!response.ok || body?.success === false) {
-      const err = new Error(body?.message || body?.error || `History failed to load (${response.status})`);
-      err.status = response.status;
-      throw err;
-    }
     return body?.data?.entries ?? body?.entries ?? [];
   },
 
@@ -1135,19 +1158,15 @@ export const adminApi = {
    * A 409 throws with the server's message and err.code (nothing_to_undo,
    * already_undone, not_undoable, too_late, not_previous_value, changed_since,
    * slot_taken) and err.status, so a useUndoable inverse's toast shows it.
+   * Not through apiRequest: the backend answers 403 when an Operations user
+   * undoes someone else's change, and apiRequest signs out on any 403.
    */
   async revertSession(sessionId, { field, to }) {
-    const res = await apiRequest(`/admin/sessions/${encodeURIComponent(sessionId)}/revert`, {
+    const res = await requestWithoutSignOut(`/admin/sessions/${encodeURIComponent(sessionId)}/revert`, {
       method: 'POST',
-      body: JSON.stringify({ field, to }),
-      retries: 0,
-      silent: true,
+      body: { field, to },
+      fallbackMessage: () => 'Couldn’t undo that.',
     });
-    if (res && res.success === false) {
-      const err = new Error(res.message || 'Couldn’t undo that.');
-      if (res.code) err.code = res.code;
-      throw err;
-    }
     return res?.data ?? res;
   },
 

@@ -45,3 +45,24 @@ test('getRecordHistory: entries, and a 403 throws without signing out', async ()
   expect(error.status).toBe(403);
   expect(localStorage.getItem('auth_error')).toBeNull();
 });
+
+test('revertSession: a 403 (someone else’s change) throws without signing out', async () => {
+  localStorage.setItem('keep', '1');
+  global.fetch = jest.fn(async () =>
+    reply(403, { success: false, message: 'Only an admin can undo someone else’s change.', code: 'not_yours' }));
+  const error = await adminApi.revertSession('s1', { field: 'psychologist_id', to: 't1' }).catch((e) => e);
+  expect(error).toBeInstanceOf(Error);
+  expect(error.status).toBe(403);
+  expect(error.code).toBe('not_yours');
+  expect(error.message).toBe('Only an admin can undo someone else’s change.');
+  expect(localStorage.getItem('auth_error')).toBeNull();
+  expect(localStorage.getItem('keep')).toBe('1');
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+test('revertSession: a 200 with success:false throws with its code', async () => {
+  global.fetch = jest.fn(async () => reply(200, { success: false, message: 'Already undone.', code: 'already_undone' }));
+  const error = await adminApi.revertSession('s1', { field: 'status', to: 'booked' }).catch((e) => e);
+  expect(error.code).toBe('already_undone');
+  expect(error.message).toBe('Already undone.');
+});
