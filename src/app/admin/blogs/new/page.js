@@ -153,7 +153,7 @@ export default function NewBlogPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#fafbfc] flex items-center justify-center">
+      <div className="min-h-screen bg-[#fafbfc] flex items-center justify-center in-data-[admin-cms-editor]:min-h-full">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#025545] border-t-transparent" />
           <p className="text-sm text-gray-500">Loading editor...</p>
@@ -163,7 +163,7 @@ export default function NewBlogPage() {
   }
 
   return (
-    <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#fafbfc]">
+    <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#fafbfc] in-data-[admin-cms-editor]:h-full">
       {/* Editor: single chrome (nav + formatting toolbar) via BlogEditor */}
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <BlogEditor

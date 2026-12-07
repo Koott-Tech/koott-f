@@ -157,7 +157,19 @@ export default function AdminShell({ area = 'admin', children }) {
               inboxRef={inboxRef}
               actions={ready ? <TaskDock inline /> : null}
             />
-            <main className="board-legacy min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+            {/* A CMS editor gets exactly the space under the top bar (and, on
+                phones, above the tab bar) and scrolls inside it. Full-height
+                editors (the blog editor, the event page builder) fill it via
+                `in-data-[admin-cms-editor]:` instead of their own 100dvh. */}
+            <main
+              data-admin-cms-editor={isCmsEditor ? '' : undefined}
+              className={cx(
+                'board-legacy min-w-0',
+                isCmsEditor
+                  ? 'relative h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] flex-none overflow-y-auto overflow-x-hidden lg:h-[calc(100dvh-4rem)]'
+                  : 'flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0',
+              )}
+            >
               {ready ? children : <ContentSkeleton />}
             </main>
           </div>

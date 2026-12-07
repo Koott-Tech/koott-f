@@ -35,12 +35,13 @@ export function shellAccess({ isLoading, isAuthenticated, role, area = 'admin' }
 /**
  * The CMS editors are two-panel already (the form on the left, a live preview
  * of the real page on the right), so the shell folds its side menu away when
- * one opens and puts it back on the way out.
+ * one opens and puts it back on the way out. Blogs and Careers open a new
+ * post at /new, Event pages at /create.
  */
 export function isCmsEditorPath(pathname) {
   const path = pathname || '';
   return /^\/admin\/site-pages\/[^/]+$/.test(path)
-    || /^\/admin\/(counselling|blogs|careers|events-cms)\/(create|[^/]+\/edit)$/.test(path);
+    || /^\/admin\/(counselling|blogs|careers|events-cms)\/(create|new|[^/]+\/edit)$/.test(path);
 }
 
 /**

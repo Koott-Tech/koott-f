@@ -40,7 +40,9 @@ describe('isCmsEditorPath', () => {
   it('matches the two-panel CMS editors', () => {
     [
       '/admin/blogs/create',
+      '/admin/blogs/new',
       '/admin/blogs/42/edit',
+      '/admin/careers/new',
       '/admin/careers/abc/edit',
       '/admin/events-cms/create',
       '/admin/events-cms/7/edit',
@@ -52,7 +54,9 @@ describe('isCmsEditorPath', () => {
   it('leaves lists, other pages and empty paths alone', () => {
     [
       '/admin/blogs',
+      '/admin/careers',
       '/admin/events-cms',
+      '/admin/blogs/new/extra',
       '/admin/site-pages',
       '/admin/bookings/12/edit',
       '/admin',

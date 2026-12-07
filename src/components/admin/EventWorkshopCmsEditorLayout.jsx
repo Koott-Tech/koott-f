@@ -20,7 +20,15 @@ export default function EventWorkshopCmsEditorLayout({
   const [showSidebar, setShowSidebar] = useState(true);
 
   return (
-    <div className="fixed inset-0 z-50 flex h-[100dvh] max-h-[100dvh] flex-col bg-gray-100">
+    <div
+      className={[
+        "fixed inset-0 z-50 flex h-[100dvh] max-h-[100dvh] flex-col bg-gray-100",
+        // Inside the admin shell (its <main> carries data-admin-cms-editor) the
+        // builder fills the space under the top bar instead of covering the
+        // whole screen; z-auto keeps the phone slide-over above the shell.
+        "in-data-[admin-cms-editor]:absolute in-data-[admin-cms-editor]:z-auto in-data-[admin-cms-editor]:h-full in-data-[admin-cms-editor]:max-h-full",
+      ].join(" ")}
+    >
       {showSidebar ? (
         <button
           type="button"

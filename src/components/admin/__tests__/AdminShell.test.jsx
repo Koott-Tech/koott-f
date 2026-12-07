@@ -135,6 +135,26 @@ describe('AdminShell', () => {
     expect(screen.getByText('probe open')).toBeInTheDocument();
   });
 
+  it('folds for every CMS editor route (new, create, edit) and sizes <main> for it', () => {
+    mockPath = '/admin/careers';
+    const { rerender, container } = render(<AdminShell area="admin"><SidebarProbe /></AdminShell>);
+    const main = () => container.querySelector('main');
+    expect(main()).not.toHaveAttribute('data-admin-cms-editor');
+    ['/admin/blogs/new', '/admin/careers/new', '/admin/careers/7/edit', '/admin/events-cms/create', '/admin/events-cms/7/edit'].forEach((path) => {
+      mockPath = '/admin/careers';
+      act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
+      expect(screen.getByText('probe open')).toBeInTheDocument();
+      mockPath = path;
+      act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
+      expect(screen.getByText('probe folded')).toBeInTheDocument();
+      expect(main()).toHaveAttribute('data-admin-cms-editor');
+    });
+    mockPath = '/admin/events-cms';
+    act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
+    expect(screen.getByText('probe open')).toBeInTheDocument();
+    expect(main()).not.toHaveAttribute('data-admin-cms-editor');
+  });
+
   it('catches ⌘K / Ctrl+K globally and toggles the palette', () => {
     render(<AdminShell area="admin"><p>x</p></AdminShell>);
     const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true });
