@@ -81,7 +81,7 @@ export default function DashboardShell({ title, roles, nav, children, headerActi
   );
   const brand = (
     <Link href={nav[0]?.items[0]?.href || '/'} className="flex items-center gap-2.5 px-4 py-4">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#025545]">K</span>
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-accent-700">K</span>
       <span className="leading-tight"><span className="block text-sm font-semibold text-white">Koott</span><span className="block text-[11px] text-emerald-100/60">{title}</span></span>
     </Link>
   );
@@ -89,16 +89,16 @@ export default function DashboardShell({ title, roles, nav, children, headerActi
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Laptop / desktop: fixed sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-[#033D30] lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-accent-800 lg:flex">
         {brand}
         <div className="flex-1 overflow-y-auto px-2 py-2"><NavList nav={nav} pathname={pathname} /></div>
         {who}
       </aside>
 
       {/* Phone / tablet: top bar + slide-in menu */}
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-[#033D30] px-3 lg:hidden">
+      <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-accent-800 px-3 lg:hidden">
         <Link href={nav[0]?.items[0]?.href || '/'} className="flex min-w-0 items-center gap-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#025545]">K</span>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-accent-700">K</span>
           <span className="truncate text-sm font-semibold text-white">{title}</span>
         </Link>
         <div className="flex shrink-0 items-center gap-0.5">
@@ -112,7 +112,7 @@ export default function DashboardShell({ title, roles, nav, children, headerActi
       {menu && (
         <div className="fixed inset-0 z-[96] lg:hidden" role="dialog" aria-modal="true">
           <div className="km-scrim absolute inset-0 bg-slate-900/50" onClick={() => setMenu(false)} aria-hidden />
-          <aside className="km-slide-left absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-[#033D30] shadow-2xl">
+          <aside className="km-slide-left absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-accent-800 shadow-2xl">
             <div className="flex items-center justify-between pr-2">
               {brand}
               <button type="button" onClick={() => setMenu(false)} className="rounded-lg p-2 text-white hover:bg-white/10" aria-label="Close menu">✕</button>

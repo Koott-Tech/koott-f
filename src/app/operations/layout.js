@@ -2,6 +2,7 @@
 
 /** /operations - leads, lead to client, clients, bookings, sessions, rescheduling, tasks. */
 import { CalendarDays, ClipboardList, History, Home, PhoneCall, RefreshCw, Users } from 'lucide-react';
+import '@/styles/board/admin.css';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 import RefundRequestsButton from '@/components/ops/RefundRequestsButton';
 

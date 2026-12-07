@@ -2,6 +2,7 @@
 
 /** /hr - people (onboarding, offboarding), therapist onboarding, calendar sync, teams, job postings, tasks. */
 import { Briefcase, CalendarCheck, ClipboardList, FileText, GraduationCap, ListChecks, UserCheck, Users, UsersRound } from 'lucide-react';
+import '@/styles/board/admin.css';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 
 const NAV = [

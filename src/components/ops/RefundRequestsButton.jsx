@@ -64,7 +64,7 @@ function Details({ r, onDone, onBack }) {
 
   return (
     <div>
-      <button type="button" onClick={onBack} className="mb-3 text-sm font-medium text-[#025545] hover:underline">← All requests</button>
+      <button type="button" onClick={onBack} className="mb-3 text-sm font-medium text-accent-700 hover:underline">← All requests</button>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="text-lg font-semibold text-slate-900">{r.clientName || r.clientRef || 'Client'}</div>
         <Badge status={r.status} />
@@ -96,7 +96,7 @@ function Details({ r, onDone, onBack }) {
           <div className="flex flex-wrap gap-2 text-sm">
             {MODES.map(([k, label]) => (
               <button key={k} type="button" onClick={() => { setMode(k); setStep('view'); setErr(''); }}
-                className={`rounded-full px-3 py-1 ring-1 ${mode === k ? 'bg-[#025545] text-white ring-[#025545]' : 'text-slate-700 ring-slate-300 hover:bg-slate-50'}`}>{label}</button>
+                className={`rounded-full px-3 py-1 ring-1 ${mode === k ? 'bg-accent-700 text-white ring-accent-700' : 'text-slate-700 ring-slate-300 hover:bg-slate-50'}`}>{label}</button>
             ))}
           </div>
           {!['reject', 'cancel_only'].includes(mode) && (
@@ -118,7 +118,7 @@ function Details({ r, onDone, onBack }) {
             <button type="button"
               disabled={step === 'busy' || (mode === 'refund' && (!r.canRefund || !amountOk)) || (mode === 'manual' && (!amountOk || !note.trim())) || (['reject', 'cancel_only'].includes(mode) && !note.trim())}
               onClick={() => (mode === 'refund' ? setStep('confirm') : go())}
-              className="w-full rounded-xl bg-[#025545] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">
+              className="w-full rounded-xl bg-accent-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">
               {step === 'busy' ? 'Working…'
                 : mode === 'refund' ? `${asking ? 'Cancel the session and refund' : 'Refund'} ${amountOk ? inr(amt) : ''}`
                   : mode === 'reject' ? (asking ? 'Keep the session' : "Don't refund")
@@ -178,7 +178,7 @@ export default function RefundRequestsButton({ dark = false }) {
             <div className="mb-3 flex gap-2 text-sm">
               {[['open', 'Waiting'], ['done', 'Done'], ['all', 'All']].map(([k, label]) => (
                 <button key={k} type="button" onClick={() => setView(k)}
-                  className={`rounded-full px-3 py-1 ring-1 ${view === k ? 'bg-[#025545] text-white ring-[#025545]' : 'text-slate-700 ring-slate-300'}`}>{label}</button>
+                  className={`rounded-full px-3 py-1 ring-1 ${view === k ? 'bg-accent-700 text-white ring-accent-700' : 'text-slate-700 ring-slate-300'}`}>{label}</button>
               ))}
             </div>
             {err && ready && <p className="mb-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{err}</p>}

@@ -2,6 +2,7 @@
 
 /** /staff - developers, designers and other team members: Tasks only. */
 import { ClipboardList, FileText, GraduationCap } from 'lucide-react';
+import '@/styles/board/admin.css';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 
 const NAV = [{ items: [

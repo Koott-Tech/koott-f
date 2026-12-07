@@ -54,7 +54,7 @@ function Board({ tasks, onOpen, onMove }) {
             onDragOver={(e) => { e.preventDefault(); setOver(s.value); }}
             onDragLeave={() => setOver(null)}
             onDrop={(e) => { e.preventDefault(); setOver(null); const id = e.dataTransfer.getData('text/task'); if (id) onMove(id, s.value); }}
-            className={`w-[78vw] max-w-[320px] shrink-0 snap-start rounded-2xl p-2.5 sm:w-72 lg:w-auto lg:max-w-none ${over === s.value ? 'bg-[#025545]/10' : 'bg-slate-50'}`}
+            className={`w-[78vw] max-w-[320px] shrink-0 snap-start rounded-2xl p-2.5 sm:w-72 lg:w-auto lg:max-w-none ${over === s.value ? 'bg-accent-700/10' : 'bg-slate-50'}`}
           >
             <div className="mb-2 flex items-center gap-2 px-1">
               <span className={`h-2 w-2 rounded-full ${s.dot}`} />
@@ -164,7 +164,7 @@ function CalendarView({ tasks, onOpen }) {
       <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl bg-slate-100 text-xs">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d} className="bg-slate-50 py-1.5 text-center font-semibold text-slate-500">{d}</div>)}
         {days.map((d, i) => (
-          <div key={i} className={`min-h-[72px] bg-white p-1 sm:min-h-[96px] ${d && key(d) === today ? 'ring-2 ring-inset ring-[#025545]/40' : ''}`}>
+          <div key={i} className={`min-h-[72px] bg-white p-1 sm:min-h-[96px] ${d && key(d) === today ? 'ring-2 ring-inset ring-accent-700/40' : ''}`}>
             {d && (
               <>
                 <div className="mb-1 text-[11px] text-slate-400">{d.getDate()}</div>
@@ -202,7 +202,7 @@ function Workload({ onPick }) {
             <div className="text-[11px] capitalize text-slate-500">{r.role === 'psychologist' ? 'Therapist' : r.role}</div>
           </div>
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full bg-[#025545]" style={{ width: `${(r.open / max) * 100}%` }} />
+            <div className="h-full bg-accent-700" style={{ width: `${(r.open / max) * 100}%` }} />
           </div>
           <div className="w-28 text-right text-xs text-slate-600"><strong>{r.open}</strong> open{r.overdue ? <span className="ml-1 font-semibold text-rose-600">· {r.overdue} overdue</span> : ''}</div>
         </button>
@@ -307,14 +307,14 @@ export default function TasksPage({ title = 'Tasks' }) {
               Run automatic tasks
             </button>
           )}
-          <button type="button" onClick={() => setCreating(true)} className="rounded-lg bg-[#025545] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013d31]">+ New task</button>
+          <button type="button" onClick={() => setCreating(true)} className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-800">+ New task</button>
         </div>
       </div>
 
       <div className="-mx-4 mb-3 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {LISTS.map(([v, label]) => (
           <button key={v} type="button" onClick={() => setList(v)}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm ${list === v ? 'bg-[#025545] text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900'}`}>
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm ${list === v ? 'bg-accent-700 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900'}`}>
             {label}
           </button>
         ))}
@@ -322,7 +322,7 @@ export default function TasksPage({ title = 'Tasks' }) {
 
       {list !== 'workload' && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tasks" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm sm:max-w-xs focus:outline-none focus:ring-2 focus:ring-[#025545]/20" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tasks" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm sm:max-w-xs focus:outline-none focus:ring-2 focus:ring-accent-700/20" />
           <select value={priority} onChange={(e) => setPriority(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
             <option value="">Any priority</option>
             {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
@@ -339,9 +339,9 @@ export default function TasksPage({ title = 'Tasks' }) {
       {list !== 'workload' && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5 text-xs">
           {saved.map((f) => (
-            <span key={f.name} className="inline-flex items-center gap-1 rounded-full bg-[#025545]/5 px-2.5 py-1 text-[#025545]">
+            <span key={f.name} className="inline-flex items-center gap-1 rounded-full bg-accent-700/5 px-2.5 py-1 text-accent-700">
               <button type="button" onClick={() => applyFilter(f)} className="font-medium hover:underline">{f.name}</button>
-              <button type="button" onClick={() => removeFilter(f.name)} className="text-[#025545]/50 hover:text-rose-600" aria-label={`Remove ${f.name}`}>✕</button>
+              <button type="button" onClick={() => removeFilter(f.name)} className="text-accent-700/50 hover:text-rose-600" aria-label={`Remove ${f.name}`}>✕</button>
             </span>
           ))}
           <button type="button" onClick={saveFilter} className="rounded-full px-2.5 py-1 text-slate-500 ring-1 ring-dashed ring-slate-300 hover:text-slate-800">Save this filter</button>

@@ -59,9 +59,9 @@ export default function BlogCalendar() {
             : i.reviewer ? `${i.stage === 'checked' ? 'Checked by' : 'With'} ${i.reviewer}` : `Updated ${fmtWhen(i.date).split(',')[0]}`}
       </div>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
-        {i.kind === 'post' && <a href={`/marketing/blogs/${i.id}/edit`} className="font-semibold text-[#025545] hover:underline">Edit</a>}
-        {i.kind === 'post' && ['drafted', 'checked'].includes(i.stage) && <button type="button" onClick={() => setReviewing(i)} className="font-semibold text-[#025545] hover:underline">{i.stage === 'checked' ? 'Check again' : 'Send to a therapist'}</button>}
-        {i.kind === 'plan' && <a href="/marketing/blogs/new" className="font-semibold text-[#025545] hover:underline">Write the draft</a>}
+        {i.kind === 'post' && <a href={`/marketing/blogs/${i.id}/edit`} className="font-semibold text-accent-700 hover:underline">Edit</a>}
+        {i.kind === 'post' && ['drafted', 'checked'].includes(i.stage) && <button type="button" onClick={() => setReviewing(i)} className="font-semibold text-accent-700 hover:underline">{i.stage === 'checked' ? 'Check again' : 'Send to a therapist'}</button>}
+        {i.kind === 'plan' && <a href="/marketing/blogs/new" className="font-semibold text-accent-700 hover:underline">Write the draft</a>}
         {i.kind === 'plan' && <a href={`/marketing/tasks?task=${i.taskId}`} className="text-slate-500 hover:underline">Task</a>}
         {i.reviewTaskId && <a href={`/marketing/tasks?task=${i.reviewTaskId}`} className="text-slate-500 hover:underline">Review task</a>}
       </div>
@@ -78,7 +78,7 @@ export default function BlogCalendar() {
           <div className="flex rounded-lg bg-slate-100 p-0.5">
             {[['board', 'Board'], ['month', 'Month']].map(([v, l]) => <button key={v} type="button" onClick={() => setView(v)} className={`rounded-md px-3 py-1.5 text-sm ${view === v ? 'bg-white font-semibold shadow-sm' : 'text-slate-500'}`}>{l}</button>)}
           </div>
-          <button type="button" onClick={() => setPlanning(true)} className="rounded-lg bg-[#025545] px-4 py-2 text-sm font-semibold text-white">+ Plan a post</button>
+          <button type="button" onClick={() => setPlanning(true)} className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-semibold text-white">+ Plan a post</button>
         </div>
       </div>
       {err && <div className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{err}</div>}
@@ -125,7 +125,7 @@ export default function BlogCalendar() {
           <input required value={plan.title} onChange={(e) => setPlan({ ...plan, title: e.target.value })} placeholder="Working title" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
           <label className="block text-xs text-slate-500">Target publish date<input type="date" value={plan.date} onChange={(e) => setPlan({ ...plan, date: e.target.value })} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
           <textarea rows={3} value={plan.notes} onChange={(e) => setPlan({ ...plan, notes: e.target.value })} placeholder="Angle, keywords, who writes it" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-          <div className="flex justify-end"><button type="submit" className="rounded-lg bg-[#025545] px-4 py-2 text-sm font-semibold text-white">Add to the calendar</button></div>
+          <div className="flex justify-end"><button type="submit" className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-semibold text-white">Add to the calendar</button></div>
         </form>
       </Modal>
       <Modal open={Boolean(reviewing)} onClose={() => setReviewing(null)} title="Send for a clinical check">
@@ -133,7 +133,7 @@ export default function BlogCalendar() {
           <div className="space-y-3 text-sm">
             <div className="text-slate-600">&quot;{reviewing.title}&quot; goes to the therapist as a task with a read-only preview. They comment and mark it done.</div>
             <AssigneePicker value={therapist} onChange={setTherapist} people={therapists} teams={[]} allowTeams={false} placeholder="Pick a therapist" />
-            <div className="flex justify-end"><button type="button" disabled={!therapist} onClick={sendReview} className="rounded-lg bg-[#025545] px-4 py-2 font-semibold text-white disabled:opacity-40">Send</button></div>
+            <div className="flex justify-end"><button type="button" disabled={!therapist} onClick={sendReview} className="rounded-lg bg-accent-700 px-4 py-2 font-semibold text-white disabled:opacity-40">Send</button></div>
           </div>
         )}
       </Modal>

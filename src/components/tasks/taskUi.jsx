@@ -96,7 +96,7 @@ export function AssigneePicker({ value, onChange, people, teams, meKey, placehol
     <div className="relative" ref={box}>
       <button
         type="button" onClick={() => setOpen((o) => !o)}
-        className={`w-full rounded-lg border border-slate-200 bg-white text-left ${compact ? 'px-2 py-1.5 text-xs' : 'px-3 py-2 text-sm'} hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#025545]/20`}
+        className={`w-full rounded-lg border border-slate-200 bg-white text-left ${compact ? 'px-2 py-1.5 text-xs' : 'px-3 py-2 text-sm'} hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-accent-700/20`}
       >
         {current ? <span className="text-slate-900">{current.label}</span> : <span className="text-slate-400">{placeholder}</span>}
       </button>
@@ -104,16 +104,16 @@ export function AssigneePicker({ value, onChange, people, teams, meKey, placehol
         <div className="absolute z-[120] mt-1 w-full min-w-[240px] rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
           <input
             autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people or teams"
-            className="mb-2 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/20"
+            className="mb-2 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-700/20"
           />
           <div className="max-h-64 overflow-y-auto">
             {meKey && !q && (
-              <button type="button" onClick={() => { onChange(meKey); setOpen(false); }} className="block w-full rounded-lg px-2.5 py-1.5 text-left text-sm font-medium text-[#025545] hover:bg-slate-50">Me</button>
+              <button type="button" onClick={() => { onChange(meKey); setOpen(false); }} className="block w-full rounded-lg px-2.5 py-1.5 text-left text-sm font-medium text-accent-700 hover:bg-slate-50">Me</button>
             )}
             {shown.map((o) => (
               <button
                 key={o.key} type="button" onClick={() => { onChange(o.key); setOpen(false); setQ(''); }}
-                className={`block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-50 ${o.key === value ? 'bg-[#025545]/5' : ''}`}
+                className={`block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-50 ${o.key === value ? 'bg-accent-700/5' : ''}`}
               >
                 <span className="block text-sm text-slate-900">{o.label}</span>
                 {o.sub && <span className="block text-[11px] text-slate-500">{o.sub}</span>}
@@ -169,7 +169,7 @@ export function TaskForm({ preset = {}, meKey, onCreated, onCancel, autoFocus = 
     }
   };
 
-  const inputCls = 'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#025545] focus:outline-none focus:ring-2 focus:ring-[#025545]/15';
+  const inputCls = 'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-700/15';
   return (
     <form onSubmit={submit} className="space-y-3">
       <input
@@ -196,12 +196,12 @@ export function TaskForm({ preset = {}, meKey, onCreated, onCancel, autoFocus = 
         {PRIORITIES.map((p) => (
           <button
             key={p.value} type="button" onClick={() => setPriority(p.value)}
-            className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ${priority === p.value ? 'bg-[#025545] text-white ring-[#025545]' : p.chip}`}
+            className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ${priority === p.value ? 'bg-accent-700 text-white ring-accent-700' : p.chip}`}
           >
             {p.label}
           </button>
         ))}
-        {!more && <button type="button" onClick={() => setMore(true)} className="ml-auto text-xs font-semibold text-[#025545] hover:underline">More options</button>}
+        {!more && <button type="button" onClick={() => setMore(true)} className="ml-auto text-xs font-semibold text-accent-700 hover:underline">More options</button>}
       </div>
       {more && (
         <div className="space-y-2">
@@ -225,7 +225,7 @@ export function TaskForm({ preset = {}, meKey, onCreated, onCancel, autoFocus = 
       {(err || peopleErr) && <div className="text-sm text-rose-600">{err || peopleErr}</div>}
       <div className="flex justify-end gap-2 pt-1">
         {onCancel && <button type="button" onClick={onCancel} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Cancel</button>}
-        <button type="submit" disabled={busy} className="rounded-lg bg-[#025545] px-4 py-2 text-sm font-semibold text-white hover:bg-[#013d31] disabled:opacity-50">
+        <button type="submit" disabled={busy} className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-800 disabled:opacity-50">
           {busy ? 'Saving…' : 'Create task'}
         </button>
       </div>

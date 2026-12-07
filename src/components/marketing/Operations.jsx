@@ -329,17 +329,17 @@ function TrackingNote({ since }) {
 
 export const OPERATIONS_CSS = `
 .wx-ops-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:0 0 12px}
-.wx-crumbs{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#162D3D;flex-wrap:wrap}
-.wx-crumbs [aria-current="page"]{font-weight:600;text-decoration:none;color:#162D3D}
+.wx-crumbs{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--color-text-primary);flex-wrap:wrap}
+.wx-crumbs [aria-current="page"]{font-weight:600;text-decoration:none;color:var(--color-text-primary)}
 .wx-ops-picks{display:flex;gap:10px;flex-wrap:wrap}
-.wx-ops-picks label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#6B7C8D}
-.wx-ops-picks select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid #D7DEE6;border-radius:6px;background:#fff;color:#162D3D;max-width:200px}
+.wx-ops-picks label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--color-text-tertiary)}
+.wx-ops-picks select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--color-neutral-300);border-radius:6px;background:var(--color-white);color:var(--color-text-primary);max-width:200px}
 .wx-kpis-4{grid-template-columns:repeat(3,minmax(0,1fr))}
-.wx-note{margin:8px 0 0;font-size:12.5px;color:#6B7C8D}
+.wx-note{margin:8px 0 0;font-size:12.5px;color:var(--color-text-tertiary)}
 .wx-tablewrap{overflow-x:auto}
 .wx-table{width:100%;border-collapse:collapse;font-size:13px}
-.wx-table th{text-align:left;font-weight:600;color:#6B7C8D;padding:6px 10px 6px 0;border-bottom:1px solid #E7ECF2;white-space:nowrap}
-.wx-table td{padding:7px 10px 7px 0;border-bottom:1px solid #F1F4F8;color:#162D3D;white-space:nowrap}
+.wx-table th{text-align:left;font-weight:600;color:var(--color-text-tertiary);padding:6px 10px 6px 0;border-bottom:1px solid var(--color-neutral-200);white-space:nowrap}
+.wx-table td{padding:7px 10px 7px 0;border-bottom:1px solid var(--color-neutral-100);color:var(--color-text-primary);white-space:nowrap}
 .wx-table tr:last-child td{border-bottom:0}
 @media (max-width:900px){
   .wx-kpis-4{grid-template-columns:repeat(2,minmax(0,1fr))}

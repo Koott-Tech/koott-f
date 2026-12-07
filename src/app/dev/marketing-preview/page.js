@@ -15,6 +15,7 @@
  */
 
 import { useState } from 'react';
+import '@/styles/board/admin.css';
 import { REPORTS, REPORT_CSS, ReportView } from '@/components/marketing/MarketingReports';
 import { MARKETING_CSS } from '@/components/marketing/MarketingDashboard';
 import { SAMPLES, OPS_SAMPLES } from '@/components/marketing/sampleReports';

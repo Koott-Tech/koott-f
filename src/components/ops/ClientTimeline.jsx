@@ -48,7 +48,7 @@ export default function ClientTimeline({ base = '/operations' }) {
       </div>
       <div className="relative mb-5">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a client by name, email or phone"
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/20" />
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-700/20" />
         {matches.length > 0 && (
           <div className="absolute z-20 mt-1 w-full rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
             {matches.map((u) => (
@@ -73,7 +73,7 @@ export default function ClientTimeline({ base = '/operations' }) {
               <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">{data.counts.payments} paid</span>
               <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-800">{data.counts.tasks} tasks</span>
               {data.client.phone && <a href={`https://wa.me/${String(data.client.phone).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="rounded-full bg-emerald-600 px-2.5 py-1 font-semibold text-white">WhatsApp</a>}
-              {data.client.phone && <a href={`tel:${data.client.phone}`} className="rounded-full bg-[#025545] px-2.5 py-1 font-semibold text-white">Call</a>}
+              {data.client.phone && <a href={`tel:${data.client.phone}`} className="rounded-full bg-accent-700 px-2.5 py-1 font-semibold text-white">Call</a>}
             </div>
             <div className="mt-3"><CameFromBox a={data.attribution} /></div>
           </div>

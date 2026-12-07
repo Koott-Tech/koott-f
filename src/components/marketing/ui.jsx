@@ -65,7 +65,7 @@ export function Spark({ values }) {
   if (!values?.length) return null;
   const w = 64; const h = 20; const mx = Math.max(1, ...values); const mn = Math.min(...values);
   const d = values.map((v, i) => `${i ? 'L' : 'M'}${((i / Math.max(1, values.length - 1)) * w).toFixed(1)} ${(h - 2 - ((v - mn) / Math.max(1, mx - mn)) * (h - 4)).toFixed(1)}`).join('');
-  return <svg className="wx-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true"><path d={d} fill="none" stroke="#1B6930" strokeWidth="1.4" vectorEffect="non-scaling-stroke" /></svg>;
+  return <svg className="wx-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true"><path d={d} fill="none" stroke="var(--color-accent-700)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" /></svg>;
 }
 
 /** Smooth area chart; an optional second, dashed series is the previous period. */
@@ -105,20 +105,20 @@ export function AreaChart({ rows, keys, height = 220, fmt = N }) {
           const v = (mx * k) / 4;
           return (
             <g key={k}>
-              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#E7ECF2" />
-              <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#6B7C8D">{compact(v)}</text>
+              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--color-neutral-200)" />
+              <text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-text-tertiary)">{compact(v)}</text>
             </g>
           );
         })}
-        {ticks.map((i) => <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'} fontSize="11" fill="#6B7C8D">{rows[i] && fmtDay(rows[i].day)}</text>)}
+        {ticks.map((i) => <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'} fontSize="11" fill="var(--color-text-tertiary)">{rows[i] && fmtDay(rows[i].day)}</text>)}
         {keys.map((k, idx) => (
           <g key={k.key}>
-            {idx === 0 && rows.length > 1 && <path d={`${curve(k.key)} L${x(rows.length - 1)} ${y(0)} L${x(0)} ${y(0)}Z`} fill="#1B6930" opacity=".14" />}
-            <path d={curve(k.key)} fill="none" stroke={idx === 0 ? '#1B6930' : '#A9CDB6'} strokeWidth="2" strokeDasharray={idx === 0 ? undefined : '4 4'} />
+            {idx === 0 && rows.length > 1 && <path d={`${curve(k.key)} L${x(rows.length - 1)} ${y(0)} L${x(0)} ${y(0)}Z`} fill="var(--color-accent-700)" opacity=".14" />}
+            <path d={curve(k.key)} fill="none" stroke={idx === 0 ? 'var(--color-accent-700)' : 'var(--color-accent-300)'} strokeWidth="2" strokeDasharray={idx === 0 ? undefined : '4 4'} />
           </g>
         ))}
-        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="#9AAAB8" strokeDasharray="3 3" />}
-        {hover !== null && <circle cx={x(hover)} cy={y(rows[hover][keys[0].key] || 0)} r="4" fill="#1B6930" stroke="#fff" strokeWidth="2" />}
+        {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--color-neutral-400)" strokeDasharray="3 3" />}
+        {hover !== null && <circle cx={x(hover)} cy={y(rows[hover][keys[0].key] || 0)} r="4" fill="var(--color-accent-700)" stroke="var(--color-white)" strokeWidth="2" />}
         <rect x={L} y={T} width={Math.max(0, W - L - R)} height={H - T - B} fill="transparent" onMouseMove={move} onMouseLeave={() => { setHover(null); setTip(null); }} />
       </svg>
       {keys.length > 1 && <div className="wx-keys">{keys.map((k, i) => <span key={k.key}><i className={i ? 'is-prev' : ''} />{k.label}</span>)}</div>}
@@ -152,15 +152,15 @@ export function Donut({ center, total, parts }) {
   return (
     <div className="wx-donut">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={center}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#E7ECF2" strokeWidth={sw} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-neutral-200)" strokeWidth={sw} />
         {total > 0 && parts.map((p) => {
           const len = (p.value / total) * c;
           const el = <circle key={p.label} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={p.color} strokeWidth={sw} strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-off} transform={`rotate(-90 ${size / 2} ${size / 2})`} />;
           off += len;
           return el;
         })}
-        <text x="50%" y="46%" textAnchor="middle" fontSize="12" fill="#3B4F63">{center}</text>
-        <text x="50%" y="60%" textAnchor="middle" fontSize="20" fontWeight="700" fill="#162D3D">{N(total)}</text>
+        <text x="50%" y="46%" textAnchor="middle" fontSize="12" fill="var(--color-text-secondary)">{center}</text>
+        <text x="50%" y="60%" textAnchor="middle" fontSize="20" fontWeight="700" fill="var(--color-text-primary)">{N(total)}</text>
       </svg>
       <ul className="wx-legend">
         {parts.map((p) => (
@@ -187,11 +187,11 @@ export function Columns({ rows }) {
   return (
     <div ref={ref} className="wx-chart">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} preserveAspectRatio="none" role="img" aria-label="Average sessions by day">
-        {[0, 1, 2, 3, 4, 5, 6].map((k) => { const v = (mx * k) / 6; return <g key={k}><line x1={L} x2={W} y1={y(v)} y2={y(v)} stroke="#E7ECF2" /><text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="10.5" fill="#6B7C8D">{compact(v)}</text></g>; })}
+        {[0, 1, 2, 3, 4, 5, 6].map((k) => { const v = (mx * k) / 6; return <g key={k}><line x1={L} x2={W} y1={y(v)} y2={y(v)} stroke="var(--color-neutral-200)" /><text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="10.5" fill="var(--color-text-tertiary)">{compact(v)}</text></g>; })}
         {rows.map((r, i) => (
           <g key={r.label} onMouseMove={(e) => setTip({ x: e.clientX, y: e.clientY, content: <><b>{r.label}</b>Avg. sessions: {N(r.value)}</> })} onMouseLeave={() => setTip(null)}>
-            <rect x={L + i * bw + bw * 0.14} y={y(r.value)} width={bw * 0.72} height={Math.max(0, H - B - y(r.value))} fill="#1B6930" />
-            <text x={L + i * bw + bw / 2} y={H - 6} textAnchor="middle" fontSize="11" fill="#6B7C8D">{r.label}</text>
+            <rect x={L + i * bw + bw * 0.14} y={y(r.value)} width={bw * 0.72} height={Math.max(0, H - B - y(r.value))} fill="var(--color-accent-700)" />
+            <text x={L + i * bw + bw / 2} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--color-text-tertiary)">{r.label}</text>
           </g>
         ))}
       </svg>
@@ -225,7 +225,7 @@ export function WorldMap({ rows, mode = 'choropleth' }) {
   const val = Object.fromEntries(rows.map((r) => [r.country, r.sessions]));
   const mx = Math.max(1, ...rows.map((r) => r.sessions));
   const shade = (v) => {
-    if (!v) return '#E9EDF2';
+    if (!v) return 'var(--color-neutral-200)';
     const t = Math.sqrt(v / mx);
     const mix = (a, b) => Math.round(a + (b - a) * t);
     return `rgb(${mix(205, 17)},${mix(225, 109)},${mix(255, 255)})`;
@@ -235,7 +235,7 @@ export function WorldMap({ rows, mode = 'choropleth' }) {
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Sessions by country">
         {geo.features.map((f) => {
           const v = val[f.properties.name] || 0;
-          return <path key={f.id || f.properties.name} d={path(f)} fill={mode === 'choropleth' ? shade(v) : '#E1E6EC'} stroke="#fff" strokeWidth="0.5"
+          return <path key={f.id || f.properties.name} d={path(f)} fill={mode === 'choropleth' ? shade(v) : 'var(--color-neutral-200)'} stroke="var(--color-white)" strokeWidth="0.5"
             onMouseMove={(e) => setTip({ x: e.clientX, y: e.clientY, content: <><b>{f.properties.name}</b>{N(v)} sessions</> })} onMouseLeave={() => setTip(null)} />;
         })}
         {rows.map((r) => {
@@ -244,7 +244,7 @@ export function WorldMap({ rows, mode = 'choropleth' }) {
           const at = small ? projection(small) : feature ? path.centroid(feature) : null;
           if (!at || Number.isNaN(at[0]) || (mode === 'choropleth' && !small)) return null;
           const rad = mode === 'bubbles' ? 3 + Math.sqrt(r.sessions / mx) * 14 : 4;
-          return <circle key={r.country} cx={at[0]} cy={at[1]} r={rad} fill="#1B6930" fillOpacity={mode === 'bubbles' ? 0.55 : 0.9} stroke="#fff" strokeWidth="1"
+          return <circle key={r.country} cx={at[0]} cy={at[1]} r={rad} fill="var(--color-accent-700)" fillOpacity={mode === 'bubbles' ? 0.55 : 0.9} stroke="var(--color-white)" strokeWidth="1"
             onMouseMove={(e) => setTip({ x: e.clientX, y: e.clientY, content: <><b>{r.country}</b>{N(r.sessions)} sessions</> })} onMouseLeave={() => setTip(null)} />;
         })}
       </svg>

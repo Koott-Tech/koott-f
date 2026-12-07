@@ -39,7 +39,7 @@ export default function TrainingPage() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {courses.map((c) => (
             <button key={c.id} type="button" onClick={() => { setOpenCourse(c.id); setLessonIdx(Math.max(0, c.lessons.findIndex((l) => !l.completedAt))); }}
-              className="rounded-2xl bg-white p-4 text-left ring-1 ring-slate-200 hover:ring-[#025545]/40">
+              className="rounded-2xl bg-white p-4 text-left ring-1 ring-slate-200 hover:ring-accent-700/40">
               <div className="flex items-start justify-between gap-2">
                 <div className="text-sm font-semibold text-slate-900">{c.title}</div>
                 {c.required && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Required</span>}
@@ -54,12 +54,12 @@ export default function TrainingPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
           <div>
-            <button type="button" onClick={() => setOpenCourse(null)} className="mb-2 text-sm text-[#025545] hover:underline">‹ All courses</button>
+            <button type="button" onClick={() => setOpenCourse(null)} className="mb-2 text-sm text-accent-700 hover:underline">‹ All courses</button>
             <div className="mb-2 text-sm font-semibold text-slate-900">{course.title}</div>
             <ol className="space-y-1">
               {course.lessons.map((l, i) => (
                 <li key={l.id}>
-                  <button type="button" onClick={() => setLessonIdx(i)} className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm ${i === lessonIdx ? 'bg-[#025545]/10 font-medium text-[#025545]' : 'text-slate-700 hover:bg-slate-50'}`}>
+                  <button type="button" onClick={() => setLessonIdx(i)} className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm ${i === lessonIdx ? 'bg-accent-700/10 font-medium text-accent-700' : 'text-slate-700 hover:bg-slate-50'}`}>
                     <span className="w-4 shrink-0 text-center">{l.completedAt ? '✓' : i + 1}</span><span className="truncate">{l.title}</span>
                   </button>
                 </li>

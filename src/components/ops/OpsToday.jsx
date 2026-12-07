@@ -23,7 +23,7 @@ function Card({ title, count, href, linkLabel, children }) {
     <section className="rounded-2xl bg-white ring-1 ring-slate-200">
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
         <div className="text-sm font-semibold text-slate-900">{title}{count !== undefined && <span className="ml-1.5 text-slate-400">{count}</span>}</div>
-        {href && <a href={href} className="text-xs font-semibold text-[#025545] hover:underline">{linkLabel}</a>}
+        {href && <a href={href} className="text-xs font-semibold text-accent-700 hover:underline">{linkLabel}</a>}
       </div>
       <div className="divide-y divide-slate-50">{children}</div>
     </section>
@@ -56,7 +56,7 @@ export default function OpsToday({ base = '/operations' }) {
                   <div className="truncate text-sm text-slate-800">{nameOf(s.client)} <span className="text-slate-400">with</span> {nameOf(s.psychologist)}</div>
                   <div className="text-[11px] capitalize text-slate-500">{String(s.status || '').replace(/_/g, ' ')}{s.google_meet_link ? ' · Meet link ready' : ' · no Meet link'}</div>
                 </div>
-                {s.google_meet_link && <a href={s.google_meet_link} target="_blank" rel="noreferrer" className="shrink-0 text-xs font-semibold text-[#025545] hover:underline">Meet</a>}
+                {s.google_meet_link && <a href={s.google_meet_link} target="_blank" rel="noreferrer" className="shrink-0 text-xs font-semibold text-accent-700 hover:underline">Meet</a>}
               </div>
             ))}
             {sessions && !sorted.length && !errors.sessions && <div className="px-4 py-6 text-sm text-slate-500">No sessions today.</div>}

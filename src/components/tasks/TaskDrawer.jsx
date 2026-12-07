@@ -150,7 +150,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
   const isCreator = task && task.creator?.key === me?.key;
   const canArchive = task && (me?.isAdmin || isCreator);
   const href = task ? linkHref(task, role) : null;
-  const inputCls = 'w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-[#025545] focus:outline-none focus:ring-2 focus:ring-[#025545]/15';
+  const inputCls = 'w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-700/15';
 
   return (
     <div className="fixed inset-0 z-[100] flex justify-end" role="dialog" aria-modal="true">
@@ -168,7 +168,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
             <input
               key={task.id + task.updated_at} defaultValue={task.title}
               onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== task.title) save({ title: v }); }}
-              className="w-full rounded-lg border border-transparent px-1 py-1 text-lg font-semibold text-slate-900 hover:border-slate-200 focus:border-[#025545] focus:outline-none"
+              className="w-full rounded-lg border border-transparent px-1 py-1 text-lg font-semibold text-slate-900 hover:border-slate-200 focus:border-accent-700 focus:outline-none"
             />
             {task.overdue && <div className="mt-1 text-xs font-semibold text-rose-600">Overdue</div>}
 
@@ -178,7 +178,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
                 {[...STATUSES, ...(task.status === 'cancelled' ? [ARCHIVED] : [])].map((s) => (
                   <button
                     key={s.value} type="button" disabled={s.value === 'cancelled'} onClick={() => s.value !== task.status && save({ status: s.value })}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${task.status === s.value ? 'bg-[#025545] text-white' : `${s.chip} hover:ring-1 hover:ring-slate-300`}`}
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${task.status === s.value ? 'bg-accent-700 text-white' : `${s.chip} hover:ring-1 hover:ring-slate-300`}`}
                   >
                     {s.label}
                   </button>
@@ -192,7 +192,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
                   <div className="mt-1 text-xs text-slate-500">
                     {task.claimedBy ? <>Picked up by <strong>{task.claimedBy.name}</strong></> : 'Nobody has picked it up yet.'}
                     {(!task.claimedBy || task.claimedBy.id !== me?.id) && (
-                      <button type="button" onClick={claim} className="ml-2 font-semibold text-[#025545] hover:underline">Pick it up</button>
+                      <button type="button" onClick={claim} className="ml-2 font-semibold text-accent-700 hover:underline">Pick it up</button>
                     )}
                   </div>
                 )}
@@ -218,7 +218,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
               <div className="flex flex-wrap gap-1.5">
                 {PRIORITIES.map((p) => (
                   <button key={p.value} type="button" onClick={() => p.value !== task.priority && save({ priority: p.value })}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${task.priority === p.value ? 'bg-[#025545] text-white ring-[#025545]' : p.chip}`}>
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${task.priority === p.value ? 'bg-accent-700 text-white ring-accent-700' : p.chip}`}>
                     {p.label}
                   </button>
                 ))}
@@ -237,7 +237,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
                 <>
                   <span className="text-slate-500">Linked to</span>
                   <span>
-                    {href ? <a href={href} className="font-medium text-[#025545] hover:underline">{task.link_label || LINK_LABEL[task.link_type]}</a>
+                    {href ? <a href={href} className="font-medium text-accent-700 hover:underline">{task.link_label || LINK_LABEL[task.link_type]}</a>
                       : <span className="text-slate-800">{task.link_label || LINK_LABEL[task.link_type]}</span>}
                     <span className="ml-1 text-xs text-slate-400">({LINK_LABEL[task.link_type]})</span>
                   </span>
@@ -282,7 +282,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
             <div className="mt-4">
               <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <span>Files</span>
-                <label className={`cursor-pointer normal-case tracking-normal font-semibold text-[#025545] hover:underline ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
+                <label className={`cursor-pointer normal-case tracking-normal font-semibold text-accent-700 hover:underline ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
                   {uploading ? 'Uploading…' : '+ Attach a file'}
                   <input type="file" className="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
                     onChange={(e) => { uploadFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -293,7 +293,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
                   {files.map((f) => (
                     <li key={f.id} className="group flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-slate-50">
                       <span aria-hidden>📎</span>
-                      <button type="button" onClick={() => openFile(f)} className="min-w-0 flex-1 truncate text-left text-sm text-[#025545] hover:underline">{f.name}</button>
+                      <button type="button" onClick={() => openFile(f)} className="min-w-0 flex-1 truncate text-left text-sm text-accent-700 hover:underline">{f.name}</button>
                       {f.size ? <span className="shrink-0 text-[11px] text-slate-400">{Math.max(1, Math.round(f.size / 1024))} KB</span> : null}
                       <button type="button" onClick={() => removeFile(f)} className="text-xs text-slate-300 opacity-0 hover:text-rose-600 group-hover:opacity-100" aria-label={`Remove ${f.name}`}>✕</button>
                     </li>
@@ -326,7 +326,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
                       <div className="w-44">
                         <AssigneePicker value={mentionPick} onChange={addMention} people={people} teams={teams} placeholder="@ Mention…" compact />
                       </div>
-                      <button type="button" onClick={sendComment} disabled={!comment.trim()} className="ml-auto rounded-lg bg-[#025545] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Comment</button>
+                      <button type="button" onClick={sendComment} disabled={!comment.trim()} className="ml-auto rounded-lg bg-accent-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Comment</button>
                     </div>
                   </div>
                 </div>

@@ -7,6 +7,7 @@
  */
 
 import { useEffect } from 'react';
+import '@/styles/board/admin.css';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { dashboardFor, signInUrl } from '@/lib/staffRoles';
@@ -29,7 +30,7 @@ export default function MarketingLayout({ children }) {
   if (onLogin) return children;
   if (isLoading || !allowed) {
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'system-ui, sans-serif', color: '#6A776E', background: '#F3F6F4' }}>
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', fontFamily: 'system-ui, sans-serif', color: 'var(--color-text-secondary)', background: 'var(--color-neutral-100)' }}>
         Checking access…
       </div>
     );
