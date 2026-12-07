@@ -3,14 +3,10 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { messagesApi } from "../../../lib/backendApi";
 import { useNotification } from "../../../contexts/NotificationContext";
-import { 
-  Send,
-  MessageSquare, 
-  User, 
-  Calendar,
-  Clock,
-  ArrowLeft
-} from "lucide-react";
+import { RiArrowLeftLine, RiChat3Line, RiSendPlane2Line, RiUserLine } from "@remixicon/react";
+import { Button } from "@/components/board/base/buttons/button";
+import { EmptyState } from "@/components/admin/kit";
+import { CARD, FIELD, KitPage, PageSpinner } from "@/components/admin/kit/pageUi";
 import { useRouter } from "next/navigation";
 
 export default function PsychologistMessagesPage() {
@@ -238,26 +234,19 @@ export default function PsychologistMessagesPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#fafafa] flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 border-t-[#025545] mx-auto"></div>
-          <p className="mt-4 text-sm text-slate-500">Loading messages...</p>
-        </div>
-      </div>
+      <KitPage>
+        <PageSpinner label="Loading messages" />
+      </KitPage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#fafafa] flex items-center justify-center">
-        <div className="text-center px-4">
-          <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
-            <MessageSquare className="h-7 w-7 text-red-400" />
-          </div>
-          <p className="text-slate-700 font-medium">Something went wrong</p>
-          <p className="text-sm text-slate-500 mt-1">{error}</p>
+      <KitPage>
+        <div className={CARD}>
+          <EmptyState icon={RiChat3Line} message={`Something went wrong. ${error}`} />
         </div>
-      </div>
+      </KitPage>
     );
   }
 
@@ -283,169 +272,146 @@ export default function PsychologistMessagesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa]">
-      <div className="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <div className="flex items-center justify-between mb-6">
-          <p role="heading" aria-level={1} className="text-base sm:text-lg font-semibold text-slate-900 tracking-tight">Messages</p>
-          {showChatScreen && (
-            <button
-              onClick={handleBackToConversations}
-              className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </button>
-          )}
-        </div>
-
-        {/* Conversations List - minimal card */}
-        <div className={`${showChatScreen ? 'hidden' : 'block'}`}>
-          {isLoading ? (
-            <div className="flex justify-center py-16">
-              <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 border-t-[#025545]"></div>
+    <KitPage
+      title="Messages"
+      maxWidth="max-w-[960px]"
+      actions={showChatScreen ? (
+        <Button variant="secondary" size="small" leadingIcon={RiArrowLeftLine} onClick={handleBackToConversations}>
+          Back
+        </Button>
+      ) : null}
+    >
+      {/* Conversations List */}
+      <div className={`${showChatScreen ? 'hidden' : 'block'}`}>
+        {isLoading ? (
+          <PageSpinner className="py-16" />
+        ) : conversations.length === 0 ? (
+          <div className={CARD}>
+            <EmptyState icon={RiChat3Line} message="No conversations yet. When clients message you, they’ll appear here." />
+          </div>
+        ) : (
+          <div className={`${CARD} overflow-hidden`}>
+            <div className="border-b border-separator-border px-4 py-3">
+              <p className="text-caption-1-medium text-text-secondary">{conversations.length} conversation{conversations.length !== 1 ? 's' : ''}</p>
             </div>
-          ) : conversations.length === 0 ? (
-            <div className="rounded-2xl bg-white border border-slate-200/80 shadow-sm p-12 text-center">
-              <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
-                <MessageSquare className="h-7 w-7 text-slate-400" />
-              </div>
-              <p className="text-slate-700 font-medium">No conversations yet</p>
-              <p className="text-sm text-slate-500 mt-1 max-w-xs mx-auto">When clients message you, they’ll appear here.</p>
-            </div>
-          ) : (
-            <div className="rounded-2xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">{conversations.length} conversation{conversations.length !== 1 ? 's' : ''}</p>
-              </div>
-              <ul className="divide-y divide-slate-100">
-                {conversations.map((conversation) => {
-                  const isSelected = selectedConversation?.id === conversation.id;
-                  return (
-                    <li key={conversation.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleConversationSelect(conversation)}
-                        className={`w-full flex items-center gap-4 px-4 py-4 text-left transition-colors duration-150 ${
-                          isSelected
-                            ? 'bg-[#025545]/5'
-                            : 'hover:bg-slate-50/80'
-                        }`}
-                      >
-                        <div className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-medium ${
-                          isSelected ? 'bg-[#025545] text-white' : 'bg-slate-100 text-slate-600'
-                        }`}>
-                          {getInitials(conversation)}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-slate-900 truncate">
-                            {getConversationName(conversation)}
-                          </p>
-                          <p className="text-sm text-slate-500 truncate mt-0.5">
-                            {getConversationSubtitle(conversation)}
-                          </p>
-                        </div>
-                        <span className="text-xs text-slate-400 flex-shrink-0 tabular-nums">
-                          {getRelativeTime(conversation.last_message_at)}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        {/* Chat Screen - Full Height WhatsApp Style */}
-        {showChatScreen && selectedConversation && (
-          <div className="fixed inset-0 bg-white z-50 flex flex-col" style={{ height: '100vh' }}>
-            {/* Chat Header */}
-            <div className="bg-white border-b border-gray-200 px-3 sm:px-4 py-3 flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
-              <button
-                onClick={handleBackToConversations}
-                className="text-gray-600 hover:text-gray-800"
-              >
-                <ArrowLeft className="h-6 w-6" />
-              </button>
-              <div className="w-10 h-10 bg-[#025545]/10 rounded-full flex items-center justify-center">
-                <User className="h-5 w-5 text-[#025545]" />
-              </div>
-              <div className="flex-1">
-                <h6 className="font-medium text-gray-900">
-                  {getConversationName(selectedConversation)}
-                </h6>
-                <p className="text-sm text-gray-500">
-                  Session: {formatDate(selectedConversation.session?.scheduled_date)}
-                </p>
-              </div>
-              <div className="flex items-center text-green-600">
-                <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-                <span className="text-sm">Active</span>
-              </div>
-            </div>
-
-            {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 min-h-0">
-              {isLoading ? (
-                <div className="text-center py-4">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#025545] mx-auto"></div>
-                </div>
-              ) : messages.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
-                  <MessageSquare className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                  <p className="text-lg font-medium mb-2">Start a conversation</p>
-                  <p className="text-sm">Type a message below to begin chatting with {getConversationName(selectedConversation)}</p>
-                </div>
-              ) : (
-                messages
-                  .filter(message => message && message.id)
-                  .map((message) => (
-                    <div
-                      key={message.id}
-                      className={`flex ${
-                        (message?.sender_type || '') === user?.role ? 'justify-end' : 'justify-start'
+            <ul className="divide-y divide-separator-border">
+              {conversations.map((conversation) => {
+                const isSelected = selectedConversation?.id === conversation.id;
+                return (
+                  <li key={conversation.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleConversationSelect(conversation)}
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 ${
+                        isSelected
+                          ? 'bg-accent-50'
+                          : 'hover:bg-background-secondary-default'
                       }`}
                     >
-                      <div
-                        className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
-                          (message?.sender_type || '') === user?.role
-                            ? 'bg-[#025545] text-white'
-                            : 'bg-white text-gray-900'
-                        }`}
-                      >
-                        <p className="text-sm">{message?.content || 'Message content unavailable'}</p>
-                        <p className="text-xs mt-1 opacity-70">
-                          {formatTime(message?.created_at)}
+                      <div className={`flex size-10 shrink-0 items-center justify-center rounded-full text-body-medium ${
+                        isSelected ? 'bg-accent-700 text-text-white' : 'bg-background-tertiary-default text-text-secondary'
+                      }`}>
+                        {getInitials(conversation)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-body-medium text-text-primary">
+                          {getConversationName(conversation)}
+                        </p>
+                        <p className="truncate text-caption-1-regular text-text-secondary">
+                          {getConversationSubtitle(conversation)}
                         </p>
                       </div>
-                    </div>
-                  ))
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Message Input - Fixed at Bottom */}
-            <div className="bg-white border-t border-gray-200 p-3 sm:p-4 flex-shrink-0">
-              <form onSubmit={handleSendMessage} className="flex space-x-2">
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={handleInputChange}
-                  placeholder={`Type a message to ${getConversationName(selectedConversation)}...`}
-                  className="flex-1 border border-gray-300 rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#025545]"
-                />
-                <button
-                  type="submit"
-                  disabled={!newMessage.trim() || isSending}
-                  className="bg-[#025545] text-white p-2 rounded-full hover:bg-[#012f23] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Send className="h-4 w-4" />
-                </button>
-              </form>
-            </div>
+                      <span className="shrink-0 text-caption-1-regular tabular-nums text-text-tertiary">
+                        {getRelativeTime(conversation.last_message_at)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
       </div>
-    </div>
+
+      {/* Chat Screen - Full Height WhatsApp Style */}
+      {showChatScreen && selectedConversation && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-background-full" style={{ height: '100vh' }}>
+          {/* Chat Header */}
+          <div className="flex shrink-0 items-center gap-2 border-b border-separator-border bg-background-full px-3 py-3 sm:gap-3 sm:px-4">
+            <Button variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to conversations" onClick={handleBackToConversations} />
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-700">
+              <RiUserLine className="size-5" aria-hidden />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-body-semibold text-text-primary">
+                {getConversationName(selectedConversation)}
+              </h2>
+              <p className="truncate text-caption-1-regular text-text-secondary">
+                Session: {formatDate(selectedConversation.session?.scheduled_date)}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 text-caption-1-medium text-status-completed-text">
+              <span className="size-2 rounded-full bg-status-completed-dot" aria-hidden />
+              Active
+            </div>
+          </div>
+
+          {/* Messages Area */}
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-background-secondary-default p-4">
+            {isLoading ? (
+              <PageSpinner className="py-4" />
+            ) : messages.length === 0 ? (
+              <EmptyState icon={RiChat3Line} message={`Start a conversation. Type a message below to begin chatting with ${getConversationName(selectedConversation)}`} />
+            ) : (
+              messages
+                .filter(message => message && message.id)
+                .map((message) => (
+                  <div
+                    key={message.id}
+                    className={`flex ${
+                      (message?.sender_type || '') === user?.role ? 'justify-end' : 'justify-start'
+                    }`}
+                  >
+                    <div
+                      className={`max-w-[80%] rounded-xl px-3.5 py-2 lg:max-w-md ${
+                        (message?.sender_type || '') === user?.role
+                          ? 'bg-accent-700 text-text-white'
+                          : 'border border-separator-border bg-background-full text-text-primary'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap break-words text-body-regular">{message?.content || 'Message content unavailable'}</p>
+                      <p className="mt-1 text-caption-2-regular opacity-70">
+                        {formatTime(message?.created_at)}
+                      </p>
+                    </div>
+                  </div>
+                ))
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Message Input - Fixed at Bottom */}
+          <div className="shrink-0 border-t border-separator-border bg-background-full p-3 sm:p-4">
+            <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newMessage}
+                onChange={handleInputChange}
+                aria-label="Message"
+                placeholder={`Type a message to ${getConversationName(selectedConversation)}...`}
+                className={`${FIELD} flex-1`}
+              />
+              <Button
+                type="submit"
+                iconOnly
+                leadingIcon={RiSendPlane2Line}
+                aria-label="Send"
+                disabled={!newMessage.trim() || isSending}
+              />
+            </form>
+          </div>
+        </div>
+      )}
+    </KitPage>
   );
 }
