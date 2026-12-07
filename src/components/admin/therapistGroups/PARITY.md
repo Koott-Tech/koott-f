@@ -7,10 +7,8 @@ membership), `ListingPatternEditor` (booking-page order) and
 `/hr/therapist-groups` (which shares it, and now loads BoardUI's sheet
 itself) render `TherapistGroupsPage` from this folder.
 
-**`/finance/groups` (and `/superadmin/finance/groups`) still render the old
-`TherapistGroupsReport`**, unchanged, under the Finance layout. So
-`src/components/admin/TherapistGroupsReport.jsx` must stay until Finance
-moves to `GroupsReport` (it takes no admin calls: `financeApi` only).
+**`/finance/groups` (and `/superadmin/finance/groups`) render `GroupsReport`
+too** since the Finance restyle (Phase 5), so `TherapistGroupsReport`,
 `TherapistGroupsManager` and `ListingPatternEditor` are no longer rendered;
 they stay until Phase 6.
 

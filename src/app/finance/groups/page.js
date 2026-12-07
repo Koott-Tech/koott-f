@@ -3,21 +3,23 @@
 /**
  * Finance → Groups. Read-only sales, sessions and slots per therapist group.
  * Groups are created and filled by admins (Admin → Therapist groups).
+ *
+ * Admin redesign Phase 5: the same report as /admin/therapist-groups
+ * (GroupsReport; financeApi only), in place of the old
+ * TherapistGroupsReport. The range is in the URL (dateFrom / dateTo; this
+ * IST month by default, as before). It reads the URL, hence Suspense.
  */
 
-import { Users } from 'lucide-react';
-import TherapistGroupsReport from '@/components/admin/TherapistGroupsReport';
+import { Suspense } from 'react';
+import GroupsReport from '@/components/admin/therapistGroups/GroupsReport';
+import { FinancePage } from '@/components/finance/financeUi';
 
 export default function FinanceGroupsPage() {
   return (
-    <div className="mx-auto max-w-[1280px] space-y-5 p-4 md:p-8">
-      <div className="flex items-center gap-2">
-        <Users className="h-5 w-5 text-[#025545]" />
-        <div>
-          <div className="text-xl font-semibold text-gray-900">Therapist groups</div>
-        </div>
-      </div>
-      <TherapistGroupsReport />
-    </div>
+    <FinancePage maxWidth="max-w-[1280px]" title="Therapist groups" description="Sales, sessions and open slots per group. Groups are set up by admins.">
+      <Suspense fallback={null}>
+        <GroupsReport />
+      </Suspense>
+    </FinancePage>
   );
 }
