@@ -1,29 +1,12 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { RiDownloadLine, RiLineChartLine } from '@remixicon/react';
+import { StatCard } from '@/components/admin/kit';
+import { CARD, FinancePage, PageSpinner, Section, TABLE, TableScroll } from '@/components/finance/financeUi';
+import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
-import { 
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Calendar,
-  Users,
-  Receipt,
-  CreditCard,
-  Percent,
-  AlertCircle,
-  CheckCircle,
-  Clock,
-  ArrowUpRight,
-  ArrowDownRight,
-  ArrowRightLeft,
-  Wallet,
-  User,
-  Download,
-  XCircle,
-  RefreshCcw,
-  RefreshCw
-} from 'lucide-react';
+import { CheckCircle, Clock, RefreshCcw } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import Image from 'next/image';
 import { financeApi } from '@/lib/backendApi';
@@ -31,7 +14,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import DateRangePicker from '@/components/ui/date-range-picker';
-import { Filter } from 'lucide-react';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
 import ForecastTargetCard from '@/components/finance/ForecastTargetCard';
@@ -223,29 +205,22 @@ export default function FinanceDashboard() {
   // Full-page spinner only for the very first load; changing the dates keeps the page on screen.
   if (authLoading || (isLoading && !dashboardData)) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderBottomColor: '#025545' }}></div>
-      </div>
+      <FinancePage title="Finance overview">
+        <PageSpinner />
+      </FinancePage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-md w-full">
-          <div className="flex items-center mb-4">
-            <AlertCircle className="h-5 w-5 text-red-600 mr-2" />
-            <h3 className="text-lg font-semibold text-red-800">Error</h3>
-          </div>
-          <p className="text-red-700 mb-4">{error}</p>
-          <button
-            onClick={() => loadDashboardData(false)}
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-          >
-            Retry
-          </button>
+      <FinancePage title="Finance overview">
+        <div role="alert" className={`${CARD} flex flex-col items-start gap-3 p-4`}>
+          <p className="text-body-regular text-text-primary">{error}</p>
+          <Button variant="secondary" size="small" onClick={() => loadDashboardData(false)}>
+            Try again
+          </Button>
         </div>
-      </div>
+      </FinancePage>
     );
   }
 
@@ -283,7 +258,10 @@ export default function FinanceDashboard() {
   })) : [];
   
   // Chart colors
-  const COLORS = ['#025545', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+  // Chart colours are theme tokens (src/styles/board/theme.css, koott-theme.css).
+  const TICK = { fontSize: 12, fill: 'var(--color-text-tertiary)' };
+  const TOOLTIP = { contentStyle: { borderRadius: 8, border: '1px solid var(--color-separator-border)', background: 'var(--color-background-full)', fontSize: 12 } };
+  const COLORS = ['var(--color-chart-1)', 'var(--color-chart-2)', 'var(--color-chart-4)', 'var(--color-chart-3)', 'var(--color-chart-5)', 'var(--color-chart-6)'];
 
   // Export functionality
   const exportToExcel = async (period) => {
@@ -750,13 +728,10 @@ export default function FinanceDashboard() {
 
     return (
       <div className="relative">
-        <button
-          onClick={() => setShowMenu(!showMenu)}
-          className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          <Download className="h-4 w-4" />
-          <span className="hidden sm:inline">Export CSV</span>
-        </button>
+        <Button variant="secondary" size="small" leadingIcon={RiDownloadLine} aria-expanded={showMenu}
+          onClick={() => setShowMenu(!showMenu)}>
+          Export CSV
+        </Button>
         
         {showMenu && (
           <>
@@ -764,14 +739,14 @@ export default function FinanceDashboard() {
               className="fixed inset-0 z-10" 
               onClick={() => setShowMenu(false)}
             />
-            <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-20">
+            <div className="absolute right-0 mt-2 w-48 rounded-xl border border-separator-border bg-background-full shadow-lg z-20">
               <div className="py-1">
                 <button
                   onClick={() => {
                     exportToExcel('weekly');
                     setShowMenu(false);
                   }}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="w-full text-left px-3 py-2 text-body-regular text-text-primary hover:bg-dropdown-item-hover-background"
                 >
                   Weekly Export
                 </button>
@@ -780,7 +755,7 @@ export default function FinanceDashboard() {
                     exportToExcel('monthly');
                     setShowMenu(false);
                   }}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="w-full text-left px-3 py-2 text-body-regular text-text-primary hover:bg-dropdown-item-hover-background"
                 >
                   Monthly Export
                 </button>
@@ -789,7 +764,7 @@ export default function FinanceDashboard() {
                     exportToExcel('yearly');
                     setShowMenu(false);
                   }}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  className="w-full text-left px-3 py-2 text-body-regular text-text-primary hover:bg-dropdown-item-hover-background"
                 >
                   Yearly Export
                 </button>
@@ -798,7 +773,7 @@ export default function FinanceDashboard() {
                     exportToExcel('custom');
                     setShowMenu(false);
                   }}
-                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 border-t border-gray-200"
+                  className="w-full text-left px-3 py-2 text-body-regular text-text-primary hover:bg-dropdown-item-hover-background border-t border-separator-border"
                 >
                   Custom Range Export
                 </button>
@@ -810,46 +785,17 @@ export default function FinanceDashboard() {
     );
   };
 
-  const StatCard = ({ title, value, change, changeType, icon: Icon, color = 'blue' }) => {
-    const colorClasses = {
-      blue: 'bg-blue-50 text-blue-600',
-      green: 'bg-green-50 text-green-600',
-      purple: 'bg-purple-50 text-purple-600',
-      orange: 'bg-orange-50 text-orange-600',
-      red: 'bg-red-50 text-red-600',
-    };
-
-    return (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="text-lg sm:text-xl font-semibold text-gray-900">{value}</h3>
-          <div className="flex items-center gap-2">
-            {change && (
-              <div className={`flex items-center text-sm ${changeType === 'increase' ? 'text-green-600' : 'text-red-600'}`}>
-                {changeType === 'increase' ? <ArrowUpRight className="h-4 w-4 mr-1" /> : <ArrowDownRight className="h-4 w-4 mr-1" />}
-                {change}
-              </div>
-            )}
-            <div className={`p-2 rounded-lg ${colorClasses[color]}`}>
-              <Icon className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-        <p className="text-sm text-gray-600">{title}</p>
-      </div>
-    );
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50 px-2 pt-1 pb-2 sm:px-3 sm:pt-2 sm:pb-3 lg:px-4 lg:pt-3 lg:pb-4">
-      <div className="max-w-7xl mx-auto">
+    <FinancePage
+      maxWidth="max-w-7xl"
+      title="Finance overview"
+      description={<>Overview of financial performance and key metrics{isLoading && <span className="ml-2 text-accent-700" role="status">· Updating…</span>}</>}
+      actions={<ExportButton dateRange={dateRange} />}
+    >
         {/* Date Range Filter */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 mb-2 sm:mb-3">
-          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap items-start md:items-center">
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-gray-400" />
-              <span className="text-sm font-medium text-gray-700">Date Range:</span>
-            </div>
+        <div className={`${CARD} p-3`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-body-medium text-text-secondary">Date range</span>
             <DateRangePicker
               selectedRange={dateRange}
               onSelect={setDateRange}
@@ -857,198 +803,84 @@ export default function FinanceDashboard() {
           </div>
         </div>
 
-        {/* Header */}
-        <div className="mb-3 sm:mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <div role="heading" aria-level="2" className="text-lg sm:text-xl lg:text-2xl font-semibold text-gray-900 mb-2">Finance Dashboard</div>
-            <p className="text-xs sm:text-sm text-gray-600">Overview of financial performance and key metrics{isLoading && <span className="ml-2 text-[#025545]" role="status">· Updating…</span>}</p>
-          </div>
-          <ExportButton dateRange={dateRange} />
-        </div>
-
-        {/* Row 1: Session Status Counts - full width */}
-        <div className="w-full -mx-2 sm:-mx-3 lg:-mx-4 px-2 sm:px-3 lg:px-4 mb-6 sm:mb-8">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 w-full">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 w-full min-w-0">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Total</span>
-                <Calendar className="h-5 w-5 text-gray-400 flex-shrink-0" />
-              </div>
-              <p className="text-lg sm:text-xl font-semibold text-gray-900">{stats.total_sessions || 0}</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 w-full min-w-0">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Pending</span>
-                <Clock className="h-5 w-5 text-yellow-400 flex-shrink-0" />
-              </div>
-              <p className="text-lg sm:text-xl font-semibold text-yellow-700">{stats.pending_sessions || 0}</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 w-full min-w-0">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Completed</span>
-                <CheckCircle className="h-5 w-5 text-green-400 flex-shrink-0" />
-              </div>
-              <p className="text-lg sm:text-xl font-semibold text-green-700">{stats.completed_sessions || 0}</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 w-full min-w-0">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Rescheduled</span>
-                <ArrowRightLeft className="h-5 w-5 text-purple-400 flex-shrink-0" />
-              </div>
-              <p className="text-lg sm:text-xl font-semibold text-purple-700">{stats.rescheduled_sessions || 0}</p>
-            </div>
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 w-full min-w-0">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">No Show</span>
-                <XCircle className="h-5 w-5 text-red-400 flex-shrink-0" />
-              </div>
-              <p className="text-lg sm:text-xl font-semibold text-red-700">{stats.no_show_sessions || 0}</p>
-            </div>
-          </div>
-        </div>
+        {/* Row 1: Session Status Counts */}
+        <section aria-label="Sessions" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+          <StatCard label="Total sessions" value={stats.total_sessions || 0} />
+          <StatCard label="Pending" value={stats.pending_sessions || 0} valueClassName="text-amber-800" />
+          <StatCard label="Completed" value={stats.completed_sessions || 0} valueClassName="text-accent-700" />
+          <StatCard label="Rescheduled" value={stats.rescheduled_sessions || 0} />
+          <StatCard label="No show" value={stats.no_show_sessions || 0} valueClassName="text-text-destructive" />
+        </section>
 
         {/* Row 2: Revenue, Profit, Doctor Wallet */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <section aria-label="Revenue" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
+          <StatCard label="Total revenue" value={`₹${Math.round(stats.total_revenue || 0).toLocaleString('en-IN')}`} />
           <StatCard
-            title="Total Revenue"
-            value={`₹${Math.round(stats.total_revenue || 0).toLocaleString('en-IN')}`}
-            icon={DollarSign}
-            color="green"
-          />
-          <StatCard
-            title="Net Profit"
+            label="Net profit"
             value={`${(stats.net_profit || 0) < 0 ? '−' : ''}₹${Math.abs(Math.round(stats.net_profit || 0)).toLocaleString('en-IN')}`}
-            icon={TrendingUp}
-            color="purple"
+            valueClassName={(stats.net_profit || 0) < 0 ? 'text-text-destructive' : 'text-accent-700'}
           />
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-lg sm:text-xl font-semibold text-gray-900">₹{Math.round(stats.total_doctor_wallet || 0).toLocaleString('en-IN')}</h3>
-              <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
-                <Wallet className="h-5 w-5" />
-              </div>
-            </div>
-            <p className="text-sm text-gray-600">Therapist total wallet</p>
-          </div>
-        </div>
+          <StatCard label="Therapist total wallet" value={`₹${Math.round(stats.total_doctor_wallet || 0).toLocaleString('en-IN')}`} />
+        </section>
 
         {/* Target & forecast for the months the filter covers (default: this month) */}
         <ForecastTargetCard {...forecastMonths} />
 
         {/* Row 3: Payouts, Refunds and Expenses */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-lg sm:text-xl font-semibold text-orange-700">₹{Math.round(stats.pending_payouts || 0).toLocaleString('en-IN')}</h3>
-              <div className="p-2 rounded-lg bg-orange-50 text-orange-600">
-                <Clock className="h-5 w-5" />
-              </div>
-            </div>
-            <p className="text-sm text-gray-600">Pending Payout</p>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-lg sm:text-xl font-semibold text-green-700">₹{Math.round(stats.payout || 0).toLocaleString('en-IN')}</h3>
-              <div className="p-2 rounded-lg bg-green-50 text-green-600">
-                <CheckCircle className="h-5 w-5" />
-              </div>
-            </div>
-            <p className="text-sm text-gray-600">Payout</p>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-lg sm:text-xl font-semibold text-rose-700">₹{Math.round(stats.refund_total || 0).toLocaleString('en-IN')}</h3>
-              <div className="p-2 rounded-lg bg-rose-50 text-rose-600">
-                <RefreshCcw className="h-5 w-5" />
-              </div>
-            </div>
-            <p className="text-sm text-gray-600">Refund</p>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-lg sm:text-xl font-semibold text-red-700">₹{Math.round(stats.total_expenses || 0).toLocaleString('en-IN')}</h3>
-              <div className="p-2 rounded-lg bg-red-50 text-red-600">
-                <Receipt className="h-5 w-5" />
-              </div>
-            </div>
-            <p className="text-sm text-gray-600">Total Expenses</p>
-          </div>
-        </div>
+        <section aria-label="Payouts, refunds and expenses" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Pending payout" value={`₹${Math.round(stats.pending_payouts || 0).toLocaleString('en-IN')}`} valueClassName="text-orange-800" />
+          <StatCard label="Payout" value={`₹${Math.round(stats.payout || 0).toLocaleString('en-IN')}`} valueClassName="text-accent-700" />
+          <StatCard label="Refund" value={`₹${Math.round(stats.refund_total || 0).toLocaleString('en-IN')}`} valueClassName="text-text-destructive" />
+          <StatCard label="Total expenses" value={`₹${Math.round(stats.total_expenses || 0).toLocaleString('en-IN')}`} valueClassName="text-text-destructive" />
+        </section>
 
         {/* Razorpay payouts so far (fees are recorded as expenses when Razorpay settles) */}
         <RazorpaySettlementPanel compact />
 
         {/* Row 4: how the money came in — Razorpay (fee kept, rest settled later) vs direct */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 sm:mb-8">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-            <div className="text-base font-semibold text-gray-900">How the money came in</div>
-            <p className="text-xs text-gray-500">Razorpay&apos;s fee reaches net profit as an expense when the payout is recorded. Therapist shares don&apos;t change.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-lg border border-gray-200 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Direct to bank / UPI</p>
-              <p className="mt-1 text-lg sm:text-xl font-semibold text-emerald-700">₹{Math.round(stats.revenue_direct || 0).toLocaleString('en-IN')}</p>
-              <p className="text-xs text-gray-500">No fee</p>
-            </div>
-            <div className="rounded-lg border border-gray-200 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Through Razorpay</p>
-              <p className="mt-1 text-lg sm:text-xl font-semibold text-indigo-700">₹{Math.round(stats.revenue_razorpay || 0).toLocaleString('en-IN')}</p>
-              <p className="text-xs text-gray-500">Website checkout + payment links</p>
-            </div>
-            <div className="rounded-lg border border-gray-200 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Razorpay fees (this period)</p>
-              <p className="mt-1 text-lg sm:text-xl font-semibold text-amber-700">₹{Math.round(stats.razorpay_fees_recorded || 0).toLocaleString('en-IN')}</p>
-              <p className="text-xs text-gray-500">
-                Recorded as expenses · expected ₹{Math.round(stats.razorpay_fees || 0).toLocaleString('en-IN')}
-                {stats.razorpay_fees_estimated > 0 ? ` (part estimated at ${stats.razorpay_fee_percent ?? 2.36}%)` : ''}
-              </p>
-            </div>
-            <div className="rounded-lg border border-gray-200 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Expected from Razorpay</p>
-              <p className="mt-1 text-lg sm:text-xl font-semibold text-gray-900">₹{Math.round(Math.max(0, (stats.revenue_razorpay || 0) - (stats.razorpay_fees || 0))).toLocaleString('en-IN')}</p>
-              <p className="text-xs text-gray-500">After fees, settled in a few days</p>
-            </div>
+        <Section
+          title="How the money came in"
+          description="Razorpay's fee reaches net profit as an expense when the payout is recorded. Therapist shares don't change."
+        >
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+            <StatCard label="Direct to bank / UPI" value={`₹${Math.round(stats.revenue_direct || 0).toLocaleString('en-IN')}`} valueClassName="text-accent-700" hint="No fee" />
+            <StatCard label="Through Razorpay" value={`₹${Math.round(stats.revenue_razorpay || 0).toLocaleString('en-IN')}`} valueClassName="text-accent-700" hint="Website checkout + payment links" />
+            <StatCard
+              label="Razorpay fees (this period)"
+              value={`₹${Math.round(stats.razorpay_fees_recorded || 0).toLocaleString('en-IN')}`}
+              valueClassName="text-amber-800"
+              hint={`Recorded as expenses · expected ₹${Math.round(stats.razorpay_fees || 0).toLocaleString('en-IN')}${stats.razorpay_fees_estimated > 0 ? ` (part estimated at ${stats.razorpay_fee_percent ?? 2.36}%)` : ''}`}
+            />
+            <StatCard label="Expected from Razorpay" value={`₹${Math.round(Math.max(0, (stats.revenue_razorpay || 0) - (stats.razorpay_fees || 0))).toLocaleString('en-IN')}`} hint="After fees, settled in a few days" />
           </div>
           {stats.revenue_no_payment > 0 && (
-            <p className="mt-3 text-xs text-gray-500">₹{Math.round(stats.revenue_no_payment).toLocaleString('en-IN')} of revenue has no payment record (for example older package sessions), so it isn&apos;t in either group.</p>
+            <p className="mt-3 text-caption-1-regular text-text-secondary">₹{Math.round(stats.revenue_no_payment).toLocaleString('en-IN')} of revenue has no payment record (for example older package sessions), so it isn&apos;t in either group.</p>
           )}
-        </div>
+        </Section>
 
         {/* Charts Section Toggle */}
         {!showCharts && (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 sm:mb-8">
-            <div className="flex items-center justify-between">
+          <div className={`${CARD} p-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-[20px] font-medium text-gray-900 mb-1">Charts & Graphs</div>
-                <p className="text-xs text-gray-600">View detailed analytics and visualizations</p>
+                <h2 className="mb-0.5 text-body-semibold text-text-primary">Charts & Graphs</h2>
+                <p className="text-caption-1-regular text-text-secondary">View detailed analytics and visualizations</p>
               </div>
-              <button
+              <Button variant="secondary" size="small" leadingIcon={RiLineChartLine}
                 onClick={loadChartsData}
-                disabled={isLoadingCharts}
-                className="flex items-center gap-2 px-4 py-2 bg-[#025545] text-white text-sm font-medium rounded-lg hover:bg-[#012f23] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isLoadingCharts ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    <span>Loading...</span>
-                  </>
-                ) : (
-                  <>
-                    <TrendingUp className="h-4 w-4" />
-                    <span>Show Graphs</span>
-                  </>
-                )}
-              </button>
+                disabled={isLoadingCharts}>
+                {isLoadingCharts ? 'Loading...' : 'Show Graphs'}
+              </Button>
             </div>
           </div>
         )}
 
         {/* Pie Charts Row */}
         {showCharts && dashboardData?.charts && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {/* Revenue by Type Pie Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 overflow-visible min-h-[240px]">
-            <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Revenue by Type</div>
+          <div className={`${CARD} p-4 overflow-hidden min-h-[240px]`}>
+            <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Revenue by Type</div>
             {revenueByTypeData.length > 0 ? (
               <ResponsiveContainer width="100%" height={220} minHeight={220} className="overflow-visible">
                 <PieChart margin={{ top: 10, right: 60, bottom: 10, left: 60 }}>
@@ -1059,24 +891,24 @@ export default function FinanceDashboard() {
                     labelLine={{ strokeWidth: 1 }}
                     label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                     outerRadius={70}
-                    fill="#8884d8"
+                    fill="var(--color-chart-1)"
                     dataKey="value"
                   >
                     {revenueByTypeData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
+                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-gray-500 text-center py-8">No revenue data</p>
+              <p className="py-8 text-center text-body-regular text-text-secondary">No revenue data</p>
             )}
           </div>
 
           {/* Commission Breakdown Pie Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 overflow-visible min-h-[240px]">
-            <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Commission Breakdown</div>
+          <div className={`${CARD} p-4 overflow-hidden min-h-[240px]`}>
+            <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Commission Breakdown</div>
             {commissionBreakdownData.length > 0 ? (
               <ResponsiveContainer width="100%" height={220} minHeight={220} className="overflow-visible">
                 <PieChart margin={{ top: 10, right: 60, bottom: 10, left: 60 }}>
@@ -1087,24 +919,24 @@ export default function FinanceDashboard() {
                     labelLine={{ strokeWidth: 1 }}
                     label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                     outerRadius={70}
-                    fill="#8884d8"
+                    fill="var(--color-chart-1)"
                     dataKey="value"
                   >
                     {commissionBreakdownData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
+                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-gray-500 text-center py-8">No commission data</p>
+              <p className="py-8 text-center text-body-regular text-text-secondary">No commission data</p>
             )}
           </div>
 
           {/* Expense by Category Pie Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 overflow-visible min-h-[240px]">
-            <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Expenses by Category</div>
+          <div className={`${CARD} p-4 overflow-hidden min-h-[240px]`}>
+            <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Expenses by Category</div>
             {expenseByCategoryData.length > 0 ? (
               <ResponsiveContainer width="100%" height={220} minHeight={220} className="overflow-visible">
                 <PieChart margin={{ top: 10, right: 60, bottom: 10, left: 60 }}>
@@ -1115,7 +947,7 @@ export default function FinanceDashboard() {
                     labelLine={{ strokeWidth: 1 }}
                     label={({ category, percent }) => `${category}: ${(percent * 100).toFixed(0)}%`}
                     outerRadius={70}
-                    fill="#8884d8"
+                    fill="var(--color-chart-1)"
                     dataKey="amount"
                     nameKey="category"
                   >
@@ -1123,11 +955,11 @@ export default function FinanceDashboard() {
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
+                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-gray-500 text-center py-8">No expense data</p>
+              <p className="py-8 text-center text-body-regular text-text-secondary">No expense data</p>
             )}
           </div>
         </div>
@@ -1135,161 +967,160 @@ export default function FinanceDashboard() {
 
         {/* Line/Bar Charts Row */}
         {showCharts && dashboardData?.charts && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Monthly Revenue vs Expenses Line Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Revenue vs Expenses Trend</div>
+          <div className={`${CARD} p-4`}>
+            <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Revenue vs Expenses Trend</div>
             {monthlyComparisonData.length > 0 ? (
               <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                 <LineChart data={monthlyComparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" style={{ fontSize: '12px' }} />
-                  <YAxis style={{ fontSize: '12px' }} />
-                  <Tooltip formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
-                  <Legend />
-                  <Line type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2} name="Revenue" />
-                  <Line type="monotone" dataKey="expenses" stroke="#ef4444" strokeWidth={2} name="Expenses" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={false} />
+                  <XAxis dataKey="month" tick={TICK} tickLine={false} axisLine={false} />
+                  <YAxis tick={TICK} tickLine={false} axisLine={false} />
+                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Line type="monotone" dataKey="revenue" stroke="var(--color-accent-700)" strokeWidth={2} name="Revenue" />
+                  <Line type="monotone" dataKey="expenses" stroke="var(--color-rose-500)" strokeWidth={2} name="Expenses" />
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-gray-500 text-center py-8">No data available</p>
+              <p className="py-8 text-center text-body-regular text-text-secondary">No data available</p>
             )}
           </div>
 
           {/* Monthly Commission vs Doctor Wallet Bar Chart */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Commission vs therapist wallet</div>
+          <div className={`${CARD} p-4`}>
+            <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Commission vs therapist wallet</div>
             {monthlyComparisonData.length > 0 ? (
               <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                 <BarChart data={monthlyComparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" style={{ fontSize: '12px' }} />
-                  <YAxis style={{ fontSize: '12px' }} />
-                  <Tooltip formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
-                  <Legend />
-                  <Bar dataKey="commission" fill="#025545" name="Company Commission" />
-                  <Bar dataKey="doctorWallet" fill="#10b981" name="Therapist wallet" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={false} />
+                  <XAxis dataKey="month" tick={TICK} tickLine={false} axisLine={false} />
+                  <YAxis tick={TICK} tickLine={false} axisLine={false} />
+                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Bar dataKey="commission" fill="var(--color-accent-700)" radius={[3, 3, 0, 0]} name="Company Commission" />
+                  <Bar dataKey="doctorWallet" fill="var(--color-chart-1)" radius={[3, 3, 0, 0]} name="Therapist wallet" />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-gray-500 text-center py-8">No data available</p>
+              <p className="py-8 text-center text-body-regular text-text-secondary">No data available</p>
             )}
           </div>
         </div>
         )}
 
         {/* Top Doctors */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 sm:mb-8">
-          <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Top earning therapists</div>
+        <div className={`${CARD} p-4`}>
+          <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Top earning therapists</div>
           {topDoctors.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-2">
               {topDoctors.map((doctor, index) => (
-                <div key={doctor.id || index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                  <div className="flex items-center">
-                    <div className="w-10 h-10 rounded-full bg-[#025545] text-white flex items-center justify-center font-semibold mr-3">
+                <div key={doctor.id || index} className="flex items-center justify-between gap-3 rounded-lg bg-background-secondary-default p-3">
+                  <div className="flex min-w-0 items-center">
+                    <div className="mr-3 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-100 text-body-semibold text-accent-700">
                       {index + 1}
                     </div>
                     <div>
-                      <p className="font-semibold text-gray-900">
+                      <p className="font-semibold text-text-primary">
                         {doctor.first_name} {doctor.last_name}
                       </p>
-                      <p className="text-sm text-gray-600">{doctor.session_count || 0} sessions</p>
+                      <p className="text-body-regular text-text-secondary">{doctor.session_count || 0} sessions</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-gray-900">₹{(doctor.total_commission || 0).toLocaleString('en-IN')}</p>
-                    <p className="text-xs text-gray-500">Commission</p>
+                    <p className="font-semibold text-text-primary">₹{(doctor.total_commission || 0).toLocaleString('en-IN')}</p>
+                    <p className="text-caption-1-regular text-text-secondary">Commission</p>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-gray-500 text-center py-8">No therapist data available</p>
+            <p className="py-8 text-center text-body-regular text-text-secondary">No therapist data available</p>
           )}
         </div>
 
         {/* Recent Bookings */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+        <div className={`${CARD} p-4`}>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4">
-            <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900">Recent Bookings</div>
+            <div role="heading" aria-level="3" className="text-body-regular font-medium text-text-primary">Recent Bookings</div>
             <a
               href="/finance/sessions"
-              className="text-sm text-[#025545] hover:underline font-medium"
+              className="text-body-regular text-accent-700 hover:underline font-medium"
             >
               View All
             </a>
           </div>
           {recentSessions.length > 0 ? (
-            <div className="overflow-x-auto -mx-4 sm:mx-0">
-              <div className="inline-block min-w-full align-middle">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
+            <TableScroll className="-mx-4">
+                <table className={TABLE}>
+                  <thead>
                     <tr>
-                      <th className="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-700">Session Details</th>
-                      <th className="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-700">Therapist</th>
-                      <th className="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-700 hidden sm:table-cell">Client</th>
-                      <th className="px-3 sm:px-4 py-2 sm:py-3 text-right text-xs sm:text-sm font-semibold text-gray-700">Price</th>
-                      <th className="px-3 sm:px-4 py-2 sm:py-3 text-right text-xs sm:text-sm font-semibold text-gray-700">Comm.</th>
-                      <th className="px-3 sm:px-4 py-2 sm:py-3 text-center text-xs sm:text-sm font-semibold text-gray-700">Status</th>
+                      <th>Session Details</th>
+                      <th>Therapist</th>
+                      <th className="hidden sm:table-cell">Client</th>
+                      <th className="text-right!">Price</th>
+                      <th className="text-right!">Comm.</th>
+                      <th className="text-center!">Status</th>
                   </tr>
                 </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                  <tbody>
                   {recentSessions.map((session) => (
-                      <tr key={session.id} className="hover:bg-gray-50">
-                        <td className="px-3 sm:px-4 py-2 sm:py-3 whitespace-nowrap">
+                      <tr key={session.id} className="hover:bg-background-secondary-hover">
+                        <td className="whitespace-nowrap">
                           <div className="flex flex-col">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-bold text-gray-900">
+                              <span className="text-caption-1-regular font-bold text-text-primary">
                                 {`ID: ${session.id?.slice(0, 6)}`}
                               </span>
                               
                             </div>
-                            <div className="text-[10px] text-gray-500 mt-1">
+                            <div className="text-caption-2-regular text-text-secondary mt-1">
                               {new Date(session.session_date).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })} at {session.scheduled_time?.slice(0, 5)}
                             </div>
                             <div className="mt-1">
                               {session.package_session_number ? (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-purple-100 text-purple-800">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-caption-2-regular font-medium bg-accent-100 text-accent-700">
                                   {session.package_session_number} of {session.session_count || '?'}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-gray-100 text-gray-800 uppercase">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-caption-2-regular font-medium bg-background-tertiary-default text-text-primary uppercase">
                                   {session.session_type || 'Individual'}
                                 </span>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 sm:px-4 py-2 sm:py-3 whitespace-nowrap text-xs sm:text-sm text-gray-900">
+                        <td className="whitespace-nowrap text-text-primary">
                           {session.psychologist?.first_name} {session.psychologist?.last_name}
                         </td>
-                        <td className="px-3 sm:px-4 py-2 sm:py-3 whitespace-nowrap text-xs sm:text-sm text-gray-900 hidden sm:table-cell">
+                        <td className="whitespace-nowrap text-text-primary hidden sm:table-cell">
                           {session.client?.first_name} {session.client?.last_name}
                         </td>
-                        <td className="px-3 sm:px-4 py-2 sm:py-3 whitespace-nowrap text-xs sm:text-sm text-right font-bold text-gray-900">
+                        <td className="whitespace-nowrap text-right font-bold text-text-primary">
                           ₹{(session.amount || 0).toLocaleString('en-IN')}
                         </td>
-                        <td className="px-3 sm:px-4 py-2 sm:py-3 whitespace-nowrap text-xs sm:text-sm text-right text-gray-600">
+                        <td className="whitespace-nowrap text-right text-text-secondary">
                           ₹{(session.commission_amount || 0).toLocaleString('en-IN')}
                         </td>
-                        <td className="px-3 sm:px-4 py-2 sm:py-3 whitespace-nowrap text-center">
+                        <td className="whitespace-nowrap text-center">
                           {session.status === 'completed' ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-caption-1-regular font-medium bg-accent-100 text-accent-700">
                               <CheckCircle className="h-3 w-3 mr-1" />
                               Completed
                             </span>
                           ) : session.status === 'refunded' ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-rose-100 text-rose-800">
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-caption-1-regular font-medium bg-rose-100 text-rose-800">
                               <RefreshCcw className="h-3 w-3 mr-1" />
                               Refunded
                             </span>
                           ) : session.status === 'pending' || session.status === 'booked' ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-caption-1-regular font-medium bg-amber-50 text-amber-800">
                               <Clock className="h-3 w-3 mr-1" />
                               {session.status === 'booked' ? 'Booked' : 'Pending'}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 uppercase">
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-caption-1-regular font-medium bg-background-tertiary-default text-text-primary uppercase">
                               {session.status}
                             </span>
                           )}
@@ -1298,13 +1129,11 @@ export default function FinanceDashboard() {
                   ))}
                 </tbody>
               </table>
-            </div>
-            </div>
+            </TableScroll>
           ) : (
-            <p className="text-gray-500 text-center py-8">No recent bookings</p>
+            <p className="py-8 text-center text-body-regular text-text-secondary">No recent bookings</p>
           )}
         </div>
-      </div>
-    </div>
+    </FinancePage>
   );
 }
