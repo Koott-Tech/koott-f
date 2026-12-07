@@ -17,7 +17,7 @@ import {
   statusChip,
   therapistName,
 } from '@/components/admin/bookings/bookingFormat';
-import { SOURCE_LABEL } from '@/components/ops/LeadsPipeline';
+import { SOURCE_LABEL } from '@/components/admin/leads/leadFormat';
 import useTodayData from '@/components/ops/useTodayData';
 import { fmtDeadline } from '@/components/tasks/taskUi';
 import { staffFetch } from '@/lib/staffApi';
