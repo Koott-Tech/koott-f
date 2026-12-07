@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { DollarSign, Plus, Edit, Trash2, MoreVertical, X, Loader2, AlertTriangle } from 'lucide-react';
+import { RiAddLine, RiMoneyRupeeCircleLine, RiCloseLine, RiMore2Fill } from '@remixicon/react';
+import { Button } from '@/components/board/base/buttons/button';
+import { Plus, Edit, Trash2, Loader2, AlertTriangle } from 'lucide-react';
 import { financeApi } from '@/lib/backendApi';
 import { useNotification } from '@/contexts/NotificationContext';
 import { PeriodFilter, periodValue, periodLabel } from '@/components/finance/statementUi';
@@ -12,6 +14,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { EmptyState, StatCard } from '@/components/admin/kit';
+import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TEXTAREA, TableScroll } from '@/components/finance/financeUi';
 
 export default function FinanceIncome() {
   const { showError, showSuccess } = useNotification();
@@ -160,102 +164,82 @@ export default function FinanceIncome() {
 
   if (isLoading && income.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-[#025545]"></div>
-      </div>
+      <FinancePage title="Income">
+        <PageSpinner />
+      </FinancePage>
     );
   }
 
   const totalIncome = income.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6">
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="text-base font-semibold text-gray-900">Income</div>
-            <div className="mt-2"><PeriodFilter value={period} onChange={setPeriod} /></div>
-          </div>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="mt-4 sm:mt-0 inline-flex items-center px-4 py-2 bg-[#025545] text-white text-sm font-medium rounded-lg hover:bg-[#012f23] transition-colors"
-          >
-            <Plus className="h-4 w-4 mr-2" />
+    <FinancePage
+      maxWidth="max-w-7xl"
+      title="Income"
+      description="Money that came in outside session fees. It counts as other income in the P&L."
+      actions={
+        <>
+          <PeriodFilter value={period} onChange={setPeriod} />
+          <Button leadingIcon={RiAddLine} size="small"
+            onClick={() => setShowAddModal(true)}>
             Add Income
-          </button>
-        </div>
-
-        {/* Summary Card */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-5">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center flex-shrink-0">
-              <DollarSign className="h-5 w-5 text-green-600" />
-            </div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Total Income</p>
-          </div>
-          <p className="text-xs text-gray-500 -mt-2 mb-2">{periodLabel(period)} · {income.length} entr{income.length === 1 ? 'y' : 'ies'}</p>
-          <div className="text-xl font-semibold text-gray-900">
-            ₹{totalIncome.toLocaleString('en-IN')}
-          </div>
+          </Button>
+        </>
+      }
+    >
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Total income" value={`₹${totalIncome.toLocaleString('en-IN')}`} hint={`${periodLabel(period)} · ${income.length} entr${income.length === 1 ? 'y' : 'ies'}`} />
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+        <div className={`${CARD} overflow-hidden`}>
+          <TableScroll>
+            <table className={TABLE}>
+              <thead>
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Source</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment Method</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                  <th>Date</th>
+                  <th>Source</th>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Payment Method</th>
+                  <th className="text-center!"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody>
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-10 text-center">
-                      <div className="inline-flex flex-col items-center gap-3 text-gray-500">
-                        <Loader2 className="h-8 w-8 animate-spin text-[#025545]" />
-                        <span className="text-sm font-medium">Processing...</span>
-                      </div>
+                    <td colSpan={6}>
+                      <PageSpinner label="Loading income" className="py-10" />
                     </td>
                   </tr>
                 ) : income.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center">
-                      <DollarSign className="mx-auto h-12 w-12 text-gray-400" />
-                      <div className="mt-2 text-sm font-semibold text-gray-900">No income entries found</div>
-                      <p className="mt-1 text-sm text-gray-500">Add your first income entry to get started.</p>
+                    <td colSpan={6}>
+                      <EmptyState icon={RiMoneyRupeeCircleLine} message="No income entries in this period. Add one, or pick an earlier period." />
                     </td>
                   </tr>
                 ) : (
                   income.map((item) => (
-                    <tr key={item.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <tr key={item.id} className="hover:bg-background-secondary-hover">
+                      <td className="whitespace-nowrap text-text-primary">
                         {new Date(item.date).toLocaleDateString('en-IN')}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="whitespace-nowrap text-text-primary">
                         {item.income_source}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
+                      <td className="text-text-secondary">
                         {item.description}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                      <td className="whitespace-nowrap font-semibold text-text-primary">
                         ₹{(item.amount || 0).toLocaleString('en-IN')}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 capitalize">
+                      <td className="whitespace-nowrap text-text-secondary capitalize">
                         {item.payment_method?.replace('_', ' ') || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                      <td className="whitespace-nowrap text-center">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <button className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100">
-                              <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5" />
-                            </button>
+                            <Button variant="ghost" size="small" iconOnly leadingIcon={RiMore2Fill} aria-label="More actions" />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuItem onClick={() => handleEdit(item)} className="cursor-pointer">
@@ -265,7 +249,7 @@ export default function FinanceIncome() {
                             <DropdownMenuSeparator />
                             <DropdownMenuItem 
                               onClick={() => handleDeleteClick(item)} 
-                              className="cursor-pointer text-red-600"
+                              className="cursor-pointer text-text-destructive"
                             >
                               <Trash2 className="h-4 w-4 mr-2" />
                               Delete
@@ -278,47 +262,45 @@ export default function FinanceIncome() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </div>
 
         {/* Add Income Modal */}
         {showAddModal && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[95vh] overflow-hidden flex flex-col border border-slate-200/80">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+          <div className="fixed inset-0 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-2xl shadow-2xl max-w-lg w-full max-h-[95vh] overflow-hidden flex flex-col border border-separator-border/80">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-separator-border bg-background-secondary-default/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-green-100 flex items-center justify-center">
-                    <Plus className="h-5 w-5 text-green-600" />
+                  <div className="w-9 h-9 rounded-xl bg-accent-100 flex items-center justify-center">
+                    <Plus className="h-5 w-5 text-accent-700" />
                   </div>
-                  <div className="text-sm font-semibold text-slate-900 tracking-tight">Add New Income</div>
+                  <div className="text-body-regular font-semibold text-text-primary tracking-tight">Add New Income</div>
                 </div>
-                <button onClick={() => setShowAddModal(false)} className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors">
-                  <X className="h-5 w-5" />
-                </button>
+                <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close" onClick={() => setShowAddModal(false)} />
               </div>
               <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Date</label>
-                  <input type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} required className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Date</label>
+                  <input type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} required className={`${FIELD} w-full`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Income Source</label>
-                  <select value={formData.income_source} onChange={(e) => setFormData({ ...formData, income_source: e.target.value })} required className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent">
+                  <label className={`block mb-1.5 ${LABEL}`}>Income Source</label>
+                  <select value={formData.income_source} onChange={(e) => setFormData({ ...formData, income_source: e.target.value })} required className={`${FIELD} w-full`}>
                     <option value="">Select source</option>
                     {sources.map((source) => (<option key={source.id} value={source.name}>{source.name}</option>))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Description</label>
-                  <input type="text" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} required className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Description</label>
+                  <input type="text" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} required className={`${FIELD} w-full`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Amount</label>
-                  <input type="number" value={formData.amount} onChange={(e) => setFormData({ ...formData, amount: e.target.value })} required min="0" step="0.01" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Amount</label>
+                  <input type="number" value={formData.amount} onChange={(e) => setFormData({ ...formData, amount: e.target.value })} required min="0" step="0.01" className={`${FIELD} w-full`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Payment Method</label>
-                  <select value={formData.payment_method} onChange={(e) => setFormData({ ...formData, payment_method: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent">
+                  <label className={`block mb-1.5 ${LABEL}`}>Payment Method</label>
+                  <select value={formData.payment_method} onChange={(e) => setFormData({ ...formData, payment_method: e.target.value })} className={`${FIELD} w-full`}>
                     <option value="bank_transfer">Bank Transfer</option>
                     <option value="cash">Cash</option>
                     <option value="cheque">Cheque</option>
@@ -327,16 +309,16 @@ export default function FinanceIncome() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Reference Number</label>
-                  <input type="text" value={formData.reference_number} onChange={(e) => setFormData({ ...formData, reference_number: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Reference Number</label>
+                  <input type="text" value={formData.reference_number} onChange={(e) => setFormData({ ...formData, reference_number: e.target.value })} className={`${FIELD} w-full`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Notes</label>
-                  <textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} rows={3} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Notes</label>
+                  <textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} rows={3} className={`${TEXTAREA} w-full`} />
                 </div>
                 <div className="flex items-center justify-end gap-3 pt-2">
-                  <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">Cancel</button>
-                  <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#025545] rounded-lg hover:bg-[#012f23] transition-colors">Add Income</button>
+                  <Button variant="secondary" type="button" onClick={() => setShowAddModal(false)}>Cancel</Button>
+                  <Button type="submit">Add Income</Button>
                 </div>
               </form>
             </div>
@@ -345,42 +327,40 @@ export default function FinanceIncome() {
 
         {/* Edit Income Modal */}
         {showEditModal && editingIncome && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[95vh] overflow-hidden flex flex-col border border-slate-200/80">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+          <div className="fixed inset-0 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-2xl shadow-2xl max-w-lg w-full max-h-[95vh] overflow-hidden flex flex-col border border-separator-border/80">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-separator-border bg-background-secondary-default/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center">
-                    <Edit className="h-4 w-4 text-blue-600" />
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 flex items-center justify-center">
+                    <Edit className="h-4 w-4 text-sky-800" />
                   </div>
-                  <div className="text-sm font-semibold text-slate-900 tracking-tight">Edit Income Entry</div>
+                  <div className="text-body-regular font-semibold text-text-primary tracking-tight">Edit Income Entry</div>
                 </div>
-                <button onClick={() => { setShowEditModal(false); setEditingIncome(null); setFormData(defaultFormData); }} className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors">
-                  <X className="h-5 w-5" />
-                </button>
+                <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close" onClick={() => { setShowEditModal(false); setEditingIncome(null); setFormData(defaultFormData); }} />
               </div>
               <form onSubmit={handleUpdate} className="flex-1 overflow-y-auto p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Date</label>
-                  <input type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} required className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Date</label>
+                  <input type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} required className={`${FIELD} w-full`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Income Source</label>
-                  <select value={formData.income_source} onChange={(e) => setFormData({ ...formData, income_source: e.target.value })} required className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent">
+                  <label className={`block mb-1.5 ${LABEL}`}>Income Source</label>
+                  <select value={formData.income_source} onChange={(e) => setFormData({ ...formData, income_source: e.target.value })} required className={`${FIELD} w-full`}>
                     <option value="">Select source</option>
                     {sources.map((source) => (<option key={source.id} value={source.name}>{source.name}</option>))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Description</label>
-                  <input type="text" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} required className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Description</label>
+                  <input type="text" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} required className={`${FIELD} w-full`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Amount</label>
-                  <input type="number" value={formData.amount} onChange={(e) => setFormData({ ...formData, amount: e.target.value })} required min="0" step="0.01" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Amount</label>
+                  <input type="number" value={formData.amount} onChange={(e) => setFormData({ ...formData, amount: e.target.value })} required min="0" step="0.01" className={`${FIELD} w-full`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Payment Method</label>
-                  <select value={formData.payment_method} onChange={(e) => setFormData({ ...formData, payment_method: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent">
+                  <label className={`block mb-1.5 ${LABEL}`}>Payment Method</label>
+                  <select value={formData.payment_method} onChange={(e) => setFormData({ ...formData, payment_method: e.target.value })} className={`${FIELD} w-full`}>
                     <option value="bank_transfer">Bank Transfer</option>
                     <option value="cash">Cash</option>
                     <option value="cheque">Cheque</option>
@@ -389,16 +369,16 @@ export default function FinanceIncome() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Reference Number</label>
-                  <input type="text" value={formData.reference_number} onChange={(e) => setFormData({ ...formData, reference_number: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Reference Number</label>
+                  <input type="text" value={formData.reference_number} onChange={(e) => setFormData({ ...formData, reference_number: e.target.value })} className={`${FIELD} w-full`} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Notes</label>
-                  <textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} rows={3} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-[#025545] focus:border-transparent" />
+                  <label className={`block mb-1.5 ${LABEL}`}>Notes</label>
+                  <textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} rows={3} className={`${TEXTAREA} w-full`} />
                 </div>
                 <div className="flex items-center justify-end gap-3 pt-2">
-                  <button type="button" onClick={() => { setShowEditModal(false); setEditingIncome(null); setFormData(defaultFormData); }} className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">Cancel</button>
-                  <button type="submit" className="px-4 py-2 text-sm font-medium text-white bg-[#025545] rounded-lg hover:bg-[#012f23] transition-colors">Update Income</button>
+                  <Button variant="secondary" type="button" onClick={() => { setShowEditModal(false); setEditingIncome(null); setFormData(defaultFormData); }}>Cancel</Button>
+                  <Button type="submit">Update Income</Button>
                 </div>
               </form>
             </div>
@@ -407,49 +387,45 @@ export default function FinanceIncome() {
 
         {/* Delete Confirmation Modal */}
         {showDeleteConfirm && deletingIncome && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200/80">
+          <div className="fixed inset-0 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-separator-border/80">
               {/* Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-separator-border bg-background-secondary-default/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-red-100 flex items-center justify-center">
-                    <AlertTriangle className="h-5 w-5 text-red-600" />
+                  <div className="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center">
+                    <AlertTriangle className="h-5 w-5 text-text-destructive" />
                   </div>
-                  <div className="text-sm font-semibold text-slate-900 tracking-tight">Delete Income Entry</div>
+                  <div className="text-body-regular font-semibold text-text-primary tracking-tight">Delete Income Entry</div>
                 </div>
-                <button
+                <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close"
                   onClick={() => { setShowDeleteConfirm(false); setDeletingIncome(null); }}
-                  disabled={isDeleting}
-                  className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition-colors disabled:opacity-50"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                  disabled={isDeleting} />
               </div>
 
               {/* Content */}
               <div className="px-6 py-5 space-y-4">
-                <p className="text-sm text-slate-600">
+                <p className="text-body-regular text-text-secondary">
                   Are you sure you want to delete this income entry? This action cannot be undone.
                 </p>
 
-                <div className="rounded-xl border border-slate-200 bg-slate-50/30 p-4">
+                <div className="rounded-xl border border-separator-border bg-background-secondary-default/30 p-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Source</p>
-                      <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900">
+                      <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Source</p>
+                      <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular text-text-primary">
                         {deletingIncome.income_source || '—'}
                       </div>
                     </div>
                     <div>
-                      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Amount</p>
-                      <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
+                      <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Amount</p>
+                      <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular font-medium text-text-primary">
                         ₹{(deletingIncome.amount || 0).toLocaleString('en-IN')}
                       </div>
                     </div>
                     {deletingIncome.description && (
                       <div className="sm:col-span-2">
-                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Description</p>
-                        <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900">
+                        <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1">Description</p>
+                        <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular text-text-primary">
                           {deletingIncome.description}
                         </div>
                       </div>
@@ -459,36 +435,31 @@ export default function FinanceIncome() {
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 bg-slate-50/30">
-                <button
+              <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-separator-border bg-background-secondary-default/30">
+                <Button variant="secondary"
                   onClick={() => { setShowDeleteConfirm(false); setDeletingIncome(null); }}
-                  disabled={isDeleting}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50"
-                >
+                  disabled={isDeleting}>
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button variant="danger"
                   onClick={handleDeleteConfirm}
-                  disabled={isDeleting}
-                  className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
-                >
+                  disabled={isDeleting}>
                   {isDeleting ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       Deleting...
                     </>
                   ) : (
                     <>
-                      <Trash2 className="h-4 w-4 mr-2" />
+                      <Trash2 className="h-4 w-4" />
                       Delete
                     </>
                   )}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </FinancePage>
   );
 }
