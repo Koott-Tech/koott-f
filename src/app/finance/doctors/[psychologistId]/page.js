@@ -373,7 +373,7 @@ export default function DoctorFinanceProfilePage() {
                     value={clientSearch}
                     onChange={(e) => setClientSearch(e.target.value)}
                     placeholder="Search client name or email"
-                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-900 outline-none transition focus:border-[#025545] focus:ring-2 focus:ring-[#025545]/20"
+                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-900 outline-none transition focus:border-accent-700 focus:ring-2 focus:ring-accent-700/20"
                   />
                 </div>
                 <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}

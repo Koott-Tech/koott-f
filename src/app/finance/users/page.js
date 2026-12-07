@@ -200,7 +200,7 @@ export default function FinanceUsersPage() {
   if (authLoading || isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-[#025545]"></div>
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-accent-700"></div>
       </div>
     );
   }
@@ -215,7 +215,7 @@ export default function FinanceUsersPage() {
             <div className="flex items-center gap-3">
               <h6>Users</h6>
               {totalUsers > 0 && (
-                <span className="px-3 py-1 bg-[#025545]/10 text-[#025545] rounded-full text-sm font-medium">
+                <span className="px-3 py-1 bg-accent-700/10 text-accent-700 rounded-full text-sm font-medium">
                   {totalUsers} {totalUsers === 1 ? 'User' : 'Users'}
                 </span>
               )}
@@ -223,7 +223,7 @@ export default function FinanceUsersPage() {
           </div>
           <button
             onClick={handleAddUser}
-            className="mt-4 sm:mt-0 inline-flex items-center px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] transition-colors"
+            className="mt-4 sm:mt-0 inline-flex items-center px-4 py-2 bg-accent-700 text-white rounded-lg hover:bg-accent-800 transition-colors"
           >
             <Plus className="h-4 w-4 mr-2" />
             Add User
@@ -239,7 +239,7 @@ export default function FinanceUsersPage() {
               placeholder="Search by name or email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-transparent"
+              className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent-700 focus:border-transparent"
             />
             {isFetching && (
               <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 animate-spin" />
@@ -377,7 +377,7 @@ export default function FinanceUsersPage() {
               <div className="mt-6">
                 <button
                   onClick={handleAddUser}
-                  className="inline-flex items-center px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] transition-colors"
+                  className="inline-flex items-center px-4 py-2 bg-accent-700 text-white rounded-lg hover:bg-accent-800 transition-colors"
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Add User
@@ -452,8 +452,8 @@ export default function FinanceUsersPage() {
               {/* Header */}
               <div className="sticky top-0 bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between rounded-t-2xl">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#025545]/10 flex items-center justify-center">
-                    <User className="w-5 h-5 text-[#025545]" />
+                  <div className="w-10 h-10 rounded-xl bg-accent-700/10 flex items-center justify-center">
+                    <User className="w-5 h-5 text-accent-700" />
                   </div>
                   <div>
                     <div className="text-sm font-semibold text-slate-800 tracking-tight">
@@ -564,7 +564,7 @@ export default function FinanceUsersPage() {
                       setIsFullProfileOpen(false);
                       handleEditUser(selectedUser);
                     }}
-                    className="px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] transition-colors text-sm font-medium"
+                    className="px-4 py-2 bg-accent-700 text-white rounded-lg hover:bg-accent-800 transition-colors text-sm font-medium"
                   >
                     Edit Profile
                   </button>

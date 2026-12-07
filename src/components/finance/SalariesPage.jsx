@@ -69,7 +69,7 @@ export default function SalariesPage() {
                 <input type="number" min="0" step="500" value={drafts[p.key] ?? p.salaryMonthly ?? ''} placeholder="per month"
                   onChange={(e) => setDrafts({ ...drafts, [p.key]: e.target.value })}
                   className="w-32 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
-                <button type="button" disabled={drafts[p.key] === undefined} onClick={() => save(p)} className="rounded-lg bg-[#025545] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-30">{saved[p.key] ? 'Saved ✓' : 'Save'}</button>
+                <button type="button" disabled={drafts[p.key] === undefined} onClick={() => save(p)} className="rounded-lg bg-accent-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-30">{saved[p.key] ? 'Saved ✓' : 'Save'}</button>
               </div>
             </div>
           ))}

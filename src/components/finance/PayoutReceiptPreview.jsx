@@ -158,7 +158,7 @@ export default function PayoutReceiptPreview({ payout, month, year, payoutAmount
             <div className="flex flex-col">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-medium text-gray-500">Receipt preview</span>
-                <button type="button" onClick={() => render(data)} className="flex items-center gap-1 text-xs text-[#025545] hover:underline"><RefreshCw className="h-3 w-3" /> Refresh</button>
+                <button type="button" onClick={() => render(data)} className="flex items-center gap-1 text-xs text-accent-700 hover:underline"><RefreshCw className="h-3 w-3" /> Refresh</button>
               </div>
               <div className="relative flex-1 min-h-[360px] rounded-lg border border-gray-200 bg-gray-50 overflow-hidden">
                 {pdfUrl && <iframe title="Payout receipt PDF" src={`${pdfUrl}#toolbar=0&view=FitH`} className="w-full h-full min-h-[360px]" />}

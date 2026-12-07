@@ -213,7 +213,7 @@ function RecipientPicker({
   const [email, setEmail] = useState('');
 
   const inputClass =
-    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition bg-white';
+    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-700/30 focus:border-accent-700 transition bg-white';
   const labelClass = 'block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1';
   const doctorRecipients = (doctors || []).map(normalizeDoctorRecipient).filter(r => r.email);
   const operationalRecipients = (savedRecipients || []).map(r => ({
@@ -248,7 +248,7 @@ function RecipientPicker({
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
       <div className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-        <Mail className="h-4 w-4 text-[#025545]" /> Send Receipt To
+        <Mail className="h-4 w-4 text-accent-700" /> Send Receipt To
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
@@ -286,13 +286,13 @@ function RecipientPicker({
               type="button"
               onClick={() => selectedRecipient && onSelectRecipient(selectedRecipient)}
               disabled={!selectedRecipient || calculatingSessions}
-              className="shrink-0 rounded-lg border border-[#025545]/20 bg-[#025545]/5 px-3 py-2 text-sm font-semibold text-[#025545] hover:bg-[#025545]/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="shrink-0 rounded-lg border border-accent-700/20 bg-accent-700/5 px-3 py-2 text-sm font-semibold text-accent-700 hover:bg-accent-700/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Recalculate
             </button>
           </div>
         </div>
-        <div className={`text-xs rounded-lg border p-3 flex items-center gap-2 ${calculatingSessions ? 'text-[#025545] bg-[#025545]/5 border-[#025545]/20' : 'text-gray-500 bg-gray-50 border-gray-100'}`}>
+        <div className={`text-xs rounded-lg border p-3 flex items-center gap-2 ${calculatingSessions ? 'text-accent-700 bg-accent-700/5 border-accent-700/20' : 'text-gray-500 bg-gray-50 border-gray-100'}`}>
           {calculatingSessions && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
           <span>
             {calculatingSessions
@@ -325,7 +325,7 @@ function RecipientPicker({
         <button
           type="button"
           onClick={saveRecipient}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-[#025545]/20 bg-[#025545]/5 px-3 py-2 text-sm font-semibold text-[#025545] hover:bg-[#025545]/10 transition-colors"
+          className="flex items-center justify-center gap-1.5 rounded-lg border border-accent-700/20 bg-accent-700/5 px-3 py-2 text-sm font-semibold text-accent-700 hover:bg-accent-700/10 transition-colors"
         >
           <Plus className="h-4 w-4" /> Save
         </button>
@@ -398,7 +398,7 @@ function PayoutReceiptForm({
   };
 
   const inputClass =
-    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition bg-white';
+    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-700/30 focus:border-accent-700 transition bg-white';
   const labelClass = 'block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1';
   const subtotal = data.rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
   const tdsPercent = parseFloat(data.tdsPercent);
@@ -410,7 +410,7 @@ function PayoutReceiptForm({
     <div className="space-y-5">
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
         <div className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-          <FileText className="h-4 w-4 text-[#025545]" /> Receipt Details
+          <FileText className="h-4 w-4 text-accent-700" /> Receipt Details
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
@@ -425,7 +425,7 @@ function PayoutReceiptForm({
               <button
                 type="button"
                 onClick={onGenerateReceiptNo}
-                className="px-3 py-2 rounded-lg border border-[#025545]/20 text-[#025545] hover:bg-[#025545]/5 transition-colors"
+                className="px-3 py-2 rounded-lg border border-accent-700/20 text-accent-700 hover:bg-accent-700/5 transition-colors"
                 title="Generate receipt number"
               >
                 <RefreshCw className="h-4 w-4" />
@@ -473,7 +473,7 @@ function PayoutReceiptForm({
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
         <div className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-          <User className="h-4 w-4 text-[#025545]" /> Therapist Details
+          <User className="h-4 w-4 text-accent-700" /> Therapist Details
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -517,7 +517,7 @@ function PayoutReceiptForm({
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
         <div className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-[#025545]" /> Session Rows
+          <Calendar className="h-4 w-4 text-accent-700" /> Session Rows
         </div>
         <div className="space-y-3">
           {data.rows.map((row, idx) => (
@@ -586,7 +586,7 @@ function PayoutReceiptForm({
           <button
             onClick={addRow}
             disabled={(data.rows || []).length >= 6}
-            className="flex items-center gap-1.5 text-xs font-medium text-[#025545] hover:bg-[#025545]/5 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 text-xs font-medium text-accent-700 hover:bg-accent-700/5 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="h-3.5 w-3.5" /> Add Session Row
           </button>
@@ -594,12 +594,12 @@ function PayoutReceiptForm({
         </div>
       </div>
 
-      <div className="bg-[#025545]/5 rounded-xl border border-[#025545]/20 p-4">
+      <div className="bg-accent-700/5 rounded-xl border border-accent-700/20 p-4">
         <div className="flex items-center justify-between gap-3 mb-3">
-          <div className="text-sm font-semibold text-[#025545]">Calculated Summary</div>
+          <div className="text-sm font-semibold text-accent-700">Calculated Summary</div>
           <button
             onClick={onSaveDraft}
-            className="flex items-center gap-1.5 text-xs font-medium text-[#025545] bg-white border border-[#025545]/20 hover:bg-[#025545]/5 px-3 py-1.5 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium text-accent-700 bg-white border border-accent-700/20 hover:bg-accent-700/5 px-3 py-1.5 rounded-lg transition-colors"
           >
             <Save className="h-3.5 w-3.5" /> {saved ? 'Saved' : 'Save Draft'}
           </button>
@@ -613,9 +613,9 @@ function PayoutReceiptForm({
             <span className="text-gray-600">TDS @ {safeTdsPercent}%</span>
             <span className="font-semibold text-red-600">- ₹{fmtReceipt(tds)}</span>
           </div>
-          <div className="flex justify-between border-t border-[#025545]/20 pt-2 mt-2">
-            <span className="font-semibold text-[#025545]">Grand Total</span>
-            <span className="font-bold text-[#025545]">₹{fmtReceipt(grandTotal)}</span>
+          <div className="flex justify-between border-t border-accent-700/20 pt-2 mt-2">
+            <span className="font-semibold text-accent-700">Grand Total</span>
+            <span className="font-bold text-accent-700">₹{fmtReceipt(grandTotal)}</span>
           </div>
         </div>
       </div>
@@ -635,7 +635,7 @@ function SalaryCertificateForm({
   const [employeeEditor, setEmployeeEditor] = useState(null);
   const [employeeSaving, setEmployeeSaving] = useState(false);
   const inputClass =
-    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#025545]/30 focus:border-[#025545] transition bg-white';
+    'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-700/30 focus:border-accent-700 transition bg-white';
   const labelClass = 'block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1';
 
   const updateField = (key, value) => onChange({ ...data, [key]: value });
@@ -696,7 +696,7 @@ function SalaryCertificateForm({
     <div className="space-y-5">
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
         <div className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-          <Briefcase className="h-4 w-4 text-[#025545]" /> Certificate Details
+          <Briefcase className="h-4 w-4 text-accent-700" /> Certificate Details
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
@@ -711,7 +711,7 @@ function SalaryCertificateForm({
               <button
                 type="button"
                 onClick={onGenerateReceiptNo}
-                className="px-3 py-2 rounded-lg border border-[#025545]/20 text-[#025545] hover:bg-[#025545]/5 transition-colors"
+                className="px-3 py-2 rounded-lg border border-accent-700/20 text-accent-700 hover:bg-accent-700/5 transition-colors"
                 title="Generate payslip ID"
               >
                 <RefreshCw className="h-4 w-4" />
@@ -748,7 +748,7 @@ function SalaryCertificateForm({
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
         <div className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-          <User className="h-4 w-4 text-[#025545]" /> Employee Details
+          <User className="h-4 w-4 text-accent-700" /> Employee Details
         </div>
         <div className="mb-4 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
           <div className="sm:col-span-4">
@@ -773,7 +773,7 @@ function SalaryCertificateForm({
             <button
               type="button"
               onClick={() => onSaveEmployee(data)}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#025545]/20 bg-[#025545]/5 px-3 py-2 text-sm font-semibold text-[#025545] hover:bg-[#025545]/10 transition-colors"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent-700/20 bg-accent-700/5 px-3 py-2 text-sm font-semibold text-accent-700 hover:bg-accent-700/10 transition-colors"
             >
               <Save className="h-4 w-4" /> Save
             </button>
@@ -860,8 +860,8 @@ function SalaryCertificateForm({
         </div>
       </div>
 
-      <div className="bg-[#025545]/5 rounded-xl border border-[#025545]/20 p-4">
-        <div className="text-sm font-semibold text-[#025545] mb-3">Calculated Summary</div>
+      <div className="bg-accent-700/5 rounded-xl border border-accent-700/20 p-4">
+        <div className="text-sm font-semibold text-accent-700 mb-3">Calculated Summary</div>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-gray-600">Gross Earnings</span>
@@ -871,9 +871,9 @@ function SalaryCertificateForm({
             <span className="text-gray-600">Total Deductions</span>
             <span className="font-semibold text-red-600">- ₹{fmtReceipt(totalDeductions)}</span>
           </div>
-          <div className="flex justify-between border-t border-[#025545]/20 pt-2 mt-2">
-            <span className="font-semibold text-[#025545]">Net Payable Amount</span>
-            <span className="font-bold text-[#025545]">₹{fmtReceipt(netPayable)}</span>
+          <div className="flex justify-between border-t border-accent-700/20 pt-2 mt-2">
+            <span className="font-semibold text-accent-700">Net Payable Amount</span>
+            <span className="font-bold text-accent-700">₹{fmtReceipt(netPayable)}</span>
           </div>
         </div>
       </div>
@@ -900,7 +900,7 @@ function SalaryCertificateForm({
                 <button
                   type="button"
                   onClick={openNewEmployee}
-                  className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#025545] px-3 py-2 text-sm font-semibold text-white hover:bg-[#013d33]"
+                  className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent-700 px-3 py-2 text-sm font-semibold text-white hover:bg-accent-800"
                 >
                   <Plus className="h-4 w-4" /> Add New Employee
                 </button>
@@ -910,7 +910,7 @@ function SalaryCertificateForm({
                       type="button"
                       key={salaryEmployeeKey(employee)}
                       onClick={() => openEditEmployee(employee)}
-                      className="w-full text-left rounded-lg border border-gray-100 px-3 py-2 hover:border-[#025545]/30 hover:bg-[#025545]/5 transition-colors"
+                      className="w-full text-left rounded-lg border border-gray-100 px-3 py-2 hover:border-accent-700/30 hover:bg-accent-700/5 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-semibold text-gray-800">{employee.name || employee.employeeId}</span>
@@ -919,7 +919,7 @@ function SalaryCertificateForm({
                       <div className="text-xs text-gray-500 mt-0.5">
                         {[employee.employeeId, employee.designation].filter(Boolean).join(' | ')}
                       </div>
-                      {employee.email && <div className="text-xs text-[#025545] mt-0.5">{employee.email}</div>}
+                      {employee.email && <div className="text-xs text-accent-700 mt-0.5">{employee.email}</div>}
                     </button>
                   ))}
                 </div>
@@ -963,7 +963,7 @@ function SalaryCertificateForm({
                         type="button"
                         onClick={saveEmployeeEditor}
                         disabled={employeeSaving}
-                        className="flex-1 rounded-lg bg-[#025545] px-3 py-2 text-sm font-semibold text-white hover:bg-[#013d33] disabled:opacity-60"
+                        className="flex-1 rounded-lg bg-accent-700 px-3 py-2 text-sm font-semibold text-white hover:bg-accent-800 disabled:opacity-60"
                       >
                         {employeeSaving ? 'Saving...' : 'Save Employee'}
                       </button>
@@ -1391,7 +1391,7 @@ export default function ReceiptsPage() {
   if (authLoading) {
     return (
       <div className="flex items-center justify-center min-h-96">
-        <Loader2 className="h-8 w-8 animate-spin text-[#025545]" />
+        <Loader2 className="h-8 w-8 animate-spin text-accent-700" />
       </div>
     );
   }
@@ -1404,29 +1404,29 @@ export default function ReceiptsPage() {
           {/* Payout Receipt Template */}
           <button
             onClick={() => openTemplate('payoutReceipt')}
-            className="group text-left bg-white border border-gray-100 hover:border-[#025545] rounded-xl p-4 shadow-sm hover:shadow-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-[#025545]/30 flex items-center gap-3"
+            className="group text-left bg-white border border-gray-100 hover:border-accent-700 rounded-xl p-4 shadow-sm hover:shadow-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-accent-700/30 flex items-center gap-3"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#025545]/10 flex items-center justify-center shrink-0 group-hover:bg-[#025545] transition-colors">
-              <FileText className="h-4 w-4 text-[#025545] group-hover:text-white transition-colors" />
+            <div className="w-8 h-8 rounded-lg bg-accent-700/10 flex items-center justify-center shrink-0 group-hover:bg-accent-700 transition-colors">
+              <FileText className="h-4 w-4 text-accent-700 group-hover:text-white transition-colors" />
             </div>
             <div className="flex-1">
               <div className="text-sm font-medium text-gray-800">Payout Receipt - 2026</div>
               <div className="text-xs text-gray-400 mt-0.5">New Koott letterhead</div>
             </div>
-            <ChevronLeft className="h-4 w-4 text-gray-300 rotate-180 group-hover:text-[#025545] transition-colors" />
+            <ChevronLeft className="h-4 w-4 text-gray-300 rotate-180 group-hover:text-accent-700 transition-colors" />
           </button>
           <button
             onClick={() => openTemplate('salaryCertificate')}
-            className="group text-left bg-white border border-gray-100 hover:border-[#025545] rounded-xl p-4 shadow-sm hover:shadow-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-[#025545]/30 flex items-center gap-3"
+            className="group text-left bg-white border border-gray-100 hover:border-accent-700 rounded-xl p-4 shadow-sm hover:shadow-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-accent-700/30 flex items-center gap-3"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#025545]/10 flex items-center justify-center shrink-0 group-hover:bg-[#025545] transition-colors">
-              <Briefcase className="h-4 w-4 text-[#025545] group-hover:text-white transition-colors" />
+            <div className="w-8 h-8 rounded-lg bg-accent-700/10 flex items-center justify-center shrink-0 group-hover:bg-accent-700 transition-colors">
+              <Briefcase className="h-4 w-4 text-accent-700 group-hover:text-white transition-colors" />
             </div>
             <div className="flex-1">
               <div className="text-sm font-medium text-gray-800">Salary Certificate</div>
               <div className="text-xs text-gray-400 mt-0.5">Operational staff certificate</div>
             </div>
-            <ChevronLeft className="h-4 w-4 text-gray-300 rotate-180 group-hover:text-[#025545] transition-colors" />
+            <ChevronLeft className="h-4 w-4 text-gray-300 rotate-180 group-hover:text-accent-700 transition-colors" />
           </button>
         </div>
       </div>
@@ -1469,20 +1469,20 @@ export default function ReceiptsPage() {
             </span>
           )}
           {autofillingSessions && (
-            <span className="flex items-center gap-1 text-xs text-[#025545] font-medium bg-[#025545]/5 px-3 py-1.5 rounded-full border border-[#025545]/20">
+            <span className="flex items-center gap-1 text-xs text-accent-700 font-medium bg-accent-700/5 px-3 py-1.5 rounded-full border border-accent-700/20">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Filling sessions
             </span>
           )}
           <button
             onClick={savePayoutReceiptDraft}
-            className="flex items-center gap-2 bg-white hover:bg-gray-50 text-[#025545] border border-[#025545]/20 px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
+            className="flex items-center gap-2 bg-white hover:bg-gray-50 text-accent-700 border border-accent-700/20 px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
           >
             <Save className="h-4 w-4" /> {draftSaved ? 'Saved' : 'Save'}
           </button>
           <button
             onClick={handlePrintPDF}
             disabled={downloading}
-            className="flex items-center gap-2 bg-white hover:bg-gray-50 text-[#025545] border border-[#025545]/20 px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+            className="flex items-center gap-2 bg-white hover:bg-gray-50 text-accent-700 border border-accent-700/20 px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
           >
             {downloading
               ? <><Loader2 className="h-4 w-4 animate-spin" /> Generating…</>
@@ -1492,7 +1492,7 @@ export default function ReceiptsPage() {
           <button
             onClick={handleEmailPDF}
             disabled={downloading || emailSending}
-            className="flex items-center gap-2 bg-white hover:bg-gray-50 text-[#025545] border border-[#025545]/20 px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+            className="flex items-center gap-2 bg-white hover:bg-gray-50 text-accent-700 border border-accent-700/20 px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
             title={selectedEmail ? `Email to ${selectedEmail}` : 'Select a recipient email first'}
           >
             {emailSending
@@ -1503,7 +1503,7 @@ export default function ReceiptsPage() {
           <button
             onClick={() => setShowConfirm(true)}
             disabled={downloading}
-            className="flex items-center gap-2 bg-[#025545] hover:bg-[#013d33] text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+            className="flex items-center gap-2 bg-accent-700 hover:bg-accent-800 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
           >
             {downloading
               ? <><Loader2 className="h-4 w-4 animate-spin" /> Generating…</>
@@ -1543,15 +1543,15 @@ export default function ReceiptsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4 border border-gray-100">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-[#025545]/10 rounded-full flex items-center justify-center">
-                <Download className="h-5 w-5 text-[#025545]" />
+              <div className="w-10 h-10 bg-accent-700/10 rounded-full flex items-center justify-center">
+                <Download className="h-5 w-5 text-accent-700" />
               </div>
               <div className="font-semibold text-gray-900">Confirm Download</div>
             </div>
             <p className="text-sm text-gray-600 mb-1">
               Generating {isSalaryCertificate ? 'salary certificate' : 'payout receipt'} for:
             </p>
-            <p className="font-semibold text-[#025545] mb-4">
+            <p className="font-semibold text-accent-700 mb-4">
               {selectedDisplayName || '(No name entered)'}
             </p>
             <p className="text-xs text-gray-400 mb-5">
@@ -1566,7 +1566,7 @@ export default function ReceiptsPage() {
               </button>
               <button
                 onClick={handleDownloadPDF}
-                className="flex-1 px-4 py-2 rounded-lg bg-[#025545] text-white text-sm font-semibold hover:bg-[#013d33] transition-colors"
+                className="flex-1 px-4 py-2 rounded-lg bg-accent-700 text-white text-sm font-semibold hover:bg-accent-800 transition-colors"
               >
                 Confirm &amp; Download
               </button>
