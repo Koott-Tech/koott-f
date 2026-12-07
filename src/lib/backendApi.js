@@ -1066,6 +1066,31 @@ export const adminApi = {
     return { blob: await response.blob(), filename };
   },
 
+  // ----- Saved views (redesign S2.3) ----------------------------------------
+  // View = { id, page, name, filters, position, created_at }. Until migration
+  // 0039 is applied the list says setupNeeded: true and the writes answer 503.
+  // Errors keep err.status (409: duplicate name).
+
+  /** { success, data: { page, shared: [SharedView], mine: [View], setupNeeded? } } */
+  async listViews(page) {
+    return apiRequest(`/admin/views?page=${encodeURIComponent(page)}`, { retries: 0, silent: true });
+  },
+
+  /** Body { page, name, filters, position? } → { success, data: View } (201). */
+  async createView(body) {
+    return apiRequest('/admin/views', { method: 'POST', body: JSON.stringify(body), silent: true });
+  },
+
+  /** Body { name?, filters?, position? } → { success, data: { view: View, mine: [View] } }. */
+  async updateView(id, body) {
+    return apiRequest(`/admin/views/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body), silent: true });
+  },
+
+  /** → { success, data: { deleted: id } } */
+  async deleteView(id) {
+    return apiRequest(`/admin/views/${encodeURIComponent(id)}`, { method: 'DELETE', silent: true });
+  },
+
   // Get all users
   async getUsers(params = {}) {
     const queryParams = new URLSearchParams();
