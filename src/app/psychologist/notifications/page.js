@@ -3,6 +3,20 @@
 import React, { useState, useEffect } from 'react';
 import { psychologistApi } from '../../../lib/backendApi';
 import { useAuth } from '../../../contexts/AuthContext';
+import {
+  RiCalendarLine,
+  RiCheckDoubleLine,
+  RiCheckLine,
+  RiDeleteBinLine,
+  RiNotification3Line,
+  RiTimeLine,
+  RiUserLine,
+} from '@remixicon/react';
+import { Button } from '@/components/board/base/buttons/button';
+import { Chip } from '@/components/board/base/badges/chip';
+import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
+import { EmptyState, StatCard } from '@/components/admin/kit';
+import { CARD, KitPage, PageSpinner } from '@/components/admin/kit/pageUi';
 
 const NotificationsPage = () => {
   const { user, token } = useAuth();
@@ -134,179 +148,127 @@ const NotificationsPage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="animate-pulse">
-            <div className="h-8 bg-gray-300 rounded w-1/4 mb-6"></div>
-            <div className="space-y-4">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="bg-white p-4 rounded-lg shadow">
-                  <div className="h-4 bg-gray-300 rounded w-3/4 mb-2"></div>
-                  <div className="h-4 bg-gray-300 rounded w-1/2"></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      <KitPage title="Notifications" maxWidth="max-w-4xl">
+        <PageSpinner label="Loading notifications" />
+      </KitPage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 p-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-            {error}
-          </div>
+      <KitPage title="Notifications" maxWidth="max-w-4xl">
+        <div role="alert" className="rounded-xl bg-status-no-show-bg px-4 py-3 text-body-regular text-status-no-show-text">
+          {error}
         </div>
-      </div>
+      </KitPage>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h6 className="font-bold text-gray-900">
-            Notifications
-          </h6>
-        </div>
+    <KitPage
+      title="Notifications"
+      maxWidth="max-w-4xl"
+      actions={unreadCount > 0 ? (
+        <Button size="small" leadingIcon={RiCheckDoubleLine} onClick={markAllAsRead}>
+          Mark All Read
+        </Button>
+      ) : null}
+    >
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <StatCard label="Total" value={notifications.length} />
+        <StatCard label="Unread" value={unreadCount} valueClassName={unreadCount > 0 ? 'text-status-needs-marking-text' : 'text-text-primary'} />
+      </div>
 
-        {/* Stats and Actions */}
-        <div className="bg-white rounded-lg shadow p-4 sm:p-6 mb-4 sm:mb-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div className="flex items-center gap-6">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-[#025545]">{notifications.length}</div>
-                <div className="text-sm text-gray-600">Total</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">{unreadCount}</div>
-                <div className="text-sm text-gray-600">Unread</div>
-              </div>
-            </div>
-            
-            <div className="flex gap-2">
-              <button
-                onClick={() => setFilter(filter === 'all' ? 'unread' : 'all')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  filter === 'unread'
-                    ? 'bg-[#025545] text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                {filter === 'all' ? 'Show Unread Only' : 'Show All'}
-              </button>
-              
-              {unreadCount > 0 && (
-                <button
-                  onClick={markAllAsRead}
-                  className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
-                >
-                  Mark All Read
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+      {/* Filter */}
+      <Tabs selectedKey={filter} onSelectionChange={(k) => setFilter(String(k))}>
+        <TabList aria-label="Notifications">
+          <Tab id="all">All</Tab>
+          <Tab id="unread" count={unreadCount > 0 ? unreadCount : undefined}>Unread</Tab>
+        </TabList>
+      </Tabs>
 
-        {/* Notifications List */}
-        <div className="space-y-4">
-          {notifications.length === 0 ? (
-            <div className="bg-white rounded-lg shadow p-8 text-center">
-              <div className="text-gray-500 text-lg">
-                {filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}
-              </div>
-              <p className="text-gray-400 mt-2">
-                {filter === 'unread' 
-                  ? 'You\'re all caught up!' 
-                  : 'Notifications about session reschedules will appear here'
-                }
-              </p>
-            </div>
-          ) : (
-            notifications.map((notification) => (
-              <div
-                key={notification.id}
-                className={`bg-white rounded-lg shadow p-4 sm:p-6 transition hover:shadow-md ${
-                  !notification.is_read ? 'border-l-4 border-[#025545]' : ''
-                }`}
-              >
-                <div className="flex flex-col sm:flex-row justify-between items-start gap-3 sm:gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-2">
-                      <p className="font-semibold text-gray-900">
-                        {notification.title}
-                      </p>
-                      {!notification.is_read && (
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[#025545]/10 text-[#025545]">
-                          New
-                        </span>
-                      )}
-                    </div>
-                    
-                    <p className="text-gray-700 mb-3">
-                      {notification.message}
+      {/* Notifications List */}
+      {notifications.length === 0 ? (
+        <div className={CARD}>
+          <EmptyState
+            icon={RiNotification3Line}
+            message={filter === 'unread'
+              ? 'No unread notifications. You\'re all caught up!'
+              : 'No notifications yet. Notifications about session reschedules will appear here.'}
+          />
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {notifications.map((notification) => (
+            <li
+              key={notification.id}
+              className={`${CARD} p-4 ${!notification.is_read ? 'border-l-4 border-l-accent-700' : ''}`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-body-semibold text-text-primary">
+                      {notification.title}
                     </p>
-                    
-                    <div className="flex items-center gap-4 text-sm text-gray-500">
-                      <span>📅 {formatDateTime(notification.created_at)}</span>
-                      <span>⏰ {getTimeAgo(notification.created_at)}</span>
-                      {notification.client_name && (
-                        <span>👤 {notification.client_name}</span>
-                      )}
-                    </div>
-                  </div>
-                  
-                  <div className="flex gap-2">
                     {!notification.is_read && (
-                      <button
-                        onClick={() => markAsRead(notification.id)}
-                        className="p-2 text-[#025545] hover:bg-[#025545]/10 rounded-lg transition-colors"
-                        title="Mark as read"
-                      >
-                        ✓
-                      </button>
+                      <Chip color="lime">New</Chip>
                     )}
-                    
-                    <button
-                      onClick={() => deleteNotification(notification.id)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete notification"
-                    >
-                      🗑️
-                    </button>
+                  </div>
+
+                  <p className="break-words text-body-regular text-text-secondary">
+                    {notification.message}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption-1-regular text-text-tertiary">
+                    <span className="flex items-center gap-1"><RiCalendarLine className="size-3.5" aria-hidden />{formatDateTime(notification.created_at)}</span>
+                    <span className="flex items-center gap-1"><RiTimeLine className="size-3.5" aria-hidden />{getTimeAgo(notification.created_at)}</span>
+                    {notification.client_name && (
+                      <span className="flex items-center gap-1"><RiUserLine className="size-3.5" aria-hidden />{notification.client_name}</span>
+                    )}
                   </div>
                 </div>
-              </div>
-            ))
-          )}
-        </div>
 
-        {/* Load More Button (for future pagination) */}
-        {notifications.length > 0 && (
-          <div className="mt-6 text-center">
-            <button className="px-6 py-2 text-gray-600 hover:text-gray-800 transition-colors">
-              Load More Notifications
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+                <div className="flex shrink-0 gap-1">
+                  {!notification.is_read && (
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      iconOnly
+                      leadingIcon={RiCheckLine}
+                      onClick={() => markAsRead(notification.id)}
+                      title="Mark as read"
+                      aria-label="Mark as read"
+                    />
+                  )}
+
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    iconOnly
+                    leadingIcon={RiDeleteBinLine}
+                    className="text-text-destructive"
+                    onClick={() => deleteNotification(notification.id)}
+                    title="Delete notification"
+                    aria-label="Delete notification"
+                  />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Load More Button (for future pagination) */}
+      {notifications.length > 0 && (
+        <div className="flex justify-center">
+          <Button variant="ghost">
+            Load More Notifications
+          </Button>
+        </div>
+      )}
+    </KitPage>
   );
 };
 
 export default NotificationsPage;
-
-
-
-
-
-
-
-
-
-
-
