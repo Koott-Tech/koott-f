@@ -37,3 +37,12 @@ test('Enter in the field confirms only once the text matches', () => {
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
+
+test('the field starts empty again when the parent closes and reopens it', () => {
+  const props = { onOpenChange: () => {}, title: 'Delete client', expectedText: 'Asha Menon', confirmLabel: 'Delete' };
+  const view = render(<BoardRoot><TypedConfirmModal isOpen {...props} /></BoardRoot>);
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Asha Menon' } });
+  view.rerender(<BoardRoot><TypedConfirmModal isOpen={false} {...props} /></BoardRoot>);
+  view.rerender(<BoardRoot><TypedConfirmModal isOpen {...props} /></BoardRoot>);
+  expect(screen.getByRole('textbox')).toHaveValue('');
+});

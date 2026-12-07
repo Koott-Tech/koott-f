@@ -25,6 +25,13 @@ export default function TypedConfirmModal({
   onCancel,
 }) {
   const [typed, setTyped] = useState('');
+  // Start empty on every open: after a successful confirm the parent closes
+  // the dialog through isOpen, which never reaches onOpenChange below.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setTyped('');
+  }
   const matches = norm(expectedText) !== '' && norm(typed) === norm(expectedText);
 
   return (
