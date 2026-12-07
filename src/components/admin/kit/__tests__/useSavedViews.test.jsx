@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 const mockToast = { success: jest.fn(), error: jest.fn() };
@@ -7,7 +7,8 @@ jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return m
 
 import BoardRoot from '@/components/admin/BoardRoot';
 import useSavedViews, { clearSavedViewsCache, isDuplicateNameError } from '@/components/admin/kit/useSavedViews';
-import SavedViews from '@/components/admin/kit/SavedViews';
+import userEvent from '@testing-library/user-event';
+import SavedViews, { reorderPosition } from '@/components/admin/kit/SavedViews';
 
 const SHARED = [
   { id: 'shared:bookings:to-mark', page: 'bookings', name: 'To mark', filters: { status: ['pending'] }, shared: true },
@@ -153,9 +154,9 @@ test('SavedViews: highlights the matching view, applies on click, shows a 409 by
 
   const toMark = await screen.findByRole('button', { name: 'To mark' });
   expect(toMark).toHaveAttribute('aria-current', 'true');
-  const mine = await screen.findByRole('button', { name: 'Mine A' });
-  expect(mine).not.toHaveAttribute('aria-current');
-  fireEvent.click(mine);
+  const mine = await screen.findByRole('row', { name: 'Mine A' });
+  expect(mine).not.toHaveTextContent('(current)');
+  await userEvent.click(within(mine).getByText('Mine A'));
   expect(filters.applyParams).toHaveBeenCalledWith({ status: ['booked'] });
 
   fireEvent.click(screen.getByRole('button', { name: 'Save current view' }));
@@ -171,4 +172,41 @@ test('SavedViews: before the migration, no Save button and a quiet note', async 
   expect(await screen.findByText('Saving your own views isn’t set up yet.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'To mark' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Save current view' })).not.toBeInTheDocument();
+});
+
+test('reorderPosition: where a dropped view lands, or null when it stays put', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  expect(reorderPosition(ids, 'a', 'c', 'after')).toBe(2);
+  expect(reorderPosition(ids, 'a', 'c', 'before')).toBe(1);
+  expect(reorderPosition(ids, 'd', 'a', 'before')).toBe(0);
+  expect(reorderPosition(ids, 'd', 'b', 'after')).toBe(2);
+  expect(reorderPosition(ids, 'b', 'a', 'after')).toBeNull();
+  expect(reorderPosition(ids, 'b', 'c', 'before')).toBeNull();
+  expect(reorderPosition(ids, 'b', 'b', 'after')).toBeNull();
+  expect(reorderPosition(ids, 'x', 'b', 'after')).toBeNull();
+});
+
+test('SavedViews: dragging a view (keyboard) sends one PATCH with its new position', async () => {
+  const C = view('c', 'Mine C', 2);
+  const fetch = serve({
+    'GET /admin/views': list([A, B, C]),
+    'PATCH /admin/views/a': (body) => [200, { success: true, data: { view: { ...A, position: body.position }, mine: [B, C, { ...A, position: 2 }] } }],
+  });
+  const user = userEvent.setup();
+  render(<BoardRoot><SavedViews page="bookings" filters={urlFilters()} /></BoardRoot>);
+  await screen.findByRole('row', { name: 'Mine A' });
+  // Shared presets have no drag handle.
+  expect(screen.queryByRole('button', { name: 'Drag To mark' })).not.toBeInTheDocument();
+
+  const handle = screen.getByRole('button', { name: 'Drag Mine A' });
+  act(() => handle.focus());
+  await user.keyboard('{Enter}');
+  const target = await screen.findByRole('button', { name: /Insert after Mine C/i });
+  act(() => target.focus());
+  await user.keyboard('{Enter}');
+
+  await waitFor(() => expect(screen.getAllByRole('row').map((r) => r.getAttribute('aria-label') ?? r.textContent)).toEqual(['Mine B', 'Mine C', 'Mine A']));
+  const patches = fetch.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+  expect(patches).toHaveLength(1);
+  expect(JSON.parse(patches[0][1].body)).toEqual({ position: 2 });
 });

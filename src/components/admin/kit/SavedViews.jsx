@@ -2,10 +2,18 @@
 
 import { useState } from 'react';
 import {
+  Button as AriaButton,
+  DropIndicator,
+  GridList,
+  GridListItem,
+  useDragAndDrop,
+} from 'react-aria-components';
+import {
   RiAddLine,
   RiArrowDownLine,
   RiArrowUpLine,
   RiDeleteBinLine,
+  RiDraggable,
   RiMore2Fill,
   RiPencilLine,
 } from '@remixicon/react';
@@ -38,10 +46,27 @@ import useSavedViews, { isDuplicateNameError } from './useSavedViews';
  * - className.
  *
  * My views: save the current filters under a name (a taken name shows its
- * error by the field), rename, move up / down (one PATCH each) and delete
- * (a plain confirm). Before migration 0039 only the shared presets show,
+ * error by the field), rename, reorder and delete (a plain confirm). Reorder
+ * by dragging a view (or its handle: Enter, arrow to the place, Enter), or
+ * with Move up / Move down in its ⋮ menu; each move is one PATCH, shown at
+ * once and put back if it fails. Shared presets can't be moved. Before migration 0039 only the shared presets show,
  * with a quiet note in place of "Save current view".
  */
+/**
+ * Where a dropped view lands, as the position move(id, position) takes
+ * (counting from 0 in the list without it), or null when it stays put.
+ * ids: the current order; dropPosition: 'before' | 'after' the target.
+ */
+export function reorderPosition(ids, movedId, targetId, dropPosition) {
+  const from = ids.indexOf(movedId);
+  if (from < 0 || movedId === targetId) return null;
+  const rest = ids.filter((id) => id !== movedId);
+  const at = rest.indexOf(targetId);
+  if (at < 0) return null;
+  const position = dropPosition === 'after' ? at + 1 : at;
+  return position === from ? null : position;
+}
+
 export default function SavedViews({ page, filters, onApply, className }) {
   const views = useSavedViews(page);
   const [saving, setSaving] = useState(false);
@@ -54,13 +79,47 @@ export default function SavedViews({ page, filters, onApply, className }) {
   };
   const isActive = (view) => filters.matches(view.filters || {});
 
+  // The order shown while a move's PATCH is out, so a drop lands at once.
+  const [pendingOrder, setPendingOrder] = useState(null);
+  const mine = pendingOrder
+    ? pendingOrder.map((id) => views.mine.find((v) => v.id === id)).filter(Boolean)
+    : views.mine;
+
   const move = async (view, position) => {
+    const ids = mine.map((v) => v.id).filter((id) => id !== view.id);
+    ids.splice(position, 0, view.id);
+    setPendingOrder(ids);
     try {
       await views.move(view.id, position);
     } catch (err) {
       toast.error('Couldn’t move the view.', { description: err?.message });
+    } finally {
+      setPendingOrder(null);
     }
   };
+
+  const { dragAndDropHooks } = useDragAndDrop({
+    isDisabled: mine.length < 2 || pendingOrder !== null,
+    getItems: (keys) =>
+      [...keys].map((key) => ({ 'text/plain': mine.find((v) => v.id === key)?.name ?? String(key) })),
+    onReorder: (e) => {
+      const id = [...e.keys][0];
+      const view = mine.find((v) => v.id === id);
+      const position = reorderPosition(
+        mine.map((v) => v.id),
+        id,
+        e.target.key,
+        e.target.dropPosition,
+      );
+      if (view && position !== null) move(view, position);
+    },
+    renderDropIndicator: (target) => (
+      <DropIndicator
+        target={target}
+        className={({ isDropTarget }) => cx('mx-2 h-0.5 rounded-full', isDropTarget ? 'bg-accent-500' : 'bg-transparent')}
+      />
+    ),
+  });
 
   const remove = async () => {
     try {
@@ -103,9 +162,62 @@ export default function SavedViews({ page, filters, onApply, className }) {
       {!views.isLoading || views.mine.length ? (
         <>
           <h3 className="mt-3 px-2 text-caption-1-medium text-text-secondary">My views</h3>
-          {views.mine.length ? (
+          {mine.length && editingId === null ? (
+            <GridList
+              aria-label="My views"
+              items={mine}
+              dragAndDropHooks={dragAndDropHooks}
+              className="flex flex-col gap-0.5 outline-none"
+            >
+              {(view) => {
+                const i = mine.indexOf(view);
+                return (
+                  <GridListItem
+                    id={view.id}
+                    textValue={view.name}
+                    onAction={() => apply(view)}
+                    className={({ isFocusVisible, isDragging }) =>
+                      cx(
+                        'group/view flex min-h-9 cursor-pointer items-center gap-1 rounded-2lg pe-0.5 outline-none',
+                        'transition-colors duration-150 ease',
+                        isActive(view) ? 'bg-background-tertiary-default' : 'hover:bg-background-secondary-hover',
+                        isFocusVisible && 'ring-2 ring-border-focus-ring',
+                        isDragging && 'opacity-50',
+                      )
+                    }
+                  >
+                    <AriaButton
+                      slot="drag"
+                      aria-label={`Drag ${view.name}`}
+                      className={cx(
+                        'inline-flex h-8 w-5 shrink-0 cursor-grab items-center justify-center rounded-lg text-foreground-icon-secondary outline-none',
+                        'focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                        'lg:opacity-0 lg:group-hover/view:opacity-100 lg:group-focus-within/view:opacity-100',
+                      )}
+                    >
+                      <RiDraggable className="size-4 shrink-0" aria-hidden />
+                    </AriaButton>
+                    <span className="min-w-0 flex-1 truncate py-1.5 text-body-medium text-text-primary">
+                      {view.name}
+                      {isActive(view) ? <span className="sr-only"> (current)</span> : null}
+                    </span>
+                    <ViewMenu
+                      view={view}
+                      canMoveUp={i > 0}
+                      canMoveDown={i < mine.length - 1}
+                      onRename={() => setEditingId(view.id)}
+                      onMoveUp={() => move(view, i - 1)}
+                      onMoveDown={() => move(view, i + 1)}
+                      onDelete={() => setDeleting(view)}
+                    />
+                  </GridListItem>
+                );
+              }}
+            </GridList>
+          ) : mine.length ? (
+            // While renaming: a plain list, so the name field gets its keys.
             <ul className="flex flex-col gap-0.5">
-              {views.mine.map((view, i) =>
+              {mine.map((view) =>
                 editingId === view.id ? (
                   <li key={view.id}>
                     <NameForm
@@ -120,17 +232,8 @@ export default function SavedViews({ page, filters, onApply, className }) {
                     />
                   </li>
                 ) : (
-                  <li key={view.id} className="group/view flex items-center gap-1">
+                  <li key={view.id}>
                     <ViewButton view={view} active={isActive(view)} onPress={() => apply(view)} />
-                    <ViewMenu
-                      view={view}
-                      canMoveUp={i > 0}
-                      canMoveDown={i < views.mine.length - 1}
-                      onRename={() => setEditingId(view.id)}
-                      onMoveUp={() => move(view, i - 1)}
-                      onMoveDown={() => move(view, i + 1)}
-                      onDelete={() => setDeleting(view)}
-                    />
                   </li>
                 ),
               )}
