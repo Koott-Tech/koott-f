@@ -42,12 +42,25 @@ export default function TypedConfirmModal({
       onConfirm={() => (matches ? onConfirm?.() : undefined)}
       onCancel={onCancel}
     >
-      <Input
-        label={inputLabel ?? `Type “${expectedText}” to confirm`}
-        value={typed}
-        onChange={setTyped}
-        autoComplete="off"
-      />
+      {/* Enter in the field presses the confirm button (the footer's last
+          button) once the text matches, the same as clicking it. */}
+      <div
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || !matches) return;
+          const buttons = event.currentTarget.closest('[role="alertdialog"]')?.querySelectorAll('button');
+          const confirm = buttons?.[buttons.length - 1];
+          if (!confirm || confirm.disabled) return;
+          event.preventDefault();
+          confirm.click();
+        }}
+      >
+        <Input
+          label={inputLabel ?? `Type “${expectedText}” to confirm`}
+          value={typed}
+          onChange={setTyped}
+          autoComplete="off"
+        />
+      </div>
     </AlertDialog>
   );
 }

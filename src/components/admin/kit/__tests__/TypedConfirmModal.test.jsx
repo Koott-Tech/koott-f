@@ -27,3 +27,13 @@ test('confirm is disabled until the expected text is typed', () => {
   fireEvent.click(button);
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
+
+test('Enter in the field confirms only once the text matches', () => {
+  const { input, onConfirm } = setup();
+  fireEvent.change(input, { target: { value: 'Asha' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onConfirm).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: 'Asha Menon' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+});
