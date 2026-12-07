@@ -334,7 +334,10 @@ async function apiRequest(endpoint, options = {}) {
   // a booking, a payment record), so repeating it could create duplicates.
   const method = String(options.method || 'GET').toUpperCase();
   const retryable = method === 'GET' || method === 'HEAD';
-  const makeRequestWithRetry = async (authToken, maxRetries = retryable ? 2 : 0) => {
+  // options.retries caps the 5xx/timeout retries (default 2). The admin shell's
+  // background calls pass 0: /api/admin/* is rate limited per person.
+  const readRetries = Number.isInteger(options.retries) ? Math.max(0, options.retries) : 2;
+  const makeRequestWithRetry = async (authToken, maxRetries = retryable ? readRetries : 0) => {
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         const response = await makeRequest(authToken, attempt);
@@ -1013,6 +1016,30 @@ export const psychologistApi = {
 
 // Admin API
 export const adminApi = {
+  // ----- Admin shell (redesign S1.4-S1.6) -----------------------------------
+  // One request each, no retries and no console noise: these run in the
+  // background of every admin page and share the per-person admin rate limit.
+
+  /** { success, data: { tasksOpen, inboxUnread, rescheduleRequests, leadsToCall, sessionsToMark } } */
+  async getNavCounts() {
+    return apiRequest('/admin/nav-counts', { retries: 0, silent: true });
+  },
+
+  /** { success, data: { items: [{ key, type, title, subtitle, createdAt, href, seen }] } } */
+  async getInbox() {
+    return apiRequest('/admin/inbox', { retries: 0, silent: true });
+  },
+
+  /** Body { keys: ['<type>:<uuid>', ...] } or { all: true }. 503 until migration 0038 is applied. */
+  async markInboxSeen(body) {
+    return apiRequest('/admin/inbox/seen', { method: 'POST', body: JSON.stringify(body), silent: true });
+  },
+
+  /** { success, data: { clients, bookings, leads, therapists } }, up to 5 each. */
+  async searchAdmin(q) {
+    return apiRequest(`/admin/search?q=${encodeURIComponent(q)}`, { retries: 0, silent: true });
+  },
+
   // Get all users
   async getUsers(params = {}) {
     const queryParams = new URLSearchParams();

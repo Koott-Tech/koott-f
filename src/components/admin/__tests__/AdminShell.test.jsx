@@ -14,6 +14,13 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('../../tasks/TaskDock', () => function TaskDock() { return <div data-testid="task-dock" />; });
+const mockApi = {
+  getNavCounts: jest.fn(),
+  getInbox: jest.fn(),
+  markInboxSeen: jest.fn(),
+  searchAdmin: jest.fn(),
+};
+jest.mock('../../../lib/backendApi', () => ({ get adminApi() { return mockApi; } }));
 
 import AdminShell from '@/components/admin/AdminShell';
 
@@ -31,6 +38,12 @@ function SidebarProbe() {
 }
 
 beforeEach(() => {
+  mockApi.getNavCounts.mockReset().mockResolvedValue({
+    success: true,
+    data: { tasksOpen: 4, inboxUnread: 3, rescheduleRequests: 0, leadsToCall: null, sessionsToMark: 2 },
+  });
+  mockApi.getInbox.mockReset().mockResolvedValue({ success: true, data: { items: [] } });
+  mockApi.searchAdmin.mockReset().mockResolvedValue({ success: true, data: {} });
   replace.mockClear();
   push.mockClear();
   mockPath = '/admin/bookings';
@@ -113,10 +126,37 @@ describe('AdminShell', () => {
     expect(screen.getByText('probe open')).toBeInTheDocument();
   });
 
-  it('catches ⌘K / Ctrl+K globally for search', () => {
+  it('catches ⌘K / Ctrl+K globally and toggles the palette', () => {
     render(<AdminShell area="admin"><p>x</p></AdminShell>);
     const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true });
     act(() => { window.dispatchEvent(event); });
     expect(event.defaultPrevented).toBe(true);
+    const palette = screen.getByRole('dialog', { name: 'Search admin' });
+    expect(palette.closest('.board-root')).not.toBeNull();
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, cancelable: true })); });
+    expect(screen.queryByRole('dialog', { name: 'Search admin' })).not.toBeInTheDocument();
+  });
+
+  it('opens the palette from the search button', () => {
+    render(<AdminShell area="admin"><p>x</p></AdminShell>);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Search' })[0]);
+    expect(screen.getByRole('dialog', { name: 'Search admin' })).toBeInTheDocument();
+  });
+
+  it('shows the nav counts and the unread inbox count on the bell, and opens the inbox', async () => {
+    render(<AdminShell area="admin"><p>x</p></AdminShell>);
+    const bell = await screen.findByRole('button', { name: 'Inbox, 3 unread' });
+    expect(screen.getByTestId('inbox-badge')).toHaveTextContent('3');
+    expect(mockApi.getNavCounts).toHaveBeenCalledTimes(1);
+    expect(mockApi.getInbox).not.toHaveBeenCalled();
+    fireEvent.click(bell);
+    expect(await screen.findByText('You’re all caught up.')).toBeInTheDocument();
+    expect(mockApi.getInbox).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask for counts before sign-in is known', () => {
+    mockAuth = authAs(null, { isLoading: true });
+    render(<AdminShell area="admin"><p>x</p></AdminShell>);
+    expect(mockApi.getNavCounts).not.toHaveBeenCalled();
   });
 });

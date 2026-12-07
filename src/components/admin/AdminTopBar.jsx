@@ -48,6 +48,7 @@ export function isSearchShortcut(event) {
  * - onOpenMobileNav(): opens the nav drawer (below lg)
  * - onOpenSearch(): the ⌘K trigger (S1.6 palette)
  * - onOpenInbox(), inboxCount: the bell (S1.5 inbox); a count > 0 shows a badge
+ * - inboxRef: set on the bell's wrapper, so the inbox popover can anchor to it
  * - actions: extra controls before the bell (TaskDock today)
  */
 export default function AdminTopBar({
@@ -61,6 +62,7 @@ export default function AdminTopBar({
   onOpenSearch,
   onOpenInbox,
   inboxCount = 0,
+  inboxRef,
   actions = null,
 }) {
   // The platform is only known in the browser; render "Ctrl K" until mounted.
@@ -116,7 +118,7 @@ export default function AdminTopBar({
         )}
         {actions}
         {onOpenInbox && (
-          <span className="relative inline-flex">
+          <span ref={inboxRef} className="relative inline-flex">
             <IconButton icon={RiNotification3Line} aria-label={inboxLabel} onClick={onOpenInbox} />
             {unread > 0 && (
               <span
