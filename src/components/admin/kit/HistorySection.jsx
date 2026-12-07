@@ -45,14 +45,26 @@ function loadHistory(recordId, { force = false } = {}) {
  * - Change `reloadKey` to fetch again past the cache (after an edit or undo).
  * formatField(field) / formatValue(field, value, entry, side) override the
  * labels; see formatHistoryEntry.
+ * - entries: render these entries (same shape as the access log's) instead
+ *   of fetching, e.g. a demo's in-memory change log. recordId is then unused.
  */
-export default function HistorySection({ recordId, formatField, formatValue, showViews = true, reloadKey, className }) {
-  const [state, setState] = useState({ status: 'loading', entries: [], error: null });
+export default function HistorySection({
+  recordId,
+  entries: givenEntries,
+  formatField,
+  formatValue,
+  showViews = true,
+  reloadKey,
+  className,
+}) {
+  const isGiven = Array.isArray(givenEntries);
+  const [fetched, setState] = useState({ status: 'loading', entries: [], error: null });
+  const state = isGiven ? { status: 'ready', entries: givenEntries, error: null } : fetched;
   const [attempt, setAttempt] = useState(0);
   const firstReloadKey = useRef(reloadKey);
 
   useEffect(() => {
-    if (!recordId) return undefined;
+    if (isGiven || !recordId) return undefined;
     let live = true;
     setState((s) => (s.status === 'loading' ? s : { status: 'loading', entries: [], error: null }));
     loadHistory(recordId, { force: attempt > 0 || reloadKey !== firstReloadKey.current })
@@ -61,7 +73,7 @@ export default function HistorySection({ recordId, formatField, formatValue, sho
     return () => {
       live = false;
     };
-  }, [recordId, attempt, reloadKey]);
+  }, [isGiven, recordId, attempt, reloadKey]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

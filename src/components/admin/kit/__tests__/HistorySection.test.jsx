@@ -42,3 +42,10 @@ test('a 403 is a quiet note; other errors offer Retry', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('No changes yet.')).toBeInTheDocument();
 });
+
+test('entries renders the given entries without fetching', () => {
+  render(<HistorySection recordId="s9" entries={[change, view]} />);
+  expect(screen.getByText('Status changed Upcoming → No-show')).toBeInTheDocument();
+  expect(screen.getByText('Viewed once')).toBeInTheDocument();
+  expect(adminApi.getRecordHistory).not.toHaveBeenCalled();
+});
