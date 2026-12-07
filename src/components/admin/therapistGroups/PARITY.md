@@ -10,7 +10,7 @@ itself) render `TherapistGroupsPage` from this folder.
 **`/finance/groups` (and `/superadmin/finance/groups`) render `GroupsReport`
 too** since the Finance restyle (Phase 5), so `TherapistGroupsReport`,
 `TherapistGroupsManager` and `ListingPatternEditor` are no longer rendered;
-they stay until Phase 6.
+they were removed in Phase 6.
 
 URL keys: the members table's `q`, `group` (`<id>` or `none`), `status`
 (active,inactive); the report's `dateFrom` / `dateTo` (this IST month by

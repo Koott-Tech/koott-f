@@ -120,8 +120,9 @@ Each old modal is now a BoardUI `FormDrawer` in `forms/`, rendered by
 `useBookingActions` (`modal.kind`). Every field, rule and API call of the old
 modal is kept. A form opened from the booking drawer opens over it; the
 booking drawer stays open underneath and gets focus back after
-(`useKeepDrawerFocus` in `FormDrawer`). The old modal files stay until
-Phase 6; `LegacyBookingModals.jsx` (part A's wrapper) is removed.
+(`useKeepDrawerFocus` in `FormDrawer`). The old modal files were removed in
+Phase 6 (`AdminEditSessionModal` stays: `/finance/sessions` uses it);
+`LegacyBookingModals.jsx` (part A's wrapper) is removed.
 
 | Old modal | Form drawer | Opened by |
 |---|---|---|

@@ -3,7 +3,7 @@
 Admin redesign Phase 5. The old page was `src/components/hr/PeoplePage.jsx`
 (cards, two modals). `/admin/people` and `/hr` (which shares it, and loads
 BoardUI's sheet itself) now render `PeoplePage` from this folder. The old
-file stays until Phase 6.
+file was removed in Phase 6.
 
 **Data:** `GET /api/people` (`peopleApi.list`) returns every person at once
 (`{ people, teams, roles }`, no paging, no server filters), so the table

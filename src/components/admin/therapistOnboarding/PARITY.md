@@ -5,7 +5,7 @@ Admin redesign Phase 5. The old page was
 `/admin/therapist-onboarding` and `/hr/onboarding` (which shares it, and
 loads BoardUI's sheet itself) now render `TherapistOnboardingPage` from this
 folder, with `base` set to `/admin` or `/hr` for its links. The old file
-stays until Phase 6.
+was removed in Phase 6.
 
 **Data:** `GET /api/people/therapist-onboarding` returns every active
 therapist with their steps (`{ therapists }`, least done first, no paging,

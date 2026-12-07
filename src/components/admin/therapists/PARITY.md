@@ -5,10 +5,11 @@ a card per therapist, an inline "Edit profile" modal, and the
 `WorkingHoursModal`, `BlockedTimeModal` and `DoctorModal` it opened) served
 `/admin/therapists` and, re-exported, `/hr/therapists`. Both routes now
 render `TherapistsPage` from this folder (`/hr/therapists` loads BoardUI's
-sheet itself, as `/operations/leads` does). The old modal files stay until
-Phase 6: `DoctorModal`, `WorkingHoursModal`, `BlockedTimeModal`,
-`PsychiatryPricingModal` and `AdminFreeTimes` are still imported by the
-hidden `/admin/doctors` page and the old booking modals.
+sheet itself, as `/operations/leads` does). The old modal files
+(`DoctorModal`, `WorkingHoursModal`, `BlockedTimeModal`,
+`PsychiatryPricingModal`) and the hidden `/admin/doctors` page were removed
+in Phase 6; `/admin/doctors` redirects to `/admin/therapists`.
+`AdminFreeTimes` stays: `/finance/sessions`' edit modal uses it.
 
 URL keys: the filters `q`, `status` (active,inactive), `group` (`<id>` or
 `none`), `calendar` (synced,not_synced), `role` (therapist,psychiatrist),

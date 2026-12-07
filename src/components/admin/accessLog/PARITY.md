@@ -3,7 +3,7 @@
 Admin redesign Phase 5. The old page was
 `src/components/admin/AccessLogPage.jsx` (a search box, record-type pills
 and a list). Only `/admin/access-log` used it; that route now renders
-`AccessLogPage` from this folder. The old file stays until Phase 6.
+`AccessLogPage` from this folder. The old file was removed in Phase 6.
 
 **Data:** `GET /api/leads/access-log` in paged mode (`?page=`, `limit` 50;
 koott-b `a682fbe`), newest first, more on scroll (`useInfiniteList`).

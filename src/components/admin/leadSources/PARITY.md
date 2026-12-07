@@ -3,7 +3,7 @@
 Admin redesign Phase 5. The old page was
 `src/components/marketing/LeadSourcesReport.jsx`, used by
 `/admin/lead-sources` and `/marketing/lead-sources`. Both routes now render
-`LeadSourcesPage` from this folder. The old file stays until Phase 6.
+`LeadSourcesPage` from this folder. The old file was removed in Phase 6.
 
 **Data:** `GET /api/leads/sources?from=&to=` (`allowRoles('operations',
 'marketing')`, so Admin, Operations and Marketing). One request per range,

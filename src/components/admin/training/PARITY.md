@@ -3,8 +3,8 @@
 Admin redesign Phase 5. The old page was
 `src/components/training/TrainingAdmin.jsx` (two tabs, two modals).
 `/admin/training` and `/hr/training` (which shares it, and loads BoardUI's
-sheet itself) now render `TrainingPage` from this folder. The old file stays
-until Phase 6. The therapists' and staff's own training pages
+sheet itself) now render `TrainingPage` from this folder. The old file was
+removed in Phase 6. The therapists' and staff's own training pages
 (`/psychologist/training`, `/staff/training`) are a different component and
 are unchanged.
 

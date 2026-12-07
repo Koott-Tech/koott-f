@@ -45,4 +45,4 @@ Therapists page's **Add therapist** button and its toast, the add / edit
 therapist modal (`DoctorModal`), the psychiatry pricing modal's fallback, and
 the Finance pages' labels (wallet, earnings, "therapist receives", search
 placeholders). Routes, API calls, identifiers, the Finance CSV column names
-and the hidden `/admin/doctors` page are unchanged (Phase 6 decides those).
+are unchanged. The hidden `/admin/doctors` page was removed in Phase 6.

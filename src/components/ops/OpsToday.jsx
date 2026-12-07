@@ -5,7 +5,7 @@
  * and overdue tasks — the first screen of the day.
  */
 import { fmtDeadline } from '@/components/tasks/taskUi';
-import { SOURCE_LABEL } from './LeadsPipeline';
+import { SOURCE_LABEL } from '@/components/admin/leads/leadFormat';
 import useTodayData from './useTodayData';
 
 const t12 = (t) => {

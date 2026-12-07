@@ -3,7 +3,7 @@
 Admin redesign Phase 5. The old page was `src/components/hr/TeamsPage.jsx`
 (cards, one modal). `/admin/teams` and `/hr/teams` (which shares it, and
 loads BoardUI's sheet itself) now render `TeamsPage` from this folder. The
-old file stays until Phase 6.
+old file was removed in Phase 6.
 
 **Data:** `GET /api/teams` (`teamsApi.list`) returns every team with its
 members and lead (`{ teams }`, no paging, no server filters), so the table

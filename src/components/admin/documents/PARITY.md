@@ -8,7 +8,7 @@ routes, and all three now render `DocumentsPage` from this folder:
 - `/staff/documents`: "My documents", with `mine` set. The route loads
   BoardUI's sheet itself, as `/hr` does.
 
-The old file stays until Phase 6.
+The old file was removed in Phase 6.
 
 **Data:** `GET /api/documents` (`documentsApi.list`): not paged; the server
 caps it at 1,000, ordered by expiry. `expiry` (and `person` for HR / Admin)

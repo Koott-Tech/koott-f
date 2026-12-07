@@ -3,7 +3,7 @@
 Admin redesign Phase 5. The old page was
 `src/components/safety/SafetyAdminPage.jsx` (a clinical lead card and a list
 of alert cards). Only `/admin/safety` used it; that route now renders
-`SafetyPage` from this folder. The old file stays until Phase 6.
+`SafetyPage` from this folder. The old file was removed in Phase 6.
 
 **Data:** `GET /api/safety/alerts` in paged mode (`?page=`, `limit` 50;
 koott-b `a682fbe`), newest first, more on scroll (`useInfiniteList`).

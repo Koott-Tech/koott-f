@@ -3,9 +3,8 @@
 Admin redesign S3.4. The old `src/components/ops/LeadsPipeline.jsx` (289
 lines: a five-stage board, a lead panel, an "Add a lead" modal) served both
 `/admin/leads` and `/operations/leads`. Both routes now render `LeadsPage`
-from this folder. The old file stays until Phase 6: no route renders it,
-but `OpsToday` and the Marketing lead-sources report still import its
-`SOURCE_LABEL` (Home's queue now takes it from `leadFormat.js`).
+from this folder. The old file was removed in Phase 6; `OpsToday` and Home's queue take
+`SOURCE_LABEL` from `leadFormat.js`.
 
 URL keys: `view` (`board` default, `table`), `closed=1` (board: Converted
 and Lost columns), the filters `stage` (comma-separated), `source`,

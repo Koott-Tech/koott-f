@@ -4,7 +4,7 @@ Admin redesign Phase 5. The old page was
 `src/components/hr/ApplicationsPage.jsx` (stage pills, a list, one modal).
 `/admin/applications` and `/hr/applications` (which shares it, and loads
 BoardUI's sheet itself) now render `ApplicationsPage` from this folder. The
-old file stays until Phase 6.
+old file was removed in Phase 6.
 
 **Data:** `GET /api/careers/admin/applications` in paged mode (`?page=`,
 `limit` 50; koott-b `a682fbe`), newest first, more on scroll
