@@ -3,15 +3,9 @@ import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { psychologistApi } from "../../lib/backendApi";
 import { useNotification } from "../../contexts/NotificationContext";
-import { 
-  Calendar, 
-  Clock, 
-  TrendingUp,
-  AlertCircle,
-  DollarSign,
-  CheckCircle,
-  Filter
-} from "lucide-react";
+import { RiErrorWarningLine } from "@remixicon/react";
+import { EmptyState, StatCard } from "@/components/admin/kit";
+import { KitPage, PageSpinner, Section } from "@/components/admin/kit/pageUi";
 import DateRangePicker from "@/components/ui/date-range-picker";
 import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
@@ -171,181 +165,59 @@ export default function PsychologistDashboard() {
 
 
 
+  const first = user?.profile?.first_name || user?.first_name || user?.firstName || '';
+  const last = user?.profile?.last_name || user?.last_name || user?.lastName || '';
+  const fallback = user?.profile?.name || user?.name || user?.email || 'Psychologist';
+  const displayName = (first || last) ? `${first} ${last}`.trim() : fallback;
+
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#025545] mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading dashboard...</p>
-        </div>
-      </div>
+      <KitPage>
+        <PageSpinner label="Loading dashboard" />
+      </KitPage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-600 text-lg">{error}</p>
-        </div>
-      </div>
+      <KitPage>
+        <EmptyState icon={RiErrorWarningLine} message={error} />
+      </KitPage>
     );
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8">
-      <div className="sm:flex sm:items-center">
-        <div className="sm:flex-auto">
-          {(() => {
-            const first = user?.profile?.first_name || user?.first_name || user?.firstName || '';
-            const last = user?.profile?.last_name || user?.last_name || user?.lastName || '';
-            const fallback = user?.profile?.name || user?.name || user?.email || 'Psychologist';
-            const display = (first || last) ? `${first} ${last}`.trim() : fallback;
-            return (
-              <h6 className="font-semibold text-gray-900">{display}</h6>
-            );
-          })()}
-        </div>
+    <KitPage title={displayName}>
+      <Section title="Date range" bodyClassName="flex flex-wrap items-center gap-3">
+        <DateRangePicker
+          selectedRange={dateRange}
+          onSelect={setDateRange}
+        />
+      </Section>
+
+      {/* Sessions */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+        <StatCard label="Total sessions" value={stats.totalSessions} />
+        <StatCard label="Upcoming" value={stats.upcomingSessions} />
+        <StatCard label="Completed" value={stats.completedSessions} valueClassName="text-status-completed-text" />
+        <StatCard label="Cancelled" value={stats.cancelledSessions} valueClassName="text-status-no-show-text" />
+        <StatCard label="Rescheduled" value={stats.rescheduledSessions} />
       </div>
 
-      {/* Filters */}
-      <div className="mt-6 bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-        <div className="flex flex-col gap-4 md:flex-row md:flex-wrap items-start md:items-center">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-gray-400" />
-            <span className="text-sm font-medium text-gray-700">Date Range:</span>
-          </div>
-          <DateRangePicker
-            selectedRange={dateRange}
-            onSelect={setDateRange}
-          />
-        </div>
+      {/* Payouts */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <StatCard
+          label="Income earned"
+          value={formatCurrency(payoutStats.incomeEarned)}
+          hint="Commission from completed sessions"
+          valueClassName="text-accent-700"
+        />
+        <StatCard
+          label="Pending payout"
+          value={formatCurrency(payoutStats.pendingPayout)}
+          hint="Commission from upcoming sessions"
+        />
       </div>
-
-      {/* Sessions Stats Row */}
-      <div className="mt-6 sm:mt-8 grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <Calendar className="h-5 w-5 sm:h-6 sm:w-6 text-[#025545]" />
-              </div>
-              <div className="ml-4 sm:ml-5 w-0 flex-1 min-w-0">
-                <dl>
-                  <dt className="text-xs sm:text-sm font-medium text-gray-500 truncate">Total Sessions</dt>
-                  <dd className="text-lg sm:text-xl font-medium text-gray-900">{stats.totalSessions}</dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-yellow-600" />
-              </div>
-              <div className="ml-4 sm:ml-5 w-0 flex-1 min-w-0">
-                <dl>
-                  <dt className="text-xs sm:text-sm font-medium text-gray-500 truncate">Upcoming Sessions</dt>
-                  <dd className="text-lg sm:text-xl font-medium text-gray-900">{stats.upcomingSessions}</dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
-              </div>
-              <div className="ml-4 sm:ml-5 w-0 flex-1 min-w-0">
-                <dl>
-                  <dt className="text-xs sm:text-sm font-medium text-gray-500 truncate">Completed Sessions</dt>
-                  <dd className="text-lg sm:text-xl font-medium text-gray-900">{stats.completedSessions}</dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <AlertCircle className="h-5 w-5 sm:h-6 sm:w-6 text-red-600" />
-              </div>
-              <div className="ml-4 sm:ml-5 w-0 flex-1 min-w-0">
-                <dl>
-                  <dt className="text-xs sm:text-sm font-medium text-gray-500 truncate">Cancelled</dt>
-                  <dd className="text-lg sm:text-xl font-medium text-gray-900">{stats.cancelledSessions}</dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-amber-600" />
-              </div>
-              <div className="ml-4 sm:ml-5 w-0 flex-1 min-w-0">
-                <dl>
-                  <dt className="text-xs sm:text-sm font-medium text-gray-500 truncate">Rescheduled</dt>
-                  <dd className="text-lg sm:text-xl font-medium text-gray-900">{stats.rescheduledSessions}</dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Payout Details Row */}
-      <div className="mt-6 sm:mt-8 grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2">
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
-              </div>
-              <div className="ml-4 sm:ml-5 w-0 flex-1 min-w-0">
-                <dl>
-                  <dt className="text-xs sm:text-sm font-medium text-gray-500 truncate">Income Earned</dt>
-                  <dd className="text-lg sm:text-xl font-medium text-gray-900">
-                    {formatCurrency(payoutStats.incomeEarned)}
-                  </dd>
-                  <dd className="text-xs text-gray-500 mt-1">Commission from completed sessions</dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white overflow-hidden shadow rounded-lg">
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-orange-600" />
-              </div>
-              <div className="ml-4 sm:ml-5 w-0 flex-1 min-w-0">
-                <dl>
-                  <dt className="text-xs sm:text-sm font-medium text-gray-500 truncate">Pending Payout</dt>
-                  <dd className="text-lg sm:text-xl font-medium text-gray-900">
-                    {formatCurrency(payoutStats.pendingPayout)}
-                  </dd>
-                  <dd className="text-xs text-gray-500 mt-1">Commission from upcoming sessions</dd>
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    </KitPage>
   );
 }

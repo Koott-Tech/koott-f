@@ -17,6 +17,10 @@ import TaskDock from '@/components/tasks/TaskDock';
 import SafetyAlertButton from '@/components/safety/SafetyAlertButton';
 import { useAuth } from '@/contexts/AuthContext';
 import { signInUrl } from '@/lib/staffRoles';
+// BoardUI's sheet with the Koott theme: the psychologist pages are restyled to
+// the admin kit (admin redesign Phase 5) and each wraps itself in its own
+// BoardRoot. Safe for the rest of this layout; see src/styles/board/koott-theme.css.
+import '@/styles/board/admin.css';
 
 export default function PsychologistLayout({ children }) {
   // Desktop (>= 1024px): open by default, Mobile: closed by default
