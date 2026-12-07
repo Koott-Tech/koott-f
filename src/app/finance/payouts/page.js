@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { RiCloseLine, RiDeleteBinLine, RiDownloadLine, RiFileTextLine, RiLoader4Line, RiMore2Fill, RiPencilLine, RiSave3Line, RiSearchLine, RiWallet3Line } from '@remixicon/react';
+import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
-import { CreditCard, Eye, Check, Clock, Calendar, User, Loader2, MoreVertical, Filter, Receipt, CheckCircle, Download, Pencil, Save, X, Search, Trash2, FileText } from 'lucide-react';
+import { Eye, Check, User, Loader2, CheckCircle, Search } from 'lucide-react';
 import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
 import { financeApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,6 +19,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { CARD, FIELD, FIELD_SM, FinancePage, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
+import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
+import { EmptyState, StatCard } from '@/components/admin/kit';
 
 /** Pending-payout month in Asia/Kolkata (same calendar as the finance range). */
 function pendingPayoutIstMonthYear(from) {
@@ -84,30 +89,30 @@ function displaySessionStatus(row) {
 }
 
 const STATUS_STYLES = {
-  completed: 'bg-green-100 text-green-800',
-  pending: 'bg-amber-100 text-amber-900',
-  booked: 'bg-emerald-100 text-emerald-800',
-  rescheduled: 'bg-slate-100 text-slate-700',
-  no_show: 'bg-amber-100 text-amber-900',
-  noshow: 'bg-amber-100 text-amber-900',
-  cancelled: 'bg-red-100 text-red-800',
-  refunded: 'bg-red-50 text-red-700',
-  on_hold: 'bg-slate-100 text-slate-700',
+  completed: 'bg-accent-100 text-accent-700',
+  pending: 'bg-amber-50 text-amber-800',
+  booked: 'bg-accent-100 text-accent-700',
+  rescheduled: 'bg-background-tertiary-default text-text-secondary',
+  no_show: 'bg-amber-50 text-amber-800',
+  noshow: 'bg-amber-50 text-amber-800',
+  cancelled: 'bg-rose-100 text-rose-800',
+  refunded: 'bg-rose-50 text-text-destructive',
+  on_hold: 'bg-background-tertiary-default text-text-secondary',
 };
 
 const PAYOUT_STYLES = {
-  paid: { cls: 'bg-green-100 text-green-800', label: 'Paid' },
-  pending: { cls: 'bg-amber-100 text-amber-900', label: 'Pending' },
-  not_due: { cls: 'bg-slate-100 text-slate-600', label: 'Not due' },
-  void: { cls: 'bg-red-50 text-red-700', label: 'Void' },
+  paid: { cls: 'bg-accent-100 text-accent-700', label: 'Paid' },
+  pending: { cls: 'bg-amber-50 text-amber-800', label: 'Pending' },
+  not_due: { cls: 'bg-background-tertiary-default text-text-secondary', label: 'Not due' },
+  void: { cls: 'bg-rose-50 text-text-destructive', label: 'Void' },
 };
 
 const SOURCE_STYLES = {
-  admin: { cls: 'bg-sky-100 text-sky-800', label: 'Admin' },
-  admin_manual: { cls: 'bg-sky-100 text-sky-800', label: 'Admin' },
-  razorpay: { cls: 'bg-violet-100 text-violet-800', label: 'Razorpay' },
-  platform: { cls: 'bg-violet-100 text-violet-800', label: 'Razorpay' },
-  koott: { cls: 'bg-violet-100 text-violet-800', label: 'Razorpay' },
+  admin: { cls: 'bg-sky-50 text-sky-800', label: 'Admin' },
+  admin_manual: { cls: 'bg-sky-50 text-sky-800', label: 'Admin' },
+  razorpay: { cls: 'bg-accent-100 text-accent-700', label: 'Razorpay' },
+  platform: { cls: 'bg-accent-100 text-accent-700', label: 'Razorpay' },
+  koott: { cls: 'bg-accent-100 text-accent-700', label: 'Razorpay' },
 };
 
 const EDITABLE_SESSION_STATUSES = [
@@ -135,12 +140,10 @@ const sourceStyleFor = (source) => {
 function FinanceToast({ message, onClose }) {
   if (!message) return null;
   return (
-    <div className="fixed right-4 top-4 z-[70] flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-medium text-emerald-800 shadow-lg shadow-emerald-900/10">
-      <CheckCircle className="h-4 w-4 text-emerald-600" />
+    <div className="fixed right-4 top-4 z-[70] flex items-center gap-2 rounded-xl border border-accent-200 bg-background-full px-4 py-3 text-body-regular font-medium text-accent-700 shadow-lg" role="status">
+      <CheckCircle className="h-4 w-4 text-accent-700" />
       <span>{message}</span>
-      <button onClick={onClose} className="ml-1 rounded p-0.5 text-emerald-600 hover:bg-emerald-50" aria-label="Close notification">
-        <X className="h-3.5 w-3.5" />
-      </button>
+      <Button variant="ghost" size="xs" iconOnly leadingIcon={RiCloseLine} aria-label="Close notification" onClick={onClose} />
     </div>
   );
 }
@@ -716,9 +719,9 @@ export default function FinancePayouts() {
   if (!isLoading) everLoaded.current = true;
   if (authLoading || (isLoading && !everLoaded.current)) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderBottomColor: '#025545' }}></div>
-      </div>
+      <FinancePage title="Payouts & Payments">
+        <PageSpinner />
+      </FinancePage>
     );
   }
 
@@ -839,20 +842,13 @@ export default function FinancePayouts() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-2 sm:p-3 lg:p-4">
+    <FinancePage maxWidth="max-w-7xl" title="Payouts & Payments" description="What each therapist is owed for the range, and what has been paid.">
       <FinanceToast message={financeToast} onClose={() => setFinanceToast('')} />
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-2 sm:mb-3">
-          <div role="heading" aria-level="2" className="text-lg sm:text-xl lg:text-2xl font-semibold text-gray-900 mb-1">Payouts & Payments</div>
-        </div>
 
         {/* Date Range Filter */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 mb-3 sm:mb-4">
-          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap items-start md:items-center">
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-gray-400" />
-              <span className="text-sm font-medium text-gray-700">Date Range:</span>
-            </div>
+        <div className={`${CARD} p-3`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-body-medium text-text-secondary">Date range</span>
             <DateRangePicker
               selectedRange={dateRange}
               onSelect={setDateRange}
@@ -861,157 +857,105 @@ export default function FinancePayouts() {
         </div>
 
         {/* Tabs */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-4 sm:mb-6">
-          <div className="flex border-b border-gray-200">
-            <button
-              onClick={() => handleTabChange('pending')}
-              className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium ${
-                activeTab === 'pending'
-                  ? 'text-[#025545] border-b-2 border-[#025545]'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              Pending Payouts ({pendingTabCount})
-            </button>
-            <button
-              onClick={() => handleTabChange('completed')}
-              className={`px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-medium ${
-                activeTab === 'completed'
-                  ? 'text-[#025545] border-b-2 border-[#025545]'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              Completed Payouts ({completedTabCount})
-            </button>
-          </div>
-        </div>
+        <Tabs selectedKey={activeTab} onSelectionChange={(k) => handleTabChange(String(k))}>
+          <TabList aria-label="Payouts" className="overflow-x-auto">
+            <Tab id="pending" count={pendingTabCount}>Pending payouts</Tab>
+            <Tab id="completed" count={completedTabCount}>Completed payouts</Tab>
+          </TabList>
+        </Tabs>
 
         {/* Summary Cards */}
-        {!isPendingFastList && <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6">
-          <div className={`bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 ${activeTab === 'pending' ? 'border-orange-200 bg-orange-50' : ''}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Pending Payout</p>
-                <p className="text-2xl font-semibold text-orange-700">₹{pendingTotal.toLocaleString('en-IN')}</p>
-              </div>
-              <Clock className="h-8 w-8 text-orange-600" />
-            </div>
-          </div>
-          <div className={`bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 ${activeTab === 'completed' ? 'border-green-200 bg-green-50' : ''}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Completed Payout</p>
-                <p className="text-2xl font-semibold text-green-700">₹{completedTotal.toLocaleString('en-IN')}</p>
-              </div>
-              <CheckCircle className="h-8 w-8 text-green-600" />
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Pending Sessions</p>
-                <p className="text-2xl font-semibold text-yellow-700">{pendingSessions}</p>
-              </div>
-              <Clock className="h-8 w-8 text-yellow-600" />
-            </div>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">Completed Sessions</p>
-                <p className="text-2xl font-semibold text-blue-700">{completedSessions}</p>
-              </div>
-              <CheckCircle className="h-8 w-8 text-blue-600" />
-            </div>
-          </div>
+        {!isPendingFastList && <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Pending payout" value={`₹${pendingTotal.toLocaleString('en-IN')}`} valueClassName="text-orange-800" className={activeTab === 'pending' ? 'ring-2 ring-inset ring-orange-200' : ''} />
+          <StatCard label="Completed payout" value={`₹${completedTotal.toLocaleString('en-IN')}`} valueClassName="text-accent-700" className={activeTab === 'completed' ? 'ring-2 ring-inset ring-accent-200' : ''} />
+          <StatCard label="Pending sessions" value={pendingSessions} />
+          <StatCard label="Completed sessions" value={completedSessions} />
         </div>}
 
         {error ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
-            <p className="text-red-700">{error}</p>
+          <div role="alert" className="rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">
+            {error}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6">
             {doctorPayouts.length > 0 ? (
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-                <div className="flex flex-col gap-2 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className={`${CARD} overflow-hidden`}>
+                <div className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <div className="text-sm font-semibold text-gray-900">
+                    <div className="text-body-semibold text-text-primary">
                       {activeTab === 'pending' ? 'Pending payout therapists' : 'Completed payout therapists'}
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-caption-1-regular text-text-secondary">
                       Showing {visibleDoctorPayouts.length} of {doctorPayouts.length}
                     </p>
                   </div>
                   <div className="relative w-full sm:w-80">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                     <input
                       type="search"
+                      aria-label="Search therapists"
                       value={doctorSearch}
                       onChange={(e) => setDoctorSearch(e.target.value)}
                       placeholder="Search therapist name or email"
-                      className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-[#025545] focus:ring-2 focus:ring-[#025545]/20"
+                      className={`${FIELD} w-full`}
                     />
                   </div>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-50">
+                <TableScroll>
+                  <table className={TABLE}>
+                    <thead>
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Therapist</th>
+                        <th>Therapist</th>
                         {!isPendingFastList && (
                           <>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Paid Sessions</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Company Earnings</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Therapist wallet</th>
+                            <th>Paid Sessions</th>
+                            <th>Company Earnings</th>
+                            <th>Therapist wallet</th>
                           </>
                         )}
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                        <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        <th>Status</th>
+                        <th className="text-center!">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
+                    <tbody>
                       {visibleDoctorPayouts.length === 0 ? (
                         <tr>
-                          <td colSpan={isPendingFastList ? 3 : 6} className="px-6 py-10 text-center text-sm text-gray-500">
-                            No therapists match this search.
+                          <td colSpan={isPendingFastList ? 3 : 6}>
+                            <EmptyState icon={RiSearchLine} message="No therapists match this search." />
                           </td>
                         </tr>
                       ) : visibleDoctorPayouts.map((payout) => {
                         const payoutState = getPayoutState(payout, activeTab);
                         const payoutStyle = PAYOUT_STYLES[payoutState] || PAYOUT_STYLES.pending;
                         return (
-                        <tr key={payout.psychologist_id} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm font-medium text-gray-900">
+                        <tr key={payout.psychologist_id} className="hover:bg-background-secondary-hover">
+                          <td className="whitespace-nowrap">
+                            <div className="text-body-regular font-medium text-text-primary">
                               {payout.psychologist?.first_name} {payout.psychologist?.last_name}
                             </div>
-                            <div className="mt-0.5 text-xs text-gray-500">{payout.psychologist?.email || '—'}</div>
+                            <div className="mt-0.5 text-caption-1-regular text-text-secondary">{payout.psychologist?.email || '—'}</div>
                           </td>
                           {!isPendingFastList && (
                             <>
-                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                              <td className="whitespace-nowrap text-text-primary">
                                 {payout.total_sessions || 0}
                               </td>
-                              <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                              <td className="whitespace-nowrap font-semibold text-text-primary">
                                 ₹{(payout.total_company_commission || 0).toLocaleString('en-IN')}
                               </td>
-                              <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">
+                              <td className="whitespace-nowrap font-semibold text-accent-700">
                                 ₹{getPayoutDisplayAmount(payout, activeTab).toLocaleString('en-IN')}
                               </td>
                             </>
                           )}
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${payoutStyle.cls}`}>
+                          <td className="whitespace-nowrap">
+                            <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${payoutStyle.cls}`}>
                               {payoutState === 'pending' ? 'Pending Payout' : payoutStyle.label}
                             </span>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-center">
+                          <td className="whitespace-nowrap text-center">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <button className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100">
-                                  <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5" />
-                                </button>
+                                <Button variant="ghost" size="small" iconOnly leadingIcon={RiMore2Fill} aria-label="More actions" />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-48">
                                 <DropdownMenuItem onClick={() => handleViewDetails(payout)} className="cursor-pointer">
@@ -1024,7 +968,7 @@ export default function FinancePayouts() {
                                     <DropdownMenuItem 
                                       onClick={() => handleMarkAsPaidClick(payout)}
                                       disabled={markingAsPaid === payout.psychologist_id}
-                                      className="cursor-pointer text-green-600"
+                                      className="cursor-pointer text-accent-700"
                                     >
                                       {markingAsPaid === payout.psychologist_id ? (
                                         <>
@@ -1048,11 +992,11 @@ export default function FinancePayouts() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               </div>
             ) : (
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center">
-                <p className="text-gray-500">No {activeTab} payouts found for the selected date range</p>
+              <div className={CARD}>
+                <EmptyState icon={RiWallet3Line} message={`No ${activeTab} payouts found for the selected date range.`} />
               </div>
             )}
           </div>
@@ -1061,58 +1005,52 @@ export default function FinancePayouts() {
         {/* Confirm Mark as Paid Modal */}
         {showConfirmModal && payoutToMark && (
           <div className="fixed inset-0 backdrop-blur-md flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-xl w-full shadow-xl">
-              <div className="p-6 border-b border-gray-200">
-                <div role="heading" aria-level="2" className="text-lg font-semibold text-gray-900">Confirm Mark as Paid</div>
+            <div className="bg-background-full rounded-lg max-w-xl w-full shadow-xl">
+              <div className="p-6 border-b border-separator-border">
+                <div role="heading" aria-level="2" className="text-title-3-regular font-semibold text-text-primary">Confirm Mark as Paid</div>
               </div>
               <div className="p-6">
-                <p className="text-gray-700 mb-4">
+                <p className="text-text-secondary mb-4">
                   Are you sure you want to mark the payout as paid for{' '}
                   <span className="font-semibold">
                     {payoutToMark.psychologist?.first_name} {payoutToMark.psychologist?.last_name}
                   </span>?
                 </p>
-                <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                  <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="bg-background-secondary-default rounded-lg p-4 mb-4">
+                  <div className="grid grid-cols-2 gap-4 text-body-regular">
                     <div>
-                      <span className="text-gray-600">{activeTab === 'pending' ? 'Completed Sessions:' : 'Paid Sessions:'}</span>
-                      <span className="ml-2 font-semibold text-gray-900">
+                      <span className="text-text-secondary">{activeTab === 'pending' ? 'Completed Sessions:' : 'Paid Sessions:'}</span>
+                      <span className="ml-2 font-semibold text-text-primary">
                         {markDetailsLoading ? '…' : (payoutToMark.total_sessions ?? 0)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-600">{activeTab === 'pending' ? 'Pending Payout:' : 'Therapist wallet:'}</span>
-                      <span className="ml-2 font-semibold text-green-600">
+                      <span className="text-text-secondary">{activeTab === 'pending' ? 'Pending Payout:' : 'Therapist wallet:'}</span>
+                      <span className="ml-2 font-semibold text-accent-700">
                         {markDetailsLoading ? '…' : `₹${getPayoutDisplayAmount(payoutToMark, activeTab).toLocaleString('en-IN')}`}
                       </span>
                     </div>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-3 justify-end">
-                  <button
-                    onClick={handleCancelMarkAsPaid}
-                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
-                  >
+                  <Button variant="secondary"
+                    onClick={handleCancelMarkAsPaid}>
                     Cancel
-                  </button>
+                  </Button>
                   {activeTab === 'pending' && (
-                    <button
+                    <Button variant="secondary" leadingIcon={RiFileTextLine}
                       onClick={() => { setShowConfirmModal(false); setShowReceiptPreview(true); }}
-                      disabled={markDetailsLoading}
-                      className="px-4 py-2 border border-[#025545] text-[#025545] rounded-lg hover:bg-emerald-50 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <FileText className="h-4 w-4" />Preview receipt &amp; send
-                    </button>
+                      disabled={markDetailsLoading}>
+                      Preview receipt &amp; send
+                    </Button>
                   )}
-                  <button
+                  <Button
                     onClick={handleConfirmMarkAsPaid}
-                    disabled={markDetailsLoading}
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                    disabled={markDetailsLoading}>
                     {markDetailsLoading
                       ? <><Loader2 className="h-4 w-4 animate-spin" />Loading…</>
                       : <><Check className="h-4 w-4" />Mark as Paid</>}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -1137,47 +1075,40 @@ export default function FinancePayouts() {
 
         {/* Payout Details Modal */}
         {selectedPayout && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-[96vw] w-full max-h-[90vh] overflow-y-auto">
-              <div className="p-6 border-b border-gray-200">
+          <div className="fixed inset-0 bg-neutral-950/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-background-full rounded-xl shadow-xl max-w-[96vw] w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-6 border-b border-separator-border">
                 <div className="flex items-center justify-between">
-                  <div role="heading" aria-level="2" style={{ fontSize: '18px', fontWeight: 600, color: '#111827' }}>Payout Details</div>
+                  <h2 className="text-title-3-semibold text-text-primary">Payout Details</h2>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button variant="secondary" leadingIcon={RiDownloadLine}
                       onClick={handleDownloadPayoutExcel}
-                      disabled={!visibleSelectedDetailRows.length || selectedPayoutProfileLoading}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Download className="h-4 w-4" />
+                      disabled={!visibleSelectedDetailRows.length || selectedPayoutProfileLoading}>
                       Excel
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close"
                       onClick={() => {
                         setSelectedPayout(null);
                         setSelectedPayoutProfile(null);
                         setSelectedPayoutProfileError(null);
                         setDetailClientSearch('');
-                      }}
-                      className="text-gray-400 hover:text-gray-600"
-                    >
-                      ✕
-                    </button>
+                      }} />
                   </div>
                 </div>
               </div>
               <div className="p-6 space-y-6">
                 {/* Doctor Info */}
                 <div>
-                  <div className="text-sm font-medium text-gray-700 mb-2">Therapist</div>
+                  <div className="text-body-regular font-medium text-text-secondary mb-2">Therapist</div>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#025545] flex items-center justify-center text-white font-semibold">
+                    <div className="w-10 h-10 rounded-full bg-accent-700 flex items-center justify-center text-text-white font-semibold">
                       {selectedPayout.psychologist?.first_name?.[0] || <User className="h-5 w-5" />}
                     </div>
                     <div>
-                      <div className="font-semibold text-gray-900">
+                      <div className="font-semibold text-text-primary">
                         {selectedPayout.psychologist?.first_name} {selectedPayout.psychologist?.last_name}
                       </div>
-                      <div className="text-sm text-gray-600">{selectedPayout.psychologist?.email}</div>
+                      <div className="text-body-regular text-text-secondary">{selectedPayout.psychologist?.email}</div>
                     </div>
                   </div>
                 </div>
@@ -1185,38 +1116,38 @@ export default function FinancePayouts() {
                 {/* Summary */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Total Sessions</label>
-                    <p className="mt-1 text-lg font-semibold text-gray-900">{selectedSummaryTotalSessions}</p>
-                    <p className="mt-0.5 text-xs text-gray-500">
-                      Completed: <span className="font-medium text-gray-700">{selectedStatusCounts.completed}</span>
+                    <label className="text-body-regular font-medium text-text-secondary">Total Sessions</label>
+                    <p className="mt-1 text-title-3-regular font-semibold text-text-primary">{selectedSummaryTotalSessions}</p>
+                    <p className="mt-0.5 text-caption-1-regular text-text-secondary">
+                      Completed: <span className="font-medium text-text-secondary">{selectedStatusCounts.completed}</span>
                       {' · '}
-                      Pending: <span className="font-medium text-gray-700">{selectedStatusCounts.pending}</span>
+                      Pending: <span className="font-medium text-text-secondary">{selectedStatusCounts.pending}</span>
                     </p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Company Earnings</label>
-                    <p className="mt-1 text-lg font-semibold text-gray-900">
+                    <label className="text-body-regular font-medium text-text-secondary">Company Earnings</label>
+                    <p className="mt-1 text-title-3-regular font-semibold text-text-primary">
                       ₹{Number(selectedSummaryCompanyEarnings || 0).toLocaleString('en-IN')}
                     </p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700">
+                    <label className="text-body-regular font-medium text-text-secondary">
                       {activeTab === 'pending' ? 'Pending Payout' : 'Paid Payout'}
                     </label>
-                    <p className="mt-1 text-lg font-semibold text-green-600">
+                    <p className="mt-1 text-title-3-regular font-semibold text-accent-700">
                       ₹{Number((activeTab === 'pending' ? selectedSummaryPendingPayout : selectedSummaryPaidPayout) || 0).toLocaleString('en-IN')}
                     </p>
                     {activeTab === 'pending' && (
-                      <p className="mt-0.5 text-xs text-gray-500">Not yet due: ₹{Number(selectedSummaryNotDue || 0).toLocaleString('en-IN')}</p>
+                      <p className="mt-0.5 text-caption-1-regular text-text-secondary">Not yet due: ₹{Number(selectedSummaryNotDue || 0).toLocaleString('en-IN')}</p>
                     )}
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Status</label>
+                    <label className="text-body-regular font-medium text-text-secondary">Status</label>
                     <p className="mt-1">
-                      <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                      <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${
                         activeTab === 'pending' 
-                          ? 'bg-yellow-100 text-yellow-800'
-                          : 'bg-green-100 text-green-800'
+                          ? 'bg-amber-50 text-amber-800'
+                          : 'bg-accent-100 text-accent-700'
                       }`}>
                         {activeTab === 'pending' ? 'Pending Payout' : 'Paid'}
                       </span>
@@ -1226,12 +1157,12 @@ export default function FinancePayouts() {
 
                 {/* Session Details */}
                 {selectedPayoutProfileLoading ? (
-                  <div className="py-10 text-center text-gray-500">
+                  <div className="py-10 text-center text-text-secondary">
                     <Loader2 className="h-5 w-5 animate-spin inline mr-2" />
                     Loading full session breakdown...
                   </div>
                 ) : selectedPayoutProfileError ? (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  <div className="rounded-lg border border-yellow-200 bg-amber-50 px-4 py-3 text-body-regular text-amber-800">
                     {selectedPayoutProfileError}. Showing payout-only rows.
                   </div>
                 ) : null}
@@ -1239,43 +1170,43 @@ export default function FinancePayouts() {
                 {selectedDetailRows.length > 0 && (
                   <div>
                     <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="text-sm font-semibold text-gray-900">
-                        Session Details <span className="font-normal text-gray-400">({selectedDetailCount} shown)</span>
+                      <div className="text-body-regular font-semibold text-text-primary">
+                        Session Details <span className="font-normal text-text-tertiary">({selectedDetailCount} shown)</span>
                       </div>
                       <div className="relative w-full sm:w-80">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
                         <input
                           type="search"
                           value={detailClientSearch}
                           onChange={(e) => setDetailClientSearch(e.target.value)}
                           placeholder="Search client name or email"
-                          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-[#025545] focus:ring-2 focus:ring-[#025545]/20"
+                          className={`${FIELD} w-full`}
                         />
                       </div>
                     </div>
-                    <div className="overflow-x-auto">
-                      <table className="min-w-full text-sm">
-                        <thead className="bg-gray-50">
+                    <TableScroll>
+                      <table className={TABLE}>
+                        <thead>
                           <tr>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Sl. No.</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Client</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">First / Follow-up</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Source</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                            <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Session Amount</th>
-                            <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Therapist</th>
-                            <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Company</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Booked Date</th>
-                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Payout</th>
-                            <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 uppercase">Actions</th>
+                            <th>Sl. No.</th>
+                            <th>Date</th>
+                            <th>Client</th>
+                            <th>Type</th>
+                            <th>First / Follow-up</th>
+                            <th>Source</th>
+                            <th>Status</th>
+                            <th className="text-right!">Session Amount</th>
+                            <th className="text-right!">Therapist</th>
+                            <th className="text-right!">Company</th>
+                            <th>Booked Date</th>
+                            <th>Payout</th>
+                            <th className="text-center!">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200">
+                        <tbody>
                           {visibleSelectedDetailRows.length === 0 ? (
                             <tr>
-                              <td colSpan={13} className="px-4 py-10 text-center text-sm text-gray-500">
+                              <td colSpan={13} className="text-center text-text-secondary">
                                 No client sessions match this search.
                               </td>
                             </tr>
@@ -1297,29 +1228,29 @@ export default function FinancePayouts() {
                             const isEditing = editingDetailRowId === rowId;
                             const isSaving = savingDetailRowId === rowId;
                             const isDeleting = deletingDetailRowId === rowId;
-                            const rowTone = idx % 2 === 0 ? 'bg-white' : 'bg-slate-100/70';
+                            const rowTone = idx % 2 === 0 ? 'bg-background-full' : 'bg-background-tertiary-default/70';
                             return (
                               <tr key={rowId} className={`${rowTone} transition-colors hover:bg-sky-50/80`}>
-                                <td className="px-4 py-2.5 whitespace-nowrap text-slate-500 tabular-nums">{idx + 1}</td>
-                                <td className="px-4 py-2.5 whitespace-nowrap">
-                                  <div className="text-slate-900">{fmtDate(session.session_date)}</div>
-                                  <div className="text-xs text-slate-400">{fmtTime(session.session_time)}</div>
+                                <td className="whitespace-nowrap text-text-secondary tabular-nums">{idx + 1}</td>
+                                <td className="whitespace-nowrap">
+                                  <div className="text-text-primary">{fmtDate(session.session_date)}</div>
+                                  <div className="text-caption-1-regular text-text-tertiary">{fmtTime(session.session_time)}</div>
                                 </td>
-                                <td className="px-4 py-2.5 text-slate-700 max-w-[210px]" title={session.client_name}>
+                                <td className="text-text-secondary max-w-[210px]" title={session.client_name}>
                                   <div className="truncate">{session.client_name || '—'}</div>
-                                  <div className="mt-0.5 truncate text-xs text-slate-400">
+                                  <div className="mt-0.5 truncate text-caption-1-regular text-text-tertiary">
                                     {session.client_email || '—'}
                                   </div>
                                 </td>
-                                <td className="px-4 py-2.5 text-slate-600 capitalize">
+                                <td className="text-text-secondary capitalize">
                                   {session.package_label || session.session_type_label || session.session_type?.replace(/_/g, ' ') || '-'}
                                 </td>
-                                <td className="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">
+                                <td className="text-text-secondary whitespace-nowrap">
                                   {isEditing ? (
                                     <select
                                       value={detailEditValues.session_sequence}
                                       onChange={(e) => setDetailEditValues(prev => ({ ...prev, session_sequence: e.target.value }))}
-                                      className="w-28 rounded border border-slate-200 px-2 py-1 text-xs bg-white"
+                                      className={`${FIELD_SM} w-28`}
                                       title="Changing this re-derives the therapist amount from the therapist's rate card"
                                     >
                                       <option value="first">First</option>
@@ -1329,106 +1260,93 @@ export default function FinancePayouts() {
                                     session.session_sequence_label || (session.is_first_session || session.is_package_first_for_client ? 'First' : 'Follow-up')
                                   )}
                                 </td>
-                                <td className="px-4 py-2.5">
-                                  <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${source.cls}`}>
+                                <td>
+                                  <span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-regular font-medium ${source.cls}`}>
                                     {source.label}
                                   </span>
                                 </td>
-                                <td className="px-4 py-2.5">
+                                <td>
                                   {isEditing ? (
                                     <select
                                       value={detailEditValues.status}
                                       onChange={(e) => setDetailEditValues(prev => ({ ...prev, status: e.target.value }))}
-                                      className="w-36 rounded border border-slate-200 px-2 py-1 text-xs bg-white"
+                                      className={`${FIELD_SM} w-36`}
                                     >
                                       {EDITABLE_SESSION_STATUSES.map(option => (
                                         <option key={option.value} value={option.value}>{option.label}</option>
                                       ))}
                                     </select>
                                   ) : (
-                                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[statusKey] || 'bg-slate-100 text-slate-700'}`}>
+                                    <span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-regular font-medium ${STATUS_STYLES[statusKey] || 'bg-background-tertiary-default text-text-secondary'}`}>
                                       {String(status || '-').replace(/_/g, ' ')}
                                     </span>
                                   )}
                                 </td>
-                                <td className="px-4 py-2.5 text-right text-slate-700">
+                                <td className="text-right text-text-secondary">
                                   {isEditing ? (
                                     <input
                                       type="number"
                                       value={detailEditValues.session_amount}
                                       onChange={(e) => updateDetailEditValue('session_amount', e.target.value)}
-                                      className="w-24 rounded border border-slate-200 px-2 py-1 text-right text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                      className={`${FIELD_SM} w-24 text-right`}
                                     />
                                   ) : inr(session.session_amount)}
                                 </td>
-                                <td className="px-4 py-2.5 text-right font-semibold text-emerald-700">
+                                <td className="text-right font-semibold text-accent-700">
                                   {isEditing ? (
                                     <input
                                       type="number"
                                       value={detailEditValues.doctor_amount}
                                       onChange={(e) => updateDetailEditValue('doctor_amount', e.target.value)}
-                                      className="w-24 rounded border border-slate-200 px-2 py-1 text-right text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                      className={`${FIELD_SM} w-24 text-right`}
                                     />
                                   ) : inr(doctorAmount)}
                                 </td>
-                                <td className={`px-4 py-2.5 text-right ${Number(companyAmount) < 0 ? 'text-slate-400' : 'text-indigo-700'}`}>
+                                <td className={`px-4 py-2.5 text-right ${Number(companyAmount) < 0 ? 'text-text-tertiary' : 'text-accent-700'}`}>
                                   {isEditing ? (
                                     <input
                                       type="number"
                                       value={detailEditValues.company_amount}
                                       onChange={(e) => updateDetailEditValue('company_amount', e.target.value)}
-                                      className="w-24 rounded border border-slate-200 px-2 py-1 text-right text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                      className={`${FIELD_SM} w-24 text-right`}
                                     />
                                   ) : inr(companyAmount)}
                                 </td>
-                                <td className="px-4 py-2.5 whitespace-nowrap text-xs text-slate-500">
+                                <td className="whitespace-nowrap text-text-secondary">
                                   {fmtBookedDate(session.booked_at || session.booking_created_at || session.created_at)}
                                 </td>
-                                <td className="px-4 py-2.5">
+                                <td>
                                   {isEditing ? (
                                     <select
                                       value={detailEditValues.payout_status}
                                       onChange={(e) => setDetailEditValues(prev => ({ ...prev, payout_status: e.target.value }))}
-                                      className="w-28 rounded border border-slate-200 px-2 py-1 text-xs bg-white"
+                                      className={`${FIELD_SM} w-28`}
                                       title="Setting Paid settles only this session"
                                     >
                                       <option value="pending">Pending</option>
                                       <option value="paid">Paid</option>
                                     </select>
                                   ) : (
-                                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${payoutStyle.cls}`}>
+                                    <span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-regular font-medium ${payoutStyle.cls}`}>
                                       {payoutStyle.label}
                                     </span>
                                   )}
                                 </td>
-                                <td className="px-4 py-2.5 text-center">
+                                <td className="text-center">
                                   {isEditing ? (
                                     <div className="flex justify-center gap-1">
-                                      <button onClick={() => saveDetailRow(session)} disabled={isSaving || isDeleting} className="rounded p-1 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50" title="Save">
-                                        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                                      </button>
-                                      <button onClick={cancelEditDetailRow} disabled={isSaving || isDeleting} className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-50" title="Cancel">
-                                        <X className="h-4 w-4" />
-                                      </button>
+                                      <Button variant="ghost" size="xs" iconOnly leadingIcon={isSaving ? RiLoader4Line : RiSave3Line} className={isSaving ? '[&>svg]:animate-spin' : ''} aria-label="Save" onClick={() => saveDetailRow(session)} disabled={isSaving || isDeleting} />
+                                      <Button variant="ghost" size="xs" iconOnly leadingIcon={RiCloseLine} aria-label="Cancel" onClick={cancelEditDetailRow} disabled={isSaving || isDeleting} title="Cancel" />
                                     </div>
                                   ) : (
                                     <div className="flex justify-center gap-1">
-                                      <button
+                                      <Button variant="ghost" size="xs" iconOnly leadingIcon={RiPencilLine} aria-label="Edit finance values"
                                         onClick={() => startEditDetailRow(session)}
                                         disabled={isDeleting}
-                                        className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
-                                        title="Edit finance values"
-                                      >
-                                        <Pencil className="h-4 w-4" />
-                                      </button>
-                                      <button
+                                        title="Edit finance values" />
+                                      <Button variant="ghost" size="xs" iconOnly leadingIcon={isDeleting ? RiLoader4Line : RiDeleteBinLine} className={isDeleting ? '[&>svg]:animate-spin' : 'text-text-destructive'} aria-label="Delete session"
                                         onClick={() => deleteDetailRow(session)}
-                                        disabled={isDeleting}
-                                        className="rounded p-1 text-red-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
-                                        title="Delete session"
-                                      >
-                                        {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                                      </button>
+                                        disabled={isDeleting} />
                                     </div>
                                   )}
                                 </td>
@@ -1437,20 +1355,20 @@ export default function FinancePayouts() {
                           })}
                         </tbody>
                         {visibleSelectedDetailRows.length > 0 && (
-                          <tfoot className="bg-slate-50 font-semibold">
+                          <tfoot className="bg-background-secondary-default font-semibold">
                             <tr>
-                              <td colSpan={7} className="px-4 py-2.5 text-right text-slate-600">Totals shown</td>
-                              <td className="px-4 py-2.5 text-right text-slate-900">{inr(selectedDetailTotals.amount)}</td>
-                              <td className="px-4 py-2.5 text-right text-emerald-700">{inr(selectedDetailTotals.doctor)}</td>
-                              <td className="px-4 py-2.5 text-right text-indigo-700">{inr(selectedDetailTotals.company)}</td>
+                              <td colSpan={7} className="text-right font-semibold text-text-secondary">Totals shown</td>
+                              <td className="text-right text-text-primary">{inr(selectedDetailTotals.amount)}</td>
+                              <td className="text-right text-accent-700">{inr(selectedDetailTotals.doctor)}</td>
+                              <td className="text-right text-accent-700">{inr(selectedDetailTotals.company)}</td>
                               <td colSpan={2} />
                             </tr>
                           </tfoot>
                         )}
                       </table>
-                    </div>
+                    </TableScroll>
                     {isUsingProfileRows && (
-                      <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-400">
+                      <p className="border-t border-separator-border px-4 py-2.5 text-caption-1-regular text-text-tertiary">
                         A package is paid on its first session while the therapist&apos;s commission is split across all
                         its sessions, so follow-ups can show ₹0 received while still showing the per-session therapist share.
                       </p>
@@ -1461,7 +1379,6 @@ export default function FinancePayouts() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </FinancePage>
   );
 }
