@@ -3,7 +3,7 @@
 // (S7.1): the marketing role gets its own nav and none of the admin-only calls.
 import { expect, test } from '@playwright/test';
 import { openAs, topBarTitle } from './support/smoke.mjs';
-import { MARKETING_HIGHLIGHTS } from './support/smokePages.mjs';
+import { MARKETING_HIGHLIGHTS, MARKETING_TRAFFIC } from './support/smokePages.mjs';
 
 test.describe('admin shell', () => {
   let tab;
@@ -78,6 +78,7 @@ test('marketing: own nav, no admin-only calls, and /marketing fits a 375px scree
     tab.setApi({
       'GET /marketing/meta': { today: '2026-12-08', environments: { production: 1 } },
       'GET /marketing/highlights': MARKETING_HIGHLIGHTS,
+      'GET /marketing/traffic': MARKETING_TRAFFIC,
       'GET /marketing/live': { activeNow: 0, events: [] },
     });
     await page.goto('/marketing');
@@ -88,6 +89,13 @@ test('marketing: own nav, no admin-only calls, and /marketing fits a 375px scree
     await expect(tabs.getByRole('link', { name: 'Highlights' })).toHaveAttribute('aria-current', 'page');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+    // The range lives in the URL and carries to Traffic (S7.2).
+    await page.getByRole('combobox', { name: 'Date range' }).selectOption('last7');
+    await expect(page).toHaveURL(/\/marketing\?range=last7&compare=previous&env=production$/);
+    await page.getByRole('link', { name: 'Go to Traffic' }).click();
+    await expect(page).toHaveURL(/\/marketing\/traffic\?range=last7&compare=previous&env=production$/);
+    await expect(page.locator('main').getByText('Sessions by device')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     // No bell; search lists pages only.
     await expect(page.getByRole('button', { name: /^Inbox/ })).toHaveCount(0);
     await tabs.getByRole('button', { name: 'Search' }).click();

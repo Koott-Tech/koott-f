@@ -149,8 +149,9 @@ export const NAV_GROUPS = [
     ],
   },
   // ----- /marketing (D21, S7.1) ---------------------------------------------
-  // The analytics sections become their own routes in S7.2; until then they
-  // are tabs inside /marketing (MarketingDashboard) and planned here.
+  // The analytics sections become their own routes in S7.2. Highlights and
+  // Traffic are built; the planned ones are still sections of the old
+  // dashboard at /marketing/sections (HIDDEN_ROUTES) until wave 3.
   {
     id: 'marketing',
     label: 'Analytics',
@@ -160,7 +161,7 @@ export const NAV_GROUPS = [
       { label: 'Highlights', href: '/marketing', icon: RiBarChartBoxLine, exact: true },
       { label: 'Real-time', href: '/marketing/real-time', icon: RiPulseLine, planned: 'S7.2' },
       { label: 'Live feed', href: '/marketing/live', icon: RiLiveLine, planned: 'S7.2' },
-      { label: 'Traffic', href: '/marketing/traffic', icon: RiRouteLine, planned: 'S7.2' },
+      { label: 'Traffic', href: '/marketing/traffic', icon: RiRouteLine },
       { label: 'Reports', href: '/marketing/reports', icon: RiFileChartLine, planned: 'S7.2' },
       { label: 'Bookings & slots', href: '/marketing/bookings', icon: RiCalendarTodoLine, planned: 'S7.2' },
       { label: 'Edit pages', href: '/marketing/pages', icon: RiEditBoxLine, planned: 'S7.2' },
@@ -270,6 +271,9 @@ export const NAV_GROUPS = [
 export const HIDDEN_ROUTES = [
   { label: 'BoardUI kit', href: '/admin/kit', roles: ADMIN },
   { label: 'Table demo', href: '/admin/kit/table', roles: ADMIN, group: 'BoardUI kit' },
+  // The old marketing dashboard, for the analytics sections not built as
+  // pages yet (S7.2 wave 3). Highlights and Traffic link to it.
+  { label: 'Reports & more', href: '/marketing/sections', roles: MARKETING_AND_ADMIN },
 ];
 
 /**

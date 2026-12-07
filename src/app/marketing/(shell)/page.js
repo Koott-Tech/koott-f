@@ -1,10 +1,12 @@
-import MarketingDashboard from '@/components/marketing/MarketingDashboard';
+import HighlightsPage from '@/components/admin/marketing/HighlightsPage';
 
+// Highlights, the first analytics page (admin redesign S7.2). It reads the
+// range from the URL; HighlightsPage holds its own Suspense and BoardRoot.
 export const metadata = {
-  title: 'Koott Insights',
+  title: 'Highlights',
   robots: { index: false, follow: false },
 };
 
-export default function MarketingPage() {
-  return <MarketingDashboard />;
+export default function MarketingHighlightsPage() {
+  return <HighlightsPage />;
 }

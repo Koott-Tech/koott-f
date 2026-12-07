@@ -119,7 +119,7 @@ describe('matchNavTitle', () => {
 
 describe('marketing nav (S7.1)', () => {
   const MARKETING_HREFS = [
-    '/marketing', '/marketing/lead-sources',
+    '/marketing', '/marketing/traffic', '/marketing/lead-sources',
     '/marketing/blogs', '/marketing/blog-calendar', '/marketing/events-cms',
     '/marketing/event-registrations', '/marketing/event-results', '/marketing/assessments',
     '/marketing/tasks',
@@ -133,21 +133,29 @@ describe('marketing nav (S7.1)', () => {
     expect(flatNavFor('marketing').some((i) => /^\/(admin|superadmin)/.test(i.href))).toBe(false);
   });
 
-  test('the analytics sections are planned until S7.2', () => {
+  test('the analytics sections not built yet stay planned (S7.2 wave 3); Highlights and Traffic are built', () => {
     const planned = flatNavFor('marketing', { includePlanned: true }).filter((i) => i.planned).map((i) => i.href);
     expect(planned).toEqual([
-      '/marketing/real-time', '/marketing/live', '/marketing/traffic', '/marketing/reports', '/marketing/bookings', '/marketing/pages',
+      '/marketing/real-time', '/marketing/live', '/marketing/reports', '/marketing/bookings', '/marketing/pages',
     ]);
+  });
+
+  test('the old dashboard for the unbuilt sections has a title but no nav item', () => {
+    for (const role of ['marketing', 'admin', 'superadmin']) {
+      expect(matchHiddenRoute('/marketing/sections', role)).toMatchObject({ label: 'Reports & more' });
+      expect(flatNavFor(role).some((i) => i.href === '/marketing/sections')).toBe(false);
+    }
+    expect(matchHiddenRoute('/marketing/sections', 'hr')).toBeNull();
   });
 
   test('admins and superadmins get the analytics items as a "Marketing" group, nothing they already have', () => {
     for (const role of ['admin', 'superadmin']) {
       const group = navFor(role).find((g) => g.id === 'marketing');
       expect(group.label).toBe('Marketing');
-      expect(group.items.map((i) => i.href)).toEqual(['/marketing']);
+      expect(group.items.map((i) => i.href)).toEqual(['/marketing', '/marketing/traffic']);
       expect(navFor(role, { includePlanned: true }).find((g) => g.id === 'marketing').items).toHaveLength(7);
       const hrefs = flatNavFor(role).map((i) => i.href);
-      expect(hrefs.filter((h) => h.startsWith('/marketing'))).toEqual(['/marketing']);
+      expect(hrefs.filter((h) => h.startsWith('/marketing'))).toEqual(['/marketing', '/marketing/traffic']);
     }
   });
 

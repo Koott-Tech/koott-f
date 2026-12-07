@@ -1,55 +1,36 @@
 'use client';
 
 /**
- * Koott Insights — the marketing dashboard (/marketing), rebuilt to the two
- * Wix screens Koott used: Analytics Highlights and Traffic Overview.
+ * The old marketing dashboard, now only at /marketing/sections (not in the
+ * nav): it holds the analytics sections not yet built as their own pages
+ * (admin redesign S7.2 wave 3) — Real-time, Live feed, Reports (and each
+ * report), Bookings & slots and Edit pages. Highlights (/marketing) and
+ * Traffic (/marketing/traffic) are kit pages now
+ * (src/components/admin/marketing/); their tabs here are links to them.
  *
- * Data: /api/marketing/highlights and /api/marketing/traffic (koott-backend
- * controllers/marketingController.js) — totals only; no client names, phones,
- * emails or individual journeys. Sales and bookings come from payments and
- * sessions; visits and clicks from visitors who accepted analytics cookies.
+ * ?section= opens a section: reports, ops, pages, live, report:<name>. The
+ * date range and data environment are the analytics pages' shared choice
+ * (src/components/admin/marketing/analyticsRange.js): read from the URL or
+ * the session, and remembered for the session when changed here.
  *
  * It renders as page content inside the admin shell (AdminShell
- * area="marketing", admin redesign S7.1): the shell owns the nav, the top bar,
- * the account menu and TaskDock. Its sections are still tabs here (AREA_TABS)
- * until S7.2 gives each its own route.
+ * area="marketing"). /dev/marketing-preview still uses MARKETING_CSS.
  */
 
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getStoredToken } from '@/lib/authStorage';
-import {
-  nf, N, compact, INR, INRfull, duration, ymd, addDays, fmtDay, WEEK, slotLabel, ELEMENT, Change, Tip, useWidth, Spark, AreaChart, BarList, Donut, Columns, SMALL, WorldMap, Section, Col, OpenReport,
-} from './ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { N } from './ui';
 import { REPORTS, REPORT_CSS, ReportsList, ReportView } from './MarketingReports';
 import ContentPages, { CONTENT_CSS } from './ContentPages';
 import Operations, { OPERATIONS_CSS } from './Operations';
-import { COMPARISONS, compareLabel, istToday, presets, rangeLabel, resolve } from './dateRange';
-
-const API = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+import { COMPARISONS, istToday, presets, rangeLabel, resolve } from './dateRange';
+import { ago, liveMeta, liveText } from './liveText';
+import { marketingRequest } from '@/components/admin/marketing/marketingApi';
+import { DEFAULT_RANGE, parseRange, readStoredRange, storeRange, withRange } from '@/components/admin/marketing/analyticsRange';
 
 /* ------------------------------------------------------------ live */
 
-const LIVE_PAGE = { home: 'the homepage', listing: 'the therapist list', profile: 'a therapist profile', booking: 'the booking page', payment: 'a payment page', blog: 'the blog', service: 'a service page', account: 'their account', topic: 'a topic page' };
-const LIVE_TEXT = {
-  page_view: (e) => `A visitor is viewing ${LIVE_PAGE[e.page] || 'a page'}.`,
-  counsellor_profile_view: () => 'A visitor opened a therapist profile.',
-  voice_intro_played: () => 'A visitor played a voice intro.',
-  booking_started: () => 'A visitor started a booking.',
-  phone_verified: () => 'A visitor verified their phone number.',
-  slot_selected: () => 'A visitor picked a time slot.',
-  registration_completed: () => 'A new account was created.',
-  checkout_started: () => 'A visitor reached checkout.',
-  payment_opened: () => 'A visitor opened the payment window.',
-  payment_attempt_failed: () => 'A payment attempt failed.',
-  payment_failed: () => 'A payment order failed.',
-  booking_completed: (e) => `New paid booking${e.value ? ` · ${INRfull(e.value)}` : ''}.`,
-  contact_clicked: (e) => `A visitor tapped ${e.method === 'phone' ? 'call' : 'WhatsApp'}.`,
-};
-const liveText = (e) => (LIVE_TEXT[e.name] || (() => 'Activity on the site.'))(e);
-const liveMeta = (e) => [e.region, e.device && e.device[0].toUpperCase() + e.device.slice(1)].filter(Boolean).join(' · ');
-const ago = (iso) => { const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000)); return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`; };
-
-/** Polls /live every 10 s while the tab is visible; shared by the Highlights card and the corner feed. */
+/** Polls /live every 10 s while the tab is visible, for the corner feed. */
 function useLive(env, request, enabled) {
   const [state, setState] = useState({ activeNow: 0, feed: [], fresh: [] });
   const cursor = useRef(0); const primed = useRef(false);
@@ -111,283 +92,9 @@ function LiveCorner({ live, open, setOpen }) {
   );
 }
 
-/* ------------------------------------------------------------ Highlights */
+/* ------------------------------------------------------------ range */
 
-function KeyStat({ title, stat, fmt = N }) {
-  return (
-    <div className="wx-kpi">
-      <span className="wx-kpi-t">{title}</span>
-      <div className="wx-kpi-row"><b>{fmt(stat.value)}</b><Change now={stat.value} prev={stat.prev} /><Spark values={stat.spark} /></div>
-      <small>{fmt(stat.today)} today • {fmt(stat.yesterday)} yesterday</small>
-    </div>
-  );
-}
-
-function Highlights({ d, live, openLive, goTraffic }) {
-  const k = d.keyStats;
-  const [heatTip, setHeatTip] = useState(null);
-  const latest = live.feed.find((e) => e.name !== 'page_view') || live.feed[0];
-  const hmMax = Math.max(1, ...d.blog.heatmap.flat());
-  const shade = (v) => (v ? ['var(--color-accent-100)', 'var(--color-accent-200)', 'var(--color-accent-400)', 'var(--color-accent-600)', 'var(--color-accent-700)'][Math.min(4, Math.floor((v / hmMax) * 4.999))] : 'var(--color-neutral-100)');
-  const s = d.engagement.stats;
-  const q = d.marketing.search; const m = d.marketing.meta;
-  return (
-    <>
-      <div className="wx-toprow">
-        <div className="wx-card wx-livecard">
-          <div className="wx-livecard-head"><span className={`wx-beacon${live.activeNow ? ' is-on' : ''}`} /> {N(live.activeNow)} live visitor{live.activeNow === 1 ? '' : 's'}</div>
-          <div className="wx-livecard-box">{latest ? liveText(latest) : 'Waiting for the next visitor…'}</div>
-          <button type="button" className="wx-link" onClick={openLive}>View Real-time Activity</button>
-        </div>
-        <div className="wx-card wx-askcard">
-          <div className="wx-ask-head">✦ Ask a question about your stats <span className="wx-soon">Coming soon</span></div>
-          <div className="wx-ask-input">How much time do people spend on my website?</div>
-          <div className="wx-ask-chips"><span>✦ What traffic categories result in the shortest visits on my site?</span><span>✦ How much did Meta ads bring this month?</span></div>
-        </div>
-      </div>
-
-      <section className="wx-section">
-        <header className="wx-section-head"><h2 className="wx-h2-sm">Key stats</h2></header>
-        <div className="wx-kpis">
-          <KeyStat title="Site sessions" stat={k.sessions} />
-          <KeyStat title="Clicks to contact" stat={k.contactClicks} />
-          <KeyStat title="Total sales" stat={k.totalSales} fmt={INR} />
-          <KeyStat title="Total orders" stat={k.totalOrders} />
-          <KeyStat title="Unique visitors" stat={k.uniqueVisitors} />
-          <KeyStat title="Bookings" stat={k.bookings} />
-          <KeyStat title="Post views" stat={k.postViews} />
-        </div>
-      </section>
-
-      <Section title="Track your sales">
-        <div className="wx-cols">
-          <Col title="Top selling items">
-            {d.sales.topSelling.length ? d.sales.topSelling.map((t) => (
-              <div key={t.name} className="wx-item">
-                {t.photo ? <img src={t.photo} alt="" className="wx-item-img" /> : <span className="wx-item-img wx-item-ph">{t.name[0]}</span>}
-                <div className="wx-item-txt"><b>{t.name}</b><small>{N(t.itemsSold)} items sold</small></div>
-                <Change now={t.revenue} prev={t.prevRevenue} showZero={false} /><b>{INR(t.revenue)}</b>
-              </div>
-            )) : <p className="wx-empty">No sales in this period.</p>}
-          </Col>
-          <Col title="Sales by source and category">
-            <BarList fmt={INRfull} rows={d.sales.bySource.map((r) => ({ label: r.label, value: r.revenue, prev: r.prev }))} empty="No sales in this period." />
-          </Col>
-          <div className="wx-col wx-center">
-            <div className="wx-lock" aria-hidden="true">🔒</div>
-            <b>Can’t show top paying customers</b>
-            <p>Data containing personal details can’t be shown — client identities stay private on Koott.</p>
-          </div>
-        </div>
-      </Section>
-
-      <Section title="Get to know your visitors" action={<button type="button" className="wx-btn" onClick={goTraffic}>Go to Traffic Overview</button>}>
-        <div className="wx-cols">
-          <Col title="Sessions over time" report="traffic-over-time"><AreaChart rows={d.visitors.sessionsOverTime} keys={[{ key: 'sessions', label: 'Sessions' }]} height={180} /></Col>
-          <Col title="Top traffic sources" report="traffic-sources"><BarList rows={d.visitors.topSources.map((r) => ({ label: r.label, value: r.sessions, prev: r.prev }))} /></Col>
-          <Col title="Sessions by location" report="location"><WorldMap rows={d.visitors.countries} mode="bubbles" /></Col>
-        </div>
-      </Section>
-
-      <Section title="Explore visitor engagement">
-        <div className="wx-cols">
-          <Col title="Most visited pages by sessions" report="page-visits">
-            <BarList rows={d.engagement.topPages.map((p) => ({ label: p.path, value: p.sessions, prev: p.prev }))} />
-          </Col>
-          <Col title="Engagement stats">
-            <div className="wx-eng">
-              <div><span>▤ Avg pages per session</span><Change now={s.current.pagesPerSession} prev={s.previous.pagesPerSession} showZero={false} /><b>{s.current.pagesPerSession.toFixed(1)}</b></div>
-              <div><span>◷ Avg session duration</span><Change now={s.current.avgDuration} prev={s.previous.avgDuration} showZero={false} /><b>{duration(s.current.avgDuration)}</b></div>
-              <div><span>↩ Bounce rate</span><Change now={s.current.bounceRate} prev={s.previous.bounceRate} inverse showZero={false} /><b>{(s.current.bounceRate * 100).toFixed(1)}%</b></div>
-            </div>
-          </Col>
-          <Col title="Most clicked buttons" report="button-clicks" info="Buttons tagged for tracking, and the page they were clicked on.">
-            {d.engagement.buttons.length ? d.engagement.buttons.map((b) => (
-              <div key={`${b.element}${b.path}`} className="wx-btnrow"><div><b>{ELEMENT[b.element] || b.element.replace(/_/g, ' ')}</b><small>on <u>{b.path}</u></small></div><b>{N(b.clicks)}</b></div>
-            )) : <p className="wx-empty">No button clicks yet.</p>}
-          </Col>
-        </div>
-      </Section>
-
-      <Section title="Analyze marketing performance">
-        <div className="wx-cols">
-          <Col title="Clicks by Google searches" report="search-queries">
-            {!q?.configured ? (
-              <p className="wx-empty">Connect Google Search Console to see searches: set SEARCH_CONSOLE_SITE_URL on the backend and add the Google service account as a user on the Search Console property.</p>
-            ) : q.error ? <p className="wx-empty">Search Console: {q.error}</p> : (
-              <>
-                <div className="wx-bignum">{N(q.clicks)} <Change now={q.clicks} prev={q.previousClicks} /></div>
-                {q.queries.map((r) => (
-                  <div key={r.query} className="wx-query"><div><span>{r.query}</span><small>Avg. position: {r.position}</small></div>{r.previousClicks != null && <Change now={r.clicks} prev={r.previousClicks} showZero={false} />}<b>{N(r.clicks)}</b></div>
-                ))}
-                {q.lastReported && <small className="wx-muted">Google last reported: {fmtDay(q.lastReported)}</small>}
-              </>
-            )}
-          </Col>
-          <div className="wx-col wx-center">
-            <b>Meta Conversions API</b>
-            <p>{m.sending ? 'Sending verified purchases to Meta.' : 'Set up — not sending yet.'}</p>
-            <div className="wx-meta-nums"><div><b>{N(m.prepared)}</b><small>prepared</small></div><div><b>{N(m.held)}</b><small>held</small></div><div><b>{N(m.sent)}</b><small>sent</small></div></div>
-            <small className="wx-muted">{m.holdReason || (m.testMode ? 'Test mode (Events Manager → Test events)' : `Graph API ${m.version}`)}</small>
-          </div>
-          <div className="wx-col wx-center">
-            <b>Meta Pixel</b>
-            <p>{m.pixelConfigured ? 'Pixel ID set.' : 'Pixel ID not set yet.'} Browser events load only with advertising consent, never on condition or blog pages.</p>
-            <small className="wx-muted">PageView · ViewContent · Lead · CompleteRegistration · InitiateCheckout · Contact</small>
-          </div>
-        </div>
-      </Section>
-
-      <Section title="Monitor blog performance" action={<BlogReportLinks />}>
-        <div className="wx-cols wx-cols-blog">
-          <div className="wx-col">
-            <div className="wx-blog-head"><h3>Blog posts by publish date</h3><span>Views</span><span>Clicks</span><span>Avg. read time</span></div>
-            {d.blog.posts.length ? d.blog.posts.map((p) => (
-              <div key={p.path} className="wx-blog-row">
-                <div className="wx-blog-title">
-                  {p.image ? <img src={p.image} alt="" /> : <span className="wx-item-ph">B</span>}
-                  <div><a href={p.path} target="_blank" rel="noreferrer">{p.title}</a><small>{p.publishedAt ? fmtDay(p.publishedAt.slice(0, 10), { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</small></div>
-                </div>
-                <span><Change now={p.views} prev={p.prevViews} showZero={false} /> {N(p.views)}</span>
-                <span>{N(p.clicks)}</span>
-                <span>{duration(p.avgReadSeconds)}</span>
-              </div>
-            )) : <p className="wx-empty">No published posts.</p>}
-          </div>
-          <div className="wx-col">
-            <h3>Post views by time of day</h3>
-            <div className="wx-heat">
-              {Array.from({ length: 12 }, (_, slot) => (
-                <div key={slot} className="wx-heat-row">
-                  {WEEK.map((w, dow) => (
-                    <span key={w} style={{ background: shade(d.blog.heatmap[dow][slot]) }}
-                      onMouseMove={(e) => setHeatTip({ x: e.clientX, y: e.clientY, content: <><b>{w}, {slotLabel(slot)}</b>{N(d.blog.heatmap[dow][slot])} views</> })}
-                      onMouseLeave={() => setHeatTip(null)} />
-                  ))}
-                  <em>{slotLabel(slot)}</em>
-                </div>
-              ))}
-              <div className="wx-heat-row wx-heat-days">{WEEK.map((w) => <b key={w}>{w}</b>)}<em /></div>
-              <div className="wx-heat-scale"><span /><span /><span /><span /><span /></div>
-              <div className="wx-heat-scale-l"><small>0</small><small>{N(hmMax)}</small></div>
-            </div>
-            <Tip tip={heatTip} />
-          </div>
-        </div>
-      </Section>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------ Traffic */
-
-function ReportBtn({ name }) {
-  const open = useContext(OpenReport);
-  return open ? <button type="button" className="wx-link wx-col-report" onClick={() => open(name)}>View Report</button> : null;
-}
-function BlogReportLinks() {
-  const open = useContext(OpenReport);
-  if (!open) return null;
-  return <span className="wx-section-links"><button type="button" className="wx-btn" onClick={() => open('blog-posts')}>Top Blog Posts</button><button type="button" className="wx-btn" onClick={() => open('blog-time')}>Activity by Time of Day</button></span>;
-}
-
-function Traffic({ d }) {
-  const [page, setPage] = useState(0);
-  const [ins, setIns] = useState(0);
-  const pageRows = d.countries.slice(page * 6, page * 6 + 6);
-  const cmax = Math.max(1, ...d.countries.map((c) => c.sessions));
-  const insight = d.insights[ins];
-  return (
-    <div className="wx-traffic">
-      <div className="wx-traffic-main">
-        <div className="wx-card wx-duo">
-          <div><span>Site sessions</span><b>{N(d.sessions)} <Change now={d.sessions} prev={d.prevSessions} /></b></div>
-          <div><span>Unique visitors</span><b>{N(d.visitors)} <Change now={d.visitors} prev={d.prevVisitors} /></b></div>
-        </div>
-        <div className="wx-card">
-          <h3 className="wx-card-t">Sessions over time<ReportBtn name="traffic-over-time" /></h3>
-          <AreaChart rows={d.sessionsOverTime} keys={[{ key: 'sessions', label: 'This period' }, { key: 'previous', label: 'Previous period' }]} height={240} />
-        </div>
-        <div className="wx-duo-cards">
-          <div className="wx-card">
-            <h3 className="wx-card-t">New vs returning visitors</h3>
-            <Donut center="Unique visitors" total={d.newVsReturning.total} parts={[{ label: 'New', value: d.newVsReturning.new, color: 'var(--color-accent-700)' }, { label: 'Returning', value: d.newVsReturning.returning, color: 'var(--color-accent-500)' }]} />
-          </div>
-          <div className="wx-card">
-            <h3 className="wx-card-t">Sessions by device</h3>
-            <Donut center="Site sessions" total={d.devices.reduce((t, x) => t + x.sessions, 0)} parts={[
-              { label: 'Mobile', value: d.devices[0].sessions, color: 'var(--color-accent-700)' },
-              { label: 'Desktop', value: d.devices[1].sessions, color: 'var(--color-accent-500)' },
-              { label: 'Tablet', value: d.devices[2].sessions, color: '#7B61FF' },
-            ]} />
-          </div>
-        </div>
-        <div className="wx-card">
-          <h3 className="wx-card-t">Sessions by country<ReportBtn name="location" /></h3>
-          <div className="wx-country">
-            <div>
-              <WorldMap rows={d.countries} mode="choropleth" />
-              <div className="wx-scale"><small>1</small><span /><small>{N(cmax)}</small></div>
-            </div>
-            <div>
-              <h4>Countries</h4>
-              {pageRows.length ? pageRows.map((c) => (
-                <div key={c.country} className="wx-bl-row">
-                  <div className="wx-bl-top"><span className="wx-bl-label">{c.country}</span><b>{N(c.sessions)}</b></div>
-                  <div className="wx-bl-track"><span style={{ width: `${Math.max(1.5, (c.sessions / cmax) * 100)}%` }} /></div>
-                </div>
-              )) : <p className="wx-empty">No sessions yet.</p>}
-              {d.countries.length > 6 && (
-                <div className="wx-pager">
-                  <button type="button" disabled={!page} onClick={() => setPage((p) => p - 1)} aria-label="Previous countries">‹</button>
-                  <button type="button" disabled={(page + 1) * 6 >= d.countries.length} onClick={() => setPage((p) => p + 1)} aria-label="Next countries">›</button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="wx-traffic-side">
-        <div className="wx-card">
-          <h3 className="wx-card-t">Sessions <span className="wx-muted">by</span> source and category<ReportBtn name="traffic-sources" /></h3>
-          <BarList rows={d.sources.map((r) => ({ label: r.label, value: r.sessions, prev: r.prev }))} />
-        </div>
-        <div className="wx-card">
-          <h3 className="wx-card-t">Avg. sessions by day</h3>
-          <Columns rows={d.avgByDay.map((r) => ({ label: WEEK[r.dow], value: r.avg }))} />
-        </div>
-        <div className="wx-card">
-          <h3 className="wx-card-t">Traffic insights</h3>
-          {insight ? (
-            <>
-              <p className="wx-insight">
-                {insight.kind === 'drop'
-                  ? <>Traffic to this page dropped significantly in this period: <b>{insight.path}</b> ({N(insight.before)} → {N(insight.now)} sessions).</>
-                  : <>Traffic to this page grew significantly in this period: <b>{insight.path}</b> ({N(insight.before)} → {N(insight.now)} sessions).</>}
-              </p>
-              {d.insights.length > 1 && (
-                <div className="wx-pager">
-                  <button type="button" disabled={!ins} onClick={() => setIns((i) => i - 1)} aria-label="Previous insight">‹</button>
-                  <button type="button" disabled={ins >= d.insights.length - 1} onClick={() => setIns((i) => i + 1)} aria-label="Next insight">›</button>
-                </div>
-              )}
-            </>
-          ) : <p className="wx-empty">No big changes in traffic this period.</p>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------ shell */
-
-/** The selection is kept for the session, so moving between reports keeps the dates. */
-const STORE = 'koott_mkt_range';
-const loadSel = () => {
-  try { return JSON.parse(sessionStorage.getItem(STORE) || 'null') || { preset: 'last30', compare: 'previous' }; }
-  catch (_) { return { preset: 'last30', compare: 'previous' }; }
-};
-
+/** The selection is the analytics pages' shared one (see analyticsRange.js). */
 /** Presets, a custom range, and what to compare against — used by every page. */
 function DateRange({ sel, dates, today, onChange }) {
   const opts = presets(today);
@@ -421,56 +128,61 @@ function DateRange({ sel, dates, today, onChange }) {
 }
 
 /**
- * The sections, as in-page tabs for now (S7.1). Each becomes its own route and
- * nav item in S7.2 (see the planned items in src/lib/admin/nav.js).
+ * The sections, as in-page tabs. Highlights and Traffic are their own pages
+ * (links); the rest become pages in S7.2 wave 3 (planned in src/lib/admin/nav.js).
  */
 const AREA_TABS = [
-  { k: 'highlights', label: 'Highlights' },
+  { k: 'highlights', label: 'Highlights', href: '/marketing' },
   { k: 'report:realtime', label: 'Real-time' },
   { k: 'live', label: 'Live feed' },
-  { k: 'traffic', label: 'Traffic' },
+  { k: 'traffic', label: 'Traffic', href: '/marketing/traffic' },
   { k: 'reports', label: 'Reports' },
   { k: 'ops', label: 'Bookings & slots' },
   { k: 'pages', label: 'Edit pages' },
 ];
 
+const validSection = (p) => ['reports', 'ops', 'pages'].includes(p) || REPORTS.some((r) => `report:${r.k}` === p);
+
+/** The shared range ({ range, compare, from, to, env }) as this file's { preset, … } + env. */
+const toOld = (r) => ({ sel: { preset: r.range, compare: r.compare, from: r.from, to: r.to }, env: r.env });
+
 export default function MarketingDashboard() {
   const [meta, setMeta] = useState(null);
   const [notReady, setNotReady] = useState(null);
-  const [page, setPage] = useState('highlights');
-  const [sel, setSel] = useState(loadSel);
+  const [page, setPage] = useState('reports');
+  const [sel, setSel] = useState(() => toOld(DEFAULT_RANGE).sel);
   const [env, setEnv] = useState('production');
-  const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
   const [liveOpen, setLiveOpen] = useState(false);
+  const loaded = useRef(false);
 
-  const request = useCallback(async (path, { method = 'GET', body } = {}) => {
-    const token = getStoredToken?.();
-    const res = await fetch(`${API}/marketing/${path}`, {
-      method,
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (res.status === 503 && json.code === 'NOT_MIGRATED') { const e = new Error(json.message); e.notReady = true; throw e; }
-    if (!res.ok || json.success === false) throw new Error(json.message || `Could not load (${res.status}).`);
-    return json;
-  }, []);
+  const request = useCallback((path, opts) => marketingRequest(path, opts), []);
 
-  // The page and the environment are remembered across visits; the date range
-  // keeps itself, for the session only (see loadSel).
+  // The section comes from ?section= (links from Highlights and Traffic), else
+  // the last one opened here; the range from the URL, else the session.
   useEffect(() => {
-    try {
-      const s = JSON.parse(localStorage.getItem('koott-mk2') || '{}');
-      if (['highlights', 'traffic', 'reports'].includes(s.page) || REPORTS.some((r) => `report:${r.k}` === s.page)) setPage(s.page);
-      if (['production', 'staging', 'development'].includes(s.env)) setEnv(s.env);
-    } catch (_) { /* ignore */ }
+    const qs = new URLSearchParams(window.location.search);
+    const section = qs.get('section');
+    if (section === 'live') setLiveOpen(true);
+    if (validSection(section)) setPage(section);
+    else {
+      try {
+        const stored = JSON.parse(localStorage.getItem('koott-mk2') || '{}');
+        if (validSection(stored.page)) setPage(stored.page);
+      } catch (_) { /* ignore */ }
+    }
+    const shared = parseRange(qs) || readStoredRange();
+    if (shared) { const o = toOld(shared); setSel(o.sel); setEnv(o.env); }
+    loaded.current = true;
   }, []);
-  useEffect(() => { try { localStorage.setItem('koott-mk2', JSON.stringify({ page, env })); } catch (_) { /* ignore */ } }, [page, env]);
+  useEffect(() => {
+    if (!loaded.current) return;
+    try { localStorage.setItem('koott-mk2', JSON.stringify({ page })); } catch (_) { /* ignore */ }
+  }, [page]);
+  useEffect(() => {
+    if (!loaded.current) return;
+    storeRange({ range: sel.preset, compare: sel.compare, from: sel.from, to: sel.to, env });
+  }, [sel, env]);
 
   useEffect(() => {
     request('meta').then((j) => setMeta(j.data)).catch((e) => (e.notReady ? setNotReady(e.message) : setError(e.message)));
@@ -478,30 +190,16 @@ export default function MarketingDashboard() {
 
   const today = meta?.today || istToday();
   const dates = useMemo(() => resolve(sel, today), [sel, today]);
-  useEffect(() => { try { sessionStorage.setItem(STORE, JSON.stringify(sel)); } catch (_) { /* private mode */ } }, [sel]);
-
-  useEffect(() => {
-    if (!meta || !['highlights', 'traffic'].includes(page)) return undefined;
-    let off = false;
-    setLoading(true); setError('');
-    request(`${page}?from=${dates.from}&to=${dates.to}&compare=${dates.compare}&env=${env}`)
-      .then((j) => { if (!off) { setNotReady(null); setData({ page, d: j.data }); } })
-      .catch((e) => { if (!off) { if (e.notReady) setNotReady(e.message); else setError(e.message); } })
-      .finally(() => { if (!off) setLoading(false); });
-    return () => { off = true; };
-  }, [meta, page, dates, env, request]);
+  const shared = { range: sel.preset, compare: sel.compare, from: dates.from, to: dates.to, env };
 
   const live = useLive(env, request, !!meta && !notReady);
   const envs = meta?.environments || {};
   const envOptions = ['production', 'staging', 'development'].filter((e) => e === 'production' || envs[e] > 0);
   const reportName = page.startsWith('report:') ? page.slice(7) : null;
   const openReport = useCallback((name) => { setPage(`report:${name}`); window.scrollTo(0, 0); }, []);
-  const title = page === 'highlights' ? 'Analytics Highlights'
-    : page === 'reports' ? 'All Reports'
+  const title = page === 'reports' ? 'All Reports'
     : page === 'pages' ? 'Edit Pages'
-    : page === 'ops' ? 'Bookings & Slots'
-    : 'Traffic Overview';
-  const show = data && data.page === page;
+    : 'Bookings & Slots';
   const isReports = page === 'reports' || !!reportName;
   const rangeSelect = <DateRange sel={sel} dates={dates} today={today} onChange={setSel} />;
 
@@ -511,6 +209,7 @@ export default function MarketingDashboard() {
       <div className="wx-main">
         <nav className="wx-tabs" aria-label="Analytics sections">
           {AREA_TABS.map((t) => {
+            if (t.href) return <Link key={t.k} href={withRange(t.href, shared)}>{t.label}</Link>;
             const current = t.k === 'live' ? liveOpen
               : t.k === 'reports' ? isReports && page !== 'report:realtime'
               : page === t.k;
@@ -533,11 +232,6 @@ export default function MarketingDashboard() {
             </label>
           )}
         </div>}
-        {!isReports && page !== 'pages' && page !== 'ops' && <div className="wx-range">
-          {rangeSelect}
-          <span>{compareLabel(dates)}</span>
-          {loading && <span className="wx-muted">Updating…</span>}
-        </div>}
         {env !== 'production' && page !== 'pages' && page !== 'ops' && <div className="wx-banner">Showing <b>{env}</b> data (test traffic), not the live site.</div>}
 
         {page === 'ops' ? <Operations request={request} dates={dates} rangeControl={rangeSelect} />
@@ -548,13 +242,7 @@ export default function MarketingDashboard() {
           <div className="wx-card"><b>Couldn’t load this report</b><p>{error}</p></div>
         ) : page === 'reports' ? <ReportsList open={openReport} />
           : reportName ? (meta ? <ReportView key={reportName} name={reportName} request={request} dates={dates} env={env} rangeControl={rangeSelect} goAll={() => setPage('reports')} /> : <p className="wx-empty">Loading…</p>)
-          : !show ? <p className="wx-empty">Loading…</p> : (
-            <OpenReport.Provider value={openReport}>
-              {page === 'highlights'
-                ? <Highlights d={data.d} live={live} openLive={() => setLiveOpen(true)} goTraffic={() => setPage('traffic')} />
-                : <Traffic d={data.d} />}
-            </OpenReport.Provider>
-          )}
+          : <p className="wx-empty">Loading…</p>}
       </div>
       {meta && !notReady && <LiveCorner live={live} open={liveOpen} setOpen={setLiveOpen} />}
     </div>
@@ -765,7 +453,8 @@ export const MARKETING_CSS = `
 .wx-inshell .wx-main{padding:20px 24px 40px}
 .wx-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding-bottom:2px;scrollbar-width:thin}
 .wx-tabs button{flex:none;white-space:nowrap;border:1px solid var(--color-neutral-300);background:var(--color-white);border-radius:18px;padding:6px 14px;font-size:13px;cursor:pointer}
-.wx-tabs button:hover{background:var(--color-neutral-100)}
+.wx-tabs a{flex:none;white-space:nowrap;border:1px solid var(--color-neutral-300);background:var(--color-white);border-radius:18px;padding:6px 14px;font-size:13px;color:inherit;text-decoration:none}
+.wx-tabs button:hover,.wx-tabs a:hover{background:var(--color-neutral-100)}
 .wx-tabs button[aria-current="page"],.wx-tabs button[aria-pressed="true"]{background:var(--color-accent-700);border-color:var(--color-accent-700);color:var(--color-white)}
 .wx-head h2{margin:0!important}
 @media (max-width:1023.98px){.wx-inshell .wx-live{bottom:calc(4rem + env(safe-area-inset-bottom) + 12px)}}

@@ -499,8 +499,9 @@ const LEADS_API = {
 };
 const RESCHEDULE_API = { 'GET /admin/reschedule-requests': [RESCHEDULE_REQUEST] };
 
-// /marketing (MarketingDashboard): /marketing/meta, then the Highlights tab
-// and the live feed. Shapes from koott-b controllers/marketingController.js.
+// /marketing analytics (S7.2): /marketing/meta once, then Highlights (and the
+// live card) or Traffic; /marketing/sections is the old dashboard for the
+// sections not built yet. Shapes from koott-b controllers/marketingController.js.
 const STAT = (value) => ({ value, prev: Math.max(0, value - 3), spark: [1, 3, 2, 4, value], today: 2, yesterday: 1 });
 export const MARKETING_HIGHLIGHTS = {
   keyStats: {
@@ -509,7 +510,7 @@ export const MARKETING_HIGHLIGHTS = {
   },
   sales: { topSelling: [], bySource: [{ label: 'Instagram', revenue: 30000, prev: 20000 }] },
   visitors: {
-    sessionsOverTime: [{ date: '2026-12-01', sessions: 40 }, { date: '2026-12-02', sessions: 80 }],
+    sessionsOverTime: [{ day: '2026-12-01', sessions: 40 }, { day: '2026-12-02', sessions: 80 }],
     topSources: [{ label: 'Google', sessions: 70, prev: 50 }],
     countries: [{ country: 'India', sessions: 110 }],
   },
@@ -521,9 +522,20 @@ export const MARKETING_HIGHLIGHTS = {
   marketing: { search: { configured: false }, meta: { sending: false, prepared: 0, held: 0, sent: 0, holdReason: 'Not set up', pixelConfigured: false } },
   blog: { posts: [], heatmap: Array.from({ length: 7 }, () => Array(12).fill(0)) },
 };
+export const MARKETING_TRAFFIC = {
+  sessions: 120, prevSessions: 100, visitors: 90, prevVisitors: 80,
+  sessionsOverTime: [{ day: '2026-12-01', sessions: 40, previous: 30 }, { day: '2026-12-02', sessions: 80, previous: 60 }],
+  sources: [{ label: 'Google', sessions: 70, prev: 50 }, { label: 'Instagram', sessions: 50, prev: 40 }],
+  avgByDay: Array.from({ length: 7 }, (_, dow) => ({ dow, avg: 10 + dow })),
+  newVsReturning: { total: 90, new: 60, returning: 30 },
+  devices: [{ device: 'mobile', sessions: 80 }, { device: 'desktop', sessions: 35 }, { device: 'tablet', sessions: 5 }],
+  countries: [{ country: 'India', sessions: 110 }, { country: 'United Arab Emirates', sessions: 10 }],
+  insights: [{ kind: 'rise', path: '/online-child-psychologist', before: 20, now: 60 }],
+};
 const MARKETING_API = {
   'GET /marketing/meta': { today: TODAY, environments: { production: 1 } },
   'GET /marketing/highlights': MARKETING_HIGHLIGHTS,
+  'GET /marketing/traffic': MARKETING_TRAFFIC,
   'GET /marketing/live': { activeNow: 0, events: [] },
 };
 
@@ -842,7 +854,9 @@ export const DASHBOARD_PAGES = [
   { path: '/hr/careers', role: 'hr', heading: 'Job postings', table: 'Job postings', shows: 'Child psychologist', api: CAREERS_API },
   { path: '/hr/applications', role: 'hr', heading: 'Job applications', table: 'Job applications', shows: 'Meera Pillai', api: APPLICATIONS_API },
   // /marketing is in the admin shell (S7.1), with the marketing nav.
-  { path: '/marketing', role: 'marketing', shell: 'admin', title: 'Highlights', shows: 'Key stats', api: MARKETING_API },
+  { path: '/marketing', role: 'marketing', shell: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
+  { path: '/marketing/traffic', role: 'marketing', shell: 'admin', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
+  { path: '/marketing/sections', role: 'marketing', shell: 'admin', title: 'Reports & more', shows: 'All Reports', api: MARKETING_API },
   { path: '/marketing/lead-sources', role: 'marketing', shell: 'admin', title: 'Lead sources', heading: 'Lead sources', table: 'Leads by source', shows: 'Booking form', api: LEAD_SOURCES_API },
   { path: '/marketing/blogs', role: 'marketing', shell: 'admin', title: 'Blog', heading: 'Blog posts', table: 'Blog posts', shows: 'Helping your child sleep', api: BLOGS_API },
   { path: '/marketing/events-cms', role: 'marketing', shell: 'admin', title: 'Event pages', heading: 'Event pages', table: 'Event pages', shows: 'Parenting workshop', api: EVENT_PAGES_API },
@@ -851,7 +865,8 @@ export const DASHBOARD_PAGES = [
   { path: '/marketing/event-results', role: 'marketing', shell: 'admin', title: 'Event results', api: { 'GET /leads/event-results': { events: [] } } },
   { path: '/marketing/tasks', role: 'marketing', shell: 'admin', title: 'Tasks', shows: 'Call Asha about her package', api: { 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-mkt' } } } },
   // Admins open /marketing in the same shell, with "Marketing › Highlights".
-  { path: '/marketing', role: 'admin', shell: 'admin', title: 'Highlights', shows: 'Key stats', api: MARKETING_API },
+  { path: '/marketing', role: 'admin', shell: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
+  { path: '/marketing/traffic', role: 'admin', shell: 'admin', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
   { path: '/operations/bookings', role: 'operations', heading: 'Bookings', table: 'Bookings', shows: 'Asha Menon', drawer: { query: 'booking=s1', name: 'Asha Menon' }, api: BOOKINGS_API },
   { path: '/operations/clients', role: 'operations', heading: 'Clients', table: 'Clients', shows: 'Asha Menon', drawer: { query: 'client=c1', name: 'Asha Menon' }, api: CLIENTS_API },
   { path: '/operations/leads', role: 'operations', heading: 'Leads', shows: 'Nila Varma', api: LEADS_API },
