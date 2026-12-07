@@ -137,11 +137,28 @@ export const findEntry = (rows, id) => (id ? (rows || []).find((e) => String(e.i
 
 /* ------------------------------------------------------------------- data */
 
+// Requests on their way, by query. useInfiniteList starts page 1 again when
+// its effect re-runs (React's development double effect, a remount while the
+// page is loading); an identical request already on its way is shared, so the
+// log is asked once. The entry is dropped as soon as it settles, so Refresh
+// and a later visit still ask again.
+const inFlight = new Map();
+
 /** useInfiniteList's fetchPage: one page of the log with the filters. */
-export async function fetchEntriesPage({ page, limit, params }) {
-  const d = await staffFetch(ACCESS_LOG_ENDPOINT, { query: { ...apiParams(params), page, limit } });
-  const total = Number(d?.pagination?.total);
-  return { rows: d?.entries || [], total: Number.isFinite(total) ? total : null };
+export function fetchEntriesPage({ page, limit, params }) {
+  const query = { ...apiParams(params), page, limit };
+  const key = JSON.stringify(query);
+  let request = inFlight.get(key);
+  if (!request) {
+    request = staffFetch(ACCESS_LOG_ENDPOINT, { query })
+      .then((d) => {
+        const total = Number(d?.pagination?.total);
+        return { rows: d?.entries || [], total: Number.isFinite(total) ? total : null };
+      })
+      .finally(() => inFlight.delete(key));
+    inFlight.set(key, request);
+  }
+  return request;
 }
 
 /**

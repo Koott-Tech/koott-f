@@ -173,3 +173,14 @@ test('?open=<id> of an entry not on screen looks it up in the newest 300', async
   expect(new URLSearchParams(window.location.search).get('entry')).toBe('9');
   expect(within(drawer).getByRole('link', { name: /Meera/ })).toHaveAttribute('href', '/admin/leads?lead=l2');
 });
+
+test('asks for page 1 once on load, even when the effect runs twice (StrictMode)', async () => {
+  const { StrictMode } = require('react');
+  render(<StrictMode><AccessLogPage /></StrictMode>);
+  await screen.findByRole('table', { name: 'Access log' });
+  const pageOnes = () => mockFetch.mock.calls.filter(([path, o]) => path === '/leads/access-log' && o?.query?.page === 1);
+  await waitFor(() => expect(pageOnes()).toHaveLength(1));
+  // Refresh still asks again once the first request has settled.
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+  await waitFor(() => expect(pageOnes()).toHaveLength(2));
+});
