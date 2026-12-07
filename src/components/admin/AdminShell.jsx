@@ -9,14 +9,15 @@
  *   an icon rail on laptops. Pages fold it through AdminSidebarContext.
  * - Below 1024px the same nav opens in a left drawer from the top bar's menu
  *   button. (S1.7 adds the bottom tab bar.)
- * - The top bar is AdminTopBar (S1.3 fills it out).
+ * - The top bar is AdminTopBar (S1.3): breadcrumb, ⌘K search, bell, account.
+ *   openSearch / openInbox below are the S1.6 and S1.5 seams.
  * - Pages that are not migrated yet render in .board-legacy, which keeps the
  *   site's type for them.
  *
  * Seams for later stories: counts come from useNavCounts (S1.4) and reach the
  * nav's NavCountBadge; the loading skeleton below is S1.8's to refine.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,7 +25,7 @@ import { AdminSidebarContext } from '@/contexts/AdminSidebarContext';
 import TaskDock from '@/components/tasks/TaskDock';
 import BoardRoot from '@/components/admin/BoardRoot';
 import AdminNav from '@/components/admin/AdminNav';
-import AdminTopBar from '@/components/admin/AdminTopBar';
+import AdminTopBar, { isSearchShortcut } from '@/components/admin/AdminTopBar';
 import { Drawer } from '@/components/board/base/drawer/drawer';
 import { CloseButton } from '@/components/board/base/buttons/close-button';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
@@ -84,6 +85,26 @@ export default function AdminShell({ area = 'admin', children }) {
     router.push('/');
   };
 
+  // ----- Search (S1.6) and inbox (S1.5) ------------------------------------
+  // S1.6: open the command palette here. S1.5: open the inbox here and pass
+  // the unread count (counts.inbox from useNavCounts) as inboxCount.
+  // Both are no-ops until those stories land.
+  const openSearch = useCallback(() => {}, []);
+  const openInbox = useCallback(() => {}, []);
+  const inboxCount = Number(counts?.inbox) || 0;
+
+  // ⌘K / Ctrl+K opens search from anywhere in the shell.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const onKeyDown = (event) => {
+      if (!isSearchShortcut(event)) return;
+      event.preventDefault();
+      openSearch();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [ready, openSearch]);
+
   const nav = ready
     ? (collapsed, onNavigate) => (
       <AdminNav groups={groups} activeHref={activeHref} counts={counts} collapsed={collapsed} onNavigate={onNavigate} />
@@ -123,6 +144,9 @@ export default function AdminShell({ area = 'admin', children }) {
             isSidebarOpen={isSidebarOpen}
             onToggleSidebar={sidebarValue.toggleSidebar}
             onOpenMobileNav={() => setMobileNavOpen(true)}
+            onOpenSearch={ready ? openSearch : undefined}
+            onOpenInbox={ready ? openInbox : undefined}
+            inboxCount={inboxCount}
             actions={ready ? <TaskDock inline /> : null}
           />
           <main className="board-legacy min-w-0 flex-1">

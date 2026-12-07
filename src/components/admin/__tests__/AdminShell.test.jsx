@@ -86,6 +86,7 @@ describe('AdminShell', () => {
 
   it('logs out and leaves for the home page', () => {
     render(<AdminShell area="admin"><p>x</p></AdminShell>);
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
     expect(mockAuth.logout).toHaveBeenCalled();
     expect(push).toHaveBeenCalledWith('/');
@@ -110,5 +111,12 @@ describe('AdminShell', () => {
     mockPath = '/admin/blogs';
     act(() => rerender(<AdminShell area="admin"><SidebarProbe /></AdminShell>));
     expect(screen.getByText('probe open')).toBeInTheDocument();
+  });
+
+  it('catches ⌘K / Ctrl+K globally for search', () => {
+    render(<AdminShell area="admin"><p>x</p></AdminShell>);
+    const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true });
+    act(() => { window.dispatchEvent(event); });
+    expect(event.defaultPrevented).toBe(true);
   });
 });
