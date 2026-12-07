@@ -462,7 +462,7 @@ export default function FinanceDoctors() {
                 type="search"
                 value={doctorSearch}
                 onChange={(e) => setDoctorSearch(e.target.value)}
-                placeholder="Search doctor name or email"
+                placeholder="Search therapist name or email"
                 className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-[#025545] focus:ring-2 focus:ring-[#025545]/20"
               />
               <p className="mt-1 text-xs text-gray-400">Showing {visibleDoctors.length} of {doctors.length}</p>
@@ -590,7 +590,7 @@ export default function FinanceDoctors() {
                             <div>
                               <CommissionAmountField
                                 id={`dc-${doctor.psychologist_id}-ind-first`}
-                                label="First session (doctor receives)"
+                                label="First session (therapist receives)"
                                 value={editCommissions.doctor_commission_first_session || ''}
                                 onChange={(e) =>
                                   setEditCommissions({ ...editCommissions, doctor_commission_first_session: e.target.value })
@@ -608,7 +608,7 @@ export default function FinanceDoctors() {
                             <div>
                               <CommissionAmountField
                                 id={`dc-${doctor.psychologist_id}-ind-follow`}
-                                label="Follow-up (doctor receives)"
+                                label="Follow-up (therapist receives)"
                                 value={editCommissions.doctor_commission_followup || ''}
                                 onChange={(e) =>
                                   setEditCommissions({ ...editCommissions, doctor_commission_followup: e.target.value })
@@ -626,7 +626,7 @@ export default function FinanceDoctors() {
                             <div>
                               <CommissionAmountField
                                 id={`dc-${doctor.psychologist_id}-couple`}
-                                label="Couple session (doctor receives)"
+                                label="Couple session (therapist receives)"
                                 value={editCommissions.doctor_commission_couple || ''}
                                 onChange={(e) =>
                                   setEditCommissions({ ...editCommissions, doctor_commission_couple: e.target.value })
@@ -637,7 +637,7 @@ export default function FinanceDoctors() {
                             <div>
                               <CommissionAmountField
                                 id={`dc-${doctor.psychologist_id}-couple-followup`}
-                                label="Couple follow-up (doctor receives)"
+                                label="Couple follow-up (therapist receives)"
                                 value={editCommissions.doctor_commission_couple_followup || ''}
                                 onChange={(e) =>
                                   setEditCommissions({ ...editCommissions, doctor_commission_couple_followup: e.target.value })
@@ -670,7 +670,7 @@ export default function FinanceDoctors() {
                                 />
                                 <CommissionAmountField
                                   id={`dc-${doctor.psychologist_id}-${firstSessionKey}`}
-                                  label="First session (doctor receives)"
+                                  label="First session (therapist receives)"
                                   value={firstSessionValue}
                                   onChange={(e) =>
                                     setEditCommissions({ ...editCommissions, [firstSessionKey]: e.target.value })
@@ -678,7 +678,7 @@ export default function FinanceDoctors() {
                                 />
                                 <CommissionAmountField
                                   id={`dc-${doctor.psychologist_id}-${followupKey}`}
-                                  label="Follow-up (doctor receives)"
+                                  label="Follow-up (therapist receives)"
                                   value={followupValue}
                                   onChange={(e) =>
                                     setEditCommissions({ ...editCommissions, [followupKey]: e.target.value })
@@ -694,7 +694,7 @@ export default function FinanceDoctors() {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <CommissionAmountField
                               id={`dc-${doctor.psychologist_id}-pkg-first-fb`}
-                              label="First session (doctor receives)"
+                              label="First session (therapist receives)"
                               value={editCommissions.doctor_commission_first_session_package || ''}
                               onChange={(e) =>
                                 setEditCommissions({
@@ -705,7 +705,7 @@ export default function FinanceDoctors() {
                             />
                             <CommissionAmountField
                               id={`dc-${doctor.psychologist_id}-pkg-follow-fb`}
-                              label="Follow-up (doctor receives)"
+                              label="Follow-up (therapist receives)"
                               value={editCommissions.doctor_commission_followup_package || ''}
                               onChange={(e) =>
                                 setEditCommissions({
@@ -722,7 +722,7 @@ export default function FinanceDoctors() {
                     <div className="mt-4 pt-4 border-t border-gray-200">
                       <div className="text-sm font-semibold text-gray-900 mb-4">Commission Settings</div>
                       <div className="space-y-4">
-                        {/* Individual Session Commission (Doctor Gets) */}
+                        {/* Individual Session Commission (Therapist gets) */}
                         <div>
                           <label className="block text-xs font-medium text-gray-700 mb-2">
                             Individual Session
@@ -735,17 +735,17 @@ export default function FinanceDoctors() {
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                             <div className="bg-white border border-gray-200 rounded p-2">
-                              <div className="text-xs text-gray-600">First Session (Doctor Gets)</div>
+                              <div className="text-xs text-gray-600">First Session (Therapist gets)</div>
                               <div className="text-sm font-semibold text-gray-900">₹{doctor.doctor_commission_first_session || 0}</div>
                             </div>
                             <div className="bg-white border border-gray-200 rounded p-2">
-                              <div className="text-xs text-gray-600">Follow-up Session (Doctor Gets)</div>
+                              <div className="text-xs text-gray-600">Follow-up Session (Therapist gets)</div>
                               <div className="text-sm font-semibold text-gray-900">₹{doctor.doctor_commission_followup || 0}</div>
                             </div>
                           </div>
                         </div>
 
-                        {/* Package Commissions (Doctor Gets) */}
+                        {/* Package Commissions (Therapist gets) */}
                         {doctor.package_commissions && doctor.package_commissions.length > 0 && (
                           <div>
                             <label className="block text-xs font-medium text-gray-700 mb-2">Package Commissions</label>
@@ -765,11 +765,11 @@ export default function FinanceDoctors() {
                                   </div>
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                     <div className="bg-white border border-gray-200 rounded p-2">
-                                      <div className="text-xs text-gray-600">First Session (Doctor Gets)</div>
+                                      <div className="text-xs text-gray-600">First Session (Therapist gets)</div>
                                       <div className="text-sm font-semibold text-gray-900">₹{pkg.doctor_commission_first_session || 0}</div>
                                     </div>
                                     <div className="bg-white border border-gray-200 rounded p-2">
-                                      <div className="text-xs text-gray-600">Follow-up Session (Doctor Gets)</div>
+                                      <div className="text-xs text-gray-600">Follow-up Session (Therapist gets)</div>
                                       <div className="text-sm font-semibold text-gray-900">₹{pkg.doctor_commission_followup || 0}</div>
                                     </div>
                                   </div>
@@ -784,11 +784,11 @@ export default function FinanceDoctors() {
                             <label className="block text-xs font-medium text-gray-700 mb-2">Package Commissions (Fallback)</label>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                               <div className="bg-white border border-gray-200 rounded p-2">
-                                <div className="text-xs text-gray-600">First Session (Doctor Gets)</div>
+                                <div className="text-xs text-gray-600">First Session (Therapist gets)</div>
                                 <div className="text-sm font-semibold text-gray-900">₹{doctor.doctor_commission_first_session_package || 0}</div>
                               </div>
                               <div className="bg-white border border-gray-200 rounded p-2">
-                                <div className="text-xs text-gray-600">Follow-up Session (Doctor Gets)</div>
+                                <div className="text-xs text-gray-600">Follow-up Session (Therapist gets)</div>
                                 <div className="text-sm font-semibold text-gray-900">₹{doctor.doctor_commission_followup_package || 0}</div>
                               </div>
                             </div>
@@ -805,7 +805,7 @@ export default function FinanceDoctors() {
               )
             ) : (
               <div className="text-center py-12 bg-white rounded-lg">
-                <p className="text-gray-500">No doctors found</p>
+                <p className="text-gray-500">No therapists found</p>
               </div>
             )}
           </div>
@@ -853,31 +853,31 @@ export default function FinanceDoctors() {
                       <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Commission Settings</div>
                       <div className="space-y-3">
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Individual - First Session (Doctor Gets)</p>
+                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Individual - First Session (Therapist gets)</p>
                           <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
                             ₹{selectedDoctor.doctor_commission_first_session || 0}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Individual - Follow-up Session (Doctor Gets)</p>
+                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Individual - Follow-up Session (Therapist gets)</p>
                           <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
                             ₹{selectedDoctor.doctor_commission_followup || 0}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Package - First Session (Doctor Gets)</p>
+                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Package - First Session (Therapist gets)</p>
                           <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
                             ₹{selectedDoctor.doctor_commission_first_session_package || 0}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Package - Follow-up Session (Doctor Gets)</p>
+                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Package - Follow-up Session (Therapist gets)</p>
                           <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
                             ₹{selectedDoctor.doctor_commission_followup_package || 0}
                           </div>
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Couple Session (Doctor Gets)</p>
+                          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1">Couple Session (Therapist gets)</p>
                           <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm font-medium text-slate-900">
                             ₹{selectedDoctor.doctor_commission_couple || 0}
                           </div>
@@ -893,11 +893,11 @@ export default function FinanceDoctors() {
                                 <span className="font-medium text-slate-900">₹{companyComm || 0}</span>
                               </div>
                               <div className="flex justify-between text-sm">
-                                <span className="text-slate-500">Doctor First</span>
+                                <span className="text-slate-500">Therapist first</span>
                                 <span className="font-medium text-slate-900">₹{pkgComm[`${key}_first_session`] || 0}</span>
                               </div>
                               <div className="flex justify-between text-sm">
-                                <span className="text-slate-500">Doctor Follow-up</span>
+                                <span className="text-slate-500">Therapist follow-up</span>
                                 <span className="font-medium text-slate-900">₹{pkgComm[`${key}_followup`] || 0}</span>
                               </div>
                             </div>
@@ -999,7 +999,7 @@ export default function FinanceDoctors() {
                               </span>
                             </div>
                             <div className="flex justify-between text-xs text-slate-500">
-                              <span>Doctor Share: {formatAmount(month.to_doctor_wallet)}</span>
+                              <span>Therapist share: {formatAmount(month.to_doctor_wallet)}</span>
                               <span>Company: {formatAmount(month.commission_to_company)}</span>
                             </div>
                             <div className="flex justify-between text-xs text-slate-400 mt-0.5">
@@ -1049,7 +1049,7 @@ export default function FinanceDoctors() {
                 {bookingsLoading ? (
                   <div className="py-10 text-center text-sm text-gray-500">Loading...</div>
                 ) : bookingRows.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-gray-500">No bookings found for this doctor.</div>
+                  <div className="py-10 text-center text-sm text-gray-500">No bookings found for this therapist.</div>
                 ) : (
                   <table className="w-full text-sm border-collapse">
                     <thead>

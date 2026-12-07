@@ -1231,7 +1231,7 @@ export default function FinanceSessionsPage() {
                               )}
                             </div>
                             <div>
-                              <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Doctor Wallet</p>
+                              <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-1.5">Therapist wallet</p>
                               <div className={`bg-white border rounded-lg px-3 py-2 text-sm font-medium ${isEditingCommission ? 'border-amber-300 text-amber-700 bg-amber-50/50' : 'border-slate-200 text-slate-900'}`}>
                                 {liveDocWallet == null ? '—' : `₹${liveDocWallet.toLocaleString('en-IN')}`}
                                 {isEditingCommission && <span className="text-xs ml-1 opacity-60">(preview)</span>}

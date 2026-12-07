@@ -302,7 +302,7 @@ export default function TherapistsPage() {
   const handleDoctorModalSuccess = async (doctorData) => {
     try {
       const r = await adminApi.createPsychologist(doctorData);
-      showSuccess('Doctor added successfully');
+      showSuccess('Therapist added');
       showTempPassword(r, doctorData?.email);
       setIsDoctorModalOpen(false);
       await load({ silent: true });
@@ -386,7 +386,7 @@ export default function TherapistsPage() {
             className="inline-flex items-center px-4 py-2 bg-[#025545] text-white text-sm font-medium rounded-lg hover:bg-[#012f23] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#025545] transition-colors"
           >
             <Plus className="h-4 w-4 mr-2" />
-            Add Doctor
+            Add therapist
           </button>
           <button
             type="button"
@@ -426,7 +426,7 @@ export default function TherapistsPage() {
                         {r.psychologist?.id ? (
                           <span className="text-emerald-700">(linked{r.psychologist?.google_calendar_connected ? ', calendar synced' : ', NO calendar'})</span>
                         ) : (
-                          <span className="text-red-600">(not linked to any doctor profile)</span>
+                          <span className="text-red-600">(not linked to any therapist profile)</span>
                         )}
                       </span>
                     ))}
@@ -618,7 +618,7 @@ export default function TherapistsPage() {
         />
       )}
 
-      {/* Add Doctor Modal (same as Doctors page) */}
+      {/* Add therapist (DoctorModal, as on the hidden Doctors page) */}
       {isDoctorModalOpen && (
         <DoctorModal
           isOpen={isDoctorModalOpen}

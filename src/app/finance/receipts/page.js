@@ -252,7 +252,7 @@ function RecipientPicker({
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className={labelClass}>Doctor / saved email</label>
+          <label className={labelClass}>Therapist / saved email</label>
           <div className="flex gap-2">
             <select
               className={inputClass}
@@ -264,7 +264,7 @@ function RecipientPicker({
                 {calculatingSessions ? 'Calculating completed sessions…' : (loadingDoctors ? 'Loading doctors…' : 'Select recipient email')}
               </option>
               {doctorRecipients.length > 0 && (
-                <optgroup label="Current doctors">
+                <optgroup label="Current therapists">
                   {doctorRecipients.map(r => (
                     <option key={r.id} value={r.email}>
                       {r.name} — {r.email}
@@ -1248,7 +1248,7 @@ export default function ReceiptsPage() {
         }
       } catch (e) {
         console.error('Error auto-filling receipt sessions', e);
-        alert('Doctor selected, but session auto-fill failed. You can still enter/edit the rows manually.');
+        alert('Therapist selected, but session auto-fill failed. You can still enter/edit the rows manually.');
       } finally {
         setAutofillingSessions(false);
       }

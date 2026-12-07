@@ -1328,7 +1328,7 @@ export default function DoctorModal({
         <div className="sticky top-0 z-10 flex-shrink-0 bg-white/95 backdrop-blur border-b border-slate-200 px-6 py-4">
           <div className="flex justify-between items-center">
             <p className="text-sm font-semibold text-slate-800 tracking-tight">
-              {mode === 'add' ? 'Add New Doctor' : 'Edit Doctor'}
+              {mode === 'add' ? 'Add therapist' : 'Edit therapist'}
             </p>
             <button
               onClick={handleClose}
@@ -1641,7 +1641,7 @@ export default function DoctorModal({
               disabled={isSubmitting}
               className="px-4 py-2 bg-[#025545] text-white rounded-lg hover:bg-[#012f23] transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium shadow-sm"
             >
-              {isSubmitting ? 'Saving...' : mode === 'add' ? 'Add Doctor' : 'Update Doctor'}
+              {isSubmitting ? 'Saving...' : mode === 'add' ? 'Add therapist' : 'Update therapist'}
             </button>
           </div>
         </form>

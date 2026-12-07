@@ -263,7 +263,7 @@ export default function FinanceDashboard() {
   
   const commissionBreakdownData = charts?.commissionBreakdown ? [
     { name: 'Company Commission', value: charts.commissionBreakdown.company || 0 },
-    { name: 'Doctor Wallet', value: charts.commissionBreakdown.doctor || 0 }
+    { name: 'Therapist wallet', value: charts.commissionBreakdown.doctor || 0 }
   ].filter(item => item.value > 0) : [];
   
   const expenseByCategoryData = charts?.expenseByCategory || [];
@@ -928,7 +928,7 @@ export default function FinanceDashboard() {
                 <Wallet className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-sm text-gray-600">Doctor Total Wallet</p>
+            <p className="text-sm text-gray-600">Therapist total wallet</p>
           </div>
         </div>
 
@@ -1158,7 +1158,7 @@ export default function FinanceDashboard() {
 
           {/* Monthly Commission vs Doctor Wallet Bar Chart */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Commission vs Doctor Wallet</div>
+            <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Commission vs therapist wallet</div>
             {monthlyComparisonData.length > 0 ? (
               <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
                 <BarChart data={monthlyComparisonData}>
@@ -1168,7 +1168,7 @@ export default function FinanceDashboard() {
                   <Tooltip formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
                   <Legend />
                   <Bar dataKey="commission" fill="#025545" name="Company Commission" />
-                  <Bar dataKey="doctorWallet" fill="#10b981" name="Doctor Wallet" />
+                  <Bar dataKey="doctorWallet" fill="#10b981" name="Therapist wallet" />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
@@ -1180,7 +1180,7 @@ export default function FinanceDashboard() {
 
         {/* Top Doctors */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 mb-6 sm:mb-8">
-          <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Top Earning Doctors</div>
+          <div role="heading" aria-level="3" className="text-sm font-medium text-gray-900 mb-4">Top earning therapists</div>
           {topDoctors.length > 0 ? (
             <div className="space-y-4">
               {topDoctors.map((doctor, index) => (
@@ -1204,7 +1204,7 @@ export default function FinanceDashboard() {
               ))}
             </div>
           ) : (
-            <p className="text-gray-500 text-center py-8">No doctor data available</p>
+            <p className="text-gray-500 text-center py-8">No therapist data available</p>
           )}
         </div>
 
@@ -1226,7 +1226,7 @@ export default function FinanceDashboard() {
                   <thead className="bg-gray-50">
                     <tr>
                       <th className="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-700">Session Details</th>
-                      <th className="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-700">Doctor</th>
+                      <th className="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-700">Therapist</th>
                       <th className="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-700 hidden sm:table-cell">Client</th>
                       <th className="px-3 sm:px-4 py-2 sm:py-3 text-right text-xs sm:text-sm font-semibold text-gray-700">Price</th>
                       <th className="px-3 sm:px-4 py-2 sm:py-3 text-right text-xs sm:text-sm font-semibold text-gray-700">Comm.</th>

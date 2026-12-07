@@ -349,7 +349,7 @@ export default function DoctorFinanceProfilePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <StatCard icon={TrendingUp} label="Gross revenue" value={inr(s.gross_revenue)} sub="Client payments" />
-            <StatCard icon={Wallet} label="Doctor earnings" value={inr(s.doctor_earnings)} tone="doctor" sub="Therapist share" />
+            <StatCard icon={Wallet} label="Therapist earnings" value={inr(s.doctor_earnings)} tone="doctor" sub="Therapist share" />
             <StatCard icon={User} label="Company earnings" value={inr(s.company_earnings)} tone="company" sub="After therapist share" />
           </div>
 
@@ -400,7 +400,7 @@ export default function DoctorFinanceProfilePage() {
               <table className="min-w-full text-sm">
                 <thead className="bg-slate-50">
                   <tr>
-                    {['Date', 'Client', 'Type', 'First / Follow-up', 'Source', 'Proof', 'Status', 'Session ₹', 'Doctor ₹', 'Company ₹', 'Booked Date', 'Payout', 'Edit'].map((h, i) => (
+                    {['Date', 'Client', 'Type', 'First / Follow-up', 'Source', 'Proof', 'Status', 'Session ₹', 'Therapist ₹', 'Company ₹', 'Booked Date', 'Payout', 'Edit'].map((h, i) => (
                       <th key={h} className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 ${i >= 7 && i <= 9 ? 'text-right' : i === 12 ? 'text-center' : 'text-left'}`}>{h}</th>
                     ))}
                   </tr>
@@ -515,7 +515,7 @@ export default function DoctorFinanceProfilePage() {
             <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-400">
               A package is paid on its first session while the therapist&apos;s commission is split across all its
               sessions — so follow-ups show ₹0 received with a negative company figure that offsets the first
-              session. Doctor + Company always reconciles to Gross revenue.
+              session. Therapist + Company always reconciles to Gross revenue.
             </p>
           </div>
         </>

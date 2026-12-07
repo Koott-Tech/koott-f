@@ -98,7 +98,7 @@ export default function PsychiatryPricingModal({ psychologistId, name, onClose, 
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
           <div>
             <div className="flex items-center gap-2 text-base font-semibold text-gray-900">
-              <IndianRupee className="h-4 w-4 text-[#025545]" /> Psychiatry pricing — {name || 'Doctor'}
+              <IndianRupee className="h-4 w-4 text-[#025545]" /> Psychiatry pricing — {name || 'Therapist'}
             </div>
             <p className="mt-1 text-xs text-slate-500">
               Psychiatrists offer 15-min and 30-min consultations only (no couple sessions), each

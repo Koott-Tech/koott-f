@@ -949,7 +949,7 @@ export default function FinancePayouts() {
                       type="search"
                       value={doctorSearch}
                       onChange={(e) => setDoctorSearch(e.target.value)}
-                      placeholder="Search doctor name or email"
+                      placeholder="Search therapist name or email"
                       className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 outline-none transition focus:border-[#025545] focus:ring-2 focus:ring-[#025545]/20"
                     />
                   </div>
@@ -958,12 +958,12 @@ export default function FinancePayouts() {
                   <table className="w-full">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Doctor Name</th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Therapist</th>
                         {!isPendingFastList && (
                           <>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Paid Sessions</th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Company Earnings</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Doctor Wallet</th>
+                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Therapist wallet</th>
                           </>
                         )}
                         <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
@@ -1081,7 +1081,7 @@ export default function FinancePayouts() {
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-600">{activeTab === 'pending' ? 'Pending Payout:' : 'Doctor Wallet:'}</span>
+                      <span className="text-gray-600">{activeTab === 'pending' ? 'Pending Payout:' : 'Therapist wallet:'}</span>
                       <span className="ml-2 font-semibold text-green-600">
                         {markDetailsLoading ? '…' : `₹${getPayoutDisplayAmount(payoutToMark, activeTab).toLocaleString('en-IN')}`}
                       </span>
@@ -1168,7 +1168,7 @@ export default function FinancePayouts() {
               <div className="p-6 space-y-6">
                 {/* Doctor Info */}
                 <div>
-                  <div className="text-sm font-medium text-gray-700 mb-2">Doctor</div>
+                  <div className="text-sm font-medium text-gray-700 mb-2">Therapist</div>
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-[#025545] flex items-center justify-center text-white font-semibold">
                       {selectedPayout.psychologist?.first_name?.[0] || <User className="h-5 w-5" />}
@@ -1265,7 +1265,7 @@ export default function FinancePayouts() {
                             <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Source</th>
                             <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                             <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Session Amount</th>
-                            <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Doctor</th>
+                            <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Therapist</th>
                             <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Company</th>
                             <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Booked Date</th>
                             <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Payout</th>
@@ -1320,7 +1320,7 @@ export default function FinancePayouts() {
                                       value={detailEditValues.session_sequence}
                                       onChange={(e) => setDetailEditValues(prev => ({ ...prev, session_sequence: e.target.value }))}
                                       className="w-28 rounded border border-slate-200 px-2 py-1 text-xs bg-white"
-                                      title="Changing this re-derives the doctor amount from the therapist's rate card"
+                                      title="Changing this re-derives the therapist amount from the therapist's rate card"
                                     >
                                       <option value="first">First</option>
                                       <option value="followup">Follow-up</option>
