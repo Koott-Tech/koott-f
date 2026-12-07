@@ -173,9 +173,24 @@ const nextConfig = {
       // old URLs only wrapped the /admin pages; temporary (307) while the
       // admin is being redesigned, so browsers do not cache them for good.
       { source: '/superadmin', destination: '/admin', permanent: false },
+      // Before the catch-all below, so the old superadmin link takes one hop.
+      { source: '/superadmin/admin/doctors', destination: '/admin/therapists', permanent: false },
+      { source: '/superadmin/admin/today', destination: '/admin', permanent: false },
+      { source: '/superadmin/admin/timeline', destination: '/admin/users', permanent: false },
       { source: '/superadmin/admin/:path*', destination: '/admin/:path*', permanent: false },
       { source: '/superadmin/blogs/:path*', destination: '/admin/blogs/:path*', permanent: false },
       { source: '/superadmin/tasks', destination: '/admin/tasks', permanent: false },
+
+      // ----- admin redesign: pages that moved (Phases 3 and 6). The query is
+      // passed through, so old links keep their filters and drawer ids.
+      // Today became Home's queue (S3.3).
+      { source: '/admin/today', destination: '/admin', permanent: false },
+      // The Client timeline moved into the client drawer (S3.2); ?client=<id>
+      // is the drawer's own URL key, so /admin/timeline?client=5 opens it.
+      // /operations/timeline keeps its page.
+      { source: '/admin/timeline', destination: '/admin/users', permanent: false },
+      // The hidden Doctors page was removed in Phase 6; Therapists replaces it.
+      { source: '/admin/doctors', destination: '/admin/therapists', permanent: false },
     ];
   },
   // Rewrite analytics requests to bypass ad blockers
