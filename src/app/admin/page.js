@@ -169,7 +169,7 @@ export default function AdminDashboard() {
 
       // Load recent bookings for activity section (today's activity only)
       try {
-        const recentBookingsResponse = await adminApi.getRecentBookings(10);
+        const recentBookingsResponse = await dashboardApi.getRecentBookings(10);
         if (recentBookingsResponse && recentBookingsResponse.success) {
           setRecentBookings(recentBookingsResponse.data || []);
         }
@@ -463,8 +463,12 @@ export default function AdminDashboard() {
         </div>
         <div className="space-y-2 sm:space-y-3">
             {recentBookings.slice(0, 5).map((booking) => {
-              const clientName = booking.client?.child_name || 
-                `${booking.client?.first_name || ''} ${booking.client?.last_name || ''}`.trim() || 
+              // First + last name first, like the backend's getClientDisplayName: child_name
+              // is 'Pending' (a sign-up placeholder) for most clients.
+              const childName = booking.client?.child_name && booking.client.child_name !== 'Pending'
+                ? booking.client.child_name : '';
+              const clientName = `${booking.client?.first_name || ''} ${booking.client?.last_name || ''}`.trim() ||
+                childName ||
                 'Unknown Client';
               const psychologistName = booking.psychologist ? 
                 `Dr. ${booking.psychologist.first_name} ${booking.psychologist.last_name}` : 
