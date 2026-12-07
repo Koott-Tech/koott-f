@@ -1,5 +1,7 @@
 'use client';
 
+import { FIELD } from './financeUi';
+
 /** Shared bits for the financial statements pages (P&L, Balance Sheet, Fixed Assets). */
 export const inr = (n, { dash = true } = {}) => {
   if (n == null || (dash && Math.abs(Number(n)) < 0.005)) return dash ? '—' : '₹0';
@@ -32,14 +34,14 @@ export function Row({ label, value, prev, indent = 0, bold = false, top = false,
   const v = negative && value != null ? -Math.abs(value) : value;
   const pv = negative && prev != null ? -Math.abs(prev) : prev;
   return (
-    <tr className={`${top ? 'border-t border-gray-300' : ''} ${bold ? 'font-semibold text-gray-900' : 'text-gray-700'} ${onClick ? 'cursor-pointer hover:bg-gray-50' : ''}`} onClick={onClick}>
+    <tr className={`${top ? 'border-t border-separator-border-strong' : ''} ${bold ? 'text-body-semibold text-text-primary' : 'text-body-regular text-text-secondary'} ${onClick ? 'cursor-pointer hover:bg-background-secondary-hover' : ''}`} onClick={onClick}>
       <td className="py-1.5 pr-3" style={{ paddingLeft: `${indent * 16}px` }}>
-        {onClick && <span className="inline-block w-4 text-gray-400" aria-hidden="true">{open ? '▾' : '▸'}</span>}
-        <span className={muted ? 'text-gray-500' : ''}>{label}</span>
-        {note && <span className="block text-[11px] font-normal text-gray-400">{note}</span>}
+        {onClick && <span className="inline-block w-4 text-text-tertiary" aria-hidden="true">{open ? '▾' : '▸'}</span>}
+        <span className={muted ? 'text-text-secondary' : ''}>{label}</span>
+        {note && <span className="block text-caption-1-regular text-text-tertiary">{note}</span>}
       </td>
       <td className="py-1.5 text-right tabular-nums whitespace-nowrap">{inr(v)}</td>
-      {prev !== undefined && <td className="py-1.5 pl-4 text-right tabular-nums whitespace-nowrap text-gray-500">{inr(pv)}</td>}
+      {prev !== undefined && <td className="py-1.5 pl-4 text-right tabular-nums whitespace-nowrap text-text-secondary">{inr(pv)}</td>}
     </tr>
   );
 }
@@ -47,14 +49,14 @@ export function Row({ label, value, prev, indent = 0, bold = false, top = false,
 export function SectionTitle({ children, cols = 2 }) {
   return (
     <tr>
-      <td colSpan={cols} className="pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wide text-[#025545]">{children}</td>
+      <td colSpan={cols} className="pt-4 pb-1 text-caption-1-semibold uppercase tracking-wide text-accent-700">{children}</td>
     </tr>
   );
 }
 
 export function Notice({ tone = 'amber', children }) {
-  const c = tone === 'red' ? 'bg-red-50 border-red-200 text-red-800' : tone === 'green' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-900';
-  return <div className={`rounded-lg border px-3 py-2 text-sm mb-4 ${c}`}>{children}</div>;
+  const c = tone === 'red' ? 'bg-notification-error-background text-notification-error-foreground' : tone === 'green' ? 'bg-notification-success-background text-notification-success-foreground' : 'bg-status-needs-marking-bg text-status-needs-marking-text';
+  return <div role={tone === 'red' ? 'alert' : undefined} className={`rounded-xl px-3 py-2 text-body-regular ${c}`}>{children}</div>;
 }
 
 /**
@@ -71,14 +73,14 @@ export function PeriodFilter({ value, onChange }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <select aria-label="Period" value={value.key} onChange={(e) => onChange(e.target.value === 'custom' ? { key: 'custom', from: value.from || presetRange('this_month').from, to: value.to || todayIST() } : periodValue(e.target.value))}
-        className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm bg-white">
+        className={FIELD}>
         {PERIODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
       {value.key === 'custom' && (
         <>
-          <input type="date" aria-label="From" value={value.from || ''} onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })} className="px-2 py-1.5 border border-gray-300 rounded-lg text-sm bg-white" />
-          <span className="text-sm text-gray-500">to</span>
-          <input type="date" aria-label="To" value={value.to || ''} onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })} className="px-2 py-1.5 border border-gray-300 rounded-lg text-sm bg-white" />
+          <input type="date" aria-label="From" value={value.from || ''} onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })} className={FIELD} />
+          <span className="text-body-regular text-text-secondary">to</span>
+          <input type="date" aria-label="To" value={value.to || ''} onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })} className={FIELD} />
         </>
       )}
     </div>

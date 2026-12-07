@@ -41,7 +41,9 @@ function formatChange(change) {
 
 // value: what to show ("₹1,20,000", 42). change: percent vs the previous
 // period (number; positive is up). invert: true when a drop is good news
-// (e.g. no-shows), which swaps the colours, not the arrow.
+// (e.g. no-shows), which swaps the colours, not the arrow. hint: an optional
+// line under the value ("32% margin"). valueClassName: e.g. a token text
+// colour for a figure that is good or bad on its own (a net loss).
 export default function StatCard({
   label,
   value,
@@ -49,6 +51,8 @@ export default function StatCard({
   changeLabel = 'vs previous period',
   series,
   invert = false,
+  hint,
+  valueClassName = 'text-text-primary',
   className = '',
 }) {
   const hasChange = typeof change === 'number' && Number.isFinite(change);
@@ -62,9 +66,10 @@ export default function StatCard({
     <div className={`flex flex-col gap-2 rounded-xl border border-separator-border bg-background-full p-4 ${className}`.trim()}>
       <span className="text-body-regular text-text-secondary">{label}</span>
       <div className="flex items-end justify-between gap-3">
-        <span className="text-title-1-medium text-text-primary tabular-nums">{value}</span>
+        <span className={`min-w-0 break-words text-title-1-medium tabular-nums ${valueClassName}`}>{value}</span>
         {series ? <Sparkline series={series} className={lineClass} /> : null}
       </div>
+      {hint ? <span className="text-caption-1-regular text-text-secondary">{hint}</span> : null}
       {hasChange ? (
         <div className="flex items-center gap-2">
           <Chip color={color} data-direction={dir}>

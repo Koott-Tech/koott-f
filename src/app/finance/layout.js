@@ -27,6 +27,10 @@ import {
 } from 'lucide-react';
 import TaskDock from '@/components/tasks/TaskDock';
 import { useAuth } from '@/contexts/AuthContext';
+// BoardUI's sheet with the Koott theme: the Finance pages are restyled to the
+// admin kit (admin redesign Phase 5) and each wraps itself in its own
+// BoardRoot. Safe for the rest of this layout; see src/styles/board/koott-theme.css.
+import '@/styles/board/admin.css';
 
 
 // Cache removed - always fetch fresh data from API
