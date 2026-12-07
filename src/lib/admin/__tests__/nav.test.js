@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { NAV_GROUPS, MOBILE_TABS, COUNT_KEYS, navFor, flatNavFor, matchNav } from '../nav';
+import { NAV_GROUPS, MOBILE_TABS, COUNT_KEYS, HIDDEN_ROUTES, navFor, flatNavFor, matchNav, matchHiddenRoute } from '../nav';
 
 const allItems = NAV_GROUPS.flatMap((g) => g.items);
 const appDir = path.join(__dirname, '../../../app');
@@ -67,5 +67,21 @@ describe('admin nav config', () => {
     expect(matchNav('/superadmin/finance', 'superadmin').item.label).toBe('Finance overview');
     expect(matchNav('/superadmin/finance', 'admin')).toBeNull();
     expect(matchNav('/staff', 'admin')).toBeNull();
+  });
+
+  test('Home owns /admin only, so pages outside the nav have no active item', () => {
+    expect(matchNav('/admin/kit', 'admin')).toBeNull();
+    expect(matchNav('/admin/kit/table', 'superadmin')).toBeNull();
+    expect(matchNav('/admin/no-such-page', 'admin')).toBeNull();
+    expect(matchNav('/admin/today', 'admin').item.label).toBe('Today');
+  });
+
+  test('hidden routes stay out of the sidebar and match by longest href', () => {
+    const hrefs = flatNavFor('superadmin', { includePlanned: true }).map((i) => i.href);
+    for (const r of HIDDEN_ROUTES) expect(hrefs).not.toContain(r.href);
+    expect(matchHiddenRoute('/admin/kit', 'admin').label).toBe('BoardUI kit');
+    expect(matchHiddenRoute('/admin/kit/table/', 'superadmin').label).toBe('Table demo');
+    expect(matchHiddenRoute('/admin/kit/table', 'therapist')).toBeNull();
+    expect(matchHiddenRoute('/admin/bookings', 'admin')).toBeNull();
   });
 });

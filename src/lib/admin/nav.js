@@ -11,6 +11,7 @@
  * - countKey: the field of GET /admin/nav-counts (S1.4) shown as a badge.
  * - planned: the page is not built yet. The item is kept here so its place is
  *   decided, but navFor() leaves it out until the page exists.
+ * - exact: the item owns only its own path, not the paths under it (Home).
  */
 import {
   RiHome5Line,
@@ -78,7 +79,7 @@ export const NAV_GROUPS = [
     label: 'Daily work',
     roles: ADMIN,
     items: [
-      { label: 'Home', href: '/admin', icon: RiHome5Line },
+      { label: 'Home', href: '/admin', icon: RiHome5Line, exact: true },
       // Not in the plan's list, but the page exists and Phase 1 must reach every
       // page. Home takes over its job in S3.3; it can go then.
       { label: 'Today', href: '/admin/today', icon: RiSunLine },
@@ -192,6 +193,16 @@ export const NAV_GROUPS = [
 ];
 
 /**
+ * Pages that are not in the sidebar but still need a title in the top bar
+ * (pageTitleFor). Each is { label, href, roles, group? }; like nav items, a
+ * route owns the paths under it, and the longest href wins.
+ */
+export const HIDDEN_ROUTES = [
+  { label: 'BoardUI kit', href: '/admin/kit', roles: ADMIN },
+  { label: 'Table demo', href: '/admin/kit/table', roles: ADMIN, group: 'BoardUI kit' },
+];
+
+/**
  * Phone tab bar (D15, S1.7). Search opens the ⌘K palette and More opens the
  * full nav as a left drawer, so those two are actions, not links.
  */
@@ -227,18 +238,31 @@ export function flatNavFor(role, options) {
   return navFor(role, options).flatMap((g) => g.items.map((i) => ({ ...i, group: g.label, groupId: g.id })));
 }
 
+const normPath = (pathname) => (pathname || '').replace(/\/+$/, '') || '/';
+const owns = (item, path) => path === item.href || (!item.exact && path.startsWith(`${item.href}/`));
+
+function longestOwner(items, path) {
+  let best = null;
+  for (const item of items) {
+    if (owns(item, path) && (!best || item.href.length > best.href.length)) best = item;
+  }
+  return best;
+}
+
 /**
  * The item that owns a path, for the active state and the breadcrumb: the
  * longest href that is the path or a parent of it, so /admin/bookings/123
- * matches Bookings and /admin matches Home only on /admin itself (or a child
- * no other item owns). Returns { group, item } or null.
+ * matches Bookings. Home is exact: it matches /admin only, so a page outside
+ * the nav (the kit, an old URL) has no active item. Returns { group, item }
+ * or null.
  */
 export function matchNav(pathname, role) {
-  const path = (pathname || '').replace(/\/+$/, '') || '/';
-  let best = null;
-  for (const item of flatNavFor(role)) {
-    const owns = path === item.href || path.startsWith(`${item.href}/`);
-    if (owns && (!best || item.href.length > best.href.length)) best = item;
-  }
+  const best = longestOwner(flatNavFor(role), normPath(pathname));
   return best ? { group: best.group, item: best } : null;
+}
+
+/** The hidden route (HIDDEN_ROUTES) that owns a path for this role, or null. */
+export function matchHiddenRoute(pathname, role) {
+  const routes = HIDDEN_ROUTES.filter((r) => allowed(r.roles, role));
+  return longestOwner(routes, normPath(pathname));
 }

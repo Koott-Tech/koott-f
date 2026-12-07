@@ -69,7 +69,14 @@ describe('pageTitleFor', () => {
     expect(pageTitleFor('/superadmin/finance/tds', 'superadmin')).toMatchObject({ title: 'TDS', group: 'Finance' });
   });
 
+  it('titles the kit pages from the hidden routes', () => {
+    expect(pageTitleFor('/admin/kit', 'admin')).toEqual({ title: 'BoardUI kit', group: null, href: '/admin/kit' });
+    expect(pageTitleFor('/admin/kit/table', 'superadmin')).toEqual({ title: 'Table demo', group: 'BoardUI kit', href: '/admin/kit/table' });
+    expect(pageTitleFor('/admin', 'admin')).toMatchObject({ title: 'Home', group: 'Daily work' });
+  });
+
   it('falls back for pages outside the nav', () => {
+    expect(pageTitleFor('/admin/no-such-page', 'admin')).toEqual({ title: 'Admin', group: null, href: null });
     expect(pageTitleFor('/superadmin/finance', 'admin')).toEqual({ title: 'Admin', group: null, href: null });
   });
 });
