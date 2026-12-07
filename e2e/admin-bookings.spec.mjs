@@ -117,13 +117,23 @@ test('book → reschedule → mark complete → Undo; no-show → Undo', async (
   expect(api.state.sessions.find((s) => s.id === 's-new').status).toBe('rescheduled');
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
+  // Wait until the drawer is really gone before touching the table: its exit
+  // animation has ended and it has left the page (while closing, its overlay
+  // takes the next click), and closing has stepped the URL back past
+  // ?booking= (that history step re-renders the page and can shut a menu
+  // opened in the meantime).
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator('[data-exiting]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/[?&]booking=/);
 
   /* ------------------------------------------- no-show on another + Undo */
-  await page.getByRole('button', { name: 'More actions for Kiran Das' }).click();
-  await page
-    .getByRole('dialog', { name: 'More actions for Kiran Das' })
-    .getByRole('button', { name: 'No-show: client didn’t join' })
-    .click();
+  const rowMenu = page.getByRole('dialog', { name: 'More actions for Kiran Das' });
+  // Open the row's ⋮ menu; if a late re-render shut it, open it again.
+  await expect(async () => {
+    if (!(await rowMenu.isVisible())) await page.getByRole('button', { name: 'More actions for Kiran Das' }).click();
+    await expect(rowMenu).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await rowMenu.getByRole('button', { name: 'No-show: client didn’t join' }).click();
   await expect(page.getByText('Kiran Das: client no-show')).toBeVisible();
   const [noShow] = api.find('PUT', '/admin/sessions/s-other/no-show');
   expect(noShow.body).toEqual({ no_show_by: 'client' });
