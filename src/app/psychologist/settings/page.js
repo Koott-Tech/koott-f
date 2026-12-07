@@ -3,13 +3,21 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { psychologistApi } from "../../../lib/backendApi";
 import TherapistTimeBlocking from "../../../components/TherapistTimeBlocking";
-import { 
-  AlertCircle,
-  CheckCircle,
-  Calendar,
-  CalendarOff,
-  RefreshCw
-} from "lucide-react";
+import {
+  RiArrowLeftSLine,
+  RiArrowRightSLine,
+  RiCalendarCloseLine,
+  RiCalendarLine,
+  RiCheckboxCircleLine,
+  RiErrorWarningLine,
+  RiLoader4Line,
+  RiMapPinLine,
+  RiRefreshLine,
+} from "@remixicon/react";
+import { Button } from "@/components/board/base/buttons/button";
+import { Chip } from "@/components/board/base/badges/chip";
+import { EmptyState } from "@/components/admin/kit";
+import { CARD, KitPage } from "@/components/admin/kit/pageUi";
 
 export default function PsychologistSettings() {
   const { user, token } = useAuth();
@@ -265,22 +273,23 @@ export default function PsychologistSettings() {
   
   const getEventColor = (summary, source) => {
     // Koott events are always green
+    // Theme tokens (BoardUI status colours)
     if (source === 'koott') {
-      return 'bg-green-100 border-green-400 text-green-900';
+      return 'bg-status-completed-bg text-status-completed-text';
     }
     
     // External events colored by type
     const lower = summary?.toLowerCase() || '';
     if (lower.includes('betterhelp') || lower.includes('therapy') || lower.includes('session')) {
-      return 'bg-purple-100 border-purple-300 text-purple-800';
+      return 'bg-status-purple-background text-status-purple-text';
     }
     if (lower.includes('talkspace') || lower.includes('counseling')) {
-      return 'bg-[#025545]/10 border-[#025545]/30 text-[#025545]';
+      return 'bg-accent-50 text-accent-700';
     }
     if (lower.includes('meeting') || lower.includes('call')) {
-      return 'bg-orange-100 border-orange-300 text-orange-800';
+      return 'bg-status-orange-background text-status-orange-text';
     }
-    return 'bg-gray-100 border-gray-300 text-gray-800';
+    return 'bg-background-tertiary-default text-text-primary';
   };
   
   const getDaysInMonth = (date) => {
@@ -318,303 +327,240 @@ export default function PsychologistSettings() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-600 text-lg">User not found</p>
-        </div>
-      </div>
+      <KitPage>
+        <EmptyState icon={RiErrorWarningLine} message="User not found" />
+      </KitPage>
     );
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8">
-      <div className="sm:flex sm:items-center">
-        <div className="sm:flex-auto">
-          <h6 className="font-semibold text-gray-900">Calendar &amp; Availability</h6>
-        </div>
-      </div>
+    <KitPage title="Calendar & Availability" maxWidth="max-w-5xl">
+      {/* Google Calendar Integration */}
+      <section aria-labelledby="google-calendar-title" className={CARD}>
+        <h2 id="google-calendar-title" className="flex items-center gap-2 border-b border-separator-border px-4 py-3 text-body-semibold text-text-primary sm:px-6">
+          <RiCalendarLine className="size-5 text-foreground-icon-secondary" aria-hidden />
+          Google Calendar
+        </h2>
+        <div className="flex flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6">
+          <div className="flex flex-col gap-4">
+            {!isCalendarConnected && (
+              <p className="text-body-regular text-text-secondary">Busy times in your Google Calendar are blocked on Koott.</p>
+            )}
 
-      {/* Profile Form */}
-      <div className="mt-8">
-        <div className="space-y-8">
-          {/* Google Calendar Integration */}
-          <div className="bg-white shadow rounded-lg">
-            <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
-              <p className="font-medium text-gray-900 text-sm sm:text-base flex items-center">
-                <Calendar className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
-                Google Calendar
-              </p>
-            </div>
-            <div className="px-4 sm:px-6 py-4 sm:py-6 space-y-4">
-              <div className="flex items-start">
-                <div className="flex-1">
-                  {!isCalendarConnected && (
-                    <p className="text-sm text-gray-600 mb-4">Busy times in your Google Calendar are blocked on Koott.</p>
-                  )}
-                  
-                  {isCalendarConnected ? (
-                    <div className="space-y-4">
-                      <div className="flex items-center">
-                        <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
-                        <span className="text-sm text-green-700 font-medium">Google Calendar Connected</span>
-                      </div>
-                      
-                      {lastSyncTime && (
-                        <p className="text-xs text-gray-500">
-                          Last synced: {lastSyncTime.toLocaleString()}
-                        </p>
-                      )}
-                      
-                      <div className="flex gap-3">
-                        <button
-                          type="button"
-                          onClick={handleSyncNow}
-                          disabled={isSyncing}
-                          className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#025545] disabled:opacity-50"
-                        >
-                          {isSyncing ? (
-                            <>
-                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-700 mr-2"></div>
-                              Syncing...
-                            </>
-                          ) : (
-                            <>
-                              <RefreshCw className="h-4 w-4 mr-2" />
-                              Sync Now
-                            </>
-                          )}
-                        </button>
-                        
-                        <button
-                          type="button"
-                          onClick={handleDisconnectGoogleCalendar}
-                          disabled={isSyncing}
-                          className="inline-flex items-center px-4 py-2 border border-red-300 text-sm font-medium rounded-md text-red-700 bg-white hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
-                        >
-                          Disconnect Calendar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleConnectGoogleCalendar}
-                      className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-[#025545] hover:bg-[#012f23] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#025545]"
-                    >
-                      <Calendar className="h-4 w-4 mr-2" />
-                      Connect Google Calendar
-                    </button>
-                  )}
-                  
-                  {calendarError && (
-                    <div className="mt-4 bg-red-50 border border-red-200 rounded-md p-3">
-                      <p className="text-sm text-red-700">{calendarError}</p>
-                    </div>
-                  )}
+            {isCalendarConnected ? (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2 text-body-medium text-status-completed-text">
+                  <RiCheckboxCircleLine className="size-5" aria-hidden />
+                  Google Calendar Connected
+                </div>
+
+                {lastSyncTime && (
+                  <p className="text-caption-1-regular text-text-secondary">
+                    Last synced: {lastSyncTime.toLocaleString()}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    leadingIcon={isSyncing ? RiLoader4Line : RiRefreshLine}
+                    className={isSyncing ? '[&>svg]:animate-spin' : ''}
+                    onClick={handleSyncNow}
+                    disabled={isSyncing}
+                  >
+                    {isSyncing ? 'Syncing...' : 'Sync Now'}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="danger"
+                    onClick={handleDisconnectGoogleCalendar}
+                    disabled={isSyncing}
+                  >
+                    Disconnect Calendar
+                  </Button>
                 </div>
               </div>
-              
-              {/* Calendar Events Display */}
-              {isCalendarConnected && (
-                <div className="mt-6">
-                  {/* Month Calendar View */}
-                  <div className="mb-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <p className="text-sm font-semibold text-gray-900">Your calendar</p>
-                      <button
-                        onClick={fetchCalendarEvents}
-                        disabled={isLoadingEvents}
-                        className="text-xs text-[#025545] hover:text-[#012f23] flex items-center gap-1"
-                      >
-                        {isLoadingEvents ? (
-                          <>
-                            <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#025545]"></div>
-                            Loading...
-                          </>
-                        ) : (
-                          <>
-                            <RefreshCw className="h-3 w-3" />
-                            Refresh
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    
-                    {/* Calendar Header */}
-                    <div className="bg-white border rounded-lg p-2 sm:p-3 w-full max-w-2xl mx-auto overflow-x-auto">
-                      <div className="flex items-center justify-between mb-2 sm:mb-3">
-                        <button
-                          onClick={() => navigateMonth(-1)}
-                          className="p-1 sm:p-1.5 hover:bg-gray-100 rounded-full"
-                        >
-                          <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                          </svg>
-                        </button>
-                        <p className="font-semibold text-sm sm:text-base">
-                          {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                        </p>
-                        <button
-                          onClick={() => navigateMonth(1)}
-                          className="p-1 sm:p-1.5 hover:bg-gray-100 rounded-full"
-                        >
-                          <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
-                        </button>
-                      </div>
-                      
-                      {/* Calendar Grid */}
-                      <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
-                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                          <div key={day} className="text-center text-[10px] sm:text-xs font-semibold text-gray-600 py-1 sm:py-1.5">
-                            {day}
-                          </div>
-                        ))}
-                        
-                        {(() => {
-                          const { daysInMonth, startingDayOfWeek, year, month } = getDaysInMonth(currentMonth);
-                          const days = [];
-                          
-                          // Empty cells before first day
-                          for (let i = 0; i < startingDayOfWeek; i++) {
-                            days.push(
-                              <div key={`empty-${i}`} className="aspect-square"></div>
-                            );
-                          }
-                          
-                          // Days of month
-                          for (let day = 1; day <= daysInMonth; day++) {
-                            const date = new Date(year, month, day);
-                            const eventsForDay = getEventsForDate(date);
-                            const isToday = date.toDateString() === new Date().toDateString();
-                            const isSelected = date.toDateString() === selectedDate.toDateString();
-                            
-                            days.push(
-                              <button
-                                key={day}
-                                onClick={() => setSelectedDate(date)}
-                                className={`aspect-square text-[10px] sm:text-xs rounded transition-colors ${
-                                  isToday ? 'bg-[#025545]/10 font-bold' : ''
-                                } ${
-                                  isSelected ? 'ring-1 sm:ring-2 ring-[#025545]' : ''
-                                } ${
-                                  eventsForDay.length > 0 ? 'bg-red-50 hover:bg-red-100' : 'hover:bg-gray-100'
-                                }`}
-                              >
-                                <div className="flex flex-col items-center justify-center h-full">
-                                  <span className={eventsForDay.length > 0 ? 'text-red-700 font-semibold' : ''}>{day}</span>
-                                  {eventsForDay.length > 0 && (
-                                    <div className="flex gap-0.5 mt-0.5">
-                                      {eventsForDay.slice(0, 3).map((_, i) => (
-                                        <div key={i} className="w-0.5 h-0.5 sm:w-1 sm:h-1 bg-red-500 rounded-full"></div>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                              </button>
-                            );
-                          }
-                          
-                          return days;
-                        })()}
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Selected Date Events */}
-                  <div className="bg-white border rounded-lg p-4">
-                    <p className="text-sm font-semibold text-gray-900 mb-3">
-                      Events for {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+            ) : (
+              <div>
+                <Button
+                  type="button"
+                  leadingIcon={RiCalendarLine}
+                  onClick={handleConnectGoogleCalendar}
+                >
+                  Connect Google Calendar
+                </Button>
+              </div>
+            )}
+
+            {calendarError && (
+              <div role="alert" className="rounded-lg bg-status-no-show-bg px-3 py-2 text-body-regular text-status-no-show-text">
+                {calendarError}
+              </div>
+            )}
+          </div>
+
+          {/* Calendar Events Display */}
+          {isCalendarConnected && (
+            <div className="flex flex-col gap-4">
+              {/* Month Calendar View */}
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-body-semibold text-text-primary">Your calendar</p>
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    leadingIcon={isLoadingEvents ? RiLoader4Line : RiRefreshLine}
+                    className={isLoadingEvents ? '[&>svg]:animate-spin' : ''}
+                    onClick={fetchCalendarEvents}
+                    disabled={isLoadingEvents}
+                  >
+                    {isLoadingEvents ? 'Loading...' : 'Refresh'}
+                  </Button>
+                </div>
+
+                {/* Calendar Header */}
+                <div className="mx-auto w-full max-w-2xl rounded-xl border border-separator-border p-2 sm:p-3">
+                  <div className="mb-2 flex items-center justify-between sm:mb-3">
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftSLine} aria-label="Previous month" onClick={() => navigateMonth(-1)} />
+                    <p className="text-body-semibold text-text-primary">
+                      {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                     </p>
-                    
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiArrowRightSLine} aria-label="Next month" onClick={() => navigateMonth(1)} />
+                  </div>
+
+                  {/* Calendar Grid */}
+                  <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
+                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                      <div key={day} className="py-1 text-center text-caption-2-regular text-text-secondary sm:py-1.5 sm:text-caption-1-medium">
+                        {day}
+                      </div>
+                    ))}
+
                     {(() => {
-                      const dayEvents = getEventsForDate(selectedDate);
-                      return dayEvents.length > 0 ? (
-                        <div className="space-y-2">
-                          {dayEvents.map((event, index) => (
-                            <div
-                              key={index}
-                              className={`p-3 rounded-lg border ${getEventColor(event.summary, event.source)}`}
-                            >
-                              <div className="flex items-start justify-between">
-                                <div className="flex-1">
-                                  <p className="font-medium text-sm">{event.summary || 'Untitled Event'}</p>
-                                  <p className="text-xs mt-1 opacity-80">
-                                    {new Date(event.start.dateTime || event.start.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
-                                    {event.end && ` - ${new Date(event.end.dateTime || event.end.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`}
-                                  </p>
-                                  {event.location && (
-                                    <p className="text-xs mt-1 opacity-70">📍 {event.location}</p>
-                                  )}
+                      const { daysInMonth, startingDayOfWeek, year, month } = getDaysInMonth(currentMonth);
+                      const days = [];
+
+                      // Empty cells before first day
+                      for (let i = 0; i < startingDayOfWeek; i++) {
+                        days.push(
+                          <div key={`empty-${i}`} className="aspect-square"></div>
+                        );
+                      }
+
+                      // Days of month
+                      for (let day = 1; day <= daysInMonth; day++) {
+                        const date = new Date(year, month, day);
+                        const eventsForDay = getEventsForDate(date);
+                        const isToday = date.toDateString() === new Date().toDateString();
+                        const isSelected = date.toDateString() === selectedDate.toDateString();
+
+                        days.push(
+                          <button
+                            key={day}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setSelectedDate(date)}
+                            className={`aspect-square rounded-lg text-caption-2-regular text-text-primary transition-colors sm:text-caption-1-regular ${
+                              isToday ? 'bg-accent-50 font-semibold' : ''
+                            } ${
+                              isSelected ? 'ring-1 ring-inset ring-accent-700 sm:ring-2' : ''
+                            } ${
+                              eventsForDay.length > 0 ? 'bg-status-no-show-bg hover:bg-status-rose-background' : 'hover:bg-background-secondary-default'
+                            }`}
+                          >
+                            <div className="flex h-full flex-col items-center justify-center">
+                              <span className={eventsForDay.length > 0 ? 'font-semibold text-status-no-show-text' : ''}>{day}</span>
+                              {eventsForDay.length > 0 && (
+                                <div className="mt-0.5 flex gap-0.5">
+                                  {eventsForDay.slice(0, 3).map((_, i) => (
+                                    <div key={i} className="size-0.5 rounded-full bg-status-no-show-dot sm:size-1"></div>
+                                  ))}
                                 </div>
-                                <div className="ml-3">
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                                    event.source === 'koott' 
-                                      ? 'bg-green-200 text-green-900' 
-                                      : 'bg-white/50'
-                                  }`}>
-                                    {event.source === 'koott' ? 'Koott' : 'External'}
-                                  </span>
-                                </div>
-                              </div>
+                              )}
                             </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="text-center py-6 bg-gray-50 rounded-lg">
-                          <p className="text-sm text-gray-600">No events on this date</p>
-                        </div>
-                      );
+                          </button>
+                        );
+                      }
+
+                      return days;
                     })()}
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
+              </div>
 
-          {/* Blocking your own time */}
-          <div className="bg-white shadow rounded-lg">
-            <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
-              <p className="font-medium text-gray-900 text-sm sm:text-base flex items-center">
-                <CalendarOff className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
-                Block your time
-              </p>
-            </div>
-            <TherapistTimeBlocking calendarConnected={isCalendarConnected} />
-          </div>
+              {/* Selected Date Events */}
+              <div className="flex flex-col gap-3 rounded-xl border border-separator-border p-4">
+                <p className="text-body-semibold text-text-primary">
+                  Events for {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                </p>
 
-          {/* Error and Success Messages */}
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <div className="flex">
-                <AlertCircle className="h-5 w-5 text-red-400" />
-                <p className="ml-3 text-sm text-red-700">{error}</p>
+                {(() => {
+                  const dayEvents = getEventsForDate(selectedDate);
+                  return dayEvents.length > 0 ? (
+                    <div className="flex flex-col gap-2">
+                      {dayEvents.map((event, index) => (
+                        <div
+                          key={index}
+                          className={`rounded-lg p-3 ${getEventColor(event.summary, event.source)}`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words text-body-medium">{event.summary || 'Untitled Event'}</p>
+                              <p className="mt-1 text-caption-1-regular opacity-80">
+                                {new Date(event.start.dateTime || event.start.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
+                                {event.end && ` - ${new Date(event.end.dateTime || event.end.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`}
+                              </p>
+                              {event.location && (
+                                <p className="mt-1 flex items-center gap-1 break-words text-caption-1-regular opacity-70">
+                                  <RiMapPinLine className="size-3.5 shrink-0" aria-hidden />
+                                  {event.location}
+                                </p>
+                              )}
+                            </div>
+                            <Chip color={event.source === 'koott' ? 'lime' : 'soft'} className="shrink-0">
+                              {event.source === 'koott' ? 'Koott' : 'External'}
+                            </Chip>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="rounded-lg bg-background-secondary-default py-6 text-center text-body-regular text-text-secondary">
+                      No events on this date
+                    </p>
+                  );
+                })()}
               </div>
             </div>
           )}
-
-          {success && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex">
-                <CheckCircle className="h-5 w-5 text-green-400" />
-                <p className="ml-3 text-sm text-green-700">{success}</p>
-              </div>
-            </div>
-          )}
-
         </div>
-      </div>
-    </div>
+      </section>
+
+      {/* Blocking your own time */}
+      <section aria-labelledby="block-time-title" className={CARD}>
+        <h2 id="block-time-title" className="flex items-center gap-2 border-b border-separator-border px-4 py-3 text-body-semibold text-text-primary sm:px-6">
+          <RiCalendarCloseLine className="size-5 text-foreground-icon-secondary" aria-hidden />
+          Block your time
+        </h2>
+        <TherapistTimeBlocking calendarConnected={isCalendarConnected} />
+      </section>
+
+      {/* Error and Success Messages */}
+      {error && (
+        <div role="alert" className="flex items-center gap-3 rounded-xl bg-status-no-show-bg px-4 py-3 text-body-regular text-status-no-show-text">
+          <RiErrorWarningLine className="size-5 shrink-0" aria-hidden />
+          <p>{error}</p>
+        </div>
+      )}
+
+      {success && (
+        <div role="status" className="flex items-center gap-3 rounded-xl bg-status-completed-bg px-4 py-3 text-body-regular text-status-completed-text">
+          <RiCheckboxCircleLine className="size-5 shrink-0" aria-hidden />
+          <p>{success}</p>
+        </div>
+      )}
+    </KitPage>
   );
 }
-
-
-
-
-
-
-
-
-
