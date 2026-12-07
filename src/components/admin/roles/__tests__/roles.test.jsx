@@ -57,7 +57,7 @@ jest.mock('next/navigation', () => {
 
 import RolesPage from '../RolesPage';
 import { clearStaffCache } from '../useStaff';
-import { accessOf, displayName, filterStaff, formatSignIn, replaceRow, roleChangeError, roleLabel } from '../rolesFormat';
+import { accessOf, displayName, filterStaff, formatLastActive, replaceRow, roleChangeError, roleLabel } from '../rolesFormat';
 import { clearHistoryCache } from '../../kit';
 import { flatNavFor } from '../../../../lib/admin/nav';
 
@@ -140,7 +140,7 @@ test('helpers: names, labels, search, row replace, access marks', () => {
   expect(displayName({ name: '  ', email: 'x@y.in' })).toBe('x@y.in');
   expect(roleLabel('hr', ROLES)).toBe('HR');
   expect(roleLabel('finance')).toBe('Finance');
-  expect(formatSignIn(null)).toBe('Never');
+  expect(formatLastActive(null)).toBe('Never');
   expect(filterStaff(STAFF, 'RAVI').map((r) => r.id)).toEqual(['u2']);
   expect(filterStaff(STAFF, 'asha')).toHaveLength(1);
   expect(filterStaff(STAFF, '')).toBe(STAFF);
@@ -186,7 +186,7 @@ test('lists staff once (email when there is no name) and searches in the browser
   expect(within(table).getByText('You')).toBeInTheDocument();
   expect(within(table).getByText('Inactive')).toBeInTheDocument();
   expect(within(table).getByText('Never')).toBeInTheDocument();
-  expect(within(table).getByRole('columnheader', { name: 'Last sign-in' })).toBeInTheDocument();
+  expect(within(table).getByRole('columnheader', { name: 'Last active' })).toBeInTheDocument();
 
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search staff' }), { target: { value: 'ravi' } });
   await waitFor(() => expect(within(table).queryByText('Asha Menon')).not.toBeInTheDocument());

@@ -12,7 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { superadminApi } from '@/lib/backendApi';
 import RoleAccessTable from './RoleAccessTable';
 import StaffDrawer, { STAFF_RESOURCE } from './StaffDrawer';
-import { ROLE_COLOR, displayName, filterStaff, formatSignIn, replaceRow, roleChangeError, roleLabel } from './rolesFormat';
+import { ROLE_COLOR, displayName, filterStaff, formatLastActive, replaceRow, roleChangeError, roleLabel } from './rolesFormat';
 import { useRoleAccess, useStaff } from './useStaff';
 
 /** The drawer's URL key: ?staff=<user id>. */
@@ -124,9 +124,9 @@ function RolesBody() {
           </Chip>
         ),
       }),
-      textColumn('lastActive', 'Last sign-in', {
+      textColumn('lastActive', 'Last active', {
         className: 'w-36 whitespace-nowrap',
-        format: (v) => <span className={v ? 'text-text-secondary' : 'text-text-tertiary'}>{formatSignIn(v)}</span>,
+        format: (v) => <span className={v ? 'text-text-secondary' : 'text-text-tertiary'}>{formatLastActive(v)}</span>,
       }),
       textColumn('isActive', 'Account', {
         className: 'w-28',

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { NAV_GROUPS, MOBILE_TABS, COUNT_KEYS, HIDDEN_ROUTES, navFor, flatNavFor, matchNav, matchHiddenRoute } from '../nav';
+import { NAV_GROUPS, MOBILE_TABS, COUNT_KEYS, HIDDEN_ROUTES, navFor, flatNavFor, matchNav, matchNavTitle, matchHiddenRoute } from '../nav';
 
 const allItems = NAV_GROUPS.flatMap((g) => g.items);
 const appDir = path.join(__dirname, '../../../app');
@@ -85,5 +85,16 @@ describe('admin nav config', () => {
     expect(matchHiddenRoute('/admin/kit/table/', 'superadmin').label).toBe('Table demo');
     expect(matchHiddenRoute('/admin/kit/table', 'therapist')).toBeNull();
     expect(matchHiddenRoute('/admin/bookings', 'admin')).toBeNull();
+  });
+});
+
+describe('matchNavTitle', () => {
+  it('matches Roles & access for admins without adding it to their nav', () => {
+    expect(matchNav('/admin/roles', 'admin')).toBeNull();
+    expect(flatNavFor('admin').map((i) => i.href)).not.toContain('/admin/roles');
+    expect(matchNavTitle('/admin/roles', 'admin').item.label).toBe('Roles & access');
+    expect(matchNavTitle('/admin/roles', 'superadmin').group).toBe('Team');
+    expect(matchNavTitle('/superadmin/finance', 'admin')).toBeNull();
+    expect(matchNavTitle('/admin/inbox', 'admin')).toBeNull();
   });
 });

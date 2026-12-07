@@ -75,6 +75,12 @@ describe('pageTitleFor', () => {
     expect(pageTitleFor('/admin', 'admin')).toMatchObject({ title: 'Home', group: 'Daily work' });
   });
 
+  it("titles a page for roles that can open it but don't see its nav item", () => {
+    expect(pageTitleFor('/admin/roles', 'admin')).toEqual({ title: 'Roles & access', group: 'Team', href: '/admin/roles' });
+    expect(pageTitleFor('/admin/roles', 'superadmin')).toEqual({ title: 'Roles & access', group: 'Team', href: '/admin/roles' });
+    expect(pageTitleFor('/admin/roles', 'therapist')).toEqual({ title: 'Admin', group: null, href: null });
+  });
+
   it('falls back for pages outside the nav', () => {
     expect(pageTitleFor('/admin/no-such-page', 'admin')).toEqual({ title: 'Admin', group: null, href: null });
     expect(pageTitleFor('/superadmin/finance', 'admin')).toEqual({ title: 'Admin', group: null, href: null });

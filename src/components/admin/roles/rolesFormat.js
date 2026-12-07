@@ -21,8 +21,8 @@ export function roleLabel(role, roles) {
 /** What to call a person: their name, or their email when there is none. */
 export const displayName = (s) => (s?.name && String(s.name).trim()) || s?.email || 'Unnamed';
 
-/** "3 Dec 10:02", or "Never" when there is no sign-in on record. */
-export const formatSignIn = (iso, now) => (iso ? formatWhen(iso, now) || 'Never' : 'Never');
+/** "3 Dec 10:02", or "Never" when they have not been active (lastActive: their most recent request). */
+export const formatLastActive = (iso, now) => (iso ? formatWhen(iso, now) || 'Never' : 'Never');
 
 /** Rows whose name or email contains the search text (any case). */
 export function filterStaff(rows, q) {

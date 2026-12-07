@@ -4,7 +4,7 @@
  * these; the nav itself is in ./nav.js.
  */
 import { dashboardFor } from '@/lib/staffRoles';
-import { matchNav, matchHiddenRoute } from './nav';
+import { matchNavTitle, matchHiddenRoute } from './nav';
 
 /** Who may open each area. /admin is shared; /superadmin is Finance, Psychologist and its CMS. */
 export const AREA_ROLES = {
@@ -44,12 +44,13 @@ export function isCmsEditorPath(pathname) {
 }
 
 /**
- * The top bar's title for a path: the nav item that owns it and its group,
+ * The top bar's title for a path: the nav item that owns it and its group
+ * (matchNavTitle, so titleRoles count),
  * else a hidden route (the kit pages). Anything else (an old URL) gets a
  * plain fallback.
  */
 export function pageTitleFor(pathname, role) {
-  const hit = matchNav(pathname, role);
+  const hit = matchNavTitle(pathname, role);
   if (hit) return { title: hit.item.label, group: hit.group, href: hit.item.href };
   const hidden = matchHiddenRoute(pathname, role);
   if (hidden) return { title: hidden.label, group: hidden.group ?? null, href: hidden.href };

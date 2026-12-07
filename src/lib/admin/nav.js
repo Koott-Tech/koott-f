@@ -12,6 +12,8 @@
  * - planned: the page is not built yet. The item is kept here so its place is
  *   decided, but navFor() leaves it out until the page exists.
  * - exact: the item owns only its own path, not the paths under it (Home).
+ * - titleRoles: who gets the item's title in the top bar when they open its
+ *   page, if wider than roles (the page itself says who may use it).
  */
 import {
   RiHome5Line,
@@ -130,7 +132,8 @@ export const NAV_GROUPS = [
       { label: 'Job applications', href: '/admin/applications', icon: RiBriefcaseLine },
       { label: 'Documents', href: '/admin/documents', icon: RiFolder3Line },
       // Phase 4: superadmins only (the page shows "Superadmins only" to anyone else).
-      { label: 'Roles & access', href: '/admin/roles', icon: RiShieldKeyholeLine, roles: SUPERADMIN },
+      // Admins don't see the item but still get its title if they open the page.
+      { label: 'Roles & access', href: '/admin/roles', icon: RiShieldKeyholeLine, roles: SUPERADMIN, titleRoles: ADMIN },
     ],
   },
   {
@@ -255,6 +258,19 @@ function longestOwner(items, path) {
  */
 export function matchNav(pathname, role) {
   const best = longestOwner(flatNavFor(role), normPath(pathname));
+  return best ? { group: best.group, item: best } : null;
+}
+
+/**
+ * Like matchNav, but for the top bar's title: an item also matches for the
+ * roles in its titleRoles, so an admin who opens /admin/roles gets "Roles &
+ * access" without the item showing in their nav. Returns { group, item } or null.
+ */
+export function matchNavTitle(pathname, role) {
+  const items = NAV_GROUPS.flatMap((g) => g.items
+    .filter((i) => !i.planned && (allowed(itemRoles(i, g), role) || allowed(i.titleRoles || [], role)))
+    .map((i) => ({ ...i, roles: itemRoles(i, g), group: g.label, groupId: g.id })));
+  const best = longestOwner(items, normPath(pathname));
   return best ? { group: best.group, item: best } : null;
 }
 

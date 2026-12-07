@@ -5,7 +5,7 @@ import { RiErrorWarningLine, RiLockLine, RiShieldUserLine } from '@remixicon/rea
 import { Button } from '@/components/board/base/buttons/button';
 import { Radio, RadioGroup } from '@/components/board/base/radio/radio';
 import { DetailDrawer, HistorySection, formatWhen } from '@/components/admin/kit';
-import { ROLE_COLOR, displayName, formatSignIn, roleLabel } from './rolesFormat';
+import { ROLE_COLOR, displayName, formatLastActive, roleLabel } from './rolesFormat';
 
 /** The History section's resource: role changes are logged as resource 'staff'. */
 export const STAFF_RESOURCE = 'staff';
@@ -102,7 +102,7 @@ export default function StaffDrawer({
               </Field>
               <Field label="Role">{p.roleLabel || roleLabel(p.role, roles)}</Field>
               <Field label="Account">{p.isActive ? 'Active' : 'Inactive'}</Field>
-              <Field label="Last sign-in">{formatSignIn(p.lastActive)}</Field>
+              <Field label="Last active">{formatLastActive(p.lastActive)}</Field>
               <Field label="Added">{p.createdAt ? formatWhen(p.createdAt) : <span className="text-text-tertiary">N/A</span>}</Field>
             </dl>
           ),
