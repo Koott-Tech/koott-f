@@ -144,7 +144,10 @@
  * here drops every unlayered !important value, so the utility classes (or the
  * inherited value) apply. Legacy admin pages shown inside the new shell wrap
  * their content in .board-legacy and keep the site's type. */
-.board-root :is(h1, h2, h3, h4, h5, h6, p):not(.board-legacy, .board-legacy *):not(#_):not(#_) {
+.board-root :is(h1, h2, h3, h4, h5, h6, p):not(.board-legacy, .board-legacy *):not(#_):not(#_),
+/* The shell wraps every page in .board-legacy. A migrated page puts its own
+ * BoardRoot inside that wrapper, which makes it a BoardUI screen again. */
+.board-legacy .board-root :is(h1, h2, h3, h4, h5, h6, p):not(#_):not(#_) {
   font-family: revert-layer !important;
   font-size: revert-layer !important;
   line-height: revert-layer !important;
