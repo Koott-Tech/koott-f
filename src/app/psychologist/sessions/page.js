@@ -5,26 +5,37 @@ import { psychologistApi } from "../../../lib/backendApi";
 import { formatSessionDate } from "../../../lib/sessionDate";
 import {
   Calendar,
-  Clock,
-  User,
-  CheckCircle,
-  AlertCircle,
-  X,
   FileText,
-  MessageSquare,
-  MoreVertical,
   Eye,
-  Video,
-  CheckCircle2,
   XCircle,
-  Search,
   History,
-  Filter,
-  Lock,
-  Unlock,
-  EyeOff,
-  Key
 } from "lucide-react";
+import {
+  RiAttachment2,
+  RiCalendarLine,
+  RiChat3Line,
+  RiCheckboxCircleLine,
+  RiCheckDoubleLine,
+  RiCloseCircleLine,
+  RiCloseLine,
+  RiErrorWarningLine,
+  RiEyeOffLine,
+  RiFileTextLine,
+  RiHistoryLine,
+  RiKey2Line,
+  RiLoader4Line,
+  RiLockLine,
+  RiLockUnlockLine,
+  RiMore2Fill,
+  RiSearchLine,
+  RiUserLine,
+  RiVideoOnLine,
+} from "@remixicon/react";
+import { Button } from "@/components/board/base/buttons/button";
+import { Chip } from "@/components/board/base/badges/chip";
+import { Tabs, TabList, Tab } from "@/components/board/base/tabs/tabs";
+import { EmptyState } from "@/components/admin/kit";
+import { CARD, FIELD, KitPage, LABEL, PageSpinner, Section, TABLE, TableScroll } from "@/components/admin/kit/pageUi";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,8 +57,11 @@ import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
 import { sessionBookedAtIso, sessionBookingCreatedIstYmd } from "@/lib/sessionBookedAt";
 
-const labelClass = "block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5";
-const valueBoxClass = "bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800";
+const labelClass = "mb-1 block text-caption-1-medium text-text-secondary";
+const valueBoxClass = "rounded-lg border border-separator-border bg-background-full px-3 py-2 text-body-regular text-text-primary";
+// A block of the session history detail view; tone tints the heading.
+const historyBlockClass = "rounded-xl border border-separator-border bg-background-secondary-default p-4";
+const historyHeadingClass = "mb-3 text-caption-1-semibold text-text-secondary";
 const ACTIVE_SESSION_STATUSES = new Set([
   'booked',
   'pending',
@@ -87,8 +101,8 @@ function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, 
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-        <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3" role="heading" aria-level={2}>Session</div>
+      <div className={historyBlockClass}>
+        <div className={historyHeadingClass} role="heading" aria-level={2}>Session</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className={labelClass}>Date</label>
@@ -105,39 +119,39 @@ function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, 
         </div>
       </div>
       {isOwnSession && session.summary && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-          <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3" role="heading" aria-level={2}>Visible to Client</div>
+        <div className={historyBlockClass}>
+          <div className={historyHeadingClass} role="heading" aria-level={2}>Visible to Client</div>
           <div className={`${valueBoxClass} whitespace-pre-wrap`}>{session.summary}</div>
         </div>
       )}
       {parsedReport.main && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-          <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3" role="heading" aria-level={2}>Message to other therapist</div>
+        <div className={historyBlockClass}>
+          <div className={historyHeadingClass} role="heading" aria-level={2}>Message to other therapist</div>
           <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.main}</div>
         </div>
       )}
       {isOwnSession && parsedReport.clientStatement && (
-        <div className="rounded-xl border border-blue-100 bg-blue-50/30 p-4">
-          <div className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-3" role="heading" aria-level={2}>Client Opening Statement</div>
-          <div className={`${valueBoxClass} whitespace-pre-wrap border-blue-200`}>{parsedReport.clientStatement}</div>
+        <div className={historyBlockClass}>
+          <div className={`${historyHeadingClass} text-status-upcoming-text`} role="heading" aria-level={2}>Client Opening Statement</div>
+          <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.clientStatement}</div>
         </div>
       )}
       {isOwnSession && parsedReport.operations && (
-        <div className="rounded-xl border border-amber-100 bg-amber-50/30 p-4">
-          <div className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-3" role="heading" aria-level={2}>Message to Operations</div>
-          <div className={`${valueBoxClass} whitespace-pre-wrap border-amber-200`}>{parsedReport.operations}</div>
+        <div className={historyBlockClass}>
+          <div className={`${historyHeadingClass} text-status-needs-marking-text`} role="heading" aria-level={2}>Message to Operations</div>
+          <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.operations}</div>
         </div>
       )}
       {isOwnSession && parsedReport.attachments && parsedReport.attachments.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-          <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3" role="heading" aria-level={2}>Attachments</div>
+        <div className={historyBlockClass}>
+          <div className={historyHeadingClass} role="heading" aria-level={2}>Attachments</div>
           <div className="flex flex-wrap gap-2">
             {parsedReport.attachments.map((att, idx) => {
               const targetUrl = att.url.startsWith('/') ? `${window.location.origin}${att.url}` : att.url;
               return (
                 <a key={idx} href={targetUrl} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-purple-300 hover:bg-purple-50 text-xs font-medium text-slate-600 hover:text-purple-700 transition">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-separator-border bg-background-full px-3 py-1.5 text-caption-1-medium text-text-secondary transition-colors hover:bg-background-secondary-default hover:text-text-primary">
+                  <RiAttachment2 className="size-3.5" aria-hidden />
                   View Attachment {parsedReport.attachments.length > 1 ? idx + 1 : ''}
                 </a>
               );
@@ -146,29 +160,25 @@ function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, 
         </div>
       )}
       {hasPrivateNotes && (
-        <div className="rounded-xl border border-purple-200 bg-purple-50/30 p-4">
-          <div className="text-xs font-semibold text-purple-700 uppercase tracking-wider mb-3 flex items-center gap-1.5" role="heading" aria-level={2}>
-            <EyeOff className="h-3.5 w-3.5" /> Private notes
+        <div className={historyBlockClass}>
+          <div className={`${historyHeadingClass} flex items-center gap-1.5 text-status-purple-text`} role="heading" aria-level={2}>
+            <RiEyeOffLine className="size-3.5" aria-hidden /> Private notes
           </div>
           {privateUnlocked ? (
             <>
               <div className={`${valueBoxClass} whitespace-pre-wrap`}>{session.summary_notes}</div>
-              <p className="text-xs text-slate-500 mt-2">Visible only to you.</p>
+              <p className="mt-2 text-caption-1-regular text-text-secondary">Visible only to you.</p>
             </>
           ) : (
             <div className="flex flex-col items-center gap-3 py-6">
-              <Lock className="h-6 w-6 text-purple-600" />
-              <p className="text-xs text-slate-600 text-center">These notes are locked.</p>
+              <RiLockLine className="size-6 text-status-purple-text" aria-hidden />
+              <p className="text-center text-caption-1-regular text-text-secondary">These notes are locked.</p>
               {hasPassword ? (
-                <button
-                  type="button"
-                  onClick={onUnlockClick}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#025545] text-white text-xs font-semibold hover:bg-[#012f23]"
-                >
-                  <Unlock className="h-3.5 w-3.5" /> Unlock to view
-                </button>
+                <Button type="button" size="small" leadingIcon={RiLockUnlockLine} onClick={onUnlockClick}>
+                  Unlock to view
+                </Button>
               ) : (
-                <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded">
+                <p className="rounded-lg bg-status-needs-marking-bg px-2 py-1 text-caption-1-regular text-status-needs-marking-text">
                   Set your private-notes password first from the sessions header.
                 </p>
               )}
@@ -498,23 +508,17 @@ export default function PsychologistSessions() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#025545] mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading sessions...</p>
-        </div>
-      </div>
+      <KitPage>
+        <PageSpinner label="Loading sessions" />
+      </KitPage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-600 text-lg">{error}</p>
-        </div>
-      </div>
+      <KitPage>
+        <EmptyState icon={RiErrorWarningLine} message={error} />
+      </KitPage>
     );
   }
 
@@ -697,181 +701,109 @@ export default function PsychologistSessions() {
       label = 'Booked';
     }
 
-    const classes = {
-      completed: 'bg-green-100 text-green-800',
-      cancelled: 'bg-red-100 text-red-800',
-      no_show: 'bg-orange-100 text-orange-800',
-      rescheduled: 'bg-amber-100 text-amber-800',
-      booked: 'bg-[#025545]/10 text-[#025545]',
-      pending: 'bg-slate-100 text-slate-700',
-      ongoing: 'bg-blue-100 text-blue-800'
+    // BoardUI Chip colours
+    const colors = {
+      completed: 'lime',
+      cancelled: 'rose',
+      no_show: 'orange',
+      rescheduled: 'yellow',
+      booked: 'blue',
+      pending: 'gray',
+      ongoing: 'cyan'
     };
-    return { label, className: classes[status] || 'bg-gray-100 text-gray-800' };
+    return { label, color: colors[status] || 'gray' };
   };
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6">
+    <KitPage title="Sessions">
       {/* Success / Error */}
       {successMessage && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          <CheckCircle className="h-5 w-5 shrink-0 text-green-500" />
+        <div role="status" className="flex items-center gap-3 rounded-xl bg-status-completed-bg px-4 py-3 text-body-regular text-status-completed-text">
+          <RiCheckboxCircleLine className="size-5 shrink-0" aria-hidden />
           <span>{successMessage}</span>
         </div>
       )}
       {error && (
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          <AlertCircle className="h-5 w-5 shrink-0 text-red-500" />
+        <div role="alert" className="flex items-center gap-3 rounded-xl bg-status-no-show-bg px-4 py-3 text-body-regular text-status-no-show-text">
+          <RiErrorWarningLine className="size-5 shrink-0" aria-hidden />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Filters and search */}
-      <div className="mt-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="flex items-center gap-2 shrink-0">
-            <Filter className="h-4 w-4 text-slate-400" />
-            <span className="text-sm font-medium text-slate-700">Date Range:</span>
-          </div>
-          <DateRangePicker
-            selectedRange={dateRange}
-            onSelect={setDateRange}
-          />
-        </div>
-      </div>
+      {/* Date range */}
+      <Section title="Date range" bodyClassName="flex flex-wrap items-center gap-3">
+        <DateRangePicker
+          selectedRange={dateRange}
+          onSelect={setDateRange}
+        />
+      </Section>
 
-      {/* Tabs + search */}
-      <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex rounded-xl bg-slate-100 p-1 w-fit">
-          <button
-            onClick={() => handleTabChange('upcoming')}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'upcoming'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Upcoming
-            {sortedUpcomingSessions.length > 0 && (
-              <span className={`ml-1.5 py-0.5 px-1.5 rounded text-xs ${activeTab === 'upcoming' ? 'bg-[#025545]/10 text-[#025545]' : 'bg-slate-200 text-slate-600'}`}>
-                ({sortedUpcomingSessions.length})
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => handleTabChange('completed')}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'completed'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Completed
-            {sortedCompletedSessions.length > 0 && (
-              <span className={`ml-1.5 py-0.5 px-1.5 rounded text-xs ${activeTab === 'completed' ? 'bg-[#025545]/10 text-[#025545]' : 'bg-slate-200 text-slate-600'}`}>
-                ({sortedCompletedSessions.length})
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => handleTabChange('cancelled')}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'cancelled'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Cancelled
-            {sortedCancelledSessions.length > 0 && (
-              <span className={`ml-1.5 py-0.5 px-1.5 rounded text-xs ${activeTab === 'cancelled' ? 'bg-red-100 text-red-600' : 'bg-slate-200 text-slate-600'}`}>
-                ({sortedCancelledSessions.length})
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => handleTabChange('no_show')}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'no_show'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            No Show
-            {sortedNoShowSessions.length > 0 && (
-              <span className={`ml-1.5 py-0.5 px-1.5 rounded text-xs ${activeTab === 'no_show' ? 'bg-orange-100 text-orange-600' : 'bg-slate-200 text-slate-600'}`}>
-                ({sortedNoShowSessions.length})
-              </span>
-            )}
-          </button>
+      {/* Tabs + search. The tab strip scrolls sideways on phones, with its underline. */}
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 overflow-x-auto">
+          <div className="min-w-max">
+            <Tabs selectedKey={activeTab} onSelectionChange={(k) => handleTabChange(String(k))}>
+              <TabList aria-label="Sessions">
+                <Tab id="upcoming" count={sortedUpcomingSessions.length > 0 ? sortedUpcomingSessions.length : undefined}>Upcoming</Tab>
+                <Tab id="completed" count={sortedCompletedSessions.length > 0 ? sortedCompletedSessions.length : undefined}>Completed</Tab>
+                <Tab id="cancelled" count={sortedCancelledSessions.length > 0 ? sortedCancelledSessions.length : undefined}>Cancelled</Tab>
+                <Tab id="no_show" count={sortedNoShowSessions.length > 0 ? sortedNoShowSessions.length : undefined}>No show</Tab>
+              </TabList>
+            </Tabs>
+          </div>
         </div>
-        <div className="flex items-center gap-2 w-full lg:w-auto">
-          <button
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap">
+          <Button
             type="button"
+            variant="secondary"
+            size="small"
+            leadingIcon={RiKey2Line}
             onClick={() => setShowPasswordModal(true)}
             title={hasPrivatePassword ? "Change or reset private-notes password" : "Set your private-notes password"}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border whitespace-nowrap transition-colors ${
-              hasPrivatePassword
-                ? 'bg-white text-[#025545] border-[#025545]/30 hover:bg-[#025545]/5'
-                : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 animate-pulse'
-            }`}
+            className={hasPrivatePassword ? '' : 'animate-pulse text-status-needs-marking-text'}
           >
-            <Key className="h-3.5 w-3.5" />
             {hasPrivatePassword ? 'Private Notes Password' : 'Set Notes Password'}
-          </button>
-          <div className="relative flex-1 lg:w-80 xl:w-96">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          </Button>
+          <div className="relative min-w-0 flex-1 basis-56 lg:w-80 lg:flex-none xl:w-96">
+            <RiSearchLine className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground-icon-tertiary" aria-hidden />
             <input
               type="text"
+              aria-label="Search by client name"
               placeholder="Search by client name..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-[#025545]/20 focus:border-[#025545]"
+              className={`${FIELD} w-full pl-9`}
             />
           </div>
         </div>
       </div>
 
       {/* Table */}
-      <div className="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200">
-            <thead className="bg-slate-50">
+      <div className={CARD}>
+        <TableScroll>
+          <table className={TABLE}>
+            <thead>
               <tr>
-                <th scope="col" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Client</th>
-                <th scope="col" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
-                <th scope="col" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Time</th>
-                <th scope="col" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Type</th>
-                <th scope="col" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-                <th scope="col" className="px-4 sm:px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+                <th scope="col">Client</th>
+                <th scope="col">Date</th>
+                <th scope="col">Time</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-slate-200">
+            <tbody>
               {currentSessions.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 sm:px-6 py-12 text-center">
+                  <td colSpan={6}>
                     {activeTab === 'upcoming' ? (
-                      <>
-                        <Calendar className="mx-auto h-10 w-10 text-slate-300" />
-                        <p className="mt-2 text-sm font-medium text-slate-700">No upcoming sessions</p>
-                        <p className="mt-1 text-xs text-slate-500">Scheduled sessions will appear here.</p>
-                      </>
+                      <EmptyState icon={RiCalendarLine} message="No upcoming sessions. Scheduled sessions will appear here." />
                     ) : activeTab === 'cancelled' ? (
-                      <>
-                        <XCircle className="mx-auto h-10 w-10 text-slate-300" />
-                        <p className="mt-2 text-sm font-medium text-slate-700">No cancelled sessions</p>
-                        <p className="mt-1 text-xs text-slate-500">Cancelled sessions for this period will appear here.</p>
-                      </>
+                      <EmptyState icon={RiCloseCircleLine} message="No cancelled sessions. Cancelled sessions for this period will appear here." />
                     ) : activeTab === 'no_show' ? (
-                      <>
-                        <AlertCircle className="mx-auto h-10 w-10 text-slate-300" />
-                        <p className="mt-2 text-sm font-medium text-slate-700">No no-show sessions</p>
-                        <p className="mt-1 text-xs text-slate-500">Sessions marked as no-show will appear here.</p>
-                      </>
+                      <EmptyState icon={RiErrorWarningLine} message="No no-show sessions. Sessions marked as no-show will appear here." />
                     ) : (
-                      <>
-                        <CheckCircle className="mx-auto h-10 w-10 text-slate-300" />
-                        <p className="mt-2 text-sm font-medium text-slate-700">No completed sessions</p>
-                        <p className="mt-1 text-xs text-slate-500">Completed sessions will appear here.</p>
-                      </>
+                      <EmptyState icon={RiCheckboxCircleLine} message="No completed sessions. Completed sessions will appear here." />
                     )}
                   </td>
                 </tr>
@@ -879,50 +811,42 @@ export default function PsychologistSessions() {
                 currentSessions.map((session) => {
                   const statusBadge = getStatusBadge(session);
                   return (
-                    <tr key={session.id} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="px-4 sm:px-6 py-4">
+                    <tr key={session.id}>
+                      <td>
                         <div className="flex items-center gap-3">
-                          <div className="h-9 w-9 rounded-lg bg-[#025545]/10 flex items-center justify-center shrink-0">
-                            <User className="h-4 w-4 text-[#025545]" />
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent-700">
+                            <RiUserLine className="size-4" aria-hidden />
                           </div>
-                          <div>
-                            <p className="text-sm font-medium text-slate-900">
-                              {session.client?.first_name} {session.client?.last_name}
-                            </p>
-                          </div>
+                          <span className="whitespace-nowrap text-body-medium text-text-primary">
+                            {session.client?.first_name} {session.client?.last_name}
+                          </span>
                         </div>
                       </td>
-                      <td className="px-4 sm:px-6 py-4 text-sm text-slate-700">
+                      <td className="whitespace-nowrap">
                         {session.scheduled_date ? (
-                          <span className="flex items-center gap-1.5">
-                            <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
-                            {formatSessionDate(session.scheduled_date)}
-                          </span>
+                          formatSessionDate(session.scheduled_date)
                         ) : (session.status === 'pending' && !session.scheduled_date) ? (
-                          <span className="text-amber-600 text-xs font-medium">Pending</span>
+                          <span className="text-caption-1-medium text-status-needs-marking-text">Pending</span>
                         ) : (
                           '—'
                         )}
                       </td>
-                      <td className="px-4 sm:px-6 py-4 text-sm text-slate-700">
+                      <td className="whitespace-nowrap">
                         {session.scheduled_time ? (
-                          <span className="flex items-center gap-1.5">
-                            <Clock className="h-4 w-4 text-slate-400 shrink-0" />
-                            {formatTime(session.scheduled_time)}
-                          </span>
+                          formatTime(session.scheduled_time)
                         ) : (session.status === 'pending' && !session.scheduled_time) ? (
-                          <span className="text-amber-600 text-xs font-medium">Pending</span>
+                          <span className="text-caption-1-medium text-status-needs-marking-text">Pending</span>
                         ) : (
                           '—'
                         )}
                       </td>
-                      <td className="px-4 sm:px-6 py-4">
+                      <td>
                         {(() => {
                           if (session.session_type === 'assessment' || session.type === 'assessment') {
-                            return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#025545]/10 text-[#025545]">Assessment</span>;
+                            return <Chip color="purple">Assessment</Chip>;
                           }
                           if (session.session_type === 'discovery') {
-                            return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-100 text-sky-700">Discovery</span>;
+                            return <Chip color="cyan">Discovery</Chip>;
                           }
                           const p = session.package || {};
                           const idx = p.session_index ?? session.package_session_number ?? null;
@@ -933,72 +857,69 @@ export default function PsychologistSessions() {
                           // Numbered suffix (e.g. " 2/3") when we know the position + total.
                           const suffix = (Number(total) > 0 && idx != null) ? ` ${idx}/${total}` : (Number(total) > 1 ? ` (${total})` : '');
                           if (isPackage) {
-                            const cls = isCouple ? 'bg-pink-100 text-pink-700' : 'bg-[#025545]/10 text-[#025545]';
                             const base = isCouple ? 'Couple' : 'Package';
                             // "Couple 2/3" / "Package 1/3"; when the position isn't known: "Couple Package" / "Package".
                             const text = suffix ? `${base}${suffix}` : (isCouple ? 'Couple Package' : 'Package');
-                            return <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${cls}`}>{text}</span>;
+                            return <Chip color={isCouple ? 'rose' : 'lime'}>{text}</Chip>;
                           }
                           if (isCouple) {
-                            return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-pink-100 text-pink-700">Couple</span>;
+                            return <Chip color="rose">Couple</Chip>;
                           }
-                          return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">Individual</span>;
+                          return <Chip color="gray">Individual</Chip>;
                         })()}
                       </td>
-                      <td className="px-4 sm:px-6 py-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusBadge.className}`}>
-                          {statusBadge.label}
-                        </span>
-                        {session.status === 'reschedule_requested' && (
-                          <span className="ml-1 text-xs text-amber-600">Reschedule requested</span>
-                        )}
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Chip color={statusBadge.color}>{statusBadge.label}</Chip>
+                          {session.status === 'reschedule_requested' && (
+                            <span className="text-caption-1-regular text-status-needs-marking-text">Reschedule requested</span>
+                          )}
+                        </div>
                       </td>
-                      <td className="px-4 sm:px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
+                      <td className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
                           {/* Primary Actions for Upcoming/Ongoing Sessions */}
                           {session.status !== 'completed' && session.status !== 'cancelled' && session.status !== 'no_show' && session.status !== 'noshow' && (
-                            <div className="flex items-center gap-2">
+                            <>
                               {getMeetLink(session) && (
-                                <button
+                                <Button
+                                  size="small"
+                                  leadingIcon={RiVideoOnLine}
                                   onClick={() => handleJoinMeet(session)}
-                                  className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-600 text-white hover:bg-green-700 transition-colors shadow-sm"
                                   title="Join Google Meet"
                                 >
-                                  <Video className="h-3.5 w-3.5 mr-1.5" />
                                   Join
-                                </button>
+                                </Button>
                               )}
-                              <button
+                              <Button
+                                variant="secondary"
+                                size="small"
+                                leadingIcon={completingSessions.has(session.id) ? RiLoader4Line : RiCheckDoubleLine}
+                                className={completingSessions.has(session.id) ? '[&>svg]:animate-spin' : ''}
                                 onClick={() => openCompleteSessionModal(session)}
                                 disabled={completingSessions.has(session.id)}
-                                className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#025545] text-white hover:bg-[#012f23] transition-colors shadow-sm disabled:opacity-50"
                                 title="Mark session as complete"
                               >
-                                {completingSessions.has(session.id) ? (
-                                  <span className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                ) : (
-                                  <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-                                )}
                                 Finish
-                              </button>
-                            </div>
+                              </Button>
+                            </>
                           )}
 
                           {session.status === 'completed' && (session.feedback || session.rating || session.client_feedback) && (
-                            <button
-                              onClick={() => setFeedbackToView(session)}
-                              className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#025545] transition-colors"
+                            <Button
+                              variant="ghost"
+                              size="small"
+                              iconOnly
+                              leadingIcon={RiChat3Line}
+                              aria-label="View feedback"
                               title="View feedback"
-                            >
-                              <MessageSquare className="h-4 w-4" />
-                            </button>
+                              onClick={() => setFeedbackToView(session)}
+                            />
                           )}
 
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors">
-                                <MoreVertical className="h-4 w-4" />
-                              </button>
+                              <Button variant="ghost" size="small" iconOnly leadingIcon={RiMore2Fill} aria-label="More actions" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
                               <DropdownMenuItem onClick={() => handleViewDetails(session)} className="cursor-pointer">
@@ -1055,15 +976,15 @@ export default function PsychologistSessions() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {totalSessions > sessionsPerPage && (
-          <div className="border-t border-slate-200 px-4 py-4 flex justify-center">
+          <div className="flex justify-center overflow-x-auto border-t border-separator-border px-4 py-4">
             <WheelPagination
               totalPages={totalPages}
               visibleCount={7}
               currentPage={currentPage - 1}
               onPageChange={handlePageChange}
-              className="bg-white"
+              className="bg-background-full"
             />
           </div>
         )}
@@ -1106,32 +1027,38 @@ export default function PsychologistSessions() {
 
       {/* Client Session History Modal (list + detail) */}
       {historyModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between rounded-t-2xl">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#025545]/10 flex items-center justify-center">
-                  <History className="w-4 h-4 text-[#025545]" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/50 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="session-history-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-background-full shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-separator-border bg-background-full px-5 py-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent-700">
+                  <RiHistoryLine className="size-4" aria-hidden />
                 </div>
-                <div>
-                  <div className="text-sm font-semibold text-slate-800 tracking-tight">
+                <div className="min-w-0">
+                  <h2 id="session-history-title" className="text-body-semibold text-text-primary">
                     {selectedHistorySession ? 'Session details' : 'Session history'}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">{historyClientName}</p>
+                  </h2>
+                  <p className="truncate text-caption-1-regular text-text-secondary">{historyClientName}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1">
                 {selectedHistorySession && (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="small"
                     onClick={() => setSelectedHistorySession(null)}
-                    className="text-xs font-medium text-slate-600 hover:text-slate-900 px-2 py-1.5 rounded-lg hover:bg-slate-100"
                   >
                     Back
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="small"
+                  iconOnly
+                  leadingIcon={RiCloseLine}
+                  aria-label="Close"
                   onClick={() => {
                     setHistoryModalOpen(false);
                     setHistoryClientId(null);
@@ -1140,11 +1067,7 @@ export default function PsychologistSessions() {
                     setSelectedHistorySession(null);
                     setHistoryPrivateUnlocked(false);
                   }}
-                  className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100"
-                  aria-label="Close"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                />
               </div>
             </div>
             <div className="p-5">
@@ -1159,41 +1082,36 @@ export default function PsychologistSessions() {
                   onUnlockClick={() => setShowHistoryUnlock(true)}
                 />
               ) : historyLoading ? (
-                <div className="py-12 text-center">
-                  <div className="inline-block h-8 w-8 border-2 border-[#025545] border-t-transparent rounded-full animate-spin" />
-                  <p className="mt-3 text-sm text-slate-500">Loading session history...</p>
-                </div>
+                <PageSpinner label="Loading session history" className="py-12" />
               ) : historySessions.length === 0 ? (
-                <div className="py-12 text-center">
-                  <FileText className="mx-auto h-10 w-10 text-slate-300" />
-                  <p className="mt-2 text-sm font-medium text-slate-700">No completed sessions</p>
-                  <p className="mt-1 text-xs text-slate-500">Past finished sessions for this client will appear here.</p>
-                </div>
+                <EmptyState icon={RiFileTextLine} message="No completed sessions. Past finished sessions for this client will appear here." />
               ) : (
-                <ul className="space-y-2">
+                <ul className="flex flex-col gap-2">
                   {historySessions.map((s) => (
                     <li
                       key={s.id}
-                      className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4 hover:bg-slate-50"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-separator-border p-3 sm:p-4"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-10 w-10 rounded-lg bg-[#025545]/10 flex items-center justify-center shrink-0">
-                          <Calendar className="h-5 w-5 text-[#025545]" />
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-accent-700">
+                          <RiCalendarLine className="size-4" aria-hidden />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-900 truncate">
+                          <p className="truncate text-body-medium text-text-primary">
                             {formatSessionDate(s.scheduled_date)} at {s.scheduled_time ? formatTime(s.scheduled_time) : '—'}
                           </p>
-                          <p className="text-xs text-slate-500">with {s.psychologist_name || 'Psychologist'}</p>
+                          <p className="text-caption-1-regular text-text-secondary">with {s.psychologist_name || 'Psychologist'}</p>
                         </div>
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="small"
+                        className="shrink-0"
                         onClick={() => { setSelectedHistorySession(s); setHistoryPrivateUnlocked(false); }}
-                        className="shrink-0 px-3 py-1.5 text-xs font-medium text-[#025545] bg-[#025545]/10 rounded-lg hover:bg-[#025545]/20"
                       >
                         View
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -1205,40 +1123,32 @@ export default function PsychologistSessions() {
 
       {/* Feedback Modal */}
       {feedbackToView && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-              <h5 className="text-sm font-semibold text-gray-900">Client Feedback</h5>
-              <button
-                onClick={() => setFeedbackToView(null)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/50 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="session-feedback-title" className="w-full max-w-lg rounded-xl bg-background-full shadow-xl">
+            <div className="flex items-center justify-between border-b border-separator-border px-5 py-4">
+              <h2 id="session-feedback-title" className="text-body-semibold text-text-primary">Client Feedback</h2>
+              <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close" onClick={() => setFeedbackToView(null)} />
             </div>
-            <div className="px-5 py-4 space-y-3">
+            <div className="flex flex-col gap-3 px-5 py-4">
               {feedbackToView.rating && (
-                <div>
-                  <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Rating</p>
-                  <p className="text-sm text-gray-800">
+                <div className="flex flex-col gap-1">
+                  <p className={LABEL}>Rating</p>
+                  <p className="text-body-regular text-text-primary">
                     {feedbackToView.rating} out of 5 stars
                   </p>
                 </div>
               )}
-              <div>
-                <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Submitted Feedback</p>
-                <p className="text-sm text-gray-700 whitespace-pre-line">
+              <div className="flex flex-col gap-1">
+                <p className={LABEL}>Submitted Feedback</p>
+                <p className="whitespace-pre-line text-body-regular text-text-primary">
                   {feedbackToView.feedback || 'No feedback provided.'}
                 </p>
               </div>
             </div>
-            <div className="flex justify-end px-5 py-4 border-t border-gray-200">
-              <button
-                onClick={() => setFeedbackToView(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 border border-gray-300 rounded-lg hover:bg-gray-200 transition-colors"
-              >
+            <div className="flex justify-end border-t border-separator-border px-5 py-4">
+              <Button variant="secondary" onClick={() => setFeedbackToView(null)}>
                 Close
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1266,6 +1176,6 @@ export default function PsychologistSessions() {
       />
 
       {/* Reschedule requests are now handled on the rescheduling page */}
-    </div>
+    </KitPage>
   );
 }
