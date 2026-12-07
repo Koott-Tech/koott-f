@@ -115,13 +115,34 @@ export function storeRange(sel, storage = typeof window !== 'undefined' ? window
 export const toResolveInput = (sel) => ({ preset: sel.range, from: sel.from, to: sel.to, compare: sel.compare });
 
 /**
- * Sections not built as their own pages yet (wave 3 of S7.2) still live in
- * the old dashboard at this route, which is not in the nav.
+ * Each analytics section's own page (S7.2). The old dashboard's ?section=
+ * keys map onto them (sectionPath); next.config.mjs redirects bookmarked
+ * /marketing/sections?section=… links the same way.
  */
-export const SECTIONS_PATH = '/marketing/sections';
+export const SECTION_PATHS = Object.freeze({
+  highlights: '/marketing',
+  'report:realtime': '/marketing/real-time',
+  realtime: '/marketing/real-time',
+  live: '/marketing/live',
+  traffic: '/marketing/traffic',
+  reports: '/marketing/reports',
+  ops: '/marketing/bookings',
+  pages: '/marketing/pages',
+});
 
-/** Where a "View report" link goes: the old dashboard, opened on that report. */
-export const reportHref = (name, sel) => withRange(`${SECTIONS_PATH}?section=report:${encodeURIComponent(name)}`, sel);
+/** A report's page: /marketing/reports/<name>; Real-time has its own. */
+export const reportPath = (name) => (name === 'realtime' ? SECTION_PATHS.realtime : `/marketing/reports/${encodeURIComponent(name)}`);
 
-/** A section of the old dashboard (reports, ops, pages, live, report:<k>). */
-export const sectionHref = (section, sel) => withRange(`${SECTIONS_PATH}?section=${encodeURIComponent(section)}`, sel);
+/** The page for an old ?section= key (reports, ops, pages, live, report:<k>); unknown → Reports. */
+export function sectionPath(section) {
+  const s = String(section || '');
+  if (SECTION_PATHS[s]) return SECTION_PATHS[s];
+  if (s.startsWith('report:') && s.length > 7) return reportPath(s.slice(7));
+  return SECTION_PATHS.reports;
+}
+
+/** Where a "View report" link goes, carrying the range. */
+export const reportHref = (name, sel) => withRange(reportPath(name), sel);
+
+/** A section's page (reports, ops, pages, live, report:<k>), carrying the range. */
+export const sectionHref = (section, sel) => withRange(sectionPath(section), sel);

@@ -246,15 +246,17 @@ export function DonutChart({ parts = [], centerLabel, label, fmt = N }) {
 /**
  * ColumnChart: one column per category (average sessions by weekday).
  *   rows: [{ label, value }]; label: the accessible name's lead.
+ *   interval: recharts' tick interval (every label by default; pass
+ *   'preserveStartEnd' for many columns, as Real-time's minutes).
  */
-export function ColumnChart({ rows = [], label, fmt = N, height = 180, valueLabel = 'Value' }) {
+export function ColumnChart({ rows = [], label, fmt = N, height = 180, valueLabel = 'Value', interval = 0 }) {
   const summary = rows.length ? `${label}: ${rows.map((r) => `${r.label} ${fmt(r.value)}`).join(', ')}` : `${label}: no data`;
   return (
     <div role="img" aria-label={summary} className="w-full min-w-0" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} accessibilityLayer={false}>
           <YAxis width={36} allowDecimals={false} tickCount={4} tickFormatter={compact} tickLine={false} axisLine={false} tick={TICK} />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval={0} tick={TICK} />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval={interval} minTickGap={interval ? 16 : 0} tick={TICK} />
           <Tooltip
             cursor={{ fill: 'var(--color-chart-track)', opacity: 0.5 }}
             content={({ active, payload }) =>

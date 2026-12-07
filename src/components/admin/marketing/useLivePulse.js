@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { marketingRequest } from './marketingApi';
 
 export const LIVE_POLL_MS = 10_000;
@@ -58,4 +58,41 @@ export default function useLivePulse(env, enabled = true) {
 
   // Another environment's answers never show.
   return state.env === env ? state : EMPTY;
+}
+
+/**
+ * useVisibleInterval(fn, ms, enabled): calls fn every `ms` while the browser
+ * tab is visible, and once on coming back to it (the data on screen is then
+ * stale). Nothing runs while the tab is hidden. Used by Real-time to refresh
+ * its report (GET /marketing/report/realtime) every 20 s, as the old
+ * dashboard did, but no longer in a background tab.
+ */
+export function useVisibleInterval(fn, ms, enabled = true) {
+  const fnRef = useRef(fn);
+  useEffect(() => {
+    fnRef.current = fn;
+  });
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let timer = null;
+    const start = () => {
+      if (!timer) timer = setInterval(() => fnRef.current(), ms);
+    };
+    const halt = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fnRef.current();
+        start();
+      } else halt();
+    };
+    if (document.visibilityState === 'visible') start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      halt();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [ms, enabled]);
 }

@@ -121,15 +121,16 @@ describe('Highlights', () => {
     expect(calls('live')).toEqual(['live?env=production']);
   });
 
-  test('links carry the range: Traffic, the reports (old dashboard) and the live feed', async () => {
+  test('links carry the range: Traffic, the report pages and the live feed', async () => {
     render(<HighlightsPage />);
     await screen.findByText('Key stats');
     const q = 'range=last30&compare=previous&env=production';
     expect(screen.getByRole('link', { name: 'Go to Traffic' })).toHaveAttribute('href', `/marketing/traffic?${q}`);
     const reports = screen.getAllByRole('link', { name: 'View report' }).map((a) => a.getAttribute('href'));
-    expect(reports).toContain(`/marketing/sections?section=report%3Atraffic-sources&${q}`);
-    expect(screen.getByRole('link', { name: 'View real-time activity' })).toHaveAttribute('href', `/marketing/sections?section=live&${q}`);
-    expect(screen.getByRole('link', { name: 'Reports & more' })).toHaveAttribute('href', `/marketing/sections?${q}`);
+    expect(reports).toContain(`/marketing/reports/traffic-sources?${q}`);
+    expect(screen.getByRole('link', { name: 'View real-time activity' })).toHaveAttribute('href', `/marketing/live?${q}`);
+    // No tab row and no "Reports & more" any more: every section is in the nav.
+    expect(screen.queryByRole('link', { name: 'Reports & more' })).toBeNull();
   });
 
   test('changing the range writes the URL and asks again', async () => {

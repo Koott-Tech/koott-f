@@ -33,6 +33,8 @@ import {
   parseRange,
   readStoredRange,
   reportHref,
+  sectionHref,
+  sectionPath,
   serializeRange,
   storeRange,
   toResolveInput,
@@ -85,7 +87,20 @@ describe('parse and serialize', () => {
   test('links carry the range and keep their own keys', () => {
     expect(withRange('/marketing/traffic', { range: 'last7' })).toBe('/marketing/traffic?range=last7&compare=previous&env=production');
     expect(mergeRangeIntoSearch('?range=today&section=ops&from=2026-01-01', { range: 'yesterday' })).toBe('section=ops&range=yesterday&compare=previous&env=production');
-    expect(reportHref('traffic-sources', DEFAULT_RANGE)).toBe('/marketing/sections?section=report%3Atraffic-sources&range=last30&compare=previous&env=production');
+    expect(reportHref('traffic-sources', DEFAULT_RANGE)).toBe('/marketing/reports/traffic-sources?range=last30&compare=previous&env=production');
+    expect(reportHref('realtime', DEFAULT_RANGE)).toBe('/marketing/real-time?range=last30&compare=previous&env=production');
+    expect(sectionHref('live', { range: 'last7' })).toBe('/marketing/live?range=last7&compare=previous&env=production');
+  });
+
+  test('every old ?section= key has a page', () => {
+    expect(sectionPath('reports')).toBe('/marketing/reports');
+    expect(sectionPath('ops')).toBe('/marketing/bookings');
+    expect(sectionPath('pages')).toBe('/marketing/pages');
+    expect(sectionPath('live')).toBe('/marketing/live');
+    expect(sectionPath('report:realtime')).toBe('/marketing/real-time');
+    expect(sectionPath('report:booking-funnel')).toBe('/marketing/reports/booking-funnel');
+    expect(sectionPath('')).toBe('/marketing/reports');
+    expect(sectionPath('nonsense')).toBe('/marketing/reports');
   });
 
   test('resolves through dateRange.js', () => {

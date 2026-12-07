@@ -2,13 +2,13 @@
 
 import { createContext, Suspense, useContext, useMemo } from 'react';
 import Link from 'next/link';
-import { RiApps2Line, RiRefreshLine } from '@remixicon/react';
+import { RiRefreshLine } from '@remixicon/react';
 import { Button, buttonStyles } from '@/components/board/base/buttons/button';
 import { useCachedLoad } from '@/components/admin/kit';
 import { CARD, FIELD, KitPage, PageSpinner } from '@/components/admin/kit/pageUi';
 import { COMPARISONS, compareLabel, istToday, presets, rangeLabel, resolve } from '@/components/marketing/dateRange';
 import { cx } from '@/lib/board/cx';
-import { ENVIRONMENTS, SECTIONS_PATH, toResolveInput, withRange } from './analyticsRange';
+import { ENVIRONMENTS, toResolveInput, withRange } from './analyticsRange';
 import { marketingRequest } from './marketingApi';
 import useAnalyticsRange from './useAnalyticsRange';
 
@@ -24,7 +24,11 @@ import useAnalyticsRange from './useAnalyticsRange';
  *   }
  *
  * AnalyticsPage is its own <Suspense> (the range lives in the URL) and a
- * KitPage (its own BoardRoot) with the range control in the header. It loads
+ * KitPage (its own BoardRoot) with the range control in the header.
+ * `controls` picks its parts: { dates, compare, env } (all on by default);
+ * Real-time and Live feed show the environment only, Bookings & slots the
+ * dates only. requireMeta={false}: the page doesn't read the analytics
+ * tables (Bookings & slots), so it shows even when meta fails. It loads
  * /marketing/meta once per browser session (module cache, shared by every
  * analytics page), shows "Almost there" on a 503 NOT_MIGRATED, and renders
  * its children only once meta is in.
@@ -53,14 +57,15 @@ export function useMarketingMeta() {
 }
 
 /**
- * useAnalyticsReport(name) → { data, updating, error, reload }: GET
- * /marketing/<name>?from&to&compare&env for the page's range (highlights,
- * traffic). Answers are cached for 30 s per range; while a new range loads,
- * the last data stays on screen with updating: true.
+ * useAnalyticsReport(name, { extra }) → { data, updating, error, reload }:
+ * GET /marketing/<name>?from&to&compare&env<extra> for the page's range
+ * (highlights, traffic, report/<k> with its options in `extra`, as
+ * "&grain=week"). Answers are cached for 30 s per range; while a new range
+ * loads, the last data stays on screen with updating: true.
  */
-export function useAnalyticsReport(name, { enabled = true } = {}) {
+export function useAnalyticsReport(name, { enabled = true, extra = '' } = {}) {
   const { dates, env, ready, meta } = useAnalytics();
-  const key = `from=${dates.from}&to=${dates.to}&compare=${dates.compare}&env=${env}`;
+  const key = `from=${dates.from}&to=${dates.to}&compare=${dates.compare}&env=${env}${extra}`;
   const r = useCachedLoad(`marketing-${name}`, key, () => marketingRequest(`${name}?${key}`).then((j) => ({ key, d: j.data })), {
     enabled: enabled && ready && Boolean(meta),
   });
@@ -94,47 +99,59 @@ export function TextLink({ href, className = '', children, ...props }) {
 
 const envLabel = (e) => e[0].toUpperCase() + e.slice(1);
 
+export const ALL_CONTROLS = Object.freeze({ dates: true, compare: true, env: true });
+/** Real-time and Live feed: no dates, only which data. */
+export const ENV_ONLY = Object.freeze({ dates: false, compare: false, env: true });
+/** Bookings & slots: the dates only (the ops reports have no comparison or test data). */
+export const DATES_ONLY = Object.freeze({ dates: true, compare: false, env: false });
+
 /** Date range, comparison and (when there is test data) environment. */
-export function RangeControl() {
+export function RangeControl({ controls = ALL_CONTROLS }) {
   const { sel, setSel, dates, today, envOptions } = useAnalytics();
   const opts = presets(today);
   const current = opts.find((o) => o.k === sel.range);
   const setDay = (key) => (e) => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) setSel({ range: 'custom', from: dates.from, to: dates.to, [key]: e.target.value });
   };
+  const showEnv = controls.env && envOptions.length > 1;
+  if (!controls.dates && !controls.compare && !showEnv) return null;
   return (
     <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-      <select
-        aria-label="Date range"
-        className={cx(FIELD, 'w-full sm:w-auto')}
-        value={sel.range}
-        onChange={(e) => {
-          const v = e.target.value;
-          setSel(v === 'custom' ? { range: 'custom', from: dates.from, to: dates.to } : { range: v, from: null, to: null });
-        }}
-      >
-        {opts.map((o) => (
-          <option key={o.k} value={o.k}>
-            {o.label}
-            {o.from ? ` (${rangeLabel(o.from, o.to)})` : ''}
-          </option>
-        ))}
-      </select>
-      {sel.range === 'custom' ? (
+      {controls.dates ? (
+        <select
+          aria-label="Date range"
+          className={cx(FIELD, 'w-full sm:w-auto')}
+          value={sel.range}
+          onChange={(e) => {
+            const v = e.target.value;
+            setSel(v === 'custom' ? { range: 'custom', from: dates.from, to: dates.to } : { range: v, from: null, to: null });
+          }}
+        >
+          {opts.map((o) => (
+            <option key={o.k} value={o.k}>
+              {o.label}
+              {o.from ? ` (${rangeLabel(o.from, o.to)})` : ''}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {controls.dates && sel.range === 'custom' ? (
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <input type="date" aria-label="From" className={FIELD} value={dates.from} max={today} onChange={setDay('from')} />
           <span className="text-caption-1-medium text-text-secondary">to</span>
           <input type="date" aria-label="To" className={FIELD} value={dates.to} max={today} onChange={setDay('to')} />
         </span>
       ) : null}
-      <select aria-label="Comparison" className={cx(FIELD, 'w-full sm:w-auto')} value={sel.compare} onChange={(e) => setSel({ compare: e.target.value })}>
-        {COMPARISONS.map((c) => (
-          <option key={c.k} value={c.k}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-      {envOptions.length > 1 ? (
+      {controls.compare ? (
+        <select aria-label="Comparison" className={cx(FIELD, 'w-full sm:w-auto')} value={sel.compare} onChange={(e) => setSel({ compare: e.target.value })}>
+          {COMPARISONS.map((c) => (
+            <option key={c.k} value={c.k}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {showEnv ? (
         <select aria-label="Data" className={cx(FIELD, 'w-full sm:w-auto')} value={sel.env} onChange={(e) => setSel({ env: e.target.value })}>
           {envOptions.map((e) => (
             <option key={e} value={e}>
@@ -143,7 +160,7 @@ export function RangeControl() {
           ))}
         </select>
       ) : null}
-      {current?.partial ? (
+      {controls.dates && current?.partial ? (
         <span className="text-caption-1-regular text-text-tertiary" title="Today is still running, so it holds part of a day.">
           Includes today
         </span>
@@ -184,7 +201,7 @@ export function ReportState({ report, children }) {
   return children(report.data);
 }
 
-function Frame({ title, description, children }) {
+function Frame({ title, description, controls, requireMeta, children }) {
   const { sel, ready, setSel, query } = useAnalyticsRange();
   const meta = useMarketingMeta();
   const today = meta.data?.today || istToday();
@@ -210,7 +227,8 @@ function Frame({ title, description, children }) {
   );
 
   let body;
-  if (meta.error?.notReady) body = <Notice title="Almost there">{meta.error.message}</Notice>;
+  if (meta.error && !requireMeta) body = ready ? children : <PageSpinner label="Loading analytics" />;
+  else if (meta.error?.notReady) body = <Notice title="Almost there">{meta.error.message}</Notice>;
   else if (meta.error) {
     body = (
       <Notice title="Couldn’t load analytics" onRetry={meta.reload}>
@@ -225,21 +243,15 @@ function Frame({ title, description, children }) {
       <KitPage
         title={title}
         description={description}
-        actions={
-          <>
-            <RangeControl />
-            {/* The sections not yet built as pages (wave 3 of S7.2) are in the
-                old dashboard, which is not in the nav. */}
-            <LinkButton href={withRange(SECTIONS_PATH, sel)} icon={RiApps2Line}>
-              Reports & more
-            </LinkButton>
-          </>
-        }
+        actions={<RangeControl controls={controls} />}
       >
-        <p className="-mt-2 text-caption-1-medium text-text-secondary">
-          {rangeLabel(dates.from, dates.to)} · {compareLabel(dates)}
-        </p>
-        {sel.env !== 'production' ? (
+        {controls.dates ? (
+          <p className="-mt-2 text-caption-1-medium text-text-secondary">
+            {rangeLabel(dates.from, dates.to)}
+            {controls.compare ? ` · ${compareLabel(dates)}` : ''}
+          </p>
+        ) : null}
+        {controls.env && sel.env !== 'production' ? (
           <p className="rounded-xl bg-notification-information-background px-3 py-2 text-body-regular text-notification-information-foreground">
             Showing <b>{sel.env}</b> data (test traffic), not the live site.
           </p>
@@ -251,7 +263,7 @@ function Frame({ title, description, children }) {
 }
 
 /** An analytics page: Suspense, the shared range, meta, and the kit page frame. */
-export default function AnalyticsPage({ title, description, children }) {
+export default function AnalyticsPage({ title, description, controls = ALL_CONTROLS, requireMeta = true, children }) {
   return (
     <Suspense
       fallback={
@@ -260,7 +272,7 @@ export default function AnalyticsPage({ title, description, children }) {
         </KitPage>
       }
     >
-      <Frame title={title} description={description}>
+      <Frame title={title} description={description} controls={controls} requireMeta={requireMeta}>
         {children}
       </Frame>
     </Suspense>

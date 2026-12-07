@@ -51,7 +51,9 @@ const NO_ROW_CLICK = 'button, a, input, select, textarea, label, [role="button"]
  *
  * Props:
  * - list: the useInfiniteList result (rows, total, isLoading, isLoadingMore,
- *   error, hasMore, loadMore, reload, setRows).
+ *   error, hasMore, loadMore, reload, setRows). Optional `shownCount`: the
+ *   number the footer calls shown, when rows holds one that isn't a record
+ *   (a report's Summary row).
  * - columns: TanStack column defs (see textColumn, selectColumn).
  *   `meta.className` sizes a column; `meta.align: 'end'` right-aligns it.
  * - getRowId (default row.id), rowLabel(row) → a name for aria-labels.
@@ -101,7 +103,7 @@ export default function AdminTable({
   className,
   'aria-label': ariaLabel,
 }) {
-  const { rows = [], total = null, isLoading, isLoadingMore, error, hasMore, loadMore, reload, setRows } = list ?? {};
+  const { rows = [], total = null, isLoading, isLoadingMore, error, hasMore, loadMore, reload, setRows, shownCount } = list ?? {};
   const scrollRef = useRef(null);
   const bodyRef = useRef(null);
   const sentinelRef = useRef(null);
@@ -372,8 +374,8 @@ export default function AdminTable({
           {isLoading && rows.length === 0
             ? 'Loading…'
             : total != null
-              ? `Showing ${formatCount(rows.length)} of ${formatCount(total)}${nounText}`
-              : `Showing ${formatCount(rows.length)}${nounText}`}
+              ? `Showing ${formatCount(shownCount ?? rows.length)} of ${formatCount(total)}${nounText}`
+              : `Showing ${formatCount(shownCount ?? rows.length)}${nounText}`}
         </p>
         {error && rows.length > 0 ? (
           <span className="flex items-center gap-2">
