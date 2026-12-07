@@ -15,7 +15,6 @@
  */
 import {
   RiHome5Line,
-  RiSunLine,
   RiTaskLine,
   RiInboxLine,
   RiCalendarEventLine,
@@ -78,10 +77,8 @@ export const NAV_GROUPS = [
     label: 'Daily work',
     roles: ADMIN,
     items: [
+      // Home took over Today in S3.3: /admin/today redirects here.
       { label: 'Home', href: '/admin', icon: RiHome5Line, exact: true },
-      // Not in the plan's list, but the page exists and Phase 1 must reach every
-      // page. Home takes over its job in S3.3; it can go then.
-      { label: 'Today', href: '/admin/today', icon: RiSunLine },
       { label: 'Tasks', href: '/admin/tasks', icon: RiTaskLine, countKey: 'tasksOpen' },
       { label: 'Inbox', href: '/admin/inbox', icon: RiInboxLine, countKey: 'inboxUnread', planned: 'S1.5' },
     ],

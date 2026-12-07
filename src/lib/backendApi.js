@@ -1186,6 +1186,20 @@ export const adminApi = {
   },
 
   /**
+   * Home's numbers (redesign S3.3): GET /admin/metrics?from&to (IST days,
+   * both included; admins and superadmins). One request, no retries, quiet;
+   * callers cache it (useMetrics: 60 s per period). Resolves the answer
+   * { success, data: { period, previous, kpis, funnel, utilisation } }.
+   */
+  async getMetrics({ from, to } = {}) {
+    const qs = new URLSearchParams();
+    if (from) qs.set('from', from);
+    if (to) qs.set('to', to);
+    const query = qs.toString();
+    return apiRequest(`/admin/metrics${query ? `?${query}` : ''}`, { retries: 0, silent: true });
+  },
+
+  /**
    * Therapists for a filter's options (Bookings, redesign S3.1): one
    * background request, no retries (the admin API is rate limited per person).
    */

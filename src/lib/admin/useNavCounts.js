@@ -22,7 +22,7 @@
  * Only admins and superadmins poll; for anyone else (or while auth loads) it
  * returns no counts and makes no requests.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { adminApi } from '@/lib/backendApi';
 import { COUNT_KEYS } from './nav';
 
@@ -30,6 +30,18 @@ export const NAV_COUNTS_INTERVAL_MS = 60_000;
 export const NAV_COUNTS_MIN_GAP_MS = 30_000;
 
 const NO_COUNTS = Object.freeze({});
+
+/**
+ * The shell's counts for the pages inside it, so a page (Home's queue) can
+ * show them without asking the server again: { counts, refresh } from the
+ * shell's useNavCounts, or null outside the shell.
+ */
+export const NavCountsContext = createContext(null);
+
+/** The shell's { counts, refresh }, or null outside the admin shell. */
+export function useShellNavCounts() {
+  return useContext(NavCountsContext);
+}
 const POLLING_ROLES = ['admin', 'superadmin'];
 
 /** Keep the known keys; anything that is not a finite number becomes null. */

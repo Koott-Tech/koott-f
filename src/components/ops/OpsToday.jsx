@@ -4,12 +4,10 @@
  * Operations → Today: today's sessions, leads waiting for a call or due a follow-up,
  * and overdue tasks — the first screen of the day.
  */
-import { useEffect, useState } from 'react';
-import { leadsApi, staffFetch, tasksApi } from '@/lib/staffApi';
 import { fmtDeadline } from '@/components/tasks/taskUi';
 import { SOURCE_LABEL } from './LeadsPipeline';
+import useTodayData from './useTodayData';
 
-const istToday = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const t12 = (t) => {
   if (!t) return '';
   const [h, m] = String(t).split(':').map(Number);
@@ -33,20 +31,9 @@ function Card({ title, count, href, linkLabel, children }) {
 }
 
 export default function OpsToday({ base = '/operations' }) {
-  const [sessions, setSessions] = useState(null);
-  const [leads, setLeads] = useState(null);
-  const [tasks, setTasks] = useState(null);
-  const [errors, setErrors] = useState({});
-
-  useEffect(() => {
-    const today = istToday();
-    staffFetch('/admin/sessions/all', { query: { date: today, limit: 100, page: 1 } })
-      .then((d) => setSessions((d.sessions || d.data?.sessions || d || []).filter?.((s) => s.scheduled_date === today) || []))
-      .catch((e) => { setSessions([]); setErrors((x) => ({ ...x, sessions: e.message })); });
-    leadsApi.list({}).then((d) => setLeads(d.leads.filter((l) => l.waitingTooLong || l.followUpDue || l.stage === 'new').slice(0, 12)))
-      .catch((e) => { setLeads([]); setErrors((x) => ({ ...x, leads: e.message })); });
-    tasksApi.list({ view: 'overdue' }).then((d) => setTasks(d.tasks)).catch((e) => { setTasks([]); setErrors((x) => ({ ...x, tasks: e.message })); });
-  }, []);
+  // The data is shared with the admin Home queue (useTodayData).
+  const { sessions, leads: allLeads, tasks, errors } = useTodayData({ tasks: true });
+  const leads = allLeads ? allLeads.slice(0, 12) : null;
 
   const sorted = (sessions || []).slice().sort((a, b) => String(a.scheduled_time).localeCompare(String(b.scheduled_time)));
   const dateLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });

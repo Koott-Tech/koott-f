@@ -73,7 +73,9 @@ describe('admin nav config', () => {
     expect(matchNav('/admin/kit', 'admin')).toBeNull();
     expect(matchNav('/admin/kit/table', 'superadmin')).toBeNull();
     expect(matchNav('/admin/no-such-page', 'admin')).toBeNull();
-    expect(matchNav('/admin/today', 'admin').item.label).toBe('Today');
+    // Today became Home (S3.3); its old URL only redirects.
+    expect(matchNav('/admin/today', 'admin')).toBeNull();
+    expect(flatNavFor('admin').filter((i) => i.label === 'Home' || i.label === 'Today').map((i) => i.href)).toEqual(['/admin']);
   });
 
   test('hidden routes stay out of the sidebar and match by longest href', () => {

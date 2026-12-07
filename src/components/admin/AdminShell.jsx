@@ -16,7 +16,8 @@
  *   site's type for them.
  *
  * Counts come from useNavCounts (S1.4) and reach the nav's NavCountBadge and
- * the bell. While auth loads the shell shows skeletons, never a spinner (S1.8).
+ * the bell; pages read them through NavCountsContext (useShellNavCounts).
+ * While auth loads the shell shows skeletons, never a spinner (S1.8).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -35,7 +36,7 @@ import { CloseButton } from '@/components/board/base/buttons/close-button';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
 import { navFor, matchNav } from '@/lib/admin/nav';
 import { shellAccess, isCmsEditorPath, pageTitleFor } from '@/lib/admin/shell';
-import { useNavCounts } from '@/lib/admin/useNavCounts';
+import { NavCountsContext, useNavCounts } from '@/lib/admin/useNavCounts';
 import { cx } from '@/lib/board/cx';
 
 export default function AdminShell({ area = 'admin', children }) {
@@ -83,6 +84,8 @@ export default function AdminShell({ area = 'admin', children }) {
   const activeHref = ready ? matchNav(pathname, role)?.item.href ?? null : null;
   const { title, group } = ready ? pageTitleFor(pathname, role) : { title: '', group: null };
   const { counts, refresh: refreshCounts } = useNavCounts(role);
+  // Pages read the same counts (Home's queue) instead of asking again.
+  const countsValue = useMemo(() => ({ counts, refresh: refreshCounts }), [counts, refreshCounts]);
 
   const handleLogout = () => {
     logout();
@@ -117,77 +120,79 @@ export default function AdminShell({ area = 'admin', children }) {
 
   return (
     <AdminSidebarContext.Provider value={sidebarValue}>
-      <BoardRoot className="min-h-screen bg-background-primary-default text-text-primary">
-        {/* Laptop sidebar */}
-        <aside
-          aria-label="Side menu"
-          className={cx(
-            'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border-button-default bg-background-secondary-default lg:flex',
-            'transition-[width] duration-300 ease-in-out motion-reduce:transition-none',
-            isSidebarOpen ? 'w-64' : 'w-[72px]',
-          )}
-        >
-          <SidebarBrand collapsed={!isSidebarOpen} />
-          <div className={cx('flex-1 overflow-y-auto overflow-x-hidden py-4', isSidebarOpen ? 'px-3' : 'px-2')}>
-            {nav(!isSidebarOpen)}
-          </div>
-        </aside>
-
-        <div
-          className={cx(
-            'flex min-h-screen min-w-0 flex-col',
-            'transition-[padding] duration-300 ease-in-out motion-reduce:transition-none',
-            isSidebarOpen ? 'lg:pl-64' : 'lg:pl-[72px]',
-          )}
-        >
-          <AdminTopBar
-            title={title}
-            group={group}
-            user={ready ? user : null}
-            onLogout={ready ? handleLogout : undefined}
-            isSidebarOpen={isSidebarOpen}
-            onToggleSidebar={sidebarValue.toggleSidebar}
-            onOpenSearch={ready ? openSearch : undefined}
-            onOpenInbox={ready ? openInbox : undefined}
-            inboxCount={inboxCount}
-            inboxRef={inboxRef}
-            actions={ready ? <TaskDock inline /> : null}
-          />
-          <main className="board-legacy min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
-            {ready ? children : <ContentSkeleton />}
-          </main>
-        </div>
-
-        {ready && (
-          <>
-            <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
-            <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} />
-            <AdminTabBar pathname={pathname} counts={counts} onSearch={openSearch} onMore={() => setMobileNavOpen(true)} />
-          </>
-        )}
-
-        {/* Phone and tablet: the same nav in a left drawer */}
-        <Drawer
-          placement="start"
-          size="sm"
-          isOpen={isMobileNavOpen}
-          onOpenChange={setMobileNavOpen}
-          aria-label="Menu"
-          className="py-0"
-        >
-          {({ close }) => (
-            <div className="flex h-full min-h-0 flex-col">
-              <div className="flex h-16 shrink-0 items-center justify-between px-4">
-                <BrandLink />
-                <CloseButton size="md" aria-label="Close menu" onClick={close} />
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
-                {nav(false, close)}
-              </div>
+      <NavCountsContext.Provider value={countsValue}>
+        <BoardRoot className="min-h-screen bg-background-primary-default text-text-primary">
+          {/* Laptop sidebar */}
+          <aside
+            aria-label="Side menu"
+            className={cx(
+              'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border-button-default bg-background-secondary-default lg:flex',
+              'transition-[width] duration-300 ease-in-out motion-reduce:transition-none',
+              isSidebarOpen ? 'w-64' : 'w-[72px]',
+            )}
+          >
+            <SidebarBrand collapsed={!isSidebarOpen} />
+            <div className={cx('flex-1 overflow-y-auto overflow-x-hidden py-4', isSidebarOpen ? 'px-3' : 'px-2')}>
+              {nav(!isSidebarOpen)}
             </div>
+          </aside>
+
+          <div
+            className={cx(
+              'flex min-h-screen min-w-0 flex-col',
+              'transition-[padding] duration-300 ease-in-out motion-reduce:transition-none',
+              isSidebarOpen ? 'lg:pl-64' : 'lg:pl-[72px]',
+            )}
+          >
+            <AdminTopBar
+              title={title}
+              group={group}
+              user={ready ? user : null}
+              onLogout={ready ? handleLogout : undefined}
+              isSidebarOpen={isSidebarOpen}
+              onToggleSidebar={sidebarValue.toggleSidebar}
+              onOpenSearch={ready ? openSearch : undefined}
+              onOpenInbox={ready ? openInbox : undefined}
+              inboxCount={inboxCount}
+              inboxRef={inboxRef}
+              actions={ready ? <TaskDock inline /> : null}
+            />
+            <main className="board-legacy min-w-0 flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+              {ready ? children : <ContentSkeleton />}
+            </main>
+          </div>
+
+          {ready && (
+            <>
+              <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
+              <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} />
+              <AdminTabBar pathname={pathname} counts={counts} onSearch={openSearch} onMore={() => setMobileNavOpen(true)} />
+            </>
           )}
-        </Drawer>
-      </BoardRoot>
+
+          {/* Phone and tablet: the same nav in a left drawer */}
+          <Drawer
+            placement="start"
+            size="sm"
+            isOpen={isMobileNavOpen}
+            onOpenChange={setMobileNavOpen}
+            aria-label="Menu"
+            className="py-0"
+          >
+            {({ close }) => (
+              <div className="flex h-full min-h-0 flex-col">
+                <div className="flex h-16 shrink-0 items-center justify-between px-4">
+                  <BrandLink />
+                  <CloseButton size="md" aria-label="Close menu" onClick={close} />
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
+                  {nav(false, close)}
+                </div>
+              </div>
+            )}
+          </Drawer>
+        </BoardRoot>
+      </NavCountsContext.Provider>
     </AdminSidebarContext.Provider>
   );
 }
