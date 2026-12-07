@@ -191,6 +191,30 @@ const nextConfig = {
       { source: '/admin/timeline', destination: '/admin/users', permanent: false },
       // The hidden Doctors page was removed in Phase 6; Therapists replaces it.
       { source: '/admin/doctors', destination: '/admin/therapists', permanent: false },
+
+      // ----- admin redesign S7.2: the old marketing dashboard's sections are
+      // pages now. /marketing/sections?section=<key> (bookmarks, old links)
+      // goes to the section's own page; the query (the range) passes through.
+      // Same map as sectionPath() in components/admin/marketing/analyticsRange.js.
+      // Most specific first: report:realtime before report:<name>.
+      ...[
+        ['report:realtime', '/marketing/real-time'],
+        ['report:(?<report>[a-z0-9-]+)', '/marketing/reports/:report'],
+        ['reports', '/marketing/reports'],
+        ['ops', '/marketing/bookings'],
+        ['pages', '/marketing/pages'],
+        ['live', '/marketing/live'],
+        ['highlights', '/marketing'],
+        ['traffic', '/marketing/traffic'],
+      ].map(([value, destination]) => ({
+        source: '/marketing/sections',
+        has: [{ type: 'query', key: 'section', value }],
+        destination,
+        permanent: false,
+      })),
+      { source: '/marketing/sections', destination: '/marketing/reports', permanent: false },
+      // Real-time was a report; it has its own page.
+      { source: '/marketing/reports/realtime', destination: '/marketing/real-time', permanent: false },
     ];
   },
   // Rewrite analytics requests to bypass ad blockers

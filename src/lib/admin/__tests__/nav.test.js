@@ -118,8 +118,12 @@ describe('matchNavTitle', () => {
 });
 
 describe('marketing nav (S7.1)', () => {
+  const ANALYTICS_HREFS = [
+    '/marketing', '/marketing/real-time', '/marketing/live', '/marketing/traffic',
+    '/marketing/reports', '/marketing/bookings', '/marketing/pages',
+  ];
   const MARKETING_HREFS = [
-    '/marketing', '/marketing/traffic', '/marketing/lead-sources',
+    ...ANALYTICS_HREFS, '/marketing/lead-sources',
     '/marketing/blogs', '/marketing/blog-calendar', '/marketing/events-cms',
     '/marketing/event-registrations', '/marketing/event-results', '/marketing/assessments',
     '/marketing/tasks',
@@ -133,29 +137,24 @@ describe('marketing nav (S7.1)', () => {
     expect(flatNavFor('marketing').some((i) => /^\/(admin|superadmin)/.test(i.href))).toBe(false);
   });
 
-  test('the analytics sections not built yet stay planned (S7.2 wave 3); Highlights and Traffic are built', () => {
-    const planned = flatNavFor('marketing', { includePlanned: true }).filter((i) => i.planned).map((i) => i.href);
-    expect(planned).toEqual([
-      '/marketing/real-time', '/marketing/live', '/marketing/reports', '/marketing/bookings', '/marketing/pages',
-    ]);
-  });
-
-  test('the old dashboard for the unbuilt sections has a title but no nav item', () => {
+  test('every analytics section is built and in the nav (S7.2); the old /marketing/sections is gone', () => {
+    const planned = flatNavFor('marketing', { includePlanned: true }).filter((i) => i.planned);
+    expect(planned).toEqual([]);
     for (const role of ['marketing', 'admin', 'superadmin']) {
-      expect(matchHiddenRoute('/marketing/sections', role)).toMatchObject({ label: 'Reports & more' });
+      expect(matchHiddenRoute('/marketing/sections', role)).toBeNull();
       expect(flatNavFor(role).some((i) => i.href === '/marketing/sections')).toBe(false);
     }
-    expect(matchHiddenRoute('/marketing/sections', 'hr')).toBeNull();
   });
 
   test('admins and superadmins get the analytics items as a "Marketing" group, nothing they already have', () => {
     for (const role of ['admin', 'superadmin']) {
       const group = navFor(role).find((g) => g.id === 'marketing');
       expect(group.label).toBe('Marketing');
-      expect(group.items.map((i) => i.href)).toEqual(['/marketing', '/marketing/traffic']);
+      expect(group.items.map((i) => i.href)).toEqual(ANALYTICS_HREFS);
+      // Lead sources is marketing-only (admins have /admin/lead-sources).
       expect(navFor(role, { includePlanned: true }).find((g) => g.id === 'marketing').items).toHaveLength(7);
       const hrefs = flatNavFor(role).map((i) => i.href);
-      expect(hrefs.filter((h) => h.startsWith('/marketing'))).toEqual(['/marketing', '/marketing/traffic']);
+      expect(hrefs.filter((h) => h.startsWith('/marketing'))).toEqual(ANALYTICS_HREFS);
     }
   });
 
@@ -167,6 +166,7 @@ describe('marketing nav (S7.1)', () => {
     expect(matchNav('/marketing/blogs/12/edit', 'marketing')).toMatchObject({ group: 'Content', item: { label: 'Blog' } });
     expect(matchNav('/marketing/events-cms/create', 'marketing').item.label).toBe('Event pages');
     expect(matchNav('/marketing/assessments/edit/3', 'marketing').item.label).toBe('Assessments');
+    expect(matchNav('/marketing/reports/booking-funnel', 'marketing').item.label).toBe('Reports');
     // Highlights is exact: an unknown /marketing page has no active item.
     expect(matchNav('/marketing/nope', 'marketing')).toBeNull();
     expect(matchNavTitle('/marketing/tasks', 'marketing')).toMatchObject({ group: 'Work', item: { label: 'Tasks' } });

@@ -1,10 +1,11 @@
 /**
- * Sample answers for /dev/marketing-preview — the same shapes the API returns.
+ * Sample answers for the /marketing report pages' tests (they were the old
+ * /dev/marketing-preview's): the same shapes the API returns.
  *
  * The content is deliberately awkward: long page paths, a campaign name nobody
  * would shorten, a therapist with a long name, a country that is not India.
- * A layout that survives these survives the real data. Dev only; nothing here
- * is served to anyone.
+ * A layout that survives these survives the real data. Tests only; nothing
+ * here is served to anyone.
  */
 
 const day = (n) => new Date(Date.UTC(2026, 8, 23 - n)).toISOString().slice(0, 10);

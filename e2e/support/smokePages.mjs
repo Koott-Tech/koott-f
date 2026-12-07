@@ -499,9 +499,9 @@ const LEADS_API = {
 };
 const RESCHEDULE_API = { 'GET /admin/reschedule-requests': [RESCHEDULE_REQUEST] };
 
-// /marketing analytics (S7.2): /marketing/meta once, then Highlights (and the
-// live card) or Traffic; /marketing/sections is the old dashboard for the
-// sections not built yet. Shapes from koott-b controllers/marketingController.js.
+// /marketing analytics (S7.2): /marketing/meta once, then each section's own
+// calls. Shapes from koott-b controllers/marketingController.js (report/*,
+// live, saved), marketingOpsReports.js (ops/*) and pagesController.js.
 const STAT = (value) => ({ value, prev: Math.max(0, value - 3), spark: [1, 3, 2, 4, value], today: 2, yesterday: 1 });
 export const MARKETING_HIGHLIGHTS = {
   keyStats: {
@@ -532,11 +532,98 @@ export const MARKETING_TRAFFIC = {
   countries: [{ country: 'India', sessions: 110 }, { country: 'United Arab Emirates', sessions: 10 }],
   insights: [{ kind: 'rise', path: '/online-child-psychologist', before: 20, now: 60 }],
 };
-const MARKETING_API = {
+const NOW = new Date();
+const minutesAgo = (m) => new Date(NOW.getTime() - m * 60_000).toISOString();
+export const MARKETING_LIVE = {
+  activeNow: 2,
+  events: [
+    { id: 12, name: 'booking_started', at: minutesAgo(1), page: 'booking', channel: 'direct', region: 'India', device: 'mobile', value: null, method: null },
+    { id: 11, name: 'page_view', at: minutesAgo(2), page: 'listing', channel: 'organic_search', region: 'India', device: 'desktop', value: null, method: null },
+  ],
+};
+export const MARKETING_REALTIME = {
+  minutes: 15,
+  generatedAt: NOW.toISOString(),
+  summary: { sessions: 2, visitors: 2, inBooking: 1, booked: 0 },
+  byPage: [{ key: '/book-malayali-psychologists', sessions: 1 }, { key: '/online-child-psychologist/anxiety-and-panic-attacks-in-teenagers-kerala', sessions: 1 }],
+  byChannel: [{ key: 'organic_search', sessions: 1 }, { key: 'direct', sessions: 1 }],
+  rows: [
+    {
+      session: 'c0ffee00-1111-4222-8333-444455556666', startedAt: minutesAgo(9), lastAt: minutesAgo(1), seconds: 480,
+      landing: '/', current: '/book/ravi-rao', previous: '/therapists', pages: 4, events: 9, lastEvent: 'booking_started',
+      stage: 'Started booking', furthest: 3, channel: 'direct', campaign: null, device: 'mobile', region: 'India',
+    },
+  ],
+};
+export const MARKETING_FUNNEL = {
+  filters: { channel: null, device: null, therapist: null },
+  summary: { entered: 40, completed: 12, conversion: 0.3, abandoned: 28, abandonRate: 0.7 },
+  rows: [
+    { step: 'counsellor_list_view', label: 'Viewed the therapist list', order: 1, sessions: 120, visitors: 100, prevSessions: 90, toPrevious: null, ofEntry: 1, dropped: null },
+    { step: 'booking_started', label: 'Started booking', order: 3, sessions: 40, visitors: 38, prevSessions: 30, toPrevious: 0.33, ofEntry: 0.33, dropped: 80 },
+    { step: 'booking_completed', label: 'Paid — booking confirmed', order: 10, sessions: 12, visitors: 12, prevSessions: 9, toPrevious: 0.3, ofEntry: 0.1, dropped: 28 },
+  ],
+  stopped: [{ step: 'booking_started', label: 'Started booking', order: 3, sessions: 20 }],
+};
+const BANDS = (peak) => Array.from({ length: 12 }, (_, i) => ({
+  band: i * 2,
+  label: `${(i * 2) % 12 || 12} ${i * 2 < 12 ? 'AM' : 'PM'}–${(i * 2 + 2) % 12 || 12} ${i * 2 + 2 < 12 || i * 2 + 2 === 24 ? 'AM' : 'PM'}`,
+  sessions: i === peak ? 6 : i > 3 ? 1 : 0,
+}));
+export const OPS_OVERVIEW = {
+  kpis: {
+    sessions: 14, newClients: 5, returningClients: 6, slotsOpened: 30, slotsOpenedByPeople: 4,
+    slotsBookable: 22, slotsScheduled: 40, peakBookingHour: '2 PM–4 PM', peakSessionHour: '8 PM–10 PM',
+  },
+  bookingTime: { total: 14, hours: [], bands: BANDS(7), peak: { label: '2 PM–4 PM', sessions: 6 } },
+  sessionTime: { total: 14, undated: 0, hours: [], bands: BANDS(10), peak: { label: '8 PM–10 PM', sessions: 6 } },
+  clients: {
+    sessions: { total: 14, new: 5, returning: 9 },
+    clients: { total: 11, new: 5, returning: 6 },
+    byStatus: [{ status: 'completed', sessions: 10 }],
+    activeStatuses: ['booked', 'completed'],
+  },
+  slotOpenings: {
+    total: 2, byActor: { system: 1, therapist: 1, admin: 0, client: 0 }, openedByPeople: 1,
+    byDay: [{ date: TODAY, slots: 2 }],
+    leadTime: { sameDay: 1, within3: 1, within7: 0, beyond7: 0 },
+    perTherapist: [{ psychologistId: 'p1', slots: 2 }],
+    openings: [
+      { psychologistId: 'p1', slotDate: TODAY, slotTime: '18:00:00', openedDate: TODAY, openedAt: NOW.toISOString(), actor: 'therapist', leadDays: 0, sameDay: true },
+    ],
+    trackingSince: '2026-01-01T00:00:00Z',
+  },
+  slots: { scheduledInPeriod: 40, bookable: 22, booked: 18, byDay: [{ date: TODAY, slots: 8, bookable: 5 }], perTherapist: [{ psychologistId: 'p1', slots: 8, bookable: 5 }] },
+  comparison: {
+    groupBy: 'team',
+    rows: [
+      { id: 't1', name: 'Group A', sessions: 10, newClients: 3, returningClients: 4, slotsScheduled: 30, slotsBookable: 15, slotsOpened: 20, slotsOpenedByPeople: 3 },
+      { id: 'ungrouped', name: 'Ungrouped', sessions: 4, newClients: 2, returningClients: 2, slotsScheduled: 10, slotsBookable: 7, slotsOpened: 10, slotsOpenedByPeople: 1 },
+    ],
+  },
+};
+const SITE_PAGES = {
+  summary: { total: 2, good: 1, needsAttention: 1, critical: 0, missingTitle: 1, noindex: 0 },
+  pages: [
+    { key: 'site_home', name: 'Home', path: '/', pageType: 'static', seoStatus: 'good', seoScore: 92, indexable: true, seo: { title: 'Koott', description: 'Online therapy' }, updatedAt: '2026-11-20T10:00:00Z', updatedBy: 'mkt@e2e.test' },
+    { key: 'site_about', name: 'About', path: '/about-us', pageType: 'static', seoStatus: 'needs_attention', seoScore: 61, indexable: true, seo: {}, updatedAt: null, updatedBy: null },
+  ],
+};
+export const MARKETING_API = {
   'GET /marketing/meta': { today: TODAY, environments: { production: 1 } },
   'GET /marketing/highlights': MARKETING_HIGHLIGHTS,
   'GET /marketing/traffic': MARKETING_TRAFFIC,
-  'GET /marketing/live': { activeNow: 0, events: [] },
+  'GET /marketing/live': MARKETING_LIVE,
+  'GET /marketing/report/realtime': MARKETING_REALTIME,
+  'GET /marketing/report/booking-funnel': MARKETING_FUNNEL,
+  'GET /marketing/saved': { reports: [] },
+  'GET /marketing/ops/teams': [
+    { id: 't1', name: 'Group A', color: null, sort_order: 0, therapists: 1 },
+    { id: 'ungrouped', name: 'Ungrouped', color: null, sort_order: 9999, therapists: 1 },
+  ],
+  'GET /marketing/ops/therapists': [{ id: 'p1', name: 'Ravi Rao', team: 't1' }],
+  'GET /marketing/ops/overview': OPS_OVERVIEW,
+  'GET /pages': SITE_PAGES,
 };
 
 export const ADMIN_PAGES = [
@@ -856,7 +943,13 @@ export const DASHBOARD_PAGES = [
   // /marketing is in the admin shell (S7.1), with the marketing nav.
   { path: '/marketing', role: 'marketing', shell: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
   { path: '/marketing/traffic', role: 'marketing', shell: 'admin', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
-  { path: '/marketing/sections', role: 'marketing', shell: 'admin', title: 'Reports & more', shows: 'All Reports', api: MARKETING_API },
+  { path: '/marketing/real-time', role: 'marketing', shell: 'admin', title: 'Real-time', heading: 'Real-time', table: 'Sessions right now', shows: 'Started booking', api: MARKETING_API },
+  { path: '/marketing/live', role: 'marketing', shell: 'admin', title: 'Live feed', heading: 'Live feed', shows: 'A visitor started a booking.', api: MARKETING_API },
+  { path: '/marketing/reports', role: 'marketing', shell: 'admin', title: 'Reports', heading: 'Reports', shows: 'Booking Funnel', api: MARKETING_API },
+  { path: '/marketing/reports/booking-funnel', role: 'marketing', shell: 'admin', title: 'Reports', heading: 'Booking Funnel', table: 'Booking Funnel', shows: 'Started booking', api: MARKETING_API },
+  { path: '/marketing/reports/nope', role: 'marketing', shell: 'admin', title: 'Reports', heading: 'Report not found', api: MARKETING_API },
+  { path: '/marketing/bookings', role: 'marketing', shell: 'admin', title: 'Bookings & slots', heading: 'Bookings & slots', table: 'Teams', shows: 'Group A', api: MARKETING_API },
+  { path: '/marketing/pages', role: 'marketing', shell: 'admin', title: 'Edit pages', heading: 'Edit pages', table: 'Site pages', shows: 'Home', api: MARKETING_API },
   { path: '/marketing/lead-sources', role: 'marketing', shell: 'admin', title: 'Lead sources', heading: 'Lead sources', table: 'Leads by source', shows: 'Booking form', api: LEAD_SOURCES_API },
   { path: '/marketing/blogs', role: 'marketing', shell: 'admin', title: 'Blog', heading: 'Blog posts', table: 'Blog posts', shows: 'Helping your child sleep', api: BLOGS_API },
   { path: '/marketing/events-cms', role: 'marketing', shell: 'admin', title: 'Event pages', heading: 'Event pages', table: 'Event pages', shows: 'Parenting workshop', api: EVENT_PAGES_API },
@@ -867,6 +960,10 @@ export const DASHBOARD_PAGES = [
   // Admins open /marketing in the same shell, with "Marketing › Highlights".
   { path: '/marketing', role: 'admin', shell: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
   { path: '/marketing/traffic', role: 'admin', shell: 'admin', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
+  { path: '/marketing/reports', role: 'admin', shell: 'admin', title: 'Reports', heading: 'Reports', shows: 'Booking Funnel', api: MARKETING_API },
+  { path: '/marketing/reports/booking-funnel', role: 'admin', shell: 'admin', title: 'Reports', heading: 'Booking Funnel', table: 'Booking Funnel', shows: 'Started booking', api: MARKETING_API },
+  { path: '/marketing/real-time', role: 'admin', shell: 'admin', title: 'Real-time', heading: 'Real-time', shows: 'Pages they are on', api: MARKETING_API },
+  { path: '/marketing/bookings', role: 'admin', shell: 'admin', title: 'Bookings & slots', heading: 'Bookings & slots', table: 'Teams', shows: 'Group A', api: MARKETING_API },
   { path: '/operations/bookings', role: 'operations', heading: 'Bookings', table: 'Bookings', shows: 'Asha Menon', drawer: { query: 'booking=s1', name: 'Asha Menon' }, api: BOOKINGS_API },
   { path: '/operations/clients', role: 'operations', heading: 'Clients', table: 'Clients', shows: 'Asha Menon', drawer: { query: 'client=c1', name: 'Asha Menon' }, api: CLIENTS_API },
   { path: '/operations/leads', role: 'operations', heading: 'Leads', shows: 'Nila Varma', api: LEADS_API },

@@ -147,7 +147,9 @@ describe('AdminCommandPalette', () => {
     const input = screen.getByRole('searchbox');
     fireEvent.change(input, { target: { value: 'book' } });
     const menu = screen.getByRole('menu', { name: 'Search admin' });
-    expect(within(menu).getByRole('menuitem', { name: /Bookings/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: /^Bookings(?! &)/ })).toBeInTheDocument();
+    // Marketing › Bookings & slots matches too (S7.2).
+    expect(within(menu).getByRole('menuitem', { name: /^Bookings & slots/ })).toBeInTheDocument();
     expect(within(menu).queryByRole('menuitem', { name: /^Leads/ })).not.toBeInTheDocument();
     expect(mockSearch).not.toHaveBeenCalled();
 

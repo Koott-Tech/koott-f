@@ -1,9 +1,11 @@
 // The admin shell (redesign Phase 6): old URLs redirect, the skip link is
 // the first Tab stop, and the phone tab bar fits a 375px screen. /marketing
 // (S7.1): the marketing role gets its own nav and none of the admin-only calls.
+// S7.2: every analytics section is its own page, fits 375px, and the old
+// /marketing/sections?section= links land on them.
 import { expect, test } from '@playwright/test';
 import { openAs, topBarTitle } from './support/smoke.mjs';
-import { MARKETING_HIGHLIGHTS, MARKETING_TRAFFIC } from './support/smokePages.mjs';
+import { MARKETING_API, MARKETING_HIGHLIGHTS, MARKETING_TRAFFIC } from './support/smokePages.mjs';
 
 test.describe('admin shell', () => {
   let tab;
@@ -111,6 +113,54 @@ test('marketing: own nav, no admin-only calls, and /marketing fits a 375px scree
     await expect(menu.getByRole('group', { name: 'Clients & sessions' })).toHaveCount(0);
     const adminOnly = requests.filter((r) => /^\/admin\/(nav-counts|inbox|search)(\/|$)/.test(r.path));
     expect(adminOnly).toEqual([]);
+    expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+test('marketing: every analytics section fits a 375px screen, and old /marketing/sections links land', async ({ browser }, testInfo) => {
+  const tab = await openAs(browser, testInfo, 'marketing', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  try {
+    const { page } = tab;
+    tab.setApi(MARKETING_API);
+    const pages = [
+      ['/marketing/real-time', 'Real-time', 'Pages they are on'],
+      ['/marketing/live', 'Live feed', 'Latest activity'],
+      ['/marketing/reports', 'Reports', 'Booking Funnel'],
+      ['/marketing/reports/booking-funnel', 'Booking Funnel', 'Where sessions stopped'],
+      ['/marketing/bookings', 'Bookings & slots', 'Slot opening history'],
+      ['/marketing/pages', 'Edit pages', 'Hidden from Google'],
+    ];
+    for (const [path, heading, shows] of pages) {
+      await page.goto(path);
+      const main = page.locator('main');
+      await expect(main.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+      await expect(main.getByText(shows).first()).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${path} is no wider than the screen`).toBeLessThanOrEqual(0);
+    }
+    // No tab row and no "Reports & more" on any analytics page.
+    await expect(page.getByRole('navigation', { name: 'Analytics sections' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Reports & more' })).toHaveCount(0);
+
+    // Bookmarked links to the old dashboard's sections land on the new pages,
+    // with their range.
+    const q = 'range=last7&compare=previous&env=production';
+    const redirects = [
+      [`section=report%3Abooking-funnel&${q}`, /\/marketing\/reports\/booking-funnel\?/],
+      [`section=report%3Arealtime&${q}`, /\/marketing\/real-time\?/],
+      [`section=ops&${q}`, /\/marketing\/bookings\?/],
+      [`section=pages&${q}`, /\/marketing\/pages\?/],
+      [`section=live&${q}`, /\/marketing\/live\?/],
+      [`section=reports&${q}`, /\/marketing\/reports\?/],
+      [q, /\/marketing\/reports\?/],
+    ];
+    for (const [query, to] of redirects) {
+      await page.goto(`/marketing/sections?${query}`);
+      await expect(page).toHaveURL(to);
+      expect(page.url()).toContain('range=last7');
+    }
     expect(tab.errors, 'no uncaught or console errors').toEqual([]);
   } finally {
     await tab.close();

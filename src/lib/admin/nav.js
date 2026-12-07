@@ -149,9 +149,8 @@ export const NAV_GROUPS = [
     ],
   },
   // ----- /marketing (D21, S7.1) ---------------------------------------------
-  // The analytics sections become their own routes in S7.2. Highlights and
-  // Traffic are built; the planned ones are still sections of the old
-  // dashboard at /marketing/sections (HIDDEN_ROUTES) until wave 3.
+  // Each analytics section is its own route (S7.2, D22); the old dashboard's
+  // /marketing/sections?section= links redirect to them (next.config.mjs).
   {
     id: 'marketing',
     label: 'Analytics',
@@ -159,12 +158,12 @@ export const NAV_GROUPS = [
     roles: MARKETING_AND_ADMIN,
     items: [
       { label: 'Highlights', href: '/marketing', icon: RiBarChartBoxLine, exact: true },
-      { label: 'Real-time', href: '/marketing/real-time', icon: RiPulseLine, planned: 'S7.2' },
-      { label: 'Live feed', href: '/marketing/live', icon: RiLiveLine, planned: 'S7.2' },
+      { label: 'Real-time', href: '/marketing/real-time', icon: RiPulseLine },
+      { label: 'Live feed', href: '/marketing/live', icon: RiLiveLine },
       { label: 'Traffic', href: '/marketing/traffic', icon: RiRouteLine },
-      { label: 'Reports', href: '/marketing/reports', icon: RiFileChartLine, planned: 'S7.2' },
-      { label: 'Bookings & slots', href: '/marketing/bookings', icon: RiCalendarTodoLine, planned: 'S7.2' },
-      { label: 'Edit pages', href: '/marketing/pages', icon: RiEditBoxLine, planned: 'S7.2' },
+      { label: 'Reports', href: '/marketing/reports', icon: RiFileChartLine },
+      { label: 'Bookings & slots', href: '/marketing/bookings', icon: RiCalendarTodoLine },
+      { label: 'Edit pages', href: '/marketing/pages', icon: RiEditBoxLine },
       // Admins have this page at /admin/lead-sources.
       { label: 'Lead sources', href: '/marketing/lead-sources', icon: RiDonutChartLine, roles: MARKETING, titleRoles: ADMIN },
     ],
@@ -271,9 +270,6 @@ export const NAV_GROUPS = [
 export const HIDDEN_ROUTES = [
   { label: 'BoardUI kit', href: '/admin/kit', roles: ADMIN },
   { label: 'Table demo', href: '/admin/kit/table', roles: ADMIN, group: 'BoardUI kit' },
-  // The old marketing dashboard, for the analytics sections not built as
-  // pages yet (S7.2 wave 3). Highlights and Traffic link to it.
-  { label: 'Reports & more', href: '/marketing/sections', roles: MARKETING_AND_ADMIN },
 ];
 
 /**
