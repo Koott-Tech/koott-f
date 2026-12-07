@@ -64,7 +64,7 @@ export default function PsychologistLayout({ children }) {
   if (authLoading) {
     return (
       <div className="fixed inset-0 w-screen h-screen flex items-center justify-center z-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2" style={{ borderBottomColor: '#025545' }}></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-b-accent-700"></div>
       </div>
     );
   }
@@ -107,7 +107,7 @@ export default function PsychologistLayout({ children }) {
         
         {/* Sidebar Panel */}
         <div 
-          className={`fixed inset-y-0 left-0 w-64 bg-white shadow-xl border-r border-[#025545]/20 will-change-transform ${
+          className={`fixed inset-y-0 left-0 w-64 bg-white shadow-xl border-r border-accent-700/20 will-change-transform ${
             isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
           } lg:translate-x-0`}
           style={{ 
@@ -154,8 +154,8 @@ export default function PsychologistLayout({ children }) {
                   href={item.href}
                   className={`flex items-center px-4 py-3 text-gray-700 rounded-lg transition-colors ${
                     isActive 
-                      ? 'bg-[#025545]/10 text-[#025545] font-medium' 
-                      : 'hover:bg-[#025545]/10 hover:text-[#025545]'
+                      ? 'bg-accent-700/10 text-accent-700 font-medium' 
+                      : 'hover:bg-accent-700/10 hover:text-accent-700'
                   }`}
                   onClick={() => {
                     // Close mobile sidebar on navigation
@@ -189,7 +189,7 @@ export default function PsychologistLayout({ children }) {
       </div>
 
       {/* Desktop sidebar (always visible on lg and above) */}
-      <div className="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-white shadow-lg border-r border-[#025545]/20 z-40">
+      <div className="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-white shadow-lg border-r border-accent-700/20 z-40">
         <div className="flex flex-col h-full w-full">
           {/* Logo/Brand */}
           <div className="h-[4.5rem] px-6 flex items-center border-b border-gray-200">
@@ -220,8 +220,8 @@ export default function PsychologistLayout({ children }) {
                   href={item.href}
                   className={`flex items-center px-4 py-3 text-gray-700 rounded-lg transition-colors ${
                     isActive 
-                      ? 'bg-[#025545]/10 text-[#025545] font-medium' 
-                      : 'hover:bg-[#025545]/10 hover:text-[#025545]'
+                      ? 'bg-accent-700/10 text-accent-700 font-medium' 
+                      : 'hover:bg-accent-700/10 hover:text-accent-700'
                   }`}
                 >
                   <Icon className="h-5 w-5 mr-3" />
