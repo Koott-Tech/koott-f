@@ -483,6 +483,18 @@ const APPLICATIONS_API = {
 const LEAD_SOURCES_API = { 'GET /leads/sources': LEAD_SOURCES };
 const BLOGS_API = { 'GET /blogs/admin': { blogs: [BLOG], pagination: { page: 1, limit: 200, total: 1 } } };
 const EVENT_PAGES_API = { 'GET /event-pages/admin': { pages: [EVENT_PAGE], pagination: { page: 1, limit: 200, total: 1 } } };
+const ASSESSMENT_PAGES_API = {
+  'GET /assessments/admin': {
+    assessments: [{ id: 'a1', slug: 'adhd', hero_title: 'ADHD assessment', seo_title: 'ADHD assessment', status: 'published', category: 'Child', menu_order: 0, created_at: CREATED, updated_at: CREATED }],
+    pagination: { page: 1, limit: 200, total: 1, totalPages: 1 },
+  },
+};
+const BETTER_PARENTING_API = {
+  'GET /better-parenting/admin': {
+    pages: [{ id: 'bp1', slug: 'toddlers', hero_title: 'Parenting toddlers', hero_subtext: 'Calm mornings', status: 'draft', menu_order: 0, created_at: CREATED, updated_at: CREATED }],
+    pagination: { page: 1, limit: 200, total: 1, totalPages: 1 },
+  },
+};
 const EVENTS_API = { 'GET /admin/event-registrations': EVENTS_ANSWER };
 const BOOKINGS_API = {
   'GET /admin/sessions/all': { sessions: [SESSION], pagination: { total: 1, page: 1, limit: 50 } },
@@ -826,25 +838,30 @@ export const ADMIN_PAGES = [
     drawer: { query: 'eventPage=ep1', name: 'Parenting workshop' },
     api: EVENT_PAGES_API,
   },
+  // S7.3: kit lists; shapes from koott-b assessmentsController /
+  // betterParentingController (select('*'), { assessments | pages, pagination }).
   {
     path: '/superadmin/assessments',
     role: 'superadmin',
     title: 'Assessment pages',
+    heading: 'Assessment pages',
+    table: 'Assessment pages',
     shows: 'ADHD assessment',
-    api: {
-      'GET /assessments/admin': {
-        assessments: [{ id: 'a1', slug: 'adhd', hero_title: 'ADHD assessment', seo_title: 'ADHD assessment', status: 'published', created_at: CREATED }],
-        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
-      },
-    },
+    drawer: { query: 'assessmentPage=a1', name: 'ADHD assessment' },
+    api: ASSESSMENT_PAGES_API,
   },
   {
     path: '/superadmin/better-parenting',
     role: 'superadmin',
     title: 'Better Parenting',
-    shows: 'No pages found',
-    api: { 'GET /better-parenting/admin': { pages: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } } },
+    heading: 'Better Parenting',
+    table: 'Better Parenting',
+    shows: 'Parenting toddlers',
+    drawer: { query: 'parentingPage=bp1', name: 'Parenting toddlers' },
+    api: BETTER_PARENTING_API,
   },
+  { path: '/admin/assessments', title: 'Assessment pages', heading: 'Assessment pages', table: 'Assessment pages', shows: 'ADHD assessment', api: ASSESSMENT_PAGES_API },
+  { path: '/admin/better-parenting', title: 'Better Parenting', heading: 'Better Parenting', table: 'Better Parenting', shows: 'Parenting toddlers', api: BETTER_PARENTING_API },
 
   /* Compliance */
   {
@@ -956,6 +973,7 @@ export const DASHBOARD_PAGES = [
   { path: '/marketing/event-registrations', role: 'marketing', shell: 'admin', title: 'Event registrations', heading: 'Event registrations', table: 'Event registrations', shows: 'Lakshmi Nair', api: EVENTS_API },
   { path: '/marketing/blog-calendar', role: 'marketing', shell: 'admin', title: 'Blog calendar', api: { 'GET /blog-calendar': { items: [] } } },
   { path: '/marketing/event-results', role: 'marketing', shell: 'admin', title: 'Event results', api: { 'GET /leads/event-results': { events: [] } } },
+  { path: '/marketing/assessments', role: 'marketing', shell: 'admin', title: 'Assessments', heading: 'Assessment pages', table: 'Assessment pages', shows: 'ADHD assessment', drawer: { query: 'assessmentPage=a1', name: 'ADHD assessment' }, api: ASSESSMENT_PAGES_API },
   { path: '/marketing/tasks', role: 'marketing', shell: 'admin', title: 'Tasks', shows: 'Call Asha about her package', api: { 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-mkt' } } } },
   // Admins open /marketing in the same shell, with "Marketing › Highlights".
   { path: '/marketing', role: 'admin', shell: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },

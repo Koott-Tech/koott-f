@@ -6,11 +6,13 @@
  * S7.1) use it: one shell, with items gated by role.
  *
  * Marketing: the marketing role sees only its own three groups (Analytics,
- * Content, Work). Admins and superadmins see the analytics items as a
- * "Marketing" group (roleLabels); the marketing content and work pages are
- * the same pages they already have under /admin (Blogs, Event pages, Events,
- * Lead sources, Tasks), so those stay out of their nav but keep their title
- * (titleRoles) when an admin opens the /marketing URL.
+ * Content, Work). Admins and superadmins see the analytics items, plus Blog
+ * calendar and Event results (S7.3; no /admin version), as a "Marketing"
+ * group (roleLabels). The other marketing content and work pages are the
+ * same pages they already have under /admin (Blogs, Event pages, Events,
+ * Assessment pages, Lead sources, Tasks), so those stay out of their nav but
+ * keep their title (titleRoles) when an admin opens the /marketing URL. An
+ * href (and its icon) may sit in two groups only when no role sees both.
  *
  * Each item is { label, href, icon, roles, countKey }:
  * - icon: a Remix icon component. Each item has its own; no icon is used twice.
@@ -166,20 +168,26 @@ export const NAV_GROUPS = [
       { label: 'Edit pages', href: '/marketing/pages', icon: RiEditBoxLine },
       // Admins have this page at /admin/lead-sources.
       { label: 'Lead sources', href: '/marketing/lead-sources', icon: RiDonutChartLine, roles: MARKETING, titleRoles: ADMIN },
+      // S7.3: no /admin version of these two, so admins get them here. The
+      // marketing role has them in its Content group (the same href and icon;
+      // no role sees both).
+      { label: 'Blog calendar', href: '/marketing/blog-calendar', icon: RiCalendarLine, roles: ADMIN },
+      { label: 'Event results', href: '/marketing/event-results', icon: RiTrophyLine, roles: ADMIN },
     ],
   },
   {
-    // The same pages admins have under /admin (Blogs, Event pages, Events),
-    // plus Blog calendar, Event results and Assessments. Marketing only.
+    // The same pages admins have under /admin (Blogs, Event pages, Events,
+    // Assessment pages), plus Blog calendar and Event results (admins have
+    // those two in their "Marketing" group). Marketing only.
     id: 'marketing-content',
     label: 'Content',
     roles: MARKETING,
     items: [
       { label: 'Blog', href: '/marketing/blogs', icon: RiQuillPenLine, titleRoles: ADMIN },
-      { label: 'Blog calendar', href: '/marketing/blog-calendar', icon: RiCalendarLine, titleRoles: ADMIN },
+      { label: 'Blog calendar', href: '/marketing/blog-calendar', icon: RiCalendarLine },
       { label: 'Event pages', href: '/marketing/events-cms', icon: RiLayoutMasonryLine, titleRoles: ADMIN },
       { label: 'Event registrations', href: '/marketing/event-registrations', icon: RiUserFollowLine, titleRoles: ADMIN },
-      { label: 'Event results', href: '/marketing/event-results', icon: RiTrophyLine, titleRoles: ADMIN },
+      { label: 'Event results', href: '/marketing/event-results', icon: RiTrophyLine },
       { label: 'Assessments', href: '/marketing/assessments', icon: RiClipboardLine, titleRoles: ADMIN },
     ],
   },
@@ -270,6 +278,10 @@ export const NAV_GROUPS = [
 export const HIDDEN_ROUTES = [
   { label: 'BoardUI kit', href: '/admin/kit', roles: ADMIN },
   { label: 'Table demo', href: '/admin/kit/table', roles: ADMIN, group: 'BoardUI kit' },
+  // S7.3: the Assessment pages and Better Parenting lists (and their
+  // builders) also answer at /admin; the nav items are under /superadmin.
+  { label: 'Assessment pages', href: '/admin/assessments', roles: ADMIN, group: 'Content' },
+  { label: 'Better Parenting', href: '/admin/better-parenting', roles: ADMIN, group: 'Content' },
 ];
 
 /**

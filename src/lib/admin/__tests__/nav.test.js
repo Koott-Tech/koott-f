@@ -30,14 +30,28 @@ describe('admin nav config', () => {
     }
   });
 
-  test('no icon or href is used twice; no role sees a label twice', () => {
+  test('no role sees an icon, href or label twice; an href is shared only by the same page', () => {
     const unique = (xs) => new Set(xs).size === xs.length;
-    expect(unique(allItems.map((i) => i.icon))).toBe(true);
-    expect(unique(allItems.map((i) => i.href))).toBe(true);
     // Marketing and admins each have a "Tasks" and an "Event pages", but never both.
     for (const role of ['admin', 'superadmin', 'marketing']) {
-      expect([role, unique(flatNavFor(role, { includePlanned: true }).map((i) => i.label))]).toEqual([role, true]);
+      const items = flatNavFor(role, { includePlanned: true });
+      for (const field of ['icon', 'href', 'label']) {
+        expect([role, field, unique(items.map((i) => i[field]))]).toEqual([role, field, true]);
+      }
     }
+    // Blog calendar and Event results sit in two groups (S7.3): marketing's
+    // Content and admins' Marketing. Same label and icon; no role sees both.
+    const byHref = new Map();
+    NAV_GROUPS.forEach((g) => g.items.forEach((i) => byHref.set(i.href, [...(byHref.get(i.href) || []), { ...i, roles: i.roles || g.roles }])));
+    const shared = [...byHref].filter(([, items]) => items.length > 1);
+    expect(shared.map(([href]) => href).sort()).toEqual(['/marketing/blog-calendar', '/marketing/event-results']);
+    for (const [, [a, b]] of shared) {
+      expect([a.label, a.icon]).toEqual([b.label, b.icon]);
+      expect(a.roles.filter((r) => b.roles.includes(r))).toEqual([]);
+    }
+    // Otherwise each icon is used once.
+    const icons = [...byHref.values()].map((items) => items[0].icon);
+    expect(unique(icons)).toBe(true);
   });
 
   test('every built item points at a page that exists; planned ones do not yet', () => {
@@ -146,16 +160,30 @@ describe('marketing nav (S7.1)', () => {
     }
   });
 
-  test('admins and superadmins get the analytics items as a "Marketing" group, nothing they already have', () => {
+  test('admins and superadmins get the analytics items, Blog calendar and Event results as a "Marketing" group, nothing they already have', () => {
+    const ADMIN_MARKETING = [...ANALYTICS_HREFS, '/marketing/blog-calendar', '/marketing/event-results'];
     for (const role of ['admin', 'superadmin']) {
       const group = navFor(role).find((g) => g.id === 'marketing');
       expect(group.label).toBe('Marketing');
-      expect(group.items.map((i) => i.href)).toEqual(ANALYTICS_HREFS);
+      expect(group.items.map((i) => i.href)).toEqual(ADMIN_MARKETING);
       // Lead sources is marketing-only (admins have /admin/lead-sources).
-      expect(navFor(role, { includePlanned: true }).find((g) => g.id === 'marketing').items).toHaveLength(7);
+      expect(navFor(role, { includePlanned: true }).find((g) => g.id === 'marketing').items).toHaveLength(9);
       const hrefs = flatNavFor(role).map((i) => i.href);
-      expect(hrefs.filter((h) => h.startsWith('/marketing'))).toEqual(ANALYTICS_HREFS);
+      expect(hrefs.filter((h) => h.startsWith('/marketing'))).toEqual(ADMIN_MARKETING);
+      expect(matchNav('/marketing/blog-calendar', role)).toMatchObject({ group: 'Marketing', item: { label: 'Blog calendar' } });
+      expect(matchNav('/marketing/event-results', role)).toMatchObject({ group: 'Marketing', item: { label: 'Event results' } });
     }
+    // The marketing role still has them under Content, once.
+    expect(matchNav('/marketing/blog-calendar', 'marketing')).toMatchObject({ group: 'Content', item: { label: 'Blog calendar' } });
+    expect(flatNavFor('marketing').filter((i) => i.href === '/marketing/event-results')).toHaveLength(1);
+  });
+
+  test('the Assessment pages and Better Parenting lists have titles at /admin too (S7.3)', () => {
+    expect(matchHiddenRoute('/admin/assessments', 'admin').label).toBe('Assessment pages');
+    expect(matchHiddenRoute('/admin/assessments/edit/3', 'superadmin').label).toBe('Assessment pages');
+    expect(matchHiddenRoute('/admin/better-parenting/create', 'admin').label).toBe('Better Parenting');
+    expect(matchNavTitle('/superadmin/assessments', 'superadmin').item.label).toBe('Assessment pages');
+    expect(matchNavTitle('/marketing/assessments', 'admin').item.label).toBe('Assessments');
   });
 
   test('active item and title on every marketing page', () => {
