@@ -1,0 +1,103 @@
+/** @jest-environment jsdom */
+import { useState } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import BoardRoot from '@/components/admin/BoardRoot';
+import { FormDrawer, readSubmitError } from '@/components/admin/kit';
+import { Input } from '@/components/board/base/input/input';
+
+function Harness({ onSubmit = jest.fn(), onClose = jest.fn(), validate }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <BoardRoot>
+      <FormDrawer
+        isOpen={open}
+        onClose={() => {
+          onClose();
+          setOpen(false);
+        }}
+        title="New lead"
+        initialValues={{ name: '', email: '' }}
+        validate={validate}
+        onSubmit={onSubmit}
+      >
+        {(form) => (
+          <>
+            <Input label="Name" {...form.field('name')} />
+            <Input label="Email" {...form.field('email')} />
+          </>
+        )}
+      </FormDrawer>
+    </BoardRoot>
+  );
+}
+
+const dialog = () => screen.queryByRole('dialog', { name: 'New lead' });
+
+test('a client-side error shows next to its field and blocks the submit', async () => {
+  const onSubmit = jest.fn();
+  render(<Harness onSubmit={onSubmit} validate={(v) => ({ name: v.name ? null : 'Enter a name.' })} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  const name = screen.getByLabelText('Name');
+  expect(await screen.findByText('Enter a name.')).toBeInTheDocument();
+  expect(name).toHaveAttribute('aria-invalid', 'true');
+  expect(name.getAttribute('aria-describedby')).toContain(screen.getByText('Enter a name.').id);
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test('server field errors show by their fields and keep the drawer open', async () => {
+  const err = Object.assign(new Error('Check the form'), { errors: { email: 'That email is taken.' } });
+  const onSubmit = jest.fn().mockRejectedValue(err);
+  const onClose = jest.fn();
+  render(<Harness onSubmit={onSubmit} onClose={onClose} />);
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  expect(onSubmit).toHaveBeenCalledWith({ name: '', email: 'a@b.co' });
+  expect(await screen.findByText('That email is taken.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+test('closing with unsaved changes asks first; Keep editing stays, Discard closes', async () => {
+  const onClose = jest.fn();
+  render(<Harness onClose={onClose} />);
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Asha' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(await screen.findByRole('alertdialog', { name: 'Discard changes?' })).toBeInTheDocument();
+  expect(onClose).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+  expect(screen.getByLabelText('Name')).toHaveValue('Asha');
+
+  // Escape on the drawer asks too.
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' });
+  expect(await screen.findByRole('alertdialog', { name: 'Discard changes?' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+});
+
+test('closing a clean form does not ask', async () => {
+  const onClose = jest.fn();
+  render(<Harness onClose={onClose} />);
+  expect(dialog()).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+});
+
+test('a successful save closes without asking', async () => {
+  const onSubmit = jest.fn().mockResolvedValue({ id: 'l1' });
+  const onClose = jest.fn();
+  render(<Harness onSubmit={onSubmit} onClose={onClose} />);
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Asha' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+});
+
+test('readSubmitError: field errors, express-style details, or a message', () => {
+  expect(readSubmitError(Object.assign(new Error('x'), { errors: { a: 'A', b: '' } }))).toEqual({ fieldErrors: { a: 'A' }, formError: null });
+  expect(readSubmitError(Object.assign(new Error('x'), { details: [{ path: 'c', msg: 'C' }] }))).toEqual({ fieldErrors: { c: 'C' }, formError: null });
+  expect(readSubmitError(new Error('Server says no'))).toEqual({ fieldErrors: {}, formError: 'Server says no' });
+});

@@ -19,3 +19,21 @@ export {
 export { default as useSavedViews, isDuplicateNameError, clearSavedViewsCache } from './useSavedViews';
 export { default as SavedViews } from './SavedViews';
 export { default as FilterPanel, FilterPanelButton, FilterPanelBody } from './FilterPanel';
+export { default as useDrawerParam } from './useDrawerParam';
+export { default as DetailDrawer, DetailSection } from './DetailDrawer';
+export { default as HistorySection, clearHistoryCache } from './HistorySection';
+export {
+  formatHistoryEntry,
+  formatWhen,
+  humanise,
+  actorLabel,
+  FIELD_LABELS,
+  STATUS_LABELS,
+} from './formatHistory';
+export {
+  default as FormDrawer,
+  useFormDrawer,
+  FieldErrorText,
+  isDirtyValues,
+  readSubmitError,
+} from './FormDrawer';

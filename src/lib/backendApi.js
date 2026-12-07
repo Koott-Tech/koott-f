@@ -160,6 +160,8 @@ const handleResponse = async (response, options = {}) => {
       err.status = response.status;
       if (error?.code) err.code = error.code;
       if (error?.kind) err.kind = error.kind;
+      // Field errors { errors: { field: message } } for forms (FormDrawer).
+      if (error?.errors && typeof error.errors === 'object' && !Array.isArray(error.errors)) err.errors = error.errors;
       if (response.status === 400 && error?.details && Array.isArray(error.details)) {
         err.details = error.details;
       }
@@ -1089,6 +1091,64 @@ export const adminApi = {
   /** → { success, data: { deleted: id } } */
   async deleteView(id) {
     return apiRequest(`/admin/views/${encodeURIComponent(id)}`, { method: 'DELETE', silent: true });
+  },
+
+  // ----- Record history and undo (redesign S2.6, S2.7) ---------------------
+
+  /**
+   * A record's audit trail: GET /leads/access-log?record=<id>, one request, no
+   * retries. Resolves [Entry] (newest first, max 300; see HistorySection).
+   * Fetched directly rather than through apiRequest: that one signs the person
+   * out on any 403, and this endpoint answers 403 to Operations by design.
+   * Errors carry err.status (403: not allowed to see history).
+   */
+  async getRecordHistory(recordId) {
+    const url = `${BACKEND_BASE_URL}/leads/access-log?record=${encodeURIComponent(recordId)}`;
+    const get = (token) => fetch(url, {
+      headers: { Accept: 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    });
+    const token = typeof window !== 'undefined' ? getStoredToken() : null;
+    let response;
+    try {
+      response = await get(token);
+      if (response.status === 401 && globalRefreshTokenCallback && token) {
+        const newToken = await globalRefreshTokenCallback();
+        if (newToken && newToken !== token) response = await get(newToken);
+      }
+    } catch {
+      const err = new Error('Couldn’t reach the server.');
+      err.status = 0;
+      throw err;
+    }
+    const body = await response.json().catch(() => null);
+    if (!response.ok || body?.success === false) {
+      const err = new Error(body?.message || body?.error || `History failed to load (${response.status})`);
+      err.status = response.status;
+      throw err;
+    }
+    return body?.data?.entries ?? body?.entries ?? [];
+  },
+
+  /**
+   * Undo a session change: POST /admin/sessions/:id/revert { field, to } with
+   * field 'status' | 'psychologist_id'. Resolves { session, reverted, meetLinkRecreated? }.
+   * A 409 throws with the server's message and err.code (nothing_to_undo,
+   * already_undone, not_undoable, too_late, not_previous_value, changed_since,
+   * slot_taken) and err.status, so a useUndoable inverse's toast shows it.
+   */
+  async revertSession(sessionId, { field, to }) {
+    const res = await apiRequest(`/admin/sessions/${encodeURIComponent(sessionId)}/revert`, {
+      method: 'POST',
+      body: JSON.stringify({ field, to }),
+      retries: 0,
+      silent: true,
+    });
+    if (res && res.success === false) {
+      const err = new Error(res.message || 'Couldn’t undo that.');
+      if (res.code) err.code = res.code;
+      throw err;
+    }
+    return res?.data ?? res;
   },
 
   // Get all users

@@ -1,0 +1,328 @@
+'use client';
+
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { RiErrorWarningLine } from '@remixicon/react';
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components/board/base/drawer/drawer';
+import { AlertDialog } from '@/components/board/base/modal/modal';
+import { Button } from '@/components/board/base/buttons/button';
+import { SpinnerGlyph } from '@/components/board/base/spinner/spinner';
+import { cx } from '@/lib/board/cx';
+import { DRAWER_OVERLAY_PHONE, DRAWER_PANEL_PHONE } from './DetailDrawer';
+
+const FormDrawerContext = createContext(null);
+
+/** The surrounding FormDrawer's form helpers (for fields in their own components). */
+export function useFormDrawer() {
+  return useContext(FormDrawerContext);
+}
+
+/**
+ * The error line for a field that doesn't render one itself (Select,
+ * Textarea): <FieldErrorText name="therapist" />, inside a FormDrawer.
+ */
+export function FieldErrorText({ name, form: formProp, className }) {
+  const ctx = useContext(FormDrawerContext);
+  const message = (formProp ?? ctx)?.errors?.[name];
+  if (!message) return null;
+  return (
+    <p className={cx('mt-1 text-caption-1-regular text-text-destructive', className)} role="alert">
+      {message}
+    </p>
+  );
+}
+
+const isEmpty = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+
+function sameValue(a, b) {
+  if (isEmpty(a) && isEmpty(b)) return true;
+  if (a === b) return true;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
+/** Values differ from the baseline on any key? */
+export function isDirtyValues(values, baseline) {
+  const keys = new Set([...Object.keys(values || {}), ...Object.keys(baseline || {})]);
+  for (const key of keys) if (!sameValue(values?.[key], baseline?.[key])) return true;
+  return false;
+}
+
+function cleanErrors(errors) {
+  const out = {};
+  for (const [key, message] of Object.entries(errors || {})) if (message) out[key] = String(message);
+  return out;
+}
+
+/**
+ * A thrown error (or a returned { errors }) → { fieldErrors, formError }.
+ * Reads err.errors { field: msg } (the server's field errors), err.details
+ * [{ field | path | param, message | msg }] (express-validator style) and
+ * err.message.
+ */
+export function readSubmitError(error) {
+  let fieldErrors = {};
+  if (error?.errors && typeof error.errors === 'object' && !Array.isArray(error.errors)) {
+    fieldErrors = cleanErrors(error.errors);
+  } else if (Array.isArray(error?.details)) {
+    for (const d of error.details) {
+      const key = d?.field ?? d?.path ?? d?.param;
+      const msg = d?.message ?? d?.msg;
+      if (key && msg && !fieldErrors[key]) fieldErrors[key] = String(msg);
+    }
+  }
+  const hasFields = Object.keys(fieldErrors).length > 0;
+  const formError = hasFields ? null : error?.message || (error instanceof Error ? 'That didn’t save. Try again.' : null);
+  return { fieldErrors, formError };
+}
+
+function Pending({ className }) {
+  return <SpinnerGlyph size="sm" className={cx(className, 'text-current')} />;
+}
+
+/**
+ * FormDrawer: a create or edit form in a right-hand drawer (admin redesign
+ * S2.5, D9).
+ *
+ *   <FormDrawer
+ *     isOpen={open}
+ *     onClose={() => setOpen(false)}
+ *     title="New lead"
+ *     initialValues={{ name: '', phone: '', note: '' }}
+ *     validate={(v) => ({ name: v.name.trim() ? null : 'Enter a name.' })}
+ *     onSubmit={async (values) => leadsApi.create(values)}   // throw to keep it open
+ *     onSaved={(result) => list.reload()}
+ *   >
+ *     {(form) => (
+ *       <>
+ *         <Input label="Name" {...form.field('name')} />
+ *         <Select label="Therapist" {...form.select('therapist')}>…</Select>
+ *         <FieldErrorText name="therapist" />
+ *       </>
+ *     )}
+ *   </FormDrawer>
+ *
+ * - Controlled: isOpen with onClose and/or onOpenChange(open). Values reset
+ *   to initialValues each time it opens, and follow a changed initialValues
+ *   while the form is untouched (an edit form whose record loads late).
+ * - form = { values, errors, formError, isDirty, isSubmitting, setValue(name, v),
+ *   setValues(partial), setError(name, msg), field(name), select(name) }.
+ *   field(name) → { name, value, onChange, isInvalid, errorMessage } for
+ *   Input / Textarea; select(name) → { name, selectedKey, onSelectionChange,
+ *   isInvalid }. Changing a field clears its error. Children may also be plain
+ *   nodes that read useFormDrawer().
+ * - validate(values) → { field: message } runs on Save; any message blocks it.
+ * - onSubmit(values) (async). A throw keeps the drawer open and shows the
+ *   server's field errors next to their fields (err.errors { field: msg } or
+ *   err.details), or else err.message above the form. Returning { errors }
+ *   does the same. Otherwise onSaved(result) runs and the drawer closes.
+ * - Closing with unsaved changes (Cancel, the close button, Escape or the
+ *   backdrop) asks "Discard changes?" first. Closing is blocked while saving.
+ */
+export default function FormDrawer({
+  isOpen,
+  onClose,
+  onOpenChange,
+  title,
+  description,
+  initialValues,
+  validate,
+  onSubmit,
+  onSaved,
+  submitLabel = 'Save',
+  pendingLabel = 'Saving…',
+  cancelLabel = 'Cancel',
+  discardTitle = 'Discard changes?',
+  discardDescription = 'Your changes haven’t been saved.',
+  size = 'md',
+  className,
+  children,
+}) {
+  const init = initialValues ?? EMPTY;
+  const initKey = safeKey(init);
+
+  const [values, setValuesState] = useState(init);
+  const [baseline, setBaseline] = useState(init);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState(null);
+  const [isSubmitting, setSubmitting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [seen, setSeen] = useState({ open: Boolean(isOpen), key: initKey });
+
+  const isDirty = isDirtyValues(values, baseline);
+
+  // Derived state: reset on open; adopt new initial values while untouched.
+  if (seen.open !== Boolean(isOpen) || seen.key !== initKey) {
+    const opening = Boolean(isOpen) && !seen.open;
+    setSeen({ open: Boolean(isOpen), key: initKey });
+    if (opening || !isDirty) {
+      setValuesState(init);
+      setBaseline(init);
+    }
+    if (opening) {
+      setErrors({});
+      setFormError(null);
+      setConfirmOpen(false);
+    }
+  }
+
+  const setValues = useCallback((partial) => {
+    if (typeof partial === 'function') {
+      setValuesState((prev) => ({ ...prev, ...partial(prev) }));
+      return;
+    }
+    setValuesState((prev) => ({ ...prev, ...partial }));
+    setErrors((prev) => {
+      const keys = Object.keys(partial || {}).filter((k) => prev[k]);
+      if (!keys.length) return prev;
+      const next = { ...prev };
+      keys.forEach((k) => delete next[k]);
+      return next;
+    });
+  }, []);
+
+  const setValue = useCallback((name, value) => setValues({ [name]: value }), [setValues]);
+  const setError = useCallback((name, message) => setErrors((prev) => cleanErrors({ ...prev, [name]: message })), []);
+
+  const form = useMemo(
+    () => ({
+      values,
+      errors,
+      formError,
+      isDirty,
+      isSubmitting,
+      setValue,
+      setValues,
+      setError,
+      field: (name) => ({
+        name,
+        value: values[name] ?? '',
+        onChange: (v) => setValue(name, v),
+        isInvalid: Boolean(errors[name]),
+        errorMessage: errors[name],
+      }),
+      select: (name) => ({
+        name,
+        selectedKey: values[name] ?? null,
+        onSelectionChange: (key) => setValue(name, key),
+        isInvalid: Boolean(errors[name]),
+      }),
+    }),
+    [values, errors, formError, isDirty, isSubmitting, setValue, setValues, setError],
+  );
+
+  const finishClose = () => {
+    setConfirmOpen(false);
+    onOpenChange?.(false);
+    onClose?.();
+  };
+
+  const requestClose = () => {
+    if (isSubmitting) return;
+    if (isDirty) setConfirmOpen(true);
+    else finishClose();
+  };
+
+  const submit = async (event) => {
+    event?.preventDefault?.();
+    if (isSubmitting) return;
+    const current = values;
+    const clientErrors = cleanErrors(validate?.(current));
+    if (Object.keys(clientErrors).length) {
+      setErrors(clientErrors);
+      setFormError(null);
+      return;
+    }
+    setErrors({});
+    setFormError(null);
+    setSubmitting(true);
+    let result;
+    try {
+      result = await onSubmit?.(current);
+    } catch (error) {
+      const { fieldErrors, formError: message } = readSubmitError(error);
+      setErrors(fieldErrors);
+      setFormError(message);
+      setSubmitting(false);
+      return;
+    }
+    setSubmitting(false);
+    if (result && typeof result === 'object' && result.errors && typeof result.errors === 'object') {
+      const fieldErrors = cleanErrors(result.errors);
+      if (Object.keys(fieldErrors).length) {
+        setErrors(fieldErrors);
+        return;
+      }
+    }
+    setBaseline(current);
+    onSaved?.(result, current);
+    finishClose();
+  };
+
+  return (
+    <>
+      <Drawer
+        isOpen={Boolean(isOpen)}
+        onOpenChange={(open) => {
+          if (open) onOpenChange?.(true);
+          else requestClose();
+        }}
+        placement="end"
+        size={size}
+        isDismissable={!isSubmitting}
+        isKeyboardDismissDisabled={isSubmitting}
+        overlayClassName={DRAWER_OVERLAY_PHONE}
+        className={cx(DRAWER_PANEL_PHONE, className)}
+      >
+        <DrawerHeader title={title} description={description || undefined} />
+        <FormDrawerContext.Provider value={form}>
+          <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-2">
+            <DrawerBody className="pt-2">
+              {formError ? (
+                <p
+                  role="alert"
+                  className="mb-4 flex items-start gap-2 rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground"
+                >
+                  <RiErrorWarningLine className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {formError}
+                </p>
+              ) : null}
+              <div className="flex flex-col gap-4">{typeof children === 'function' ? children(form) : children}</div>
+            </DrawerBody>
+            <DrawerFooter>
+              <Button type="button" variant="secondary" disabled={isSubmitting} onClick={requestClose}>
+                {cancelLabel}
+              </Button>
+              <Button type="submit" aria-busy={isSubmitting || undefined} leadingIcon={isSubmitting ? Pending : undefined}>
+                {isSubmitting ? pendingLabel : submitLabel}
+              </Button>
+            </DrawerFooter>
+          </form>
+        </FormDrawerContext.Provider>
+      </Drawer>
+      <AlertDialog
+        isOpen={confirmOpen}
+        onOpenChange={(open) => {
+          if (!open) setConfirmOpen(false);
+        }}
+        title={discardTitle}
+        description={discardDescription}
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onConfirm={finishClose}
+      />
+    </>
+  );
+}
+
+const EMPTY = {};
+
+function safeKey(value) {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '';
+  }
+}
