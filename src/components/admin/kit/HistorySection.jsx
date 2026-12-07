@@ -12,19 +12,24 @@ import { formatHistoryEntry } from './formatHistory';
 // reuses them instead of spending another request from the shared admin
 // rate limit (100 / 15 min / person).
 const CACHE_MS = 30_000;
-const cache = new Map(); // recordId → { at, promise }
+const cache = new Map(); // recordId (or 'resource:recordId') → { at, promise }
 
-/** Forget cached history (one record, or all), e.g. after a change or undo. */
-export function clearHistoryCache(recordId) {
+const cacheKey = (recordId, resource) => (resource ? `${resource}:${recordId}` : String(recordId));
+
+/**
+ * Forget cached history (one record, or all), e.g. after a change or undo.
+ * Pass the same resource the section was given, if any.
+ */
+export function clearHistoryCache(recordId, resource) {
   if (recordId == null) cache.clear();
-  else cache.delete(String(recordId));
+  else cache.delete(cacheKey(recordId, resource));
 }
 
-function loadHistory(recordId, { force = false } = {}) {
-  const key = String(recordId);
+function loadHistory(recordId, { force = false, resource } = {}) {
+  const key = cacheKey(recordId, resource);
   const hit = cache.get(key);
   if (!force && hit && Date.now() - hit.at < CACHE_MS) return hit.promise;
-  const promise = adminApi.getRecordHistory(recordId);
+  const promise = resource ? adminApi.getRecordHistory(recordId, { resource }) : adminApi.getRecordHistory(recordId);
   cache.set(key, { at: Date.now(), promise });
   // A failure is not cached: Retry asks again.
   promise.catch(() => {
@@ -34,7 +39,7 @@ function loadHistory(recordId, { force = false } = {}) {
 }
 
 /**
- * HistorySection({ recordId, formatField?, formatValue?, showViews = true, reloadKey? })
+ * HistorySection({ recordId, resource?, formatField?, formatValue?, showViews = true, reloadKey? })
  *
  * The record's changes, newest first (admin redesign S2.7): "Status changed
  * Upcoming → No-show by Asha · 3 Dec 10:02". One request per open (cached
@@ -45,11 +50,14 @@ function loadHistory(recordId, { force = false } = {}) {
  * - Change `reloadKey` to fetch again past the cache (after an edit or undo).
  * formatField(field) / formatValue(field, value, entry, side) override the
  * labels; see formatHistoryEntry.
+ * - resource: only this kind of record ('staff' for Roles and access), sent
+ *   as ?resource=.
  * - entries: render these entries (same shape as the access log's) instead
  *   of fetching, e.g. a demo's in-memory change log. recordId is then unused.
  */
 export default function HistorySection({
   recordId,
+  resource,
   entries: givenEntries,
   formatField,
   formatValue,
@@ -67,13 +75,13 @@ export default function HistorySection({
     if (isGiven || !recordId) return undefined;
     let live = true;
     setState((s) => (s.status === 'loading' ? s : { status: 'loading', entries: [], error: null }));
-    loadHistory(recordId, { force: attempt > 0 || reloadKey !== firstReloadKey.current })
+    loadHistory(recordId, { resource, force: attempt > 0 || reloadKey !== firstReloadKey.current })
       .then((entries) => live && setState({ status: 'ready', entries: Array.isArray(entries) ? entries : [], error: null }))
       .catch((error) => live && setState({ status: error?.status === 403 ? 'forbidden' : 'error', entries: [], error }));
     return () => {
       live = false;
     };
-  }, [isGiven, recordId, attempt, reloadKey]);
+  }, [isGiven, recordId, resource, attempt, reloadKey]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

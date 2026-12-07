@@ -1144,9 +1144,12 @@ export const adminApi = {
    * Fetched directly rather than through apiRequest: that one signs the person
    * out on any 403, and this endpoint answers 403 to Operations by design.
    * Errors carry err.status (403: not allowed to see history).
+   * resource narrows it to one kind of record ('client' | 'lead' | 'session' |
+   * 'staff'), e.g. a staff member's role changes on Roles and access.
    */
-  async getRecordHistory(recordId) {
-    const body = await requestWithoutSignOut(`/leads/access-log?record=${encodeURIComponent(recordId)}`, {
+  async getRecordHistory(recordId, { resource } = {}) {
+    const qs = `record=${encodeURIComponent(recordId)}${resource ? `&resource=${encodeURIComponent(resource)}` : ''}`;
+    const body = await requestWithoutSignOut(`/leads/access-log?${qs}`, {
       fallbackMessage: (status) => `History failed to load (${status})`,
     });
     return body?.data?.entries ?? body?.entries ?? [];
@@ -2065,6 +2068,41 @@ export const careersApi = {
 
 // Superadmin API
 export const superadminApi = {
+  // ----- Roles and access (admin redesign Phase 4) --------------------------
+  // Superadmin only. Through requestWithoutSignOut: a 403 or 409 stays on the
+  // page (apiRequest signs out on any 403), errors carry err.status and
+  // err.code, and nothing is retried (the admin rate limit is shared).
+
+  /** GET /superadmin/staff → data { staff: [StaffRow], roles: [{ role, label }] }. */
+  async getStaff() {
+    const body = await requestWithoutSignOut('/superadmin/staff', {
+      fallbackMessage: (status) => `Staff failed to load (${status})`,
+    });
+    return body?.data ?? { staff: [], roles: [] };
+  },
+
+  /**
+   * PATCH /superadmin/staff/:id/role { role } → data { staff: StaffRow, changed }.
+   * Error codes: UNKNOWN_ROLE (400), NOT_STAFF (404), OWN_ROLE,
+   * LAST_SUPERADMIN, CHANGED_MEANWHILE (409).
+   */
+  async changeStaffRole(id, role) {
+    const body = await requestWithoutSignOut(`/superadmin/staff/${encodeURIComponent(id)}/role`, {
+      method: 'PATCH',
+      body: { role },
+      fallbackMessage: () => 'Couldn’t change the role.',
+    });
+    return body?.data ?? null;
+  },
+
+  /** GET /superadmin/roles → data { areas: [string], roles: [RoleAccess] } (covers /api/admin only). */
+  async getRoleAccess() {
+    const body = await requestWithoutSignOut('/superadmin/roles', {
+      fallbackMessage: (status) => `Role access failed to load (${status})`,
+    });
+    return body?.data ?? { areas: [], roles: [] };
+  },
+
   // Create admin user
   async createAdmin(adminData) {
     return apiRequest('/superadmin/create-admin', {

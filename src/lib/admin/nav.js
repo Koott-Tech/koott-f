@@ -129,7 +129,8 @@ export const NAV_GROUPS = [
       { label: 'Training', href: '/admin/training', icon: RiGraduationCapLine },
       { label: 'Job applications', href: '/admin/applications', icon: RiBriefcaseLine },
       { label: 'Documents', href: '/admin/documents', icon: RiFolder3Line },
-      { label: 'Roles & access', href: '/admin/roles', icon: RiShieldKeyholeLine, planned: 'Phase 4' },
+      // Phase 4: superadmins only (the page shows "Superadmins only" to anyone else).
+      { label: 'Roles & access', href: '/admin/roles', icon: RiShieldKeyholeLine, roles: SUPERADMIN },
     ],
   },
   {
