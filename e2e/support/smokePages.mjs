@@ -1,0 +1,825 @@
+// The smoke tests' page table (admin redesign Phase 6): every admin page,
+// and the staff dashboards that reuse them, with the backend answers each
+// needs. One entry per page:
+//
+//   {
+//     path,            the URL to open
+//     role,            who opens it (USERS in mockBackend.mjs)
+//     shell,           'admin' (AdminShell: sidebar + top bar title) or
+//                      'dashboard' (DashboardShell: the staff dashboards)
+//     title,           the top bar's title (admin shell only)
+//     heading,         the page's own <h1>
+//     table,           the table's aria-label, if the page has one
+//     shows,           text the main content must show (a row's name, or an
+//                      empty state when the page has no rows to mock)
+//     drawer,          { query, name }: opening ?<query> shows a dialog
+//                      named `name`
+//     api,             { 'GET /path': data | (ctx) => data }: answers on top
+//                      of the shared ones (see routeApi)
+//   }
+//
+// The answers use the backend's real shapes: each comes from the page's
+// data module (src/components/admin/<page>/*Data.js and friends), and is
+// sent wrapped as { success: true, data }.
+
+const CREATED = '2026-12-01T10:00:00.000Z';
+
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const TODAY = ymd(new Date());
+
+/* ------------------------------------------------------------- records */
+
+const CLIENT = {
+  id: 'c1',
+  first_name: 'Asha',
+  last_name: 'Menon',
+  phone_number: '+919999999999',
+  user: { email: 'asha@e2e.test' },
+};
+const THERAPIST = { id: 'p1', first_name: 'Ravi', last_name: 'Rao', email: 'ravi@e2e.test', individual_session_price: 1500 };
+
+const SESSION = {
+  id: 's1',
+  status: 'booked',
+  client_id: CLIENT.id,
+  psychologist_id: THERAPIST.id,
+  client: CLIENT,
+  psychologist: { id: THERAPIST.id, first_name: 'Ravi', last_name: 'Rao' },
+  scheduled_date: TODAY,
+  scheduled_time: '23:30:00',
+  session_type: 'individual',
+  price: 1500,
+  source: 'admin_manual',
+  payment_status: 'paid',
+  created_at: CREATED,
+};
+
+const CLIENT_USER = {
+  id: 'u-c1',
+  client_id: 'c1',
+  role: 'client',
+  email: 'asha@e2e.test',
+  created_at: CREATED,
+  profile: { id: 'c1', client_id: 'c1', first_name: 'Asha', last_name: 'Menon', phone_number: '+919999999999' },
+};
+
+const CLIENT_SUMMARY = {
+  client: { id: 'c1', userId: 'u-c1', name: 'Asha Menon', phone: '+919999999999', email: 'asha@e2e.test', createdAt: CREATED },
+  stats: { sessions: 1 },
+  nextSession: null,
+  packages: [],
+  recentSessions: [],
+  payments: [],
+  notes: [],
+  leadSource: null,
+  timeline: [],
+};
+
+const LEAD = {
+  id: 'l1',
+  name: 'Nila Varma',
+  phone: '+918888888888',
+  email: 'nila@e2e.test',
+  stage: 'new',
+  source: 'website',
+  created_at: CREATED,
+};
+
+const PERSON = {
+  key: 'user:u-anu',
+  id: 'u-anu',
+  type: 'user',
+  name: 'Anu Joseph',
+  email: 'anu@e2e.test',
+  role: 'operations',
+  jobTitle: 'Care coordinator',
+  active: true,
+  teams: [{ id: 't1', name: 'Operations' }],
+  calendar: null,
+};
+const THERAPIST_PERSON = {
+  key: 'psychologist:p1',
+  id: 'p1',
+  type: 'psychologist',
+  name: 'Ravi Rao',
+  email: 'ravi@e2e.test',
+  role: 'psychologist',
+  jobTitle: 'Clinical psychologist',
+  active: true,
+  teams: [],
+  calendar: 'needs_reconnect',
+};
+const PEOPLE = {
+  people: [PERSON, THERAPIST_PERSON],
+  teams: [{ id: 't1', name: 'Operations' }],
+  roles: [{ value: 'operations', label: 'Operations' }, { value: 'hr', label: 'HR' }],
+};
+
+const TEAMS = {
+  teams: [
+    {
+      id: 't1',
+      name: 'Operations',
+      description: 'Bookings and clients',
+      members: [{ key: PERSON.key, type: 'user', id: PERSON.id, name: PERSON.name }],
+      lead: { key: PERSON.key, type: 'user', id: PERSON.id, name: PERSON.name },
+    },
+  ],
+};
+
+const ONBOARDING = {
+  therapists: [
+    {
+      id: 'p1',
+      name: 'Ravi Rao',
+      email: 'ravi@e2e.test',
+      designation: 'Clinical psychologist',
+      steps: [
+        { key: 'login', label: 'Login', done: true },
+        { key: 'calendar', label: 'Google Calendar', done: false },
+      ],
+      done: 1,
+      total: 2,
+      createdAt: CREATED,
+    },
+  ],
+};
+
+const THERAPIST_GROUPS = {
+  ready: true,
+  groups: [{ id: 'g1', name: 'Group A', color: '#189E4F' }],
+  therapists: [{ id: 'p1', name: 'Ravi Rao', designation: 'Clinical psychologist', active: true, groupId: 'g1' }],
+};
+const GROUPS_REPORT = {
+  ready: true,
+  dateFrom: '2026-12-01',
+  dateTo: '2026-12-31',
+  groups: [
+    {
+      id: 'g1',
+      name: 'Group A',
+      color: '#189E4F',
+      therapistCount: 1,
+      sessions: 1,
+      revenue: 1500,
+      therapists: [{ id: 'p1', name: 'Ravi Rao', sessions: 1, revenue: 1500 }],
+    },
+  ],
+  totals: { sessions: 1, revenue: 1500 },
+};
+
+const THERAPISTS_SUMMARY = {
+  therapists: [
+    {
+      name: 'Ravi Rao',
+      email: 'ravi@e2e.test',
+      bookingsCount: 3,
+      completedCount: 2,
+      revenue: 4500,
+      latestBookingAt: CREATED,
+      psychologist: {
+        id: 'p1',
+        firstName: 'Ravi',
+        lastName: 'Rao',
+        email: 'ravi@e2e.test',
+        designation: 'Clinical psychologist',
+        google_calendar_connected: true,
+      },
+    },
+  ],
+  summary: { therapists: 1, bookings: 3, revenue: 4500 },
+};
+
+const RESCHEDULE_REQUEST = {
+  id: 'r1',
+  type: 'warning',
+  title: 'Reschedule request',
+  message: 'Client asked to move the session.',
+  is_read: false,
+  created_at: CREATED,
+  related_id: 's1',
+  client: { id: 'c1', first_name: 'Asha', last_name: 'Menon', phone_number: '+919999999999' },
+  psychologist: { id: 'p1', first_name: 'Ravi', last_name: 'Rao' },
+  session: { ...SESSION },
+};
+
+const ASSESSMENT_SESSION = {
+  ...SESSION,
+  id: 'as1',
+  session_type: 'assessment',
+  assessment_id: 'a1',
+  payment_id: 'pay1',
+  session_number: 1,
+  assessment: { id: 'a1', hero_title: 'ADHD assessment' },
+};
+
+const COURSE = {
+  id: 'co1',
+  title: 'Safeguarding basics',
+  description: 'What to do when a client is at risk.',
+  audience: 'everyone',
+  required: true,
+  is_published: true,
+  lessons: [{ id: 'le1', title: 'Spotting risk', position: 1 }],
+};
+
+const APPLICATION = {
+  id: 'ap1',
+  name: 'Meera Pillai',
+  email: 'meera@e2e.test',
+  phone: '+917777777777',
+  career_id: 'ca1',
+  career_title: 'Child psychologist',
+  stage: 'applied',
+  created_at: CREATED,
+};
+const CAREER = {
+  id: 'ca1',
+  title: 'Child psychologist',
+  slug: 'child-psychologist',
+  department: 'Clinical',
+  location: 'Kochi',
+  employment_type: 'full_time',
+  status: 'open',
+  short_description: 'Work with children and families.',
+  created_at: CREATED,
+  updated_at: CREATED,
+};
+
+const DOCUMENT = {
+  id: 'd1',
+  title: 'RCI licence',
+  kind: 'licence',
+  person_type: 'user',
+  person_id: 'u-anu',
+  personName: 'Anu Joseph',
+  file_name: 'licence.pdf',
+  expires_on: '2027-06-30',
+  created_at: CREATED,
+};
+
+const COUPON = {
+  id: 'cp1',
+  code: 'WELCOME10',
+  description: 'First session discount',
+  discount_type: 'percentage',
+  discount_value: 10,
+  max_discount_amount: null,
+  min_order_amount: null,
+  max_redemptions: 100,
+  per_user_limit: 1,
+  used_count: 3,
+  is_active: true,
+  expires_at: '2027-03-31T18:29:59.000Z',
+  created_at: CREATED,
+};
+
+const REGISTRATION = {
+  id: 'er1',
+  event_slug: 'parenting-workshop',
+  event_title: 'Parenting workshop',
+  full_name: 'Lakshmi Nair',
+  email: 'lakshmi@e2e.test',
+  country_code: '+91',
+  phone: '9666666666',
+  whatsapp_e164: '+919666666666',
+  attendance_status: null,
+  created_at: CREATED,
+};
+const EVENTS_ANSWER = (ctx) =>
+  ctx.query.get('page')
+    ? { registrations: [REGISTRATION], pagination: { page: 1, limit: 50, total: 1 } }
+    : { events: [{ event_slug: REGISTRATION.event_slug, event_title: REGISTRATION.event_title, registrations: [REGISTRATION] }] };
+
+const ALERT = {
+  id: 'al1',
+  raisedBy: 'Ravi Rao',
+  client_ref: 'C-104',
+  summary: 'Client mentioned self-harm in session.',
+  status: 'open',
+  created_at: CREATED,
+};
+
+const LOG_ENTRY = {
+  id: 'e1',
+  user_id: 'u-anu',
+  user_email: 'anu@e2e.test',
+  user_role: 'operations',
+  action: 'view',
+  resource: 'client',
+  resource_id: 'c1',
+  timestamp: CREATED,
+  at: CREATED,
+  details: {},
+  actor: { id: 'u-anu', email: 'anu@e2e.test', name: 'Anu Joseph', role: 'operations' },
+  verb: 'viewed',
+  record: 'Asha Menon',
+};
+
+const BLOG = {
+  id: 'b1',
+  title: 'Helping your child sleep',
+  slug: 'helping-your-child-sleep',
+  excerpt: 'Small steps for calmer nights.',
+  author_name: 'Ravi Rao',
+  status: 'published',
+  created_at: CREATED,
+  updated_at: CREATED,
+  published_at: CREATED,
+};
+
+const EVENT_PAGE = {
+  id: 'ep1',
+  slug: 'parenting-workshop',
+  status: 'published',
+  seo_title: 'Parenting workshop',
+  seo_description: 'A two-hour workshop for parents.',
+  canonical_url: null,
+  cms_data: {},
+  created_at: CREATED,
+  updated_at: CREATED,
+};
+
+const STAFF = {
+  staff: [
+    { id: 'u-anu', name: 'Anu Joseph', email: 'anu@e2e.test', role: 'operations', lastActive: CREATED, isActive: true },
+    { id: 'u-super', name: 'E2E Super', email: 'super@e2e.test', role: 'superadmin', lastActive: CREATED, isActive: true, isSelf: true },
+  ],
+  roles: [
+    { role: 'operations', label: 'Operations' },
+    { role: 'hr', label: 'HR' },
+    { role: 'admin', label: 'Admin' },
+  ],
+};
+
+const LEAD_SOURCES = {
+  from: '2026-09-09',
+  to: TODAY,
+  sources: [{ source: 'booking', leads: 12, contacted: 9, converted: 4, lost: 2, paying: 3 }],
+  lostReasons: [{ reason: 'price', count: 2 }],
+  channels: [{ label: 'Website', channel: 'website', leads: 12, contacted: 9, converted: 4, paying: 3 }],
+  bookingChannels: [{ label: 'Website', channel: 'website', bookings: 5, clients: 3, revenue: 7500 }],
+};
+
+const TASK = {
+  id: 'tk1',
+  title: 'Call Asha about her package',
+  status: 'todo',
+  priority: 'normal',
+  deadline: null,
+  overdue: false,
+  assignee: { type: 'user', id: 'u-admin', name: 'E2E Admin' },
+  creator: { type: 'user', id: 'u-admin', name: 'E2E Admin' },
+  claimedBy: null,
+  checklistDone: 0,
+  checklistTotal: 0,
+  created_at: CREATED,
+};
+
+// The psychologist pages list only the signed-in user's own sessions.
+const MY_SESSION = { ...SESSION, id: 's2', psychologist_id: 'u-super' };
+
+/* ------------------------------------------------------------- finance */
+
+const FORECAST = {
+  from: TODAY.slice(0, 7),
+  to: TODAY.slice(0, 7),
+  method: 'days',
+  actual: 15000,
+  target: 100000,
+  forecast: 60000,
+  forecast_pct: 60,
+  achieved_pct: 15,
+  days_used: 7,
+  days_total: 31,
+  target_months_set: 1,
+  targets_ready: true,
+  needed: null,
+  months: [{ month: TODAY.slice(0, 7), target: 100000, actual: 15000, forecast: 60000, days_in_month: 31, status: 'current' }],
+  days: [{ date: `${TODAY.slice(0, 7)}-01`, sales: 15000, to_date: 15000, forecast: null }],
+};
+
+const PROFIT_LOSS = {
+  from: `${TODAY.slice(0, 7)}-01`,
+  to: TODAY,
+  capitalized_expenses: 0,
+  income: {
+    session_fees: 15000,
+    refunds: 0,
+    revenue_from_operations: 15000,
+    other_income: [],
+    other_income_total: 0,
+    total: 15000,
+  },
+  expenses: {
+    therapist_fees: 9000,
+    operating: [],
+    depreciation: 0,
+    depreciation_by_category: [],
+    loss_on_disposal: 0,
+    total: 9000,
+  },
+  gross_profit: 6000,
+  gross_margin_pct: 40,
+  net_profit: 6000,
+  net_margin_pct: 40,
+};
+
+const BALANCE_SHEET = {
+  as_of: TODAY,
+  ready: { manual_items: false },
+  cash_bank_entered: false,
+  totals: {
+    equity: 0,
+    non_current_liabilities: 0,
+    current_liabilities: 0,
+    equity_and_liabilities: 0,
+    non_current_assets: 0,
+    current_assets: 0,
+    assets: 0,
+    difference: 0,
+  },
+  equity: [],
+  liabilities: { current: [], non_current: [] },
+  assets: { current: [], non_current: [] },
+  fixed_assets: [],
+};
+
+const TDS = {
+  label: 'FY 2026-27',
+  deposits_ready: true,
+  months: [],
+  quarters: [],
+  totals: { gross: 0, tds: 0, deposited: 0, outstanding: 0 },
+  next_due: null,
+  overdue_count: 0,
+};
+
+/* --------------------------------------------------------------- pages */
+
+const PEOPLE_API = { 'GET /people': PEOPLE };
+const TEAMS_API = { 'GET /teams': TEAMS, 'GET /tasks/people': { people: [] } };
+const DOCUMENTS_API = { 'GET /documents': { documents: [DOCUMENT], kinds: [{ value: 'licence', label: 'Licence' }] }, 'GET /tasks/people': { people: [] } };
+const ONBOARDING_API = { 'GET /people/therapist-onboarding': ONBOARDING };
+const THERAPISTS_API = { 'GET /admin/therapists/summary': THERAPISTS_SUMMARY, 'GET /admin/therapist-groups': THERAPIST_GROUPS };
+const GROUPS_API = {
+  'GET /therapist-groups/report': GROUPS_REPORT,
+  'GET /admin/therapist-groups': THERAPIST_GROUPS,
+  'GET /admin/therapist-listing-pattern': { pattern: [] },
+};
+const TRAINING_API = {
+  'GET /training': { courses: [COURSE], canManage: true },
+  'GET /training/progress': {
+    courses: [COURSE],
+    people: [{ key: PERSON.key, name: PERSON.name, roleLabel: 'Operations', courses: [{ id: COURSE.id, done: 1, total: 1 }] }],
+  },
+};
+const CAREERS_API = { 'GET /careers/admin': { careers: [CAREER], pagination: { page: 1, limit: 500, total: 1 } } };
+const APPLICATIONS_API = {
+  'GET /careers/admin/applications': { applications: [APPLICATION], stages: [], pagination: { page: 1, limit: 50, total: 1 } },
+  ...CAREERS_API,
+};
+const LEAD_SOURCES_API = { 'GET /leads/sources': LEAD_SOURCES };
+const BLOGS_API = { 'GET /blogs/admin': { blogs: [BLOG], pagination: { page: 1, limit: 200, total: 1 } } };
+const EVENT_PAGES_API = { 'GET /event-pages/admin': { pages: [EVENT_PAGE], pagination: { page: 1, limit: 200, total: 1 } } };
+const EVENTS_API = { 'GET /admin/event-registrations': EVENTS_ANSWER };
+const BOOKINGS_API = {
+  'GET /admin/sessions/all': { sessions: [SESSION], pagination: { total: 1, page: 1, limit: 50 } },
+  'GET /admin/psychologists': [THERAPIST],
+  'GET /admin/sessions/s1': { session: SESSION },
+};
+const CLIENTS_API = {
+  'GET /admin/users': { users: [CLIENT_USER], pagination: { total: 1, page: 1, limit: 50 } },
+  'GET /admin/clients/c1/summary': CLIENT_SUMMARY,
+};
+const LEADS_API = {
+  'GET /leads': { leads: [LEAD], counts: { new: 1 } },
+  'GET /leads/l1': { lead: LEAD },
+};
+const RESCHEDULE_API = { 'GET /admin/reschedule-requests': [RESCHEDULE_REQUEST] };
+
+export const ADMIN_PAGES = [
+  /* Daily work */
+  {
+    path: '/admin',
+    title: 'Home',
+    heading: 'Home',
+    shows: 'Leads to call',
+    api: {
+      'GET /admin/sessions/all': { sessions: [SESSION], pagination: { total: 1, page: 1, limit: 100 } },
+      'GET /leads': { leads: [LEAD], counts: { new: 1 } },
+      'GET /tasks': { tasks: [], me: {} },
+    },
+  },
+  { path: '/admin/tasks', title: 'Tasks', shows: 'Call Asha about her package', api: { 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-admin' } } } },
+
+  /* Clients & sessions */
+  {
+    path: '/admin/bookings',
+    title: 'Bookings',
+    heading: 'Bookings',
+    table: 'Bookings',
+    shows: 'Asha Menon',
+    drawer: { query: 'booking=s1', name: 'Asha Menon' },
+    api: BOOKINGS_API,
+  },
+  {
+    path: '/admin/users',
+    title: 'Clients',
+    heading: 'Clients',
+    table: 'Clients',
+    shows: 'Asha Menon',
+    drawer: { query: 'client=c1', name: 'Asha Menon' },
+    api: CLIENTS_API,
+  },
+  {
+    path: '/admin/rescheduling',
+    title: 'Rescheduling',
+    heading: 'Rescheduling requests',
+    table: 'Reschedule requests',
+    shows: 'Asha Menon',
+    drawer: { query: 'request=r1', name: 'Asha Menon' },
+    api: RESCHEDULE_API,
+  },
+  {
+    path: '/admin/assessment-sessions',
+    title: 'Assessment sessions',
+    heading: 'Assessment sessions',
+    table: 'Assessment sessions',
+    shows: 'Asha Menon',
+    drawer: { query: 'assessment=a1_c1_pay1', name: 'Asha Menon' },
+    api: { 'GET /admin/sessions/all': { sessions: [ASSESSMENT_SESSION], pagination: { total: 1 } } },
+  },
+
+  /* Therapists */
+  {
+    path: '/admin/therapists',
+    title: 'Therapists',
+    heading: 'Therapists',
+    table: 'Therapists',
+    shows: 'Ravi Rao',
+    drawer: { query: 'therapist=p1', name: 'Ravi Rao' },
+    api: THERAPISTS_API,
+  },
+  { path: '/admin/therapist-groups', title: 'Groups', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
+  { path: '/admin/calendar', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
+  {
+    path: '/admin/therapist-onboarding',
+    title: 'Onboarding',
+    heading: 'Therapist onboarding',
+    table: 'Therapist onboarding',
+    shows: 'Ravi Rao',
+    drawer: { query: 'onboarding=p1', name: 'Ravi Rao' },
+    api: ONBOARDING_API,
+  },
+
+  /* Growth */
+  {
+    path: '/admin/leads',
+    title: 'Leads',
+    heading: 'Leads',
+    shows: 'Nila Varma',
+    drawer: { query: 'lead=l1', name: 'Nila Varma' },
+    api: LEADS_API,
+  },
+  { path: '/admin/lead-sources', title: 'Lead sources', heading: 'Lead sources', table: 'Leads by source', shows: 'Booking form', api: LEAD_SOURCES_API },
+  {
+    path: '/admin/coupons',
+    title: 'Coupons',
+    heading: 'Discount coupons',
+    table: 'Coupons',
+    shows: 'WELCOME10',
+    drawer: { query: 'coupon=cp1', name: 'WELCOME10' },
+    api: { 'GET /coupons/admin': { coupons: [COUPON] }, 'GET /coupons/admin/cp1/redemptions': { redemptions: [] } },
+  },
+  {
+    path: '/admin/events',
+    title: 'Events',
+    heading: 'Event registrations',
+    table: 'Event registrations',
+    shows: 'Lakshmi Nair',
+    drawer: { query: 'registration=er1', name: 'Lakshmi Nair' },
+    api: EVENTS_API,
+  },
+
+  /* Team */
+  {
+    path: '/admin/people',
+    title: 'People',
+    heading: 'People',
+    table: 'People',
+    shows: 'Anu Joseph',
+    drawer: { query: 'person=user:u-anu', name: 'Anu Joseph' },
+    api: PEOPLE_API,
+  },
+  {
+    path: '/admin/teams',
+    title: 'Teams',
+    heading: 'Teams',
+    table: 'Teams',
+    shows: 'Operations',
+    drawer: { query: 'team=t1', name: 'Operations' },
+    api: TEAMS_API,
+  },
+  {
+    path: '/admin/training',
+    title: 'Training',
+    heading: 'Training',
+    table: 'Training progress',
+    shows: 'Anu Joseph',
+    drawer: { query: 'course=co1', name: 'Safeguarding basics' },
+    api: TRAINING_API,
+  },
+  {
+    path: '/admin/applications',
+    title: 'Job applications',
+    heading: 'Job applications',
+    table: 'Job applications',
+    shows: 'Meera Pillai',
+    drawer: { query: 'application=ap1', name: 'Meera Pillai' },
+    api: APPLICATIONS_API,
+  },
+  {
+    path: '/admin/documents',
+    title: 'Documents',
+    heading: 'Documents',
+    table: 'Documents',
+    shows: 'RCI licence',
+    drawer: { query: 'document=d1', name: 'RCI licence' },
+    api: DOCUMENTS_API,
+  },
+  // Admins get the title but not the page (Phase 4: superadmins only).
+  { path: '/admin/roles', title: 'Roles & access', shows: 'Superadmins only' },
+  {
+    path: '/admin/roles',
+    role: 'superadmin',
+    title: 'Roles & access',
+    heading: 'Roles and access',
+    table: 'Staff',
+    shows: 'Anu Joseph',
+    drawer: { query: 'staff=u-anu', name: 'Anu Joseph' },
+    api: {
+      'GET /superadmin/staff': STAFF,
+      'GET /superadmin/roles': {
+        roles: [
+          { role: 'operations', label: 'Operations', dashboard: '/operations', areas: [{ area: 'sessions', view: true, change: true }] },
+          { role: 'admin', label: 'Admin', dashboard: '/admin', allAdminAreas: true },
+        ],
+        areas: ['sessions', 'users'],
+      },
+    },
+  },
+
+  /* Content */
+  {
+    path: '/admin/blogs',
+    title: 'Blogs',
+    heading: 'Blog posts',
+    table: 'Blog posts',
+    shows: 'Helping your child sleep',
+    drawer: { query: 'blog=b1', name: 'Helping your child sleep' },
+    api: BLOGS_API,
+  },
+  {
+    path: '/admin/careers',
+    title: 'Careers',
+    heading: 'Job postings',
+    table: 'Job postings',
+    shows: 'Child psychologist',
+    drawer: { query: 'career=ca1', name: 'Child psychologist' },
+    api: CAREERS_API,
+  },
+  {
+    path: '/admin/events-cms',
+    title: 'Event pages',
+    heading: 'Event pages',
+    table: 'Event pages',
+    shows: 'Parenting workshop',
+    drawer: { query: 'eventPage=ep1', name: 'Parenting workshop' },
+    api: EVENT_PAGES_API,
+  },
+  {
+    path: '/superadmin/assessments',
+    role: 'superadmin',
+    title: 'Assessment pages',
+    shows: 'ADHD assessment',
+    api: {
+      'GET /assessments/admin': {
+        assessments: [{ id: 'a1', slug: 'adhd', hero_title: 'ADHD assessment', seo_title: 'ADHD assessment', status: 'published', created_at: CREATED }],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      },
+    },
+  },
+  {
+    path: '/superadmin/better-parenting',
+    role: 'superadmin',
+    title: 'Better Parenting',
+    shows: 'No pages found',
+    api: { 'GET /better-parenting/admin': { pages: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } } },
+  },
+
+  /* Compliance */
+  {
+    path: '/admin/safety',
+    title: 'Safety alerts',
+    heading: 'Safety alerts',
+    table: 'Safety alerts',
+    shows: 'Client mentioned self-harm in session.',
+    drawer: { query: 'alert=al1', name: 'Ravi Rao · client C-104' },
+    api: {
+      'GET /safety/alerts': { alerts: [ALERT], canAct: true, pagination: { page: 1, limit: 50, total: 1 } },
+      'GET /safety/lead': { lead: { name: 'Dr. Lead', email: 'lead@e2e.test' } },
+    },
+  },
+  {
+    path: '/admin/access-log',
+    title: 'Access log',
+    heading: 'Access log',
+    table: 'Access log',
+    shows: 'Anu Joseph',
+    drawer: { query: 'entry=e1' },
+    api: { 'GET /leads/access-log': { entries: [LOG_ENTRY], pagination: { page: 1, limit: 50, total: 1 } } },
+  },
+];
+
+export const FINANCE_PAGES = [
+  {
+    path: '/superadmin/finance',
+    title: 'Finance overview',
+    heading: 'Finance overview',
+    shows: 'Total sessions',
+    api: { 'GET /finance/forecast': FORECAST },
+  },
+  { path: '/superadmin/finance/targets', title: 'Targets & forecast', shows: 'Sales so far', api: { 'GET /finance/forecast': FORECAST } },
+  {
+    path: '/superadmin/finance/sessions',
+    title: 'Session revenue',
+    heading: 'Session revenue',
+    shows: 'Asha Menon',
+    api: { 'GET /finance/sessions': { sessions: [SESSION], total: 1 } },
+  },
+  { path: '/superadmin/finance/payouts', title: 'Payouts', heading: 'Payouts & Payments', shows: 'Pending payouts' },
+  { path: '/superadmin/finance/doctors', title: 'Therapist earnings', heading: 'Therapist earnings', shows: 'Date range' },
+  { path: '/superadmin/finance/groups', title: 'Group earnings', heading: 'Therapist groups', table: 'Group performance', shows: 'Group A', api: GROUPS_API },
+  { path: '/superadmin/finance/expenses', title: 'Expenses', heading: 'Expense Management', shows: 'Razorpay settlements' },
+  { path: '/superadmin/finance/income', title: 'Income', heading: 'Income', shows: 'No income entries in this period.', api: { 'GET /finance/income': { income: [] } } },
+  {
+    path: '/superadmin/finance/profit-loss',
+    title: 'Profit & loss',
+    shows: 'Revenue from operations',
+    api: { 'GET /finance/reports/profit-loss': PROFIT_LOSS, 'GET /finance/expense-groups': { categories: [], groups: [], editable: true } },
+  },
+  { path: '/superadmin/finance/balance-sheet', title: 'Balance sheet', shows: 'Balance Sheet as at', api: { 'GET /finance/reports/balance-sheet': BALANCE_SHEET } },
+  { path: '/superadmin/finance/assets', title: 'Fixed assets', heading: 'Fixed Assets', shows: 'Things bought to use for years' },
+  { path: '/superadmin/finance/tds', title: 'TDS', shows: 'TDS deducted', api: { 'GET /finance/tds': TDS } },
+].map((p) => ({ role: 'superadmin', ...p }));
+
+export const PSYCHOLOGIST_PAGES = [
+  { path: '/superadmin/psychologist', title: 'Psychologist overview', shows: 'Total sessions', api: { 'GET /psychologists/sessions': { sessions: [MY_SESSION] } } },
+  {
+    path: '/superadmin/psychologist/sessions',
+    title: 'My sessions',
+    heading: 'Sessions',
+    shows: 'Asha',
+    api: { 'GET /psychologists/sessions': { sessions: [MY_SESSION] }, 'GET /psychologists/private-notes/status': { hasPassword: false } },
+  },
+  { path: '/superadmin/psychologist/assessments', title: 'My assessments', heading: 'Assessments', shows: 'No assessment sessions', api: { 'GET /psychologists/sessions': { sessions: [] } } },
+  { path: '/superadmin/psychologist/availability', title: 'Availability', heading: 'Availability', shows: 'Recurring blocks' },
+  { path: '/superadmin/psychologist/messages', title: 'Messages', heading: 'Messages', shows: 'No conversations yet', api: { 'GET /messages/conversations': { conversations: [] } } },
+  {
+    path: '/superadmin/psychologist/notifications',
+    title: 'Notifications',
+    shows: 'Session booked',
+    api: {
+      'GET /notifications': {
+        notifications: [{ id: 'n1', title: 'Session booked', message: 'Asha Menon booked a session.', type: 'info', is_read: false, created_at: CREATED }],
+      },
+      'GET /notifications/unread-count': { unread_count: 1 },
+    },
+  },
+  { path: '/superadmin/psychologist/settings', title: 'Settings', heading: 'Calendar & Availability', shows: 'Google Calendar' },
+].map((p) => ({ role: 'superadmin', ...p }));
+
+/** Other dashboards that reuse the migrated pages (DashboardShell). */
+export const DASHBOARD_PAGES = [
+  { path: '/hr', role: 'hr', heading: 'People', table: 'People', shows: 'Anu Joseph', drawer: { query: 'person=user:u-anu', name: 'Anu Joseph' }, api: PEOPLE_API },
+  { path: '/hr/teams', role: 'hr', heading: 'Teams', table: 'Teams', shows: 'Operations', api: TEAMS_API },
+  { path: '/hr/documents', role: 'hr', heading: 'Documents', table: 'Documents', shows: 'RCI licence', api: DOCUMENTS_API },
+  { path: '/hr/onboarding', role: 'hr', heading: 'Therapist onboarding', table: 'Therapist onboarding', shows: 'Ravi Rao', api: ONBOARDING_API },
+  { path: '/hr/therapists', role: 'hr', heading: 'Therapists', table: 'Therapists', shows: 'Ravi Rao', api: THERAPISTS_API },
+  { path: '/hr/therapist-groups', role: 'hr', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
+  { path: '/hr/calendar', role: 'hr', shows: 'Ravi Rao', api: PEOPLE_API },
+  { path: '/hr/training', role: 'hr', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },
+  { path: '/hr/careers', role: 'hr', heading: 'Job postings', table: 'Job postings', shows: 'Child psychologist', api: CAREERS_API },
+  { path: '/hr/applications', role: 'hr', heading: 'Job applications', table: 'Job applications', shows: 'Meera Pillai', api: APPLICATIONS_API },
+  { path: '/marketing/lead-sources', role: 'marketing', heading: 'Lead sources', table: 'Leads by source', shows: 'Booking form', api: LEAD_SOURCES_API },
+  { path: '/marketing/blogs', role: 'marketing', heading: 'Blog posts', table: 'Blog posts', shows: 'Helping your child sleep', api: BLOGS_API },
+  { path: '/marketing/events-cms', role: 'marketing', heading: 'Event pages', table: 'Event pages', shows: 'Parenting workshop', api: EVENT_PAGES_API },
+  { path: '/marketing/event-registrations', role: 'marketing', heading: 'Event registrations', table: 'Event registrations', shows: 'Lakshmi Nair', api: EVENTS_API },
+  { path: '/operations/bookings', role: 'operations', heading: 'Bookings', table: 'Bookings', shows: 'Asha Menon', drawer: { query: 'booking=s1', name: 'Asha Menon' }, api: BOOKINGS_API },
+  { path: '/operations/clients', role: 'operations', heading: 'Clients', table: 'Clients', shows: 'Asha Menon', drawer: { query: 'client=c1', name: 'Asha Menon' }, api: CLIENTS_API },
+  { path: '/operations/leads', role: 'operations', heading: 'Leads', shows: 'Nila Varma', api: LEADS_API },
+  { path: '/operations/rescheduling', role: 'operations', heading: 'Rescheduling requests', table: 'Reschedule requests', shows: 'Asha Menon', api: RESCHEDULE_API },
+  { path: '/staff/documents', role: 'staff', heading: 'My documents', table: 'My documents', shows: 'RCI licence', api: DOCUMENTS_API },
+].map((p) => ({ shell: 'dashboard', ...p }));

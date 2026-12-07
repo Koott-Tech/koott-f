@@ -12,16 +12,29 @@ export const fakeToken = () => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub:
 
 export const ADMIN = { id: 'u-admin', email: 'admin@e2e.test', role: 'admin', first_name: 'E2E', last_name: 'Admin' };
 
-/** Sign in the way AuthContext restores a remembered session (authStorage keys). */
-export async function signIn(page) {
+/** A signed-in user for each staff role the smoke tests use. */
+export const USERS = {
+  admin: ADMIN,
+  superadmin: { id: 'u-super', email: 'super@e2e.test', role: 'superadmin', first_name: 'E2E', last_name: 'Super' },
+  operations: { id: 'u-ops', email: 'ops@e2e.test', role: 'operations', first_name: 'E2E', last_name: 'Ops' },
+  hr: { id: 'u-hr', email: 'hr@e2e.test', role: 'hr', first_name: 'E2E', last_name: 'HR' },
+  marketing: { id: 'u-mkt', email: 'mkt@e2e.test', role: 'marketing', first_name: 'E2E', last_name: 'Marketing' },
+  staff: { id: 'u-staff', email: 'staff@e2e.test', role: 'staff', first_name: 'E2E', last_name: 'Staff' },
+};
+
+/**
+ * Sign in the way AuthContext restores a remembered session (authStorage
+ * keys). `target` is a page or a browser context; `role` picks from USERS.
+ */
+export async function signIn(target, role = 'admin') {
   const token = fakeToken();
-  await page.addInitScript(
+  await target.addInitScript(
     ([t, u]) => {
       localStorage.setItem('authToken', t);
       localStorage.setItem('userData', JSON.stringify(u));
       localStorage.setItem('authRememberUntil', String(Date.now() + 86_400_000));
     },
-    [token, ADMIN],
+    [token, USERS[role]],
   );
 }
 
@@ -162,4 +175,71 @@ export async function mockBackend(page, { today = new Date() } = {}) {
     requests,
     find: (method, pathPattern) => requests.filter((r) => r.method === method && (typeof pathPattern === 'string' ? r.path === pathPattern : pathPattern.test(r.path))),
   };
+}
+
+/* ----------------------------------------------------------- smoke tests */
+
+const APP_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1):3100\//;
+const isOwn = (url) => APP_ORIGIN.test(url) || url.startsWith(MOCK_API);
+
+/** Answers every page gets unless its fixture says otherwise (the shell's own calls, History, saved views). */
+const SHARED_API = {
+  'GET /admin/views': { shared: [], mine: [] },
+  'GET /leads/access-log': { entries: [], pagination: { page: 1, limit: 50, total: 0 } },
+};
+
+/**
+ * A data-driven mock backend for the smoke tests. `getApi()` returns the
+ * current test's answers: { 'GET /path': data | (ctx) => data }, matched on
+ * the exact path (no query). data is sent as { success: true, data }; a
+ * function may return { status, body } through `ctx.raw(status, body)`.
+ * Anything unlisted gets { success: true, data: {} }, which the shell's
+ * calls (nav counts, inbox, refunds count) take as "nothing". Every request
+ * is recorded in `requests`.
+ */
+export async function routeApi(target, getApi) {
+  const requests = [];
+  await target.route((url) => !isOwn(url.href), (route) => route.abort());
+  await target.route(`${MOCK_API}/**`, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.replace(/^\/api/, '');
+    const method = req.method();
+    if (method === 'OPTIONS') return route.fulfill({ status: 204 });
+    requests.push({ method, path, query: Object.fromEntries(url.searchParams) });
+    const api = { ...SHARED_API, ...(getApi() || {}) };
+    let answer = api[`${method} ${path}`];
+    const raw = (status, body) => ({ __raw: true, status, body });
+    if (typeof answer === 'function') answer = answer({ url, path, method, query: url.searchParams, raw });
+    if (answer && answer.__raw) {
+      return route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: answer ?? {} }) });
+  });
+  return requests;
+}
+
+/**
+ * Console errors that are not the page's fault, each with its reason. A
+ * test fails on any other console error and on every uncaught page error.
+ */
+export const KNOWN_NOISE = [
+  {
+    // routeApi aborts every request off localhost (PostHog, Google fonts,
+    // analytics…) so a test can't reach a real service; Chrome logs each one.
+    reason: 'third-party request aborted by the mock',
+    test: (msg) => /Failed to load resource/.test(msg.text()) && !isOwn(msg.location()?.url || ''),
+  },
+];
+
+/** Collect uncaught errors and unexpected console errors on a page. Returns a live array. */
+export function watchErrors(page) {
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return;
+    if (KNOWN_NOISE.some((n) => n.test(msg))) return;
+    errors.push(`console.error: ${msg.text().slice(0, 500)} (${msg.location()?.url || 'no url'})`);
+  });
+  return errors;
 }
