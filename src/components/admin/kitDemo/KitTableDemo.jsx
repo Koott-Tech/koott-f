@@ -318,18 +318,21 @@ export default function KitTableDemo() {
     toast.success(`Exported ${rows.length.toLocaleString('en-IN')} bookings.`);
   };
 
+  const search = (
+    <div ref={searchBox}>
+      <SearchField
+        aria-label="Search bookings"
+        placeholder="Search client, therapist or ID"
+        size="small"
+        value={typed}
+        onChange={setTyped}
+        isLoading={list.isLoading && !!typed}
+      />
+    </div>
+  );
+
   const toolbar = (
     <>
-      <div ref={searchBox} className="w-full max-w-72">
-        <SearchField
-          aria-label="Search bookings"
-          placeholder="Search client, therapist or ID"
-          size="small"
-          value={typed}
-          onChange={setTyped}
-          isLoading={list.isLoading && !!typed}
-        />
-      </div>
       <FilterPanelButton config={FILTERS} filters={f} page={SAVED_VIEWS_PAGE} />
       <Select
         aria-label="Sort"
@@ -397,6 +400,7 @@ export default function KitTableDemo() {
           rowActions={actionsFor}
           onSearchShortcut={() => searchBox.current?.querySelector('input')?.focus()}
           onExport={exportCsv}
+          search={search}
           toolbar={toolbar}
           noun="bookings"
           emptyIcon={RiCalendarCloseLine}

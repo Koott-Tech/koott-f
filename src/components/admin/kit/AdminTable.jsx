@@ -44,7 +44,8 @@ const NO_ROW_CLICK = 'button, a, input, select, textarea, label, [role="button"]
  *     primaryAction={(row) => row.canMark ? { label: 'Mark complete', onAction: () => mark(row) } : null}
  *     rowActions={(row) => [{ id: 'cancel', label: 'Cancel', isDanger: true, onAction: () => cancel(row) }]}
  *     searchRef={search}
- *     toolbar={<SearchField ref={search} … />}
+ *     search={<SearchField ref={search} … />}
+ *     toolbar={<FilterPanelButton … />}
  *     exportUrl={`/admin/users?${query}`}
  *   />
  *
@@ -62,7 +63,9 @@ const NO_ROW_CLICK = 'button, a, input, select, textarea, label, [role="button"]
  * - exportUrl: the list's endpoint with its current filters (format=csv is
  *   added when missing), fetched with the auth header and saved as a file.
  *   Or onExport() to do it another way. exportFileName is the fallback name.
- * - toolbar: nodes at the left of the toolbar (search, filter chips).
+ * - search: the search field. It takes the whole first row of the toolbar
+ *   on phones (the rest wraps below it) and is 288px wide from 640px.
+ * - toolbar: nodes after the search (filters, sort, filter chips).
  * - emptyMessage, emptyActionLabel, onEmptyAction, emptyIcon: the EmptyState.
  * - noun: what the rows are, for the footer ("Showing 50 of 342 clients").
  * - maxHeight: the scroller's height (the header sticks inside it).
@@ -82,6 +85,7 @@ export default function AdminTable({
   exportUrl,
   onExport,
   exportFileName = 'export.csv',
+  search,
   toolbar,
   emptyMessage = 'Nothing here yet.',
   emptyActionLabel,
@@ -246,6 +250,7 @@ export default function AdminTable({
       className={cx('flex w-full flex-col overflow-hidden rounded-2xl border border-border-table bg-background-primary-default', className)}
     >
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+        {search ? <div className="w-full min-w-0 sm:w-72 sm:shrink-0">{search}</div> : null}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{toolbar}</div>
         {canExport ? (
           <Button

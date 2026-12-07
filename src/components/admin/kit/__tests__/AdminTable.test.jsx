@@ -129,6 +129,15 @@ test('shortcutFromEvent ignores typing, modifiers, menus and open modals', () =>
   document.body.innerHTML = '';
 });
 
+test('the search slot comes first and takes the full row on phones', () => {
+  setup({ search: <input aria-label="Search clients" />, toolbar: <button type="button">Filters</button> });
+  const box = screen.getByRole('textbox', { name: 'Search clients' }).parentElement;
+  expect(box).toHaveClass('w-full', 'sm:w-72');
+  const filters = screen.getByRole('button', { name: 'Filters' });
+  expect(box.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(filters.parentElement).not.toBe(box);
+});
+
 test('loading shows skeleton rows; an empty list shows the empty state', () => {
   const { rerender } = render(
     <BoardRoot>
