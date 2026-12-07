@@ -190,3 +190,88 @@ describe('AdminShell', () => {
     expect(mockApi.getNavCounts).not.toHaveBeenCalled();
   });
 });
+
+describe('AdminShell as marketing (S7.1)', () => {
+  beforeEach(() => {
+    mockAuth = authAs('marketing');
+    mockPath = '/marketing/blogs';
+  });
+
+  it('shows the marketing nav, the title and the active item', () => {
+    render(<AdminShell area="marketing"><p>blog list</p></AdminShell>);
+    expect(screen.getByText('blog list').closest('main')).toHaveClass('board-legacy');
+    const side = screen.getByRole('complementary', { name: 'Side menu' });
+    for (const name of ['Analytics', 'Content', 'Work']) expect(within(side).getByRole('group', { name })).toBeInTheDocument();
+    expect(within(side).queryByRole('group', { name: 'Clients & sessions' })).not.toBeInTheDocument();
+    expect(within(side).getByRole('link', { name: 'Blog', current: 'page' })).toHaveAttribute('href', '/marketing/blogs');
+    expect(screen.getByRole('heading', { level: 1, name: 'Blog' })).toBeInTheDocument();
+    expect(within(side).getByRole('link', { name: 'Koott marketing home' })).toHaveAttribute('href', '/marketing');
+    const tabs = screen.getByRole('navigation', { name: 'Tabs' });
+    expect(within(tabs).getByRole('link', { name: 'Blog' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'Highlights' })).not.toHaveAttribute('aria-current');
+    expect(within(tabs).queryByRole('link', { name: 'Bookings' })).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('makes no admin-only calls: no nav counts, no inbox bell, no server search', async () => {
+    jest.useFakeTimers();
+    try {
+      render(<AdminShell area="marketing"><p>x</p></AdminShell>);
+      expect(screen.queryByRole('button', { name: /^Inbox/ })).not.toBeInTheDocument();
+      act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true })); });
+      const palette = screen.getByRole('dialog', { name: 'Go to a page' });
+      fireEvent.change(within(palette).getByRole('searchbox'), { target: { value: 'blog' } });
+      await act(async () => { jest.advanceTimersByTime(5 * 60_000); });
+      // "Go to" still lists the marketing pages; no "New booking".
+      expect(within(palette).getByRole('menuitem', { name: /Blog calendar/ })).toBeInTheDocument();
+      expect(within(palette).queryByRole('menuitem', { name: /New booking/ })).not.toBeInTheDocument();
+      act(() => { window.dispatchEvent(new Event('focus')); });
+      expect(mockApi.getNavCounts).not.toHaveBeenCalled();
+      expect(mockApi.getInbox).not.toHaveBeenCalled();
+      expect(mockApi.markInboxSeen).not.toHaveBeenCalled();
+      expect(mockApi.searchAdmin).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('lets admins into /marketing with their full nav, the Marketing group and the admin extras', async () => {
+    mockAuth = authAs('admin');
+    mockPath = '/marketing';
+    render(<AdminShell area="marketing"><p>highlights</p></AdminShell>);
+    const side = screen.getByRole('complementary', { name: 'Side menu' });
+    const group = within(side).getByRole('group', { name: 'Marketing' });
+    expect(within(group).getByRole('link', { name: 'Highlights', current: 'page' })).toHaveAttribute('href', '/marketing');
+    expect(within(side).getByRole('group', { name: 'Clients & sessions' })).toBeInTheDocument();
+    expect(within(side).queryByRole('link', { name: 'Blog calendar' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Inbox, 3 unread' })).toBeInTheDocument();
+    expect(mockApi.getNavCounts).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a signed-out visitor to the sign-in popup and other staff to their dashboard', () => {
+    mockAuth = authAs(null);
+    const { unmount } = render(<AdminShell area="marketing"><p>secret</p></AdminShell>);
+    expect(screen.queryByText('secret')).not.toBeInTheDocument();
+    expect(replace).toHaveBeenCalledWith('/?login=1&next=%2Fmarketing%2Fblogs');
+    unmount();
+
+    replace.mockClear();
+    mockAuth = authAs('hr');
+    render(<AdminShell area="marketing"><p>secret</p></AdminShell>);
+    expect(screen.queryByText('secret')).not.toBeInTheDocument();
+    expect(replace).toHaveBeenCalledWith('/hr');
+  });
+
+  it('keeps marketing out of /admin', () => {
+    mockPath = '/admin/bookings';
+    render(<AdminShell area="admin"><p>secret</p></AdminShell>);
+    expect(screen.queryByText('secret')).not.toBeInTheDocument();
+    expect(replace).toHaveBeenCalledWith('/marketing');
+  });
+
+  it('folds the sidebar in the marketing blog editor', () => {
+    mockPath = '/marketing/blogs/12/edit';
+    render(<AdminShell area="marketing"><SidebarProbe /></AdminShell>);
+    expectSidebar('folded');
+  });
+});

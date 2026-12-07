@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * The admin shell (admin redesign S1.2): one frame for /admin and /superadmin.
+ * The admin shell (admin redesign S1.2): one frame for /admin, /superadmin
+ * and /marketing (S7.1).
  *
  * - Sign-in and role check: see shellAccess in src/lib/admin/shell.js. Pages
  *   inside the shell do not need their own.
@@ -19,6 +20,11 @@
  * Counts come from useNavCounts (S1.4) and reach the nav's NavCountBadge and
  * the bell; pages read them through NavCountsContext (useShellNavCounts).
  * While auth loads the shell shows skeletons, never a spinner (S1.8).
+ *
+ * Nav counts, the inbox and record search are admin-only endpoints, so for
+ * anyone else (the marketing role) the shell makes none of those calls: no
+ * counts, no bell, and ⌘K lists only "Go to" pages. The phone tabs and the
+ * logo's target follow the role (mobileTabsFor, homeFor).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -34,7 +40,7 @@ import AdminTabBar from '@/components/admin/AdminTabBar';
 import { Drawer } from '@/components/board/base/drawer/drawer';
 import { CloseButton } from '@/components/board/base/buttons/close-button';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
-import { navFor, matchNav } from '@/lib/admin/nav';
+import { ADMIN, navFor, matchNav, mobileTabsFor, homeFor } from '@/lib/admin/nav';
 import { shellAccess, isCmsEditorPath, pageTitleFor } from '@/lib/admin/shell';
 import { NavCountsContext, useNavCounts } from '@/lib/admin/useNavCounts';
 import { cx } from '@/lib/board/cx';
@@ -49,7 +55,7 @@ export default function AdminShell({ area = 'admin', children }) {
   const pathname = usePathname() || '';
   const role = user?.role;
 
-  const access = shellAccess({ isLoading, isAuthenticated: isAuthenticated(), role, area });
+  const access = shellAccess({ isLoading, isAuthenticated: isAuthenticated(), role, area, pathname });
   const ready = access.status === 'allow';
   useEffect(() => {
     if (access.status === 'redirect') router.replace(access.to);
@@ -80,6 +86,9 @@ export default function AdminShell({ area = 'admin', children }) {
   const toggleSidebar = useCallback(() => setIsSidebarOpen((open) => !open), []);
 
   // ----- Nav --------------------------------------------------------------
+  // Admins get the admin-only extras: nav counts, the inbox, record search.
+  const isAdmin = ADMIN.includes(role);
+  const home = homeFor(role);
   const groups = useMemo(() => (ready ? navFor(role) : []), [ready, role]);
   const activeHref = ready ? matchNav(pathname, role)?.item.href ?? null : null;
   const { title, group } = ready ? pageTitleFor(pathname, role) : { title: '', group: null };
@@ -132,7 +141,7 @@ export default function AdminShell({ area = 'admin', children }) {
             isSidebarOpen ? 'w-64' : 'w-[72px]',
           )}
         >
-          <SidebarBrand collapsed={!isSidebarOpen} />
+          <SidebarBrand collapsed={!isSidebarOpen} home={home} />
           <div className={cx('flex-1 overflow-y-auto overflow-x-hidden py-4', isSidebarOpen ? 'px-3' : 'px-2')}>
             {nav(!isSidebarOpen)}
           </div>
@@ -154,7 +163,7 @@ export default function AdminShell({ area = 'admin', children }) {
             onToggleSidebar={toggleSidebar}
             sidebarId={SIDEBAR_ID}
             onOpenSearch={ready ? openSearch : undefined}
-            onOpenInbox={ready ? openInbox : undefined}
+            onOpenInbox={ready && isAdmin ? openInbox : undefined}
             inboxCount={inboxCount}
             inboxRef={inboxRef}
             actions={ready ? <TaskDock inline /> : null}
@@ -180,9 +189,12 @@ export default function AdminShell({ area = 'admin', children }) {
 
         {ready && (
           <>
-            <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
-            <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} />
+            {isAdmin && (
+              <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
+            )}
+            <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} serverSearch={isAdmin} />
             <AdminTabBar
+              tabs={mobileTabsFor(role)}
               pathname={pathname}
               counts={counts}
               onSearch={openSearch}
@@ -204,7 +216,7 @@ export default function AdminShell({ area = 'admin', children }) {
           {({ close }) => (
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex h-16 shrink-0 items-center justify-between px-4">
-                <BrandLink />
+                <BrandLink home={home} />
                 <CloseButton size="md" aria-label="Close menu" onClick={close} />
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
@@ -243,9 +255,9 @@ function SkipLink() {
   );
 }
 
-function BrandLink({ collapsed = false }) {
+function BrandLink({ collapsed = false, home = '/admin' }) {
   return (
-    <Link href="/admin" aria-label="Koott admin home" className="flex items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+    <Link href={home} aria-label={home === '/marketing' ? 'Koott marketing home' : 'Koott admin home'} className="flex items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
       {collapsed ? (
         <img src="/favicon-32.png" alt="" width={28} height={28} style={{ width: 28, height: 28 }} />
       ) : (
@@ -256,10 +268,10 @@ function BrandLink({ collapsed = false }) {
   );
 }
 
-function SidebarBrand({ collapsed }) {
+function SidebarBrand({ collapsed, home }) {
   return (
     <div className={cx('flex h-16 shrink-0 items-center border-b border-border-button-default', collapsed ? 'justify-center' : 'px-5')}>
-      <BrandLink collapsed={collapsed} />
+      <BrandLink collapsed={collapsed} home={home} />
     </div>
   );
 }

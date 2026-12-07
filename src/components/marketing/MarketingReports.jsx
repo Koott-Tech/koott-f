@@ -226,7 +226,7 @@ export function ReportView({ name, request, dates, env, rangeControl, goAll }) {
       <nav className="wx-crumbs"><button type="button" className="wx-link" onClick={goAll}>All Reports</button> › <span>{def.t}</span></nav>
       <div className="wx-report-head">
         <div>
-          <h1>{def.t}</h1>
+          <h2>{def.t}</h2>
           <p>
             {def.d}{' '}
             <button type="button" className="wx-link" onClick={() => setDefs(true)}>View report definitions</button>
@@ -885,7 +885,7 @@ export const REPORT_CSS = `
 .wx-report-card span{font-size:12.5px;color:var(--color-text-secondary)}
 .wx-crumbs{font-size:13px;color:var(--color-text-secondary);margin-bottom:6px}
 .wx-report-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
-.wx-report-head h1{font-size:28px!important;font-weight:700!important;line-height:1.2!important}
+.wx-report-head h1,.wx-report-head h2{font-size:28px!important;font-weight:700!important;line-height:1.2!important}
 .wx-report-head p{margin:2px 0 0;color:var(--color-text-secondary)}
 .wx-icon{width:38px;height:38px;border-radius:50%;border:0;background:var(--color-white);color:var(--color-accent-700);font-size:17px;cursor:pointer;box-shadow:0 1px 3px rgba(22,45,61,.12)}
 .wx-icon:disabled{opacity:.5;cursor:default}
@@ -981,5 +981,5 @@ a.wx-path:hover{color:var(--color-accent-700)}
 .wx-heat24-row em{font-style:normal;font-size:10.5px;color:var(--color-text-secondary);text-align:right;padding-right:6px;line-height:16px}
 .wx-heat24-row span{height:16px;font-size:10.5px;text-align:center;line-height:16px;border-radius:1px}
 .wx-heat24-head b{font-size:12px;font-weight:500;text-align:center;color:var(--color-text-secondary);padding-bottom:6px}
-@media (max-width:860px){.wx-rbar{grid-template-columns:110px minmax(0,1fr)}.wx-report-head h1{font-size:22px!important}}
+@media (max-width:860px){.wx-rbar{grid-template-columns:110px minmax(0,1fr)}.wx-report-head h1,.wx-report-head h2{font-size:22px!important}}
 `;

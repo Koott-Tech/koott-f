@@ -1,26 +1,43 @@
 import fs from 'fs';
 import path from 'path';
-import { NAV_GROUPS, MOBILE_TABS, COUNT_KEYS, HIDDEN_ROUTES, navFor, flatNavFor, matchNav, matchNavTitle, matchHiddenRoute } from '../nav';
+import {
+  NAV_GROUPS, MOBILE_TABS, MARKETING_MOBILE_TABS, COUNT_KEYS, HIDDEN_ROUTES,
+  navFor, flatNavFor, matchNav, matchNavTitle, matchHiddenRoute, mobileTabsFor, homeFor,
+} from '../nav';
 
 const allItems = NAV_GROUPS.flatMap((g) => g.items);
 const appDir = path.join(__dirname, '../../../app');
-const pageExists = (href) => fs.existsSync(path.join(appDir, href, 'page.js'));
+
+/** A page for an href, also inside route groups such as app/marketing/(shell)/. */
+function pageExists(href, dir = appDir, parts = href.split('/').filter(Boolean)) {
+  if (parts.length === 0) {
+    if (fs.existsSync(path.join(dir, 'page.js'))) return true;
+  }
+  if (!fs.existsSync(dir)) return false;
+  const groups = fs.readdirSync(dir).filter((d) => /^\(.+\)$/.test(d));
+  if (groups.some((g) => pageExists(href, path.join(dir, g), parts))) return true;
+  if (parts.length === 0) return false;
+  return pageExists(href, path.join(dir, parts[0]), parts.slice(1));
+}
 
 describe('admin nav config', () => {
   test('every item has a label, an href and a real icon component', () => {
     for (const item of allItems) {
       expect(item.label).toBeTruthy();
-      expect(item.href).toMatch(/^\/(admin|superadmin)(\/|$)/);
+      expect(item.href).toMatch(/^\/(admin|superadmin|marketing)(\/|$)/);
       expect(item.icon).toBeDefined();
       expect(['function', 'object']).toContain(typeof item.icon);
     }
   });
 
-  test('no icon, href or label is used twice', () => {
+  test('no icon or href is used twice; no role sees a label twice', () => {
     const unique = (xs) => new Set(xs).size === xs.length;
     expect(unique(allItems.map((i) => i.icon))).toBe(true);
     expect(unique(allItems.map((i) => i.href))).toBe(true);
-    expect(unique(allItems.map((i) => i.label))).toBe(true);
+    // Marketing and admins each have a "Tasks" and an "Event pages", but never both.
+    for (const role of ['admin', 'superadmin', 'marketing']) {
+      expect([role, unique(flatNavFor(role, { includePlanned: true }).map((i) => i.label))]).toEqual([role, true]);
+    }
   });
 
   test('every built item points at a page that exists; planned ones do not yet', () => {
@@ -38,19 +55,20 @@ describe('admin nav config', () => {
 
   test('admin sees no superadmin-only group or item', () => {
     const ids = navFor('admin').map((g) => g.id);
-    expect(ids).toEqual(['daily', 'clients', 'therapists', 'growth', 'team', 'content', 'compliance']);
+    expect(ids).toEqual(['daily', 'clients', 'therapists', 'growth', 'marketing', 'team', 'content', 'compliance']);
     const hrefs = flatNavFor('admin').map((i) => i.href);
     expect(hrefs.some((h) => h.startsWith('/superadmin'))).toBe(false);
   });
 
-  test('superadmin sees everything that is built', () => {
-    const built = allItems.filter((i) => !i.planned).length;
+  test('superadmin sees everything that is built, except the marketing-only items', () => {
+    const marketingOnly = NAV_GROUPS.flatMap((g) => g.items.filter((i) => (i.roles || g.roles).join() === 'marketing'));
+    const built = allItems.filter((i) => !i.planned).length - marketingOnly.filter((i) => !i.planned).length;
     expect(flatNavFor('superadmin')).toHaveLength(built);
     expect(navFor('superadmin').map((g) => g.id)).toContain('finance');
   });
 
   test('other roles and signed-out users see nothing', () => {
-    for (const role of ['hr', 'marketing', 'client', undefined, null]) expect(navFor(role)).toEqual([]);
+    for (const role of ['hr', 'operations', 'client', undefined, null]) expect(navFor(role)).toEqual([]);
   });
 
   test('planned pages stay out unless asked for', () => {
@@ -96,5 +114,80 @@ describe('matchNavTitle', () => {
     expect(matchNavTitle('/admin/roles', 'superadmin').group).toBe('Team');
     expect(matchNavTitle('/superadmin/finance', 'admin')).toBeNull();
     expect(matchNavTitle('/admin/inbox', 'admin')).toBeNull();
+  });
+});
+
+describe('marketing nav (S7.1)', () => {
+  const MARKETING_HREFS = [
+    '/marketing', '/marketing/lead-sources',
+    '/marketing/blogs', '/marketing/blog-calendar', '/marketing/events-cms',
+    '/marketing/event-registrations', '/marketing/event-results', '/marketing/assessments',
+    '/marketing/tasks',
+  ];
+
+  test('marketing sees only its Analytics, Content and Work groups, without planned pages', () => {
+    expect(navFor('marketing').map((g) => [g.id, g.label])).toEqual([
+      ['marketing', 'Analytics'], ['marketing-content', 'Content'], ['marketing-work', 'Work'],
+    ]);
+    expect(flatNavFor('marketing').map((i) => i.href)).toEqual(MARKETING_HREFS);
+    expect(flatNavFor('marketing').some((i) => /^\/(admin|superadmin)/.test(i.href))).toBe(false);
+  });
+
+  test('the analytics sections are planned until S7.2', () => {
+    const planned = flatNavFor('marketing', { includePlanned: true }).filter((i) => i.planned).map((i) => i.href);
+    expect(planned).toEqual([
+      '/marketing/real-time', '/marketing/live', '/marketing/traffic', '/marketing/reports', '/marketing/bookings', '/marketing/pages',
+    ]);
+  });
+
+  test('admins and superadmins get the analytics items as a "Marketing" group, nothing they already have', () => {
+    for (const role of ['admin', 'superadmin']) {
+      const group = navFor(role).find((g) => g.id === 'marketing');
+      expect(group.label).toBe('Marketing');
+      expect(group.items.map((i) => i.href)).toEqual(['/marketing']);
+      expect(navFor(role, { includePlanned: true }).find((g) => g.id === 'marketing').items).toHaveLength(7);
+      const hrefs = flatNavFor(role).map((i) => i.href);
+      expect(hrefs.filter((h) => h.startsWith('/marketing'))).toEqual(['/marketing']);
+    }
+  });
+
+  test('active item and title on every marketing page', () => {
+    for (const href of MARKETING_HREFS) {
+      expect([href, matchNav(href, 'marketing')?.item.href]).toEqual([href, href]);
+    }
+    expect(matchNav('/marketing/', 'marketing').item.label).toBe('Highlights');
+    expect(matchNav('/marketing/blogs/12/edit', 'marketing')).toMatchObject({ group: 'Content', item: { label: 'Blog' } });
+    expect(matchNav('/marketing/events-cms/create', 'marketing').item.label).toBe('Event pages');
+    expect(matchNav('/marketing/assessments/edit/3', 'marketing').item.label).toBe('Assessments');
+    // Highlights is exact: an unknown /marketing page has no active item.
+    expect(matchNav('/marketing/nope', 'marketing')).toBeNull();
+    expect(matchNavTitle('/marketing/tasks', 'marketing')).toMatchObject({ group: 'Work', item: { label: 'Tasks' } });
+  });
+
+  test('admins opening a marketing-only URL get its title but no active item', () => {
+    expect(matchNav('/marketing', 'admin')).toMatchObject({ group: 'Marketing', item: { label: 'Highlights' } });
+    expect(matchNav('/marketing/lead-sources', 'admin')).toBeNull();
+    expect(matchNavTitle('/marketing/lead-sources', 'admin')).toMatchObject({ group: 'Marketing', item: { label: 'Lead sources' } });
+    expect(matchNavTitle('/marketing/blog-calendar', 'superadmin').item.label).toBe('Blog calendar');
+    expect(matchNavTitle('/marketing/tasks', 'admin').item.label).toBe('Tasks');
+    expect(matchNavTitle('/marketing/tasks', 'hr')).toBeNull();
+  });
+
+  test('marketing has its own phone tabs: at most 4 plus More, all pages it can see', () => {
+    expect(mobileTabsFor('marketing')).toBe(MARKETING_MOBILE_TABS);
+    expect(mobileTabsFor('admin')).toBe(MOBILE_TABS);
+    expect(MARKETING_MOBILE_TABS.length).toBeLessThanOrEqual(5);
+    expect(MARKETING_MOBILE_TABS.at(-1).action).toBe('more');
+    const visible = flatNavFor('marketing').map((i) => i.href);
+    for (const tab of MARKETING_MOBILE_TABS) {
+      if (tab.href) expect(visible).toContain(tab.href);
+      expect(tab.countKey).toBeUndefined();
+    }
+  });
+
+  test('homeFor sends the logo to the role\'s own dashboard', () => {
+    expect(homeFor('marketing')).toBe('/marketing');
+    expect(homeFor('admin')).toBe('/admin');
+    expect(homeFor('superadmin')).toBe('/admin');
   });
 });

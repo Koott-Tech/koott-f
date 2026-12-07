@@ -2,8 +2,15 @@
  * The admin navigation, in one place (admin redesign S1.1, decisions D1, D2, D12).
  *
  * The sidebar, the top bar's breadcrumb, the ⌘K palette's "Go to" list and the
- * phone tab bar all read this file. Both /admin and /superadmin use it: one
- * shell, with items gated by role.
+ * phone tab bar all read this file. /admin, /superadmin and /marketing (D21,
+ * S7.1) use it: one shell, with items gated by role.
+ *
+ * Marketing: the marketing role sees only its own three groups (Analytics,
+ * Content, Work). Admins and superadmins see the analytics items as a
+ * "Marketing" group (roleLabels); the marketing content and work pages are
+ * the same pages they already have under /admin (Blogs, Event pages, Events,
+ * Lead sources, Tasks), so those stay out of their nav but keep their title
+ * (titleRoles) when an admin opens the /marketing URL.
  *
  * Each item is { label, href, icon, roles, countKey }:
  * - icon: a Remix icon component. Each item has its own; no icon is used twice.
@@ -14,6 +21,9 @@
  * - exact: the item owns only its own path, not the paths under it (Home).
  * - titleRoles: who gets the item's title in the top bar when they open its
  *   page, if wider than roles (the page itself says who may use it).
+ *
+ * A group may carry roleLabels: { [role]: label } to name itself differently
+ * for some roles (the marketing Analytics group is "Marketing" for admins).
  */
 import {
   RiHome5Line,
@@ -65,10 +75,27 @@ import {
   RiSettings3Line,
   RiSearchLine,
   RiMenuLine,
+  RiBarChartBoxLine,
+  RiPulseLine,
+  RiLiveLine,
+  RiRouteLine,
+  RiFileChartLine,
+  RiCalendarTodoLine,
+  RiEditBoxLine,
+  RiDonutChartLine,
+  RiQuillPenLine,
+  RiCalendarLine,
+  RiLayoutMasonryLine,
+  RiUserFollowLine,
+  RiTrophyLine,
+  RiClipboardLine,
+  RiCheckboxMultipleLine,
 } from '@remixicon/react';
 
 export const ADMIN = ['admin', 'superadmin'];
 export const SUPERADMIN = ['superadmin'];
+export const MARKETING = ['marketing'];
+const MARKETING_AND_ADMIN = ['marketing', ...ADMIN];
 
 /** The badge counts GET /admin/nav-counts returns (S1.4). */
 export const COUNT_KEYS = ['tasksOpen', 'inboxUnread', 'rescheduleRequests', 'leadsToCall', 'sessionsToMark'];
@@ -119,6 +146,49 @@ export const NAV_GROUPS = [
       { label: 'Lead sources', href: '/admin/lead-sources', icon: RiPieChartLine },
       { label: 'Coupons', href: '/admin/coupons', icon: RiCoupon3Line },
       { label: 'Events', href: '/admin/events', icon: RiTicket2Line },
+    ],
+  },
+  // ----- /marketing (D21, S7.1) ---------------------------------------------
+  // The analytics sections become their own routes in S7.2; until then they
+  // are tabs inside /marketing (MarketingDashboard) and planned here.
+  {
+    id: 'marketing',
+    label: 'Analytics',
+    roleLabels: { admin: 'Marketing', superadmin: 'Marketing' },
+    roles: MARKETING_AND_ADMIN,
+    items: [
+      { label: 'Highlights', href: '/marketing', icon: RiBarChartBoxLine, exact: true },
+      { label: 'Real-time', href: '/marketing/real-time', icon: RiPulseLine, planned: 'S7.2' },
+      { label: 'Live feed', href: '/marketing/live', icon: RiLiveLine, planned: 'S7.2' },
+      { label: 'Traffic', href: '/marketing/traffic', icon: RiRouteLine, planned: 'S7.2' },
+      { label: 'Reports', href: '/marketing/reports', icon: RiFileChartLine, planned: 'S7.2' },
+      { label: 'Bookings & slots', href: '/marketing/bookings', icon: RiCalendarTodoLine, planned: 'S7.2' },
+      { label: 'Edit pages', href: '/marketing/pages', icon: RiEditBoxLine, planned: 'S7.2' },
+      // Admins have this page at /admin/lead-sources.
+      { label: 'Lead sources', href: '/marketing/lead-sources', icon: RiDonutChartLine, roles: MARKETING, titleRoles: ADMIN },
+    ],
+  },
+  {
+    // The same pages admins have under /admin (Blogs, Event pages, Events),
+    // plus Blog calendar, Event results and Assessments. Marketing only.
+    id: 'marketing-content',
+    label: 'Content',
+    roles: MARKETING,
+    items: [
+      { label: 'Blog', href: '/marketing/blogs', icon: RiQuillPenLine, titleRoles: ADMIN },
+      { label: 'Blog calendar', href: '/marketing/blog-calendar', icon: RiCalendarLine, titleRoles: ADMIN },
+      { label: 'Event pages', href: '/marketing/events-cms', icon: RiLayoutMasonryLine, titleRoles: ADMIN },
+      { label: 'Event registrations', href: '/marketing/event-registrations', icon: RiUserFollowLine, titleRoles: ADMIN },
+      { label: 'Event results', href: '/marketing/event-results', icon: RiTrophyLine, titleRoles: ADMIN },
+      { label: 'Assessments', href: '/marketing/assessments', icon: RiClipboardLine, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'marketing-work',
+    label: 'Work',
+    roles: MARKETING,
+    items: [
+      { label: 'Tasks', href: '/marketing/tasks', icon: RiCheckboxMultipleLine, titleRoles: ADMIN },
     ],
   },
   {
@@ -204,18 +274,39 @@ export const HIDDEN_ROUTES = [
 
 /**
  * Phone tab bar (D15, S1.7). Search opens the ⌘K palette and More opens the
- * full nav as a left drawer, so those two are actions, not links.
+ * full nav as a left drawer, so those two are actions, not links. exact: the
+ * tab is current on its own path only (Home, Highlights).
  */
 export const MOBILE_TABS = [
-  { label: 'Home', href: '/admin', icon: RiHome5Line },
+  { label: 'Home', href: '/admin', icon: RiHome5Line, exact: true },
   { label: 'Bookings', href: '/admin/bookings', icon: RiCalendarEventLine, countKey: 'sessionsToMark' },
   { label: 'Leads', href: '/admin/leads', icon: RiPhoneLine, countKey: 'leadsToCall' },
   { label: 'Search', action: 'search', icon: RiSearchLine },
   { label: 'More', action: 'more', icon: RiMenuLine },
 ];
 
+/** The marketing role's phone tabs (S7.1). No counts: marketing gets no nav-counts. */
+export const MARKETING_MOBILE_TABS = [
+  { label: 'Highlights', href: '/marketing', icon: RiBarChartBoxLine, exact: true },
+  { label: 'Blog', href: '/marketing/blogs', icon: RiQuillPenLine },
+  { label: 'Tasks', href: '/marketing/tasks', icon: RiCheckboxMultipleLine },
+  { label: 'Search', action: 'search', icon: RiSearchLine },
+  { label: 'More', action: 'more', icon: RiMenuLine },
+];
+
+/** The phone tabs for a role: marketing's own, else the admin ones. */
+export function mobileTabsFor(role) {
+  return role === 'marketing' ? MARKETING_MOBILE_TABS : MOBILE_TABS;
+}
+
+/** Where the shell's logo goes for a role: their own dashboard's first page. */
+export function homeFor(role) {
+  return role === 'marketing' ? '/marketing' : '/admin';
+}
+
 const allowed = (roles, role) => Boolean(role) && roles.includes(role);
 const itemRoles = (item, group) => item.roles || group.roles;
+const groupLabel = (group, role) => group.roleLabels?.[role] || group.label;
 
 /**
  * The groups and items a role sees, without planned pages and without empty
@@ -226,6 +317,7 @@ export function navFor(role, { includePlanned = false } = {}) {
     .filter((g) => allowed(g.roles, role))
     .map((g) => ({
       ...g,
+      label: groupLabel(g, role),
       items: g.items
         .filter((i) => allowed(itemRoles(i, g), role) && (includePlanned || !i.planned))
         .map((i) => ({ ...i, roles: itemRoles(i, g) })),
@@ -269,7 +361,7 @@ export function matchNav(pathname, role) {
 export function matchNavTitle(pathname, role) {
   const items = NAV_GROUPS.flatMap((g) => g.items
     .filter((i) => !i.planned && (allowed(itemRoles(i, g), role) || allowed(i.titleRoles || [], role)))
-    .map((i) => ({ ...i, roles: itemRoles(i, g), group: g.label, groupId: g.id })));
+    .map((i) => ({ ...i, roles: itemRoles(i, g), group: groupLabel(g, role), groupId: g.id })));
   const best = longestOwner(items, normPath(pathname));
   return best ? { group: best.group, item: best } : null;
 }

@@ -8,11 +8,14 @@
  * controllers/marketingController.js) — totals only; no client names, phones,
  * emails or individual journeys. Sales and bookings come from payments and
  * sessions; visits and clicks from visitors who accepted analytics cookies.
+ *
+ * It renders as page content inside the admin shell (AdminShell
+ * area="marketing", admin redesign S7.1): the shell owns the nav, the top bar,
+ * the account menu and TaskDock. Its sections are still tabs here (AREA_TABS)
+ * until S7.2 gives each its own route.
  */
 
-import TaskDock from '@/components/tasks/TaskDock';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
 import { getStoredToken } from '@/lib/authStorage';
 import {
   nf, N, compact, INR, INRfull, duration, ymd, addDays, fmtDay, WEEK, slotLabel, ELEMENT, Change, Tip, useWidth, Spark, AreaChart, BarList, Donut, Columns, SMALL, WorldMap, Section, Col, OpenReport,
@@ -417,8 +420,21 @@ function DateRange({ sel, dates, today, onChange }) {
   );
 }
 
+/**
+ * The sections, as in-page tabs for now (S7.1). Each becomes its own route and
+ * nav item in S7.2 (see the planned items in src/lib/admin/nav.js).
+ */
+const AREA_TABS = [
+  { k: 'highlights', label: 'Highlights' },
+  { k: 'report:realtime', label: 'Real-time' },
+  { k: 'live', label: 'Live feed' },
+  { k: 'traffic', label: 'Traffic' },
+  { k: 'reports', label: 'Reports' },
+  { k: 'ops', label: 'Bookings & slots' },
+  { k: 'pages', label: 'Edit pages' },
+];
+
 export default function MarketingDashboard() {
-  const { user, logout } = useAuth();
   const [meta, setMeta] = useState(null);
   const [notReady, setNotReady] = useState(null);
   const [page, setPage] = useState('highlights');
@@ -490,59 +506,27 @@ export default function MarketingDashboard() {
   const rangeSelect = <DateRange sel={sel} dates={dates} today={today} onChange={setSel} />;
 
   return (
-    <>
-    <div className="wx">
+    <div className="wx wx-inshell">
       <style dangerouslySetInnerHTML={{ __html: MARKETING_CSS + REPORT_CSS + CONTENT_CSS + OPERATIONS_CSS }} />
-      <aside className="wx-side">
-        <div className="wx-brand"><span className="wx-mk">K</span><div><b>Koott</b><small>Insights</small></div></div>
-        <div className="wx-navgrp">Analytics</div>
-        <nav aria-label="Analytics">
-          <button type="button" aria-current={page === 'highlights' ? 'page' : undefined} onClick={() => setPage('highlights')}>Highlights</button>
-          <button type="button" aria-current={page === 'report:realtime' ? 'page' : undefined} onClick={() => openReport('realtime')}>Real-time</button>
-          <button type="button" onClick={() => setLiveOpen(true)}>Live feed</button>
-          <button type="button" aria-current={page === 'traffic' ? 'page' : undefined} onClick={() => setPage('traffic')}>Traffic</button>
-          <button type="button" aria-current={isReports ? 'page' : undefined} onClick={() => setPage('reports')}>Reports</button>
+      <div className="wx-main">
+        <nav className="wx-tabs" aria-label="Analytics sections">
+          {AREA_TABS.map((t) => {
+            const current = t.k === 'live' ? liveOpen
+              : t.k === 'reports' ? isReports && page !== 'report:realtime'
+              : page === t.k;
+            const onClick = t.k === 'live' ? () => setLiveOpen((o) => !o)
+              : t.k === 'report:realtime' ? () => openReport('realtime')
+              : () => setPage(t.k);
+            return (
+              <button key={t.k} type="button" aria-current={current && t.k !== 'live' ? 'page' : undefined} aria-pressed={t.k === 'live' ? liveOpen : undefined} onClick={onClick}>
+                {t.label}
+              </button>
+            );
+          })}
         </nav>
-        <div className="wx-navgrp">Operations</div>
-        <nav aria-label="Operations">
-          <button type="button" aria-current={page === 'ops' ? 'page' : undefined} onClick={() => setPage('ops')}>Bookings &amp; slots</button>
-        </nav>
-        <nav aria-label="Leads">
-          <a className="wx-navlink" href="/marketing/lead-sources">Lead sources</a>
-        </nav>
-        <div className="wx-navgrp">Content</div>
-        <nav aria-label="Content">
-          <a className="wx-navlink" href="/marketing/blogs">Blog</a>
-          <a className="wx-navlink" href="/marketing/blog-calendar">Blog calendar</a>
-          <a className="wx-navlink" href="/marketing/events-cms">Event pages</a>
-          <a className="wx-navlink" href="/marketing/event-registrations">Event registrations</a>
-          <a className="wx-navlink" href="/marketing/event-results">Event results</a>
-          <a className="wx-navlink" href="/marketing/assessments">Assessments</a>
-          <button type="button" aria-current={page === 'pages' ? 'page' : undefined} onClick={() => setPage('pages')}>Edit Pages</button>
-        </nav>
-        <div className="wx-navgrp">Work</div>
-        <nav aria-label="Work">
-          <a className="wx-navlink" href="/marketing/tasks">Tasks</a>
-        </nav>
-        <div className="wx-who"><b>{user?.name || user?.email}</b><small>{user?.role}</small><button type="button" onClick={() => { logout(); window.location.href = '/'; }}>Sign out</button></div>
-      </aside>
-
-      <main className="wx-main">
-        <div className="wx-dock"><TaskDock inline /></div>
-        <div className="wx-mobnav">
-          <button type="button" aria-pressed={page === 'highlights'} onClick={() => setPage('highlights')}>Highlights</button>
-          <button type="button" aria-pressed={page === 'traffic'} onClick={() => setPage('traffic')}>Traffic</button>
-          <button type="button" aria-pressed={isReports} onClick={() => setPage('reports')}>Reports</button>
-          <button type="button" aria-pressed={page === 'ops'} onClick={() => setPage('ops')}>Bookings</button>
-        </div>
-        <div className="wx-mobnav wx-mobnav-links">
-          <a href="/marketing/lead-sources">Lead sources</a>
-          <a href="/marketing/blogs">Blog</a>
-          <a href="/marketing/events-cms">Events</a>
-          <a href="/marketing/tasks">Tasks</a>
-        </div>
         {!reportName && <div className="wx-head">
-          <div><h1>{title}</h1></div>
+          {/* The shell's top bar holds the page's h1. */}
+          <div><h2>{title}</h2></div>
           {envOptions.length > 1 && (
             <label className="wx-env">Data
               <select value={env} onChange={(e) => setEnv(e.target.value)}>{envOptions.map((e) => <option key={e} value={e}>{e[0].toUpperCase() + e.slice(1)}</option>)}</select>
@@ -571,10 +555,9 @@ export default function MarketingDashboard() {
                 : <Traffic d={data.d} />}
             </OpenReport.Provider>
           )}
-      </main>
+      </div>
       {meta && !notReady && <LiveCorner live={live} open={liveOpen} setOpen={setLiveOpen} />}
     </div>
-    </>
   );
 }
 
@@ -604,7 +587,7 @@ export const MARKETING_CSS = `
 .wx-main{min-width:0;padding:24px 28px 80px;max-width:1600px}
 .wx-dock{display:flex;justify-content:flex-end;margin:-12px -8px 4px}
 .wx-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.wx-head h1{font-size:28px!important;font-weight:700!important;line-height:1.2!important}
+.wx-head h1,.wx-head h2{font-size:28px!important;font-weight:700!important;line-height:1.2!important}
 .wx-head p{margin:2px 0 0;color:var(--color-text-secondary)}
 .wx-env{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--color-text-secondary)}
 .wx-env select,.wx-range select{background:var(--color-white);border:1px solid var(--color-neutral-300);border-radius:6px;padding:6px 10px;font-size:13.5px}
@@ -774,5 +757,22 @@ export const MARKETING_CSS = `
   .wx-col:first-child{border-top:0}
   .wx-kpis{grid-template-columns:1fr}
   .wx-blog-head,.wx-blog-row{grid-template-columns:minmax(0,1fr) 70px 44px 70px}
+}
+/* Inside the admin shell (S7.1): the shell has the nav and the chrome, so the
+   page is one column, and the section tabs scroll sideways on a phone. The
+   .wx-side and .wx-mobnav rules above are for /dev/marketing-preview. */
+.wx.wx-inshell{display:block;min-height:calc(100dvh - 4rem)}
+.wx-inshell .wx-main{padding:20px 24px 40px}
+.wx-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding-bottom:2px;scrollbar-width:thin}
+.wx-tabs button{flex:none;white-space:nowrap;border:1px solid var(--color-neutral-300);background:var(--color-white);border-radius:18px;padding:6px 14px;font-size:13px;cursor:pointer}
+.wx-tabs button:hover{background:var(--color-neutral-100)}
+.wx-tabs button[aria-current="page"],.wx-tabs button[aria-pressed="true"]{background:var(--color-accent-700);border-color:var(--color-accent-700);color:var(--color-white)}
+.wx-head h2{margin:0!important}
+@media (max-width:1023.98px){.wx-inshell .wx-live{bottom:calc(4rem + env(safe-area-inset-bottom) + 12px)}}
+@media (max-width:860px){
+  .wx-inshell .wx-main{padding:16px 16px 32px}
+  .wx-inshell .wx-toprow,.wx-inshell .wx-cols,.wx-inshell .wx-cols-blog,.wx-inshell .wx-duo-cards,.wx-inshell .wx-country{grid-template-columns:minmax(0,1fr)}
+  .wx-inshell .wx-ask-chips{flex-wrap:wrap}
+  .wx-inshell .wx-ask-chips span{white-space:normal}
 }
 `;

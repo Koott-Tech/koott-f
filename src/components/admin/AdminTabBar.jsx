@@ -5,10 +5,13 @@ import { MOBILE_TABS } from '@/lib/admin/nav';
 import { NavCountBadge } from '@/components/admin/AdminNav';
 import { cx } from '@/lib/board/cx';
 
-/** Home is active only on exactly /admin; the others own their sub-pages too. */
-export function isTabActive(href, pathname = '') {
+/**
+ * An exact tab (Home, Highlights) is active only on its own path; the others
+ * own their sub-pages too. /admin is exact unless told otherwise.
+ */
+export function isTabActive(href, pathname = '', exact = href === '/admin') {
   if (!href) return false;
-  if (href === '/admin') return pathname === '/admin' || pathname === '/admin/';
+  if (exact) return pathname === href || pathname === `${href}/`;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -24,8 +27,9 @@ const tabClass = (active) => cx(
  * - counts: { [countKey]: number }, from useNavCounts
  * - onSearch(): opens the ⌘K palette
  * - onMore(): opens the full nav drawer; isMoreOpen: that drawer is open
+ * - tabs: the tabs to show (mobileTabsFor(role)); the admin ones by default
  */
-export default function AdminTabBar({ pathname = '', counts = {}, onSearch, onMore, isMoreOpen = false }) {
+export default function AdminTabBar({ pathname = '', counts = {}, onSearch, onMore, isMoreOpen = false, tabs = MOBILE_TABS }) {
   const actions = { search: onSearch, more: onMore };
   return (
     <nav
@@ -33,9 +37,9 @@ export default function AdminTabBar({ pathname = '', counts = {}, onSearch, onMo
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border-button-default bg-background-primary-default pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="flex items-stretch">
-        {MOBILE_TABS.map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
-          const active = isTabActive(tab.href, pathname);
+          const active = isTabActive(tab.href, pathname, Boolean(tab.exact));
           const count = tab.countKey ? counts?.[tab.countKey] : 0;
           const body = (
             <>

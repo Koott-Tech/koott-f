@@ -30,6 +30,29 @@ describe('shellAccess', () => {
     expect(signedIn(undefined, 'admin')).toEqual({ status: 'redirect', to: '/' });
   });
 
+  it('lets marketing, admins and superadmins into /marketing', () => {
+    for (const role of ['marketing', 'admin', 'superadmin']) expect(signedIn(role, 'marketing')).toEqual({ status: 'allow' });
+    expect(AREA_ROLES.marketing).toEqual(['marketing', 'admin', 'superadmin']);
+  });
+
+  it('keeps marketing out of /admin and /superadmin: back to /marketing', () => {
+    expect(signedIn('marketing', 'admin')).toEqual({ status: 'redirect', to: '/marketing' });
+    expect(signedIn('marketing', 'superadmin')).toEqual({ status: 'redirect', to: '/marketing' });
+  });
+
+  it('sends other roles away from /marketing to their own dashboard, or home', () => {
+    expect(signedIn('hr', 'marketing')).toEqual({ status: 'redirect', to: '/hr' });
+    expect(signedIn('operations', 'marketing')).toEqual({ status: 'redirect', to: '/operations' });
+    expect(signedIn('client', 'marketing')).toEqual({ status: 'redirect', to: '/' });
+  });
+
+  it('sends a signed-out visitor on /marketing to the sign-in popup, coming back to the page', () => {
+    expect(shellAccess({ isLoading: false, isAuthenticated: false, area: 'marketing', pathname: '/marketing/blogs' }))
+      .toEqual({ status: 'redirect', to: '/?login=1&next=%2Fmarketing%2Fblogs' });
+    expect(shellAccess({ isLoading: false, isAuthenticated: false, area: 'marketing' }))
+      .toEqual({ status: 'redirect', to: '/?login=1&next=%2Fmarketing' });
+  });
+
   it('treats an unknown area as /admin', () => {
     expect(signedIn('admin', 'nowhere')).toEqual({ status: 'allow' });
     expect(AREA_ROLES.superadmin).toEqual(['superadmin']);
@@ -48,6 +71,10 @@ describe('isCmsEditorPath', () => {
       '/admin/events-cms/7/edit',
       '/admin/counselling/anxiety/edit',
       '/admin/site-pages/home',
+      '/marketing/blogs/new',
+      '/marketing/blogs/42/edit',
+      '/marketing/events-cms/create',
+      '/marketing/events-cms/7/edit',
     ].forEach((p) => expect(isCmsEditorPath(p)).toBe(true));
   });
 
@@ -60,6 +87,8 @@ describe('isCmsEditorPath', () => {
       '/admin/site-pages',
       '/admin/bookings/12/edit',
       '/admin',
+      '/marketing/blogs',
+      '/marketing/assessments/create',
       '',
       null,
       undefined,
@@ -83,6 +112,15 @@ describe('pageTitleFor', () => {
     expect(pageTitleFor('/admin/roles', 'admin')).toEqual({ title: 'Roles & access', group: 'Team', href: '/admin/roles' });
     expect(pageTitleFor('/admin/roles', 'superadmin')).toEqual({ title: 'Roles & access', group: 'Team', href: '/admin/roles' });
     expect(pageTitleFor('/admin/roles', 'therapist')).toEqual({ title: 'Admin', group: null, href: null });
+  });
+
+  it('titles every marketing page, for marketing and for admins', () => {
+    expect(pageTitleFor('/marketing', 'marketing')).toEqual({ title: 'Highlights', group: 'Analytics', href: '/marketing' });
+    expect(pageTitleFor('/marketing', 'admin')).toEqual({ title: 'Highlights', group: 'Marketing', href: '/marketing' });
+    expect(pageTitleFor('/marketing/event-registrations', 'marketing')).toMatchObject({ title: 'Event registrations', group: 'Content' });
+    expect(pageTitleFor('/marketing/blogs/3/edit', 'marketing')).toMatchObject({ title: 'Blog', group: 'Content' });
+    expect(pageTitleFor('/marketing/lead-sources', 'superadmin')).toMatchObject({ title: 'Lead sources', group: 'Marketing' });
+    expect(pageTitleFor('/marketing/no-such-page', 'marketing')).toEqual({ title: 'Marketing', group: null, href: null });
   });
 
   it('falls back for pages outside the nav', () => {

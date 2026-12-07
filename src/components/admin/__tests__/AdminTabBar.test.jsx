@@ -2,6 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import AdminTabBar, { isTabActive } from '@/components/admin/AdminTabBar';
+import { MARKETING_MOBILE_TABS } from '@/lib/admin/nav';
 
 const setup = (props = {}) => {
   const onSearch = jest.fn();
@@ -14,6 +15,11 @@ describe('isTabActive', () => {
   it('matches Home only on exactly /admin', () => {
     expect(isTabActive('/admin', '/admin')).toBe(true);
     expect(isTabActive('/admin', '/admin/bookings')).toBe(false);
+  });
+  it('matches an exact tab on its own path only', () => {
+    expect(isTabActive('/marketing', '/marketing', true)).toBe(true);
+    expect(isTabActive('/marketing', '/marketing/', true)).toBe(true);
+    expect(isTabActive('/marketing', '/marketing/blogs', true)).toBe(false);
   });
   it('matches other tabs by prefix', () => {
     expect(isTabActive('/admin/bookings', '/admin/bookings/42')).toBe(true);
@@ -51,5 +57,15 @@ describe('AdminTabBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(onSearch).toHaveBeenCalledTimes(1);
     expect(onMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the tabs it is given (marketing), Highlights current on /marketing only', () => {
+    const { unmount } = render(<AdminTabBar tabs={MARKETING_MOBILE_TABS} pathname="/marketing" onSearch={() => {}} onMore={() => {}} />);
+    expect(screen.getByRole('link', { name: 'Highlights' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('link', { name: /Home/ })).not.toBeInTheDocument();
+    unmount();
+    render(<AdminTabBar tabs={MARKETING_MOBILE_TABS} pathname="/marketing/tasks" onSearch={() => {}} onMore={() => {}} />);
+    expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Highlights' })).not.toHaveAttribute('aria-current');
   });
 });

@@ -10,6 +10,9 @@
  * - Go to: every page in the nav for this role, filtered here by the query and
  *   listed even before anything is typed.
  *
+ * serverSearch={false} (the marketing role, S7.1): only "Go to". No request
+ * to /admin/search (admins only) and no "New booking".
+ *
  * AdminShell owns the open state and the ⌘K / Ctrl+K toggle, so the palette's
  * own shortcut is off. Arrows move, Enter runs, Escape clears and then closes.
  * Render it inside BoardRoot, which hosts React Aria's overlays.
@@ -85,7 +88,7 @@ function resultActions(results) {
   return actions;
 }
 
-export default function AdminCommandPalette({ isOpen, onOpenChange, role }) {
+export default function AdminCommandPalette({ isOpen, onOpenChange, role, serverSearch = true }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
 
@@ -96,10 +99,10 @@ export default function AdminCommandPalette({ isOpen, onOpenChange, role }) {
     if (isOpen) setQuery('');
   }
 
-  const { results, status } = useAdminSearch(query, { enabled: isOpen });
+  const { results, status } = useAdminSearch(query, { enabled: isOpen && serverSearch });
   const pages = useMemo(() => goToItems(role, query), [role, query]);
 
-  const actions = [
+  const actions = !serverSearch ? [] : [
     ...(matchesQuery(query, 'New booking', 'create add session appointment')
       ? [{ id: 'action:new-booking', label: 'New booking', icon: RiAddLine, href: NEW_BOOKING_HREF }]
       : []),
@@ -150,8 +153,8 @@ export default function AdminCommandPalette({ isOpen, onOpenChange, role }) {
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       shortcut={false}
-      aria-label="Search admin"
-      placeholder="Search clients, bookings, leads, therapists or pages…"
+      aria-label={serverSearch ? 'Search admin' : 'Go to a page'}
+      placeholder={serverSearch ? 'Search clients, bookings, leads, therapists or pages…' : 'Search pages…'}
       inputValue={query}
       onInputChange={setQuery}
       filter={null}
