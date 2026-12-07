@@ -7,20 +7,24 @@ import AvailabilityModal from "../../../components/AvailabilityModal";
 import RecurringBlockModal from "../../../components/RecurringBlockModal";
 import WheelPagination from "../../../components/ui/wheel-pagination";
 import { getStoredToken } from "@/lib/authStorage";
-import { 
-  Plus,
-  Edit,
-  Trash2,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Clock,
-  Calendar as CalendarIcon,
-  X,
-  RefreshCw,
-  Unlock,
-  Loader2
-} from "lucide-react";
+import {
+  RiAddLine,
+  RiCalendarCloseLine,
+  RiCheckLine,
+  RiCheckboxCircleLine,
+  RiCloseLine,
+  RiDeleteBinLine,
+  RiErrorWarningLine,
+  RiLoader4Line,
+  RiLockUnlockLine,
+  RiPencilLine,
+  RiRefreshLine,
+  RiTimeLine,
+} from "@remixicon/react";
+import { Button } from "@/components/board/base/buttons/button";
+import { Chip } from "@/components/board/base/badges/chip";
+import { EmptyState } from "@/components/admin/kit";
+import { FIELD, KitPage, LABEL, PageSpinner, Section } from "@/components/admin/kit/pageUi";
 
 export default function PsychologistAvailability() {
   const { user } = useAuth();
@@ -457,237 +461,214 @@ export default function PsychologistAvailability() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#025545] mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading availability...</p>
-        </div>
-      </div>
+      <KitPage>
+        <PageSpinner label="Loading availability" />
+      </KitPage>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <p className="text-red-600 text-lg">{error}</p>
-        </div>
-      </div>
+      <KitPage>
+        <EmptyState icon={RiErrorWarningLine} message={error} />
+      </KitPage>
     );
   }
 
+  const formatDayHeading = (date) => {
+    const [yy, mm, dd] = String(date).split('-').map(Number);
+    const localDate = !Number.isNaN(yy) && !Number.isNaN(mm) && !Number.isNaN(dd)
+      ? new Date(yy, mm - 1, dd)
+      : new Date(date);
+    return localDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  };
+
+  // The two confirm dialogs below (unblock one / unblock all) share this frame.
+  const ConfirmFrame = ({ titleId, title, children, actions }) => (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/50 p-4">
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="flex w-full max-w-[360px] flex-col gap-2 rounded-xl bg-background-full p-5 shadow-xl">
+        <h2 id={titleId} className="text-body-semibold text-text-primary">{title}</h2>
+        <p className="text-body-regular text-text-secondary">{children}</p>
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2">{actions}</div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="px-4 sm:px-6 lg:px-8">
-      <div className="sm:flex sm:items-center">
-        <div className="sm:flex-auto">
-          <h6 className="font-semibold text-gray-900">Availability Management</h6>
-        </div>
-        <div className="mt-4 sm:mt-0 sm:ml-16 sm:flex-none flex flex-wrap gap-2">
-          <button
-            onClick={cleanupDuplicates}
-            className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#025545] focus:ring-offset-2"
-          >
-            <CheckCircle className="h-4 w-4 mr-2" />
+    <KitPage
+      title="Availability"
+      actions={
+        <>
+          <Button variant="secondary" size="small" leadingIcon={RiCheckboxCircleLine} onClick={cleanupDuplicates}>
             Clean Duplicates
-          </button>
-          <button
-            onClick={() => setShowRecurringBlockModal(true)}
-            className="inline-flex items-center justify-center rounded-md border border-transparent bg-amber-600 px-3 py-2 text-xs sm:text-sm font-medium text-white shadow-sm hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
-          >
-            <CalendarIcon className="h-4 w-4 mr-2" />
+          </Button>
+          <Button variant="secondary" size="small" leadingIcon={RiCalendarCloseLine} onClick={() => setShowRecurringBlockModal(true)}>
             Block recurring (e.g. leave every Sunday)
-          </button>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center justify-center rounded-md border border-transparent bg-[#025545] px-3 py-2 text-xs sm:text-sm font-medium text-white shadow-sm hover:bg-[#012f23] focus:outline-none focus:ring-2 focus:ring-[#025545] focus:ring-offset-2"
-          >
-            <Plus className="h-4 w-4 mr-2" />
+          </Button>
+          <Button size="small" leadingIcon={RiAddLine} onClick={() => setShowAddModal(true)}>
             Add New Availability
-          </button>
-        </div>
-      </div>
-
+          </Button>
+        </>
+      }
+    >
       {/* Date Filter */}
-      <div className="mt-6 sm:mt-8 bg-white shadow rounded-lg p-4 sm:p-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div className="flex-1">
-            <label htmlFor="date-filter" className="block text-sm font-medium text-gray-700 mb-2">
-              Filter by Date (Optional)
-            </label>
-            <div className="flex items-center gap-2">
-              <CalendarIcon className="h-5 w-5 text-gray-400" />
-              <input
-                id="date-filter"
-                type="date"
-                value={selectedDate}
-                onChange={(e) => handleDateFilterChange(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#025545] focus:border-[#025545]"
-              />
-              {selectedDate && (
-                <button
-                  onClick={handleClearDateFilter}
-                  className="px-3 py-2 text-sm text-gray-600 hover:text-gray-900 flex items-center gap-1"
-                  title="Clear date filter"
-                >
-                  <X className="h-4 w-4" />
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
-          {selectedDate && (
-            <div className="text-sm text-gray-600">
-              Showing availability for: <span className="font-medium">{new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Availability List */}
-      <div className="mt-8">
-        {totalCount > 0 && (
-          <div className="flex items-center justify-end mb-4">
-            <p className="text-sm text-gray-600">
-              Showing {availability.length} of {totalCount} entries
-            </p>
-          </div>
-        )}
-        <div className="bg-white shadow rounded-lg">
-          <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
-            <p className="font-medium text-gray-900 text-sm sm:text-base">Your Available Time Slots</p>
-          </div>
-          <div className="p-4 sm:p-6">
-            {availability.length === 0 ? (
-              <div className="text-center py-8">
-                <Clock className="mx-auto h-12 w-12 text-gray-400" />
-                <p className="mt-2 text-sm font-medium text-gray-900">No availability set</p>
-                <p className="mt-1 text-sm text-gray-500">
-                  Click &quot;Add New Availability&quot; to add your available time slots.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3 sm:space-y-4">
-                {availability.map((day) => (
-                  <div key={day.id} className="border rounded-lg p-3 sm:p-4">
-                    {editingAvailability?.id === day.id ? (
-                      // Edit Mode
-                      <div>
-                        <div className="flex justify-between items-center mb-3">
-                          <p className="font-medium text-gray-900">
-                            {(() => {
-                              const [yy, mm, dd] = String(day.date).split('-').map(Number);
-                              const localDate = !Number.isNaN(yy) && !Number.isNaN(mm) && !Number.isNaN(dd)
-                                ? new Date(yy, mm - 1, dd)
-                                : new Date(day.date);
-                              return localDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-                            })()}
-                          </p>
-                          <div className="flex space-x-2">
-                            <button 
-                              onClick={() => handleEditAvailability(editingAvailability)}
-                              className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50"
-                              title="Save changes"
-                            >
-                              <CheckCircle className="h-4 w-4" />
-                            </button>
-                            <button 
-                              onClick={closeEditMode}
-                              className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-50"
-                              title="Cancel edit"
-                            >
-                              <XCircle className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                        
-                        {/* Time Slots Editor */}
-                        <div className="mb-4">
-                          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">Time Slots</label>
-                          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                            {['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map((time) => (
-                              <button
-                                key={time}
-                                onClick={() => {
-                                  const slots = editingAvailability.time_slots.includes(time)
-                                    ? editingAvailability.time_slots.filter(t => t !== time)
-                                    : [...editingAvailability.time_slots, time];
-                                  setEditingAvailability({...editingAvailability, time_slots: slots});
-                                }}
-                                className={`p-2 text-xs sm:text-sm rounded border transition-colors ${
-                                  editingAvailability.time_slots.includes(time)
-                                    ? 'bg-[#025545] text-white border-[#025545]'
-                                    : 'bg-white text-gray-700 border-gray-300 hover:border-[#025545]/50'
-                                }`}
-                              >
-                                {formatTimeForDisplay(time)}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      // View Mode
-                      <div>
-                        <div className="flex justify-between items-center mb-3">
-                          <p className="font-medium text-gray-900">
-                            {(() => {
-                              const [yy, mm, dd] = String(day.date).split('-').map(Number);
-                              const localDate = !Number.isNaN(yy) && !Number.isNaN(mm) && !Number.isNaN(dd)
-                                ? new Date(yy, mm - 1, dd)
-                                : new Date(day.date);
-                              return localDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-                            })()}
-                          </p>
-                          <div className="flex space-x-2">
-                            <button 
-                              onClick={() => openEditMode(day)}
-                              className="text-[#025545] hover:text-[#012f23] p-1 rounded hover:bg-[#025545]/10"
-                              title="Edit availability"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </button>
-                            <button 
-                              onClick={() => handleDeleteAvailability(day.id)}
-                              className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
-                              title="Delete availability"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {day.time_slots.map((time, index) => (
-                            <span
-                              key={index}
-                              className="inline-flex items-center px-2 py-1 rounded-full text-xs sm:text-sm font-medium bg-green-100 text-green-800"
-                            >
-                              {formatTimeForDisplay(time)}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
+      <Section title="Filter by date" description="Optional">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 items-center gap-2">
+            <label htmlFor="date-filter" className="sr-only">Filter by Date (Optional)</label>
+            <input
+              id="date-filter"
+              type="date"
+              value={selectedDate}
+              onChange={(e) => handleDateFilterChange(e.target.value)}
+              className={`${FIELD} w-full sm:w-auto`}
+            />
+            {selectedDate && (
+              <Button variant="ghost" size="small" leadingIcon={RiCloseLine} onClick={handleClearDateFilter} title="Clear date filter">
+                Clear
+              </Button>
             )}
           </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && availability.length > 0 && (
-            <div className="px-4 sm:px-6 py-4 border-t border-gray-200">
-              <WheelPagination
-                totalPages={totalPages}
-                visibleCount={7}
-                currentPage={currentPage - 1} // Convert 1-indexed to 0-indexed
-                onPageChange={handlePageChange}
-                className="bg-white"
-              />
-            </div>
+          {selectedDate && (
+            <p className="text-body-regular text-text-secondary">
+              Showing availability for: <span className="text-body-medium text-text-primary">{new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+            </p>
           )}
         </div>
-      </div>
+      </Section>
+
+      {/* Availability List */}
+      <Section
+        title="Your Available Time Slots"
+        actions={totalCount > 0 ? (
+          <span className="text-caption-1-regular text-text-secondary">
+            Showing {availability.length} of {totalCount} entries
+          </span>
+        ) : null}
+      >
+        {availability.length === 0 ? (
+          <EmptyState
+            icon={RiTimeLine}
+            message="No availability set. Add your available time slots with Add New Availability."
+            actionLabel="Add New Availability"
+            onAction={() => setShowAddModal(true)}
+          />
+        ) : (
+          <div className="flex flex-col gap-3">
+            {availability.map((day) => (
+              <div key={day.id} className="rounded-xl border border-separator-border p-3 sm:p-4">
+                {editingAvailability?.id === day.id ? (
+                  // Edit Mode
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <p className="min-w-0 text-body-medium text-text-primary">{formatDayHeading(day.date)}</p>
+                      <div className="flex shrink-0 gap-1">
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          iconOnly
+                          leadingIcon={RiCheckLine}
+                          className="text-status-completed-text"
+                          onClick={() => handleEditAvailability(editingAvailability)}
+                          title="Save changes"
+                          aria-label="Save changes"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          iconOnly
+                          leadingIcon={RiCloseLine}
+                          onClick={closeEditMode}
+                          title="Cancel edit"
+                          aria-label="Cancel edit"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Time Slots Editor */}
+                    <div>
+                      <p className={`${LABEL} mb-2`}>Time Slots</p>
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                        {['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'].map((time) => {
+                          const on = editingAvailability.time_slots.includes(time);
+                          return (
+                            <button
+                              key={time}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => {
+                                const slots = editingAvailability.time_slots.includes(time)
+                                  ? editingAvailability.time_slots.filter(t => t !== time)
+                                  : [...editingAvailability.time_slots, time];
+                                setEditingAvailability({...editingAvailability, time_slots: slots});
+                              }}
+                              className={`rounded-lg border p-2 text-caption-1-medium transition-colors ${
+                                on
+                                  ? 'border-accent-700 bg-accent-700 text-text-white'
+                                  : 'border-separator-border bg-background-full text-text-primary hover:border-accent-400'
+                              }`}
+                            >
+                              {formatTimeForDisplay(time)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  // View Mode
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <p className="min-w-0 text-body-medium text-text-primary">{formatDayHeading(day.date)}</p>
+                      <div className="flex shrink-0 gap-1">
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          iconOnly
+                          leadingIcon={RiPencilLine}
+                          onClick={() => openEditMode(day)}
+                          title="Edit availability"
+                          aria-label="Edit availability"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          iconOnly
+                          leadingIcon={RiDeleteBinLine}
+                          className="text-text-destructive"
+                          onClick={() => handleDeleteAvailability(day.id)}
+                          title="Delete availability"
+                          aria-label="Delete availability"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {day.time_slots.map((time, index) => (
+                        <Chip key={index} color="lime">
+                          {formatTimeForDisplay(time)}
+                        </Chip>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && availability.length > 0 && (
+          <div className="mt-4 flex justify-center overflow-x-auto border-t border-separator-border pt-4">
+            <WheelPagination
+              totalPages={totalPages}
+              visibleCount={7}
+              currentPage={currentPage - 1} // Convert 1-indexed to 0-indexed
+              onPageChange={handlePageChange}
+              className="bg-background-full"
+            />
+          </div>
+        )}
+      </Section>
 
       {/* Add Availability Modal */}
       <AvailabilityModal
@@ -697,75 +678,71 @@ export default function PsychologistAvailability() {
       />
 
       {/* Recurring blocks – add block or unblock to re-enable */}
-      <div className="mt-8 bg-white shadow rounded-lg p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <p className="font-medium text-gray-900">Recurring blocks</p>
-            <p className="text-sm text-gray-500 mt-0.5">
-              Block the same day every week (e.g. leave every Sunday). Unblock to re-enable that day for future weeks.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
+      <Section
+        title="Recurring blocks"
+        description="Block the same day every week (e.g. leave every Sunday). Unblock to re-enable that day for future weeks."
+        actions={
+          <>
+            <Button
               type="button"
+              variant="secondary"
+              size="small"
+              leadingIcon={RiRefreshLine}
               onClick={() => { loadRecurringBlocks(); loadAvailability(); }}
-              className="inline-flex items-center rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
               title="Refresh list of recurring blocks"
             >
-              <RefreshCw className="h-4 w-4 mr-2" />
               Refresh
-            </button>
-            <button
-              onClick={() => setShowRecurringBlockModal(true)}
-              className="inline-flex items-center rounded-md border border-amber-600 px-3 py-2 text-sm font-medium text-amber-700 bg-amber-50 hover:bg-amber-100"
-            >
-              <Plus className="h-4 w-4 mr-2" />
+            </Button>
+            <Button variant="secondary" size="small" leadingIcon={RiAddLine} onClick={() => setShowRecurringBlockModal(true)}>
               Add recurring block
-            </button>
-          </div>
-        </div>
+            </Button>
+          </>
+        }
+      >
         {recurringBlocks.length === 0 ? (
-          <p className="text-sm text-gray-500">No recurring blocks. Add one to block a day every week (e.g. leave). Unblock later to re-enable.</p>
+          <p className="text-body-regular text-text-secondary">No recurring blocks. Add one to block a day every week (e.g. leave). Unblock later to re-enable.</p>
         ) : (
           <>
-            <ul className="space-y-2">
+            <ul className="flex flex-col gap-2">
               {recurringBlocks.map((block) => (
                 <li
                   key={block.id}
-                  className="flex items-center justify-between py-2 px-3 rounded-lg bg-gray-50 border border-gray-200"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-separator-border bg-background-secondary-default px-3 py-2"
                 >
-                  <span className="text-sm font-medium text-gray-800">
+                  <span className="min-w-0 text-body-medium text-text-primary">
                     Every {DAY_NAMES[block.day_of_week] ?? block.day_of_week}
                     {block.block_entire_day
                       ? ' – Full day blocked'
                       : ` – ${formatRecurringBlockTimeRange(block)}`}
                   </span>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="small"
+                    leadingIcon={RiLockUnlockLine}
                     onClick={() => setUnblockConfirmBlock({ id: block.id, label: `Every ${DAY_NAMES[block.day_of_week] ?? block.day_of_week}${block.block_entire_day ? ' – Full day' : ` – ${formatRecurringBlockTimeRange(block)}`}` })}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium text-green-700 bg-green-50 border border-green-200 rounded-md hover:bg-green-100"
                     title="Unblock – re-enable this day for future weeks"
                   >
-                    <Unlock className="h-4 w-4" />
                     Unblock
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
-            <div className="mt-4 pt-3 border-t border-gray-200 flex justify-end">
-              <button
+            <div className="mt-4 flex justify-end border-t border-separator-border pt-3">
+              <Button
                 type="button"
+                variant="secondary"
+                size="small"
+                leadingIcon={RiLockUnlockLine}
                 onClick={() => setShowUnblockAllConfirm(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md hover:bg-amber-100"
                 title="Remove all recurring blocks – all those days will be available again"
               >
-                <Unlock className="h-4 w-4" />
                 Unblock all
-              </button>
+              </Button>
             </div>
           </>
         )}
-      </div>
+      </Section>
 
       {/* Recurring block modal */}
       <RecurringBlockModal
@@ -774,177 +751,51 @@ export default function PsychologistAvailability() {
         onSave={handleSaveRecurringBlock}
       />
 
-      {/* Custom unblock confirm popup – inline styles only */}
-      {unblockConfirmBlock && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 50,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-            background: 'rgba(0,0,0,0.4)'
-          }}
-        >
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: 12,
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
-              width: '100%',
-              maxWidth: 360,
-              padding: 20
-            }}
-          >
-            <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#111827', marginBottom: 8 }}>
-              Unblock recurring block?
-            </p>
-            <p style={{ margin: 0, fontSize: 13, color: '#4b5563', marginBottom: 20 }}>
-              &quot;{unblockConfirmBlock.label}&quot; will be removed. That day will be available again for future weeks.
-            </p>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', alignItems: 'center' }}>
-              <button
-                type="button"
-                disabled={isUnblocking}
-                onClick={() => setUnblockConfirmBlock(null)}
-                style={{
-                  padding: '8px 16px',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  border: '1px solid #d1d5db',
-                  borderRadius: 8,
-                  background: '#fff',
-                  color: '#374151',
-                  cursor: isUnblocking ? 'not-allowed' : 'pointer',
-                  opacity: isUnblocking ? 0.6 : 1
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isUnblocking}
-                onClick={() => handleUnblockRecurringBlock(unblockConfirmBlock.id)}
-                style={{
-                  padding: '8px 16px',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  border: 'none',
-                  borderRadius: 8,
-                  background: isUnblocking ? '#22c55e' : '#16a34a',
-                  color: '#fff',
-                  cursor: isUnblocking ? 'wait' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8
-                }}
-              >
-                {isUnblocking ? (
-                  <>
-                    <Loader2 style={{ width: 16, height: 16, animation: 'spin 0.8s linear infinite' }} />
-                    <span>Unblocking...</span>
-                  </>
-                ) : (
-                  'Unblock'
-                )}
-              </button>
-            </div>
-            {isUnblocking && (
-              <style>{`
-                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-              `}</style>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Unblock one recurring block confirm */}
+      {unblockConfirmBlock && ConfirmFrame({
+        titleId: 'unblock-confirm-title',
+        title: 'Unblock recurring block?',
+        children: <>&quot;{unblockConfirmBlock.label}&quot; will be removed. That day will be available again for future weeks.</>,
+        actions: (
+          <>
+            <Button type="button" variant="secondary" disabled={isUnblocking} onClick={() => setUnblockConfirmBlock(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={isUnblocking}
+              leadingIcon={isUnblocking ? RiLoader4Line : undefined}
+              className={isUnblocking ? '[&>svg]:animate-spin' : ''}
+              onClick={() => handleUnblockRecurringBlock(unblockConfirmBlock.id)}
+            >
+              {isUnblocking ? 'Unblocking...' : 'Unblock'}
+            </Button>
+          </>
+        ),
+      })}
 
       {/* Unblock all recurring blocks confirm */}
-      {showUnblockAllConfirm && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 50,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-            background: 'rgba(0,0,0,0.4)'
-          }}
-        >
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: 12,
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)',
-              width: '100%',
-              maxWidth: 360,
-              padding: 20
-            }}
-          >
-            <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#111827', marginBottom: 8 }}>
-              Unblock all recurring blocks?
-            </p>
-            <p style={{ margin: 0, fontSize: 13, color: '#4b5563', marginBottom: 20 }}>
-              All {recurringBlocks.length} block(s) will be removed. Those days will be available again for future weeks.
-            </p>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', alignItems: 'center' }}>
-              <button
-                type="button"
-                disabled={isUnblockingAll}
-                onClick={() => setShowUnblockAllConfirm(false)}
-                style={{
-                  padding: '8px 16px',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  border: '1px solid #d1d5db',
-                  borderRadius: 8,
-                  background: '#fff',
-                  color: '#374151',
-                  cursor: isUnblockingAll ? 'not-allowed' : 'pointer',
-                  opacity: isUnblockingAll ? 0.6 : 1
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isUnblockingAll}
-                onClick={handleUnblockAllRecurringBlocks}
-                style={{
-                  padding: '8px 16px',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  border: 'none',
-                  borderRadius: 8,
-                  background: isUnblockingAll ? '#b45309' : '#b45309',
-                  color: '#fff',
-                  cursor: isUnblockingAll ? 'wait' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8
-                }}
-              >
-                {isUnblockingAll ? (
-                  <>
-                    <Loader2 style={{ width: 16, height: 16, animation: 'spin 0.8s linear infinite' }} />
-                    <span>Unblocking all...</span>
-                  </>
-                ) : (
-                  'Unblock all'
-                )}
-              </button>
-            </div>
-            {isUnblockingAll && (
-              <style>{`
-                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-              `}</style>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+      {showUnblockAllConfirm && ConfirmFrame({
+        titleId: 'unblock-all-confirm-title',
+        title: 'Unblock all recurring blocks?',
+        children: <>All {recurringBlocks.length} block(s) will be removed. Those days will be available again for future weeks.</>,
+        actions: (
+          <>
+            <Button type="button" variant="secondary" disabled={isUnblockingAll} onClick={() => setShowUnblockAllConfirm(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={isUnblockingAll}
+              leadingIcon={isUnblockingAll ? RiLoader4Line : undefined}
+              className={isUnblockingAll ? '[&>svg]:animate-spin' : ''}
+              onClick={handleUnblockAllRecurringBlocks}
+            >
+              {isUnblockingAll ? 'Unblocking all...' : 'Unblock all'}
+            </Button>
+          </>
+        ),
+      })}
+    </KitPage>
   );
 }
