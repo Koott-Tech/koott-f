@@ -105,6 +105,18 @@ export const teamsApi = {
   removeMember: (id, person) => staffFetch(`/teams/${id}/members/${encodeURIComponent(person)}`, { method: 'DELETE' }),
 };
 
+/** Training (HR / Admin manage courses and lessons; GET /training/progress is who finished what). */
+export const trainingApi = {
+  list: () => staffFetch('/training'),
+  progress: () => staffFetch('/training/progress'),
+  createCourse: (body) => staffFetch('/training/courses', { method: 'POST', body }),
+  updateCourse: (id, body) => staffFetch(`/training/courses/${id}`, { method: 'PATCH', body }),
+  removeCourse: (id) => staffFetch(`/training/courses/${id}`, { method: 'DELETE' }),
+  addLesson: (courseId, body) => staffFetch(`/training/courses/${courseId}/lessons`, { method: 'POST', body }),
+  updateLesson: (id, body) => staffFetch(`/training/lessons/${id}`, { method: 'PATCH', body }),
+  removeLesson: (id) => staffFetch(`/training/lessons/${id}`, { method: 'DELETE' }),
+};
+
 export const applicationsApi = {
   list: (query) => staffFetch('/careers/admin/applications', { query }),
   update: (id, body) => staffFetch(`/careers/admin/applications/${id}`, { method: 'PATCH', body }),
