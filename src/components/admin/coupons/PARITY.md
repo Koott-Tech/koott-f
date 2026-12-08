@@ -25,7 +25,7 @@ was replaced, not kept (nothing else used it).
 | Errors in a banner | Field errors next to their fields (same rules as the server's `buildRow`); server errors (code clash) above the form |
 | Table: code + description, discount + caps, expiry (red when expired), used / cap + per client, status badge | `AdminTable` with the same five columns; status chip Active / Expired / Limit reached / Inactive |
 | Edit (link) | Row **Edit** button, ⋮ Edit, drawer **Edit** |
-| Activate / Deactivate (link) | ⋮ and the drawer; runs at once with **Undo** for 8 s (`useUndoable`: the inverse is the same `PATCH …/toggle`) |
+| Activate / Deactivate (link) | ⋮ and the drawer; runs at once with **Undo** for 15 s (`useUndoable`: the inverse is the same `PATCH …/toggle`) |
 | Delete (`window.confirm`) | ⋮ and the drawer ⋮ **Delete…**: typed confirm (type the code). Offered only for unused coupons; the server refuses a used one (409) and the drawer says "Deactivate it instead" |
 | "All coupons (N)" | The table footer count |
 | — | **Filters** (new): status (checkboxes), discount type, search (code or description), in the URL; saved views (`page=coupons`) |

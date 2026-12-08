@@ -143,7 +143,7 @@ function PeopleBody({ therapistsHref }) {
   const [offboarding, setOffboarding] = useState(null);
   const [historyTick, setHistoryTick] = useState(0);
 
-  // Offboard: the typed confirm runs it; Undo (8 s) reactivates the login.
+  // Offboard: the typed confirm runs it; Undo (15 s) reactivates the login.
   // Their moved tasks and the offboarding tasks stay; the toast says so.
   const runOffboard = useUndoable(
     (p) => peopleApi.offboard(p.type, p.id),

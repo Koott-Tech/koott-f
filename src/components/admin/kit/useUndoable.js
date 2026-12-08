@@ -31,6 +31,18 @@ function addOpenUndo(undo) {
   }
 }
 
+/** How long Undo stays on offer (15 s; it was 8 s, too short to notice). */
+export const UNDO_MS = 15000;
+
+/** How long past `timeout` Undo can still run while its toast is held open. */
+export const UNDO_GRACE_MS = 60_000;
+
+/** "⌘Z" on a Mac, "Ctrl+Z" elsewhere. */
+export function undoShortcutLabel() {
+  if (typeof navigator === 'undefined') return 'Ctrl+Z';
+  return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '') ? '⌘Z' : 'Ctrl+Z';
+}
+
 function removeOpenUndo(undo) {
   const i = openUndos.findIndex((fn) => fn === undo || fn.undo === undo);
   if (i >= 0) openUndos.splice(i, 1);
@@ -41,7 +53,7 @@ function removeOpenUndo(undo) {
 }
 
 /**
- * useUndoable(action, inverse, { message, timeout = 8000, apply, rollback, errorMessage, undoneMessage })
+ * useUndoable(action, inverse, { message, timeout = UNDO_MS, apply, rollback, errorMessage, undoneMessage })
  *
  * Returns `run(...args)`. run:
  *   1. calls `apply(...args)` (optional, sync): the optimistic local change;
@@ -55,6 +67,8 @@ function removeOpenUndo(undo) {
  * window is open, ⌘Z / Ctrl+Z (outside a text field) runs the newest open
  * Undo of any useUndoable on the page.
  * `inverse` is a plain async function, so pages wire their revert endpoint in.
+ * The toast says how long Undo lasts and names the shortcut; it stays while
+ * hovered, and Undo then works until it leaves (closing it ends the window).
  */
 export default function useUndoable(action, inverse, options = {}) {
   const latest = useRef({ action, inverse, options });
@@ -79,7 +93,7 @@ export default function useUndoable(action, inverse, options = {}) {
     const { action: act, options: opts } = latest.current;
     const {
       message = 'Done',
-      timeout = 8000,
+      timeout = UNDO_MS,
       apply,
       rollback,
       errorMessage = 'That didn’t work. Nothing was changed.',
@@ -98,11 +112,16 @@ export default function useUndoable(action, inverse, options = {}) {
     }
 
     let open = true;
-    const timer = setTimeout(() => {
+    const close = () => {
       open = false;
+      clearTimeout(timer);
       timers.current.delete(timer);
       removeOpenUndo(undo);
-    }, timeout);
+    };
+    // Undo lasts as long as its toast: the toast pauses while hovered or
+    // focused, and its onDismiss ends the window. This timer is only a cap
+    // in case a toast never reports leaving.
+    const timer = setTimeout(close, timeout + UNDO_GRACE_MS);
     timers.current.add(timer);
 
     const undo = async () => {
@@ -122,7 +141,15 @@ export default function useUndoable(action, inverse, options = {}) {
     };
 
     const title = typeof message === 'function' ? message(result, ...args) : message;
-    const toastId = toast.success(title, { duration: timeout, actions: [{ label: 'Undo', onClick: undo }] });
+    const seconds = Math.round(timeout / 1000);
+    const toastId = toast.success(title, {
+      duration: timeout,
+      description: `Undo within ${seconds} seconds, or press ${undoShortcutLabel()}.`,
+      actions: [{ label: 'Undo', onClick: undo }],
+      onDismiss: () => {
+        if (open) close();
+      },
+    });
     // The shortcut path: undo, and take the toast away as its button does.
     const undoByKey = () => {
       toast.dismiss(toastId);

@@ -25,7 +25,7 @@ export function textColumn(key, header, { format, className, id } = {}) {
 
 /**
  * An inline-edit select cell (D20 E): picking a value shows it at once,
- * calls `onChange(row, value, previous)`, and offers Undo in a toast for 8 s
+ * calls `onChange(row, value, previous)`, and offers Undo in a toast for 15 s
  * (useUndoable). If onChange throws, the cell goes back and an error toast
  * shows. Undo calls `inverse(result, row, value, previous)`, or, without
  * one, `onChange(row, previous, value)`.

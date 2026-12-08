@@ -45,6 +45,6 @@ History section.
 | Delete with `window.confirm` (not for Operations, HR, Marketing, Finance, Developers) | **Delete team…** (⋮ menu, drawer ⋮; still not for those five) → typed confirm (type the team's name) → `DELETE /teams/:id`. The server's refusal ("still has N open task(s)") shows as a toast. No Undo: the team's id and members can't be brought back. |
 | "gets automatic tasks" label | Chip in the table and the drawer header. |
 | "Lead: …" line | Drawer **Lead** section and the table's Lead column. |
-| Members list with ✕ to remove | Drawer **Members**: each with **Remove** → `DELETE /teams/:id/members/:person`, at once, with **Undo** (8 s) that adds them back and, if they were the lead, makes them lead again. |
+| Members list with ✕ to remove | Drawer **Members**: each with **Remove** → `DELETE /teams/:id/members/:person`, at once, with **Undo** (15 s) that adds them back and, if they were the lead, makes them lead again. |
 | "+ Add a member" picker under each card | Drawer **Add a member** (type to search; people already in the team are left out) → `POST /teams/:id/members`, at once, with **Undo** that removes them. |
 | "lead" tag next to the lead's name | **Lead** chip next to their name; therapists get a **Therapist** chip. |

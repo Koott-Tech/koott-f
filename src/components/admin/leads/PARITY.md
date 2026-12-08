@@ -16,7 +16,7 @@ the inbox, ⌘K) becomes `lead=<id>`; task links already used `lead=`.
 | Old pipeline | Where it is now |
 |---|---|
 | Board on laptops, one column per stage | **Board** view (default), restyled with theme tokens. Columns follow the Stage filter; with none picked, New / Contacted / Follow-up. |
-| Drag a card to another column to move it | Same (HTML drag and drop). A move now shows an **Undo** toast (8 s); Undo PATCHes the previous stage back. |
+| Drag a card to another column to move it | Same (HTML drag and drop). A move now shows an **Undo** toast (15 s); Undo PATCHes the previous stage back. |
 | Dropping on Converted or Lost opened the panel | Same: it opens the lead drawer, with a hint (convert there, or pick a lost reason). |
 | List grouped by stage on phones and tablets | Same, below 1024px (no dragging; the drawer changes the stage). |
 | "Show converted & lost" checkbox | **Show converted & lost** switch on the board, kept in the URL as `closed=1`. Hidden when a Stage filter is set (the filter picks the columns). |

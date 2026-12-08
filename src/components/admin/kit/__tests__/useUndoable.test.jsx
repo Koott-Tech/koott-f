@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 const mockToast = { success: jest.fn(), error: jest.fn() };
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; } }));
 
-import useUndoable from '@/components/admin/kit/useUndoable';
+import useUndoable, { UNDO_GRACE_MS, UNDO_MS } from '@/components/admin/kit/useUndoable';
 
 const undoButton = () => mockToast.success.mock.calls[0][1].actions[0];
 
@@ -15,14 +15,14 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-test('runs the action at once and shows an Undo toast for 8 s', async () => {
+test('runs the action at once and shows an Undo toast for 15 s, saying how to undo', async () => {
   const action = jest.fn().mockResolvedValue({ id: 1 });
   const { result } = renderHook(() => useUndoable(action, jest.fn(), { message: 'Marked no-show' }));
   let out;
   await act(async () => { out = await result.current('b1'); });
   expect(action).toHaveBeenCalledWith('b1');
   expect(out).toMatchObject({ ok: true, result: { id: 1 } });
-  expect(mockToast.success).toHaveBeenCalledWith('Marked no-show', expect.objectContaining({ duration: 8000 }));
+  expect(mockToast.success).toHaveBeenCalledWith('Marked no-show', expect.objectContaining({ duration: UNDO_MS, description: expect.stringMatching(/^Undo within 15 seconds, or press (⌘Z|Ctrl\+Z)\.$/) }));
   expect(undoButton().label).toBe('Undo');
 });
 
@@ -42,11 +42,29 @@ test('Undo within the window calls inverse and the optimistic rollback', async (
   expect(inverse).toHaveBeenCalledTimes(1);
 });
 
-test('no undo after the timeout', async () => {
+test('no undo once the toast has left', async () => {
   const inverse = jest.fn();
   const { result } = renderHook(() => useUndoable(jest.fn().mockResolvedValue(1), inverse, { timeout: 8000 }));
   await act(async () => { await result.current(); });
-  act(() => { jest.advanceTimersByTime(8000); });
+  act(() => { mockToast.success.mock.calls[0][1].onDismiss(); });
+  await act(async () => { await undoButton().onClick(); });
+  expect(inverse).not.toHaveBeenCalled();
+});
+
+test('a toast held open (hovered) keeps Undo working past the timeout, up to a cap', async () => {
+  const inverse = jest.fn().mockResolvedValue();
+  const { result } = renderHook(() => useUndoable(jest.fn().mockResolvedValue(1), inverse, { timeout: 8000 }));
+  await act(async () => { await result.current(); });
+  act(() => { jest.advanceTimersByTime(8000 + UNDO_GRACE_MS - 1); });
+  await act(async () => { await undoButton().onClick(); });
+  expect(inverse).toHaveBeenCalledTimes(1);
+});
+
+test('no undo after the cap', async () => {
+  const inverse = jest.fn();
+  const { result } = renderHook(() => useUndoable(jest.fn().mockResolvedValue(1), inverse, { timeout: 8000 }));
+  await act(async () => { await result.current(); });
+  act(() => { jest.advanceTimersByTime(8000 + UNDO_GRACE_MS); });
   await act(async () => { await undoButton().onClick(); });
   expect(inverse).not.toHaveBeenCalled();
 });

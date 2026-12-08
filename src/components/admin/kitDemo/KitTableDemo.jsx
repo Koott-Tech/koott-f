@@ -174,7 +174,7 @@ export default function KitTableDemo() {
 
   /* ------------------------------------------------------------ actions */
 
-  // Mark complete and No-show: shown at once, Undo for 8 s.
+  // Mark complete and No-show: shown at once, Undo for 15 s.
   const setStatus = useUndoable(
     (row, to) => saveField(row.id, 'status', row.status, to),
     (_result, row, to) => saveField(row.id, 'status', to, row.status, { revert: true }),

@@ -55,5 +55,5 @@ the browser would miss applications further down.
 | Old page | Where it is now |
 |---|---|
 | Modal: email (mailto), phone (tel), Open résumé, LinkedIn, cover note | **Drawer** (`?application=`): **Contact** (same links), **Cover note**. |
-| Stage buttons in the modal (each saved at once) | **Stage** buttons in the drawer, and the **Stage** select in the table → `PATCH … { stage }`. Each shows at once with an **Undo** toast (8 s) that sends the previous stage through the same call. Moving an application off Applied closes its "Review the application" task (the server does); Undo doesn't reopen that task. |
+| Stage buttons in the modal (each saved at once) | **Stage** buttons in the drawer, and the **Stage** select in the table → `PATCH … { stage }`. Each shows at once with an **Undo** toast (15 s) that sends the previous stage through the same call. Moving an application off Applied closes its "Review the application" task (the server does); Undo doesn't reopen that task. |
 | Interview date and time, interviewer, notes, Save; note about the HR calendar task | **Interview and notes** (drawer primary action, ⋮ menu) → form drawer: date and time (IST), interviewer, notes, the same note → `PATCH … { notes, interview_at, interviewer }`. **Clear the interview time** sends `interview_at: null`. |

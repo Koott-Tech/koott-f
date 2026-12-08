@@ -43,7 +43,7 @@ groups list has `?format=csv`; adding it is backend work, left out here.
 
 | Old page | Where it is now |
 |---|---|
-| Therapists list with a group select each, search box | **Therapists** table: name, designation, status chip, and an inline **Group** select with **Undo** (8 s) → `PUT /admin/psychologists/:id/therapist-group`. Search (debounced into `?q=`). |
+| Therapists list with a group select each, search box | **Therapists** table: name, designation, status chip, and an inline **Group** select with **Undo** (15 s) → `PUT /admin/psychologists/:id/therapist-group`. Search (debounced into `?q=`). |
 | "inactive" after the designation | **Status** chip and filter. |
 | — | Filter panel: **Group** (or no group), **Status**. Keyboard shortcuts (j/k, Enter, /, e, ?). |
 
