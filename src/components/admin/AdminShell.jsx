@@ -37,6 +37,7 @@ import AdminTopBar, { isSearchShortcut } from '@/components/admin/AdminTopBar';
 import HoverHints from './HoverHints';
 import TourProvider from './tour/TourProvider';
 import WhatsNewButton from './whatsNew/WhatsNewButton';
+import WhatsNewIntro from './whatsNew/WhatsNewIntro';
 import AdminInbox from '@/components/admin/AdminInbox';
 import AdminCommandPalette from '@/components/admin/AdminCommandPalette';
 import AdminTabBar from '@/components/admin/AdminTabBar';
@@ -205,6 +206,7 @@ export default function AdminShell({ area = 'admin', children }) {
             {isAdmin && (
               <AdminInbox isOpen={isInboxOpen} onOpenChange={setInboxOpen} triggerRef={inboxRef} onSeen={refreshCounts} />
             )}
+            {isAdmin ? <WhatsNewIntro /> : null}
             <AdminCommandPalette isOpen={isSearchOpen} onOpenChange={setSearchOpen} role={role} serverSearch={isAdmin} />
             <AdminTabBar
               tabs={mobileTabsFor(role)}

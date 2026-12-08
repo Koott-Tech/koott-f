@@ -138,3 +138,15 @@ export function markWhatsNewSeen() {
   store()?.setItem(SEEN_KEY, WHATS_NEW_VERSION);
   seenListeners.forEach((fn) => fn());
 }
+
+const INTRO_KEY = 'koott.admin.whatsNew.intro';
+
+/** True once the person has dismissed this version's first-visit intro. */
+export function hasSeenIntro() {
+  return store()?.getItem(INTRO_KEY) === WHATS_NEW_VERSION;
+}
+
+export function markIntroSeen() {
+  store()?.setItem(INTRO_KEY, WHATS_NEW_VERSION);
+  seenListeners.forEach((fn) => fn());
+}
