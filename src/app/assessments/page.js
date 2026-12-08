@@ -11,6 +11,7 @@ import ServiceLanding from '@/components/ServiceLanding';
 export const metadata = {
   title: 'Psychometric Assessments', // root layout appends "| Koott"
   description: 'Structured psychological assessments with Malayali psychologists, online, with the results explained to you.',
+  alternates: { canonical: '/assessments' },
 };
 
 export default function AssessmentsIndex() {

@@ -1,5 +1,6 @@
 import { CONDITION_SLUGS } from '@/data/conditions';
 import { KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
+import { slugForTherapist } from '@/lib/therapistLookup';
 
 function backendOrigin() {
   const raw = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || '';
@@ -33,7 +34,8 @@ export default async function sitemap() {
     "/blog",
     "/faq",
     "/events",
-    "/events/MyKoott-summer-workshops-2026",
+    "/event-list",
+    "/plans-pricing",
     "/therapy-agreement", 
     "/privacy-policy", 
     "/terms-and-conditions", 
@@ -89,19 +91,8 @@ export default async function sitemap() {
         data?.message?.psychologists ||
         data?.psychologists ||
         [];
-      return (psychologists || [])
-        .filter((psych) => {
-          const name = psych?.name || `${psych?.first_name || ''} ${psych?.last_name || ''}`.trim();
-          return name;
-        })
-        .map((psych) => {
-          const name = psych.name || `${psych.first_name || ''} ${psych.last_name || ''}`.trim();
-          return name
-            .toLowerCase()
-            .trim()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-+|-+$/g, '');
-        });
+      // The slug /service-page/<slug> answers to (lib/therapistLookup).
+      return [...new Set((psychologists || []).map(slugForTherapist).filter(Boolean))];
     } catch {
       return [];
     }
@@ -148,8 +139,9 @@ export default async function sitemap() {
       priority: 0.6,
       lastModified,
     })),
+    // Therapist profiles, at the URL koott.in uses for them.
     ...psychologistSlugs.map((slug) => ({
-      url: `${baseUrl}/online-child-psychologist/${slug}`,
+      url: `${baseUrl}/service-page/${slug}`,
       changeFrequency: "monthly",
       priority: 0.9,
     })),

@@ -11,6 +11,7 @@ import ServiceLanding from '@/components/ServiceLanding';
 export const metadata = {
   title: 'Better Parenting', // root layout appends "| Koott"
   description: 'Online parenting support from Malayali child psychologists — behaviour, boundaries, routines and connection.',
+  alternates: { canonical: '/better-parenting' },
 };
 
 export default function BetterParentingIndex() {

@@ -13,17 +13,23 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { therapistSlug } from '@/components/TherapistProfile';
+import { findBySlug } from '@/lib/therapistSlug';
 import TherapistProfile2 from '@/components/profile2/TherapistProfile2';
 import { ProfileSkeleton } from '@/components/skeletons/Skeletons';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
-export default function ServicePageClient() {
+export default function ServicePageClient({ initialTherapist = null }) {
   const { slug } = useParams();
-  const [state, setState] = useState({ status: 'loading', therapist: null });
+  // The server page finds the record (app/service-page/[slug]/page.js) so the
+  // profile, with the name as its h1, is in the first HTML; the browser then
+  // only fetches when the server could not (API down at render time).
+  const [state, setState] = useState(
+    initialTherapist ? { status: 'ready', therapist: initialTherapist } : { status: 'loading', therapist: null },
+  );
 
   useEffect(() => {
+    if (initialTherapist) return undefined;
     let off = false;
     (async () => {
       try {
@@ -32,16 +38,15 @@ export default function ServicePageClient() {
         const json = await res.json();
         const d = json?.data ?? json?.message ?? json;
         const list = d?.psychologists || (Array.isArray(d) ? d : []);
-        const found = list.find((t) => therapistSlug(t) === slug)
-          // Wix slugs sometimes carry a middle name the record does not.
-          || list.find((t) => therapistSlug(t).startsWith(String(slug).split('-')[0]));
+        // The same match the server page makes (Wix slugs can differ from the name's).
+        const found = findBySlug(list, slug);
         if (!off) setState({ status: found ? 'ready' : 'missing', therapist: found || null });
       } catch (_) {
         if (!off) setState({ status: 'error', therapist: null });
       }
     })();
     return () => { off = true; };
-  }, [slug]);
+  }, [slug, initialTherapist]);
 
   if (state.status === 'ready') {
     return (

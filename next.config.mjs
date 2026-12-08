@@ -164,14 +164,17 @@ const nextConfig = {
       // there is nothing to port: a forum Wix has discontinued, a workshops
       // widget, a quiz, and three "How can we help you?" concern pickers. They
       // are indexed and linked, so they point at the nearest real page instead
-      // of dying. Replace a redirect with a route when the feature gets built.
-      { source: '/community', destination: '/blog', permanent: false },
-      { source: '/workshops', destination: '/event-list', permanent: false },
-      { source: '/depression-test', destination: '/depression-treatment', permanent: false },
-      { source: '/feedback', destination: '/get-in-touch', permanent: false },
-      { source: '/teens-feelings', destination: '/book-malayali-psychologists', permanent: false },
-      { source: '/couple-feelings', destination: '/book-malayali-psychologists', permanent: false },
-      { source: '/indvidual-feelings', destination: '/book-malayali-psychologists', permanent: false },
+      // of dying. One permanent (308) hop each, so search engines move the URL
+      // to its target (epic-seo-parity R4, user decision 2026-12-08). A later
+      // epic that moves a target updates the destination here; the SEO check
+      // (npm run seo:check) fails on a second hop.
+      { source: '/community', destination: '/blog', permanent: true },
+      { source: '/workshops', destination: '/event-list', permanent: true },
+      { source: '/depression-test', destination: '/depression-treatment', permanent: true },
+      { source: '/feedback', destination: '/get-in-touch', permanent: true },
+      { source: '/teens-feelings', destination: '/book-malayali-psychologists', permanent: true },
+      { source: '/couple-feelings', destination: '/book-malayali-psychologists', permanent: true },
+      { source: '/indvidual-feelings', destination: '/book-malayali-psychologists', permanent: true },
 
       // Wix editor leftovers that are still in the sitemap.
       { source: '/copy-of-kerala', destination: '/online-counseling-in-kerala', permanent: true },

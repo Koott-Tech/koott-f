@@ -13,6 +13,7 @@ import VideosShowcase from '@/components/VideosShowcase';
 import GuideModal from '@/components/GuideModal';
 import { Counter } from '@/components/ui/animated-counter';
 import { TrendingUp } from 'lucide-react';
+import { jsonLdString } from '@/lib/seo';
 
 // Metadata configuration
 const pageMetadata = {
@@ -1179,21 +1180,21 @@ export default function AdsLandingPage() {
         id="medical-business-schema"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData),
+          __html: jsonLdString(structuredData),
         }}
       />
       <Script
         id="service-schema"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(serviceStructuredData),
+          __html: jsonLdString(serviceStructuredData),
         }}
       />
       <Script
         id="breadcrumb-schema"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbStructuredData),
+          __html: jsonLdString(breadcrumbStructuredData),
         }}
       />
 

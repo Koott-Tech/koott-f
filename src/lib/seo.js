@@ -54,7 +54,10 @@ export function buildMetadata({
   return meta;
 }
 
-/** Copy taken from the equivalent live koott.in pages. */
+/**
+ * Copy taken from the equivalent live koott.in pages, word for word (the SEO
+ * check, npm run seo:check, compares them with e2e/seo/baseline.json).
+ */
 export const PAGE_SEO = {
   home: {
     title: 'Online Counselling in Malayalam | Koott',
@@ -65,25 +68,25 @@ export const PAGE_SEO = {
   about: {
     title: 'About Us | Mental Health Kerala',
     description:
-      'Meet the team behind Koott — Kerala’s first online counselling platform built for Malayalis, rooted in empathy and real human connection.',
+      "Meet Koott's Passionate Team! Discover the stories of our passion project and our mission for the Mental health of Kerala. Like to join us?",
     canonical: '/about-us',
   },
   blog: {
     title: 'Blog | കൂട്ടക്ഷരങ്ങൾ | Mental Health Updates for Kerala | Koott',
     description:
-      "Koott calls our blogs 'കൂട്ടക്ഷരങ്ങൾ' — our goal is to bring constant updates on mental health from Kerala, for Kerala.",
+      "Koott calls our blogs as 'കൂട്ടക്ഷരങ്ങൾ' our goal is to bring constant updates on Mental Health from Kerala for Kerala.",
     canonical: '/blog',
   },
   contact: {
     title: 'Talk to Koott | No. 1 platform for Malayalee mental health care | Jobs | Partnerships',
     description:
-      'Talk to Koott, the #1 platform for Malayalee mental health. Get confidential support in Malayalam from psychologists & counsellors, or reach us about jobs and partnerships.',
+      'Talk to Koott, the #1 platform for Malayalee mental health. Get confidential support in Malayalam from psychologists & counsellors or for Jobs, Partnerships.',
     canonical: '/get-in-touch',
   },
   careers: {
     title: 'Hiring Psychologists, Psychiatrists | Internship with Koott',
     description:
-      "Join Koott's mental health team. We're hiring qualified psychologists and psychiatrists in Kerala, and run an internship programme too. Make a difference in Malayali mental health.",
+      "Join Koott's Mental Health Team! We're hiring qualified psychologists & psychiatrists in Kerala. Consider our internship program too! Make a difference in Malayali mental health",
     canonical: '/jobs',
   },
   therapists: {
@@ -94,7 +97,7 @@ export const PAGE_SEO = {
   },
 };
 
-/** Organization + WebSite JSON-LD for the home page. */
+/** Organization, LocalBusiness and WebSite JSON-LD for the home page. */
 export function organizationJsonLd() {
   return {
     '@context': 'https://schema.org',
@@ -115,6 +118,22 @@ export function organizationJsonLd() {
           email: 'admin@koott.in',
           availableLanguage: ['Malayalam', 'English'],
         }],
+      },
+      // As koott.in's home page has it (Wix's business info: Kozhikode, Kerala).
+      {
+        '@type': 'LocalBusiness',
+        '@id': `${SITE_URL}/#localbusiness`,
+        name: 'Koott',
+        url: SITE_URL,
+        image: `${SITE_URL}/logo.png`,
+        telephone: '+918606040400',
+        address: {
+          '@type': 'PostalAddress',
+          addressCountry: 'IN',
+          addressLocality: 'Kozhikode',
+          addressRegion: 'KL',
+        },
+        parentOrganization: { '@id': `${SITE_URL}/#organization` },
       },
       {
         '@type': 'WebSite',
@@ -173,12 +192,29 @@ export function jobPostingJsonLd(job, canonical) {
   };
 }
 
-/** Renders a JSON-LD block. Server-safe. */
+/**
+ * JSON for inside a <script type="application/ld+json">. JSON.stringify alone
+ * lets CMS text close the script: a title holding "</script><script>…" would end
+ * the block and run what follows. `<`, `>` and `&` become \u003c, \u003e and
+ * \u0026, and U+2028 / U+2029 (line breaks to old JavaScript parsers) become
+ * \u2028 / \u2029. The result is still the same JSON to any JSON parser.
+ * Every JSON-LD block on the site goes through this (or <JsonLd>).
+ */
+export function jsonLdString(data) {
+  return JSON.stringify(data ?? null)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+/** Renders a JSON-LD block, escaped by jsonLdString. Server-safe. */
 export function JsonLd({ data }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: jsonLdString(data) }}
     />
   );
 }

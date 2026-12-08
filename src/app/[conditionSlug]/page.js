@@ -20,6 +20,7 @@ import ConditionPageTemplate from '@/components/ConditionPageTemplate';
 import StaticPageTemplate from '@/components/StaticPageTemplate';
 import { findConditionPage, CONDITION_SLUGS } from '@/data/conditions';
 import { findStaticPage, KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
+import { JsonLd } from '@/lib/seo';
 
 // Built at build time now that the content ships with the app. dynamicParams
 // stays false so a slug nobody wrote is a 404 rather than a render attempt.
@@ -122,10 +123,7 @@ export default async function ConditionPage({ params }) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       {/* Header.jsx is position:fixed and reserves no space of its own. */}
       <div style={{ paddingTop: 64 }}>
         <ConditionPageTemplate data={data} />

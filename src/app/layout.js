@@ -11,6 +11,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
+import { jsonLdString } from "@/lib/seo";
 
 const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -47,7 +48,6 @@ export const metadata = {
     description: SITE_DESCRIPTION,
     type: "website",
     siteName: "Koott",
-    url: "/",
     images: [
       {
         url: "/logo.png",
@@ -74,9 +74,9 @@ export const metadata = {
       "max-snippet": -1,
     },
   },
-  alternates: {
-    canonical: "/",
-  },
+  // No canonical here: a page without its own would inherit Home's and tell
+  // search engines it is a copy of Home (UX-07). Each page sets its own
+  // (lib/seo buildMetadata, or `alternates.canonical` in its metadata).
 };
 
 export const viewport = {
@@ -499,7 +499,7 @@ export default async function RootLayout({ children }) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: jsonLdString({
               "@context": "https://schema.org",
               "@type": "MedicalBusiness",
               name: "Koott",
