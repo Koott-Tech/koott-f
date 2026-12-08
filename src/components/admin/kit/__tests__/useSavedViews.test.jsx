@@ -9,6 +9,7 @@ import BoardRoot from '@/components/admin/BoardRoot';
 import useSavedViews, { clearSavedViewsCache, isDuplicateNameError } from '@/components/admin/kit/useSavedViews';
 import userEvent from '@testing-library/user-event';
 import SavedViews, { reorderPosition } from '@/components/admin/kit/SavedViews';
+import { NUDGE_AFTER, USE_GAP_MS, clearViewUsage, recordUse, usageSignature } from '@/components/admin/kit/viewUsage';
 
 const SHARED = [
   { id: 'shared:bookings:to-mark', page: 'bookings', name: 'To mark', filters: { status: ['pending'] }, shared: true },
@@ -152,9 +153,9 @@ test('SavedViews: highlights the matching view, applies on click, shows a 409 by
   const filters = urlFilters({ status: ['pending'] });
   render(<BoardRoot><SavedViews page="bookings" filters={filters} /></BoardRoot>);
 
-  const toMark = await screen.findByRole('button', { name: 'To mark' });
-  expect(toMark).toHaveAttribute('aria-current', 'true');
   const mine = await screen.findByRole('row', { name: 'Mine A' });
+  // The server's shared presets are not shown: everyone starts with no views.
+  expect(screen.queryByRole('button', { name: 'To mark' })).not.toBeInTheDocument();
   expect(mine).not.toHaveTextContent('(current)');
   await userEvent.click(within(mine).getByText('Mine A'));
   expect(filters.applyParams).toHaveBeenCalledWith({ status: ['booked'] });
@@ -170,7 +171,7 @@ test('SavedViews: before the migration, no Save button and a quiet note', async 
   serve({ 'GET /admin/views': list([], { setupNeeded: true }) });
   render(<BoardRoot><SavedViews page="bookings" filters={urlFilters()} /></BoardRoot>);
   expect(await screen.findByText('Saving your own views isn’t set up yet.')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'To mark' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'To mark' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Save current view' })).not.toBeInTheDocument();
 });
 
@@ -209,4 +210,27 @@ test('SavedViews: dragging a view (keyboard) sends one PATCH with its new positi
   const patches = fetch.mock.calls.filter(([, init]) => init?.method === 'PATCH');
   expect(patches).toHaveLength(1);
   expect(JSON.parse(patches[0][1].body)).toEqual({ position: 2 });
+});
+
+test('usageSignature: ignores search, sort and empty values; order does not matter', () => {
+  expect(usageSignature({})).toBe('');
+  expect(usageSignature({ search: 'asha', sort: 'created_at', order: 'asc' })).toBe('');
+  expect(usageSignature({ status: 'completed', source: 'website' })).toBe(usageSignature({ source: 'website', status: 'completed', search: 'x' }));
+});
+
+test('SavedViews: after the same filters are used often, suggests saving them; Not now hides it', async () => {
+  clearViewUsage('bookings');
+  serve({ 'GET /admin/views': list([]) });
+  const filters = urlFilters({ status: ['completed'] });
+  const sig = usageSignature(filters.params);
+  for (let i = 0; i < NUDGE_AFTER; i += 1) recordUse('bookings', sig, i * USE_GAP_MS * 2);
+  // A use inside the gap doesn't count again.
+  recordUse('bookings', sig, (NUDGE_AFTER - 1) * USE_GAP_MS * 2 + 1000);
+  render(<BoardRoot><SavedViews page="bookings" filters={filters} /></BoardRoot>);
+  expect(await screen.findByText('Save these filters as a view?')).toBeInTheDocument();
+  expect(screen.getByText(`You’ve opened this list ${NUDGE_AFTER} times. A saved view brings it back in one click.`)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+  expect(screen.queryByText('Save these filters as a view?')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save current view' })).toBeInTheDocument();
+  clearViewUsage('bookings');
 });

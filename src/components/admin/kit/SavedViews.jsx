@@ -30,11 +30,16 @@ import { AlertDialog } from '@/components/board/base/modal/modal';
 import { toast } from '@/components/board/base/toast/toast';
 import { cx } from '@/lib/board/cx';
 import useSavedViews, { isDuplicateNameError } from './useSavedViews';
+import { useViewNudge } from './viewUsage';
 
 /**
- * SavedViews: the top of the filter panel (admin redesign S2.3). Shared
- * presets first, then "My views". A click replaces the current filters with
- * the view's; the view matching the current filters is highlighted.
+ * SavedViews: the bottom of the filter panel (admin redesign S2.3), under
+ * the filters: the person's own views ("My views") and "Save current view".
+ * The server's shared presets are not shown (8 Dec 2026: they confused
+ * people; everyone starts with no views). A click replaces the current
+ * filters with the view's; the view matching the current filters is
+ * highlighted. After the same filters are used NUDGE_AFTER times
+ * (viewUsage.js) and aren't saved, a note suggests saving them.
  *
  *   const f = useUrlFilters(SCHEMA);
  *   <SavedViews page="bookings" filters={f} />
@@ -78,6 +83,7 @@ export default function SavedViews({ page, filters, onApply, className }) {
     onApply?.(view);
   };
   const isActive = (view) => filters.matches(view.filters || {});
+  const nudge = useViewNudge(page, filters.params, views.mine.some(isActive));
 
   // The order shown while a move's PATCH is out, so a drop lands at once.
   const [pendingOrder, setPendingOrder] = useState(null);
@@ -134,13 +140,13 @@ export default function SavedViews({ page, filters, onApply, className }) {
   return (
     <section aria-labelledby={`views-${page}`} className={cx('flex flex-col gap-1', className)}>
       <h3 id={`views-${page}`} className="px-2 text-caption-1-medium text-text-secondary">
-        Views
+        My views
       </h3>
 
-      {views.isLoading && !views.shared.length ? (
+      {views.isLoading && !views.mine.length ? (
         <p className="px-2 py-1.5 text-body-regular text-text-tertiary">Loading views…</p>
       ) : null}
-      {views.error && !views.shared.length ? (
+      {views.error && !views.mine.length ? (
         <div className="flex items-center justify-between gap-2 px-2 py-1">
           <p className="text-body-regular text-text-secondary">Couldn’t load views.</p>
           <Button variant="ghost" size="small" onClick={() => views.reload()}>
@@ -149,19 +155,8 @@ export default function SavedViews({ page, filters, onApply, className }) {
         </div>
       ) : null}
 
-      {views.shared.length ? (
-        <ul className="flex flex-col gap-0.5">
-          {views.shared.map((view) => (
-            <li key={view.id}>
-              <ViewButton view={view} active={isActive(view)} onPress={() => apply(view)} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
       {!views.isLoading || views.mine.length ? (
         <>
-          <h3 className="mt-3 px-2 text-caption-1-medium text-text-secondary">My views</h3>
           {mine.length && editingId === null ? (
             <GridList
               aria-label="My views"
@@ -239,11 +234,31 @@ export default function SavedViews({ page, filters, onApply, className }) {
               )}
             </ul>
           ) : !views.setupNeeded && !views.error ? (
-            <p className="px-2 py-1 text-body-regular text-text-tertiary">Save the filters you use often.</p>
+            <p className="px-2 py-1 text-body-regular text-text-tertiary">
+              None yet. Pick filters above, then save them here to get back to them in one click.
+            </p>
           ) : null}
 
           {views.setupNeeded ? (
             <p className="px-2 py-1 text-body-regular text-text-tertiary">Saving your own views isn’t set up yet.</p>
+          ) : nudge.show && !saving && !views.error ? (
+            <div
+              role="status"
+              className="flex flex-col gap-2 rounded-2lg border border-accent-200 bg-accent-50 p-3"
+            >
+              <p className="text-body-medium text-text-primary">Save these filters as a view?</p>
+              <p className="text-caption-1-regular text-text-secondary">
+                You’ve opened this list {nudge.uses} times. A saved view brings it back in one click.
+              </p>
+              <div className="flex gap-2">
+                <Button size="small" leadingIcon={RiAddLine} onClick={() => setSaving(true)}>
+                  Save as view
+                </Button>
+                <Button variant="ghost" size="small" onClick={nudge.dismiss}>
+                  Not now
+                </Button>
+              </div>
+            </div>
           ) : saving ? (
             <NameForm
               label="View name"

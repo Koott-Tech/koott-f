@@ -66,12 +66,12 @@ export function filterConfig({ therapists = [], view = '' } = {}) {
   // The packages view lists packages, not sessions: the session filters don't apply to it.
   if (view === 'packages') return [viewGroup];
   return [
-    viewGroup,
     { key: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS, placeholder: 'Upcoming' },
     { key: 'session_type', label: 'Platform', type: 'select', options: PLATFORM_OPTIONS, placeholder: 'All platforms' },
     { key: 'source', label: 'Source', type: 'select', options: SOURCE_OPTIONS, placeholder: 'All sources' },
     { key: 'psychologist_id', label: 'Therapist', type: 'select', options: therapists, placeholder: 'Any therapist' },
     { key: 'date', label: 'Date', type: 'dateRange' },
+    viewGroup,
   ];
 }
 
@@ -86,6 +86,20 @@ export function toApiParams(params) {
   if (status === 'all') return rest;
   return { ...rest, status };
 }
+
+/**
+ * The quick status tabs above the table: the statuses people switch between
+ * most, in the same `status` URL key as the filter panel's Status. 'upcoming'
+ * stands for no status in the URL, the default. On hold and Rescheduled stay in the panel only.
+ */
+export const STATUS_TABS = [
+  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'pending', label: 'Pending' },
+  { id: 'completed', label: 'Completed' },
+  { id: 'no_show', label: 'No-show' },
+  { id: 'cancelled', label: 'Cancelled' },
+  { id: 'all', label: 'All' },
+];
 
 /** The status label shown for the current filter. */
 export function statusFilterLabel(status) {

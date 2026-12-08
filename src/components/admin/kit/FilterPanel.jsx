@@ -12,6 +12,7 @@ import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components/boa
 import { Select, SelectItem } from '@/components/board/base/select/select';
 import { cx } from '@/lib/board/cx';
 import SavedViews from './SavedViews';
+import { useTrackViewUse } from './viewUsage';
 
 const ANY = '__any';
 
@@ -48,6 +49,8 @@ const ANY = '__any';
  */
 export default function FilterPanel({ config, filters, page, title = 'Filters', defaultCollapsed = false, className, children }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  // Counts how often these filters are used, for SavedViews' "save as a view?" note.
+  useTrackViewUse(page, filters.params);
   const count = filters.activeCount;
   // Show/Hide swap one button for another: focus follows to the new one.
   const toggleRef = useRef(null);
@@ -173,16 +176,16 @@ function PanelHeader({ title, count, onClear, children }) {
   );
 }
 
-/** Saved views, then one group per config entry. */
+/** One group per config entry first, then the person's saved views. */
 export function FilterPanelBody({ config, filters, page, onApplyView, children }) {
   return (
     <div className="flex flex-col gap-4">
-      {page ? <SavedViews page={page} filters={filters} onApply={onApplyView} /> : null}
-      {page && config?.length ? <hr className="border-border-button-default" /> : null}
       {(config || []).map((group) => (
         <FilterGroup key={group.key} group={group} filters={filters} />
       ))}
       {children}
+      {page && config?.length ? <hr className="border-border-button-default" /> : null}
+      {page ? <SavedViews page={page} filters={filters} onApply={onApplyView} /> : null}
     </div>
   );
 }
