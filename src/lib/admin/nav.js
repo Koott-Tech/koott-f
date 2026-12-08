@@ -276,6 +276,7 @@ export const NAV_GROUPS = [
  * route owns the paths under it, and the longest href wins.
  */
 export const HIDDEN_ROUTES = [
+  { label: 'What’s new', href: '/admin/whats-new', roles: ADMIN },
   { label: 'BoardUI kit', href: '/admin/kit', roles: ADMIN },
   { label: 'Table demo', href: '/admin/kit/table', roles: ADMIN, group: 'BoardUI kit' },
   // S7.3: the Assessment pages and Better Parenting lists (and their

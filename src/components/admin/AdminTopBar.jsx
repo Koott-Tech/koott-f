@@ -108,6 +108,7 @@ export default function AdminTopBar({
             <button
               type="button"
               onClick={onOpenSearch}
+              data-tour="search"
               aria-label="Search"
               aria-haspopup="dialog"
               aria-keyshortcuts="Meta+K Control+K"
@@ -117,12 +118,12 @@ export default function AdminTopBar({
               <span className="flex-1 text-left">Search</span>
               <Kbd aria-hidden>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>
             </button>
-            <IconButton icon={RiSearchLine} aria-label="Search" aria-haspopup="dialog" onClick={onOpenSearch} className="md:hidden" />
+            <IconButton icon={RiSearchLine} data-tour="search" aria-label="Search" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" onClick={onOpenSearch} className="md:hidden" />
           </>
         )}
         {actions}
         {onOpenInbox && (
-          <span ref={inboxRef} className="relative inline-flex">
+          <span ref={inboxRef} data-tour="inbox" className="relative inline-flex">
             <IconButton icon={RiMailLine} aria-label={inboxLabel} aria-haspopup="dialog" onClick={onOpenInbox} />
             {unread > 0 && (
               <span

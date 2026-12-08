@@ -67,7 +67,7 @@ export default function FilterPanel({ config, filters, page, title = 'Filters', 
 
   if (collapsed) {
     return (
-      <aside aria-label={title} className={cx('hidden shrink-0 flex-col items-center gap-2 pt-1 lg:flex', className)}>
+      <aside aria-label={title} data-tour="filters" className={cx('hidden shrink-0 flex-col items-center gap-2 pt-1 lg:flex', className)}>
         <IconButton
           icon={RiSideBarLine}
           size="small"
@@ -84,6 +84,7 @@ export default function FilterPanel({ config, filters, page, title = 'Filters', 
   return (
     <aside
       aria-label={title}
+      data-tour="filters"
       className={cx(
         'hidden w-[264px] shrink-0 flex-col gap-4 self-start rounded-2xl border border-border-button-default',
         'bg-background-primary-default p-3 lg:flex',
@@ -131,6 +132,7 @@ export function FilterPanelButton({ config, filters, page, title = 'Filters', cl
         variant="secondary"
         size="small"
         leadingIcon={RiFilter3Line}
+        data-tour="filters"
         className={cx('lg:hidden', className)}
         aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}

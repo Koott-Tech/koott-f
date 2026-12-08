@@ -63,7 +63,7 @@ function Change({ change, invert, previousLabel }) {
 export default function HomeNumbers({ metrics, previousLabel }) {
   const { data, error, isLoading, reload } = metrics;
   return (
-    <section aria-label="Numbers">
+    <section aria-label="Numbers" data-tour="home-numbers">
       {error ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-separator-border bg-background-full px-4 py-3">
           <p className="text-body-regular text-text-secondary">

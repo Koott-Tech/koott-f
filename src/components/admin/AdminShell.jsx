@@ -35,6 +35,8 @@ import BoardRoot from '@/components/admin/BoardRoot';
 import AdminNav from '@/components/admin/AdminNav';
 import AdminTopBar, { isSearchShortcut } from '@/components/admin/AdminTopBar';
 import HoverHints from './HoverHints';
+import TourProvider from './tour/TourProvider';
+import WhatsNewButton from './whatsNew/WhatsNewButton';
 import AdminInbox from '@/components/admin/AdminInbox';
 import AdminCommandPalette from '@/components/admin/AdminCommandPalette';
 import AdminTabBar from '@/components/admin/AdminTabBar';
@@ -131,11 +133,13 @@ export default function AdminShell({ area = 'admin', children }) {
   return (
     <NavCountsContext.Provider value={countsValue}>
       <BoardRoot className="min-h-screen bg-background-primary-default text-text-primary">
+        <TourProvider>
         <SkipLink />
         <HoverHints />
         {/* Laptop sidebar */}
         <aside
           id={SIDEBAR_ID}
+          data-tour="sidebar"
           aria-label="Side menu"
           className={cx(
             'fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border-button-default bg-background-secondary-default lg:flex',
@@ -168,7 +172,14 @@ export default function AdminShell({ area = 'admin', children }) {
             onOpenInbox={ready && isAdmin ? openInbox : undefined}
             inboxCount={inboxCount}
             inboxRef={inboxRef}
-            actions={ready ? <TaskDock inline /> : null}
+            actions={
+              ready ? (
+                <>
+                  {isAdmin ? <WhatsNewButton /> : null}
+                  <TaskDock inline />
+                </>
+              ) : null
+            }
           />
           {/* A CMS editor gets exactly the space under the top bar (and, on
               phones, above the tab bar) and scrolls inside it. Full-height
@@ -227,6 +238,7 @@ export default function AdminShell({ area = 'admin', children }) {
             </div>
           )}
         </Drawer>
+        </TourProvider>
       </BoardRoot>
     </NavCountsContext.Provider>
   );

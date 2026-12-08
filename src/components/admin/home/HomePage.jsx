@@ -76,7 +76,9 @@ export default function HomePage() {
             </header>
             <HomeNumbers metrics={metrics} previousLabel={previousLabel} />
           </div>
-          <TodayQueue />
+          <div data-tour="home-queue">
+            <TodayQueue />
+          </div>
           <MetricsSection metrics={metrics} range={range} />
         </div>
       </ClientDrawerProvider>

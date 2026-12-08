@@ -36,7 +36,7 @@ export default function UpdatedAgo({ list, at = list?.loadedAt, onRefresh = list
   // Five minutes or more reads as stale: the label darkens.
   const stale = now - at >= 5 * 60_000;
   return (
-    <span className={cx('inline-flex items-center gap-1.5 text-caption-1-medium', className)}>
+    <span data-tour="updated-ago" className={cx('inline-flex items-center gap-1.5 whitespace-nowrap text-caption-1-medium', className)}>
       <span className={stale ? 'text-text-primary' : 'text-text-secondary'} aria-live="off">
         {isRefreshing ? 'Updating…' : `Updated ${agoLabel(at, Math.max(now, at))}`}
       </span>

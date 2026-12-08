@@ -398,7 +398,7 @@ export default function BookingsPage() {
             </header>
 
             {isPackages ? null : (
-              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              <div data-tour="bookings-status" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                 <SegmentedControl
                   aria-label="Status"
                   selectedKeys={STATUS_TABS.some((t) => t.id === (f.filters.status || 'upcoming')) ? [f.filters.status || 'upcoming'] : []}

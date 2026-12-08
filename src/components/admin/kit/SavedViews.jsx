@@ -138,7 +138,7 @@ export default function SavedViews({ page, filters, onApply, className }) {
   };
 
   return (
-    <section aria-labelledby={`views-${page}`} className={cx('flex flex-col gap-1', className)}>
+    <section aria-labelledby={`views-${page}`} data-tour="saved-views" className={cx('flex flex-col gap-1', className)}>
       <h3 id={`views-${page}`} className="px-2 text-caption-1-medium text-text-secondary">
         My views
       </h3>
