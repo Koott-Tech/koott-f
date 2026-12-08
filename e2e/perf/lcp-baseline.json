@@ -1,0 +1,129 @@
+{
+  "what": "Phone LCP baseline (story 13.1, requirement 8): median of 5 cold loads per page and condition.",
+  "caveat": "Lab number on localhost: next start on this machine with the fixed-data mock backend (no real network or backend). Compare only with another run of npm run perf:lcp on the same machine; it is not field data.",
+  "measuredAt": "2026-12-08T15:52:56.128Z",
+  "commit": "d4abdc9",
+  "appSourceChangedSinceCommit": false,
+  "machine": "darwin arm64, node v22.19.0",
+  "browser": "chromium 159.0.8154.6",
+  "device": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 3,
+    "mobile": true,
+    "touch": true
+  },
+  "visit": "Returning visit within the session: splash already seen, cookie choice made. Booking signed in as the fixture client. Fresh browser context (cold cache) per load; one uncounted warm-up load per page.",
+  "runsPerPage": 5,
+  "conditions": {
+    "unthrottled": "No throttling (this machine)",
+    "throttled": "4× CPU slowdown + fast-3G-like network (150 ms RTT, 1.6 Mbps down, 750 kbps up)"
+  },
+  "pages": {
+    "home": {
+      "name": "Home",
+      "path": "/",
+      "signedIn": false,
+      "unthrottled": {
+        "medianMs": 96,
+        "runsMs": [
+          96,
+          96,
+          100,
+          100,
+          96
+        ],
+        "lcpElement": "img.h2-stage-img",
+        "lcpElements": [
+          "img.h2-stage-img"
+        ],
+        "lcpUrl": "/design/home2/hero-landscape-2.webp"
+      },
+      "throttled": {
+        "medianMs": 952,
+        "runsMs": [
+          984,
+          952,
+          956,
+          936,
+          944
+        ],
+        "lcpElement": "img.h2-stage-img",
+        "lcpElements": [
+          "img.h2-stage-img"
+        ],
+        "lcpUrl": "/design/home2/hero-landscape-2.webp"
+      }
+    },
+    "listing": {
+      "name": "Therapist listing",
+      "path": "/book-malayali-psychologists",
+      "signedIn": false,
+      "unthrottled": {
+        "medianMs": 52,
+        "runsMs": [
+          48,
+          60,
+          56,
+          52,
+          52
+        ],
+        "lcpElement": "h1.ktf-h1",
+        "lcpElements": [
+          "h1.ktf-h1"
+        ],
+        "lcpUrl": null
+      },
+      "throttled": {
+        "medianMs": 732,
+        "runsMs": [
+          736,
+          732,
+          728,
+          744,
+          732
+        ],
+        "lcpElement": "h1.ktf-h1",
+        "lcpElements": [
+          "h1.ktf-h1"
+        ],
+        "lcpUrl": null
+      }
+    },
+    "booking": {
+      "name": "Booking",
+      "path": "/book/meera-nair",
+      "signedIn": true,
+      "unthrottled": {
+        "medianMs": 124,
+        "runsMs": [
+          124,
+          124,
+          124,
+          124,
+          124
+        ],
+        "lcpElement": "div.bfx-title",
+        "lcpElements": [
+          "div.bfx-title"
+        ],
+        "lcpUrl": null
+      },
+      "throttled": {
+        "medianMs": 3076,
+        "runsMs": [
+          3088,
+          3076,
+          3072,
+          3072,
+          3080
+        ],
+        "lcpElement": "div.bfx-title",
+        "lcpElements": [
+          "div.bfx-title"
+        ],
+        "lcpUrl": null
+      }
+    }
+  }
+}

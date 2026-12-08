@@ -14,6 +14,7 @@
     "gate": "playwright test -c playwright.gate.config.mjs",
     "gate:update": "playwright test -c playwright.gate.config.mjs --update-snapshots=all",
     "journeys": "playwright test -c playwright.journeys.config.mjs",
+    "perf:lcp": "playwright test -c playwright.perf.config.mjs",
     "boardui": "node scripts/boardui.mjs"
   },
   "dependencies": {
