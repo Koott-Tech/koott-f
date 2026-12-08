@@ -149,6 +149,16 @@ const nextConfig = {
       // wrong design. Send it to the canonical URL.
       { source: '/counselling/:slug', destination: '/:slug', permanent: true },
 
+      // Pages removed in the Phase 0 clean-up (initiative-frontend-consistency).
+      // /guide was a near-copy of the old child-psychologist listing, linked as
+      // "How it works"; the home page has that section. Client messages were
+      // retired; /profile is the account home. The assessment "book" page was a
+      // placeholder; the assessment page itself is where booking starts.
+      { source: '/guide', destination: '/#how', permanent: true },
+      { source: '/messages', destination: '/profile', permanent: true },
+      { source: '/profile/messages', destination: '/profile', permanent: true },
+      { source: '/assessments/:slug/book', destination: '/assessments/:slug', permanent: true },
+
       // ----- live URLs with no page behind them -----------------------------
       // Each of these is a Wix app on koott.in rather than a content page, so
       // there is nothing to port: a forum Wix has discontinued, a workshops

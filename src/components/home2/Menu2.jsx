@@ -27,7 +27,7 @@ const LINKS = [
       { label: 'Sexual wellness', href: '/sexual-intimacy-issues' },
     ],
   },
-  { label: 'How it works', href: '/guide' },
+  { label: 'How it works', href: '/#how' },
   { label: 'Blog', href: '/blog' },
   { label: 'About Koott', href: '/about-us' },
 ];
