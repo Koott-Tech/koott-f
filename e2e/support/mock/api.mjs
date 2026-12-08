@@ -15,9 +15,11 @@ import {
   psychologistDetails, psychologistList, psychologistOrder, psychologistPackages, psychologistSlots,
 } from './fixtures/therapists.mjs';
 import {
-  clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
-  followUp, sessionById,
+  cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
+  followUp, rescheduleSession, sessionById,
 } from './fixtures/client.mjs';
+import { createAccount, sendCode, verifyCode } from './fixtures/auth.mjs';
+import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
 
 export const MOCK_PORT = 5999;
 export const MOCK_ORIGIN = `http://127.0.0.1:${MOCK_PORT}`;
@@ -40,17 +42,30 @@ export const ROUTES = [
 
   // The signed-in client's account.
   ['GET', '/clients/profile', () => clientProfile()],
-  ['GET', '/clients/sessions', () => clientSessions()],
+  ['GET', '/clients/sessions', (ctx) => clientSessions(ctx.state, ctx.query)],
   ['GET', '/clients/sessions/:id', (ctx) => {
-    const s = sessionById(ctx.params.id);
+    const s = sessionById(ctx.params.id, ctx.state);
     return s ? { session: s } : notFound(ctx, 'Session not found');
   }],
   ['GET', '/clients/sessions/:id/calendar', (ctx) => ({ google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=Koott+session+${ctx.params.id}`, ics: null })],
-  ['GET', '/clients/refunds', () => clientRefunds()],
+  ['PUT', '/clients/sessions/:id/cancel', (ctx) => cancelSession(ctx)],
+  ['PUT', '/clients/sessions/:id/reschedule', (ctx) => rescheduleSession(ctx)],
+  ['GET', '/clients/refunds', (ctx) => clientRefunds(ctx.state)],
   ['GET', '/clients/payments', () => clientPayments()],
   ['GET', '/clients/packages', () => clientPackages()],
   ['GET', '/clients/receipts', () => clientReceipts()],
   ['GET', '/clients/follow-up', () => followUp()],
+
+  // Phone sign-in (the login sheet, the booking flow's number check).
+  ['POST', '/phone-verification/send', (ctx) => sendCode(ctx)],
+  ['POST', '/phone-verification/verify', (ctx) => verifyCode(ctx)],
+  ['POST', '/phone-verification/create-account', (ctx) => createAccount(ctx)],
+
+  // Paying for a booking (Razorpay checkout itself is stubbed in the browser).
+  ['POST', '/payment/create-order', (ctx) => createOrder(ctx)],
+  ['POST', '/payment/success', (ctx) => paymentSuccess(ctx)],
+  ['POST', '/payment/failure', (ctx) => paymentFailure(ctx)],
+  ['GET', '/payment/booking-status/:orderId', (ctx) => bookingStatus(ctx)],
 
   // Koott's own analytics (the browser batches events here): accepted and dropped.
   ['POST', '/analytics/events', () => ({})],
@@ -68,8 +83,10 @@ const compiled = ROUTES.map(([method, pattern, handler]) => {
  * One mock backend instance. `overrides` is { 'GET /path': data | (ctx) => data },
  * matched on the exact path before the route table (same shape as routeApi in
  * mockBackend.mjs). Returns { handle(req) → { status, body }, requests, unmatched, state }.
- * `state` is a per-instance object handlers may keep things in (journeys that
- * change data); the shipped routes don't use it.
+ * `state` is a per-instance object handlers keep things in: signing in, paying,
+ * cancelling and rescheduling change it, and the client reads (sessions, refunds)
+ * answer from it, so a journey sees its own changes. Nothing writes to it on the
+ * pages the screenshot gate opens, so those answers stay the fixed data.
  */
 export function createMockApi({ overrides = {} } = {}) {
   const requests = [];

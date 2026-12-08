@@ -1,5 +1,6 @@
-// The gate's web server: a production build of the app, then `next start`.
-// Run by playwright.gate.config.mjs after the mock backend is up (the home page
+// The web server for the gate, the client journeys and the LCP baseline: a
+// production build of the app, then `next start`. Started through
+// e2e/support/mock/webServers.mjs after the mock backend is up (the home page
 // is prerendered at build time from it). A production build, not `next dev`: no
 // dev overlay, no HMR socket, no on-demand compiling while a page is being
 // captured, and the CSS and JS are what a visitor gets.
@@ -10,6 +11,9 @@
 // never touches a running dev server's .next. `next build` rewrites tsconfig.json
 // (it adds the build folder's types and changes the line endings) and may add to
 // AGENTS.md; both are put back byte for byte once the build is done.
+//
+// E2E_REUSE_BUILD=1 skips the build when the folder already holds one (for
+// iterating on a spec; a normal run always builds, so it tests what is checked out).
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -35,14 +39,19 @@ const restore = () => {
   }
 };
 
-let code;
-try {
-  code = await run(['build']);
-} finally {
-  restore();
+const distDir = process.env.NEXT_DIST_DIR || '.next';
+const reuse = process.env.E2E_REUSE_BUILD === '1' && fs.existsSync(path.join(root, distDir, 'BUILD_ID'));
+
+let code = 0;
+if (!reuse) {
+  try {
+    code = await run(['build']);
+  } finally {
+    restore();
+  }
 }
 if (code !== 0) {
-  process.stderr.write(`[gate] next build failed (exit ${code})\n`);
+  process.stderr.write(`[serve] next build failed (exit ${code})\n`);
   process.exit(code);
 }
 

@@ -14,12 +14,11 @@
 // between macOS and Linux, so each platform keeps its own (darwin today; story
 // 13.2 adds linux for CI).
 import { defineConfig } from '@playwright/test';
-import { MOCK_ORIGIN } from './e2e/support/mock/api.mjs';
-import { mockAppEnv } from './e2e/support/mock/env.mjs';
+import { appOrigin, mockedProductionServers } from './e2e/support/mock/webServers.mjs';
 import { TIME_ZONE } from './e2e/support/mock/clock.mjs';
 
 const PORT = 3200;
-const GATE_APP = `http://localhost:${PORT}`;
+const GATE_APP = appOrigin(PORT);
 
 export default defineConfig({
   testDir: './e2e/gate',
@@ -51,23 +50,5 @@ export default defineConfig({
     deviceScaleFactor: 1,
     trace: 'retain-on-failure',
   },
-  webServer: [
-    {
-      command: 'node e2e/support/mock/server.mjs',
-      url: `${MOCK_ORIGIN}/health`,
-      reuseExistingServer: false,
-      timeout: 30_000,
-      stdout: 'ignore',
-      stderr: 'pipe',
-    },
-    {
-      command: `node e2e/gate/serve.mjs ${PORT}`,
-      url: GATE_APP,
-      reuseExistingServer: false,
-      timeout: 600_000,
-      stdout: 'ignore',
-      stderr: 'pipe',
-      env: { ...mockAppEnv({ appOrigin: GATE_APP }), NEXT_DIST_DIR: '.next-gate' },
-    },
-  ],
+  webServer: mockedProductionServers({ port: PORT, distDir: '.next-gate' }),
 });

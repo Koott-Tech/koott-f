@@ -75,3 +75,6 @@ __pycache__/
 
 # Screenshot gate production build (npm run gate)
 /.next-gate/
+
+# Client journeys production build (npm run journeys)
+/.next-journeys/

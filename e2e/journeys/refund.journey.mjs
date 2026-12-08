@@ -1,0 +1,72 @@
+// Journey 4: request a refund and see it listed. A client asks for her money back
+// by cancelling 24 hours or more before the session: koott-b cancels it and
+// refunds automatically (clientController.cancelSession). So: Refunds (two so
+// far) → the sessions page → Manage your session → Cancel this session → Yes,
+// cancel → the refund is now at the top of Refunds, and its details open.
+//
+// Thu 17 Dec, 6:00 PM IST is nine days after the fixtures' "now".
+
+import { expect, test } from '@playwright/test';
+import { scanScreen } from './support/axe.mjs';
+import { startJourney, unexpectedMisses } from './support/journey.mjs';
+
+const CANCELLED_ID = 'c81f2a90-3333-4c2d-9e03-000000000002';
+
+test('request a refund and see it listed', async ({ page, baseURL }) => {
+  const { api } = await startJourney(page, { baseURL, signedIn: true });
+  const card = (text) => page.getByRole('article').filter({ hasText: text });
+
+  await test.step('Refunds lists the two earlier refunds', async () => {
+    await page.goto('/profile/refunds');
+    await expect(page.getByText('₹1,200').first()).toBeVisible();
+    await expect(card('C81F2A90')).toHaveCount(0);
+    await scanScreen(page, 'Refunds');
+  });
+
+  await test.step('The sessions page lists the 17 Dec session', async () => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { name: 'Your sessions', level: 1 })).toBeVisible();
+    await expect(card('Thu, 17 Dec 2026')).toBeVisible();
+  });
+
+  const sheet = page.getByRole('dialog', { name: 'Update your session' });
+
+  await test.step('Manage your session → Cancel this session explains the refund rule', async () => {
+    await card('Thu, 17 Dec 2026').getByRole('button', { name: 'Manage your session' }).click();
+    await page.getByRole('menu', { name: 'Manage your session' }).getByRole('button', { name: 'Cancel this session' }).click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText('cancelled at once and refunded automatically');
+    await scanScreen(page, 'Cancel sheet', { include: '[role="dialog"]' });
+  });
+
+  await test.step('Cancel → Yes, cancel: cancelled and refunded', async () => {
+    await sheet.getByRole('button', { name: 'Cancel this session' }).click();
+    await expect(sheet).toContainText('your payment is refunded to the same account');
+    await sheet.getByRole('button', { name: 'Yes, cancel' }).click();
+    await expect(sheet).toContainText('Your session is cancelled and ₹1,100 is refunded');
+    expect(api.requests.some((r) => r.method === 'PUT' && r.path === `/clients/sessions/${CANCELLED_ID}/cancel`)).toBe(true);
+    await scanScreen(page, 'Cancel sheet · done', { include: '[role="dialog"]' });
+    await sheet.getByRole('button', { name: 'Close' }).last().click();
+    await expect(sheet).toBeHidden();
+  });
+
+  const newRefund = card('C81F2A90');
+
+  await test.step('The new refund is listed, in progress', async () => {
+    await page.goto('/profile/refunds');
+    await expect(newRefund).toContainText('₹1,100');
+    await expect(newRefund).toContainText('In progress');
+    await expect(newRefund).toContainText('08 Dec 2026');
+    await expect(card('E4B5C628')).toContainText('₹1,200');
+    await scanScreen(page, 'Refunds · with the new refund');
+  });
+
+  await test.step('Its details open', async () => {
+    await newRefund.getByRole('button', { name: 'View Details' }).click();
+    await expect(page).toHaveURL(/\/profile\/refunds\/f2b8c1d3-5555-4e4f-a005-000000000101/);
+    await expect(page.getByText('₹1,100').first()).toBeVisible();
+    await scanScreen(page, 'Refund details · new refund');
+  });
+
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+});

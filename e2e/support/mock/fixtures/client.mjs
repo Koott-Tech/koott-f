@@ -7,9 +7,16 @@
 //   clientPackages()    GET /clients/packages
 //   clientReceipts()    GET /clients/receipts
 //   followUp()          GET /clients/follow-up
+//   cancelSession()     PUT /clients/sessions/:id/cancel      (journeys: changes `state`)
+//   rescheduleSession() PUT /clients/sessions/:id/reschedule  (journeys: changes `state`)
 // All dates are literals around clock.mjs's FIXED_NOW (Tue 8 Dec 2026, 10:00 IST).
+//
+// The reads take the mock's per-instance `state` (api.mjs): a journey that books,
+// cancels or moves a session sees the change on the next read. With an empty
+// state they answer exactly the fixed data the screenshot gate captures.
 
 import { THERAPISTS } from './therapists.mjs';
+import { FIXED_NOW_MS } from '../clock.mjs';
 
 const [MEERA, ARJUN] = THERAPISTS;
 const who = (t) => ({
@@ -135,10 +142,34 @@ export const SESSIONS = [
   }),
 ];
 
-export const sessionById = (id) => SESSIONS.find((s) => s.id === id) || null;
+/** The sessions as they stand: the fixed list, changed by what a journey did (state). */
+function sessionsNow(state = {}) {
+  const changed = state.sessionChanges || {};
+  return [...(state.addedSessions || []), ...SESSIONS].map((s) => (changed[s.id] ? { ...s, ...changed[s.id] } : s));
+}
 
-/** GET /clients/sessions → data */
-export const clientSessions = () => ({ sessions: SESSIONS, pagination: { page: 1, limit: 100, total: SESSIONS.length } });
+export const sessionById = (id, state) => sessionsNow(state).find((s) => s.id === id) || null;
+
+const startMs = (s) => new Date(`${s.scheduled_date}T${s.scheduled_time}+05:30`).getTime();
+const ENDED_STATUSES = ['completed', 'cancelled', 'no_show', 'noshow'];
+
+/**
+ * GET /clients/sessions?status → data. With `status` it filters as koott-b's
+ * getSessions does: 'upcoming' leaves out completed/cancelled/no-show and anything
+ * that has ended (start + 50 min) by `now`, nearest first; another value matches
+ * the status exactly, most recent first. Without one, the fixed order.
+ */
+export const clientSessions = (state, { status } = {}, now = FIXED_NOW_MS) => {
+  let sessions = sessionsNow(state);
+  if (status === 'upcoming') {
+    sessions = sessions
+      .filter((s) => !ENDED_STATUSES.includes(s.status) && startMs(s) + 50 * 60_000 > now)
+      .sort((a, b) => startMs(a) - startMs(b));
+  } else if (status) {
+    sessions = sessions.filter((s) => s.status === status).sort((a, b) => startMs(b) - startMs(a));
+  }
+  return { sessions, pagination: { page: 1, limit: 100, total: sessions.length } };
+};
 
 /** GET /clients/profile → data */
 export const clientProfile = () => ({ client: CLIENT_PROFILE });
@@ -185,8 +216,63 @@ export const REFUNDS = [
   },
 ];
 
-/** GET /clients/refunds → data */
-export const clientRefunds = () => ({ refunds: REFUNDS });
+/** GET /clients/refunds → data (newest first, as koott-b orders them) */
+export const clientRefunds = (state = {}) => ({ refunds: [...(state.addedRefunds || []), ...REFUNDS] });
+
+// koott-b utils/sessionCancel.js: the statuses a client can still cancel.
+const LIVE = ['booked', 'rescheduled', 'confirmed', 'scheduled', 'upcoming'];
+/** The refund an automatic cancel creates, numbered in the order they were made. */
+const refundIdFor = (n) => `f2b8c1d3-5555-4e4f-a005-${String(100 + n).padStart(12, '0')}`;
+
+/**
+ * PUT /clients/sessions/:id/cancel — 24 h or more before the session: cancelled at
+ * once and refunded automatically (koott-b clientController.cancelSession). The
+ * session turns cancelled and its refund heads the refunds list. `now` is the
+ * browser's clock (the journeys fix it at FIXED_NOW).
+ */
+export function cancelSession(ctx, now = FIXED_NOW_MS) {
+  const s = sessionById(ctx.params.id, ctx.state);
+  if (!s) return ctx.raw(404, { success: false, message: 'Session not found' });
+  if (!LIVE.includes(s.status)) return ctx.raw(400, { success: false, message: 'This session cannot be cancelled.' });
+  const hoursLeft = (startMs(s) - now) / 3_600_000;
+  if (hoursLeft < 24) {
+    return ctx.raw(409, { success: false, code: 'WITHIN_24H', message: 'Your session is less than 24 hours away.' });
+  }
+  const at = new Date(now).toISOString();
+  ctx.state.sessionChanges = { ...(ctx.state.sessionChanges || {}), [s.id]: { status: 'canceled', updated_at: at } }; // cancelSessionCore writes 'canceled'
+  const added = ctx.state.addedRefunds || [];
+  const amount = Number(s.amount ?? s.price) || 0;
+  ctx.state.addedRefunds = [{
+    id: refundIdFor(added.length + 1),
+    session_id: s.id,
+    status: 'approved',
+    currency: 'INR',
+    amount_paid: amount,
+    amount_suggested: amount,
+    amount_refunded: null,
+    created_at: at,
+    decided_at: at,
+    refunded_at: null,
+    updated_at: at,
+    session: { ...s, status: 'canceled' },
+  }, ...added];
+  return ctx.raw(200, {
+    success: true,
+    message: `Your session is cancelled and ₹${amount.toLocaleString('en-IN')} is refunded. It usually reaches your account in 5–7 working days.`,
+    data: { outcome: 'cancelled', refund: { status: 'sent', amount }, sessionId: s.id },
+  });
+}
+
+/** PUT /clients/sessions/:id/reschedule — moved at once (24 h or more before). */
+export function rescheduleSession(ctx) {
+  const s = sessionById(ctx.params.id, ctx.state);
+  const { new_date: date, new_time: time } = ctx.body || {};
+  if (!s) return ctx.raw(404, { success: false, message: 'Session not found' });
+  if (!date || !time) return ctx.raw(400, { success: false, message: 'New date and time are required' });
+  const patch = { status: 'rescheduled', scheduled_date: date, scheduled_time: time.length === 5 ? `${time}:00` : time };
+  ctx.state.sessionChanges = { ...(ctx.state.sessionChanges || {}), [s.id]: { ...(ctx.state.sessionChanges?.[s.id] || {}), ...patch } };
+  return ctx.raw(200, { success: true, message: 'Session rescheduled successfully', data: { ...s, ...patch } });
+}
 
 /** GET /clients/payments → data (money actually taken, newest first) */
 export const clientPayments = () => ({

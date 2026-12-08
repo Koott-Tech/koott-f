@@ -13,6 +13,7 @@
     "e2e": "playwright test",
     "gate": "playwright test -c playwright.gate.config.mjs",
     "gate:update": "playwright test -c playwright.gate.config.mjs --update-snapshots=all",
+    "journeys": "playwright test -c playwright.journeys.config.mjs",
     "boardui": "node scripts/boardui.mjs"
   },
   "dependencies": {
@@ -56,6 +57,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@fontsource/figtree": "^5.3.1",
     "@fontsource/gochi-hand": "^5.3.1",
     "@fontsource/inter": "^5.3.1",

@@ -12,6 +12,20 @@ export const WIDTHS = [390, 768, 900, 1024, 1100, 1280, 1400];
 export const heightFor = (w) => (w < 768 ? 844 : w < 1024 ? 1024 : 900);
 
 /**
+ * A returning visitor's storage: the home splash already seen this browser
+ * session, and a cookie choice already made (necessary only), so neither the
+ * splash nor the banner covers the page. Also used by the client journeys.
+ */
+export async function skipSplashAndConsent(target) {
+  await target.addInitScript((at) => {
+    try {
+      sessionStorage.setItem('koott_splash_seen', '1');
+      localStorage.setItem('koott_consent', JSON.stringify({ analytics: false, advertising: false, version: 'v1', at }));
+    } catch (_) { /* storage blocked */ }
+  }, FIXED_NOW_MS);
+}
+
+/**
  * Open a page the way the gate captures it: fixed clock (the fixtures' "now"),
  * the mock backend, no splash or cookie banner, signed in as the fixture client
  * when `client` is set. Returns the mock's request log.
@@ -24,14 +38,7 @@ export async function openForCapture(page, { path, width, client = false, appOri
   // eases to a stop on rAF, even under reduced motion) then ends in the same place.
   await page.clock.install({ time: FIXED_NOW_MS - 1000 });
   await page.clock.pauseAt(new Date(FIXED_NOW));
-  await page.addInitScript((at) => {
-    try {
-      // The home splash plays once per browser session: mark it seen.
-      sessionStorage.setItem('koott_splash_seen', '1');
-      // A cookie choice already made (necessary only), so no banner.
-      localStorage.setItem('koott_consent', JSON.stringify({ analytics: false, advertising: false, version: 'v1', at }));
-    } catch (_) { /* storage blocked */ }
-  }, FIXED_NOW_MS);
+  await skipSplashAndConsent(page);
   const api = await installMockBackend(page, { appOrigin });
   if (client) await signIn(page, 'client');
   await page.goto(path, { waitUntil: 'load' });
