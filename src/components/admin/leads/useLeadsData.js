@@ -82,7 +82,7 @@ export function useLeadBoard({ query, enabled = true, onCounts }) {
         if (!live) return;
         const { leads, counts } = readLeads(res);
         if (counts) latest.current.onCounts?.(counts);
-        setState({ leads, isLoading: false, error: null, key });
+        setState({ leads, isLoading: false, error: null, key, loadedAt: Date.now() });
       })
       .catch((error) => {
         if (!live) return;
@@ -101,7 +101,7 @@ export function useLeadBoard({ query, enabled = true, onCounts }) {
     setState((s) => ({ ...s, leads: typeof updater === 'function' ? updater(s.leads) : updater }));
   }, []);
 
-  return { leads: state.leads, isLoading: state.isLoading, error: state.error, reload, setLeads };
+  return { leads: state.leads, isLoading: state.isLoading, error: state.error, loadedAt: state.loadedAt ?? null, reload, setLeads };
 }
 
 /**

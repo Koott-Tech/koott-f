@@ -42,3 +42,4 @@ export { default as useCachedLoad, cachedLoad, clearCachedLoad } from './useCach
 export { default as staticList } from './staticList';
 export { default as useUrlSearch } from './useUrlSearch';
 export { default as useOpenParam } from './useOpenParam';
+export { default as UpdatedAgo, agoLabel } from './UpdatedAgo';

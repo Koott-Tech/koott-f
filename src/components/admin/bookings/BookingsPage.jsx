@@ -7,6 +7,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { Chip } from '@/components/board/base/badges/chip';
 import { SearchField } from '@/components/board/base/search-field/search-field';
 import { Select, SelectItem } from '@/components/board/base/select/select';
+import { SegmentedControl, SegmentedControlItem } from '@/components/board/base/segmented-control/segmented-control';
 import BoardRoot from '@/components/admin/BoardRoot';
 import { ClientDrawerProvider, ClientLink } from '@/components/admin/clients/ClientLink';
 import {
@@ -19,6 +20,7 @@ import {
   useDebouncedValue,
   useDrawerParam,
   useInfiniteList,
+  UpdatedAgo,
   useUrlFilters,
 } from '@/components/admin/kit';
 import { adminApi, sessionsApi } from '@/lib/backendApi';
@@ -30,7 +32,7 @@ import BookingDrawer from './BookingDrawer';
 import BookingForms from './BookingForms';
 import useBookingActions from './useBookingActions';
 import useTherapistOptions from './useTherapistOptions';
-import { SCHEMA, SORTS, filterConfig, sortId, statusFilterLabel, toApiParams } from './bookingFilters';
+import { SCHEMA, SORTS, STATUS_TABS, filterConfig, sortId, statusFilterLabel, toApiParams } from './bookingFilters';
 import {
   clientEmail,
   clientName,
@@ -365,6 +367,7 @@ export default function BookingsPage() {
           ))}
         </Select>
       )}
+      <UpdatedAgo list={list} className="ml-auto" />
     </>
   );
 
@@ -393,6 +396,25 @@ export default function BookingsPage() {
                 </Button>
               </div>
             </header>
+
+            {isPackages ? null : (
+              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                <SegmentedControl
+                  aria-label="Status"
+                  selectedKeys={STATUS_TABS.some((t) => t.id === (f.filters.status || 'upcoming')) ? [f.filters.status || 'upcoming'] : []}
+                  onSelectionChange={(keys) => {
+                    const [next] = [...keys];
+                    if (next != null) f.setFilter('status', next === 'upcoming' ? '' : String(next));
+                  }}
+                >
+                  {STATUS_TABS.map((t) => (
+                    <SegmentedControlItem key={t.id} id={t.id}>
+                      {t.label}
+                    </SegmentedControlItem>
+                  ))}
+                </SegmentedControl>
+              </div>
+            )}
 
             <div className="flex items-start gap-4">
               <FilterPanel config={config} filters={f} page={SAVED_VIEWS_PAGE} />

@@ -22,6 +22,7 @@ import {
   useDebouncedValue,
   useDrawerParam,
   useInfiniteList,
+  UpdatedAgo,
   useUrlFilters,
 } from '@/components/admin/kit';
 import { useAuth } from '@/contexts/AuthContext';
@@ -271,6 +272,12 @@ function LeadsBody() {
     </div>
   );
   const filterButton = <FilterPanelButton config={config} filters={f} page={SAVED_VIEWS_PAGE} />;
+  const tableToolbar = (
+    <>
+      {filterButton}
+      <UpdatedAgo list={list} className="ml-auto" />
+    </>
+  );
 
   return (
     <>
@@ -355,7 +362,7 @@ function LeadsBody() {
               exportUrl={exportUrl}
               exportFileName="leads.csv"
               search={search}
-              toolbar={filterButton}
+              toolbar={tableToolbar}
               noun="leads"
               emptyIcon={RiInboxLine}
               emptyMessage={f.activeCount ? 'No leads match these filters.' : 'No leads yet.'}
@@ -375,6 +382,7 @@ function LeadsBody() {
                 <span className="ml-auto text-caption-1-regular text-text-secondary" aria-live="polite">
                   {board.isLoading ? 'Loading…' : `${board.leads.length.toLocaleString('en-IN')} loaded${board.leads.length >= 1000 ? ' (the newest 1,000)' : ''}`}
                 </span>
+                <UpdatedAgo at={board.loadedAt} onRefresh={board.reload} isRefreshing={board.isLoading} />
               </div>
               <LeadBoard
                 leads={board.leads}

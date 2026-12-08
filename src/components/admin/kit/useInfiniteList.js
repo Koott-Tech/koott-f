@@ -17,7 +17,8 @@ import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 're
  * Without `total`, hasMore stays true while a page comes back full.
  *
  * Returns { rows, total, isLoading, isLoadingMore, error, hasMore, loadMore,
- * reload, setRows, setTotal }.
+ * reload, setRows, setTotal, loadedAt }.
+ * - loadedAt: when page 1 last arrived (ms), for "Updated 5 min ago" (UpdatedAgo).
  * - isLoading: page 1 is on its way (rows are [] after a params change;
  *   reload() keeps the current rows on screen until page 1 replaces them).
  * - A response for params that have since changed, or from before a reload,
@@ -74,7 +75,7 @@ export default function useInfiniteList({
         if (myGen !== gen.current) return;
         const hasMore = computeHasMore(rows.length, rows.length, total, pageSize);
         meta.current = { page: 1, busy: false, hasMore, controller: null };
-        setState({ rows, total, isLoading: false, isLoadingMore: false, error: null, hasMore });
+        setState({ rows, total, isLoading: false, isLoadingMore: false, error: null, hasMore, loadedAt: Date.now() });
       } catch (error) {
         if (myGen !== gen.current) return;
         meta.current = { ...meta.current, busy: false, hasMore: false, controller: null };
@@ -135,6 +136,7 @@ const INITIAL = Object.freeze({
   isLoadingMore: false,
   error: null,
   hasMore: false,
+  loadedAt: null,
 });
 
 function defaultRowId(row) {
