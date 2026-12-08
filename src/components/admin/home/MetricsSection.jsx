@@ -1,64 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { RiBarChartBoxLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { Meter } from '@/components/board/base/meter/meter';
-import { SegmentedControl, SegmentedControlItem } from '@/components/board/base/segmented-control/segmented-control';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
-import { EmptyState, StatCard } from '@/components/admin/kit';
 import { cx } from '@/lib/board/cx';
-import {
-  PERIODS,
-  formatHours,
-  formatIndianNumber,
-  formatRange,
-  funnelSteps,
-  kpiCards,
-  utilisationRows,
-} from './homeFormat';
-import useMetrics from './useMetrics';
+import { formatHours, formatIndianNumber, formatRange, funnelSteps, utilisationRows } from './homeFormat';
 
 /** Therapists listed before "Show all". */
 export const UTILISATION_SHOWN = 8;
 
 const CARD = 'flex min-w-0 flex-col gap-4 rounded-xl border border-separator-border bg-background-full p-4';
-
-function PeriodPicker({ period, onChange }) {
-  return (
-    <SegmentedControl
-      aria-label="Period"
-      selectedKeys={[period]}
-      onSelectionChange={(keys) => {
-        const [next] = [...keys];
-        if (next) onChange(String(next));
-      }}
-    >
-      {PERIODS.map((p) => (
-        <SegmentedControlItem key={p.id} id={p.id}>
-          {p.label}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
-}
-
-function Kpis({ data, previousLabel }) {
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {kpiCards(data).map((k) => (
-        <StatCard
-          key={k.key}
-          label={k.label}
-          value={k.value}
-          change={k.change ?? undefined}
-          invert={k.invert}
-          changeLabel={previousLabel}
-        />
-      ))}
-    </div>
-  );
-}
 
 function Funnel({ funnel }) {
   const steps = funnelSteps(funnel);
@@ -156,65 +108,36 @@ function Utilisation({ list }) {
 
 function MetricsSkeleton() {
   return (
-    <div role="status" aria-label="Loading the numbers" className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 7 }, (_, i) => (
-          <Skeleton key={i} className="h-28 rounded-xl" />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Skeleton className="h-64 rounded-xl" />
-        <Skeleton className="h-64 rounded-xl" />
-      </div>
+    <div role="status" aria-label="Loading the funnel and utilisation" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <Skeleton className="h-64 rounded-xl" />
+      <Skeleton className="h-64 rounded-xl" />
     </div>
   );
 }
 
 /**
- * MetricsSection: the lower half of Home (D3 B, D4). A period picker (in the
- * URL as ?period=), KPI cards with change against the period before, the
- * lead → booked → completed → booked-again funnel, and therapist
- * utilisation. GET /admin/metrics, cached 60 s per period (useMetrics).
+ * MetricsSection: the bottom of Home. The lead → booked → completed →
+ * booked-again funnel and therapist utilisation for the period picked at the
+ * top. HomePage loads GET /admin/metrics once (useMetrics) and passes it here
+ * and to HomeNumbers (the KPI row at the top), which also shows the error and
+ * its Try again, so a failure shows nothing here.
  */
-export default function MetricsSection({ period, range, onPeriodChange }) {
-  const { data, error, isLoading, reload } = useMetrics(range);
-  const previous = data?.previous;
-  const previousLabel = previous ? `vs ${formatRange(previous)}` : 'vs previous period';
-
+export default function MetricsSection({ metrics, range }) {
+  const { data, isLoading } = metrics;
   return (
-    <section aria-labelledby="home-numbers" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id="home-numbers" className="text-title-3-semibold text-text-primary">
-            Numbers
-          </h2>
-          <p className="text-body-regular text-text-secondary">
-            {formatRange(data?.period ?? range)}
-            {previous ? `, compared with ${formatRange(previous)}` : ''}
-          </p>
-        </div>
-        <PeriodPicker period={period} onChange={onPeriodChange} />
+    <section aria-labelledby="home-details" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 id="home-details" className="text-title-3-semibold text-text-primary">
+          Funnel and utilisation
+        </h2>
+        <p className="text-body-regular text-text-secondary">{formatRange(data?.period ?? range)}</p>
       </div>
-
       {isLoading ? <MetricsSkeleton /> : null}
-      {error ? (
-        <div className="rounded-xl border border-separator-border bg-background-full">
-          <EmptyState
-            icon={RiBarChartBoxLine}
-            message={`The numbers didn’t load. ${error.message || ''}`.trim()}
-            actionLabel="Try again"
-            onAction={reload}
-          />
-        </div>
-      ) : null}
       {data ? (
-        <>
-          <Kpis data={data} previousLabel={previousLabel} />
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-            <Funnel funnel={data.funnel} />
-            <Utilisation key={`${range.from}|${range.to}`} list={data.utilisation} />
-          </div>
-        </>
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <Funnel funnel={data.funnel} />
+          <Utilisation key={`${range.from}|${range.to}`} list={data.utilisation} />
+        </div>
       ) : null}
     </section>
   );

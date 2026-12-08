@@ -180,12 +180,13 @@ test('the numbers: KPIs with change, the funnel and utilisation for the last 30 
   expect(within(numbers).getByText('+22.5%')).toBeInTheDocument();
   expect(within(numbers).getAllByText('vs 9 Oct – 7 Nov').length).toBeGreaterThan(0);
 
-  const funnel = within(numbers).getByRole('region', { name: 'Lead → repeat' });
+  const details = screen.getByRole('region', { name: 'Funnel and utilisation' });
+  const funnel = within(details).getByRole('region', { name: 'Lead → repeat' });
   expect(within(funnel).getByText('Booked again')).toBeInTheDocument();
   expect(within(funnel).getByText('40% of completed a session')).toBeInTheDocument();
   expect(within(funnel).getByText(/can still grow/)).toBeInTheDocument();
 
-  const util = within(numbers).getByRole('region', { name: 'Therapist utilisation' });
+  const util = within(details).getByRole('region', { name: 'Therapist utilisation' });
   expect(within(util).getByRole('meter', { name: 'Ravi Rao' })).toHaveAttribute('aria-valuenow', '75');
   expect(within(util).getByText('75%')).toBeInTheDocument();
   expect(within(util).getByText('Meera Iyer')).toBeInTheDocument();
@@ -197,12 +198,12 @@ test('the period picker writes ?period= and reuses a period it already loaded', 
   const numbers = screen.getByRole('region', { name: 'Numbers' });
   await within(numbers).findByText('₹2,45,000');
 
-  fireEvent.click(within(numbers).getByRole('radio', { name: '7 days' }));
+  fireEvent.click(screen.getByRole('radio', { name: '7 days' }));
   expect(new URLSearchParams(window.location.search).get('period')).toBe('7d');
   await waitFor(() => expect(mockApi.getMetrics).toHaveBeenLastCalledWith(periodRange('7d', today)));
   await within(numbers).findByText('₹2,45,000');
 
-  fireEvent.click(within(numbers).getByRole('radio', { name: '30 days' }));
+  fireEvent.click(screen.getByRole('radio', { name: '30 days' }));
   expect(window.location.search).toBe('');
   await within(numbers).findByText('₹2,45,000');
   expect(mockApi.getMetrics).toHaveBeenCalledTimes(2);
@@ -223,4 +224,21 @@ test('when the numbers fail, Try again asks once more', async () => {
   fireEvent.click(within(numbers).getByRole('button', { name: 'Try again' }));
   expect(await within(numbers).findByText('₹2,45,000')).toBeInTheDocument();
   expect(mockApi.getMetrics).toHaveBeenCalledTimes(2);
+});
+
+test('the KPIs come first, as one row above the day’s queue', async () => {
+  renderHome();
+  const numbers = screen.getByRole('region', { name: 'Numbers' });
+  await within(numbers).findByText('₹2,45,000');
+  expect(within(numbers).getAllByRole('term').map((el) => el.textContent)).toEqual([
+    'Bookings',
+    'Completed',
+    'Revenue',
+    'New clients',
+    'New leads',
+    'No-shows',
+    'Cancelled',
+  ]);
+  const sessions = screen.getByRole('region', { name: /Sessions today/ });
+  expect(numbers.compareDocumentPosition(sessions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

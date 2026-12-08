@@ -4,9 +4,11 @@ import { useCallback, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import BoardRoot from '@/components/admin/BoardRoot';
 import { ClientDrawerProvider } from '@/components/admin/clients/ClientLink';
-import { DEFAULT_PERIOD, PERIOD_KEY, istYmd, parsePeriod, periodRange } from './homeFormat';
+import HomeNumbers, { PeriodPicker } from './HomeNumbers';
+import { DEFAULT_PERIOD, PERIOD_KEY, formatRange, istYmd, parsePeriod, periodRange } from './homeFormat';
 import MetricsSection from './MetricsSection';
 import TodayQueue from './TodayQueue';
+import useMetrics from './useMetrics';
 
 /**
  * The period picker's value, kept in the URL as ?period= (7d, 30d, 90d,
@@ -30,8 +32,10 @@ function usePeriodParam() {
 }
 
 /**
- * HomePage: /admin (admin redesign S3.3, D3 B, D4). The day's action queue
- * on top (TodayQueue), the numbers for a period below (MetricsSection).
+ * HomePage: /admin (admin redesign S3.3, D3 B, D4). The period's KPIs as
+ * one row at the top (HomeNumbers, period picker in the header), then the
+ * day's action queue (TodayQueue), then the funnel and therapist utilisation
+ * (MetricsSection). One GET /admin/metrics feeds both number parts.
  * Client names open the client drawer (`?client=`); sessions open their
  * booking on the Bookings page. The shell gates the page to admins and
  * superadmins. Reads the URL, so it sits under <Suspense>, and wraps itself
@@ -42,6 +46,9 @@ export default function HomePage() {
   // Fixed while the page is open, so a period's range (and its cache key) holds still.
   const [today] = useState(() => istYmd());
   const range = periodRange(period, today);
+  const metrics = useMetrics(range);
+  const previous = metrics.data?.previous;
+  const previousLabel = previous ? `vs ${formatRange(previous)}` : 'vs previous period';
   const dateLabel = new Date(`${today}T12:00:00+05:30`).toLocaleDateString('en-IN', {
     weekday: 'long',
     day: 'numeric',
@@ -53,12 +60,24 @@ export default function HomePage() {
     <BoardRoot>
       <ClientDrawerProvider>
         <div className="flex flex-col gap-8 p-4 sm:p-6">
-          <header className="flex flex-col gap-1">
-            <h1 className="text-title-1-semibold text-text-primary">Home</h1>
-            <p className="text-body-regular text-text-secondary">{dateLabel}</p>
-          </header>
+          <div className="flex flex-col gap-4">
+            <header className="flex flex-wrap items-end justify-between gap-3">
+              <div className="flex flex-col gap-1">
+                <h1 className="text-title-1-semibold text-text-primary">Home</h1>
+                <p className="text-body-regular text-text-secondary">{dateLabel}</p>
+              </div>
+              <div className="flex flex-col items-start gap-1 sm:items-end">
+                <PeriodPicker period={period} onChange={setPeriod} />
+                <p className="text-caption-1-regular text-text-secondary">
+                  {formatRange(metrics.data?.period ?? range)}
+                  {previous ? `, compared with ${formatRange(previous)}` : ''}
+                </p>
+              </div>
+            </header>
+            <HomeNumbers metrics={metrics} previousLabel={previousLabel} />
+          </div>
           <TodayQueue />
-          <MetricsSection period={period} range={range} onPeriodChange={setPeriod} />
+          <MetricsSection metrics={metrics} range={range} />
         </div>
       </ClientDrawerProvider>
     </BoardRoot>

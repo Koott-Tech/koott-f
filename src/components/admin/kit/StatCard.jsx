@@ -33,7 +33,7 @@ export function Sparkline({ series, className = '' }) {
   );
 }
 
-function formatChange(change) {
+export function formatChange(change) {
   const abs = Math.abs(change);
   const text = Number.isInteger(abs) ? String(abs) : abs.toFixed(1);
   return `${change > 0 ? '+' : change < 0 ? '−' : ''}${text}%`;

@@ -1,8 +1,9 @@
 # Home: what the old `/admin` dashboard had, and where it went
 
 Admin redesign S3.3. The old `src/app/admin/page.js` (521 lines) was a
-dashboard of platform totals. Home replaces it: the day's action queue on
-top, then the numbers for a period (decisions D3 B and D4). The old
+dashboard of platform totals. Home replaces it: the period's KPIs as one
+row at the top (HomeNumbers, 8 Dec 2026), the day's action queue, then the
+funnel and therapist utilisation (decisions D3 B and D4). The old
 `/admin/today` page (Operations' `OpsToday`) is folded into the queue and
 now redirects to `/admin`.
 
