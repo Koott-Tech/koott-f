@@ -43,7 +43,7 @@ function Details({ r, onDone, onBack }) {
   const [err, setErr] = useState('');
   const [mode, setMode] = useState('refund'); // refund | reject | manual
   const open = ['pending', 'failed'].includes(r.status);
-  // A client's cancellation request within 48 h: the session is still booked until decided.
+  // A client's cancellation request within 24 h: the session is still booked until decided.
   const asking = r.kind === 'cancel_request' && r.sessionLive;
   const MODES = asking
     ? [['refund', 'Cancel & refund'], ['cancel_only', 'Cancel, no refund'], ['reject', 'Keep the session']]
@@ -72,7 +72,7 @@ function Details({ r, onDone, onBack }) {
       </div>
       {asking && r.status === 'pending' && (
         <p className="mb-3 rounded-lg bg-violet-50 p-2 text-sm text-violet-900">
-          The client asked to cancel within 48 hours of the session. The session is <strong>still booked</strong> until you decide.
+          The client asked to cancel within 24 hours of the session. The session is <strong>still booked</strong> until you decide.
         </p>
       )}
       <div className="rounded-xl border border-slate-200 p-3">

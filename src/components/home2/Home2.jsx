@@ -106,7 +106,7 @@ const FAQS = [
   },
   {
     q: 'Can I reschedule or cancel?',
-    a: 'Yes. Move or cancel a session from your account. Cancel 48 hours or more before it starts and the money comes back to you automatically; closer to the time our care team settles it with you.',
+    a: 'Yes. Move or cancel a session from your account. Cancel 24 hours or more before it starts and the money comes back to you automatically; closer to the time our care team settles it with you.',
   },
   {
     q: 'Will anyone else know?',
