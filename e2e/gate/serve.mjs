@@ -1,0 +1,53 @@
+// The gate's web server: a production build of the app, then `next start`.
+// Run by playwright.gate.config.mjs after the mock backend is up (the home page
+// is prerendered at build time from it). A production build, not `next dev`: no
+// dev overlay, no HMR socket, no on-demand compiling while a page is being
+// captured, and the CSS and JS are what a visitor gets.
+//
+//   node e2e/gate/serve.mjs <port>
+//
+// The build goes to its own folder (NEXT_DIST_DIR, set by the config) so it
+// never touches a running dev server's .next. `next build` rewrites tsconfig.json
+// (it adds the build folder's types and changes the line endings) and may add to
+// AGENTS.md; both are put back byte for byte once the build is done.
+
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const port = process.argv[2] || '3200';
+const KEEP = ['tsconfig.json', 'AGENTS.md'];
+
+const NEXT = path.join(root, 'node_modules/next/dist/bin/next');
+const run = (args) => new Promise((resolve) => {
+  const child = spawn(process.execPath, [NEXT, ...args], { cwd: root, stdio: 'inherit', env: process.env });
+  child.on('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)));
+});
+
+const saved = Object.fromEntries(KEEP.map((f) => [f, fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f)) : null]));
+const restore = () => {
+  for (const [f, bytes] of Object.entries(saved)) {
+    const p = path.join(root, f);
+    if (bytes === null) continue;
+    if (!fs.existsSync(p) || !fs.readFileSync(p).equals(bytes)) fs.writeFileSync(p, bytes);
+  }
+};
+
+let code;
+try {
+  code = await run(['build']);
+} finally {
+  restore();
+}
+if (code !== 0) {
+  process.stderr.write(`[gate] next build failed (exit ${code})\n`);
+  process.exit(code);
+}
+
+const server = spawn(process.execPath, [NEXT, 'start', '--port', port], { cwd: root, stdio: 'inherit', env: process.env });
+const stop = () => { server.kill('SIGTERM'); };
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);
+server.on('exit', (c) => { restore(); process.exit(c ?? 0); });

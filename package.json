@@ -11,6 +11,8 @@
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage --maxWorkers=2 --passWithNoTests",
     "e2e": "playwright test",
+    "gate": "playwright test -c playwright.gate.config.mjs",
+    "gate:update": "playwright test -c playwright.gate.config.mjs --update-snapshots=all",
     "boardui": "node scripts/boardui.mjs"
   },
   "dependencies": {

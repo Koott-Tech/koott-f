@@ -1,0 +1,92 @@
+// How the gate gets a page ready and finds its content area. Tests only observe:
+// nothing here changes a page's source, and what it does in the browser (fixed
+// clock, eager images, hiding the site chrome for the capture) changes no pixel
+// inside the content area.
+
+import { FIXED_NOW, FIXED_NOW_MS } from '../support/mock/clock.mjs';
+import { installMockBackend } from '../support/mock/browser.mjs';
+import { signIn } from '../support/mockBackend.mjs';
+
+/** Seven widths from EX-1; the height only sets what `vh` means. */
+export const WIDTHS = [390, 768, 900, 1024, 1100, 1280, 1400];
+export const heightFor = (w) => (w < 768 ? 844 : w < 1024 ? 1024 : 900);
+
+/**
+ * Open a page the way the gate captures it: fixed clock (the fixtures' "now"),
+ * the mock backend, no splash or cookie banner, signed in as the fixture client
+ * when `client` is set. Returns the mock's request log.
+ */
+export async function openForCapture(page, { path, width, client = false, appOrigin }) {
+  await page.setViewportSize({ width, height: heightFor(width) });
+  // A paused fake clock, not just a fixed Date: timers, requestAnimationFrame and
+  // performance.now only move when the gate moves them (advance()), in the same
+  // steps every run. Script-driven motion (the therapist cards' concern marquee
+  // eases to a stop on rAF, even under reduced motion) then ends in the same place.
+  await page.clock.install({ time: FIXED_NOW_MS - 1000 });
+  await page.clock.pauseAt(new Date(FIXED_NOW));
+  await page.addInitScript((at) => {
+    try {
+      // The home splash plays once per browser session: mark it seen.
+      sessionStorage.setItem('koott_splash_seen', '1');
+      // A cookie choice already made (necessary only), so no banner.
+      localStorage.setItem('koott_consent', JSON.stringify({ analytics: false, advertising: false, version: 'v1', at }));
+    } catch (_) { /* storage blocked */ }
+  }, FIXED_NOW_MS);
+  const api = await installMockBackend(page, { appOrigin });
+  if (client) await signIn(page, 'client');
+  await page.goto(path, { waitUntil: 'load' });
+  return api;
+}
+
+/** Let the page's own timers and frames run for a fixed stretch of fake time. */
+export const advance = (page, ms = 3000) => page.clock.runFor(ms);
+
+/**
+ * Wait until nothing on the page is still arriving: the network is quiet, every
+ * image (lazy ones made eager) has loaded and decoded, every font is in. The fake
+ * clock runs a fixed 3 s before and after, so whatever the page does on a timer
+ * (the loader lifting, hint bubbles, easing) has played out the same way.
+ */
+export async function settle(page) {
+  await page.waitForLoadState('networkidle');
+  await advance(page);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(async () => {
+    document.querySelectorAll('img[loading="lazy"]').forEach((img) => { img.loading = 'eager'; });
+    const imgs = Array.from(document.images);
+    await Promise.all(imgs.map((img) => (img.complete ? null : new Promise((r) => {
+      img.addEventListener('load', r, { once: true });
+      img.addEventListener('error', r, { once: true });
+    }))));
+    await Promise.all(imgs.map((img) => (img.decode ? img.decode().catch(() => {}) : null)));
+    await document.fonts.ready;
+    window.scrollTo(0, 0);
+  });
+  await page.waitForLoadState('networkidle');
+  await advance(page);
+}
+
+/**
+ * The content area: the top-level branch of <body> that holds `anchor` (an element
+ * only the page itself draws). The site header, footer, loader and floating
+ * widgets are other branches, so this needs neither their markup nor their size,
+ * and a new header and footer (E02) don't move it. The other branches are hidden
+ * for the capture, so a fixed header can't paint over the top of the content.
+ * Returns a locator for the content root.
+ */
+export async function contentArea(page, anchor) {
+  await anchor.first().waitFor({ state: 'visible' });
+  await anchor.first().evaluate((el) => {
+    let root = el;
+    while (root.parentElement && root.parentElement !== document.body) root = root.parentElement;
+    document.querySelectorAll('[data-gate-content]').forEach((n) => n.removeAttribute('data-gate-content'));
+    root.setAttribute('data-gate-content', '');
+    if (!document.getElementById('gate-hide-chrome')) {
+      const style = document.createElement('style');
+      style.id = 'gate-hide-chrome';
+      style.textContent = 'body > :not([data-gate-content]) { visibility: hidden !important; }';
+      document.head.appendChild(style);
+    }
+  });
+  return page.locator('[data-gate-content]');
+}
