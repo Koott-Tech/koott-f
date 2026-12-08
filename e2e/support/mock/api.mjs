@@ -20,6 +20,7 @@ import {
 } from './fixtures/client.mjs';
 import { createAccount, sendCode, verifyCode } from './fixtures/auth.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
+import { SEO_THERAPISTS } from './fixtures/seoTherapists.mjs';
 
 export const MOCK_PORT = 5999;
 export const MOCK_ORIGIN = `http://127.0.0.1:${MOCK_PORT}`;
@@ -80,15 +81,32 @@ const compiled = ROUTES.map(([method, pattern, handler]) => {
 });
 
 /**
+ * Extra answers for the SEO check (e2e/seo/check.mjs), on top of ROUTES:
+ * the therapist list also holds one record per live /service-page/<slug> URL
+ * (fixtures/seoTherapists.mjs). Only `createMockApi({ mode: 'seo' })` uses them;
+ * the gate and the journeys keep the six-person list, so no screenshot changes.
+ * Content the mock has no fixture for (posts, categories, authors, events,
+ * jobs) already answers 404, which those pages render as not found; the check
+ * labels them "missing data" until story 15.2 loads the backup.
+ */
+const SEO_OVERRIDES = {
+  'GET /public/psychologists': () => {
+    const base = psychologistList();
+    return { ...base, psychologists: [...base.psychologists, ...SEO_THERAPISTS] };
+  },
+};
+
+/**
  * One mock backend instance. `overrides` is { 'GET /path': data | (ctx) => data },
  * matched on the exact path before the route table (same shape as routeApi in
- * mockBackend.mjs). Returns { handle(req) → { status, body }, requests, unmatched, state }.
+ * mockBackend.mjs). `mode: 'seo'` adds SEO_OVERRIDES. Returns { handle(req) → { status, body }, requests, unmatched, state }.
  * `state` is a per-instance object handlers keep things in: signing in, paying,
  * cancelling and rescheduling change it, and the client reads (sessions, refunds)
  * answer from it, so a journey sees its own changes. Nothing writes to it on the
  * pages the screenshot gate opens, so those answers stay the fixed data.
  */
-export function createMockApi({ overrides = {} } = {}) {
+export function createMockApi({ overrides = {}, mode } = {}) {
+  if (mode === 'seo') overrides = { ...SEO_OVERRIDES, ...overrides };
   const requests = [];
   const unmatched = [];
   const state = {};

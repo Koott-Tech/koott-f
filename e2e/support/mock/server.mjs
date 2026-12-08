@@ -17,8 +17,9 @@ const CORS = {
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
 };
 
-export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = true } = {}) {
-  const api = createMockApi();
+/** mode: 'seo' adds the SEO check's data (see createMockApi); gate and journeys use the default. */
+export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = true, mode } = {}) {
+  const api = createMockApi({ mode });
   const server = http.createServer((req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
     if (req.url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain', ...CORS }); res.end('ok'); return; }

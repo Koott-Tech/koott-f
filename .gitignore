@@ -79,3 +79,6 @@ __pycache__/
 # Client journeys and LCP baseline production builds (npm run journeys, npm run perf:lcp)
 /.next-journeys/
 /.next-perf/
+
+# SEO check production build (npm run seo:check)
+/.next-seo/

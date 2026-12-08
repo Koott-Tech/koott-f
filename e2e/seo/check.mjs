@@ -1,0 +1,201 @@
+// The SEO check (story 15.1, INV-5): every URL of the live baseline, as a build
+// serves it, against what koott.in serves (e2e/seo/baseline.json).
+//
+//   npm run seo:check                         build into .next-seo, serve it on :3500
+//                                             with the mock backend (SEO mode, :5998),
+//                                             check all 414 URLs, stop both
+//   npm run seo:check -- --base-url <url>     check a server that is already running
+//                                             (e.g. the demo); nothing is started
+//   npm run seo:check -- --kinds page,therapist   only these kinds (add `route` for
+//                                             /assessments, /better-parenting, /profile)
+//   npm run seo:check -- --only /a,/b          only these URLs
+//   npm run seo:check -- --reuse-build        skip the build when .next-seo holds one
+//   npm run seo:check -- --quiet              print failures and the summary only
+//
+// Offline by default: the build reads the mock backend, never koott-b or the
+// network. Prints one line per URL (PASS / FAIL naming each failing field), a
+// summary per kind, and exits 1 when any URL fails. Post, category, member,
+// event and job URLs that answer 404 are labelled "missing data" (story 15.2
+// loads the backup); they still fail. The rules are in compare.mjs; the allowed
+// EX-8 title fixes and the exceptions are in expectations.mjs.
+
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { extractSeo } from './extract.mjs';
+import { EXTRA_ROUTES, checkExtraRoute, compareUrl, formatResult, pathOnly, summarise } from './compare.mjs';
+import { ALLOWED_TITLES, EXCEPTIONS } from './expectations.mjs';
+import { startMockServer } from '../support/mock/server.mjs';
+import { mockAppEnv } from '../support/mock/env.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../..');
+const PORT = 3500;
+const MOCK_PORT = 5998;
+const DIST = '.next-seo';
+const UA = 'Mozilla/5.0 (compatible; koott-seo-check/1.0)';
+const CONCURRENCY = 6;
+const MAX_HOPS = 5;
+
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
+function args(argv) {
+  const get = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
+  const list = (v) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : null);
+  return {
+    baseUrl: get('--base-url'),
+    kinds: list(get('--kinds')),
+    only: list(get('--only')),
+    reuse: argv.includes('--reuse-build'),
+    quiet: argv.includes('--quiet'),
+    json: get('--json'),
+  };
+}
+
+/** GETs a URL on the build, following redirects by hand so each hop is seen. */
+export async function fetchLocal(base, urlPath) {
+  const origin = new URL(base).origin;
+  const chain = [];
+  let url = new URL(urlPath, base).href;
+  for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
+    let res;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        res = await fetch(url, { headers: { 'user-agent': UA, accept: 'text/html' }, redirect: 'manual' });
+        break;
+      } catch (err) {
+        if (attempt >= 2) return { status: 0, chain, error: String(err.message || err) };
+        await sleep(500 * (attempt + 1));
+      }
+    }
+    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+      const next = new URL(res.headers.get('location'), url);
+      chain.push({ status: res.status, to: next.origin === origin ? `${next.pathname}${next.search}` : next.href });
+      await res.arrayBuffer().catch(() => {});
+      url = next.href;
+      continue;
+    }
+    const html = await res.text();
+    const seo = extractSeo(html);
+    const header = res.headers.get('x-robots-tag');
+    return {
+      status: res.status,
+      chain,
+      ...seo,
+      robots: [seo.robots, header].filter(Boolean).join(', ') || null,
+    };
+  }
+  return { status: 0, chain, error: 'too many redirects' };
+}
+
+async function waitFor(url, ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try { const r = await fetch(url, { redirect: 'manual' }); await r.arrayBuffer(); return; } catch { /* not up yet */ }
+    await sleep(1000);
+  }
+  throw new Error(`${url} did not answer within ${Math.round(ms / 1000)} s`);
+}
+
+/** The mock backend in SEO mode, then a production build served on PORT. */
+async function answers(url) {
+  try { const r = await fetch(url, { redirect: 'manual' }); await r.arrayBuffer(); return true; } catch { return false; }
+}
+
+async function startServers({ reuse }) {
+  const mockOrigin = `http://127.0.0.1:${MOCK_PORT}`;
+  // Something already on the port would be checked instead of this build.
+  if (await answers(`http://localhost:${PORT}`)) throw new Error(`port ${PORT} is already in use; stop what runs there first`);
+  const mock = await startMockServer({ port: MOCK_PORT, mode: 'seo', log: false });
+  const appOrigin = `http://localhost:${PORT}`;
+  const env = {
+    ...process.env,
+    ...mockAppEnv({ appOrigin, mockOrigin }),
+    NEXT_DIST_DIR: DIST,
+    ...(reuse ? { E2E_REUSE_BUILD: '1' } : {}),
+  };
+  process.stdout.write(`Building into ${DIST} and serving on ${appOrigin} (mock backend ${mockOrigin}, SEO mode)\n`);
+  // Its own process group, so stopping it also stops the Next server it starts
+  // (as Playwright does for the gate's webServer).
+  const server = spawn(process.execPath, [path.join(root, 'e2e/gate/serve.mjs'), String(PORT)], {
+    cwd: root, env, stdio: ['ignore', 'ignore', 'pipe'], detached: true,
+  });
+  const killGroup = (sig) => { try { process.kill(-server.pid, sig); } catch { /* already gone */ } };
+  process.once('SIGINT', () => { killGroup('SIGTERM'); process.exit(130); });
+  let stderr = '';
+  server.stderr.on('data', (c) => { stderr += c; if (stderr.length > 20000) stderr = stderr.slice(-20000); });
+  const exited = new Promise((resolve) => { server.on('exit', (code) => resolve(code)); });
+  const up = waitFor(appOrigin, 900_000);
+  const first = await Promise.race([up.then(() => 'up'), exited.then((c) => `exit ${c}`)]);
+  if (first !== 'up') {
+    killGroup('SIGTERM');
+    await mock.close();
+    throw new Error(`the build or server stopped (${first})\n${stderr.slice(-4000)}`);
+  }
+  const stop = async () => {
+    killGroup('SIGTERM');
+    await Promise.race([exited, sleep(5000)]);
+    killGroup('SIGKILL');
+    await mock.close();
+  };
+  return { base: appOrigin, stop };
+}
+
+async function pool(items, n, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: n }, async () => {
+    while (next < items.length) { const i = next; next += 1; out[i] = await fn(items[i]); }
+  }));
+  return out;
+}
+
+export async function runCheck({ base, entries, baseline, extra = [] }) {
+  const results = await pool(entries, CONCURRENCY, async (live) => {
+    const local = await fetchLocal(base, live.url);
+    return compareUrl(live, local, { baseline, allowedTitles: ALLOWED_TITLES, exceptions: EXCEPTIONS });
+  });
+  for (const url of extra) results.push(checkExtraRoute(url, await fetchLocal(base, url)));
+  return results;
+}
+
+async function main() {
+  const o = args(process.argv.slice(2));
+  const all = JSON.parse(fs.readFileSync(path.join(here, 'baseline.json'), 'utf8')).urls;
+  const baseline = new Map(all.map((e) => [pathOnly(e.url), e]));
+  let entries = all;
+  if (o.kinds) entries = entries.filter((e) => o.kinds.includes(e.kind));
+  if (o.only) entries = entries.filter((e) => o.only.includes(e.url));
+
+  let servers = null;
+  let base = o.baseUrl;
+  if (!base) { servers = await startServers({ reuse: o.reuse }); base = servers.base; }
+
+  let results;
+  try {
+    const extra = o.only || (o.kinds && !o.kinds.includes('route')) ? [] : EXTRA_ROUTES;
+    process.stdout.write(`Checking ${entries.length} baseline URLs and ${extra.length} other routes against ${base}\n`);
+    results = await runCheck({ base, entries, baseline, extra });
+  } finally {
+    if (servers) await servers.stop();
+  }
+
+  for (const r of results) if (!o.quiet || r.outcome !== 'pass') process.stdout.write(`${formatResult(r)}\n`);
+  const s = summarise(results);
+  const kinds = Object.keys(s.byKind).sort();
+  process.stdout.write('\nkind       total  pass  fail  missing-data  exception\n');
+  for (const k of kinds) {
+    const c = s.byKind[k];
+    process.stdout.write(`${k.padEnd(10)} ${String(c.total).padStart(5)} ${String(c.pass).padStart(5)} ${String(c.fail).padStart(5)} ${String(c['missing data']).padStart(13)} ${String(c.exception).padStart(10)}\n`);
+  }
+  const noindex = results.filter((r) => r.notes.some((n) => n.startsWith('noindex'))).length;
+  const passed = results.filter((r) => r.outcome === 'pass').length;
+  process.stdout.write(`\nSEO check: ${passed}/${results.length} pass, ${s.failing} fail (${results.filter((r) => r.outcome === 'missing data').length} missing data), ${results.filter((r) => r.outcome === 'exception').length} exception(s); noindex reported as expected on ${noindex}\n`);
+  if (o.json) fs.writeFileSync(o.json, `${JSON.stringify(results, null, 2)}\n`);
+  process.exitCode = s.exitCode;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  main().catch((err) => { process.stderr.write(`${err.stack || err}\n`); process.exitCode = 2; });
+}
