@@ -54,6 +54,12 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@fontsource/figtree": "^5.3.1",
+    "@fontsource/gochi-hand": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
+    "@fontsource/varela-round": "^5.3.1",
+    "@fontsource/work-sans": "^5.3.1",
     "@playwright/test": "^1.58.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",

@@ -1,0 +1,49 @@
+// The fixed-data koott-b over HTTP, for the Next server's own fetches (server
+// components, ISR and `next build`), which page.route can't intercept.
+//
+//   node e2e/support/mock/server.mjs            listens on 127.0.0.1:5999
+//
+// Playwright starts it first in a config's webServer list (see
+// playwright.gate.config.mjs); GET /health answers once it is up. Calls nothing
+// knows about get a 404 and are logged to stderr, so a missing fixture shows up.
+
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { MOCK_PORT, createMockApi } from './api.mjs';
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Requested-With',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+};
+
+export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = true } = {}) {
+  const api = createMockApi();
+  const server = http.createServer((req, res) => {
+    if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
+    if (req.url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain', ...CORS }); res.end('ok'); return; }
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let body = null;
+      try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null; } catch { body = null; }
+      const out = api.handle({ method: req.method, url: req.url, body, headers: req.headers });
+      if (log && out.status === 404) process.stderr.write(`[mock-backend] 404 ${req.method} ${req.url}\n`);
+      res.writeHead(out.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS });
+      res.end(JSON.stringify(out.body));
+    });
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => resolve({ server, api, close: () => new Promise((r) => server.close(r)) }));
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  startMockServer().then(() => {
+    process.stdout.write(`[mock-backend] listening on http://127.0.0.1:${MOCK_PORT}\n`);
+  }, (err) => {
+    process.stderr.write(`[mock-backend] could not start: ${err.message}\n`);
+    process.exit(1);
+  });
+}

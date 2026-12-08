@@ -1,0 +1,110 @@
+// The fixed-data koott-b: one route table, used two ways so the browser and the
+// Next server always see the same answers:
+//   - server.mjs serves it over HTTP on 127.0.0.1:5999 for the Next server's own
+//     fetches (server components, ISR, `next build`), which page.route can't see;
+//   - browser.mjs answers the browser's calls with it through page.route, where a
+//     test can override single endpoints and read what was asked.
+//
+// Adding an endpoint: write its data as a function in fixtures/<noun>.mjs, then add
+// one line to ROUTES below: [METHOD, '/path/with/:params', (ctx) => data]. The
+// handler's return value is sent as { success: true, data }; return
+// ctx.raw(status, body) for anything else. Paths are matched without the /api prefix.
+
+import { blogList, siteConfig } from './fixtures/site.mjs';
+import {
+  psychologistDetails, psychologistList, psychologistOrder, psychologistPackages, psychologistSlots,
+} from './fixtures/therapists.mjs';
+import {
+  clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
+  followUp, sessionById,
+} from './fixtures/client.mjs';
+
+export const MOCK_PORT = 5999;
+export const MOCK_ORIGIN = `http://127.0.0.1:${MOCK_PORT}`;
+export const MOCK_API = `${MOCK_ORIGIN}/api`;
+
+const notFound = (ctx, what = 'Not found') => ctx.raw(404, { success: false, message: what });
+
+/** [method, path pattern, handler(ctx)] — ctx: { method, path, params, query, body, headers, raw, state } */
+export const ROUTES = [
+  // Public therapist data (Home, profile, booking, ad landing; also the server's 404 check).
+  ['GET', '/public/psychologists', () => psychologistList()],
+  ['GET', '/public/psychologists/order', () => psychologistOrder()],
+  ['GET', '/public/psychologists/:id/details', (ctx) => psychologistDetails(ctx.params.id) || notFound(ctx)],
+  ['GET', '/public/psychologists/:id/packages', (ctx) => psychologistPackages(ctx.params.id)],
+  ['GET', '/availability/public/psychologist/:id/slots', (ctx) => psychologistSlots(ctx.params.id, ctx.query)],
+
+  // Content.
+  ['GET', '/blogs', (ctx) => blogList({ limit: ctx.query.limit })],
+  ['GET', '/site-config/:key', (ctx) => siteConfig(ctx.params.key)],
+
+  // The signed-in client's account.
+  ['GET', '/clients/profile', () => clientProfile()],
+  ['GET', '/clients/sessions', () => clientSessions()],
+  ['GET', '/clients/sessions/:id', (ctx) => {
+    const s = sessionById(ctx.params.id);
+    return s ? { session: s } : notFound(ctx, 'Session not found');
+  }],
+  ['GET', '/clients/sessions/:id/calendar', (ctx) => ({ google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=Koott+session+${ctx.params.id}`, ics: null })],
+  ['GET', '/clients/refunds', () => clientRefunds()],
+  ['GET', '/clients/payments', () => clientPayments()],
+  ['GET', '/clients/packages', () => clientPackages()],
+  ['GET', '/clients/receipts', () => clientReceipts()],
+  ['GET', '/clients/follow-up', () => followUp()],
+
+  // Koott's own analytics (the browser batches events here): accepted and dropped.
+  ['POST', '/analytics/events', () => ({})],
+  ['POST', '/analytics/identify', () => ({})],
+  ['POST', '/analytics/consent', () => ({})],
+];
+
+const compiled = ROUTES.map(([method, pattern, handler]) => {
+  const keys = [];
+  const re = new RegExp(`^${pattern.replace(/:([a-zA-Z_]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; })}/?$`);
+  return { method, pattern, re, keys, handler };
+});
+
+/**
+ * One mock backend instance. `overrides` is { 'GET /path': data | (ctx) => data },
+ * matched on the exact path before the route table (same shape as routeApi in
+ * mockBackend.mjs). Returns { handle(req) → { status, body }, requests, unmatched, state }.
+ * `state` is a per-instance object handlers may keep things in (journeys that
+ * change data); the shipped routes don't use it.
+ */
+export function createMockApi({ overrides = {} } = {}) {
+  const requests = [];
+  const unmatched = [];
+  const state = {};
+
+  function handle({ method = 'GET', url, body = null, headers = {} }) {
+    const u = new URL(url, MOCK_ORIGIN);
+    const path = u.pathname.replace(/^\/api(?=\/|$)/, '') || '/';
+    const query = Object.fromEntries(u.searchParams);
+    const raw = (status, b) => ({ __raw: true, status, body: b });
+    const ctx = { method, path, params: {}, query, body, headers, raw, state };
+    requests.push({ method, path, query, body });
+
+    let handler = null;
+    const o = overrides[`${method} ${path}`];
+    if (o !== undefined) handler = typeof o === 'function' ? o : () => o;
+    if (!handler) {
+      for (const r of compiled) {
+        if (r.method !== method) continue;
+        const m = path.match(r.re);
+        if (!m) continue;
+        r.keys.forEach((k, i) => { ctx.params[k] = decodeURIComponent(m[i + 1]); });
+        handler = r.handler;
+        break;
+      }
+    }
+    if (!handler) {
+      unmatched.push(`${method} ${path}`);
+      return { status: 404, body: { success: false, message: `Not mocked: ${method} ${path}` } };
+    }
+    const out = handler(ctx);
+    if (out && out.__raw) return { status: out.status, body: out.body };
+    return { status: 200, body: { success: true, data: out ?? {} } };
+  }
+
+  return { handle, requests, unmatched, state };
+}

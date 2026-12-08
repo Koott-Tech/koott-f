@@ -1,0 +1,199 @@
+// Therapists: GET /public/psychologists (the list), /public/psychologists/:id/details,
+// /public/psychologists/:id/packages, /public/psychologists/order and
+// /availability/public/psychologist/:id/slots.
+//
+// Fictional people. Photos are the design's placeholder avatars in /public, so
+// nothing is fetched from off the machine. The first one (display_order 1) is
+// the one the reference pages open: THERAPIST_SLUG.
+
+import { FIXED_NOW_MS, addDays, istInstant } from '../clock.mjs';
+
+const mk = (o) => ({
+  name: `${o.first_name} ${o.last_name}`,
+  card_intro: null,
+  personality_traits: [],
+  specialist_category: null,
+  session_modes: ['online'],
+  languages: ['Malayalam', 'English'],
+  ...o,
+  short_description: o.description.length > 160 ? `${o.description.slice(0, 157)}...` : o.description,
+});
+
+export const THERAPISTS = [
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000001',
+    first_name: 'Meera',
+    last_name: 'Nair',
+    designation: 'Clinical Psychologist',
+    experience_years: 9,
+    cover_image_url: '/avatars/maria-lubin.webp',
+    price: 1500,
+    display_order: 1,
+    area_of_expertise: ['anxiety', 'depression', 'relationships', 'stress-burnout', 'overthinking', 'self-esteem', 'sleep'],
+    description:
+      'I work with adults who feel stuck in worry, low mood or old patterns in their relationships. Sessions are a calm, unhurried place to make sense of what is happening and to practise small changes that last.',
+    session_modes: ['online', 'in_person'],
+  }),
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000002',
+    first_name: 'Arjun',
+    last_name: 'Varma',
+    designation: 'Counselling Psychologist',
+    experience_years: 6,
+    cover_image_url: '/avatars/michael-ekstrom.webp',
+    price: 1200,
+    display_order: 2,
+    area_of_expertise: ['career', 'stress-burnout', 'anger', 'life-transitions'],
+    description: 'Practical, warm sessions for work stress, big decisions and the anger that comes with feeling unheard.',
+  }),
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000003',
+    first_name: 'Lakshmi',
+    last_name: 'Pillai',
+    designation: 'Psychiatrist',
+    experience_years: 12,
+    cover_image_url: '/avatars/livia-saris.webp',
+    price: 2000,
+    display_order: 3,
+    area_of_expertise: ['bipolar', 'depression', 'ocd', 'sleep'],
+    description: 'Medication reviews and psychiatric care alongside therapy, explained in plain words.',
+  }),
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000004',
+    first_name: 'Rahul',
+    last_name: 'Menon',
+    designation: 'Clinical Psychologist',
+    experience_years: 7,
+    cover_image_url: '/avatars/john-clarkson.webp',
+    price: 1500,
+    display_order: 4,
+    area_of_expertise: ['sexual-health', 'intimacy', 'relationships', 'anxiety'],
+    description: 'A safe space for questions about sex, intimacy and closeness, for individuals and couples.',
+  }),
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000005',
+    first_name: 'Anjali',
+    last_name: 'Thomas',
+    designation: 'Child Psychologist',
+    experience_years: 5,
+    cover_image_url: '/avatars/kianna-vaccaro.webp',
+    price: 1300,
+    display_order: 5,
+    area_of_expertise: ['child-adolescent', 'parenting', 'adhd', 'learning-academic'],
+    description: 'Play-based work with children and clear, kind guidance for the parents around them.',
+  }),
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000006',
+    first_name: 'Joseph',
+    last_name: 'Kurian',
+    designation: 'Psychologist',
+    experience_years: 4,
+    cover_image_url: '/avatars/jaydon-aminoff.webp',
+    price: 1000,
+    display_order: 6,
+    area_of_expertise: ['grief', 'loneliness', 'trauma'],
+    description: 'Gentle support through loss, loneliness and the things that are hard to say out loud.',
+  }),
+];
+
+/** The slug rule of lib/therapistSlug.js ("Meera Nair" → "meera-nair"). */
+export const slugOf = (t) => `${t.first_name}-${t.last_name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** The therapist the reference pages open (/service-page/meera-nair, /book/meera-nair). */
+export const THERAPIST = THERAPISTS[0];
+export const THERAPIST_SLUG = slugOf(THERAPIST);
+
+export const byId = (id) => THERAPISTS.find((t) => t.id === id) || null;
+
+/** GET /public/psychologists → data */
+export const psychologistList = () => ({ psychologists: THERAPISTS, cache_version: 1 });
+
+/** GET /public/psychologists/:id/details → data (the full record the profile reads). */
+export function psychologistDetails(id) {
+  const t = byId(id);
+  if (!t) return null;
+  return {
+    psychologist: {
+      ...t,
+      languages_json: t.languages,
+      registration_number: `RCI A${String(40000 + t.display_order * 1117)}`,
+      ug_college: 'BA Psychology, St. Teresa’s College, Ernakulam',
+      pg_college: 'MSc Clinical Psychology, University of Kerala',
+      mphil_college: t.designation.startsWith('Clinical') ? 'M.Phil Clinical Psychology, NIMHANS' : null,
+      phd_college: null,
+      approaches: [
+        { title: 'Cognitive Behavioural Therapy', note: 'Noticing the thoughts behind a feeling, and testing them gently.' },
+        { title: 'Acceptance and Commitment Therapy', note: 'Making room for hard feelings while moving towards what matters.' },
+        { title: 'Mindfulness-based therapy', note: null },
+        { title: 'Solution-focused therapy', note: null },
+      ],
+      faq_question_1: 'What happens in the first session?',
+      faq_answer_1: 'We talk about what brought you here and what you would like to be different. There is no pressure to share everything at once.',
+      faq_question_2: 'How many sessions will I need?',
+      faq_answer_2: 'Most people notice a change within six to eight sessions. We review together as we go.',
+      faq_question_3: 'Is what I say private?',
+      faq_answer_3: 'Yes. What you share stays between us, except where someone’s safety is at risk.',
+      intro_video_url: null,
+      profile_videos: [],
+      profile_media: [],
+    },
+  };
+}
+
+/** GET /public/psychologists/:id/packages → data */
+export function psychologistPackages(id) {
+  const t = byId(id);
+  if (!t) return { packages: [] };
+  const p = Number(t.price);
+  const psychiatry = /psychiatr/i.test(t.designation);
+  const rows = psychiatry
+    ? [
+        { package_type: 'psychiatry_30', session_count: 1, price: p },
+        { package_type: 'psychiatry_15', session_count: 1, price: Math.round(p * 0.6) },
+      ]
+    : [
+        { package_type: 'individual', session_count: 1, price: p },
+        { package_type: 'package_3', session_count: 3, price: p * 3 - 300 },
+        { package_type: 'package_6', session_count: 6, price: p * 6 - 900 },
+        { package_type: 'couple', session_count: 1, price: p + 1000 },
+        { package_type: 'couple_package_3', session_count: 3, price: (p + 1000) * 3 - 500 },
+      ];
+  return {
+    packages: rows.map((r, i) => ({
+      id: `${t.id.slice(0, 8)}-pkg-${i + 1}`,
+      psychologist_id: t.id,
+      name: r.session_count > 1 ? `${r.session_count} sessions` : 'Single session',
+      is_active: true,
+      ...r,
+    })),
+  };
+}
+
+/** GET /public/psychologists/order → data: soonest first; the first is free within the hour. */
+export function psychologistOrder() {
+  const minutes = [25, 150, 300, 1560, 1680, 3000];
+  return {
+    order: THERAPISTS.map((t, i) => ({
+      id: t.id,
+      nextAvailableAt: new Date(FIXED_NOW_MS + minutes[i] * 60_000).toISOString(),
+      slotsOnDay: [3, 2, 4, 1, 2, 3][i],
+    })),
+  };
+}
+
+/** The IST start times offered on each working day (Sundays off). */
+export const SLOT_TIMES = ['09:00:00', '10:30:00', '12:00:00', '15:00:00', '16:30:00', '18:00:00', '19:30:00'];
+
+/**
+ * GET /availability/public/psychologist/:id/slots?startDate&endDate&type → data.
+ * The same times every working day, so the answer depends only on the dates asked for.
+ */
+export function psychologistSlots(id, { startDate, endDate } = {}) {
+  if (!byId(id) || !startDate || !endDate) return { days: [] };
+  const days = [];
+  for (let d = startDate; d <= endDate && days.length < 62; d = addDays(d, 1)) {
+    if (new Date(`${d}T00:00:00Z`).getUTCDay() === 0) continue;
+    days.push({ date: d, slots: SLOT_TIMES.map((time) => ({ time, startsAt: istInstant(d, time) })) });
+  }
+  return { days };
+}

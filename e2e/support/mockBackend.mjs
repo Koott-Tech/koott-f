@@ -3,6 +3,8 @@
 // playwright.config.mjs, and records the requests so tests can check them.
 // Anything else off localhost is refused, so a test can't reach a real service.
 
+import { CLIENT_USER as CLIENT_ACCOUNT } from './mock/fixtures/client.mjs';
+
 export const MOCK_API = 'http://127.0.0.1:5999/api';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -12,7 +14,10 @@ export const fakeToken = () => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub:
 
 export const ADMIN = { id: 'u-admin', email: 'admin@e2e.test', role: 'admin', first_name: 'E2E', last_name: 'Admin' };
 
-/** A signed-in user for each staff role the smoke tests use. */
+/**
+ * A signed-in user for each staff role the smoke tests use, and `client`: Asha
+ * Menon, the client whose account the fixed-data backend (mock/) serves.
+ */
 export const USERS = {
   admin: ADMIN,
   superadmin: { id: 'u-super', email: 'super@e2e.test', role: 'superadmin', first_name: 'E2E', last_name: 'Super' },
@@ -20,11 +25,15 @@ export const USERS = {
   hr: { id: 'u-hr', email: 'hr@e2e.test', role: 'hr', first_name: 'E2E', last_name: 'HR' },
   marketing: { id: 'u-mkt', email: 'mkt@e2e.test', role: 'marketing', first_name: 'E2E', last_name: 'Marketing' },
   staff: { id: 'u-staff', email: 'staff@e2e.test', role: 'staff', first_name: 'E2E', last_name: 'Staff' },
+  client: CLIENT_ACCOUNT,
 };
 
 /**
  * Sign in the way AuthContext restores a remembered session (authStorage
- * keys). `target` is a page or a browser context; `role` picks from USERS.
+ * keys). `target` is a page or a browser context; `role` picks from USERS
+ * (`'client'` for the client pages). This is the one place tests sign in: when
+ * the session moves to an httpOnly cookie (story 10.2), change it here and
+ * every spec follows.
  */
 export async function signIn(target, role = 'admin') {
   const token = fakeToken();
