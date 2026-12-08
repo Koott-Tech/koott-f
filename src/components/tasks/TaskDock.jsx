@@ -128,7 +128,7 @@ export default function TaskDock({ bottom = 16, inline = false, dark = false, on
           <button type="button" onClick={() => setReporting(true)} className={btn} title="Report a problem" aria-label="Report a problem">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
           </button>
-          <button type="button" onClick={() => setAdding(true)} className={btn} title="Quick add a task (press T)" aria-label="Quick add a task">
+          <button type="button" onClick={() => setAdding(true)} className={btn} title="Quick add a task (press T)" aria-label="Quick add a task" aria-keyshortcuts="T">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
           </button>
           <button type="button" onClick={() => { setOpen((o) => !o); if (!open) load(); }} className={`${btn} relative`} title="Notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open}>

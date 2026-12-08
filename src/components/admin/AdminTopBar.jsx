@@ -4,8 +4,8 @@ import { useState, useSyncExternalStore } from 'react';
 import {
   RiArrowDownSLine,
   RiLogoutBoxRLine,
+  RiMailLine,
   RiMenuLine,
-  RiNotification3Line,
   RiSearchLine,
   RiSideBarLine,
 } from '@remixicon/react';
@@ -48,8 +48,9 @@ export function isSearchShortcut(event) {
  *   sidebarId: the sidebar's id, for the toggle's aria-controls
  * - onOpenMobileNav(): opens the nav drawer (below lg)
  * - onOpenSearch(): the ⌘K trigger (S1.6 palette)
- * - onOpenInbox(), inboxCount: the bell (S1.5 inbox); a count > 0 shows a badge
- * - inboxRef: set on the bell's wrapper, so the inbox popover can anchor to it
+ * - onOpenInbox(), inboxCount: the inbox (S1.5), a mail icon so it isn't
+ *   mistaken for TaskDock's notifications bell; a count > 0 shows a badge
+ * - inboxRef: set on the inbox button's wrapper, so the inbox popover can anchor to it
  * - actions: extra controls before the bell (TaskDock today)
  */
 export default function AdminTopBar({
@@ -86,7 +87,6 @@ export default function AdminTopBar({
           aria-label={toggleLabel}
           aria-expanded={isSidebarOpen}
           aria-controls={sidebarId}
-          title={toggleLabel}
           onClick={onToggleSidebar}
           className="hidden lg:inline-flex"
         />
@@ -123,7 +123,7 @@ export default function AdminTopBar({
         {actions}
         {onOpenInbox && (
           <span ref={inboxRef} className="relative inline-flex">
-            <IconButton icon={RiNotification3Line} aria-label={inboxLabel} aria-haspopup="dialog" onClick={onOpenInbox} />
+            <IconButton icon={RiMailLine} aria-label={inboxLabel} aria-haspopup="dialog" onClick={onOpenInbox} />
             {unread > 0 && (
               <span
                 aria-hidden

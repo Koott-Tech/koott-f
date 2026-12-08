@@ -34,6 +34,7 @@ import TaskDock from '@/components/tasks/TaskDock';
 import BoardRoot from '@/components/admin/BoardRoot';
 import AdminNav from '@/components/admin/AdminNav';
 import AdminTopBar, { isSearchShortcut } from '@/components/admin/AdminTopBar';
+import HoverHints from './HoverHints';
 import AdminInbox from '@/components/admin/AdminInbox';
 import AdminCommandPalette from '@/components/admin/AdminCommandPalette';
 import AdminTabBar from '@/components/admin/AdminTabBar';
@@ -131,6 +132,7 @@ export default function AdminShell({ area = 'admin', children }) {
     <NavCountsContext.Provider value={countsValue}>
       <BoardRoot className="min-h-screen bg-background-primary-default text-text-primary">
         <SkipLink />
+        <HoverHints />
         {/* Laptop sidebar */}
         <aside
           id={SIDEBAR_ID}
