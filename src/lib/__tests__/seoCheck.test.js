@@ -1,7 +1,7 @@
 // Story 15.1, reqs 2, 3 and 8: the SEO check's rules (e2e/seo/compare.mjs) and
 // how it reads a page (e2e/seo/extract.mjs).
 import {
-  EXTRA_ROUTES, brandCount, checkExtraRoute, compareUrl, pathOnly, summarise,
+  EXTRA_ROUTES, NOT_FOUND_ROUTES, brandCount, checkExtraRoute, checkNotFoundRoute, compareUrl, pathOnly, summarise,
 } from '../../../e2e/seo/compare.mjs';
 import { decodeEntities, extractSeo } from '../../../e2e/seo/extract.mjs';
 
@@ -166,6 +166,17 @@ describe('checkExtraRoute (req 5)', () => {
     expect(checkExtraRoute('/profile', { ...ok, canonical: null }).ok).toBe(true);
     expect(checkExtraRoute('/profile', { ...ok, canonical: 'http://x/' }).problems[0].field).toBe('canonical');
     expect(checkExtraRoute('/profile', { ...ok, canonical: null, title: 'A | Koott | Koott' }).problems[0].field).toBe('title');
+  });
+});
+
+describe('checkNotFoundRoute', () => {
+  it('passes only a real 404 for an unknown therapist slug', () => {
+    expect(NOT_FOUND_ROUTES).toContain('/service-page/zzz-nobody-here');
+    expect(checkNotFoundRoute('/service-page/x', { status: 404, chain: [] }).ok).toBe(true);
+    const soft = checkNotFoundRoute('/service-page/x', { status: 200, chain: [], title: 'Page not found | Koott' });
+    expect(soft.ok).toBe(false);
+    expect(soft.problems[0].field).toBe('status');
+    expect(checkNotFoundRoute('/service-page/x', { status: 404, chain: [{ status: 308, to: '/' }] }).ok).toBe(false);
   });
 });
 

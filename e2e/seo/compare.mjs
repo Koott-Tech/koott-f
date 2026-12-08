@@ -168,6 +168,20 @@ export function checkExtraRoute(url, local) {
   return { url, kind: 'route', ok: !problems.length, outcome, problems, notes, against: url };
 }
 
+/**
+ * URLs that must answer a real 404, not a 200 "not found" page (a soft 404 that
+ * search engines may keep): an unknown therapist slug.
+ */
+export const NOT_FOUND_ROUTES = ['/service-page/zzz-nobody-here'];
+
+export function checkNotFoundRoute(url, local) {
+  const problems = [];
+  if ((local.chain || []).length) problems.push({ field: 'redirects', message: `redirects (${local.chain.map((h) => `${h.status}->${h.to}`).join(', ')}); a 404 here` });
+  else if (local.status !== 404) problems.push({ field: 'status', message: `${local.status || 'no answer'}; an unknown URL answers 404 (soft 404 otherwise)` });
+  const notes = isNoindex(local.robots) ? ['noindex: expected in dev and demo'] : [];
+  return { url, kind: 'route', ok: !problems.length, outcome: problems.length ? 'fail' : 'pass', problems, notes, against: url };
+}
+
 /** Pass / fail / missing data / exception counts per kind, and the run's exit code. */
 export function summarise(results) {
   const byKind = {};

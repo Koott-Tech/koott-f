@@ -7,7 +7,8 @@
 //   npm run seo:check -- --base-url <url>     check a server that is already running
 //                                             (e.g. the demo); nothing is started
 //   npm run seo:check -- --kinds page,therapist   only these kinds (add `route` for
-//                                             /assessments, /better-parenting, /profile)
+//                                             /assessments, /better-parenting, /profile and
+//                                             an unknown therapist slug, which must be a 404)
 //   npm run seo:check -- --only /a,/b          only these URLs
 //   npm run seo:check -- --reuse-build        skip the build when .next-seo holds one
 //   npm run seo:check -- --quiet              print failures and the summary only
@@ -24,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractSeo } from './extract.mjs';
-import { EXTRA_ROUTES, checkExtraRoute, compareUrl, formatResult, pathOnly, summarise } from './compare.mjs';
+import { EXTRA_ROUTES, NOT_FOUND_ROUTES, checkExtraRoute, checkNotFoundRoute, compareUrl, formatResult, pathOnly, summarise } from './compare.mjs';
 import { ALLOWED_TITLES, EXCEPTIONS } from './expectations.mjs';
 import { startMockServer } from '../support/mock/server.mjs';
 import { mockAppEnv } from '../support/mock/env.mjs';
@@ -156,7 +157,10 @@ export async function runCheck({ base, entries, baseline, extra = [] }) {
     const local = await fetchLocal(base, live.url);
     return compareUrl(live, local, { baseline, allowedTitles: ALLOWED_TITLES, exceptions: EXCEPTIONS });
   });
-  for (const url of extra) results.push(checkExtraRoute(url, await fetchLocal(base, url)));
+  for (const url of extra) {
+    const local = await fetchLocal(base, url);
+    results.push(NOT_FOUND_ROUTES.includes(url) ? checkNotFoundRoute(url, local) : checkExtraRoute(url, local));
+  }
   return results;
 }
 
@@ -174,7 +178,7 @@ async function main() {
 
   let results;
   try {
-    const extra = o.only || (o.kinds && !o.kinds.includes('route')) ? [] : EXTRA_ROUTES;
+    const extra = o.only || (o.kinds && !o.kinds.includes('route')) ? [] : [...EXTRA_ROUTES, ...NOT_FOUND_ROUTES];
     process.stdout.write(`Checking ${entries.length} baseline URLs and ${extra.length} other routes against ${base}\n`);
     results = await runCheck({ base, entries, baseline, extra });
   } finally {
