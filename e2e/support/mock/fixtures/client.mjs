@@ -151,11 +151,12 @@ function sessionsNow(state = {}) {
 export const sessionById = (id, state) => sessionsNow(state).find((s) => s.id === id) || null;
 
 const startMs = (s) => new Date(`${s.scheduled_date}T${s.scheduled_time}+05:30`).getTime();
-const ENDED_STATUSES = ['completed', 'cancelled', 'no_show', 'noshow'];
+const ENDED_STATUSES = ['completed', 'cancelled', 'canceled', 'refunded', 'no_show', 'noshow'];
+const CANCELLED_STATUSES = ['cancelled', 'canceled'];
 
 /**
  * GET /clients/sessions?status → data. With `status` it filters as koott-b's
- * getSessions does: 'upcoming' leaves out completed/cancelled/no-show and anything
+ * getSessions does: 'upcoming' leaves out completed/cancelled/canceled/refunded/no-show and anything
  * that has ended (start + 50 min) by `now`, nearest first; another value matches
  * the status exactly, most recent first. Without one, the fixed order.
  */
@@ -165,6 +166,8 @@ export const clientSessions = (state, { status } = {}, now = FIXED_NOW_MS) => {
     sessions = sessions
       .filter((s) => !ENDED_STATUSES.includes(s.status) && startMs(s) + 50 * 60_000 > now)
       .sort((a, b) => startMs(a) - startMs(b));
+  } else if (status === 'cancelled') {
+    sessions = sessions.filter((s) => CANCELLED_STATUSES.includes(s.status)).sort((a, b) => startMs(b) - startMs(a));
   } else if (status) {
     sessions = sessions.filter((s) => s.status === status).sort((a, b) => startMs(b) - startMs(a));
   }

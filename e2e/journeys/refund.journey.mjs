@@ -50,6 +50,13 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
     await expect(sheet).toBeHidden();
   });
 
+  await test.step('The cancelled session leaves the sessions page', async () => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { name: 'Your sessions', level: 1 })).toBeVisible();
+    await expect(card('Thu, 10 Dec 2026')).toBeVisible();
+    await expect(card('Thu, 17 Dec 2026')).toHaveCount(0);
+  });
+
   const newRefund = card('C81F2A90');
 
   await test.step('The new refund is listed, in progress', async () => {
