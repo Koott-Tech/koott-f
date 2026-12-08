@@ -73,16 +73,9 @@ test('book and pay from a profile to "You\'re booked"', async ({ page, baseURL }
     expect(order?.body).toMatchObject({
       psychologistId: THERAPIST.id, scheduledDate: '2026-12-08', scheduledTime: '15:00:00', amount: 1500,
     });
-    // Known issue, logged rather than failed (pages don't change in story 13.1):
-    // BookingFlow's pay() is a useCallback whose dependencies leave out sessionMode
-    // and sessionPlace, so when the mode is chosen after the time (the usual order)
-    // the order carries null for both although Review shows "Video call · Online".
-    if (order?.body?.sessionMode !== 'video' || order?.body?.sessionPlace !== 'online') {
-      test.info().annotations.push({
-        type: 'known issue',
-        description: `create-order sent sessionMode=${order?.body?.sessionMode}, sessionPlace=${order?.body?.sessionPlace}; Review showed Video call · Online`,
-      });
-    }
+    // The mode is chosen after the time; the order must still carry it (13.1 found
+    // pay()'s useCallback dropping it).
+    expect(order?.body).toMatchObject({ sessionMode: 'video', sessionPlace: 'online' });
   });
 
   await test.step('You\'re booked', async () => {

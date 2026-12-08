@@ -1030,8 +1030,9 @@ export default function BookingFlow({ slug }) {
             startsAt: slot.startsAt, sessionId: done.sessionId, orderId: resp.razorpay_order_id,
             amount: plan?.price, kind,
             // The design's "You saved ₹498". Drawn only when there is one.
-            saved: !pkgMode && planSessions > 1
-              ? Math.max(Math.round(unit * planSessions - Number(plan?.price || 0)), 0) : 0,
+            // (planSessions is declared below this hook, so it is worked out from plan here)
+            saved: !pkgMode && (readType(plan || {}).sessions || 1) > 1
+              ? Math.max(Math.round(unit * (readType(plan || {}).sessions || 1) - Number(plan?.price || 0)), 0) : 0,
           });
           try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (_) { /* old browsers */ }
         },
@@ -1076,7 +1077,8 @@ export default function BookingFlow({ slug }) {
       // Verification lapsed (token older than 2 h): ask for the number again.
       if (/verify your mobile/i.test(e?.message || '')) forgetVerified();
     }
-  }, [isAuthenticated, user, therapist, slot, plan, about, name, tz, verified, accountPhone, kind]);
+  }, [isAuthenticated, user, therapist, slot, plan, about, name, tz, verified, accountPhone, kind,
+    sessionMode, sessionPlace, coupon?.code, pkgMode, unit]);
 
   /* ----------------------------- analytics ------------------------------ */
   // booking_started once the therapist is known; then one event per screen
