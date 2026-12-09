@@ -1,4 +1,11 @@
-import * as XLSX from 'xlsx';
+import writeXlsxFile from 'write-excel-file/browser';
+
+/*
+ * The finance Excel exports, written with write-excel-file (story 13.7; it
+ * replaced xlsx 0.18.5). The files keep what xlsx wrote: the same sheets,
+ * headers, cell values and types, and column widths
+ * (lib/__tests__/financeExcelExport.test.js compares them).
+ */
 
 const safeSheetName = (name) => String(name || 'Sheet')
   .replace(/[:\\/?*[\]]/g, ' ')
@@ -42,11 +49,33 @@ const formatBookedDate = (value) => {
   }
 };
 
-const addSheet = (workbook, name, rows) => {
+// A width in characters as xlsx wrote it into the file: the character count
+// plus 5 px of cell padding at a 6 px digit width, rounded to 1/256.
+const fileWidth = (wch) => Math.round(((wch * 6 + 5) / 6) * 256) / 256;
+
+// One sheet from row objects, as xlsx's json_to_sheet laid it out: a header row
+// of every key in first-seen order, then one row per object.
+const sheetFromObjects = (name, rows, widths) => {
+  const headers = [];
+  rows.forEach((row) => {
+    Object.keys(row).forEach((key) => {
+      if (!headers.includes(key)) headers.push(key);
+    });
+  });
+  return {
+    sheet: safeSheetName(name),
+    data: headers.length ? [headers, ...rows.map((row) => headers.map((key) => row[key] ?? null))] : [],
+    columns: widths.map(({ wch }) => ({ width: fileWidth(wch) })),
+  };
+};
+
+// Written on the main thread, as xlsx did: the files are small, and a worker
+// would need a blob: worker-src once the site has a Content-Security-Policy.
+const writeFile = (sheets, filename) => writeXlsxFile(sheets, { worker: false }).toFile(filename);
+
+const sheetWithNote = (name, rows) => {
   const sheetRows = rows.length ? rows : [{ Note: 'No rows for this export' }];
-  const worksheet = XLSX.utils.json_to_sheet(sheetRows);
-  worksheet['!cols'] = autosizeColumns(sheetRows);
-  XLSX.utils.book_append_sheet(workbook, worksheet, safeSheetName(name));
+  return sheetFromObjects(name, sheetRows, autosizeColumns(sheetRows));
 };
 
 // /finance "Export to Excel": column widths in characters, in column order.
@@ -66,11 +95,10 @@ const SESSIONS_COLUMN_WIDTHS = [
 
 /** /finance "Export to Excel": one Sessions sheet of the rows the page built. */
 export function exportFinanceSessionsToExcel(rows, filename) {
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Sessions');
-  worksheet['!cols'] = SESSIONS_COLUMN_WIDTHS.map((wch) => ({ wch }));
-  XLSX.writeFile(workbook, filename);
+  return writeFile(
+    [sheetFromObjects('Sessions', rows, SESSIONS_COLUMN_WIDTHS.map((wch) => ({ wch })))],
+    filename,
+  );
 }
 
 export function exportFinanceRowsToExcel({
@@ -85,7 +113,6 @@ export function exportFinanceRowsToExcel({
   totals,
   statusLabelFor,
 }) {
-  const workbook = XLSX.utils.book_new();
   const normalizedRows = (rows || []).map((row, index) => {
     const isProfileRow = Object.prototype.hasOwnProperty.call(row, 'doctor_amount');
     const source = sourceStyleFor?.(row.source);
@@ -136,10 +163,7 @@ export function exportFinanceRowsToExcel({
     );
   }
 
-  addSheet(workbook, 'Summary', summaryRows);
-  addSheet(workbook, 'Sessions', normalizedRows);
-
   const rangePart = [dateFrom, dateTo].filter(Boolean).join('_to_') || 'all-dates';
   const filename = `${safeFilePart(filePrefix || doctorName || 'finance')}-${safeFilePart(rangePart)}.xlsx`;
-  XLSX.writeFile(workbook, filename);
+  return writeFile([sheetWithNote('Summary', summaryRows), sheetWithNote('Sessions', normalizedRows)], filename);
 }

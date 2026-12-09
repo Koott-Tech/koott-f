@@ -694,7 +694,7 @@ export default function FinanceDashboard() {
       const filename = `Finance_Sessions_${periodLabel}_${rangeLabel}.xlsx`;
 
       // Download file (one Sessions sheet, fixed column widths)
-      exportFinanceSessionsToExcel(excelData, filename);
+      await exportFinanceSessionsToExcel(excelData, filename);
     } catch (error) {
       console.error('Error exporting to Excel:', error);
       alert('Failed to export data. Please try again.');

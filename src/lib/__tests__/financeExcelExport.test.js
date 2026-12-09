@@ -9,19 +9,22 @@
 //   2. A therapist's finance page (/finance/doctors/[id], "Excel")
 //   3. Payout details (/finance/payouts, "Download Excel")
 //
-// Regenerate the fixture only from xlsx 0.18.5 (commit 13.7's test-before).
+// The fixture was recorded from xlsx 0.18.5 before the switch; never regenerate it.
 import expected from './__fixtures__/financeExports.xlsx-0.18.5.json';
 import { readXlsx } from '@/lib/testing/readXlsx';
 
-// The download is replaced by a capture of the file's bytes and name.
+// The download is replaced by a capture of the file's bytes and name: the
+// same writer, asked for the bytes instead of a browser download.
 const mockFiles = [];
-jest.mock('xlsx', () => {
-  const actual = jest.requireActual('xlsx');
+jest.mock('write-excel-file/browser', () => {
+  const write = jest.requireActual('write-excel-file/universal').default;
   return {
-    ...actual,
-    writeFile: (workbook, filename) => {
-      mockFiles.push({ filename, bytes: actual.write(workbook, { type: 'buffer', bookType: 'xlsx' }) });
-    },
+    __esModule: true,
+    default: (...args) => ({
+      toFile: async (filename) => {
+        mockFiles.push({ filename, bytes: Buffer.from(await write(...args).toArrayBuffer()) });
+      },
+    }),
   };
 });
 
