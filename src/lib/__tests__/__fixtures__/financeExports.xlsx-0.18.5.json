@@ -1,0 +1,424 @@
+{
+  "financeSessions": {
+    "filename": "Finance_Sessions_Monthly_2026-12-01_to_2026-12-31.xlsx",
+    "sheets": [
+      {
+        "name": "Sessions",
+        "widths": [
+          15.83203125,
+          12.83203125,
+          12.83203125,
+          20.83203125,
+          25.83203125,
+          15.83203125,
+          12.83203125,
+          12.83203125,
+          18.83203125,
+          15.83203125,
+          15.83203125
+        ],
+        "rows": [
+          [
+            "Session ID",
+            "Date",
+            "Time",
+            "Client Name",
+            "Psychologist",
+            "Session Type",
+            "Status",
+            "Amount (₹)",
+            "Upcoming Payout (₹)",
+            "Payout (₹)",
+            "Payment ID"
+          ],
+          [
+            "a1b2c3d4-0001",
+            "2026-12-01",
+            "10:00 AM",
+            "Anu Thomas",
+            "Dr. Meera Nair",
+            "individual",
+            "completed",
+            "1500.00",
+            "0.00",
+            "900.00",
+            "pay_Q1w2E3r4"
+          ],
+          [
+            "a1b2c3d4-0002",
+            "2026-12-03",
+            "6:30 PM",
+            "N/A",
+            "Dr. Arjun \"AJ\" Menon & Co <test>",
+            "couples_session",
+            "booked",
+            "3000.00",
+            "1800.00",
+            "0.00"
+          ],
+          [
+            "a1b2c3d4-0003",
+            "",
+            "",
+            "കൂട്ട് Client",
+            "N/A",
+            "Individual",
+            "",
+            "0.00",
+            "0.00",
+            "0.00",
+            "pay_X9"
+          ]
+        ]
+      }
+    ]
+  },
+  "financeSessionsEmpty": {
+    "filename": "Finance_Sessions_Weekly_all-dates.xlsx",
+    "sheets": [
+      {
+        "name": "Sessions",
+        "widths": [
+          15.83203125,
+          12.83203125,
+          12.83203125,
+          20.83203125,
+          25.83203125,
+          15.83203125,
+          12.83203125,
+          12.83203125,
+          18.83203125,
+          15.83203125,
+          15.83203125
+        ],
+        "rows": []
+      }
+    ]
+  },
+  "therapistFinance": {
+    "filename": "dr-meera-nair-finance-2026-12-01-to-2026-12-31.xlsx",
+    "sheets": [
+      {
+        "name": "Summary",
+        "widths": [
+          26.83203125,
+          16.83203125
+        ],
+        "rows": [
+          [
+            "Field",
+            "Value"
+          ],
+          [
+            "Doctor",
+            "Dr. Meera Nair"
+          ],
+          [
+            "Date From",
+            "2026-12-01"
+          ],
+          [
+            "Date To",
+            "2026-12-31"
+          ],
+          [
+            "Rows Exported",
+            2
+          ],
+          [
+            "date basis",
+            "Session date"
+          ],
+          [
+            "status filter",
+            "all"
+          ],
+          [
+            "payout filter",
+            "all"
+          ],
+          [
+            "total sessions",
+            2
+          ],
+          [
+            "completed sessions",
+            1
+          ],
+          [
+            "gross revenue",
+            2833.33
+          ],
+          [
+            "doctor earnings",
+            1700
+          ],
+          [
+            "company earnings",
+            1133.33
+          ],
+          [
+            "payout paid",
+            900
+          ],
+          [
+            "payout pending",
+            0
+          ],
+          [
+            "payout not due",
+            800
+          ],
+          [
+            "Total Session Amount",
+            2833.33
+          ],
+          [
+            "Total Doctor Commission",
+            1700
+          ],
+          [
+            "Total Company Commission",
+            1133.33
+          ]
+        ]
+      },
+      {
+        "name": "Sessions",
+        "widths": [
+          10.83203125,
+          12.83203125,
+          10.83203125,
+          12.83203125,
+          18.83203125,
+          20.83203125,
+          19.83203125,
+          10.83203125,
+          32.83203125,
+          16.83203125,
+          16.83203125,
+          19.83203125,
+          20.83203125,
+          13.83203125,
+          15.83203125,
+          10.83203125,
+          12.83203125
+        ],
+        "rows": [
+          [
+            "Sl. No.",
+            "Date",
+            "Time",
+            "Client",
+            "Client Email",
+            "Type",
+            "First / Follow-up",
+            "Source",
+            "Payment Proof",
+            "Session Status",
+            "Session Amount",
+            "Doctor Commission",
+            "Company Commission",
+            "Booked Date",
+            "Payout Status",
+            "Order ID",
+            "Session ID"
+          ],
+          [
+            1,
+            "2026-12-02",
+            "10:00 AM",
+            "Anu Thomas",
+            "anu@example.test",
+            "individual session",
+            "First",
+            "Online",
+            "",
+            "completed",
+            1500,
+            900,
+            600,
+            "28 Nov 2026",
+            "Paid",
+            "order_P1",
+            "sess-01"
+          ],
+          [
+            2,
+            "2026-12-05",
+            "7:00 PM",
+            "Rahul K",
+            "",
+            "3-session package",
+            "Follow-up",
+            "Package",
+            "https://example.test/proof.png",
+            "booked",
+            1333.33,
+            800,
+            533.33,
+            "02 Dec 2026",
+            "Not due yet",
+            "",
+            "sess-02"
+          ]
+        ]
+      }
+    ]
+  },
+  "payoutDetails": {
+    "filename": "arjun-menon-payout-details-all-dates.xlsx",
+    "sheets": [
+      {
+        "name": "Summary",
+        "widths": [
+          26.83203125,
+          16.83203125
+        ],
+        "rows": [
+          [
+            "Field",
+            "Value"
+          ],
+          [
+            "Doctor",
+            "Arjun Menon"
+          ],
+          [
+            "Date From",
+            "All"
+          ],
+          [
+            "Date To",
+            "All"
+          ],
+          [
+            "Rows Exported",
+            2
+          ],
+          [
+            "status",
+            "Pending Payout"
+          ],
+          [
+            "total sessions",
+            2
+          ],
+          [
+            "completed sessions",
+            0
+          ],
+          [
+            "pending sessions",
+            1
+          ],
+          [
+            "company earnings",
+            1700
+          ],
+          [
+            "pending payout",
+            1300
+          ],
+          [
+            "not due payout",
+            0
+          ],
+          [
+            "Total Session Amount",
+            4500
+          ],
+          [
+            "Total Doctor Commission",
+            2800
+          ],
+          [
+            "Total Company Commission",
+            1700
+          ]
+        ]
+      },
+      {
+        "name": "Sessions",
+        "widths": [
+          10.83203125,
+          12.83203125,
+          10.83203125,
+          10.83203125,
+          20.83203125,
+          16.83203125,
+          19.83203125,
+          10.83203125,
+          15.83203125,
+          16.83203125,
+          16.83203125,
+          19.83203125,
+          20.83203125,
+          13.83203125,
+          15.83203125,
+          11.83203125,
+          12.83203125
+        ],
+        "rows": [
+          [
+            "Sl. No.",
+            "Date",
+            "Time",
+            "Client",
+            "Client Email",
+            "Type",
+            "First / Follow-up",
+            "Source",
+            "Payment Proof",
+            "Session Status",
+            "Session Amount",
+            "Doctor Commission",
+            "Company Commission",
+            "Booked Date",
+            "Payout Status",
+            "Order ID",
+            "Session ID"
+          ],
+          [
+            1,
+            "2026-11-20",
+            "11:00 AM",
+            "Leela M",
+            "leela@example.test",
+            "Individual",
+            "First",
+            "Cash",
+            "",
+            "pending",
+            2000,
+            1300,
+            700,
+            "15 Nov 2026",
+            "Pending",
+            "order_C11",
+            "sess-11"
+          ],
+          [
+            2,
+            "2026-11-22",
+            "5:00 PM",
+            "Joseph P",
+            "",
+            "family session",
+            "Follow-up",
+            "Online",
+            "",
+            "no show",
+            2500,
+            1500,
+            1000,
+            "18 Nov 2026",
+            "Not due yet",
+            "order_R12",
+            "sess-12"
+          ]
+        ]
+      }
+    ]
+  }
+}

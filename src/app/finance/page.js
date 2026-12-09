@@ -7,7 +7,7 @@ import { CARD, FinancePage, PageSpinner, Section, TABLE, TableScroll } from '@/c
 import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { CheckCircle, Clock, RefreshCcw } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { exportFinanceSessionsToExcel } from '@/lib/financeExcelExport';
 import Image from 'next/image';
 import { financeApi } from '@/lib/backendApi';
 import { useAuth } from '@/contexts/AuthContext';
@@ -688,34 +688,13 @@ export default function FinanceDashboard() {
         console.warn('⚠️ Some rows have missing data. Check the warnings above for details.');
       }
 
-      // Create workbook and worksheet
-      const ws = XLSX.utils.json_to_sheet(excelData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Sessions');
-
-      // Set column widths
-      const colWidths = [
-        { wch: 15 }, // Session ID
-        { wch: 12 }, // Date
-        { wch: 12 }, // Time
-        { wch: 20 }, // Client Name
-        { wch: 25 }, // Psychologist
-        { wch: 15 }, // Session Type
-        { wch: 12 }, // Status
-        { wch: 12 }, // Amount
-        { wch: 18 }, // Upcoming Payout
-        { wch: 15 }, // Payout
-        { wch: 15 }  // Payment ID
-      ];
-      ws['!cols'] = colWidths;
-
       // Generate filename
       const periodLabel = period === 'weekly' ? 'Weekly' : period === 'monthly' ? 'Monthly' : period === 'yearly' ? 'Yearly' : 'Custom';
       const rangeLabel = dateFrom && dateTo ? `${dateFrom}_to_${dateTo}` : 'all-dates';
       const filename = `Finance_Sessions_${periodLabel}_${rangeLabel}.xlsx`;
 
-      // Download file
-      XLSX.writeFile(wb, filename);
+      // Download file (one Sessions sheet, fixed column widths)
+      exportFinanceSessionsToExcel(excelData, filename);
     } catch (error) {
       console.error('Error exporting to Excel:', error);
       alert('Failed to export data. Please try again.');

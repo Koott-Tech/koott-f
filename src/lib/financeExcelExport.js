@@ -49,6 +49,30 @@ const addSheet = (workbook, name, rows) => {
   XLSX.utils.book_append_sheet(workbook, worksheet, safeSheetName(name));
 };
 
+// /finance "Export to Excel": column widths in characters, in column order.
+const SESSIONS_COLUMN_WIDTHS = [
+  15, // Session ID
+  12, // Date
+  12, // Time
+  20, // Client Name
+  25, // Psychologist
+  15, // Session Type
+  12, // Status
+  12, // Amount
+  18, // Upcoming Payout
+  15, // Payout
+  15, // Payment ID
+];
+
+/** /finance "Export to Excel": one Sessions sheet of the rows the page built. */
+export function exportFinanceSessionsToExcel(rows, filename) {
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Sessions');
+  worksheet['!cols'] = SESSIONS_COLUMN_WIDTHS.map((wch) => ({ wch }));
+  XLSX.writeFile(workbook, filename);
+}
+
 export function exportFinanceRowsToExcel({
   rows,
   doctorName,
