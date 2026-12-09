@@ -21,6 +21,14 @@
 //                                             therapist URLs are the live slugs. Neeraja and
 //                                             Renima, who exist only with 0041's data, are
 //                                             reported "needs production data (0041)".
+//   npm run seo:check -- --allow-missing-data "missing data" and "needs production data
+//                                             (0041)" are still printed and counted but do
+//                                             not fail the run; any other failure still
+//                                             exits 1. For CI until story 15.2 loads the
+//                                             data (15.2 removes it from the workflow).
+//
+// In GitHub Actions ($GITHUB_STEP_SUMMARY set) the summary line is also added to
+// the job's step summary.
 //
 // Every run also checks that no two URLs land on pages sharing a canonical.
 //
@@ -69,6 +77,7 @@ function args(argv) {
     reuse: argv.includes('--reuse-build'),
     quiet: argv.includes('--quiet'),
     json: get('--json'),
+    allowMissingData: argv.includes('--allow-missing-data'),
     backend: get('--backend') || process.env.SEO_BACKEND || '0041',
   };
 }
@@ -232,7 +241,7 @@ async function main() {
   }
 
   for (const r of results) if (!o.quiet || r.outcome !== 'pass') process.stdout.write(`${formatResult(r)}\n`);
-  const s = summarise(results);
+  const s = summarise(results, { allowMissingData: o.allowMissingData });
   const kinds = Object.keys(s.byKind).sort();
   process.stdout.write('\nkind       total  pass  fail  missing-data  exception  needs-0041\n');
   for (const k of kinds) {
@@ -242,7 +251,15 @@ async function main() {
   const noindex = results.filter((r) => r.notes.some((n) => n.startsWith('noindex'))).length;
   const passed = results.filter((r) => r.outcome === 'pass').length;
   const needs = results.filter((r) => r.outcome === 'needs 0041').length;
-  process.stdout.write(`\nSEO check${o.backend === 'no-0041' ? ' (backend without 0041)' : ''}: ${passed}/${results.length} pass, ${s.failing} fail (${results.filter((r) => r.outcome === 'missing data').length} missing data), ${results.filter((r) => r.outcome === 'exception').length} exception(s)${needs ? `, ${needs} needs production data (0041)` : ''}; noindex reported as expected on ${noindex}\n`);
+  const missing = results.filter((r) => r.outcome === 'missing data').length;
+  const line = `SEO check${o.backend === 'no-0041' ? ' (backend without 0041)' : ''}: ${passed}/${results.length} pass, ${s.failing} fail (${missing} missing data), ${results.filter((r) => r.outcome === 'exception').length} exception(s)${needs ? `, ${needs} needs production data (0041)` : ''}; noindex reported as expected on ${noindex}`;
+  const allowed = o.allowMissingData && (missing || needs)
+    ? `--allow-missing-data: ${missing + needs} missing-data / needs-0041 result(s) do not fail the run; ${s.blocking} other failure(s)`
+    : null;
+  process.stdout.write(`\n${line}\n${allowed ? `${allowed}\n` : ''}`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${s.exitCode ? 'FAIL' : 'pass'} · ${line}${allowed ? ` (${allowed})` : ''}\n`);
+  }
   if (o.json) fs.writeFileSync(o.json, `${JSON.stringify(results, null, 2)}\n`);
   process.exitCode = s.exitCode;
 }

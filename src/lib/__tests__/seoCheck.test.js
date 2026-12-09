@@ -155,6 +155,20 @@ describe('summarise', () => {
     expect(s.exitCode).toBe(1);
     expect(summarise([results[0]]).exitCode).toBe(0);
   });
+
+  it('with allowMissingData (CI until 15.2), missing data counts but does not fail; other failures still do', () => {
+    const missing = compareUrl(POST, same(POST, { status: 404 }), { baseline });
+    const broken = compareUrl(ANXIETY, same(ANXIETY, { title: 'Home | Koott' }), { baseline });
+    expect(missing.outcome).toBe('missing data');
+    expect(broken.outcome).toBe('fail');
+    const allowed = summarise([missing], { allowMissingData: true });
+    expect(allowed.byKind.post['missing data']).toBe(1);
+    expect(allowed.failing).toBe(1);
+    expect(allowed.blocking).toBe(0);
+    expect(allowed.exitCode).toBe(0);
+    expect(summarise([missing, broken], { allowMissingData: true }).exitCode).toBe(1);
+    expect(summarise([missing]).exitCode).toBe(1);
+  });
 });
 
 describe('checkExtraRoute (req 5)', () => {

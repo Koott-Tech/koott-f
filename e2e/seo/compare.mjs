@@ -253,8 +253,15 @@ export function checkSitemapTherapists(sitemapXml, expected) {
   };
 }
 
-/** Pass / fail / missing data / exception / needs-0041 counts per kind, and the run's exit code. */
-export function summarise(results) {
+/** Outcomes that `--allow-missing-data` stops from failing the run (still printed and counted). */
+export const DATA_OUTCOMES = ['missing data', 'needs 0041'];
+
+/**
+ * Pass / fail / missing data / exception / needs-0041 counts per kind, and the run's exit code.
+ * allowMissingData (the check's `--allow-missing-data`, CI until story 15.2): "missing data"
+ * and "needs production data (0041)" do not set the exit code; any other failure still does.
+ */
+export function summarise(results, { allowMissingData = false } = {}) {
   const byKind = {};
   for (const r of results) {
     const k = (byKind[r.kind] ||= { total: 0, pass: 0, fail: 0, 'missing data': 0, exception: 0, 'needs 0041': 0 });
@@ -262,7 +269,8 @@ export function summarise(results) {
     k[r.outcome] += 1;
   }
   const failing = results.filter((r) => !r.ok);
-  return { byKind, failing: failing.length, exitCode: failing.length ? 1 : 0 };
+  const blocking = allowMissingData ? failing.filter((r) => !DATA_OUTCOMES.includes(r.outcome)) : failing;
+  return { byKind, failing: failing.length, blocking: blocking.length, exitCode: blocking.length ? 1 : 0 };
 }
 
 /** One line per URL: "PASS /x", "FAIL /x  title: …; h1: …". */
