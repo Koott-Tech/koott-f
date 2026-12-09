@@ -31,7 +31,8 @@ export default defineConfig({
   retries: 0,
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/journeys' }]],
+  // results.json: the passed/total count for the CI step summary (scripts/ci/summary.mjs).
+  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/journeys' }], ['json', { outputFile: 'test-results/journeys/results.json' }]],
   use: {
     baseURL: appOrigin(PORT),
     browserName: 'chromium',

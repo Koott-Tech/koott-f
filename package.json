@@ -15,6 +15,7 @@
     "gate": "playwright test -c playwright.gate.config.mjs",
     "gate:update": "playwright test -c playwright.gate.config.mjs --update-snapshots=all",
     "journeys": "playwright test -c playwright.journeys.config.mjs",
+    "axe:check": "node e2e/journeys/support/axe-check.mjs",
     "perf:lcp": "playwright test -c playwright.perf.config.mjs",
     "seo:baseline": "node e2e/seo/capture-baseline.mjs",
     "seo:check": "node e2e/seo/check.mjs",

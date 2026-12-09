@@ -29,7 +29,8 @@ export default defineConfig({
   workers: 4,
   retries: 0,
   timeout: 90_000,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/gate' }]],
+  // results.json: the passed/total count for the CI step summary (scripts/ci/summary.mjs).
+  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/gate' }], ['json', { outputFile: 'test-results/gate/results.json' }]],
   expect: {
     timeout: 20_000,
     toHaveScreenshot: {
