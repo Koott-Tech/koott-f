@@ -6,7 +6,7 @@
  * the `next` fetch option is simply ignored.
  */
 
-import { findBySlug, profileSlug, therapistSlug } from '@/lib/therapistSlug';
+import { findBySlug, profileSlug, redirectSlug, therapistSlug } from '@/lib/therapistSlug';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 const CACHE = { next: { revalidate: 60 } };
@@ -58,6 +58,16 @@ export async function findTherapistBySlug(slug) {
   if (direct) return direct;
   if (list === null) return undefined;
   return findBySlug(list, want);
+}
+
+/**
+ * The stored slug an old name-slug URL moves to (lib/therapistSlug
+ * redirectSlug), or null (no such person, or the list could not be read).
+ * Call only after findTherapistBySlug answered null.
+ */
+export async function therapistRedirectSlug(slug) {
+  const list = await therapistList();
+  return list ? redirectSlug(list, slug) : null;
 }
 
 /**

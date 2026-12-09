@@ -172,7 +172,21 @@ export function checkExtraRoute(url, local) {
  * URLs that must answer a real 404, not a 200 "not found" page (a soft 404 that
  * search engines may keep): an unknown therapist slug.
  */
-export const NOT_FOUND_ROUTES = ['/service-page/zzz-nobody-here'];
+export const NOT_FOUND_ROUTES = ['/service-page/zzz-nobody-here', '/service-page/aswathy-balan'];
+
+/** Old name-slug URL → the stored slug it must move to with one 308, then 200. */
+export const REDIRECT_ROUTES = { '/service-page/irene-cherian': '/service-page/irene-mariam' };
+
+export function checkRedirectRoute(url, local) {
+  const want = REDIRECT_ROUTES[url];
+  const problems = [];
+  const chain = local.chain || [];
+  const got = chain.map((h) => `${h.status}->${h.to}`).join(', ') || 'none';
+  if (chain.length !== 1 || chain[0].status !== 308 || chain[0].to !== want) problems.push({ field: 'redirects', message: `${got}; one 308->${want}` });
+  if (local.status !== 200) problems.push({ field: 'status', message: `${local.status || 'no answer'} at the end; 200` });
+  const notes = isNoindex(local.robots) ? ['noindex: expected in dev and demo'] : [];
+  return { url, kind: 'route', ok: !problems.length, outcome: problems.length ? 'fail' : 'pass', problems, notes, against: want };
+}
 
 export function checkNotFoundRoute(url, local) {
   const problems = [];

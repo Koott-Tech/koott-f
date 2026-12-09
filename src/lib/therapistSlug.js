@@ -46,3 +46,18 @@ export function findBySlug(list, slug, { known = THERAPIST_SEO } = {}) {
   const person = keyOf(known?.[want]?.name);
   return (person && rows.find((t) => keyOf(nameOf(t)) === person)) || null;
 }
+
+/**
+ * Where an old name-slug link moves to: the stored `slug` of the list record
+ * whose name's slug is `slug` and whose stored slug is a different one
+ * ("irene-cherian" -> "irene-mariam"), else null. Only asked once findBySlug
+ * found no one, so a record without a stored slug never gets here (step 2
+ * answers it). /service-page/<slug> answers this with one 308.
+ */
+export function redirectSlug(list, slug) {
+  const rows = Array.isArray(list) ? list : [];
+  const want = String(slug || '').toLowerCase();
+  if (!want) return null;
+  const row = rows.find((t) => t?.slug && therapistSlug(t) === want && String(t.slug).toLowerCase() !== want);
+  return row ? String(row.slug).toLowerCase() : null;
+}

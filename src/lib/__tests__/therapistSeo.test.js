@@ -1,6 +1,6 @@
 // Story 15.1, req 4: a therapist page's own metadata and structured data, and
 // which record a koott.in /service-page/<slug> URL opens.
-import { findBySlug, profileSlug } from '@/lib/therapistSlug';
+import { findBySlug, profileSlug, redirectSlug } from '@/lib/therapistSlug';
 import { findTherapistBySlug, therapistSlugExists } from '@/lib/therapistLookup';
 import { therapistJsonLd, therapistMetadata, therapistSeo } from '@/lib/therapistSeo';
 import { THERAPIST_SEO } from '@/data/therapistSeo';
@@ -104,6 +104,25 @@ describe('findBySlug, TEMPORARY fallback for a list with no stored slug (demo, p
   it('finds nothing for an empty slug or list', () => {
     expect(findBySlug(LIST, '')).toBe(null);
     expect(findBySlug(null, 'meera-nair')).toBe(null);
+  });
+});
+
+describe('redirectSlug: an old name-slug link moves to the stored slug', () => {
+  it('irene-cherian -> irene-mariam in the SEO mock list', () => {
+    expect(findBySlug(SEO_THERAPISTS, 'irene-cherian')).toBeNull();
+    expect(redirectSlug(SEO_THERAPISTS, 'irene-cherian')).toBe('irene-mariam');
+    expect(redirectSlug(SEO_THERAPISTS, 'Irene-Cherian')).toBe('irene-mariam');
+  });
+  it('no redirect for the stored slug itself, an unknown slug, or a near name', () => {
+    expect(redirectSlug(SEO_THERAPISTS, 'irene-mariam')).toBeNull();
+    expect(redirectSlug(SEO_THERAPISTS, 'zzz-nobody-here')).toBeNull();
+    expect(redirectSlug(SEO_THERAPISTS, 'aswathy-balan')).toBeNull();
+    expect(redirectSlug(SEO_THERAPISTS, '')).toBeNull();
+  });
+  it('a record without a stored slug never redirects', () => {
+    const list = [{ first_name: 'Ann', last_name: 'Lee' }];
+    expect(redirectSlug(list, 'ann-lee')).toBeNull();
+    expect(redirectSlug(null, 'ann-lee')).toBeNull();
   });
 });
 

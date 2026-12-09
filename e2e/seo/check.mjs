@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractSeo } from './extract.mjs';
-import { EXTRA_ROUTES, NOT_FOUND_ROUTES, checkExtraRoute, checkNotFoundRoute, compareUrl, formatResult, pathOnly, summarise } from './compare.mjs';
+import { EXTRA_ROUTES, NOT_FOUND_ROUTES, REDIRECT_ROUTES, checkExtraRoute, checkRedirectRoute, checkNotFoundRoute, compareUrl, formatResult, pathOnly, summarise } from './compare.mjs';
 import { ALLOWED_TITLES, EXCEPTIONS } from './expectations.mjs';
 import { startMockServer } from '../support/mock/server.mjs';
 import { mockAppEnv } from '../support/mock/env.mjs';
@@ -159,7 +159,8 @@ export async function runCheck({ base, entries, baseline, extra = [] }) {
   });
   for (const url of extra) {
     const local = await fetchLocal(base, url);
-    results.push(NOT_FOUND_ROUTES.includes(url) ? checkNotFoundRoute(url, local) : checkExtraRoute(url, local));
+    if (REDIRECT_ROUTES[url]) results.push(checkRedirectRoute(url, local));
+    else results.push(NOT_FOUND_ROUTES.includes(url) ? checkNotFoundRoute(url, local) : checkExtraRoute(url, local));
   }
   return results;
 }
@@ -178,7 +179,7 @@ async function main() {
 
   let results;
   try {
-    const extra = o.only || (o.kinds && !o.kinds.includes('route')) ? [] : [...EXTRA_ROUTES, ...NOT_FOUND_ROUTES];
+    const extra = o.only || (o.kinds && !o.kinds.includes('route')) ? [] : [...EXTRA_ROUTES, ...NOT_FOUND_ROUTES, ...Object.keys(REDIRECT_ROUTES)];
     process.stdout.write(`Checking ${entries.length} baseline URLs and ${extra.length} other routes against ${base}\n`);
     results = await runCheck({ base, entries, baseline, extra });
   } finally {
