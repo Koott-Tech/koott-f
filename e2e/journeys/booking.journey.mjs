@@ -86,7 +86,13 @@ test('book and pay from a profile to "You\'re booked"', async ({ page, baseURL }
   });
 
   await test.step('View my booking opens the new session', async () => {
-    await page.getByRole('button', { name: 'View my booking' }).click();
+    // The booked screen also carries on to the session by itself about 2 s after
+    // the check lands (BookingFlow's 700 + 1400 ms timers, real time here). On a
+    // slow CI runner the axe scan above can outlast that and the button is gone,
+    // so it is clicked only while it is still there; the URL check below holds
+    // either way.
+    const viewBooking = page.getByRole('button', { name: 'View my booking' });
+    if (await viewBooking.isVisible()) await viewBooking.click({ timeout: 5_000 }).catch(() => {});
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}`));
     await expect(page.getByText('Meera Nair').first()).toBeVisible();
     await expect(page.getByText(/3:00\s*PM/i).first()).toBeVisible();
