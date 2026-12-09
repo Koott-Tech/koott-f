@@ -21,8 +21,10 @@ jest.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: null, isAuthenticated: () => false, isLoading: false, login: jest.fn(), logout: jest.fn() }),
 }));
 
-const SERVER_NOW = new Date(2026, 11, 9, 12, 0); // local noon, 9 Dec
-const BROWSER_NOW = new Date(2026, 11, 10, 12, 0); // local noon, 10 Dec
+// Fixed instants (noon in Kolkata), not local-time constructors: the test must
+// give the same result whatever zone runs Jest (the Mac is IST, CI is UTC).
+const SERVER_NOW = new Date('2026-12-09T06:30:00.000Z'); // 9 Dec
+const BROWSER_NOW = new Date('2026-12-10T06:30:00.000Z'); // 10 Dec
 const FAKE = { doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'MessageChannel'] };
 
 const person = (id, first) => ({
