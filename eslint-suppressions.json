@@ -1,0 +1,90 @@
+{
+  "src/app/assessments/[slug]/page.js": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/app/better-parenting/[slug]/page.js": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 2
+    }
+  },
+  "src/app/dashboard/page.js": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "src/app/finance/page.js": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/components/AssessmentBookingModal.jsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "src/components/BlogArticle.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 3
+    }
+  },
+  "src/components/CareerDetail.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 3
+    }
+  },
+  "src/components/ClientDashboard.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 3
+    }
+  },
+  "src/components/ConditionPageTemplate.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/components/ContactPage.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/components/GuideModal.jsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 11
+    }
+  },
+  "src/components/HelpFaq.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/components/LogosStrip.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/components/StaticPageTemplate.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 2
+    }
+  },
+  "src/components/TherapistCarousel.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/components/analytics/ConsentBanner.jsx": {
+    "@next/next/no-html-link-for-pages": {
+      "count": 1
+    }
+  },
+  "src/components/events/WorkshopEventPageClient.jsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    },
+    "react/jsx-key": {
+      "count": 3
+    }
+  }
+}
