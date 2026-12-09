@@ -1,5 +1,5 @@
 /**
- * URL redaction for anything that leaves Koott (GA4, PostHog, Vercel, Meta).
+ * URL redaction for anything that leaves Koott (GA4, PostHog, Meta).
  *
  * Condition pages (/depression-treatment, /counselling/…), blog posts and any
  * unknown top-level page are collapsed so a third party never learns which

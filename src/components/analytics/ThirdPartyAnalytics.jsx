@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Google Analytics 4 and Vercel Analytics, privacy-safe.
+ * Google Analytics 4, privacy-safe.
  *
  *   · GA4 loads only after the visitor accepts analytics cookies.
  *   · Every page it sees is redacted: condition pages → /topic, blog posts → /blog,
@@ -9,7 +9,6 @@
  *     (document titles name conditions).
  *   · Google signals and ad personalisation are off (mental health is a
  *     restricted category for Google ads).
- *   · Vercel Analytics gets the same redacted URL.
  *
  * GA4 admin: turn OFF Enhanced measurement → "Page changes based on browser
  * history events", so only these redacted page_views are counted.
@@ -18,7 +17,6 @@
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
-import { Analytics } from '@vercel/analytics/react';
 import { getConsent, onConsent } from '@/analytics/consent';
 import { redactPath, redactUrl } from '@/analytics/redact';
 
@@ -53,11 +51,8 @@ export default function ThirdPartyAnalytics() {
     window.gtag('event', 'page_view', { page_location: location, page_path: path, page_title: titleFor(path) });
   }, [analytics, pathname]);
 
-  const beforeSend = (event) => ({ ...event, url: redactUrl(event.url) });
-
   return (
     <>
-      <Analytics beforeSend={beforeSend} />
       {GA_ID && analytics && pathname && !STAFF_AREA.test(pathname) && (
         <>
           <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />

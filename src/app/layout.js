@@ -578,7 +578,7 @@ export default async function RootLayout({ children }) {
             </ConditionalProviders>
           </PostHogProvider>
         </ErrorBoundary>
-        {/* GA4 + Vercel Analytics: consent-gated, redacted URLs (components/analytics/ThirdPartyAnalytics) */}
+        {/* GA4: consent-gated, redacted URLs (components/analytics/ThirdPartyAnalytics) */}
         <ThirdPartyAnalytics />
       </body>
     </html>
