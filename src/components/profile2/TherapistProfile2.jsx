@@ -22,7 +22,7 @@
  * their own, stories and media come from data/demoProfileMedia (NEXT_PUBLIC_DEMO_MEDIA).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -75,6 +75,25 @@ function slotLabel(iso) {
   if (key(d) === key(new Date(Date.now() + 864e5))) return `Tomorrow, ${time}`;
   return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${time}`;
 }
+
+
+/* The visitor's clock: today, the next two days and the time zone. Never read
+   during the server render or hydration: the server's clock and zone differ from
+   the browser's, and a different day strip in the server HTML would not hydrate.
+   useSyncExternalStore renders serverClock (null) on the server and while
+   hydrating, then readClock. The object is kept while the day and zone stay the
+   same, as useSyncExternalStore needs. */
+let clockCache = null;
+function readClock() {
+  const today = ymd(new Date());
+  const tz = clientTimeZone();
+  if (!clockCache || clockCache.today !== today || clockCache.tz !== tz) {
+    clockCache = { today, tz, days: [today, addDays(today, 1), addDays(today, 2)] };
+  }
+  return clockCache;
+}
+const serverClock = () => null;
+const noSubscribe = () => () => {};
 
 
 /* ── icons ───────────────────────────────────────────────────────────────── */
@@ -154,11 +173,12 @@ export default function TherapistProfile2({ therapist, bookHref }) {
      Missing means bookable, as every listed record is. */
   const bookable = t.bookable !== false;
   const kind = isPsychiatristRecord(d) ? 'psychiatry_30' : 'individual';
-  const tz = useMemo(() => clientTimeZone(), []);
-  const days = useMemo(() => {
-    const today = ymd(new Date());
-    return [today, addDays(today, 1), addDays(today, 2)];
-  }, []);
+  /* The visitor's time zone and the three days the Sessions section shows: null in
+     the server HTML and while hydrating, the browser's own once hydrated (see
+     readClock). Until then the strip holds three blank days of the same size. */
+  const clock = useSyncExternalStore(noSubscribe, readClock, serverClock);
+  const tz = clock?.tz || null;
+  const days = useMemo(() => clock?.days || [], [clock]);
 
   useEffect(() => {
     if (!t?.id) return undefined;
@@ -186,7 +206,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   /* Free starts for the three days the Sessions section shows — the same request and
      shape the booking calendar uses (lib/sessionSlots). */
   useEffect(() => {
-    if (!t?.id || !bookable) return undefined;
+    if (!t?.id || !bookable || !days.length) return undefined;
     let live = true;
     fetchSlots(API, t.id, days[0], days[2], kind, tz)
       .then((map) => { if (live) setSlotMap(map); })
@@ -541,6 +561,12 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                   </div>
                   <div className="tpf-picker">
                     <div className="tpf-days">
+                      {!days.length && [0, 1, 2].map((i) => (
+                        <button type="button" key={i} disabled className="tpf-day is-full" aria-hidden="true" tabIndex={-1}>
+                          <b>{'\u00a0'}</b>
+                          <span>{'\u00a0'}</span>
+                        </button>
+                      ))}
                       {days.map((k) => {
                         const n = daySlots(k).length;
                         const date = fromYmd(k);
