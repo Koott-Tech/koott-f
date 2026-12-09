@@ -1,0 +1,255 @@
+# CI for hari-dev (story 13.2): every check, each failing the run on failure.
+#
+# Offline by design: no secrets, no deploy, no live backend. The journeys, the
+# screenshot gate and the SEO check run a production build against the repo's
+# fixed-data mock backend (e2e/support/mock/); the build job runs a plain
+# `next build`, which needs no backend (the home page's therapist list falls
+# back to the browser when the API does not answer).
+#
+# The repository is public: every log line and artifact is public. Artifacts
+# hold mock data only.
+#
+# The deploy workflow for main and the other branches is frontend-ci-cd.yml;
+# this one never deploys.
+
+name: hari-dev CI
+
+on:
+  push:
+    branches: [hari-dev]
+  pull_request:
+    branches: [hari-dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # bash -eo pipefail: a failing command in a pipe fails the step.
+    shell: bash
+
+env:
+  NODE_VERSION: '26' # AD-2
+  NEXT_TELEMETRY_DISABLED: '1'
+  # Never let a CI build be indexed or reach a real service.
+  NEXT_PUBLIC_ALLOW_INDEXING: 'false'
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      - name: Lint (no new errors; known errors are in eslint-suppressions.json)
+        id: lint
+        run: |
+          set +e
+          npm run lint
+          code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "::error::ESLint stopped (exit 2). If it says suppressions are left that no longer occur, a known error was fixed: run 'npx eslint src --prune-suppressions' and commit eslint-suppressions.json."
+          elif [ "$code" -ne 0 ]; then
+            echo "::error::New lint errors. Fix them; do not add them to eslint-suppressions.json."
+          fi
+          exit "$code"
+
+      - name: Typecheck
+        id: typecheck
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+
+      - name: Unit tests (Jest)
+        id: jest
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p test-results/jest
+          npm run test:ci -- --json --outputFile=test-results/jest/results.json
+
+      - name: Step summary
+        if: ${{ always() }}
+        env:
+          LINT: ${{ steps.lint.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          JEST: ${{ steps.jest.outcome }}
+        run: |
+          echo "### Lint, typecheck, unit tests" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/summary.mjs lint "$LINT"
+          node scripts/ci/summary.mjs typecheck "$TYPECHECK"
+          node scripts/ci/summary.mjs jest "$JEST"
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      # As the app builds for real: no backend env, so API calls during the
+      # build go to the default localhost:5001, find nothing and fall back.
+      # next/font/google fetches the fonts from Google here.
+      - name: next build
+        id: build
+        run: npm run build
+
+      - name: Step summary
+        if: ${{ always() }}
+        env:
+          BUILD: ${{ steps.build.outcome }}
+        run: |
+          echo "### Build" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/summary.mjs build "$BUILD"
+
+  journeys:
+    name: Client journeys and axe
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The Playwright image of the installed @playwright/test (Ubuntu 24.04):
+    # browsers and their system libraries match the gate's exactly.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      # Report only on axe inside the journeys (AXE_BLOCK unset, as in 13.1);
+      # the regression check below blocks on any rise over the baseline.
+      - name: Journeys (mock backend, production build on :3300)
+        id: journeys
+        run: npm run journeys
+
+      - name: Axe regression check (against e2e/journeys/axe-baseline.json)
+        id: axe
+        if: ${{ !cancelled() && steps.journeys.outcome != 'skipped' }}
+        run: npm run axe:check
+
+      - name: Upload axe report
+        if: ${{ !cancelled() && steps.journeys.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: axe-report
+          path: |
+            test-results/journeys/axe/report.md
+            test-results/journeys/axe/report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload journeys report
+        if: ${{ !cancelled() && steps.journeys.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: journeys-playwright-report
+          path: |
+            playwright-report/journeys
+            test-results/journeys/artifacts
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Step summary
+        if: ${{ always() }}
+        env:
+          JOURNEYS: ${{ steps.journeys.outcome }}
+        run: |
+          echo "### Client journeys and axe" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/summary.mjs journeys "$JOURNEYS"
+
+  gate:
+    name: Screenshot gate (EX-1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Linux baselines live in e2e/gate/__screenshots__/linux/ and were made in
+    # this same image; another image or version renders text differently.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      - name: Gate (12 pages x 7 widths, 0 px; mock backend, production build on :3200)
+        id: gate
+        run: npm run gate
+
+      # Diffs and actual screenshots, to refresh the Linux baselines from CI
+      # when a change was intended (mock data only).
+      - name: Upload gate diffs
+        if: ${{ failure() && steps.gate.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-diffs
+          path: |
+            test-results/gate
+            playwright-report/gate
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Step summary
+        if: ${{ always() }}
+        env:
+          GATE: ${{ steps.gate.outcome }}
+        run: |
+          echo "### Screenshot gate" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/summary.mjs gate "$GATE"
+
+  seo:
+    name: SEO check (${{ matrix.backend }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 0041: koott-b with migration 0041; no-0041: as production answers today.
+        backend: ['0041', 'no-0041']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      - name: Step summary heading
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: echo "### SEO check ($BACKEND)" >> "$GITHUB_STEP_SUMMARY"
+
+      # Plain HTTP, no browser: builds into .next-seo(-no0041), serves on :3500
+      # with the mock backend in SEO mode on :5998, checks every baseline URL.
+      # --allow-missing-data: the 288 URLs waiting for the blog/jobs/events data
+      # (and, without 0041, the 2 people who need 0041) are still printed and
+      # counted but do not fail; every other failure does. Story 15.2 removes
+      # the flag here once the data is loaded.
+      - name: seo:check
+        id: seo
+        env:
+          SEO_BACKEND: ${{ matrix.backend }}
+        run: npm run seo:check -- --quiet --allow-missing-data
+
+      - name: Step summary on failure
+        if: ${{ failure() && steps.seo.outcome == 'failure' }}
+        run: echo "- FAIL · seo:check exited non-zero; the failing URLs and fields are in the job log" >> "$GITHUB_STEP_SUMMARY"
