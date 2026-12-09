@@ -1,6 +1,5 @@
 import "./globals.css";
 import "./motion.css";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import HeaderWrapper from "@/components/HeaderWrapper";
 import FooterWrapper from "@/components/FooterWrapper";
@@ -579,7 +578,6 @@ export default async function RootLayout({ children }) {
             </ConditionalProviders>
           </PostHogProvider>
         </ErrorBoundary>
-        <SpeedInsights />
         {/* GA4 + Vercel Analytics: consent-gated, redacted URLs (components/analytics/ThirdPartyAnalytics) */}
         <ThirdPartyAnalytics />
       </body>
