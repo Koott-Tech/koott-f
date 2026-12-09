@@ -1,4 +1,5 @@
-// Therapists: GET /public/psychologists (the list), /public/psychologists/:id/details,
+// Therapists: GET /public/psychologists (the list), /public/psychologists/by-slug/:slug,
+// /public/psychologists/:id/details,
 // /public/psychologists/:id/packages, /public/psychologists/order and
 // /availability/public/psychologist/:id/slots.
 //
@@ -107,6 +108,18 @@ export const byId = (id) => THERAPISTS.find((t) => t.id === id) || null;
 
 /** GET /public/psychologists → data */
 export const psychologistList = () => ({ psychologists: THERAPISTS, cache_version: 1 });
+
+/**
+ * GET /public/psychologists/by-slug/:slug → data, or null (404). As koott-b after
+ * migration 0041: a list record plus `slug`, `seo_title`, `seo_description` and
+ * `bookable`. These six have no live koott.in page, so their slug is the name's
+ * and there is no SEO copy (the profile keeps "{Name} | Koott"); all bookable.
+ */
+export function psychologistBySlug(slug) {
+  const want = String(slug || '').toLowerCase();
+  const t = THERAPISTS.find((x) => slugOf(x) === want);
+  return t ? { psychologist: { ...t, slug: slugOf(t), seo_title: null, seo_description: null, bookable: true } } : null;
+}
 
 /** GET /public/psychologists/:id/details → data (the full record the profile reads). */
 export function psychologistDetails(id) {

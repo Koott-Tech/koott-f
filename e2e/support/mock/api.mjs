@@ -12,7 +12,7 @@
 
 import { blogList, siteConfig } from './fixtures/site.mjs';
 import {
-  psychologistDetails, psychologistList, psychologistOrder, psychologistPackages, psychologistSlots,
+  psychologistBySlug, psychologistDetails, psychologistList, psychologistOrder, psychologistPackages, psychologistSlots,
 } from './fixtures/therapists.mjs';
 import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
@@ -20,7 +20,7 @@ import {
 } from './fixtures/client.mjs';
 import { createAccount, sendCode, verifyCode } from './fixtures/auth.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
-import { SEO_THERAPISTS } from './fixtures/seoTherapists.mjs';
+import { SEO_THERAPISTS, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 
 export const MOCK_PORT = 5999;
 export const MOCK_ORIGIN = `http://127.0.0.1:${MOCK_PORT}`;
@@ -28,11 +28,19 @@ export const MOCK_API = `${MOCK_ORIGIN}/api`;
 
 const notFound = (ctx, what = 'Not found') => ctx.raw(404, { success: false, message: what });
 
+/** by-slug: the SEO mode's live therapists first (SEO mode only), then the six. koott-b's 404 body. */
+function therapistBySlug(ctx) {
+  const seo = ctx.mode === 'seo' ? seoTherapistBySlug(ctx.params.slug) : null;
+  if (seo) return { psychologist: seo };
+  return psychologistBySlug(ctx.params.slug) || ctx.raw(404, { success: false, error: 'Psychologist not found' });
+}
+
 /** [method, path pattern, handler(ctx)] — ctx: { method, path, params, query, body, headers, raw, state } */
 export const ROUTES = [
   // Public therapist data (Home, profile, booking, ad landing; also the server's 404 check).
   ['GET', '/public/psychologists', () => psychologistList()],
   ['GET', '/public/psychologists/order', () => psychologistOrder()],
+  ['GET', '/public/psychologists/by-slug/:slug', (ctx) => therapistBySlug(ctx)],
   ['GET', '/public/psychologists/:id/details', (ctx) => psychologistDetails(ctx.params.id) || notFound(ctx)],
   ['GET', '/public/psychologists/:id/packages', (ctx) => psychologistPackages(ctx.params.id)],
   ['GET', '/availability/public/psychologist/:id/slots', (ctx) => psychologistSlots(ctx.params.id, ctx.query)],
@@ -82,8 +90,9 @@ const compiled = ROUTES.map(([method, pattern, handler]) => {
 
 /**
  * Extra answers for the SEO check (e2e/seo/check.mjs), on top of ROUTES:
- * the therapist list also holds one record per live /service-page/<slug> URL
- * (fixtures/seoTherapists.mjs). Only `createMockApi({ mode: 'seo' })` uses them;
+ * the therapist list also holds the local koott-b people with their live slug
+ * and SEO copy, and by-slug answers every live /service-page/<slug> URL,
+ * not-listed ones included (fixtures/seoTherapists.mjs; by-slug reads ctx.mode). Only `createMockApi({ mode: 'seo' })` uses them;
  * the gate and the journeys keep the six-person list, so no screenshot changes.
  * Content the mock has no fixture for (posts, categories, authors, events,
  * jobs) already answers 404, which those pages render as not found; the check
@@ -116,7 +125,7 @@ export function createMockApi({ overrides = {}, mode } = {}) {
     const path = u.pathname.replace(/^\/api(?=\/|$)/, '') || '/';
     const query = Object.fromEntries(u.searchParams);
     const raw = (status, b) => ({ __raw: true, status, body: b });
-    const ctx = { method, path, params: {}, query, body, headers, raw, state };
+    const ctx = { method, path, params: {}, query, body, headers, raw, state, mode };
     requests.push({ method, path, query, body });
 
     let handler = null;

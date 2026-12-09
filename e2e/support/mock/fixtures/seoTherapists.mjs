@@ -1,36 +1,85 @@
-// Therapists for the SEO check only (createMockApi({ mode: 'seo' })): the
-// people of the local koott-b list (realTherapistNames.mjs), plus the two live
-// /service-page URLs whose people are not in it (Neeraja S Mahesh, Renima K
-// Prema; names from the published koott.in pages), so every one of the 34 live
-// therapist URLs opens a profile. (The two Koottukaari URLs are plans, and
-// redirect to /plans-pricing.) Role and photo
-// are placeholders; nothing else is real.
+// Therapists for the SEO check only (createMockApi({ mode: 'seo' })), shaped
+// like koott-b after migration 0041 and its slug loader:
+//   - SEO_THERAPISTS, the list: the people of the local koott-b list
+//     (realTherapistNames.mjs). The 32 with a live koott.in page carry its
+//     `slug`, `seo_title` and `seo_description` (copied from the live page,
+//     e2e/seo/baseline.json); Rahul Nair and Vishnu Prasad have none (null).
+//   - SEO_BY_SLUG, GET /public/psychologists/by-slug/:slug: those 32, plus the
+//     two live pages whose people are not listed (Neeraja S Mahesh, Renima K
+//     Prema; names from the published koott.in pages), `bookable: false`, as
+//     koott-b answers for an is_active=false therapist. Listed ones are
+//     `bookable: true`.
+// Role and photo are placeholders; nothing else is real. (The two Koottukaari
+// URLs are plans, and redirect to /plans-pricing.)
 //
-// The gate and the journeys never see these: their /public/psychologists list
-// stays the six people in therapists.mjs, so no screenshot changes.
+// The gate and the journeys never see these: their list stays the six people
+// in therapists.mjs, so no screenshot changes.
 
+import { readFileSync } from 'node:fs';
 import { REAL_THERAPIST_NAMES, recordFor } from './realTherapistNames.mjs';
 
-/** Live koott.in therapist pages whose person is not in the local list. */
+/** Live koott.in therapist pages whose person is not in the local list (not listed in koott-b). */
 export const LIVE_ONLY_NAMES = ['Neeraja S Mahesh', 'Renima K Prema'];
+
+/** Every live /service-page/<slug> → the koott-b record's name, as the 0041 slug loader sets it. */
+export const LIVE_SLUGS = {
+  'adheeba-beevi-bk': 'Adheeba Beevi BK',
+  'akash-mohan': 'Akash Mohan',
+  'aswathy-sampath': 'Aswathy Sampath',
+  'athulya-o': 'Athulya O',
+  'ayisha-nejili': 'Ayisha Nejili',
+  'dr-aswathi-usha-raman': 'Dr. Aswathi Usha Raman',
+  'dr-aswathy-balan': 'Dr. Aswathy Balan',
+  'dr-athullya-nair': 'Dr. Athullya Nair',
+  'dr-gayathri-vijayalakshmi': 'Dr. Gayathri V',
+  'dr-sangeetha-o-s-1': 'Dr. Sangeetha O S',
+  'dr-thaniya-k-leela': 'Dr. Thaniya K Leela',
+  'fathima-hiba': 'Fathima Hiba',
+  'fathima-liana': 'Liana Sameer',
+  'irene-mariam': 'Irene Cherian',
+  'jalita-james': 'Jalita James',
+  'jerin-abraham-k': 'Jerin Abraham K',
+  'midhun-ramesh': 'Midhun Ramesh',
+  'neeraja-s-mahesh': 'Neeraja S Mahesh',
+  'nikita-elizabeth-roy': 'Nikita Elizabeth Roy',
+  'nisha-p-joy': 'Nisha P Joy',
+  'pameela-ajithkumar': 'Pameela Ajithkumar',
+  prijitha: 'Prijitha ',
+  'r-arun': 'R Arun',
+  'ranina-najeeb': 'Ranina Najeeb',
+  'renima-k-prema-1': 'Renima K Prema',
+  'shuhaima-katti': 'Shuhaima Hanna Katti',
+  'sonu-joseph': 'Sonu Joseph',
+  'soumyata-pc': 'Soumyata PC',
+  'sreelakshmi-n': 'Sreelakshmi N',
+  'sreerag-babu': 'Sreerag Babu',
+  'swathi-t-o': 'Swathi TO',
+  'thejaswini-m-r': 'Thejaswini M R',
+  'thresiamma-g': 'Thresiamma G',
+  'zuhana-r-iqbal': 'Zuhana R Iqbal',
+};
+
+const BASELINE = JSON.parse(readFileSync(new URL('../../../seo/baseline.json', import.meta.url), 'utf8')).urls;
+const liveCopy = (slug) => BASELINE.find((u) => u.url === `/service-page/${slug}`) || {};
+const slugOfName = Object.fromEntries(Object.entries(LIVE_SLUGS).map(([slug, name]) => [name, slug]));
 
 const AVATARS = ['ann-press', 'aspen-lubin', 'jaydon-aminoff', 'john-clarkson', 'kianna-vaccaro', 'livia-saris', 'maria-lubin', 'michael-ekstrom'];
 const roleOf = (name) => (/^dr\b/i.test(name) ? 'Consultant Psychologist' : 'Psychologist');
 
-export const SEO_THERAPISTS = [...REAL_THERAPIST_NAMES, ...LIVE_ONLY_NAMES].map((full, i) => {
+function record(full, i) {
   const n = String(i + 1).padStart(12, '0');
   const { name, first_name: first, last_name: last } = recordFor(full);
-  const designation = roleOf(name);
-  const photo = `/avatars/${AVATARS[i % AVATARS.length]}.webp`;
+  const slug = slugOfName[full] || null;
+  const live = slug ? liveCopy(slug) : {};
   const description = `${name} offers online counselling in Malayalam and English at Koott.`;
   return {
     id: `b5e0c3d1-2222-4b7c-8d02-${n}`,
     first_name: first,
     last_name: last,
     name,
-    designation,
+    designation: roleOf(name),
     experience_years: 5,
-    cover_image_url: photo,
+    cover_image_url: `/avatars/${AVATARS[i % AVATARS.length]}.webp`,
     price: 1500,
     display_order: 100 + i,
     area_of_expertise: ['anxiety', 'relationships'],
@@ -41,5 +90,20 @@ export const SEO_THERAPISTS = [...REAL_THERAPIST_NAMES, ...LIVE_ONLY_NAMES].map(
     specialist_category: null,
     session_modes: ['online'],
     languages: ['Malayalam', 'English'],
+    slug,
+    seo_title: live.title || null,
+    seo_description: live.description || null,
   };
-});
+}
+
+const ALL = [...REAL_THERAPIST_NAMES, ...LIVE_ONLY_NAMES].map(record);
+
+/** GET /public/psychologists (SEO mode adds these): listed people only. */
+export const SEO_THERAPISTS = ALL.filter((t) => !LIVE_ONLY_NAMES.includes(t.name));
+
+/** GET /public/psychologists/by-slug/:slug → the record (with `bookable`), or null. Case-insensitive. */
+export function seoTherapistBySlug(slug) {
+  const want = String(slug || '').toLowerCase();
+  const t = ALL.find((r) => r.slug && r.slug === want);
+  return t ? { ...t, bookable: !LIVE_ONLY_NAMES.includes(t.name) } : null;
+}

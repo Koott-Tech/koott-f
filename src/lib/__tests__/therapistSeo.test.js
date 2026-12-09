@@ -1,12 +1,12 @@
 // Story 15.1, req 4: a therapist page's own metadata and structured data, and
 // which record a koott.in /service-page/<slug> URL opens.
-import { findBySlug } from '@/lib/therapistSlug';
+import { findBySlug, profileSlug } from '@/lib/therapistSlug';
+import { findTherapistBySlug, therapistSlugExists } from '@/lib/therapistLookup';
 import { therapistJsonLd, therapistMetadata, therapistSeo } from '@/lib/therapistSeo';
 import { THERAPIST_SEO } from '@/data/therapistSeo';
 
 import { REAL_THERAPIST_NAMES, recordFor } from '../../../e2e/support/mock/fixtures/realTherapistNames.mjs';
-import { LIVE_ONLY_NAMES, SEO_THERAPISTS } from '../../../e2e/support/mock/fixtures/seoTherapists.mjs';
-import { therapistSlug } from '@/lib/therapistSlug';
+import { LIVE_SLUGS, SEO_THERAPISTS, seoTherapistBySlug } from '../../../e2e/support/mock/fixtures/seoTherapists.mjs';
 
 const t = (first, last, extra = {}) => ({ first_name: first, last_name: last, ...extra });
 const LIST = [
@@ -17,7 +17,7 @@ const LIST = [
   t('Meera', 'Nair'),
 ];
 
-/** Every live /service-page slug → the person it must open in the local list (null: not there). */
+/** Every live /service-page slug → the person it must open (null: not in the public list). */
 const EXPECTED = {
   'adheeba-beevi-bk': 'Adheeba Beevi BK',
   'akash-mohan': 'Akash Mohan',
@@ -54,60 +54,114 @@ const EXPECTED = {
   'thresiamma-g': 'Thresiamma G',
   'zuhana-r-iqbal': 'Zuhana R Iqbal',
 };
+const NOT_LISTED = { 'neeraja-s-mahesh': 'Neeraja S Mahesh', 'renima-k-prema-1': 'Renima K Prema' };
+const NON_LIVE = ['aswathy-balan', 'zzz-nobody-here', 'irene-cherian', 'fathima-someone', 'dr-unknown-person', 'renima-k-prema'];
 
-describe('findBySlug against the local therapist list', () => {
-  const REAL = REAL_THERAPIST_NAMES.map(recordFor);
+it('covers exactly the 34 live therapist URLs', () => {
+  expect(Object.keys(EXPECTED).sort()).toEqual(Object.keys(THERAPIST_SEO).sort());
+  expect(Object.keys(LIVE_SLUGS).sort()).toEqual(Object.keys(THERAPIST_SEO).sort());
+});
 
-  it('covers exactly the 34 live therapist URLs', () => {
-    expect(Object.keys(EXPECTED).sort()).toEqual(Object.keys(THERAPIST_SEO).sort());
-  });
-
+describe('findBySlug, list records carrying their stored slug (koott-b 0041)', () => {
+  // No `known` map: the stored slug alone must open the right person.
   it.each(Object.entries(EXPECTED))('/service-page/%s opens %p', (slug, person) => {
-    expect(findBySlug(REAL, slug)?.name ?? null).toBe(person);
+    expect(findBySlug(SEO_THERAPISTS, slug, { known: {} })?.name ?? null).toBe(person);
   });
 
-  it('opens Dr. Aswathy Balan for /service-page/aswathy-balan, not Aswathy Sampath', () => {
-    expect(findBySlug(REAL, 'aswathy-balan').name).toBe('Dr. Aswathy Balan');
+  it('opens by the name only for a row with no stored slug (Rahul Nair, Vishnu Prasad)', () => {
+    expect(findBySlug(SEO_THERAPISTS, 'rahul-nair', { known: {} }).name).toBe('Rahul Nair');
+    expect(findBySlug(SEO_THERAPISTS, 'vishnu-prasad', { known: {} }).name).toBe('Vishnu Prasad');
   });
 
-  it('finds nobody for an ambiguous first name or an unknown slug', () => {
-    expect(findBySlug(REAL, 'fathima-someone').name).toBe('Fathima Hiba'); // the only Fathima here
-    expect(findBySlug(REAL, 'aswathy-someone')).toBe(null);
-    expect(findBySlug(REAL, 'zzz-nobody-here')).toBe(null);
+  it('is case-insensitive', () => {
+    expect(findBySlug(SEO_THERAPISTS, 'Irene-Mariam', { known: {} }).name).toBe('Irene Cherian');
   });
 
-  it("agrees with the SEO mock: the same person, and the live-only two are the mock's", () => {
-    for (const [slug, person] of Object.entries(EXPECTED)) {
-      const hit = findBySlug(SEO_THERAPISTS, slug);
-      expect(hit).not.toBe(null);
-      if (person) expect(hit.name).toBe(person);
-      else expect(LIVE_ONLY_NAMES.map((n) => therapistSlug(recordFor(n)))).toContain(therapistSlug(hit));
-    }
+  it.each(NON_LIVE)('finds nobody for the non-live slug %s', (slug) => {
+    expect(findBySlug(SEO_THERAPISTS, slug)).toBe(null);
   });
 });
 
-describe('findBySlug', () => {
-  it('matches the name slug, then the known person, then without a Wix "-1"', () => {
+describe('findBySlug, TEMPORARY fallback for a list with no stored slug (demo, production before 0041)', () => {
+  const OLD = REAL_THERAPIST_NAMES.map(recordFor);
+
+  it.each(Object.entries(EXPECTED))('/service-page/%s opens %p', (slug, person) => {
+    expect(findBySlug(OLD, slug)?.name ?? null).toBe(person);
+  });
+
+  it.each(NON_LIVE.filter((s) => s !== 'irene-cherian'))('finds nobody for the non-live slug %s', (slug) => {
+    expect(findBySlug(OLD, slug)).toBe(null);
+  });
+
+  it('matches the name slug, then the live URL’s person, nothing looser', () => {
     expect(findBySlug(LIST, 'meera-nair')).toBe(LIST[4]);
     expect(findBySlug(LIST, 'irene-mariam')).toBe(LIST[2]);
-    expect(findBySlug(LIST, 'renima-k-prema-1')).toBe(LIST[3]);
-  });
-  it('does not open the first doctor for another "dr-" slug', () => {
     expect(findBySlug(LIST, 'dr-sangeetha-o-s-1')).toBe(LIST[1]);
-    expect(findBySlug(LIST, 'dr-unknown-person')).toBe(null);
+    expect(findBySlug(LIST, 'meera-k-nair', { known: {} })).toBe(null);
+    expect(findBySlug(LIST, 'sangeetha-o-s', { known: {} })).toBe(null);
   });
-  it('opens a first name only when one record has it', () => {
-    expect(findBySlug(LIST, 'meera-k-nair', { known: {} })).toBe(LIST[4]);
-    expect(findBySlug([...LIST, t('Meera', 'Das')], 'meera-k-nair', { known: {} })).toBe(null);
-  });
-  it('is exact only when not loose (the booking page)', () => {
-    expect(findBySlug(LIST, 'irene-mariam', { loose: false })).toBe(null);
-    expect(findBySlug(LIST, 'meera-nair', { loose: false })).toBe(LIST[4]);
-  });
+
   it('finds nothing for an empty slug or list', () => {
     expect(findBySlug(LIST, '')).toBe(null);
     expect(findBySlug(null, 'meera-nair')).toBe(null);
   });
+});
+
+describe('findTherapistBySlug (by-slug endpoint, then the list)', () => {
+  const realFetch = global.fetch;
+  const json = (status, body) => Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
+  /** A backend: `bySlug` answers by-slug (null = 404), `list` the public list (null = 500). */
+  const backend = ({ bySlug, list }) => jest.fn((url) => {
+    const m = String(url).match(/\/public\/psychologists\/by-slug\/([^/?]+)/);
+    if (m) {
+      if (bySlug === 'down') return Promise.reject(new Error('down'));
+      const rec = bySlug ? bySlug(decodeURIComponent(m[1])) : null;
+      return rec ? json(200, { success: true, data: { psychologist: rec } }) : json(404, { success: false, error: 'Psychologist not found' });
+    }
+    if (/\/public\/psychologists$/.test(String(url))) {
+      return list ? json(200, { success: true, data: { psychologists: list } }) : json(500, {});
+    }
+    return json(404, {});
+  });
+  afterEach(() => { global.fetch = realFetch; });
+
+  it.each(Object.entries(EXPECTED))('by-slug: /service-page/%s opens %p (or the not-listed person)', async (slug, person) => {
+    global.fetch = backend({ bySlug: seoTherapistBySlug, list: SEO_THERAPISTS });
+    const hit = await findTherapistBySlug(slug);
+    expect(hit.name).toBe(person ?? NOT_LISTED[slug]);
+    expect(hit.bookable).toBe(person !== null);
+    expect(hit.seo_title).toBeTruthy();
+  });
+
+  it.each(['aswathy-balan', 'zzz-nobody-here'])('%s is not found (a 404)', async (slug) => {
+    global.fetch = backend({ bySlug: seoTherapistBySlug, list: SEO_THERAPISTS });
+    expect(await findTherapistBySlug(slug)).toBe(null);
+  });
+
+  it('falls back to the list when by-slug 404s (a backend without 0041)', async () => {
+    global.fetch = backend({ bySlug: null, list: REAL_THERAPIST_NAMES.map(recordFor) });
+    expect((await findTherapistBySlug('irene-mariam')).name).toBe('Irene Cherian');
+    expect(await findTherapistBySlug('neeraja-s-mahesh')).toBe(null);
+    expect(await findTherapistBySlug('aswathy-balan')).toBe(null);
+  });
+
+  it('answers undefined (render, let the browser retry) when nothing can be read', async () => {
+    global.fetch = backend({ bySlug: 'down', list: null });
+    expect(await findTherapistBySlug('irene-mariam')).toBe(undefined);
+  });
+
+  it('/book/<slug> accepts only a listed name slug, so a not-listed therapist cannot be booked', async () => {
+    global.fetch = backend({ bySlug: seoTherapistBySlug, list: SEO_THERAPISTS });
+    expect(await therapistSlugExists('irene-cherian')).toBe(true);
+    expect(await therapistSlugExists('neeraja-s-mahesh')).toBe(false);
+    expect(await therapistSlugExists('renima-k-prema')).toBe(false);
+    expect(await therapistSlugExists('renima-k-prema-1')).toBe(false);
+  });
+});
+
+it('profileSlug is the stored slug, else the name’s', () => {
+  expect(profileSlug({ first_name: 'Irene', last_name: 'Cherian', slug: 'irene-mariam' })).toBe('irene-mariam');
+  expect(profileSlug({ first_name: 'Rahul', last_name: 'Nair', slug: null })).toBe('rahul-nair');
 });
 
 describe('therapistSeo', () => {

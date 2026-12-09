@@ -1,0 +1,63 @@
+/** @jest-environment jsdom */
+// A therapist koott-b answers with `bookable: false` (not listed, by-slug only)
+// keeps their profile but offers no way into /book or payment; a record without
+// `bookable` (every list record) is bookable, as before.
+import { render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import TherapistProfile2 from '@/components/profile2/TherapistProfile2';
+
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), prefetch: jest.fn() }) }));
+
+const day = (offset) => {
+  const d = new Date(Date.now() + offset * 86400e3);
+  return d.toISOString().slice(0, 10);
+};
+
+function fakeFetch() {
+  return jest.fn((url) => {
+    const u = String(url);
+    let data = {};
+    if (u.includes('/packages')) data = { packages: [{ id: 'p1', package_type: 'individual', session_count: 1, price: 749, is_active: true }] };
+    else if (u.includes('/order')) data = { order: [{ id: 't1', nextAvailableAt: new Date(Date.now() + 7200e3).toISOString(), slotsOnDay: 3 }] };
+    else if (u.includes('/slots')) {
+      const startsAt = new Date(Date.now() + 7200e3).toISOString();
+      data = { days: [{ date: day(0), slots: [{ time: '10:00:00', startsAt }] }] };
+    }
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true, data }) });
+  });
+}
+
+const RECORD = {
+  id: 't1', name: 'Neeraja S Mahesh', first_name: 'Neeraja S', last_name: 'Mahesh',
+  designation: 'Consultant Psychologist', price: 749, session_modes: ['online'], languages: ['English', 'Malayalam'],
+  description: 'Calm sessions.', slug: 'neeraja-s-mahesh',
+};
+
+beforeAll(() => {
+  window.scrollTo = jest.fn();
+  if (!window.matchMedia) window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+});
+
+describe('TherapistProfile2 and bookable', () => {
+  it('offers booking when `bookable` is missing', async () => {
+    global.fetch = fakeFetch();
+    const { container } = render(<TherapistProfile2 therapist={RECORD} bookHref="/book/neeraja-s-mahesh" />);
+    expect(screen.getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector('a[href^="/book/"]')).not.toBeNull());
+    expect(screen.queryByText('Not taking new bookings')).toBeNull();
+  });
+
+  it('offers no booking, times, plans or price when `bookable: false`', async () => {
+    global.fetch = fakeFetch();
+    const { container } = render(<TherapistProfile2 therapist={{ ...RECORD, bookable: false }} bookHref="/book/neeraja-s-mahesh" />);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    await new Promise((r) => { setTimeout(r, 20); });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neeraja S Mahesh');
+    expect(screen.queryByRole('button', { name: 'Book a session' })).toBeNull();
+    expect(container.querySelector('a[href^="/book"]')).toBeNull();
+    expect(screen.queryByText(/₹/)).toBeNull();
+    expect(screen.getByText('Not taking new bookings')).toBeInTheDocument();
+    const asked = global.fetch.mock.calls.map(([u]) => String(u));
+    expect(asked.some((u) => /\/order|\/packages|\/slots/.test(u))).toBe(false);
+  });
+});
