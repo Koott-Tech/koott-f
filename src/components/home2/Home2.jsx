@@ -30,6 +30,7 @@ import { useRouter } from 'next/navigation';
 import { clientApi, publicApi } from '@/lib/backendApi';
 import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { clientTimeZone } from '@/lib/sessionSlots';
+import { useHydrated } from '@/lib/useHydrated';
 import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
@@ -422,7 +423,11 @@ export default function Home2({ initial = null }) {
     };
   }, []);
 
-  const days = useMemo(nextDays, []);
+  /* Step 2's four days come from the visitor's clock, so only once hydrated
+     (lib/useHydrated): the server's day is not the browser's (a UTC server, an ISR
+     page built before midnight). Until then four blank days of the same size. */
+  const hydrated = useHydrated();
+  const days = useMemo(() => (hydrated ? nextDays() : null), [hydrated]);
   const bookHref = (c) => (c.slug ? `/book/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
   const profileHref = (c) => (c.slug ? `/service-page/${c.pageSlug || c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
 
@@ -581,7 +586,13 @@ export default function Home2({ initial = null }) {
                 )}
                 {s.visual === 'days' && (
                   <div className="h2-days">
-                    {days.map((d, i) => (
+                    {!days && [0, 1, 2, 3].map((i) => (
+                      <div className={`h2-day${i === 1 ? ' is-on' : ''}`} key={i} aria-hidden="true">
+                        <span className="h2-day-n">{'\u00a0'}</span>
+                        <span className="h2-day-d">{'\u00a0'}</span>
+                      </div>
+                    ))}
+                    {days?.map((d, i) => (
                       <div className={`h2-day${i === 1 ? ' is-on' : ''}`} key={d.day}>
                         <span className="h2-day-n">{d.day}</span>
                         <span className="h2-day-d">{d.date}</span>

@@ -17,6 +17,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { whenLabel } from '@/lib/nextAvailable';
+import { useHydrated } from '@/lib/useHydrated';
 import VoiceRing from './VoiceRing';
 import { useIntroAudio } from './introAudio';
 
@@ -223,7 +224,12 @@ export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, boo
   const portraitRef = useRef(null);
   const voice = t.voice || VOICE_PLACEHOLDER;
   const intro = useIntroAudio(voice, () => setPlaying(false));
-  const mins = minutesTo(nextAt);
+  /* "in 16 min" and "Today, 4:00 PM" come from the visitor's clock and zone, so they
+     are only read once hydrated (lib/useHydrated): the server's clock and zone differ
+     from the browser's, and different text would not hydrate. Until then the tile
+     says "Next available" over a blank value of the same height. */
+  const hydrated = useHydrated();
+  const mins = hydrated ? minutesTo(nextAt) : null;
   const immediate = mins != null && mins >= 0 && mins <= IMMEDIATE_MINUTES;
   const extra = Number(slotsOnDay) > 1 ? Number(slotsOnDay) - 1 : 0;
   const langs = t.languages || [];
@@ -270,7 +276,7 @@ export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, boo
 
   const avail = immediate
     ? { label: 'Next available in', value: mins <= 1 ? 'Under a minute' : `${mins} min`, bolt: true }
-    : { label: 'Next available', value: whenLabel(nextAt) || 'Ask for a time', bolt: false };
+    : { label: 'Next available', value: nextAt && !hydrated ? '\u00a0' : whenLabel(nextAt) || 'Ask for a time', bolt: false };
 
   /* Koott new branding, card 10095:8335: a round portrait in a soft ring with the voice
      note's play button sitting on its lower edge, name and role beside it, the concern
