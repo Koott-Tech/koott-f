@@ -15,13 +15,19 @@ import {
 } from "@remixicon/react";
 import { Focusable } from "react-aria-components";
 import {
+  createPaginatedRowModel,
+  createSortedRowModel,
   flexRender,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_text,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
-import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
+import type { ColumnDef, PaginationState, RowSelectionState, SortingState } from "@tanstack/react-table";
 import { Avatar } from "@/components/board/base/avatar/avatar";
 import { Chip } from "@/components/board/base/badges/chip";
 import { StatusDot } from "@/components/board/base/badges/status-dot";
@@ -179,6 +185,18 @@ const CUSTOMERS: Customer[] = (() => {
 
 const PER_PAGE = 8;
 
+// TanStack v9 registers only what a table uses: sorting, paging and row
+// selection, with the sort functions "auto" picks for these columns (text,
+// numbers), as v8 bundled them.
+const TABLE_FEATURES = tableFeatures({
+  rowSortingFeature,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text, basic: sortFn_basic },
+});
+
 /** Placeholder widths per loading row, varied a little so the rows read as
  *  data on its way rather than one stamped shape. */
 const LOADING_WIDTHS = [
@@ -317,7 +335,7 @@ export function DataTableExample({
 } = {}) {
   const localize = useTemplateCopy();
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({ "1": true, "2": true });
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({ "1": true, "2": true });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
   const [priceFilter, setPriceFilter] = useState("all");
   const [productFilter, setProductFilter] = useState("all");
@@ -346,7 +364,7 @@ export function DataTableExample({
     );
   }, [priceFilter, productFilter, regionFilter, query]);
 
-  const columns = useMemo<ColumnDef<Customer>[]>(
+  const columns = useMemo<ColumnDef<typeof TABLE_FEATURES, Customer>[]>(
     () => [
       {
         accessorKey: "name",
@@ -421,7 +439,8 @@ export function DataTableExample({
     [avatarSize, size, localize],
   );
 
-  const table = useReactTable({
+  const table = useTable({
+    features: TABLE_FEATURES,
     data,
     columns,
     getRowId: (row) => row.id,
@@ -429,9 +448,6 @@ export function DataTableExample({
     onSortingChange: setSorting,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     enableRowSelection: true,
   });
 
@@ -637,7 +653,7 @@ export function DataTableExample({
                       : undefined
                   }
                 >
-                  {row.getVisibleCells().map((cell) => (
+                  {row.getAllCells().map((cell) => (
                     <TableCell key={cell.id} className={colWidths[cell.column.id]}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>

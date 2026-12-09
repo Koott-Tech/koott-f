@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
-import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { flexRender, tableFeatures, useTable } from '@tanstack/react-table';
 import { RiDownload2Line, RiKeyboardLine, RiMore2Fill } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { IconButton } from '@/components/board/base/buttons/icon-button';
@@ -24,6 +24,9 @@ import useUndoable from './useUndoable';
 import { optionLabel } from './columns';
 
 const ROW_HEIGHT = 'h-14'; // D13: comfortable
+// The list sorts, filters and pages (useInfiniteList); TanStack only lays out
+// rows and cells, so the table registers no features (v9).
+const TABLE_FEATURES = tableFeatures({});
 const NO_ROW_CLICK = 'button, a, input, select, textarea, label, [role="button"], [data-no-row-click]';
 
 /**
@@ -146,11 +149,11 @@ export default function AdminTable({
     return cols;
   }, [columns, hasPrimary, hasMenu]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: TABLE_FEATURES,
     data: rows,
     columns: allColumns,
     getRowId: (row, index) => String(getRowId(row) ?? index),
-    getCoreRowModel: getCoreRowModel(),
     meta: { runEdit, rowLabel, primaryAction, rowActions },
   });
   const tableRows = table.getRowModel().rows;
@@ -352,7 +355,7 @@ export default function AdminTable({
                     isActive && 'bg-accent-50 shadow-[inset_3px_0_0_var(--color-accent-700)] hover:bg-accent-50',
                   )}
                 >
-                  {row.getVisibleCells().map((cell) => {
+                  {row.getAllCells().map((cell) => {
                     const meta = cell.column.columnDef.meta ?? {};
                     return (
                       <td key={cell.id} className={cx(meta.align === 'end' && 'text-end', meta.className)}>

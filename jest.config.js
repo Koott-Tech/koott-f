@@ -15,4 +15,20 @@ const config = {
   ],
 };
 
-module.exports = createJestConfig(config);
+const jestConfig = createJestConfig(config);
+
+// @tanstack/react-table 9 and its store ship ES modules only. Jest loads
+// CommonJS, so those packages go through the same SWC transform as src; every
+// other package in node_modules stays untransformed (next/jest's default).
+// Next bundles them as they are.
+module.exports = async () => {
+  const resolved = await jestConfig();
+  return {
+    ...resolved,
+    // next/jest's first pattern skips node_modules except the packages Next
+    // transpiles: `/node_modules/(?!.pnpm)(?!(geist|…)/)`. Add @tanstack there.
+    transformIgnorePatterns: resolved.transformIgnorePatterns.map((pattern) =>
+      pattern.replace('/node_modules/(?!.pnpm)(?!(', '/node_modules/(?!.pnpm)(?!(@tanstack|'),
+    ),
+  };
+};
