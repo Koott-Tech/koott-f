@@ -32,6 +32,7 @@ import { track } from '@/analytics';
 import ResumeBookingCard, { RESUME_CARD_CSS, useBookingDraft } from '@/components/ResumeBookingCard';
 import TherapistCard, { THERAPIST_CARD_CSS, cardFields, designCardCss } from '@/components/TherapistCard';
 import { therapistSlug } from '@/components/TherapistProfile';
+import { profileSlug } from '@/lib/therapistSlug';
 import { whenLabel } from '@/lib/nextAvailable';
 import { applyTherapistOrder, fetchTherapistOrder } from '@/lib/therapistOrder';
 import { HOME_DEFAULTS } from '@/data/koottHomeContent';
@@ -441,7 +442,7 @@ function usePosts(limit = 3) {
 
 const hasRecord = (t) => Boolean(t.first_name || t.last_name);
 const bookingHref = (t) => (hasRecord(t) ? `/book/${therapistSlug(t)}` : BOOK);
-const profileHref = (t) => (hasRecord(t) ? `/service-page/${therapistSlug(t)}` : BOOK);
+const profileHref = (t) => (hasRecord(t) ? `/service-page/${profileSlug(t)}` : BOOK);
 
 /* The faces strip: the design's 28 portraits, two rows. */
 const FACES = [1, 2].map((r) => Array.from({ length: 14 }, (_, i) => `${ART}/faces/r${r}-${String(i + 1).padStart(2, '0')}.webp`));

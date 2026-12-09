@@ -31,6 +31,7 @@ import { publicApi } from '@/lib/backendApi';
 import { blogApi } from '@/lib/blogApi';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
 import { therapistSlug } from '@/components/TherapistProfile';
+import { profileSlug } from '@/lib/therapistSlug';
 import TherapistCard2 from '@/components/home2/TherapistCard2';
 import { HOME2_CSS } from '@/components/home2/home2.css';
 import { LANDING2_CSS } from './landing2.css';
@@ -93,6 +94,7 @@ export default function Landing2({ page }) {
     const mapped = rows.map((p) => ({
       id: p.id,
       slug: therapistSlug(p),
+      pageSlug: profileSlug(p), // its /service-page URL (the live slug where it has one)
       name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
       role: p.designation || p.specialist_category || '',
       photo: p.cover_image_url || p.profile_picture_url || null,
@@ -212,7 +214,7 @@ export default function Landing2({ page }) {
                 t={t}
                 nextAt={order?.nextAt?.get(String(t.id)) || null}
                 slotsOnDay={order?.slotsOnDay?.get(String(t.id)) ?? null}
-                profileHref={t.slug ? `/service-page/${t.slug}` : bookHref}
+                profileHref={t.slug ? `/service-page/${t.pageSlug || t.slug}` : bookHref}
                 bookHref={t.slug ? `/book/${t.slug}` : bookHref}
               />
             ))}

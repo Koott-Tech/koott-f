@@ -1,18 +1,19 @@
 /**
- * Names, titles and descriptions of the therapist pages koott.in published,
- * keyed by the /service-page/<slug> URL (story 15.1, R2). Copied from the live pages on
- * 2026-12-08 (e2e/seo/baseline.json): Wix let each one be written by hand, so
- * they cannot be derived from the therapist record and are kept here so search
- * results read the same after the move.
+ * TEMPORARY. Names, titles and descriptions of the therapist pages koott.in
+ * published, keyed by the /service-page/<slug> URL (story 15.1, R2), copied from
+ * the live pages on 2026-12-08 (e2e/seo/baseline.json).
  *
- * `name` is the person the live page is about: its h1, or the name its title
- * gives where the h1 is a Wix service's old name (fathima-liana, shuhaima-katti).
- * lib/therapistSlug's findBySlug opens that person before any loose match, so a
- * Wix slug that is not the name's slug still opens the right therapist.
+ * koott-b migration 0041 (and its slug loader) stores the same `slug`,
+ * `seo_title` and `seo_description` on each psychologist; where the record has
+ * them they win, and this file is not read. It stays only so demo and production
+ * keep opening the right person with the live copy until 0041 runs there.
+ * Delete it, findBySlug's step 3 (lib/therapistSlug) and the file fallback in
+ * lib/therapistSeo once _bmad-output/pending-migrations.md shows 0041 applied on
+ * demo and production.
  *
- * A therapist not listed here gets "{Name} | Koott" and their short description
- * (lib/therapistSeo.js). When koott-b grows seo_title / seo_description on the
- * psychologist record, those win and this file can be retired.
+ * `name` is the person's name as their koott-b record has it (compared ignoring
+ * case, spaces and marks): "fathima-liana" is Liana Sameer, "irene-mariam"
+ * Irene Cherian.
  */
 
 export const THERAPIST_SEO = {
@@ -57,7 +58,7 @@ export const THERAPIST_SEO = {
     description: 'Athulya Nair, a registered clinical psychologist, can help. Untangle your thoughts and improve your mental well-being. Book your consultation today!',
   },
   'dr-gayathri-vijayalakshmi': {
-    name: 'Dr. Gayathri Vijayalakshmi',
+    name: 'Dr. Gayathri V',
     title: 'Dr. Gayathri Vijayalakshmi | Malayali Psychiatrist at Koott',
     description: 'Dr. Gayathri Vijayalakshmi, a top Malayali psychiatrist, offers consultations & medication reviews for depression, anxiety, addiction & more. Book Session Now!',
   },

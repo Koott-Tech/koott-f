@@ -488,7 +488,7 @@ export default function ConditionPageTemplate({ data }) {
               key={t.id || i}
               t={t}
               design
-              profileHref={t.slug ? `/service-page/${t.slug}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`}
+              profileHref={t.slug ? `/service-page/${t.pageSlug || t.slug}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`}
               bookHref={t.slug ? `/book/${t.slug}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`}
             />
           ))}

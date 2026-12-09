@@ -5,19 +5,19 @@
  *
  * The layout is the Koott 2.0 Figma screen "Profile v3" (7858:80652); the measurements
  * live in profile2/profile2.css.js. (The previous page, a clone of koott.in, is still in
- * the repository as TherapistProfile.jsx.) The record is matched out of
- * /api/public/psychologists on a slug derived from the name, so no new backend
- * route is needed. "Book Now" hands off to the app's existing booking flow.
+ * the repository as TherapistProfile.jsx.) The record is found by
+ * lib/therapistLookup's findTherapistBySlug, the same function the server page
+ * uses. "Book a session" hands off to /book/<name slug>, which BookingFlow
+ * matches; a `bookable: false` record offers no booking (TherapistProfile2).
  * (app/service-page/[slug]/page.js 404s unknown slugs before this renders.)
  */
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { findBySlug } from '@/lib/therapistSlug';
+import { therapistSlug } from '@/lib/therapistSlug';
+import { findTherapistBySlug } from '@/lib/therapistLookup';
 import TherapistProfile2 from '@/components/profile2/TherapistProfile2';
 import { ProfileSkeleton } from '@/components/skeletons/Skeletons';
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 export default function ServicePageClient({ initialTherapist = null }) {
   const { slug } = useParams();
@@ -32,18 +32,11 @@ export default function ServicePageClient({ initialTherapist = null }) {
     if (initialTherapist) return undefined;
     let off = false;
     (async () => {
-      try {
-        const res = await fetch(`${API}/public/psychologists`);
-        if (!res.ok) throw new Error(`api ${res.status}`);
-        const json = await res.json();
-        const d = json?.data ?? json?.message ?? json;
-        const list = d?.psychologists || (Array.isArray(d) ? d : []);
-        // The same match the server page makes (Wix slugs can differ from the name's).
-        const found = findBySlug(list, slug);
-        if (!off) setState({ status: found ? 'ready' : 'missing', therapist: found || null });
-      } catch (_) {
-        if (!off) setState({ status: 'error', therapist: null });
-      }
+      const found = await findTherapistBySlug(slug);
+      if (off) return;
+      // undefined = the API could not be read
+      if (found === undefined) setState({ status: 'error', therapist: null });
+      else setState({ status: found ? 'ready' : 'missing', therapist: found });
     })();
     return () => { off = true; };
   }, [slug, initialTherapist]);
@@ -56,7 +49,7 @@ export default function ServicePageClient({ initialTherapist = null }) {
         <style>{'@media (max-width:767px){.spc-own{padding-top:0!important}.spc-own .tpf{--tpf-top:0px}}'}</style>
         <TherapistProfile2
           therapist={state.therapist}
-          bookHref={`/book/${slug}`}
+          bookHref={`/book/${therapistSlug(state.therapist)}`}
         />
       </div>
     );

@@ -4,9 +4,12 @@
  * JSON-LD). Server-safe; no personal data, only the public record.
  *
  * Title and description, first that exists:
- *   1. seo_title / seo_description on the record (not in koott-b yet);
- *   2. the live koott.in copy for that URL (data/therapistSeo.js);
+ *   1. seo_title / seo_description on the record (koott-b migration 0041);
+ *   2. TEMPORARY: the live koott.in copy for that URL (data/therapistSeo.js),
+ *      for backends without 0041; goes once pending-migrations.md shows 0041
+ *      applied on demo and production;
  *   3. "{Name} | Koott" and the record's short description.
+ * The canonical is always the requested URL's own.
  */
 
 import { THERAPIST_SEO } from '@/data/therapistSeo';

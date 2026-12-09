@@ -149,6 +149,10 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   const name = nameOf(d);
   const first = firstNameOf(d);
   const slug = t.slug || therapistSlug(t);
+  /* A therapist koott.in still shows but who is not taking bookings (koott-b
+     `bookable: false`, by-slug only): no times, plans, price or Book button.
+     Missing means bookable, as every listed record is. */
+  const bookable = t.bookable !== false;
   const kind = isPsychiatristRecord(d) ? 'psychiatry_30' : 'individual';
   const tz = useMemo(() => clientTimeZone(), []);
   const days = useMemo(() => {
@@ -162,9 +166,9 @@ export default function TherapistProfile2({ therapist, bookHref }) {
     (async () => {
       const [det, order, list, pk] = await Promise.all([
         fetch(`${API}/public/psychologists/${t.id}/details`).then((r) => r.json()).catch(() => null),
-        fetch(`${API}/public/psychologists/order?list=default`).then((r) => r.json()).catch(() => null),
+        bookable ? fetch(`${API}/public/psychologists/order?list=default`).then((r) => r.json()).catch(() => null) : null,
         DEMO_MEDIA_ON ? fetch(`${API}/public/psychologists`).then((r) => r.json()).catch(() => null) : null,
-        fetch(`${API}/public/psychologists/${t.id}/packages`).then((r) => r.json()).catch(() => null),
+        bookable ? fetch(`${API}/public/psychologists/${t.id}/packages`).then((r) => r.json()).catch(() => null) : null,
       ]);
       if (!live) return;
       setDetails(det?.data?.psychologist || null);
@@ -177,18 +181,18 @@ export default function TherapistProfile2({ therapist, bookHref }) {
       setPackages((pd?.packages || (Array.isArray(pd) ? pd : [])).filter((p) => p.is_active !== false));
     })();
     return () => { live = false; };
-  }, [t?.id]);
+  }, [t?.id, bookable]);
 
   /* Free starts for the three days the Sessions section shows — the same request and
      shape the booking calendar uses (lib/sessionSlots). */
   useEffect(() => {
-    if (!t?.id) return undefined;
+    if (!t?.id || !bookable) return undefined;
     let live = true;
     fetchSlots(API, t.id, days[0], days[2], kind, tz)
       .then((map) => { if (live) setSlotMap(map); })
       .catch(() => { if (live) setSlotMap({}); });
     return () => { live = false; };
-  }, [t?.id, kind, tz, days]);
+  }, [t?.id, kind, tz, days, bookable]);
 
   /* What the record actually holds. Anything empty hides its block rather than
      showing the design's placeholder copy. */
@@ -196,7 +200,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   const chips = allChips ? expertise : expertise.slice(0, 5);
   const languages = asList(d.languages_json);
   const years = Number(d.experience_years) || 0;
-  const price = Number(d.price) || 0;
+  const price = bookable ? Number(d.price) || 0 : 0;
   const modes = [...new Set(asList(d.session_modes).map((m) => MODE_LABEL[String(m).toLowerCase()] || m))];
   const quals = [
     ['Doctorate', d.phd_college], ['M.Phil', d.mphil_college],
@@ -246,11 +250,11 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   const saving = (p) => Math.max(Math.round(unit * packageKind(p).sessions - Number(p.price || 0)), 0);
   const bestPack = packs.reduce((b, p) => (!b || saving(p) > saving(b) ? p : b), null);
   const perSession = packs.length ? Math.min(...packs.map((p) => Number(p.price) / packageKind(p).sessions)) : 0;
-  const hasSessions = slotMap !== null || unit > 0 || packs.length > 0 || modes.length > 0;
+  const hasSessions = bookable && (slotMap !== null || unit > 0 || packs.length > 0 || modes.length > 0);
   const tabs = [['about', 'About'], hasSessions && ['sessions', 'Sessions'], hasMedia && ['media', 'Media']].filter(Boolean);
 
   const reg = d.registration_number || d.reg_no || '';
-  const href = bookHref || `/book/${slug}`;
+  const href = bookHref || `/book/${therapistSlug(t)}`;
   const nextLabel = slotLabel(next?.at) || (earliest ? slotLabel(earliest.startsAt) : '');
 
   /* ── sticky top: the photo + name pill, and scroll-spy for the tabs ── */
@@ -402,7 +406,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
                     <img className="tpf-meet-thumb" src={d.intro_video_thumb || photoOf(d)} alt="" />
                     <span className="tpf-meet-text">
                       <span className="tpf-meet-title">Meet {first}</span>
-                      <span className="tpf-meet-sub">A short hello before you book</span>
+                      {bookable && <span className="tpf-meet-sub">A short hello before you book</span>}
                     </span>
                     <span className="tpf-play">{I.play}</span>
                   </button>
@@ -679,14 +683,22 @@ export default function TherapistProfile2({ therapist, bookHref }) {
 
       <div className="tpf-bookbar">
         <div className="tpf-bookbar-in">
-          <div className="tpf-next">
-            <span className="tpf-next-cap">Next available</span>
-            <span className="tpf-next-line">
-              <span className="tpf-next-slot">{nextLabel || 'Pick a time'}</span>
-              {next?.slots > 1 && <span className="tpf-next-pill">+{next.slots - 1} slots</span>}
-            </span>
-          </div>
-          <button type="button" className="tpf-book" onClick={() => openBooking(router, href)}>Book a session</button>
+          {bookable ? (
+            <>
+              <div className="tpf-next">
+                <span className="tpf-next-cap">Next available</span>
+                <span className="tpf-next-line">
+                  <span className="tpf-next-slot">{nextLabel || 'Pick a time'}</span>
+                  {next?.slots > 1 && <span className="tpf-next-pill">+{next.slots - 1} slots</span>}
+                </span>
+              </div>
+              <button type="button" className="tpf-book" onClick={() => openBooking(router, href)}>Book a session</button>
+            </>
+          ) : (
+            <div className="tpf-next">
+              <span className="tpf-next-slot">Not taking new bookings</span>
+            </div>
+          )}
         </div>
       </div>
       </div>
@@ -700,7 +712,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
           photo={photoOf(d)}
           verified={!!reg}
           onClose={() => setViewer(null)}
-          onBook={() => { setViewer(null); openBooking(router, href); }}
+          onBook={bookable ? () => { setViewer(null); openBooking(router, href); } : undefined}
         />
       )}
 

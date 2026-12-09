@@ -1,18 +1,21 @@
 /**
- * Server-safe therapist lookup by URL slug, so /service-page/<slug> and
- * /book/<slug> can answer a real 404 for an unknown therapist. The slug rule is
- * lib/therapistSlug's, which the browser uses too.
+ * Therapist lookup by URL slug, so /service-page/<slug> and /book/<slug> can
+ * answer a real 404 for an unknown therapist. Public data only (AD-5): no
+ * session, nothing that depends on who is asking. The server page and the
+ * browser (ServicePageClient) call the same findTherapistBySlug; in the browser
+ * the `next` fetch option is simply ignored.
  */
 
-import { findBySlug, therapistSlug } from '@/lib/therapistSlug';
+import { findBySlug, profileSlug, therapistSlug } from '@/lib/therapistSlug';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+const CACHE = { next: { revalidate: 60 } };
 
-export const slugForTherapist = therapistSlug;
+export const slugForTherapist = profileSlug;
 
 async function therapistList() {
   try {
-    const res = await fetch(`${API}/public/psychologists`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API}/public/psychologists`, CACHE);
     if (!res.ok) return null;
     const json = await res.json();
     const d = json?.data ?? json?.message ?? json;
@@ -23,25 +26,49 @@ async function therapistList() {
 }
 
 /**
- * The public record /service-page/<slug> shows (the same match the profile made
- * in the browser: exact, then a first-name match for Wix slugs that carry a
- * middle name). null when no therapist matches; undefined when the list could
- * not be read (API down), so the caller renders and lets the browser retry.
+ * GET /public/psychologists/by-slug/:slug (koott-b 0041): the record, also for
+ * a therapist who is not listed. null on a 404 (no such slug, or a backend
+ * without 0041); undefined when it could not be asked (network, 5xx).
  */
-export async function findTherapistBySlug(slug) {
-  const list = await therapistList();
-  if (list === null) return undefined;
-  return findBySlug(list, slug);
+async function therapistBySlug(slug) {
+  try {
+    const res = await fetch(`${API}/public/psychologists/by-slug/${encodeURIComponent(slug)}`, CACHE);
+    if (res.status === 404) return null;
+    if (!res.ok) return undefined;
+    const json = await res.json();
+    return json?.data?.psychologist || null;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
- * true / false when the therapist list could be read; null when it could not
- * (API down) — callers should render normally then rather than 404 a real page.
- * `loose` also accepts a first-name match, like the profile page does for Wix
- * slugs that carry a middle name.
+ * The public record /service-page/<slug> shows, in this order:
+ *   1. the by-slug endpoint (includes not-listed, `bookable: false` people);
+ *   2. the list, by stored slug, or by the name's slug for rows without one;
+ *   3. TEMPORARY: the live-slug → name map (lib/therapistSlug findBySlug step 3)
+ *      for backends without 0041.
+ * null when no therapist matches; undefined when by-slug found no one and the
+ * list could not be read (API down), so the caller renders and the browser retries.
  */
-export async function therapistSlugExists(slug, { loose = false } = {}) {
+export async function findTherapistBySlug(slug) {
+  const want = String(slug || '').toLowerCase();
+  if (!want) return null;
+  const [direct, list] = await Promise.all([therapistBySlug(want), therapistList()]);
+  if (direct) return direct;
+  if (list === null) return undefined;
+  return findBySlug(list, want);
+}
+
+/**
+ * /book/<slug>: true / false when the list could be read; null when it could
+ * not (API down) — callers render normally then rather than 404 a real page.
+ * Exact name slug on the public list only, as BookingFlow matches, so a
+ * not-listed therapist (absent from the list) cannot be booked.
+ */
+export async function therapistSlugExists(slug) {
   const list = await therapistList();
   if (list === null) return null;
-  return Boolean(findBySlug(list, slug, { loose }));
+  const want = String(slug || '').toLowerCase();
+  return list.some((t) => therapistSlug(t) === want);
 }

@@ -22,6 +22,7 @@ import { publicApi } from '@/lib/backendApi';
 import { applyTherapistOrder, fetchTherapistOrder } from '@/lib/therapistOrder';
 import TherapistCard, { THERAPIST_CARD_CSS, cardFields, designCardCss, introOf } from '@/components/TherapistCard';
 import { therapistSlug } from '@/components/TherapistProfile';
+import { profileSlug } from '@/lib/therapistSlug';
 import ResumeBookingCard, { RESUME_CARD_CSS, useBookingDraft } from '@/components/ResumeBookingCard';
 import { Chevron, FilterPopup, FINDER_CSS, FINDER_VARS, SearchIcon } from '@/components/TherapistFinderParts';
 import { THERAPISTS_SECTION } from '@/data/koottHomeContent';
@@ -41,6 +42,8 @@ export function toCard(p) {
     id: p.id,
     // Same slug the profile page matches on, so the two cannot drift.
     slug: therapistSlug(p),
+    // Its /service-page URL: the stored (live koott.in) slug where it has one.
+    pageSlug: profileSlug(p),
     name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
     role: p.designation || '',
     // Numbers, not sentences: the card sets its own tiles ("7 yrs", "₹1,499").
@@ -138,7 +141,7 @@ export default function BookMalayaliPsychologists() {
   const linkFor = (t, kind) => {
     const slug = therapistSlug(t);
     if (kind === 'book') return slug ? `/book/${slug}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`;
-    return slug ? `/service-page/${slug}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`;
+    return slug ? `/service-page/${profileSlug(t)}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`;
   };
   const showDraft = draft && rows.some((t) => therapistSlug(t) === draft.slug);
 

@@ -34,6 +34,7 @@ import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
 import { therapistSlug } from '@/components/TherapistProfile';
+import { profileSlug } from '@/lib/therapistSlug';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
 import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
@@ -337,6 +338,7 @@ export default function Home2({ initial = null }) {
     return {
       id: p.id,
       slug: therapistSlug(p),
+      pageSlug: profileSlug(p), // its /service-page URL (the live slug where it has one)
       name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
       role: p.designation || p.specialist_category || '',
       photo: p.cover_image_url || p.profile_picture_url || null,
@@ -422,7 +424,7 @@ export default function Home2({ initial = null }) {
 
   const days = useMemo(nextDays, []);
   const bookHref = (c) => (c.slug ? `/book/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
-  const profileHref = (c) => (c.slug ? `/service-page/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
+  const profileHref = (c) => (c.slug ? `/service-page/${c.pageSlug || c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
 
   // This page hides the site header, so the menu and the Log In popup live here.
   const logIn = () => {

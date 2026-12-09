@@ -367,7 +367,7 @@ export default function StoryViewer2({
               {clip?.title && <span className="svw-cap">{clip.title}</span>}
             </span>
           </div>
-          <button type="button" className="svw-go" onClick={() => { onBook?.(); }}>Book a session</button>
+          {onBook && <button type="button" className="svw-go" onClick={() => { onBook(); }}>Book a session</button>}
         </div>
 
         {!story && clips.length > 1 && (
