@@ -71,7 +71,7 @@ function ProfileGuard({ children }) {
   return <Shell>{children}</Shell>;
 }
 
-export default function ProfileLayout({ children }) {
+export default function ProfileShell({ children }) {
   return (
     <Suspense fallback={null}>
       <ProfileGuard>{children}</ProfileGuard>
