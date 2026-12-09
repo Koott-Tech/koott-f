@@ -67,9 +67,12 @@ export const isNoindex = (robots) => /\bnoindex\b/i.test(String(robots || ''));
  * @param {Map<string, object>} ctx.baseline   every baseline entry by URL (to find a landing URL's live entry)
  * @param {Record<string, {title: string, reason: string}>} [ctx.allowedTitles]
  * @param {Record<string, {reason: string, owner: string}>} [ctx.exceptions]
- * @returns {{ url, kind, ok, outcome: 'pass'|'fail'|'missing data'|'exception', problems: {field, message}[], notes: string[], against: string }}
+ * @param {string[]} [ctx.needs0041]  URLs that can only answer once production has
+ *   koott-b 0041's data (the no-0041 run: Neeraja, Renima); a 404 there is reported
+ *   as "needs production data (0041)", not a failure and not a pass
+ * @returns {{ url, kind, ok, outcome: 'pass'|'fail'|'missing data'|'exception'|'needs 0041', problems: {field, message}[], notes: string[], against: string }}
  */
-export function compareUrl(live, local, { baseline = new Map(), allowedTitles = {}, exceptions = {} } = {}) {
+export function compareUrl(live, local, { baseline = new Map(), allowedTitles = {}, exceptions = {}, needs0041 = [] } = {}) {
   const problems = [];
   const notes = [];
   const fail = (field, message) => problems.push({ field, message });
@@ -125,6 +128,10 @@ export function compareUrl(live, local, { baseline = new Map(), allowedTitles = 
   let outcome = problems.length ? 'fail' : 'pass';
   const exception = exceptions[live.url];
   if (outcome === 'fail' && exception) outcome = 'exception';
+  else if (outcome === 'fail' && needs0041.includes(live.url) && local.status === 404 && !chain.length) {
+    outcome = 'needs 0041';
+    notes.push('needs production data (0041): this person is only found once 0041 and its loader run on production');
+  } else if (outcome === 'pass' && needs0041.includes(live.url)) notes.push('expected to need 0041 data, but passes');
   else if (outcome === 'fail' && CONTENT_KINDS.includes(live.kind)
     && (local.status === 404 || (local.status === 200 && problems.every((p) => DATA_FIELDS.has(p.field))))) {
     // A post, category, author, event or job that answers 404, or answers with
@@ -138,7 +145,7 @@ export function compareUrl(live, local, { baseline = new Map(), allowedTitles = 
   return {
     url: live.url,
     kind: live.kind,
-    ok: outcome === 'pass' || outcome === 'exception',
+    ok: outcome === 'pass' || outcome === 'exception' || outcome === 'needs 0041',
     outcome,
     problems,
     notes,
@@ -174,8 +181,18 @@ export function checkExtraRoute(url, local) {
  */
 export const NOT_FOUND_ROUTES = ['/service-page/zzz-nobody-here', '/service-page/aswathy-balan'];
 
-/** Old name-slug URL → the stored slug it must move to with one 308, then 200. */
-export const REDIRECT_ROUTES = { '/service-page/irene-cherian': '/service-page/irene-mariam' };
+/**
+ * Old name-slug URL → the live slug it must move to with one 308, then 200: by
+ * the stored slug (0041), or without 0041 by the TEMPORARY map (lib/therapistSlug).
+ */
+export const REDIRECT_ROUTES = {
+  '/service-page/irene-cherian': '/service-page/irene-mariam',
+  '/service-page/liana-sameer': '/service-page/fathima-liana',
+  '/service-page/dr-gayathri-v': '/service-page/dr-gayathri-vijayalakshmi',
+  '/service-page/dr-sangeetha-o-s': '/service-page/dr-sangeetha-o-s-1',
+  '/service-page/shuhaima-hanna-katti': '/service-page/shuhaima-katti',
+  '/service-page/swathi-to': '/service-page/swathi-t-o',
+};
 
 export function checkRedirectRoute(url, local) {
   const want = REDIRECT_ROUTES[url];
@@ -196,11 +213,51 @@ export function checkNotFoundRoute(url, local) {
   return { url, kind: 'route', ok: !problems.length, outcome: problems.length ? 'fail' : 'pass', problems, notes, against: url };
 }
 
-/** Pass / fail / missing data / exception counts per kind, and the run's exit code. */
+/**
+ * No two URLs of the run land on different pages that claim the same canonical
+ * (a person with two 200 profiles, each saying it is the one). `pages` is
+ * { url, local } for every fetched URL; a redirect lands on its target, so a
+ * moved URL shares its target's canonical without counting twice.
+ */
+export function checkCanonicalsUnique(pages) {
+  const byCanon = new Map();
+  for (const { url, local } of pages) {
+    if (local.status !== 200) continue;
+    const canon = pathOnly(local.canonical);
+    if (!canon) continue;
+    const chain = local.chain || [];
+    const landing = chain.length ? pathOnly(chain[chain.length - 1].to) : pathOnly(url);
+    if (!byCanon.has(canon)) byCanon.set(canon, new Set());
+    byCanon.get(canon).add(landing);
+  }
+  const problems = [...byCanon].filter(([, set]) => set.size > 1)
+    .map(([canon, set]) => ({ field: 'canonical', message: `${[...set].join(', ')} all claim ${canon}` }));
+  const notes = [`${byCanon.size} canonicals over ${pages.length} URLs`];
+  return { url: '(no shared canonical)', kind: 'assert', ok: !problems.length, outcome: problems.length ? 'fail' : 'pass', problems, notes, against: '(no shared canonical)' };
+}
+
+/** The sitemap's /service-page/ URLs are exactly `expected` (paths). */
+export function checkSitemapTherapists(sitemapXml, expected) {
+  const locs = [...String(sitemapXml || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => pathOnly(m[1].trim()));
+  const got = new Set(locs.filter((p) => p && p.startsWith('/service-page/')));
+  const want = new Set(expected);
+  const problems = [];
+  const extra = [...got].filter((p) => !want.has(p)).sort();
+  const missing = [...want].filter((p) => !got.has(p)).sort();
+  if (!locs.length) problems.push({ field: 'sitemap', message: 'no <loc> in /sitemap.xml' });
+  if (extra.length) problems.push({ field: 'sitemap', message: `not expected: ${extra.join(', ')}` });
+  if (missing.length) problems.push({ field: 'sitemap', message: `missing: ${missing.join(', ')}` });
+  return {
+    url: '/sitemap.xml (therapists)', kind: 'assert', ok: !problems.length, outcome: problems.length ? 'fail' : 'pass', problems,
+    notes: [`${got.size} therapist URLs`], against: '/sitemap.xml',
+  };
+}
+
+/** Pass / fail / missing data / exception / needs-0041 counts per kind, and the run's exit code. */
 export function summarise(results) {
   const byKind = {};
   for (const r of results) {
-    const k = (byKind[r.kind] ||= { total: 0, pass: 0, fail: 0, 'missing data': 0, exception: 0 });
+    const k = (byKind[r.kind] ||= { total: 0, pass: 0, fail: 0, 'missing data': 0, exception: 0, 'needs 0041': 0 });
     k.total += 1;
     k[r.outcome] += 1;
   }
@@ -210,7 +267,7 @@ export function summarise(results) {
 
 /** One line per URL: "PASS /x", "FAIL /x  title: …; h1: …". */
 export function formatResult(r) {
-  const tag = { pass: 'PASS', fail: 'FAIL', 'missing data': 'FAIL (missing data)', exception: 'EXCEPTION' }[r.outcome];
+  const tag = { pass: 'PASS', fail: 'FAIL', 'missing data': 'FAIL (missing data)', exception: 'EXCEPTION', 'needs 0041': 'NEEDS DATA (0041)' }[r.outcome];
   const vs = r.against !== r.url ? ` [held to ${r.against}]` : '';
   const why = r.problems.map((p) => `${p.field}: ${p.message}`).join('; ');
   const notes = r.notes.length ? `  (${r.notes.join('; ')})` : '';

@@ -101,6 +101,16 @@ const ALL = [...REAL_THERAPIST_NAMES, ...LIVE_ONLY_NAMES].map(record);
 /** GET /public/psychologists (SEO mode adds these): listed people only. */
 export const SEO_THERAPISTS = ALL.filter((t) => !LIVE_ONLY_NAMES.includes(t.name));
 
+/**
+ * The no-0041 backend (`seo:check -- --backend no-0041`), as production's koott-b
+ * answered on 2026-12-09: the same listed people with no `slug`, `seo_title` or
+ * `seo_description`, and no by-slug endpoint (every by-slug request is a 404).
+ */
+export const SEO_THERAPISTS_NO_0041 = SEO_THERAPISTS.map(({ slug, seo_title, seo_description, ...rest }) => rest);
+
+/** Live therapist URLs whose people only exist once 0041's loader ran (not in the list). */
+export const NEEDS_0041_SLUGS = Object.keys(LIVE_SLUGS).filter((s) => LIVE_ONLY_NAMES.includes(LIVE_SLUGS[s]));
+
 /** GET /public/psychologists/by-slug/:slug → the record (with `bookable`), or null. Case-insensitive. */
 export function seoTherapistBySlug(slug) {
   const want = String(slug || '').toLowerCase();

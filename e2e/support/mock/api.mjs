@@ -20,7 +20,7 @@ import {
 } from './fixtures/client.mjs';
 import { createAccount, sendCode, verifyCode } from './fixtures/auth.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
-import { SEO_THERAPISTS, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
+import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 
 export const MOCK_PORT = 5999;
 export const MOCK_ORIGIN = `http://127.0.0.1:${MOCK_PORT}`;
@@ -28,8 +28,12 @@ export const MOCK_API = `${MOCK_ORIGIN}/api`;
 
 const notFound = (ctx, what = 'Not found') => ctx.raw(404, { success: false, message: what });
 
-/** by-slug: the SEO mode's live therapists first (SEO mode only), then the six. koott-b's 404 body. */
+/**
+ * by-slug: the SEO mode's live therapists first (SEO mode only), then the six.
+ * koott-b's 404 body. The no-0041 mode has no by-slug endpoint: always a 404.
+ */
 function therapistBySlug(ctx) {
+  if (ctx.mode === 'seo-no-0041') return ctx.raw(404, { success: false, message: 'Not found' });
   const seo = ctx.mode === 'seo' ? seoTherapistBySlug(ctx.params.slug) : null;
   if (seo) return { psychologist: seo };
   return psychologistBySlug(ctx.params.slug) || ctx.raw(404, { success: false, error: 'Psychologist not found' });
@@ -106,9 +110,22 @@ const SEO_OVERRIDES = {
 };
 
 /**
+ * The SEO check against a koott-b without migration 0041 (production on
+ * 2026-12-09; `seo:check -- --backend no-0041`): the same people, but list
+ * records carry no `slug` / `seo_*`, and by-slug answers 404 (therapistBySlug).
+ */
+const SEO_NO_0041_OVERRIDES = {
+  'GET /public/psychologists': () => {
+    const base = psychologistList();
+    return { ...base, psychologists: [...base.psychologists, ...SEO_THERAPISTS_NO_0041] };
+  },
+};
+
+/**
  * One mock backend instance. `overrides` is { 'GET /path': data | (ctx) => data },
  * matched on the exact path before the route table (same shape as routeApi in
- * mockBackend.mjs). `mode: 'seo'` adds SEO_OVERRIDES. Returns { handle(req) → { status, body }, requests, unmatched, state }.
+ * mockBackend.mjs). `mode: 'seo'` adds SEO_OVERRIDES; `mode: 'seo-no-0041'` the
+ * same people as a backend without 0041 would answer. Returns { handle(req) → { status, body }, requests, unmatched, state }.
  * `state` is a per-instance object handlers keep things in: signing in, paying,
  * cancelling and rescheduling change it, and the client reads (sessions, refunds)
  * answer from it, so a journey sees its own changes. Nothing writes to it on the
@@ -116,6 +133,7 @@ const SEO_OVERRIDES = {
  */
 export function createMockApi({ overrides = {}, mode } = {}) {
   if (mode === 'seo') overrides = { ...SEO_OVERRIDES, ...overrides };
+  if (mode === 'seo-no-0041') overrides = { ...SEO_NO_0041_OVERRIDES, ...overrides };
   const requests = [];
   const unmatched = [];
   const state = {};

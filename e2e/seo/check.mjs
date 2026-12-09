@@ -12,6 +12,17 @@
 //   npm run seo:check -- --only /a,/b          only these URLs
 //   npm run seo:check -- --reuse-build        skip the build when .next-seo holds one
 //   npm run seo:check -- --quiet              print failures and the summary only
+//   npm run seo:check -- --backend no-0041    the mock as production's koott-b answers
+//                                             before migration 0041 (list records with no
+//                                             slug / seo_*, by-slug always 404; also
+//                                             SEO_BACKEND=no-0041). Builds into
+//                                             .next-seo-no0041 with indexing on, as
+//                                             production, and also checks the sitemap's
+//                                             therapist URLs are the live slugs. Neeraja and
+//                                             Renima, who exist only with 0041's data, are
+//                                             reported "needs production data (0041)".
+//
+// Every run also checks that no two URLs land on pages sharing a canonical.
 //
 // Offline by default: the build reads the mock backend, never koott-b or the
 // network. Prints one line per URL (PASS / FAIL naming each failing field), a
@@ -25,16 +36,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractSeo } from './extract.mjs';
-import { EXTRA_ROUTES, NOT_FOUND_ROUTES, REDIRECT_ROUTES, checkExtraRoute, checkRedirectRoute, checkNotFoundRoute, compareUrl, formatResult, pathOnly, summarise } from './compare.mjs';
+import {
+  EXTRA_ROUTES, NOT_FOUND_ROUTES, REDIRECT_ROUTES, checkCanonicalsUnique, checkExtraRoute, checkRedirectRoute, checkNotFoundRoute,
+  checkSitemapTherapists, compareUrl, formatResult, pathOnly, summarise,
+} from './compare.mjs';
 import { ALLOWED_TITLES, EXCEPTIONS } from './expectations.mjs';
 import { startMockServer } from '../support/mock/server.mjs';
 import { mockAppEnv } from '../support/mock/env.mjs';
+import { psychologistList, slugOf } from '../support/mock/fixtures/therapists.mjs';
+import { LIVE_SLUGS, NEEDS_0041_SLUGS, SEO_THERAPISTS_NO_0041 } from '../support/mock/fixtures/seoTherapists.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
 const PORT = 3500;
 const MOCK_PORT = 5998;
 const DIST = '.next-seo';
+const DIST_NO_0041 = '.next-seo-no0041';
+const BACKENDS = ['0041', 'no-0041'];
 const UA = 'Mozilla/5.0 (compatible; koott-seo-check/1.0)';
 const CONCURRENCY = 6;
 const MAX_HOPS = 5;
@@ -51,6 +69,7 @@ function args(argv) {
     reuse: argv.includes('--reuse-build'),
     quiet: argv.includes('--quiet'),
     json: get('--json'),
+    backend: get('--backend') || process.env.SEO_BACKEND || '0041',
   };
 }
 
@@ -104,19 +123,23 @@ async function answers(url) {
   try { const r = await fetch(url, { redirect: 'manual' }); await r.arrayBuffer(); return true; } catch { return false; }
 }
 
-async function startServers({ reuse }) {
+async function startServers({ reuse, backend }) {
+  const no0041 = backend === 'no-0041';
+  const dist = no0041 ? DIST_NO_0041 : DIST;
   const mockOrigin = `http://127.0.0.1:${MOCK_PORT}`;
   // Something already on the port would be checked instead of this build.
   if (await answers(`http://localhost:${PORT}`)) throw new Error(`port ${PORT} is already in use; stop what runs there first`);
-  const mock = await startMockServer({ port: MOCK_PORT, mode: 'seo', log: false });
+  const mock = await startMockServer({ port: MOCK_PORT, mode: no0041 ? 'seo-no-0041' : 'seo', log: false });
   const appOrigin = `http://localhost:${PORT}`;
   const env = {
     ...process.env,
     ...mockAppEnv({ appOrigin, mockOrigin }),
-    NEXT_DIST_DIR: DIST,
+    NEXT_DIST_DIR: dist,
+    // As production: the sitemap lists URLs only with indexing on.
+    ...(no0041 ? { NEXT_PUBLIC_ALLOW_INDEXING: 'true' } : {}),
     ...(reuse ? { E2E_REUSE_BUILD: '1' } : {}),
   };
-  process.stdout.write(`Building into ${DIST} and serving on ${appOrigin} (mock backend ${mockOrigin}, SEO mode)\n`);
+  process.stdout.write(`Building into ${dist} and serving on ${appOrigin} (mock backend ${mockOrigin}, SEO mode${no0041 ? ', no 0041' : ''})\n`);
   // Its own process group, so stopping it also stops the Next server it starts
   // (as Playwright does for the gate's webServer).
   const server = spawn(process.execPath, [path.join(root, 'e2e/gate/serve.mjs'), String(PORT)], {
@@ -152,21 +175,43 @@ async function pool(items, n, fn) {
   return out;
 }
 
-export async function runCheck({ base, entries, baseline, extra = [] }) {
+/**
+ * The sitemap's therapist URLs a backend without 0041 must give: each listed
+ * person at their live slug (by name, as the 0041 loader matches), anyone with
+ * no live page at the name's slug. Neeraja and Renima are not listed there.
+ */
+const keyOf = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export function expectedNo0041SitemapTherapists() {
+  const liveByName = new Map(Object.entries(LIVE_SLUGS).map(([slug, name]) => [keyOf(name), slug]));
+  const rows = [...psychologistList().psychologists, ...SEO_THERAPISTS_NO_0041];
+  return [...new Set(rows.map((t) => `/service-page/${liveByName.get(keyOf(t.name)) || slugOf(t)}`))];
+}
+
+export async function runCheck({ base, entries, baseline, extra = [], backend = '0041' }) {
+  const needs0041 = backend === 'no-0041' ? NEEDS_0041_SLUGS.map((s) => `/service-page/${s}`) : [];
+  const pages = [];
   const results = await pool(entries, CONCURRENCY, async (live) => {
     const local = await fetchLocal(base, live.url);
-    return compareUrl(live, local, { baseline, allowedTitles: ALLOWED_TITLES, exceptions: EXCEPTIONS });
+    pages.push({ url: live.url, local });
+    return compareUrl(live, local, { baseline, allowedTitles: ALLOWED_TITLES, exceptions: EXCEPTIONS, needs0041 });
   });
   for (const url of extra) {
     const local = await fetchLocal(base, url);
+    pages.push({ url, local });
     if (REDIRECT_ROUTES[url]) results.push(checkRedirectRoute(url, local));
     else results.push(NOT_FOUND_ROUTES.includes(url) ? checkNotFoundRoute(url, local) : checkExtraRoute(url, local));
+  }
+  results.push(checkCanonicalsUnique(pages));
+  if (backend === 'no-0041') {
+    const res = await fetch(new URL('/sitemap.xml', base));
+    results.push(checkSitemapTherapists(res.ok ? await res.text() : '', expectedNo0041SitemapTherapists()));
   }
   return results;
 }
 
 async function main() {
   const o = args(process.argv.slice(2));
+  if (!BACKENDS.includes(o.backend)) throw new Error(`--backend is one of ${BACKENDS.join(', ')}`);
   const all = JSON.parse(fs.readFileSync(path.join(here, 'baseline.json'), 'utf8')).urls;
   const baseline = new Map(all.map((e) => [pathOnly(e.url), e]));
   let entries = all;
@@ -175,13 +220,13 @@ async function main() {
 
   let servers = null;
   let base = o.baseUrl;
-  if (!base) { servers = await startServers({ reuse: o.reuse }); base = servers.base; }
+  if (!base) { servers = await startServers({ reuse: o.reuse, backend: o.backend }); base = servers.base; }
 
   let results;
   try {
     const extra = o.only || (o.kinds && !o.kinds.includes('route')) ? [] : [...EXTRA_ROUTES, ...NOT_FOUND_ROUTES, ...Object.keys(REDIRECT_ROUTES)];
     process.stdout.write(`Checking ${entries.length} baseline URLs and ${extra.length} other routes against ${base}\n`);
-    results = await runCheck({ base, entries, baseline, extra });
+    results = await runCheck({ base, entries, baseline, extra, backend: o.backend });
   } finally {
     if (servers) await servers.stop();
   }
@@ -189,14 +234,15 @@ async function main() {
   for (const r of results) if (!o.quiet || r.outcome !== 'pass') process.stdout.write(`${formatResult(r)}\n`);
   const s = summarise(results);
   const kinds = Object.keys(s.byKind).sort();
-  process.stdout.write('\nkind       total  pass  fail  missing-data  exception\n');
+  process.stdout.write('\nkind       total  pass  fail  missing-data  exception  needs-0041\n');
   for (const k of kinds) {
     const c = s.byKind[k];
-    process.stdout.write(`${k.padEnd(10)} ${String(c.total).padStart(5)} ${String(c.pass).padStart(5)} ${String(c.fail).padStart(5)} ${String(c['missing data']).padStart(13)} ${String(c.exception).padStart(10)}\n`);
+    process.stdout.write(`${k.padEnd(10)} ${String(c.total).padStart(5)} ${String(c.pass).padStart(5)} ${String(c.fail).padStart(5)} ${String(c['missing data']).padStart(13)} ${String(c.exception).padStart(10)} ${String(c['needs 0041']).padStart(11)}\n`);
   }
   const noindex = results.filter((r) => r.notes.some((n) => n.startsWith('noindex'))).length;
   const passed = results.filter((r) => r.outcome === 'pass').length;
-  process.stdout.write(`\nSEO check: ${passed}/${results.length} pass, ${s.failing} fail (${results.filter((r) => r.outcome === 'missing data').length} missing data), ${results.filter((r) => r.outcome === 'exception').length} exception(s); noindex reported as expected on ${noindex}\n`);
+  const needs = results.filter((r) => r.outcome === 'needs 0041').length;
+  process.stdout.write(`\nSEO check${o.backend === 'no-0041' ? ' (backend without 0041)' : ''}: ${passed}/${results.length} pass, ${s.failing} fail (${results.filter((r) => r.outcome === 'missing data').length} missing data), ${results.filter((r) => r.outcome === 'exception').length} exception(s)${needs ? `, ${needs} needs production data (0041)` : ''}; noindex reported as expected on ${noindex}\n`);
   if (o.json) fs.writeFileSync(o.json, `${JSON.stringify(results, null, 2)}\n`);
   process.exitCode = s.exitCode;
 }

@@ -89,8 +89,31 @@ describe('findBySlug, TEMPORARY fallback for a list with no stored slug (demo, p
     expect(findBySlug(OLD, slug)?.name ?? null).toBe(person);
   });
 
-  it.each(NON_LIVE.filter((s) => s !== 'irene-cherian'))('finds nobody for the non-live slug %s', (slug) => {
+  it.each(NON_LIVE)('finds nobody for the non-live slug %s', (slug) => {
     expect(findBySlug(OLD, slug)).toBe(null);
+  });
+
+  // Production before 0041: each person answers only at the live slug; their
+  // name slug is not a second 200 page claiming to be canonical.
+  const MOVED = {
+    'irene-cherian': 'irene-mariam',
+    'liana-sameer': 'fathima-liana',
+    'dr-gayathri-v': 'dr-gayathri-vijayalakshmi',
+    'dr-sangeetha-o-s': 'dr-sangeetha-o-s-1',
+    'shuhaima-hanna-katti': 'shuhaima-katti',
+    'swathi-to': 'swathi-t-o',
+  };
+  it.each(Object.entries(MOVED))('the name slug %s opens no one and moves to %s', (from, to) => {
+    expect(findBySlug(OLD, from)).toBe(null);
+    expect(redirectSlug(OLD, from)).toBe(to);
+    expect(findBySlug(OLD, to)).not.toBe(null);
+  });
+
+  it('profileSlug gives every listed person with a live page that live slug', () => {
+    const live = Object.entries(EXPECTED).filter(([, p]) => p).map(([slug]) => slug).sort();
+    const linked = OLD.map(profileSlug).filter((x) => Object.hasOwn(EXPECTED, x)).sort();
+    expect(linked).toEqual(live);
+    for (const from of Object.keys(MOVED)) expect(OLD.map(profileSlug)).not.toContain(from);
   });
 
   it('matches the name slug, then the live URL’s person, nothing looser', () => {
@@ -119,10 +142,15 @@ describe('redirectSlug: an old name-slug link moves to the stored slug', () => {
     expect(redirectSlug(SEO_THERAPISTS, 'aswathy-balan')).toBeNull();
     expect(redirectSlug(SEO_THERAPISTS, '')).toBeNull();
   });
-  it('a record without a stored slug never redirects', () => {
+  it('a record with neither a stored nor a live slug never redirects', () => {
     const list = [{ first_name: 'Ann', last_name: 'Lee' }];
     expect(redirectSlug(list, 'ann-lee')).toBeNull();
     expect(redirectSlug(null, 'ann-lee')).toBeNull();
+  });
+  it('TEMPORARY: a record without a stored slug moves to its live slug; a stored slug wins', () => {
+    expect(redirectSlug([{ first_name: 'Irene', last_name: 'Cherian' }], 'irene-cherian')).toBe('irene-mariam');
+    expect(redirectSlug([{ first_name: 'Irene', last_name: 'Cherian' }], 'irene-cherian', { known: {} })).toBeNull();
+    expect(redirectSlug([{ first_name: 'Irene', last_name: 'Cherian', slug: 'irene-c' }], 'irene-cherian')).toBe('irene-c');
   });
 });
 
@@ -164,9 +192,33 @@ describe('findTherapistBySlug (by-slug endpoint, then the list)', () => {
     expect(await findTherapistBySlug('aswathy-balan')).toBe(null);
   });
 
-  it('answers undefined (render, let the browser retry) when nothing can be read', async () => {
+  it('answers undefined (the page throws, ISR keeps the last good copy) when nothing can be read', async () => {
     global.fetch = backend({ bySlug: 'down', list: null });
     expect(await findTherapistBySlug('irene-mariam')).toBe(undefined);
+  });
+
+  it('answers undefined, not null, when by-slug failed and the list has no match (maybe a not-listed person)', async () => {
+    global.fetch = backend({ bySlug: 'down', list: SEO_THERAPISTS });
+    expect(await findTherapistBySlug('neeraja-s-mahesh')).toBe(undefined);
+    expect(await findTherapistBySlug('zzz-nobody-here')).toBe(undefined);
+  });
+
+  it('answers undefined when by-slug answers 500 and the list has no match', async () => {
+    global.fetch = jest.fn((url) => (/by-slug/.test(String(url))
+      ? json(500, {})
+      : json(200, { success: true, data: { psychologists: SEO_THERAPISTS } })));
+    expect(await findTherapistBySlug('renima-k-prema-1')).toBe(undefined);
+  });
+
+  it('still finds a listed person from the list when by-slug is down', async () => {
+    global.fetch = backend({ bySlug: 'down', list: SEO_THERAPISTS });
+    expect((await findTherapistBySlug('irene-mariam')).name).toBe('Irene Cherian');
+  });
+
+  it('answers null only when by-slug said 404 and the list has no match', async () => {
+    global.fetch = backend({ bySlug: null, list: SEO_THERAPISTS });
+    expect(await findTherapistBySlug('zzz-nobody-here')).toBe(null);
+    expect(await findTherapistBySlug('irene-cherian')).toBe(null);
   });
 
   it('/book/<slug> accepts only a listed name slug, so a not-listed therapist cannot be booked', async () => {
@@ -178,8 +230,11 @@ describe('findTherapistBySlug (by-slug endpoint, then the list)', () => {
   });
 });
 
-it('profileSlug is the stored slug, else the name’s', () => {
+it('profileSlug is the stored slug, else the TEMPORARY live slug, else the name’s', () => {
   expect(profileSlug({ first_name: 'Irene', last_name: 'Cherian', slug: 'irene-mariam' })).toBe('irene-mariam');
+  expect(profileSlug({ first_name: 'Irene', last_name: 'Cherian', slug: 'irene-c' })).toBe('irene-c');
+  expect(profileSlug({ first_name: 'Irene', last_name: 'Cherian' })).toBe('irene-mariam');
+  expect(profileSlug({ name: 'Swathi TO', first_name: 'Swathi', last_name: 'TO' })).toBe('swathi-t-o');
   expect(profileSlug({ first_name: 'Rahul', last_name: 'Nair', slug: null })).toBe('rahul-nair');
 });
 

@@ -1,9 +1,8 @@
 /**
  * Therapist lookup by URL slug, so /service-page/<slug> and /book/<slug> can
  * answer a real 404 for an unknown therapist. Public data only (AD-5): no
- * session, nothing that depends on who is asking. The server page and the
- * browser (ServicePageClient) call the same findTherapistBySlug; in the browser
- * the `next` fetch option is simply ignored.
+ * session, nothing that depends on who is asking. Called on the server
+ * (app/service-page/[slug]/page.js, app/book/[slug]/page.js).
  */
 
 import { findBySlug, profileSlug, redirectSlug, therapistSlug } from '@/lib/therapistSlug';
@@ -45,11 +44,14 @@ async function therapistBySlug(slug) {
 /**
  * The public record /service-page/<slug> shows, in this order:
  *   1. the by-slug endpoint (includes not-listed, `bookable: false` people);
- *   2. the list, by stored slug, or by the name's slug for rows without one;
- *   3. TEMPORARY: the live-slug → name map (lib/therapistSlug findBySlug step 3)
- *      for backends without 0041.
- * null when no therapist matches; undefined when by-slug found no one and the
- * list could not be read (API down), so the caller renders and the browser retries.
+ *   2. the list, by profile slug (lib/therapistSlug findBySlug: stored slug, the
+ *      TEMPORARY live slug for backends without 0041, else the name's slug).
+ * null only when the backend answered and no one matches (by-slug said 404 and
+ * the list has no match): the page 404s, or 308s an old name slug.
+ * undefined when it could not be told: the list could not be read, or by-slug
+ * failed (network, 5xx) and the list has no match (a not-listed person is only
+ * in by-slug). The page throws then, so ISR keeps serving the last good copy
+ * instead of caching a 404 or an empty page.
  */
 export async function findTherapistBySlug(slug) {
   const want = String(slug || '').toLowerCase();
@@ -57,13 +59,15 @@ export async function findTherapistBySlug(slug) {
   const [direct, list] = await Promise.all([therapistBySlug(want), therapistList()]);
   if (direct) return direct;
   if (list === null) return undefined;
-  return findBySlug(list, want);
+  const found = findBySlug(list, want);
+  if (found) return found;
+  return direct === undefined ? undefined : null;
 }
 
 /**
- * The stored slug an old name-slug URL moves to (lib/therapistSlug
+ * The profile slug an old name-slug URL moves to (lib/therapistSlug
  * redirectSlug), or null (no such person, or the list could not be read).
- * Call only after findTherapistBySlug answered null.
+ * Call only after findTherapistBySlug found no one (null or undefined).
  */
 export async function therapistRedirectSlug(slug) {
   const list = await therapistList();

@@ -5,75 +5,26 @@
  *
  * The layout is the Koott 2.0 Figma screen "Profile v3" (7858:80652); the measurements
  * live in profile2/profile2.css.js. (The previous page, a clone of koott.in, is still in
- * the repository as TherapistProfile.jsx.) The record is found by
- * lib/therapistLookup's findTherapistBySlug, the same function the server page
- * uses. "Book a session" hands off to /book/<name slug>, which BookingFlow
- * matches; a `bookable: false` record offers no booking (TherapistProfile2).
- * (app/service-page/[slug]/page.js 404s unknown slugs before this renders.)
+ * the repository as TherapistProfile.jsx.) The server page
+ * (app/service-page/[slug]/page.js) finds the record, 404s an unknown slug and
+ * throws when the backend can't be asked, so this always has a therapist.
+ * "Book a session" hands off to /book/<name slug>, which BookingFlow matches; a
+ * `bookable: false` record offers no booking (TherapistProfile2).
  */
 
-import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
 import { therapistSlug } from '@/lib/therapistSlug';
-import { findTherapistBySlug } from '@/lib/therapistLookup';
 import TherapistProfile2 from '@/components/profile2/TherapistProfile2';
-import { ProfileSkeleton } from '@/components/skeletons/Skeletons';
 
-export default function ServicePageClient({ initialTherapist = null }) {
-  const { slug } = useParams();
-  // The server page finds the record (app/service-page/[slug]/page.js) so the
-  // profile, with the name as its h1, is in the first HTML; the browser then
-  // only fetches when the server could not (API down at render time).
-  const [state, setState] = useState(
-    initialTherapist ? { status: 'ready', therapist: initialTherapist } : { status: 'loading', therapist: null },
-  );
-
-  useEffect(() => {
-    if (initialTherapist) return undefined;
-    let off = false;
-    (async () => {
-      const found = await findTherapistBySlug(slug);
-      if (off) return;
-      // undefined = the API could not be read
-      if (found === undefined) setState({ status: 'error', therapist: null });
-      else setState({ status: found ? 'ready' : 'missing', therapist: found });
-    })();
-    return () => { off = true; };
-  }, [slug, initialTherapist]);
-
-  if (state.status === 'ready') {
-    return (
-      // Header.jsx is fixed and reserves no space of its own. On a phone there is no
-      // site header here (ownHeaderPaths), so no room is kept and the tabs stick at 0.
-      <div className="spc-own" style={{ paddingTop: 63 }}>
-        <style>{'@media (max-width:767px){.spc-own{padding-top:0!important}.spc-own .tpf{--tpf-top:0px}}'}</style>
-        <TherapistProfile2
-          therapist={state.therapist}
-          bookHref={`/book/${therapistSlug(state.therapist)}`}
-        />
-      </div>
-    );
-  }
-
+export default function ServicePageClient({ therapist }) {
   return (
-    // While loading, stay taller than the screen so the footer never shows and then
-    // jumps down when the profile arrives.
-    <div style={{
-      paddingTop: 63, boxSizing: 'border-box',
-      minHeight: '100vh',
-    }}>
-      {/* The profile's own shape, in grey, while it loads. */}
-      {state.status === 'loading' && <ProfileSkeleton />}
-      {state.status !== 'loading' && (
-      <div style={{
-        maxWidth: 720, margin: '0 auto', padding: '120px 24px', textAlign: 'center',
-        fontFamily: 'Inter, system-ui, sans-serif', color: '#100E0E',
-      }}
-      >
-        {state.status === 'missing' && <p>We could not find that therapist.</p>}
-        {state.status === 'error' && <p>We could not load this profile just now. Please try again.</p>}
-      </div>
-      )}
+    // Header.jsx is fixed and reserves no space of its own. On a phone there is no
+    // site header here (ownHeaderPaths), so no room is kept and the tabs stick at 0.
+    <div className="spc-own" style={{ paddingTop: 63 }}>
+      <style>{'@media (max-width:767px){.spc-own{padding-top:0!important}.spc-own .tpf{--tpf-top:0px}}'}</style>
+      <TherapistProfile2
+        therapist={therapist}
+        bookHref={`/book/${therapistSlug(therapist)}`}
+      />
     </div>
   );
 }

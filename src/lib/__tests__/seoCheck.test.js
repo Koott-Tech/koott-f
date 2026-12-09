@@ -1,7 +1,8 @@
 // Story 15.1, reqs 2, 3 and 8: the SEO check's rules (e2e/seo/compare.mjs) and
 // how it reads a page (e2e/seo/extract.mjs).
 import {
-  EXTRA_ROUTES, NOT_FOUND_ROUTES, brandCount, checkExtraRoute, checkNotFoundRoute, compareUrl, pathOnly, summarise,
+  EXTRA_ROUTES, NOT_FOUND_ROUTES, brandCount, checkCanonicalsUnique, checkExtraRoute, checkNotFoundRoute, checkSitemapTherapists,
+  compareUrl, pathOnly, summarise,
 } from '../../../e2e/seo/compare.mjs';
 import { decodeEntities, extractSeo } from '../../../e2e/seo/extract.mjs';
 
@@ -223,5 +224,39 @@ describe('extractSeo', () => {
   it('counts a removed h1 as zero and two as two', () => {
     expect(extractSeo(html.replace(/<h1 class="x">[\s\S]*?<\/h1>/, '')).h1Count).toBe(0);
     expect(extractSeo(html.replace('<h2>Sub</h2>', '<h1>Two</h1>')).h1Count).toBe(2);
+  });
+});
+
+describe('the no-0041 run (production before koott-b 0041)', () => {
+  const NEERAJA = { url: '/service-page/neeraja-s-mahesh', kind: 'therapist', status: 200, title: 'N', description: 'D', canonical: 'https://www.koott.in/service-page/neeraja-s-mahesh', h1Count: 1, ldTypes: [] };
+  it('labels a 404 of a URL that needs 0041 data, neither pass nor plain fail', () => {
+    const r = compareUrl(NEERAJA, { status: 404, chain: [] }, { needs0041: [NEERAJA.url] });
+    expect(r.outcome).toBe('needs 0041');
+    expect(r.ok).toBe(true);
+    expect(r.notes.join(' ')).toMatch(/needs production data \(0041\)/);
+    expect(summarise([r]).byKind.therapist['needs 0041']).toBe(1);
+    expect(compareUrl(NEERAJA, { status: 404, chain: [] }).outcome).toBe('fail');
+    expect(compareUrl(NEERAJA, { status: 500, chain: [] }, { needs0041: [NEERAJA.url] }).outcome).toBe('fail');
+  });
+  it('fails when two URLs land on pages sharing a canonical; a redirect to the page does not count', () => {
+    const page = (canonical, chain = []) => ({ status: 200, chain, canonical });
+    expect(checkCanonicalsUnique([
+      { url: '/service-page/irene-mariam', local: page('http://x/service-page/irene-mariam') },
+      { url: '/service-page/irene-cherian', local: page('http://x/service-page/irene-mariam', [{ status: 308, to: '/service-page/irene-mariam' }]) },
+    ]).ok).toBe(true);
+    const two = checkCanonicalsUnique([
+      { url: '/service-page/irene-mariam', local: page('http://x/service-page/irene-mariam') },
+      { url: '/service-page/irene-cherian', local: page('http://x/service-page/irene-mariam') },
+    ]);
+    expect(two.ok).toBe(false);
+    expect(two.problems[0].message).toMatch(/irene-cherian/);
+  });
+  it('the sitemap must list exactly the expected therapist URLs', () => {
+    const xml = (paths) => `<urlset>${['/', ...paths].map((p) => `<url><loc>https://x${p}</loc></url>`).join('')}</urlset>`;
+    expect(checkSitemapTherapists(xml(['/service-page/irene-mariam']), ['/service-page/irene-mariam']).ok).toBe(true);
+    const bad = checkSitemapTherapists(xml(['/service-page/irene-cherian']), ['/service-page/irene-mariam']);
+    expect(bad.ok).toBe(false);
+    expect(bad.problems.map((p) => p.message).join(' ')).toMatch(/not expected: \/service-page\/irene-cherian.*missing: \/service-page\/irene-mariam/);
+    expect(checkSitemapTherapists('', []).ok).toBe(false);
   });
 });

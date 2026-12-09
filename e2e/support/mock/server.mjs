@@ -17,7 +17,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
 };
 
-/** mode: 'seo' adds the SEO check's data (see createMockApi); gate and journeys use the default. */
+/** mode: 'seo' / 'seo-no-0041' add the SEO check's data (see createMockApi); gate and journeys use the default. */
 export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = true, mode } = {}) {
   const api = createMockApi({ mode });
   const server = http.createServer((req, res) => {

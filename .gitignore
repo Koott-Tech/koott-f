@@ -82,3 +82,4 @@ __pycache__/
 
 # SEO check production build (npm run seo:check)
 /.next-seo/
+/.next-seo-no0041/
