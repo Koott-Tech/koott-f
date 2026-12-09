@@ -13,7 +13,7 @@
 import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { REFUND_ID, SESSION_ID } from '../support/mock/fixtures/client.mjs';
-import { WIDTHS, contentArea, openForCapture, settle } from './capture.mjs';
+import { WIDTHS, contentArea, openForCapture, platformScreenshotOptions, settle } from './capture.mjs';
 
 const PAGES = [
   { id: 'home', name: 'Home', path: '/', ready: (p) => p.getByText('Meera Nair', { exact: true }) },
@@ -49,7 +49,8 @@ for (const pg of PAGES) {
         // Every call the page made has a fixture answer: a 404 from the mock would
         // mean the page is drawing an error or empty state the baseline didn't see.
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
-        await expect(target).toHaveScreenshot(`${pg.id}-${width}.png`);
+        // Linux masks the cards' concern-chip marquee (see platformScreenshotOptions).
+        await expect(target).toHaveScreenshot(`${pg.id}-${width}.png`, platformScreenshotOptions(page));
       });
     }
   });
