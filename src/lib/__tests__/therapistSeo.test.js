@@ -35,8 +35,6 @@ const EXPECTED = {
   'irene-mariam': 'Irene Cherian',
   'jalita-james': 'Jalita James',
   'jerin-abraham-k': 'Jerin Abraham K',
-  koottukaari: null,
-  'koottukaari-1': null,
   'midhun-ramesh': 'Midhun Ramesh',
   'neeraja-s-mahesh': null,
   'nikita-elizabeth-roy': 'Nikita Elizabeth Roy',
@@ -60,7 +58,7 @@ const EXPECTED = {
 describe('findBySlug against the local therapist list', () => {
   const REAL = REAL_THERAPIST_NAMES.map(recordFor);
 
-  it('covers exactly the 36 live therapist URLs', () => {
+  it('covers exactly the 34 live therapist URLs', () => {
     expect(Object.keys(EXPECTED).sort()).toEqual(Object.keys(THERAPIST_SEO).sort());
   });
 
@@ -78,7 +76,7 @@ describe('findBySlug against the local therapist list', () => {
     expect(findBySlug(REAL, 'zzz-nobody-here')).toBe(null);
   });
 
-  it("agrees with the SEO mock: the same person, and the live-only four are the mock's", () => {
+  it("agrees with the SEO mock: the same person, and the live-only two are the mock's", () => {
     for (const [slug, person] of Object.entries(EXPECTED)) {
       const hit = findBySlug(SEO_THERAPISTS, slug);
       expect(hit).not.toBe(null);
@@ -133,7 +131,7 @@ describe('therapistSeo', () => {
     for (const { title } of Object.values(THERAPIST_SEO)) {
       expect((title.match(/\bkoott\b/gi) || []).length).toBeLessThanOrEqual(1);
     }
-    expect(Object.keys(THERAPIST_SEO)).toHaveLength(36);
+    expect(Object.keys(THERAPIST_SEO)).toHaveLength(34);
   });
 });
 

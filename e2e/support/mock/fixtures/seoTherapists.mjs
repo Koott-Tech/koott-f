@@ -1,8 +1,9 @@
 // Therapists for the SEO check only (createMockApi({ mode: 'seo' })): the
-// people of the local koott-b list (realTherapistNames.mjs), plus the four live
-// /service-page URLs whose people are not in it (Koottukaari, Koottukaari +,
-// Neeraja S Mahesh, Renima K Prema; names from the published koott.in pages),
-// so every one of the 36 live therapist URLs opens a profile. Role and photo
+// people of the local koott-b list (realTherapistNames.mjs), plus the two live
+// /service-page URLs whose people are not in it (Neeraja S Mahesh, Renima K
+// Prema; names from the published koott.in pages), so every one of the 34 live
+// therapist URLs opens a profile. (The two Koottukaari URLs are plans, and
+// redirect to /plans-pricing.) Role and photo
 // are placeholders; nothing else is real.
 //
 // The gate and the journeys never see these: their /public/psychologists list
@@ -11,7 +12,7 @@
 import { REAL_THERAPIST_NAMES, recordFor } from './realTherapistNames.mjs';
 
 /** Live koott.in therapist pages whose person is not in the local list. */
-export const LIVE_ONLY_NAMES = ['Koottukaari', 'Koottukaari +', 'Neeraja S Mahesh', 'Renima K Prema'];
+export const LIVE_ONLY_NAMES = ['Neeraja S Mahesh', 'Renima K Prema'];
 
 const AVATARS = ['ann-press', 'aspen-lubin', 'jaydon-aminoff', 'john-clarkson', 'kianna-vaccaro', 'livia-saris', 'maria-lubin', 'michael-ekstrom'];
 const roleOf = (name) => (/^dr\b/i.test(name) ? 'Consultant Psychologist' : 'Psychologist');

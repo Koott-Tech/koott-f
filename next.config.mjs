@@ -131,6 +131,12 @@ const nextConfig = {
       // Wix serves blog posts from /post/<slug>.
       { source: '/post/:slug', destination: '/blog/:slug', permanent: true },
 
+      // /service-page/koottukaari and koottukaari-1 are the Koottukaari (peer
+      // listener) plans on koott.in, not people: they go to the plans page.
+      // Redirects run before app/service-page/[slug], so these win.
+      { source: '/service-page/koottukaari', destination: '/plans-pricing', permanent: true },
+      { source: '/service-page/koottukaari-1', destination: '/plans-pricing', permanent: true },
+
       // /service-page/:slug is served natively now (app/service-page/[slug]) with
       // the same layout koott.in uses, so it is no longer redirected away.
 
