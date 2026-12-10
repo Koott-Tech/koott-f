@@ -10,6 +10,7 @@ import { generateMetadata as memberMetadata } from '@/app/members-area/[id]/prof
 import { generateMetadata as postMetadata } from '@/app/blog/[slug]/page';
 
 import { createMockApi } from '../../../e2e/support/mock/api.mjs';
+import { blogList } from '../../../e2e/support/mock/fixtures/site.mjs';
 import { seoContent } from '../../../e2e/support/mock/fixtures/seoContent.mjs';
 import baselineFile from '../../../e2e/seo/baseline.json';
 
@@ -88,8 +89,15 @@ describe('the recorded content (e2e/seo/fixtures/content.json)', () => {
     expect(seo.handle({ url }).status).toBe(200);
     expect(no0041.handle({ url }).status).toBe(200);
     expect(plain.handle({ url }).status).toBe(404);
-    // The gate's /blogs list is unchanged in every mode.
-    expect(seo.handle({ url: '/api/blogs?limit=200' }).body).toEqual(plain.handle({ url: '/api/blogs?limit=200' }).body);
+    // The gate's /blogs list is unchanged; the SEO modes list the recorded
+    // posts a page at a time, as koott-b does (the sitemap reads them).
+    expect(plain.handle({ url: '/api/blogs?limit=200' }).body).toEqual({ success: true, data: blogList({ limit: '200' }) });
+    const page = (n) => seo.handle({ url: `/api/blogs?limit=100&page=${n}` }).body.data;
+    expect(page(1).pagination).toEqual({ page: 1, limit: 100, total: 166, totalPages: 2 });
+    expect([...page(1).blogs, ...page(2).blogs].map((b) => b.slug).sort()).toEqual(
+      seoContent().posts.filter((p) => p.status === 'published').map((p) => p.slug).sort(),
+    );
+    expect(no0041.handle({ url: '/api/event-pages/public' }).body.data.map((e) => e.slug)).toHaveLength(3);
   });
 
   it('answers as koott-b: post with author and category_refs, category and author posts, encoded job slugs', () => {

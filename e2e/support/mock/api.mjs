@@ -22,7 +22,8 @@ import { createAccount, sendCode, verifyCode } from './fixtures/auth.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 import {
-  seoAuthor, seoAuthors, seoCareer, seoCareers, seoCategories, seoCategory, seoEventPage, seoPostBySlug,
+  seoAuthor, seoAuthors, seoBlogList, seoCareer, seoCareers, seoCategories, seoCategory, seoEventPage, seoEventPages,
+  seoPostBySlug,
 } from './fixtures/seoContent.mjs';
 
 export const MOCK_PORT = 5999;
@@ -102,11 +103,13 @@ const or404 = (ctx, message, what) => (data) => (data ? found(ctx, message, data
  * have always seen them.
  */
 export const SEO_CONTENT_ROUTES = [
+  ['GET', '/blogs', (ctx) => found(ctx, 'Blogs retrieved successfully', seoBlogList(ctx.query))],
   ['GET', '/blogs/slug/:slug', (ctx) => or404(ctx, 'Blog retrieved successfully', 'Blog not found')(seoPostBySlug(ctx.params.slug))],
   ['GET', '/blogs/categories', (ctx) => found(ctx, 'Categories retrieved successfully', seoCategories())],
   ['GET', '/blogs/categories/:slug', (ctx) => or404(ctx, 'Category retrieved successfully', 'Category not found')(seoCategory(ctx.params.slug))],
   ['GET', '/blogs/authors', (ctx) => found(ctx, 'Authors retrieved successfully', seoAuthors())],
   ['GET', '/blogs/authors/:slug', (ctx) => or404(ctx, 'Author retrieved successfully', 'Author not found')(seoAuthor(ctx.params.slug))],
+  ['GET', '/event-pages/public', (ctx) => found(ctx, 'OK', seoEventPages())],
   ['GET', '/event-pages/public/:slug', (ctx) => or404(ctx, 'OK', 'Event page not found')(seoEventPage(ctx.params.slug))],
   ['GET', '/careers', (ctx) => found(ctx, 'Careers retrieved successfully', seoCareers())],
   ['GET', '/careers/slug/:slug', (ctx) => or404(ctx, 'Career retrieved successfully', 'Career not found')(seoCareer(ctx.params.slug))],

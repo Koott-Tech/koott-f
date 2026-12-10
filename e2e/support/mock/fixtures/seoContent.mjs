@@ -69,6 +69,23 @@ export function seoPostBySlug(slug) {
   };
 }
 
+/**
+ * GET /blogs → { blogs, pagination }: published posts newest first, a page at a
+ * time (koott-b blogController.getAllBlogs: `limit` 1–200, default 10).
+ */
+export function seoBlogList({ limit, page } = {}) {
+  const lim = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 200);
+  const pg = Math.max(parseInt(page, 10) || 1, 1);
+  const all = published().sort(newestFirst);
+  const blogs = all.slice((pg - 1) * lim, pg * lim).map((p) => ({
+    id: p.id, slug: p.slug, title: p.title, excerpt: p.excerpt ?? null,
+    featured_image_url: p.featured_image_url || null, author_name: p.author_name ?? null, status: p.status,
+    tags: p.tags || [], categories: p.categories || [], read_time_minutes: p.read_time_minutes || 5,
+    created_at: p.created_at, updated_at: p.updated_at, published_at: p.published_at,
+  }));
+  return { blogs, pagination: { page: pg, limit: lim, total: all.length, totalPages: Math.ceil(all.length / lim) } };
+}
+
 /** GET /blogs/categories */
 export function seoCategories() {
   return {
@@ -105,6 +122,9 @@ export function seoAuthor(slug) {
 
 /** GET /event-pages/public/:slug → the event page row, or null. */
 export const seoEventPage = (slug) => content().eventBySlug.get(slug) || null;
+
+/** GET /event-pages/public → the published event page rows (an array). */
+export const seoEventPages = () => content().events.filter((e) => e.status === 'published');
 
 /** GET /careers → { careers, pagination } (open roles). */
 export function seoCareers() {

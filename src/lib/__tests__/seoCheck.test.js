@@ -1,8 +1,8 @@
 // Story 15.1, reqs 2, 3 and 8: the SEO check's rules (e2e/seo/compare.mjs) and
 // how it reads a page (e2e/seo/extract.mjs).
 import {
-  EXTRA_ROUTES, NOT_FOUND_ROUTES, brandCount, checkCanonicalsUnique, checkExtraRoute, checkNotFoundRoute, checkSitemapTherapists,
-  compareUrl, pathOnly, summarise,
+  EXTRA_ROUTES, NOT_FOUND_ROUTES, brandCount, checkCanonicalsUnique, checkExtraRoute, checkNotFoundRoute, checkSitemapContent,
+  checkSitemapTherapists, compareUrl, contentCanonicalPath, pathOnly, summarise,
 } from '../../../e2e/seo/compare.mjs';
 import { decodeEntities, extractSeo } from '../../../e2e/seo/extract.mjs';
 
@@ -272,5 +272,22 @@ describe('the no-0041 run (production before koott-b 0041)', () => {
     expect(bad.ok).toBe(false);
     expect(bad.problems.map((p) => p.message).join(' ')).toMatch(/not expected: \/service-page\/irene-cherian.*missing: \/service-page\/irene-mariam/);
     expect(checkSitemapTherapists('', []).ok).toBe(false);
+  });
+  it('the sitemap must list every live content URL at its canonical here (story 15.2)', () => {
+    const xml = (paths) => `<urlset>${['/', ...paths].map((p) => `<url><loc>https://x${p}</loc></url>`).join('')}</urlset>`;
+    expect(contentCanonicalPath('/post/a')).toBe('/blog/a');
+    expect(contentCanonicalPath('/event-details/e')).toBe('/events/e');
+    expect(contentCanonicalPath('/jobs/psychiatrist-%E2%80%94-part-time')).toBe('/jobs/psychiatrist-—-part-time');
+    const entries = [
+      { url: '/post/a', kind: 'post' }, { url: '/event-details/e', kind: 'event' },
+      { url: '/jobs/psychiatrist-%E2%80%94-part-time', kind: 'job' }, { url: '/members-area/m1/profile', kind: 'member' },
+      { url: '/blog/categories/adhd', kind: 'category' }, { url: '/about-us', kind: 'page' },
+    ];
+    const all = ['/blog/a', '/events/e', '/jobs/psychiatrist-%E2%80%94-part-time', '/members-area/m1/profile', '/blog/categories/adhd', '/blog/newer'];
+    expect(checkSitemapContent(xml(all), entries).ok).toBe(true);
+    const bad = checkSitemapContent(xml(all.filter((p) => !p.startsWith('/events/'))), entries);
+    expect(bad.ok).toBe(false);
+    expect(bad.problems[0].message).toMatch(/missing 1: \/events\/e/);
+    expect(checkSitemapContent('', entries).ok).toBe(false);
   });
 });

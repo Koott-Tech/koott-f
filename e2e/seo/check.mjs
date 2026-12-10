@@ -18,7 +18,8 @@
 //                                             SEO_BACKEND=no-0041). Builds into
 //                                             .next-seo-no0041 with indexing on, as
 //                                             production, and also checks the sitemap's
-//                                             therapist URLs are the live slugs. Neeraja and
+//                                             therapist URLs are the live slugs and that
+//                                             it lists every content URL's canonical. Neeraja and
 //                                             Renima, who exist only with 0041's data, are
 //                                             reported "needs production data (0041)".
 //   npm run seo:check -- --allow-missing-data "missing data" and "needs production data
@@ -51,7 +52,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractSeo } from './extract.mjs';
 import {
   EXTRA_ROUTES, NOT_FOUND_ROUTES, REDIRECT_ROUTES, checkCanonicalsUnique, checkExtraRoute, checkRedirectRoute, checkNotFoundRoute,
-  checkSitemapTherapists, compareUrl, formatResult, pathOnly, summarise,
+  checkSitemapContent, checkSitemapTherapists, compareUrl, formatResult, pathOnly, summarise,
 } from './compare.mjs';
 import { ALLOWED_TITLES, EXCEPTIONS } from './expectations.mjs';
 import { startMockServer } from '../support/mock/server.mjs';
@@ -222,7 +223,10 @@ export async function runCheck({ base, entries, baseline, extra = [], backend = 
   results.push(checkCanonicalsUnique(pages));
   if (backend === 'no-0041') {
     const res = await fetch(new URL('/sitemap.xml', base));
-    results.push(checkSitemapTherapists(res.ok ? await res.text() : '', expectedNo0041SitemapTherapists()));
+    const xml = res.ok ? await res.text() : '';
+    results.push(checkSitemapTherapists(xml, expectedNo0041SitemapTherapists()));
+    // Story 15.2, R3: every baseline content URL's canonical is listed.
+    results.push(checkSitemapContent(xml, entries));
   }
   return results;
 }

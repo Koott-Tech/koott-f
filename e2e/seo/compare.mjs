@@ -253,6 +253,36 @@ export function checkSitemapTherapists(sitemapXml, expected) {
   };
 }
 
+/**
+ * Where a live content URL's page is canonical here: posts at /blog/<slug>
+ * (koott.in's /post/<slug> 308s there), events at /events/<slug> (from
+ * /event-details/<slug>); categories, members-area and jobs keep their path.
+ */
+export function contentCanonicalPath(url) {
+  const p = pathOnly(url);
+  if (!p) return null;
+  return p.replace(/^\/post\//, '/blog/').replace(/^\/event-details\//, '/events/');
+}
+
+/**
+ * Story 15.2, R3: /sitemap.xml lists the canonical URL of every live content
+ * page (post, category, member, event, job) in the baseline. Others may be
+ * listed too (posts and authors newer than the baseline).
+ */
+export function checkSitemapContent(sitemapXml, entries) {
+  const locs = new Set([...String(sitemapXml || '').matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map((m) => pathOnly(m[1].trim().replace(/&amp;/g, '&'))));
+  const want = [...new Set(entries.filter((e) => CONTENT_KINDS.includes(e.kind)).map((e) => contentCanonicalPath(e.url)))];
+  const missing = want.filter((p) => !locs.has(p)).sort();
+  const problems = [];
+  if (!locs.size) problems.push({ field: 'sitemap', message: 'no <loc> in /sitemap.xml' });
+  if (missing.length) problems.push({ field: 'sitemap', message: `missing ${missing.length}: ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ', …' : ''}` });
+  return {
+    url: '/sitemap.xml (content)', kind: 'assert', ok: !problems.length, outcome: problems.length ? 'fail' : 'pass', problems,
+    notes: [`${want.length - missing.length}/${want.length} content URLs`], against: '/sitemap.xml',
+  };
+}
+
 /** Outcomes that `--allow-missing-data` stops from failing the run (still printed and counted). */
 export const DATA_OUTCOMES = ['missing data', 'needs 0041'];
 
