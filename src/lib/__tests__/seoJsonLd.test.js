@@ -1,7 +1,9 @@
 /** @jest-environment jsdom */
 // Story 15.1, req 6: CMS text can't break out of a JSON-LD block.
 import { renderToStaticMarkup } from 'react-dom/server';
-import { JsonLd, articleJsonLd, jobPostingJsonLd, jsonLdString } from '@/lib/seo';
+import {
+  JsonLd, authorProfileJsonLd, blogPostingJsonLd, eventJsonLd, jobPostingJsonLd, jsonLdString,
+} from '@/lib/seo';
 
 const ATTACK = '</script><script>alert(1)</script>';
 
@@ -25,8 +27,10 @@ describe('<JsonLd>', () => {
   const render = (data) => renderToStaticMarkup(<JsonLd data={data} />);
 
   it.each([
-    ['a blog post', articleJsonLd({ title: ATTACK, excerpt: ATTACK, author_name: ATTACK }, '/blog/x')],
+    ['a blog post', blogPostingJsonLd({ title: ATTACK, excerpt: ATTACK, author_name: ATTACK }, '/blog/x')],
     ['a job', jobPostingJsonLd({ title: ATTACK, description: ATTACK, location: 'Kochi' }, '/jobs/x')],
+    ['an event', eventJsonLd({ title: ATTACK, description: ATTACK, location: { online: true } }, '/events/x')],
+    ['an author page', authorProfileJsonLd({ slug: 'x', name: ATTACK }, [{ slug: 'p', title: ATTACK, featured_image_url: '/a.webp' }])],
   ])('keeps %s with "</script><script>" in its title to one script', (_, data) => {
     const html = render(data);
     expect(html.match(/<script/g)).toHaveLength(1);
@@ -40,6 +44,7 @@ describe('<JsonLd>', () => {
     expect(scripts).toHaveLength(1);
     expect(scripts[0].type).toBe('application/ld+json');
     const parsed = JSON.parse(scripts[0].textContent);
-    expect(parsed.headline || parsed.title).toBe(ATTACK);
+    const top = parsed['@graph'] ? parsed['@graph'][0].mainEntity : parsed;
+    expect(top.headline || top.title || top.name).toBe(ATTACK);
   });
 });

@@ -146,23 +146,108 @@ export function organizationJsonLd() {
   };
 }
 
-/** Article JSON-LD for a blog post. */
-export function articleJsonLd(post, canonical) {
+/** An absolute URL for a site path or a backend image path; absolute URLs stay as they are. */
+const absolute = (u) => (!u ? undefined : /^https?:\/\//i.test(u) ? u : `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`);
+
+/** The /members-area/<slug>/profile path of a blog author (koott.in's author page). */
+export const authorProfilePath = (slug) => `/members-area/${encodeURIComponent(slug)}/profile`;
+
+/**
+ * BlogPosting JSON-LD for a blog post, in the shape koott.in's post pages carry
+ * (story 15.2): headline = the SEO title, the author's profile page as the
+ * author's url when there is one, ItemPage as mainEntityOfPage. Works with the
+ * post shape before koott-b 0042 too (no `author`: the author's name only).
+ */
+export function blogPostingJsonLd(post, canonical) {
+  const url = `${SITE_URL}${canonical}`;
+  const name = post.author?.name || post.author_name || 'Koott';
+  const authorSlug = post.author?.slug || null;
+  const image = absolute(post.featured_image_url);
   return {
     '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: post.title,
-    description: post.excerpt || undefined,
-    image: post.featured_image_url ? [post.featured_image_url] : undefined,
-    datePublished: post.created_at || undefined,
-    dateModified: post.updated_at || post.created_at || undefined,
-    author: { '@type': 'Person', name: post.author_name || 'Koott' },
+    '@type': 'BlogPosting',
+    headline: post.seo_title || post.title,
+    description: post.seo_description || post.excerpt || undefined,
+    url,
+    mainEntityOfPage: { '@type': 'ItemPage', '@id': url, url },
+    datePublished: post.published_at || post.created_at || undefined,
+    dateModified: post.modified_at || post.updated_at || post.published_at || post.created_at || undefined,
+    author: {
+      '@type': 'Person',
+      name,
+      ...(authorSlug ? { url: `${SITE_URL}${authorProfilePath(authorSlug)}` } : {}),
+    },
+    ...(image ? { image: { '@type': 'ImageObject', url: image } } : {}),
     publisher: {
       '@type': 'Organization',
       name: 'Koott',
+      url: SITE_URL,
       logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
     },
-    mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}${canonical}` },
+  };
+}
+
+/**
+ * ProfilePage JSON-LD for a blog author's page (/members-area/<slug>/profile),
+ * as koott.in has it: the person, their posts as parts, and each post's cover
+ * as an ImageObject.
+ */
+export function authorProfileJsonLd(author, posts = []) {
+  const url = `${SITE_URL}${authorProfilePath(author.slug)}`;
+  const avatar = absolute(author.avatar_url);
+  const covers = posts.filter((p) => p.featured_image_url).map((p) => ({
+    '@type': 'ImageObject',
+    url: absolute(p.featured_image_url),
+    name: p.title,
+  }));
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'ProfilePage',
+        url,
+        mainEntity: {
+          '@type': 'Person',
+          name: author.name,
+          url,
+          ...(avatar ? { image: avatar } : {}),
+          ...(author.title ? { description: author.title } : {}),
+        },
+        hasPart: posts.map((p) => ({
+          '@type': 'Article',
+          headline: p.title,
+          url: `${SITE_URL}/blog/${p.slug}`,
+          datePublished: p.published_at || undefined,
+        })),
+      },
+      ...covers,
+    ],
+  };
+}
+
+/**
+ * Event JSON-LD for an event backed up from koott.in (`event` of
+ * /api/event-pages/public/:slug, koott-b 0042), as the live event page has it.
+ */
+export function eventJsonLd(event, canonical) {
+  const url = `${SITE_URL}${canonical}`;
+  const loc = event.location || {};
+  const image = absolute(event.image_url);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title,
+    description: event.description || undefined,
+    startDate: event.start || undefined,
+    endDate: event.end || undefined,
+    eventStatus: event.event_status || 'https://schema.org/EventScheduled',
+    eventAttendanceMode: event.attendance_mode || undefined,
+    location: loc.online
+      ? { '@type': 'VirtualLocation', url, ...(loc.name ? { name: loc.name } : {}) }
+      : { '@type': 'Place', name: loc.name || undefined, address: loc.address || undefined },
+    ...(image ? { image: { '@type': 'ImageObject', url: image } } : {}),
+    organizer: { '@type': 'Organization', name: 'Koott', url: SITE_URL },
+    url,
   };
 }
 

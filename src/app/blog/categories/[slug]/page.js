@@ -1,62 +1,98 @@
 /**
- * Blog category landing pages — koott.in/blog/categories/<slug>.
+ * Blog category landing pages — koott.in/blog/categories/<slug> (86 indexed on
+ * the live site).
  *
- * 83 of these are indexed on the live site and every one of them 404'd here.
- * The taxonomy itself is static (it changes when an editor adds a category, not
- * per request), so it lives in data/blogCategories.js; the posts come from the
- * CMS through the same BlogListing the main /blog page uses.
+ * The category and its posts come from koott-b (GET /api/blogs/categories/:slug,
+ * migration 0042 and the koott.in backup, story 15.2). Title and description are
+ * the live page's, word for word: its SEO title (the bare label for most, a
+ * written one for 16) and its SEO description when it has one. The SEO check
+ * holds them to e2e/seo/baseline.json.
+ *
+ * A koott-b without 0042 answers that endpoint 404 (or 5xx while its tables are
+ * missing): the page then uses the categories in data/blogCategories.js, with
+ * the posts fetched in the browser as before. Unreachable backend: throws
+ * (lib/contentApi), so nothing broken is cached.
  */
 
 import { notFound } from 'next/navigation';
 import BlogListing from '@/components/BlogListing';
-import { BLOG_CATEGORY_PAGES, findBlogCategory } from '@/data/blogCategories';
+import { findBlogCategory } from '@/data/blogCategories';
+import { ContentUnavailable, decodeSlug, getContent } from '@/lib/contentApi';
+import { buildMetadata } from '@/lib/seo';
 
-const SITE = 'https://www.koott.in';
+// Built once per category and kept for 5 minutes; nothing is built at `next build`.
+export const revalidate = 300;
+export async function generateStaticParams() { return []; }
 
-export function generateStaticParams() {
-  return BLOG_CATEGORY_PAGES.map((c) => ({ slug: c.slug }));
+/**
+ * { category, posts } from koott-b; { category, posts: null } from the static
+ * list when koott-b has no categories yet; null when neither knows the slug.
+ */
+async function loadCategory(rawSlug) {
+  const slug = decodeSlug(rawSlug);
+  let data = null;
+  try {
+    data = await getContent(`/blogs/categories/${encodeURIComponent(slug)}`);
+  } catch (err) {
+    // Unreachable (fetch threw) stays an outage; an HTTP error from this
+    // endpoint is what a koott-b without 0042's tables answers.
+    if (!(err instanceof ContentUnavailable) || !(err.status >= 500)) throw err;
+  }
+  if (data?.category) {
+    // Post cards show their date from created_at (the /blog list's field).
+    const posts = (data.posts || []).map((p) => ({ ...p, created_at: p.created_at || p.published_at }));
+    return { category: data.category, posts };
+  }
+  const cat = findBlogCategory(slug);
+  return cat ? { category: { ...cat, static: true }, posts: null } : null;
 }
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const cat = findBlogCategory(slug);
-  if (!cat) return { title: { absolute: 'Category not found | Koott' } };
-
-  const title = `${cat.label} | Koott Blog`;
-  const description = cat.description
-    || `Articles on ${cat.label} from Koott — mental health writing in Malayalam and English.`;
-  const url = `${SITE}/blog/categories/${cat.slug}`;
-
-  return {
-    title: { absolute: title },
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      title, description, url, type: 'website', siteName: 'Koott',
-      images: [{ url: `${SITE}/logo.png`, width: 1200, height: 630, alt: 'Koott' }],
-    },
-    twitter: { card: 'summary_large_image', title, description, images: [`${SITE}/logo.png`] },
-  };
+  const found = await loadCategory(slug);
+  // Called here (before any HTML streams) so an unknown slug answers a real 404.
+  if (!found) notFound();
+  const cat = found.category;
+  return buildMetadata({
+    // koott.in's title for the category: its SEO title, else the bare label.
+    title: cat.seo_title || cat.label,
+    description: cat.seo_description || cat.description
+      || `Articles on ${cat.label} from Koott — mental health writing in Malayalam and English.`,
+    canonical: `/blog/categories/${cat.slug}`,
+  });
 }
 
 export default async function BlogCategoryPage({ params }) {
   const { slug } = await params;
-  const cat = findBlogCategory(slug);
-  if (!cat) notFound();
+  const found = await loadCategory(slug);
+  if (!found) notFound();
+  const { category: cat, posts } = found;
 
   return (
     // Header.jsx is position:fixed and reserves no space of its own.
     <div style={{ paddingTop: 64 }}>
-      <BlogListing
-        initialCategory={cat.label}
-        extraSlugs={cat.posts}
-        heading={{
-          title: cat.label,
-          subtitle: 'Mental Health Updates for Kerala',
-          intro: cat.description
-            || `Everything we have written on ${cat.label}.`,
-        }}
-      />
+      {posts ? (
+        <BlogListing
+          initialPosts={posts}
+          postsOnly
+          heading={{
+            title: cat.label,
+            subtitle: 'Mental Health Updates for Kerala',
+            intro: cat.description || `Everything we have written on ${cat.label}.`,
+          }}
+        />
+      ) : (
+        <BlogListing
+          initialCategory={cat.label}
+          extraSlugs={cat.posts}
+          heading={{
+            title: cat.label,
+            subtitle: 'Mental Health Updates for Kerala',
+            intro: cat.description
+              || `Everything we have written on ${cat.label}.`,
+          }}
+        />
+      )}
     </div>
   );
 }

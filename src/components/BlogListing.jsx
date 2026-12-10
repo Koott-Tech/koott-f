@@ -48,11 +48,17 @@ export function formatPostDate(iso) {
  * @param {string[]} [extraSlugs] post slugs the live category page lists but
  *        which do not carry the category as a tag; they are shown alongside.
  * @param {object}   [heading] override the page heading for a category page.
+ * @param {object[]} [initialPosts] posts fetched on the server.
+ * @param {boolean}  [postsOnly] show exactly initialPosts (a category's or an
+ *        author's posts, story 15.2): no fetch of all posts, no filtering.
+ * @param {string}   [emptyText] the line shown when there are no posts.
  */
 /** Cards per page, and per press of "Load more posts". */
 const PAGE = 12;
 
-export default function BlogListing({ initialCategory, extraSlugs, heading, initialPosts = null }) {
+export default function BlogListing({
+  initialCategory, extraSlugs, heading, initialPosts = null, postsOnly = false, emptyText,
+}) {
   // Server-rendered posts arrive as a prop, so the first screen needs no fetch.
   const [posts, setPosts] = useState(initialPosts);
   const [usingSample, setUsingSample] = useState(false);
@@ -61,7 +67,7 @@ export default function BlogListing({ initialCategory, extraSlugs, heading, init
   const [shown, setShown] = useState(PAGE);
 
   useEffect(() => {
-    if (initialPosts && initialPosts.length) return undefined;
+    if (postsOnly || (initialPosts && initialPosts.length)) return undefined;
     let off = false;
     (async () => {
       const rows = await blogApi.list();
@@ -74,13 +80,13 @@ export default function BlogListing({ initialCategory, extraSlugs, heading, init
 
   const visible = useMemo(() => {
     if (!posts) return [];
-    if (category === 'All Posts') return posts;
+    if (postsOnly || category === 'All Posts') return posts;
     const want = category.toLowerCase();
     const extra = new Set(extraSlugs || []);
     return posts.filter((p) =>
       (p.categories || []).some((c) => String(c).toLowerCase() === want)
       || (category === initialCategory && extra.has(p.slug)));
-  }, [posts, category, extraSlugs, initialCategory]);
+  }, [posts, category, extraSlugs, initialCategory, postsOnly]);
 
   // A new category starts again from the first page.
   useEffect(() => { setShown(PAGE); }, [category]);
@@ -140,7 +146,7 @@ export default function BlogListing({ initialCategory, extraSlugs, heading, init
         {posts === null && <p className="kbl-state">Loading posts…</p>}
 
         {posts !== null && visible.length === 0 && (
-          <p className="kbl-state">No posts in this category yet.</p>
+          <p className="kbl-state">{emptyText || 'No posts in this category yet.'}</p>
         )}
 
         {visible.length > 0 && (
