@@ -21,6 +21,9 @@ import {
 import { createAccount, sendCode, verifyCode } from './fixtures/auth.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
+import {
+  seoAuthor, seoAuthors, seoCareer, seoCareers, seoCategories, seoCategory, seoEventPage, seoPostBySlug,
+} from './fixtures/seoContent.mjs';
 
 export const MOCK_PORT = 5999;
 export const MOCK_ORIGIN = `http://127.0.0.1:${MOCK_PORT}`;
@@ -86,11 +89,37 @@ export const ROUTES = [
   ['POST', '/analytics/consent', () => ({})],
 ];
 
-const compiled = ROUTES.map(([method, pattern, handler]) => {
+/** One "message" per answer, as koott-b's controllers word them. */
+const found = (ctx, message, data) => ctx.raw(200, { success: true, message, data });
+const or404 = (ctx, message, what) => (data) => (data ? found(ctx, message, data) : notFound(ctx, what));
+
+/**
+ * The content koott.in publishes (story 15.2), for the SEO check only: blog
+ * posts, categories, authors (the /members-area pages), events and jobs as
+ * koott-b answers them after migration 0042 and the Wix backup loader
+ * (fixtures/seoContent.mjs). Both SEO modes serve them (with or without 0041).
+ * Without a mode these paths stay unmocked (404), as the gate and journeys
+ * have always seen them.
+ */
+export const SEO_CONTENT_ROUTES = [
+  ['GET', '/blogs/slug/:slug', (ctx) => or404(ctx, 'Blog retrieved successfully', 'Blog not found')(seoPostBySlug(ctx.params.slug))],
+  ['GET', '/blogs/categories', (ctx) => found(ctx, 'Categories retrieved successfully', seoCategories())],
+  ['GET', '/blogs/categories/:slug', (ctx) => or404(ctx, 'Category retrieved successfully', 'Category not found')(seoCategory(ctx.params.slug))],
+  ['GET', '/blogs/authors', (ctx) => found(ctx, 'Authors retrieved successfully', seoAuthors())],
+  ['GET', '/blogs/authors/:slug', (ctx) => or404(ctx, 'Author retrieved successfully', 'Author not found')(seoAuthor(ctx.params.slug))],
+  ['GET', '/event-pages/public/:slug', (ctx) => or404(ctx, 'OK', 'Event page not found')(seoEventPage(ctx.params.slug))],
+  ['GET', '/careers', (ctx) => found(ctx, 'Careers retrieved successfully', seoCareers())],
+  ['GET', '/careers/slug/:slug', (ctx) => or404(ctx, 'Career retrieved successfully', 'Career not found')(seoCareer(ctx.params.slug))],
+];
+
+const compile = (routes) => routes.map(([method, pattern, handler]) => {
   const keys = [];
   const re = new RegExp(`^${pattern.replace(/:([a-zA-Z_]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; })}/?$`);
   return { method, pattern, re, keys, handler };
 });
+const compiled = compile(ROUTES);
+const compiledSeoContent = compile(SEO_CONTENT_ROUTES);
+const SEO_MODES = new Set(['seo', 'seo-no-0041']);
 
 /**
  * Extra answers for the SEO check (e2e/seo/check.mjs), on top of ROUTES:
@@ -98,9 +127,8 @@ const compiled = ROUTES.map(([method, pattern, handler]) => {
  * and SEO copy, and by-slug answers every live /service-page/<slug> URL,
  * not-listed ones included (fixtures/seoTherapists.mjs; by-slug reads ctx.mode). Only `createMockApi({ mode: 'seo' })` uses them;
  * the gate and the journeys keep the six-person list, so no screenshot changes.
- * Content the mock has no fixture for (posts, categories, authors, events,
- * jobs) already answers 404, which those pages render as not found; the check
- * labels them "missing data" until story 15.2 loads the backup.
+ * Posts, categories, authors, events and jobs come from SEO_CONTENT_ROUTES
+ * (story 15.2), in both SEO modes.
  */
 const SEO_OVERRIDES = {
   'GET /public/psychologists': () => {
@@ -150,7 +178,8 @@ export function createMockApi({ overrides = {}, mode } = {}) {
     const o = overrides[`${method} ${path}`];
     if (o !== undefined) handler = typeof o === 'function' ? o : () => o;
     if (!handler) {
-      for (const r of compiled) {
+      // SEO modes: the content routes first (they are more specific than ROUTES' /blogs).
+      for (const r of [...(SEO_MODES.has(mode) ? compiledSeoContent : []), ...compiled]) {
         if (r.method !== method) continue;
         const m = path.match(r.re);
         if (!m) continue;
