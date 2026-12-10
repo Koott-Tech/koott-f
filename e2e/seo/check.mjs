@@ -24,8 +24,11 @@
 //   npm run seo:check -- --allow-missing-data "missing data" and "needs production data
 //                                             (0041)" are still printed and counted but do
 //                                             not fail the run; any other failure still
-//                                             exits 1. For CI until story 15.2 loads the
-//                                             data (15.2 removes it from the workflow).
+//                                             exits 1. CI no longer passes it (story 15.2:
+//                                             the mock serves the content, so the check
+//                                             blocks); useful against a server whose
+//                                             database lacks the content, e.g. production
+//                                             before the OQ-4 import.
 //
 // In GitHub Actions ($GITHUB_STEP_SUMMARY set) the summary line is also added to
 // the job's step summary.
@@ -34,10 +37,12 @@
 //
 // Offline by default: the build reads the mock backend, never koott-b or the
 // network. Prints one line per URL (PASS / FAIL naming each failing field), a
-// summary per kind, and exits 1 when any URL fails. Post, category, member,
-// event and job URLs that answer 404 are labelled "missing data" (story 15.2
-// loads the backup); they still fail. The rules are in compare.mjs; the allowed
-// EX-8 title fixes and the exceptions are in expectations.mjs.
+// summary per kind, and exits 1 when any URL fails. In SEO mode the mock serves
+// the recorded koott.in content (e2e/seo/fixtures/content.json, story 15.2);
+// against a server without it, post, category, member, event and job URLs that
+// answer 404 are labelled "missing data" and still fail. The rules are in
+// compare.mjs; the allowed EX-8 title fixes and the exceptions are in
+// expectations.mjs.
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -138,6 +143,10 @@ async function startServers({ reuse, backend }) {
   const mockOrigin = `http://127.0.0.1:${MOCK_PORT}`;
   // Something already on the port would be checked instead of this build.
   if (await answers(`http://localhost:${PORT}`)) throw new Error(`port ${PORT} is already in use; stop what runs there first`);
+  // `next build` keeps <dist>/cache/fetch-cache from the last run, and pages
+  // fetch with `revalidate`: a page would first show the mock's answers of the
+  // last run (stale-while-revalidate). A fresh build reads the mock afresh.
+  if (!reuse) fs.rmSync(path.join(root, dist, 'cache', 'fetch-cache'), { recursive: true, force: true });
   const mock = await startMockServer({ port: MOCK_PORT, mode: no0041 ? 'seo-no-0041' : 'seo', log: false });
   const appOrigin = `http://localhost:${PORT}`;
   const env = {

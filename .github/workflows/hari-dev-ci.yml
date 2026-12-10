@@ -240,15 +240,17 @@ jobs:
 
       # Plain HTTP, no browser: builds into .next-seo(-no0041), serves on :3500
       # with the mock backend in SEO mode on :5998, checks every baseline URL.
-      # --allow-missing-data: the 288 URLs waiting for the blog/jobs/events data
-      # (and, without 0041, the 2 people who need 0041) are still printed and
-      # counted but do not fail; every other failure does. Story 15.2 removes
-      # the flag here once the data is loaded.
+      # Blocking (story 15.2): the mock serves the recorded koott.in therapists
+      # and content (posts, categories, authors, events, jobs:
+      # e2e/seo/fixtures/content.json), so every one of the 414 URLs must pass;
+      # any failure, "missing data" included, fails the job. Without 0041 the
+      # 2 people who need its data (Neeraja, Renima) are reported "needs
+      # production data (0041)", which does not fail the run.
       - name: seo:check
         id: seo
         env:
           SEO_BACKEND: ${{ matrix.backend }}
-        run: npm run seo:check -- --quiet --allow-missing-data
+        run: npm run seo:check -- --quiet
 
       - name: Step summary on failure
         if: ${{ failure() && steps.seo.outcome == 'failure' }}
