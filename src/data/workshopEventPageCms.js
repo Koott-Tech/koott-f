@@ -227,6 +227,34 @@ export function isImportedEventShape(stored) {
     && !workshopKeys.some((k) => k in stored);
 }
 
+/**
+ * An event backed up from koott.in (`event` of /api/event-pages/public/:slug,
+ * koott-b 0042, story 15.2) in the imported shape above, so the page renders it
+ * the way it already renders imported events: its title, summary, date and time,
+ * venue, image and "About the event" text. "12 April 2025, 7:00 – 8:00 pm" →
+ * date "12 April 2025", schedule "7:00 – 8:00 pm".
+ */
+export function cmsFromWixEvent(event) {
+  if (!event || typeof event !== "object") return null;
+  const when = String(event.when_text || "");
+  const cut = when.indexOf(", ");
+  const paragraphs = (event.blocks || [])
+    .map((b) => (b.type === "list"
+      ? (b.items || []).map((it) => `• ${String(it?.text || "").trim()}`).join("\n")
+      : String(b.text || "").trim()))
+    .filter(Boolean);
+  const about = event.about || paragraphs.join("\n\n");
+  return {
+    title: event.title || "",
+    summary: event.description || "",
+    body: about ? `## About the event\n${about}` : "",
+    date: cut > -1 ? when.slice(0, cut) : when,
+    schedule: cut > -1 ? when.slice(cut + 2) : "",
+    venue: event.location?.name || (event.location?.online ? "Online" : ""),
+    image: event.image_url || "",
+  };
+}
+
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 
 /**

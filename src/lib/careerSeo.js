@@ -1,39 +1,34 @@
 import { CAREER_SAMPLE_JOBS } from '@/data/careerSampleData';
+import { decodeSlug, getContent } from '@/lib/contentApi';
 import { buildMetadata } from '@/lib/seo';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
-
-/** The backend exposes no by-slug careers route, so this scans the list.
- *  Falls back to sample roles while the CMS is empty. */
-export async function loadJob(slug) {
-  try {
-    const res = await fetch(`${API}/careers`, { next: { revalidate: 300 } });
-    if (res.ok) {
-      const json = await res.json();
-      const rows = json?.data?.careers || json?.careers || [];
-      const job = Array.isArray(rows) ? rows.find((r) => r.slug === slug) : null;
-      if (job?.title) return job;
-    }
-  } catch {
-    /* fall through to the sample below */
-  }
-  return CAREER_SAMPLE_JOBS.find((j) => j.slug === slug) || null;
+/**
+ * One opening by slug, for the job page's HTML and metadata: koott-b's
+ * GET /api/careers/slug/:slug (the koott.in jobs since the story 15.2 backup,
+ * whose slugs keep the live page's dash: "psychiatrist-—-part-time"). A role the
+ * backend does not have falls back to the sample roles while the CMS is empty,
+ * else null (404). A backend that cannot answer throws (lib/contentApi), so
+ * nothing broken is cached.
+ *
+ * @returns {Promise<object|null>} the role; `sample: true` on a sample role
+ */
+export async function loadJob(rawSlug) {
+  const slug = decodeSlug(rawSlug);
+  const data = await getContent(`/careers/slug/${encodeURIComponent(slug)}`);
+  const job = data?.career || data;
+  if (job?.title && job?.slug) return job;
+  const sample = CAREER_SAMPLE_JOBS.find((j) => j.slug === slug);
+  return sample ? { ...sample, sample: true } : null;
 }
 
-export async function jobMetadata(slug) {
-  const job = await loadJob(slug);
-  if (!job) {
-    return buildMetadata({
-      title: 'Role not found | Koott',
-      description: 'That opening could not be found.',
-      canonical: `/jobs/${slug}`,
-      noIndex: true,
-    });
-  }
+/** The job page's metadata; `job` as loadJob gives it. */
+export function jobMetadata(job) {
+  // koott.in's own title and description, word for word (the role's title and
+  // its "About the Role" text); roles written here before keep the old form.
   const where = job.location ? ` — ${job.location}` : '';
   return buildMetadata({
-    title: `${job.title} | Careers at Koott`,
-    description: `Apply for ${job.title}${where} at Koott, Kerala's online mental health platform.`,
+    title: job.seo_title || `${job.title} | Careers at Koott`,
+    description: job.seo_description || `Apply for ${job.title}${where} at Koott, Kerala's online mental health platform.`,
     canonical: `/jobs/${job.slug}`,
   });
 }

@@ -8,7 +8,9 @@
  * "About the Role", a numbered "Responsibilities" list and "Requirements".
  *
  * CMS-driven: reads /api/careers (by slug, falling back to a list scan) and uses
- * data/careerSampleData.js only while the CMS has no matching role.
+ * data/careerSampleData.js only while the CMS has no matching role. Pass `job`
+ * (the job page loads it on the server, lib/careerSeo) to render the role,
+ * title included, in the first HTML; `job.sample` marks a sample role.
  */
 
 import { useEffect, useState } from 'react';
@@ -100,15 +102,16 @@ function ApplyForm({ slug, title, onClose }) {
   );
 }
 
-export default function CareerDetail({ slug }) {
-  const [job, setJob] = useState(undefined); // undefined = loading, null = missing
-  const [usingSample, setUsingSample] = useState(false);
+export default function CareerDetail({ slug, job: givenJob }) {
+  const [job, setJob] = useState(givenJob || undefined); // undefined = loading, null = missing
+  const [usingSample, setUsingSample] = useState(Boolean(givenJob?.sample));
   const [applying, setApplying] = useState(false);
   const applyBtn = usingSample
     ? <a href="/get-in-touch" className="kcd-apply">Apply Now</a>
     : <button type="button" className="kcd-apply" onClick={() => setApplying(true)}>Apply Now</button>;
 
   useEffect(() => {
+    if (givenJob) return undefined;
     let off = false;
     (async () => {
       const found = await careerApi.bySlug(slug);
@@ -119,7 +122,7 @@ export default function CareerDetail({ slug }) {
       setUsingSample(Boolean(sample));
     })();
     return () => { off = true; };
-  }, [slug]);
+  }, [slug, givenJob]);
 
   return (
     <main className="kcd">

@@ -1,37 +1,48 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import CareerDetail from '@/components/CareerDetail';
+import { decodeSlug } from '@/lib/contentApi';
 import { loadJob, jobMetadata } from '@/lib/careerSeo';
 import { jobPostingJsonLd, JsonLd } from '@/lib/seo';
 
-// Wix job URLs put an em/en dash in the slug ("client-care-executive-—-full-time");
-// ours use plain hyphens. Any such variant is sent permanently to the clean URL.
+// Built once per role and kept for 5 minutes; nothing is built at `next build`.
+export const revalidate = 300;
+export async function generateStaticParams() { return []; }
+
+// koott.in's job URLs put an em/en dash in the slug ("psychiatrist-—-part-time"),
+// and the koott.in jobs keep it (story 15.2): they answer at that URL. A role
+// stored with a plain-hyphen slug is reached from a dashed URL by one 308.
 function cleanSlug(slug) {
-  let s = String(slug || '');
-  try { s = decodeURIComponent(s); } catch (_) { /* keep as is */ }
-  return s.toLowerCase().replace(/[–—]/g, '-').replace(/-{2,}/g, '-').replace(/^-|-$/g, '');
+  return String(slug || '').toLowerCase().replace(/[–—]/g, '-').replace(/-{2,}/g, '-').replace(/^-|-$/g, '');
 }
 
-async function redirectOldSlug(slug) {
+/** The role at `slug`, or one 308 to the plain-hyphen slug it is stored under, or null. */
+async function jobOrRedirect(rawSlug) {
+  const slug = decodeSlug(rawSlug);
+  const job = await loadJob(slug);
+  if (job) return job;
   const clean = cleanSlug(slug);
   if (clean && clean !== slug && (await loadJob(clean))) permanentRedirect(`/jobs/${clean}`);
+  return null;
 }
 
 export async function generateMetadata(props) {
   const params = await props.params;
-  if (!(await loadJob(params.slug))) await redirectOldSlug(params.slug);
+  const job = await jobOrRedirect(params.slug);
   // Called here (before any HTML streams) so an unknown slug answers a real 404.
-  if (!(await loadJob(params.slug))) notFound();
-  return jobMetadata(params.slug);
+  if (!job) notFound();
+  return jobMetadata(job);
 }
 
 export default async function JobPage(props) {
   const params = await props.params;
-  const job = await loadJob(params.slug);
+  const job = await jobOrRedirect(params.slug);
   if (!job) notFound();
   return (
     <>
       <JsonLd data={jobPostingJsonLd(job, `/jobs/${job.slug}`)} />
-      <CareerDetail slug={params.slug} />
+      {/* The role is loaded here already: handing it over puts its title (the
+          page's one h1) and body in the first HTML. */}
+      <CareerDetail slug={job.slug} job={job} />
     </>
   );
 }
