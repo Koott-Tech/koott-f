@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { isApiError } from '@/lib/api/errors';
 import { publicApi } from '@/lib/api/public';
 import { availabilityApi } from '@/lib/api/client';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import HowItWorks from '@/components/HowItWorks';
 import VideosShowcase from '@/components/VideosShowcase';
 import GuideModal from '@/components/GuideModal';

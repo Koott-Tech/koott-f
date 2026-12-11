@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, FileText, MessageSquare, Eye, EyeOff, User, Calendar } from 'lucide-react';
-import { getSessionCompletionFields } from '@/utils/sessionCompletionFields';
+import { getSessionCompletionFields } from '@/lib/sessionCompletionFields';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
 
 const labelClass = 'block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5';

@@ -17,7 +17,7 @@ import Reviews from '@/components/Reviews';
 import BlogTeaser from '@/components/BlogTeaser';
 import ImageUpload from '@/components/ImageUpload';
 import TherapistCarousel from '@/components/TherapistCarousel';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 
 const normalizeInfoCards = (cards = []) => {
   if (!Array.isArray(cards)) return [];

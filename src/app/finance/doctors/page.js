@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Edit, Calendar, Eye, User } from 'lucide-react';
 import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import DateRangePicker from '@/components/ui/date-range-picker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';

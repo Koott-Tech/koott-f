@@ -2,14 +2,14 @@
 
 import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { clientApi, paymentApi } from '@/lib/api/client';
 import { useAuth } from '../../../contexts/AuthContext';
 import {
   buildPaymentSuccessBookingSummary,
   formatDurationHuman,
   getSessionDurationMinutesFromPackageType
-} from '../../../utils/bookingConfirmationLabels';
+} from '@/lib/bookingConfirmationLabels';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, SUPPORT_TEL } from '@/lib/contact';
 
 // Force dynamic rendering to bypass cache

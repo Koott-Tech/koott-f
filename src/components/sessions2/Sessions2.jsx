@@ -29,9 +29,9 @@ import { clientApi } from '@/lib/api/client';
 import SessionNote from '@/components/account2/SessionNote';
 import { SESSIONS2_CSS } from './sessions2.css';
 import {
-  CopyButton, Icon, Stars, initials, kindOf, money, nameOf, nearWhen, offsetOf, photoOf, placeOf, refOf,
-  startOf, statusOf, timeIn, whenOf, zoneLabel,
+  CopyButton, Icon, Stars, initials, kindOf, nameOf, photoOf, placeOf, refOf, startOf, statusOf,
 } from './shared';
+import { money, nearWhen, offsetOf, timeIn, whenOf, zoneLabel } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 /** The link the client joins on. Different bookings carry it under different names. */

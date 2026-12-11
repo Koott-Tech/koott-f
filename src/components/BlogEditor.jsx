@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import DocumentStyleEditor, { getDefaultToolbarState } from '@/components/DocumentStyleEditor';
 import { BlogPreviewButton } from '@/components/BlogPreviewOverlay';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { markdownToHtml } from '@/lib/markdownToHtml';
 import styles from './BlogEditor.module.css';
 

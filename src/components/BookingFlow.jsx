@@ -53,6 +53,7 @@ import {
   isPsychiatristRecord, istToInstant, packageKind, periodOf, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
 } from '@/lib/sessionSlots';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { inr } from '@/lib/format';
 
 
 const STEPS = ['type', 'when', 'plan', 'about', 'review'];
@@ -66,7 +67,6 @@ const DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 // The care team's WhatsApp, as on the 2.0 Account and Sessions screens.
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact

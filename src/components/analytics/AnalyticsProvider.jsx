@@ -10,9 +10,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { refreshIdentity, setTrackingEnabled, track } from '@/analytics';
-import { installAutotrack, newPage } from '@/analytics/autotrack';
-import { startVitals } from '@/analytics/vitals';
+import { refreshIdentity, setTrackingEnabled, track, installAutotrack, newPage, startVitals } from '@/analytics';
 import ConsentBanner from './ConsentBanner';
 
 const STAFF_AREA = /^\/(admin|superadmin|finance|psychologist|event-organizer|marketing|dev)(\/|$)/;

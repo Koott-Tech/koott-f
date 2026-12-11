@@ -35,9 +35,10 @@ import SessionNote from '@/components/account2/SessionNote';
 // it is drawn with that stylesheet under a nested `.a2` rather than copied here.
 import { ACCOUNT2_CSS } from '@/components/account2/account2.css';
 import {
-  CalendarMenu, CopyButton, Icon, Stars, dayOf, initials, kindOf, minutesOf, money, nameOf, photoOf, placeOf, refOf,
-  stampOf, startOf, statusOf, whenOf,
+  CalendarMenu, CopyButton, Icon, Stars, initials, kindOf, minutesOf, nameOf, photoOf, placeOf, refOf, startOf,
+  statusOf,
 } from './shared';
+import { dayOf, money, stampOf, whenOf } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 /** The clock time in a zone, for the card's second line. */

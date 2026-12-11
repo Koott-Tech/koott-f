@@ -50,6 +50,24 @@ const eslintConfig = defineConfig([
       "koott/one-api-client": "error",
     },
   },
+  // Story 1.2 (CM-19, CM-20): helpers live in lib/, analytics has one entry,
+  // animation comes from motion/react.
+  {
+    files: ["src/**/*.{js,jsx,ts,tsx,mjs}"],
+    ignores: ["src/analytics/**"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: [
+          { name: "framer-motion", message: "Import from 'motion/react'." },
+          { name: "@/lib/posthog", message: "Import from '@/analytics'." },
+        ],
+        patterns: [
+          { group: ["@/utils/*", "**/src/utils/*", "../utils/*", "../../utils/*", "../../../utils/*"], message: "utils/ folded into lib/ (story 1.2)." },
+          { group: ["@/analytics/*"], message: "Import from '@/analytics', the one analytics entry." },
+        ],
+      }],
+    },
+  },
   globalIgnores([".next/**", ".next-check/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);
 

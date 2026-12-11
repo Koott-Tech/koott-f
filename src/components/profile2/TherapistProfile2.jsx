@@ -37,6 +37,7 @@ import { DEMO_MEDIA_ON, demoMediaFor, orderedForDemo } from '@/data/demoProfileM
 import ConcernSheet from './ConcernSheet';
 import { openBooking } from '@/components/booking/BookingGate';
 import { publicApi } from '@/lib/api/public';
+import { inrRounded as inr } from '@/lib/format';
 
 
 /* ── reading the record ──────────────────────────────────────────────────── */
@@ -121,7 +122,6 @@ const MODE_ICON = { 'Video call': I.video, 'Audio call': I.phone, Chat: I.chat, 
 
 /* ── sessions ────────────────────────────────────────────────────────────── */
 
-const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const MAX_SLOTS_SHOWN = 6;
 /* The day card's bar shows how open a day is; eight free starts reads as a full bar. */
 const FULL_DAY = 8;

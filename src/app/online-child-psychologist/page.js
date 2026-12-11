@@ -5,7 +5,7 @@ import OnboardingModal from './OnboardingModal';
 import { useRouter } from 'next/navigation';
 import { publicApi } from '@/lib/api/public';
 import { availabilityApi } from '@/lib/api/client';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 
 const Guide = () => {
   const [showOnboarding, setShowOnboarding] = React.useState(false);

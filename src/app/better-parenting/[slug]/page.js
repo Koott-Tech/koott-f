@@ -2,7 +2,7 @@ import BlogTeaser from '@/components/BlogTeaser';
 import HeroSection from '@/components/HeroSection';
 import { applyTherapistOrder, fetchTherapistOrder } from '@/lib/therapistOrder';
 import { publicApi } from '@/lib/api/public';
-import { normalizeImageUrl, normalizeImageUrlWithSize } from '@/utils/urlNormalizer';
+import { normalizeImageUrl, normalizeImageUrlWithSize } from '@/lib/urlNormalizer';
 import LogosStrip from '@/components/LogosStrip';
 import HelpFaq from '@/components/HelpFaq';
 import ScrollToTop from '@/components/ScrollToTop';

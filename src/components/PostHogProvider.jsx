@@ -3,8 +3,7 @@
 import { Suspense, useEffect } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import posthog from 'posthog-js'
-import { getConsent, onConsent } from '@/analytics/consent'
-import { redactUrl, redactPath } from '@/analytics/redact'
+import { getConsent, onConsent, redactUrl, redactPath } from '@/analytics'
 import { apiOrigin } from '@/lib/api/config'
 
 // Global error handler to suppress PostHog blocked requests

@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { getStoredToken } from '@/lib/api/session';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { cmsImageApi } from '@/lib/api/staff';
 
 export default function ImageUpload({ 

@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import React from 'react';
 import { publicApi } from '@/lib/api/public';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 
 // Same helper as page.js - create slug from doctor name
 const createSlug = (name: string): string => {

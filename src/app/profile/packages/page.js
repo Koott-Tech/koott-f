@@ -5,8 +5,8 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { clientApi } from "@/lib/api/client";
 import { FileText } from "lucide-react";
 import WheelPagination from "../../../components/ui/wheel-pagination";
-import { formatCurrency } from "../../../lib/utils";
-import { normalizeImageUrl } from "@/utils/urlNormalizer";
+import { formatCurrency } from "@/lib/format";
+import { normalizeImageUrl } from "@/lib/urlNormalizer";
 
 export default function PackagesPage() {
   const { user, hasRole } = useAuth();

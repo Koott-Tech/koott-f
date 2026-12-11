@@ -5,13 +5,13 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { availabilityApi, clientApi, paymentApi, bookingApi, checkoutApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { loadAuthData } from '@/lib/api/session';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency } from '@/lib/format';
 // import { isClientContactComplete, getIncompleteContactFields } from '../../lib/contactValidation'; // Removed - contact details collected during signup
 // import ContactCompletionWarning from '../../components/ContactCompletionWarning'; // Removed - no longer needed
 import AuthModal from '@/components/AuthModal';

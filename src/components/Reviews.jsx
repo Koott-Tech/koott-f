@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 
 export default function Reviews({ cmsData = null }) {
   const defaultReviews = [

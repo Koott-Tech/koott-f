@@ -6,8 +6,8 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { peopleApi } from '@/lib/api/staff';
+import { inr } from '@/lib/format';
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 export default function SalariesPage() {
   const [data, setData] = useState(null);

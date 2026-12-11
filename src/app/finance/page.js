@@ -11,7 +11,7 @@ import { exportFinanceSessionsToExcel } from '@/lib/financeExcelExport';
 import Image from 'next/image';
 import { financeApi, cachedRequest } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import DateRangePicker from '@/components/ui/date-range-picker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';

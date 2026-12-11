@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { normalizeImageUrlWithSize } from '@/utils/urlNormalizer';
+import { normalizeImageUrlWithSize } from '@/lib/urlNormalizer';
 import { useRouter } from "next/navigation";
 
 export default function TherapyTypesSplit({ therapyType = "individual", cmsData = null }) {

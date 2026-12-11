@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { normalizeImageUrl } from "@/utils/urlNormalizer";
+import { normalizeImageUrl } from "@/lib/urlNormalizer";
 
 function initialsFromName(name) {
   const parts = String(name || "")

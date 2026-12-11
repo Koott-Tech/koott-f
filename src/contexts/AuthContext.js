@@ -8,9 +8,8 @@ import {
   loadAuthData,
   storeAuthData,
 } from '@/lib/api/session';
-import { identifyUser, resetUser } from '@/lib/posthog';
+import { identifyUser, resetUser, identifyVisitor } from '@/analytics';
 import { setUser as setTrackedUser } from '@/lib/observability';
-import { identifyVisitor } from '@/analytics';
 
 const AuthContext = createContext();
 

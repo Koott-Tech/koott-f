@@ -3,12 +3,11 @@
 /**
  * Cookie choices: necessary (always on), analytics, advertising.
  * Shown until the visitor chooses; reopened by any "Cookie settings" link
- * (openConsentSettings in @/analytics/consent).
+ * (openConsentSettings in @/analytics).
  */
 
 import { useEffect, useState } from 'react';
-import { getConsent, setConsent } from '@/analytics/consent';
-import { analyticsContext } from '@/analytics';
+import { getConsent, setConsent, analyticsContext } from '@/analytics';
 
 
 export default function ConsentBanner() {

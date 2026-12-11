@@ -17,7 +17,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api/client';
 import { SESSIONS2_CSS } from '@/components/sessions2/sessions2.css';
-import { CopyButton, Icon, money, refOf, stampOf } from '@/components/sessions2/shared';
+import { CopyButton, Icon, refOf } from '@/components/sessions2/shared';
+import { money, stampOf } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact

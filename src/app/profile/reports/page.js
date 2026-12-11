@@ -6,7 +6,7 @@ import { clientApi } from "@/lib/api/client";
 import { FileText, X, BarChart3, MessageSquare } from "lucide-react";
 import WheelPagination from "../../../components/ui/wheel-pagination";
 import SessionFeedbackModal from "../../../components/SessionFeedbackModal";
-import { normalizeImageUrl } from "@/utils/urlNormalizer";
+import { normalizeImageUrl } from "@/lib/urlNormalizer";
 
 export default function ReportsPage() {
   const { user } = useAuth();

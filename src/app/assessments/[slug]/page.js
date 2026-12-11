@@ -13,7 +13,7 @@ import InfoCards from '@/components/InfoCards';
 import Reviews from '@/components/Reviews';
 import VideosShowcase from '@/components/VideosShowcase';
 import { publicApi } from '@/lib/api/public';
-import { normalizeImageUrl, normalizeImageUrlWithSize } from '@/utils/urlNormalizer';
+import { normalizeImageUrl, normalizeImageUrlWithSize } from '@/lib/urlNormalizer';
 
 // No cache for CMS pages - changes reflect immediately
 export const revalidate = 0;

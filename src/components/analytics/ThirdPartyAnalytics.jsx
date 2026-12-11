@@ -17,8 +17,7 @@
 import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
-import { getConsent, onConsent } from '@/analytics/consent';
-import { redactPath, redactUrl } from '@/analytics/redact';
+import { getConsent, onConsent, redactPath, redactUrl } from '@/analytics';
 
 /**
  * GA4 only loads when a measurement id is deliberately set. It used to fall back

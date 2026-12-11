@@ -38,6 +38,7 @@ import { useBookingDraft } from '@/components/ResumeBookingCard';
 import { therapistSlug } from '@/components/TherapistProfile';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, REFUND_RULE } from '@/lib/policy';
+import { inr } from '@/lib/format';
 
 /* ── formatting ─────────────────────────────────────────────────────────── */
 
@@ -58,7 +59,6 @@ const dayLabel = (d, withYear) => (d
 const timeLabel = (d) => (d
   ? d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })
   : '—');
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const isToday = (d) => d && new Date().toDateString() === d.toDateString();
 const minutesTo = (d) => (d ? Math.round((d.getTime() - Date.now()) / 60000) : null);
 

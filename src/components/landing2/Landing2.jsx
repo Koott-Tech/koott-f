@@ -36,6 +36,7 @@ import TherapistCard2 from '@/components/home2/TherapistCard2';
 import { HOME2_CSS } from '@/components/home2/home2.css';
 import { LANDING2_CSS } from './landing2.css';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { inr as money } from '@/lib/format';
 
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const ART = '/design/home2';
@@ -61,7 +62,6 @@ const I = {
 
 const REASON_ICONS = [I.translate, I.shield, I.target, I.lock];
 const initials = (n) => (n || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '·';
-const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 export default function Landing2({ page }) {
   /* The condition route hands this component the whole page row; older callers

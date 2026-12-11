@@ -108,7 +108,7 @@ export function reportRows(report, expanded = {}) {
   return out;
 }
 
-export const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+export { inrRounded as inr } from '@/lib/format';
 export const pct = (n) => (n == null ? '—' : `${n}%`);
 export const niceDate = (ymd) =>
   ymd ? new Date(`${ymd}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';

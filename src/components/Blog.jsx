@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { isApiError } from '@/lib/api/errors';
 import { publicApi } from '@/lib/api/public';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import {
   BLOG_UI_LINE_HEIGHT_CLASS,
   BLOG_LETTER_SPACING_CLASS,

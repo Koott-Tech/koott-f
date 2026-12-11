@@ -7,7 +7,7 @@ import { staffDestination } from '@/lib/staffRoles';
 import { useAuth } from "@/contexts/AuthContext";
 import { authApi } from "@/lib/api/client";
 import { readLocalToken, readLocalUserJson } from "@/lib/api/session";
-import { validatePassword } from "@/utils/passwordValidation";
+import { validatePassword } from "@/lib/passwordValidation";
 import CustomSelect from "@/components/CustomSelect";
 import LoginSheet2 from "@/components/login2/LoginSheet2";
 // import { isClientContactComplete } from "@/lib/contactValidation"; // Removed - contact details collected during signup

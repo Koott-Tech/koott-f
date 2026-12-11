@@ -2,7 +2,7 @@
 
 import { isApiError } from '@/lib/api/errors';
 import { publicApi } from '@/lib/api/public';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import Image from "next/image";
 import { useRef, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";

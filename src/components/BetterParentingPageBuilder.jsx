@@ -14,7 +14,7 @@ import HelpFaq from '@/components/HelpFaq';
 import ImageUpload from '@/components/ImageUpload';
 import TherapistCarousel from '@/components/TherapistCarousel';
 import { publicApi } from '@/lib/api/public';
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 
 const normalizeInfoCards = (cards = []) => {
   if (!Array.isArray(cards)) return [];

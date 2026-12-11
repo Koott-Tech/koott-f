@@ -15,9 +15,9 @@ import { Button } from '@/components/board/base/buttons/button';
 import { financeApi, cachedRequest } from '@/lib/api/staff';
 import { CARD, FIELD, LABEL, TABLE, TEXTAREA, TableScroll } from './financeUi';
 import { StatCard } from '@/components/admin/kit';
+import { inrRounded as inr } from '@/lib/format';
 
 
-const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 const inr2 = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 const todayIST = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 

@@ -1,7 +1,7 @@
 // Therapist rows for the Therapists page (admin redesign S3.5): the
 // roster from GET /admin/therapists/summary, joined with each therapist's
 // group and active flag from GET /admin/therapist-groups.
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 
 /**
  * Name-matching key: strips leading titles, lowercases, and removes all
@@ -102,7 +102,7 @@ export function formatDay(iso) {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN');
 }
 
-export const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+export { inrRounded as inr } from '@/lib/format';
 
 /** "Today in IST" as YYYY-MM-DD. */
 export const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });

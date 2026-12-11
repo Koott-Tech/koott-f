@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { normalizeImageUrlWithSize } from '@/utils/urlNormalizer';
+import { normalizeImageUrlWithSize } from '@/lib/urlNormalizer';
 
 export default function BenefitsSection({ therapyType = "individual", cmsData = null, showAllBenefits = false, fluid = false, compactSpacing = false }) {
   // Content configuration for different therapy types

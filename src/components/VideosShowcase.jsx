@@ -1,6 +1,6 @@
 "use client";
 
-import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 

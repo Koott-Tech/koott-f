@@ -1,6 +1,6 @@
 /**
  * Koott motion system, JS side. The same curves and durations as
- * src/app/motion.css, for framer-motion, the Web Animations API and inline
+ * src/app/motion.css, for motion/react, the Web Animations API and inline
  * styles. Change both files together. Rules: koott-f/MOTION.md.
  * No 'use client' here: the constants work anywhere; the hook only in client components.
  */
@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 
 /* ── Curves ─────────────────────────────────────────────────────────────── */
 
-/** Cubic-bezier control points, for framer-motion `ease`. */
+/** Cubic-bezier control points, for motion/react `ease`. */
 export const ease = {
   out: [0.23, 1, 0.32, 1], // enter, exit, press: the default
   inOut: [0.77, 0, 0.175, 1], // something moving across the screen
@@ -41,7 +41,7 @@ export const ms = {
   stagger: 45,
 };
 
-/** The same durations in seconds, for framer-motion. */
+/** The same durations in seconds, for motion/react. */
 export const sec = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, v / 1000]));
 
 /** Springs, for gestures and anything that must stay interruptible. */
@@ -52,7 +52,7 @@ export const spring = {
   snappy: { type: 'spring', duration: 0.35, bounce: 0 },
 };
 
-/* ── framer-motion presets ─────────────────────────────────────────────── */
+/* ── motion/react presets ─────────────────────────────────────────────── */
 
 const t = (duration, curve = ease.out) => ({ duration, ease: curve });
 

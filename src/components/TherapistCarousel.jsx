@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { normalizeImageUrlWithSize } from '@/utils/urlNormalizer';
+import { normalizeImageUrlWithSize } from '@/lib/urlNormalizer';
 
 export default function TherapistCarousel({ therapists = [] }) {
   const containerRef = useRef(null);

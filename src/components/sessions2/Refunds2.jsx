@@ -18,9 +18,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api/client';
 import { SESSIONS2_CSS } from './sessions2.css';
-import {
-  CopyButton, Icon, addWorkingDays, dayOf, initials, kindOf, money, nameOf, photoOf, refOf, startOf, whenOf,
-} from './shared';
+import { CopyButton, Icon, initials, kindOf, nameOf, photoOf, refOf, startOf } from './shared';
+import { addWorkingDays, dayOf, money, whenOf } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact

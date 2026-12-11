@@ -17,13 +17,13 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { availabilityApi, clientApi, paymentApi, bookingApi, checkoutApi, slotsApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotification } from '../../../contexts/NotificationContext';
 import { loadAuthData } from '@/lib/api/session';
-import { formatCurrency } from '../../../lib/utils';
+import { formatCurrency } from '@/lib/format';
 // import { isClientContactComplete, getIncompleteContactFields } from '../../../lib/contactValidation'; // Removed - contact details collected during signup
 // import ContactCompletionWarning from '../../../components/ContactCompletionWarning'; // Removed - no longer needed
 import AuthModal from '../../../components/AuthModal';
@@ -35,7 +35,7 @@ import {
   CHILD_SPEC_INITIAL_SESSION_DURATION,
   CHILD_SPEC_VARIANT_DISPLAY_ORDER,
 } from '@/lib/childSpecSessionDurations';
-import { normalizeImageUrl } from '../../../utils/urlNormalizer';
+import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL } from '@/lib/contact';
 // import QuickContactModal from '@/components/QuickContactModal'; // Removed - contact details collected during signup
 

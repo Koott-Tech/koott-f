@@ -32,9 +32,9 @@ import { DEFAULT_FAQS, extrasFor } from '@/data/therapistExtras';
 import {
   clientTimeZone, fetchSlots, fromYmd, isPsychiatristRecord, packageKind, zoneLabel,
 } from '@/lib/sessionSlots';
+import { inr } from '@/lib/format';
 
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const title = (s) => String(s).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 // Lives in lib so pure modules can use it without this component; re-exported for existing importers.

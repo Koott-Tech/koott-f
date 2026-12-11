@@ -3,7 +3,9 @@
 // 10-min break, plus packages of 15-min consultations. Saving writes these
 // as the doctor's packages and switches off any old therapy packages.
 
-export const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+import { inr } from '@/lib/format';
+
+export { inr };
 export const roundTo50 = (n) => Math.round(n / 50) * 50;
 
 /** Starting packages when none exist yet: 3 and 6 consults at 5 % / 10 % off. */

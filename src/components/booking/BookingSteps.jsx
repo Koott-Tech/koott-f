@@ -9,8 +9,8 @@
 
 import SoonSlots from '@/components/booking/SoonSlots';
 import { dateLabel, isPopularPlan, packageKind, timeLabel } from '@/lib/sessionSlots';
+import { inr } from '@/lib/format';
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 /* Figma "Stepper/ Booking" (1123:9829). */
 export const FX_TYPE_LABEL = {

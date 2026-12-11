@@ -134,3 +134,13 @@ if (browser()) {
   window.addEventListener('pagehide', hide);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hide(); });
 }
+
+// The one entry point (story 1.2, CM-19): every other module imports analytics
+// from '@/analytics', never from a file inside it.
+export { CONSENT_VERSION, getConsent, onConsent, openConsentSettings, setConsent } from './consent';
+export { redactPath, redactUrl } from './redact';
+export { installAutotrack, newPage } from './autotrack';
+export { startVitals } from './vitals';
+export {
+  captureEvent, captureEventWithPerson, getPostHog, identifyUser, isPostHogLoaded, resetUser, setGroup, setUserProperties,
+} from './posthog';
