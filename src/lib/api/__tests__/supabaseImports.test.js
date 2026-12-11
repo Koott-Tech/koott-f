@@ -1,0 +1,54 @@
+/** @jest-environment node */
+// Story 10.1 (requirement 5; AD-11): in koott-f, supabase-js is imported by one
+// module, lib/api/auth (Google sign-in through Supabase's provider until it is
+// retired). The server-only lib/supabaseAdmin.js (the newsletter route) is
+// story 11.2's (AD-14). lib/supabaseClient.js is gone.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const src = path.resolve(__dirname, '../../..');
+const ALLOWED = new Set(['lib/api/auth.ts', 'lib/supabaseAdmin.js']);
+const CODE = /\.(m?[jt]sx?|cjs)$/;
+const IMPORTS_SUPABASE = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"]@supabase\/supabase-js(?:\/[^'"]*)?['"]/;
+
+function walk(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '__tests__') continue;
+      walk(full, out);
+    } else if (CODE.test(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+describe('supabase-js stays in lib/api/auth', () => {
+  it('no other file in src/ imports @supabase/supabase-js', () => {
+    const offenders = walk(src)
+      .map((f) => path.relative(src, f).split(path.sep).join('/'))
+      .filter((rel) => !ALLOWED.has(rel))
+      .filter((rel) => IMPORTS_SUPABASE.test(fs.readFileSync(path.join(src, rel), 'utf8')));
+    expect(offenders).toEqual([]);
+  });
+
+  it('lib/api/auth is the module that does', () => {
+    expect(IMPORTS_SUPABASE.test(fs.readFileSync(path.join(src, 'lib/api/auth.ts'), 'utf8'))).toBe(true);
+  });
+
+  it('lib/supabaseClient.js is gone', () => {
+    expect(fs.existsSync(path.join(src, 'lib/supabaseClient.js'))).toBe(false);
+  });
+
+  it('the check sees every way of importing it', () => {
+    for (const line of [
+      "import { createClient } from '@supabase/supabase-js';",
+      'const { createClient } = require("@supabase/supabase-js");',
+      "const mod = await import('@supabase/supabase-js');",
+      "import '@supabase/supabase-js';",
+      "export { createClient } from '@supabase/supabase-js';",
+    ]) expect(IMPORTS_SUPABASE.test(line)).toBe(true);
+    expect(IMPORTS_SUPABASE.test("const url = 'https://x.supabase.co/storage';")).toBe(false);
+  });
+});
