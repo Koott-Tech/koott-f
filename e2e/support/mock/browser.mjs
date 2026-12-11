@@ -9,16 +9,20 @@
 //     between steps since the object is read on every request;
 //   - Google Fonts stylesheets and files are answered from @fontsource (fonts.cjs),
 //     so text is drawn in the real faces with no network;
+//   - Supabase's Google OAuth step (the journeys' build only points at it) is
+//     answered by supabase.mjs: no real Supabase or Google call;
 //   - an image on another host is answered with one local stand-in picture;
 //   - anything else (analytics, video, maps, payment scripts…) is aborted, so a
 //     test can't reach a real service. `api.blocked` lists what was.
-// Returns { requests, unmatched, blocked, state } — the mock's request log, calls
-// no fixture answers (404), third-party URLs refused, and the mock's state.
+// Returns { requests, unmatched, blocked, state, supabase } — the mock's request log,
+// calls no fixture answers (404), third-party URLs refused, the mock's state, and
+// the calls the Supabase mock answered.
 
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MOCK_API, createMockApi } from './api.mjs';
+import { SUPABASE_E2E_URL, answerSupabase } from './supabase.mjs';
 
 const require = createRequire(import.meta.url);
 const { googleCss, fontFile } = require('./fonts.cjs');
@@ -29,6 +33,7 @@ const STAND_IN_IMAGE = fileURLToPath(new URL('../../../public/design/home2/hero-
 export async function installMockBackend(target, { appOrigin, overrides = {} } = {}) {
   const api = createMockApi({ overrides });
   const blocked = [];
+  const supabase = [];
   const isApp = (href) => (appOrigin ? href.startsWith(appOrigin) : /^https?:\/\/(localhost|127\.0\.0\.1):(?!5999)\d+\//.test(href));
 
   await target.route((url) => !isApp(url.href), async (route) => {
@@ -48,6 +53,8 @@ export async function installMockBackend(target, { appOrigin, overrides = {} } =
         body: JSON.stringify(out.body),
       });
     }
+
+    if (href.startsWith(`${SUPABASE_E2E_URL}/`)) return answerSupabase(route, supabase);
 
     if (href.startsWith('https://fonts.googleapis.com/css')) {
       return route.fulfill({
@@ -82,5 +89,5 @@ export async function installMockBackend(target, { appOrigin, overrides = {} } =
     return route.abort();
   });
 
-  return { requests: api.requests, unmatched: api.unmatched, blocked, state: api.state };
+  return { requests: api.requests, unmatched: api.unmatched, blocked, state: api.state, supabase };
 }

@@ -12,6 +12,7 @@
 import { FIXED_NOW_MS } from '../clock.mjs';
 import { fakeToken } from '../../mockBackend.mjs';
 import { CLIENT_PROFILE, CLIENT_USER } from './client.mjs';
+import { SUPABASE_E2E_ACCESS_TOKEN } from '../supabase.mjs';
 
 /** The code the "WhatsApp message" carries. */
 export const LOGIN_CODE = '482913';
@@ -60,4 +61,21 @@ export function createAccount(ctx) {
     return ctx.raw(400, { success: false, code: 'PHONE_NOT_VERIFIED', message: 'Please verify your mobile number again.' });
   }
   return { auth: session(), created: true };
+}
+
+// Google sign-in's exchange (story 10.1), as koott-b's googleLogin answers it:
+//   POST /auth/google-login { idToken } or { accessToken } (the Supabase access
+//   token from the Google provider, or a Google ID token)
+//     → { user: { id, email, role, profile_picture_url, profile }, token }
+//   400 with no token; 401 for any token it can't verify (nothing created).
+// The mocked Supabase token (mock/supabase.mjs) is the fixture client's Google account.
+
+/** POST /auth/google-login → the session, or koott-b's refusal */
+export function googleLogin(ctx) {
+  const token = ctx.body?.idToken || ctx.body?.accessToken;
+  if (!token) return ctx.raw(400, { success: false, message: 'Google ID token is required' });
+  if (token !== SUPABASE_E2E_ACCESS_TOKEN) {
+    return ctx.raw(401, { success: false, message: 'Google sign-in could not be verified. Please try again.' });
+  }
+  return ctx.raw(200, { success: true, message: 'Google login successful', data: session() });
 }

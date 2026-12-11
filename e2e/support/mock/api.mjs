@@ -18,7 +18,8 @@ import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   followUp, rescheduleSession, sessionById,
 } from './fixtures/client.mjs';
-import { createAccount, sendCode, verifyCode } from './fixtures/auth.mjs';
+import { createAccount, googleLogin, sendCode, verifyCode } from './fixtures/auth.mjs';
+import { calendarAuthUrl, calendarConnect } from './fixtures/googleCalendar.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 import {
@@ -77,6 +78,12 @@ export const ROUTES = [
   ['POST', '/phone-verification/send', (ctx) => sendCode(ctx)],
   ['POST', '/phone-verification/verify', (ctx) => verifyCode(ctx)],
   ['POST', '/phone-verification/create-account', (ctx) => createAccount(ctx)],
+  // Google sign-in's exchange (the callback page, after Supabase's mocked OAuth step).
+  ['POST', '/auth/google-login', (ctx) => googleLogin(ctx)],
+
+  // A therapist's Google Calendar link (the state koott-b signs, story 10.1).
+  ['GET', '/psychologists/google-calendar/auth-url', (ctx) => calendarAuthUrl(ctx)],
+  ['POST', '/psychologists/google-calendar/connect', (ctx) => calendarConnect(ctx)],
 
   // Paying for a booking (Razorpay checkout itself is stubbed in the browser).
   ['POST', '/payment/create-order', (ctx) => createOrder(ctx)],

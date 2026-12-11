@@ -17,9 +17,10 @@ import { mockAppEnv } from './env.mjs';
 export const appOrigin = (port) => `http://localhost:${port}`;
 
 /**
- * @param {{ port: number, distDir: string }} o  distDir: e.g. '.next-gate' (gitignored)
+ * @param {{ port: number, distDir: string, env?: Record<string, string> }} o  distDir: e.g.
+ *   '.next-gate' (gitignored); env: extra build settings for this suite only
  */
-export function mockedProductionServers({ port, distDir }) {
+export function mockedProductionServers({ port, distDir, env = {} }) {
   const origin = appOrigin(port);
   return [
     {
@@ -37,7 +38,7 @@ export function mockedProductionServers({ port, distDir }) {
       timeout: 600_000,
       stdout: 'ignore',
       stderr: 'pipe',
-      env: { ...mockAppEnv({ appOrigin: origin }), NEXT_DIST_DIR: distDir },
+      env: { ...mockAppEnv({ appOrigin: origin }), ...env, NEXT_DIST_DIR: distDir },
     },
   ];
 }

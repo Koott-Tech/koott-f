@@ -17,6 +17,7 @@
 import { defineConfig } from '@playwright/test';
 import { appOrigin, mockedProductionServers } from './e2e/support/mock/webServers.mjs';
 import { TIME_ZONE } from './e2e/support/mock/clock.mjs';
+import { supabaseJourneyEnv } from './e2e/support/mock/supabase.mjs';
 
 const PORT = 3300;
 
@@ -45,5 +46,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  webServer: mockedProductionServers({ port: PORT, distDir: '.next-journeys' }),
+  // Google sign-in (story 10.1): Supabase's OAuth step points at the mock
+  // (mock/supabase.mjs), and the /dev pages are on for its test page. The gate
+  // and SEO builds keep both off.
+  webServer: mockedProductionServers({
+    port: PORT,
+    distDir: '.next-journeys',
+    env: { ...supabaseJourneyEnv(), NEXT_PUBLIC_ENABLE_DEV_PAGES: 'true' },
+  }),
 });
