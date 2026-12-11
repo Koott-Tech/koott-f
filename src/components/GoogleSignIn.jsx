@@ -6,18 +6,25 @@ import { useRouter } from 'next/navigation';
 import { isGoogleSignInConfigured, startGoogleSignIn } from '@/lib/api/auth';
 import { loadAuthData } from '@/lib/api/session';
 import { safeReturnPath } from '@/lib/returnUrl';
+import { canHandOff, newAttemptId, openSignInChannel, readSignInResult } from '@/lib/googleSignInChannel';
 
-// "Continue with Google" (story 10.1, AD-11): opens Supabase's Google sign-in in
-// a popup that returns to /auth/callback on this site. The callback trades the
-// result at koott-b and stores koott-b's session, then posts the user and the
-// page to go back to — from this origin only, and never a token — so the
-// session is read here from lib/api/session.
+// "Continue with Google" (stories 10.1, 10.6; AD-11): opens Supabase's Google
+// sign-in in a popup that returns to /auth/callback on this site with a random
+// attempt id made here. The callback trades the result at koott-b (which sets
+// its session cookie) and announces it on the same-origin sign-in channel
+// (lib/googleSignInChannel) — who signed in and where to go back to, never a
+// token — then closes itself. This page acts only on its own attempt id; the
+// user comes from lib/api/session. When the popup is blocked (or the browser has
+// no channel) it goes to Google in this tab and the callback's full-page path
+// brings it back.
 export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
   const { login, isRemembered } = useAuth();
   const router = useRouter();
 
-  const popupRef = useRef(null);
   const returnUrlRef = useRef(null);
+  const channelRef = useRef(null);
+  // The latest props and hooks, for a result that arrives after a re-render.
+  const latestRef = useRef({});
 
   const resolvedReturnUrl = useMemo(() => {
     if (returnUrl) return returnUrl;
@@ -30,62 +37,63 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
   }, [resolvedReturnUrl]);
 
   useEffect(() => {
-    const handleAuthResult = (event) => {
-      if (!event?.data || typeof window === 'undefined') return;
-      if (!event.data?.type?.startsWith?.('supabase:auth-')) return;
-
-      // Only the callback page on this site answers; Supabase's own origin never does.
-      if (event.origin !== window.location.origin) {
-        console.warn('Blocked message from untrusted origin:', event.origin);
-        return;
-      }
-
-      const { type, success, payload } = event.data;
-      if (type !== 'supabase:auth-result') return;
-
-      if (success) {
-        if (popupRef.current && !popupRef.current.closed) {
-          try {
-            popupRef.current.close();
-          } catch (closeError) {
-            console.warn('Unable to close auth popup:', closeError);
-          }
-        }
-        try {
-          // koott-b set the session cookie and the callback stored the user; the message only says who signed in.
-          const stored = loadAuthData();
-          if (stored?.user) {
-            login(stored.user, { remember: isRemembered ?? true });
-          }
-        } catch (error) {
-          console.warn('Unable to hydrate AuthContext from popup result:', error);
-        }
-
-        onSuccess?.();
-
-        const target = safeReturnPath(payload?.returnUrl) || safeReturnPath(returnUrlRef.current) || null;
-        const targetHref = target ? new URL(target, window.location.origin).href : null;
-        if (targetHref && targetHref !== window.location.href) {
-          window.location.href = target;
-        } else {
-          router.refresh();
-        }
-      } else {
-        const message = payload?.error || 'Google Sign-In failed.';
-        onError?.(new Error(message));
-      }
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('message', handleAuthResult);
-    }
-
-    return () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('message', handleAuthResult);
-      }
-    };
+    latestRef.current = { login, isRemembered, onSuccess, onError, router };
   }, [isRemembered, login, onError, onSuccess, router]);
+
+  // The listener (and channel) closes once its attempt is answered, or here.
+  useEffect(() => () => {
+    channelRef.current?.close();
+    channelRef.current = null;
+  }, []);
+
+  const stopListening = () => {
+    channelRef.current?.close();
+    channelRef.current = null;
+  };
+
+  const handleResult = ({ success, payload }) => {
+    const { login: signIn, isRemembered: remembered, onSuccess: succeeded, onError: failed, router: nav } = latestRef.current;
+    if (success) {
+      try {
+        // koott-b set the session cookie and the callback stored the user; the message only says who signed in.
+        const stored = loadAuthData();
+        if (stored?.user) {
+          signIn(stored.user, { remember: remembered ?? true });
+        }
+      } catch (error) {
+        console.warn('Unable to hydrate AuthContext from popup result:', error);
+      }
+
+      succeeded?.();
+
+      const target = safeReturnPath(payload?.returnUrl) || safeReturnPath(returnUrlRef.current) || null;
+      const targetHref = target ? new URL(target, window.location.origin).href : null;
+      if (targetHref && targetHref !== window.location.href) {
+        window.location.href = target;
+      } else {
+        nav.refresh();
+      }
+    } else {
+      const message = payload?.error || 'Google Sign-In failed.';
+      failed?.(new Error(message));
+    }
+  };
+
+  /** Listen on the sign-in channel for this attempt only; a new press replaces it. */
+  const listenFor = (attempt) => {
+    stopListening();
+    const channel = openSignInChannel();
+    if (!channel) return false;
+    channel.onmessage = (event) => {
+      const result = readSignInResult(event?.data, attempt);
+      if (!result) return;
+      channel.close();
+      if (channelRef.current === channel) channelRef.current = null;
+      handleResult(result);
+    };
+    channelRef.current = channel;
+    return true;
+  };
 
   const handleGoogleSignIn = async () => {
     if (!isGoogleSignInConfigured()) {
@@ -97,9 +105,10 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
 
     let popupWindow = null;
     try {
-      // Opened before anything is awaited, so the browser doesn't block it.
+      // Opened before anything is awaited, so the browser doesn't block it. No
+      // channel, no popup: the full-page path.
       const popupFeatures = 'toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=480,height=640';
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && canHandOff()) {
         const dualScreenLeft = window.screenLeft !== undefined ? window.screenLeft : window.screenX;
         const dualScreenTop = window.screenTop !== undefined ? window.screenTop : window.screenY;
         const width = window.innerWidth || document.documentElement.clientWidth || screen.width;
@@ -117,9 +126,15 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
         );
       }
 
-      // No sourceOrigin: the callback answers this origin only.
+      // No sourceOrigin: the callback announces on this origin's channel only.
       const callbackUrl = new URL(`${window.location.origin}/auth/callback`);
-      callbackUrl.searchParams.set('mode', 'popup');
+      if (popupWindow) {
+        const attempt = newAttemptId();
+        if (listenFor(attempt)) {
+          callbackUrl.searchParams.set('mode', 'popup');
+          callbackUrl.searchParams.set('attempt', attempt);
+        }
+      }
       callbackUrl.searchParams.set('returnUrl', encodeURIComponent(resolvedReturnUrl));
 
       const url = await startGoogleSignIn(callbackUrl.toString());
@@ -127,12 +142,13 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
       if (popupWindow) {
         popupWindow.location.href = url;
         popupWindow.focus();
-        popupRef.current = popupWindow;
       } else {
         window.location.href = url;
       }
     } catch (error) {
       console.error('❌ Google Sign-In error:', error?.message);
+      stopListening();
+      // The popup is still this page's blank window here (it never left for Google).
       if (popupWindow && !popupWindow.closed) {
         popupWindow.close();
       }

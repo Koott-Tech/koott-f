@@ -1,10 +1,13 @@
 /** @jest-environment jsdom */
 // Story 10.1 (requirements 1, 2, 5): the Google sign-in callback answers only a
-// fresh OAuth result, posts only to its own origin, never hands the Supabase
-// token to the opener, keeps returnUrl on Koott, and trades the Supabase token
-// once at koott-b's exchange for a koott-b session. Supabase is mocked: no real
-// Supabase or Google call.
-import { render, screen, waitFor } from '@testing-library/react';
+// fresh OAuth result, never hands over the Supabase token, keeps returnUrl on
+// Koott, and trades the Supabase token once at koott-b's exchange for a koott-b
+// session. Story 10.6 (requirements 2, 4): in popup mode it announces the result
+// on the same-origin sign-in channel with the attempt id from its address, never
+// through its opener, closes itself, and goes on by itself if still open a second
+// later; with no valid attempt id it takes the full-page path. Supabase is mocked:
+// no real Supabase or Google call.
+import { act, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 const SUPABASE_ACCESS = 'sb-access-token-from-google-redirect';
@@ -31,9 +34,28 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
-// eslint-disable-next-line import/first
-import AuthCallback from '@/app/auth/callback/page';
+// The full-page path's target, seen without navigating jsdom.
+jest.mock('../../../../lib/returnUrl', () => {
+  const actual = jest.requireActual('../../../../lib/returnUrl');
+  return { ...actual, callbackRedirect: jest.fn(actual.callbackRedirect) };
+});
 
+import AuthCallback from '@/app/auth/callback/page';
+import { callbackRedirect } from '@/lib/returnUrl';
+import { GOOGLE_SIGN_IN_CHANNEL, GOOGLE_SIGN_IN_RESULT } from '@/lib/googleSignInChannel';
+
+const ATTEMPT = 'Zq3xV8mN2pL5tR7wY1cB4dF6';
+
+/** jsdom has no BroadcastChannel: an in-memory one records what is posted on each name. */
+class FakeChannel {
+  static posted = [];
+  constructor(name) { this.name = name; }
+  postMessage(data) { FakeChannel.posted.push({ name: this.name, data: JSON.parse(JSON.stringify(data)) }); }
+  close() {}
+}
+const channelMessages = () => FakeChannel.posted;
+
+let openerReads;
 let postMessage;
 let fetchCalls;
 let storedAtSignOut;
@@ -64,7 +86,8 @@ function openCallback(query, hash = '') {
 
 const freshHash = `#access_token=${SUPABASE_ACCESS}&refresh_token=${SUPABASE_REFRESH}&expires_in=3600&token_type=bearer`;
 const popupQuery = (extra = {}) => {
-  const q = new URLSearchParams({ mode: 'popup', ...extra });
+  const q = new URLSearchParams({ mode: 'popup', attempt: ATTEMPT, ...extra });
+  for (const [k, v] of Object.entries(extra)) if (v === undefined) q.delete(k);
   return q.toString();
 };
 const exchangeCalls = () => fetchCalls.filter((c) => c.url.endsWith('/auth/google-login'));
@@ -88,29 +111,40 @@ beforeEach(() => {
     return { error: null };
   });
   mockLogin.mockReset();
+  FakeChannel.posted = [];
+  window.BroadcastChannel = FakeChannel;
+  // An opener that would take a message: the callback must never look at it.
+  openerReads = 0;
   postMessage = jest.fn();
-  Object.defineProperty(window, 'opener', { value: { postMessage }, configurable: true, writable: true });
+  Object.defineProperty(window, 'opener', { get: () => { openerReads += 1; return { postMessage }; }, configurable: true });
   window.close = jest.fn();
+  Object.defineProperty(window, 'closed', { value: false, configurable: true, writable: true });
   jest.spyOn(console, 'log').mockImplementation(() => {});
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   jest.spyOn(console, 'error').mockImplementation(() => {});
+  // Timers are fake: the popup's one-second fallback and the error page's 2 s go home run only when a test says so.
+  jest.useFakeTimers();
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+  delete window.BroadcastChannel;
+});
 
 describe('/auth/callback with no fresh OAuth result', () => {
-  // The page goes home 2 s after its message; a fake clock keeps that inside the test.
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => {
-    jest.clearAllTimers();
-    jest.useRealTimers();
-  });
-
-  it('posts nothing and exchanges nothing for a foreign sourceOrigin, even with a stored Supabase session', async () => {
-    openCallback(popupQuery({ sourceOrigin: 'https://attacker.example', returnUrl: '/account' }));
+  it.each([
+    ['a foreign sourceOrigin and an attempt id', { sourceOrigin: 'https://attacker.example', returnUrl: '/account' }],
+    ['no attempt id', { attempt: undefined }],
+    ['a bad attempt id', { attempt: 'x' }],
+  ])('posts nothing and exchanges nothing with %s, even with a stored Supabase session', async (_name, extra) => {
+    openCallback(popupQuery(extra));
     expect(await screen.findByText('No active session found. Please log in again.')).toBeInTheDocument();
+    expect(channelMessages()).toEqual([]);
     expect(postMessage).not.toHaveBeenCalled();
     expect(exchangeCalls()).toHaveLength(0);
     expect(mockLogin).not.toHaveBeenCalled();
+    expect(window.close).not.toHaveBeenCalled();
     expect(localStorage.getItem('authToken')).toBeNull();
   });
 
@@ -118,21 +152,40 @@ describe('/auth/callback with no fresh OAuth result', () => {
     openCallback('returnUrl=%2Faccount');
     expect(await screen.findByText('No active session found. Please log in again.')).toBeInTheDocument();
     expect(exchangeCalls()).toHaveLength(0);
+    expect(channelMessages()).toEqual([]);
   });
 });
 
+/** The one message the popup announced. */
+const announced = () => {
+  expect(channelMessages()).toHaveLength(1);
+  expect(channelMessages()[0].name).toBe(GOOGLE_SIGN_IN_CHANNEL);
+  return channelMessages()[0].data;
+};
+
 describe('/auth/callback with a fresh OAuth result (popup)', () => {
-  it('posts only to its own origin, whatever sourceOrigin says, with the user and returnUrl and no token', async () => {
+  it('announces on the sign-in channel with its attempt id, the user and the checked returnUrl, and no token', async () => {
     openCallback(popupQuery({ sourceOrigin: 'https://attacker.example', returnUrl: encodeURIComponent('/account?tab=sessions') }), freshHash);
     await waitFor(() => expect(window.close).toHaveBeenCalled());
-    expect(postMessage).toHaveBeenCalledTimes(1);
-    const [message, targetOrigin] = postMessage.mock.calls[0];
-    expect(targetOrigin).toBe(window.location.origin);
-    expect(message).toMatchObject({ type: 'supabase:auth-result', success: true, payload: { user: KOOTT_USER, returnUrl: '/account?tab=sessions' } });
+    const message = announced();
+    expect(message).toEqual({ type: GOOGLE_SIGN_IN_RESULT, attempt: ATTEMPT, success: true, payload: { user: KOOTT_USER, returnUrl: '/account?tab=sessions' } });
     const sent = JSON.stringify(message);
     expect(sent).not.toContain(SUPABASE_ACCESS);
     expect(sent).not.toContain(SUPABASE_REFRESH);
     expect(sent).not.toContain(KOOTT_TOKEN);
+  });
+
+  it('never reads its opener nor posts to it', async () => {
+    openCallback(popupQuery({ returnUrl: '%2F' }), freshHash);
+    await waitFor(() => expect(window.close).toHaveBeenCalled());
+    expect(openerReads).toBe(0);
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  it('with no returnUrl it announces returnUrl null', async () => {
+    openCallback(popupQuery(), freshHash);
+    await waitFor(() => expect(window.close).toHaveBeenCalled());
+    expect(announced().payload.returnUrl).toBeNull();
   });
 
   it('trades the Supabase token once at POST /auth/google-login (koott-b sets the cookie) and stores only the user', async () => {
@@ -168,7 +221,7 @@ describe('/auth/callback with a fresh OAuth result (popup)', () => {
     expect(exchangeCalls()).toHaveLength(1);
   });
 
-  it('a refused exchange posts a failure to its own origin, with no token, and stores nothing', async () => {
+  it('a refused exchange announces a failure with its attempt id and the error, no token, and stores nothing', async () => {
     global.fetch = jest.fn((url, init = {}) => {
       fetchCalls.push({ url: String(url), method: init.method || 'GET' });
       const body = JSON.stringify({ success: false, message: 'Google sign-in failed. Please try again.' });
@@ -176,28 +229,92 @@ describe('/auth/callback with a fresh OAuth result (popup)', () => {
     });
     openCallback(popupQuery({ sourceOrigin: 'https://attacker.example' }), freshHash);
     await waitFor(() => expect(window.close).toHaveBeenCalled());
-    expect(postMessage).toHaveBeenCalledTimes(1);
-    const [message, targetOrigin] = postMessage.mock.calls[0];
-    expect(targetOrigin).toBe(window.location.origin);
-    expect(message).toMatchObject({ type: 'supabase:auth-result', success: false });
+    const message = announced();
+    expect(message).toEqual({ type: GOOGLE_SIGN_IN_RESULT, attempt: ATTEMPT, success: false, payload: { error: 'Google sign-in failed. Please try again.' } });
     expect(JSON.stringify(message)).not.toContain(SUPABASE_ACCESS);
+    expect(openerReads).toBe(0);
+    expect(postMessage).not.toHaveBeenCalled();
     expect(localStorage.getItem('authToken')).toBeNull();
     expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('/auth/callback popup that cannot close itself (requirement 4)', () => {
+  it('a closed popup does nothing more', async () => {
+    window.close = jest.fn(() => { window.closed = true; });
+    openCallback(popupQuery({ returnUrl: encodeURIComponent('/account?tab=sessions') }), freshHash);
+    await waitFor(() => expect(window.close).toHaveBeenCalled());
+    act(() => { jest.advanceTimersByTime(5000); });
+    expect(callbackRedirect).not.toHaveBeenCalled();
+  });
+
+  it('still open one second later, it goes to the checked return path as the full page does, with no new words', async () => {
+    openCallback(popupQuery({ returnUrl: encodeURIComponent('/account?tab=sessions') }), freshHash);
+    await waitFor(() => expect(window.close).toHaveBeenCalled());
+    act(() => { jest.advanceTimersByTime(999); });
+    expect(callbackRedirect).not.toHaveBeenCalled();
+    act(() => { jest.advanceTimersByTime(1); });
+    expect(callbackRedirect).toHaveBeenCalledTimes(1);
+    expect(callbackRedirect.mock.results[0].value).toBe('/account?tab=sessions');
+    expect(document.body.textContent).toBe('');
+  });
+
+  it('still open one second after a failure, it shows the full page\'s failure screen', async () => {
+    global.fetch = jest.fn(() => {
+      const body = JSON.stringify({ success: false, message: 'Google sign-in failed. Please try again.' });
+      return Promise.resolve({ ok: false, status: 401, statusText: 'Unauthorized', headers: { get: () => null }, json: () => Promise.resolve(JSON.parse(body)), text: () => Promise.resolve(body) });
+    });
+    openCallback(popupQuery(), freshHash);
+    await waitFor(() => expect(window.close).toHaveBeenCalled());
+    expect(screen.queryByText('Authentication failed. Please try again.')).toBeNull();
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(screen.getByText('Authentication failed. Please try again.')).toBeInTheDocument();
+  });
+});
+
+describe('/auth/callback with no valid attempt id takes the full-page path (requirement 2)', () => {
+  it.each([
+    ['missing', undefined],
+    ['15 characters', 'a'.repeat(15)],
+    ['65 characters', 'a'.repeat(65)],
+    ['a dot', `${'a'.repeat(20)}.x`],
+    ['a slash', `${'a'.repeat(20)}/x`],
+  ])('attempt id %s: no message, no close, back to the checked return path', async (_name, attempt) => {
+    openCallback(popupQuery({ attempt, returnUrl: encodeURIComponent('/account?tab=sessions') }), freshHash);
+    await waitFor(() => expect(callbackRedirect).toHaveBeenCalled());
+    expect(exchangeCalls()).toHaveLength(1);
+    expect(channelMessages()).toEqual([]);
+    expect(window.close).not.toHaveBeenCalled();
+    expect(callbackRedirect.mock.results[0].value).toBe('/account?tab=sessions');
+  });
+
+  it('a browser with no BroadcastChannel takes the full-page path too', async () => {
+    delete window.BroadcastChannel;
+    openCallback(popupQuery({ returnUrl: encodeURIComponent('/account?tab=sessions') }), freshHash);
+    await waitFor(() => expect(callbackRedirect).toHaveBeenCalled());
+    expect(window.close).not.toHaveBeenCalled();
+    expect(callbackRedirect.mock.results[0].value).toBe('/account?tab=sessions');
+  });
+
+  it('full-page mode refuses a return path off Koott', async () => {
+    openCallback(`returnUrl=${encodeURIComponent(encodeURIComponent('//evil.example'))}`, freshHash);
+    await waitFor(() => expect(callbackRedirect).toHaveBeenCalled());
+    expect(callbackRedirect.mock.results[0].value).toBe('/');
   });
 });
 
 describe('/auth/callback returnUrl only accepts Koott paths (popup hand-off)', () => {
   const BAD = ['//evil.example', '/\\evil.example', 'https://evil.example/x', '/\t/evil.example', '/\n/evil.example', 'javascript:alert(1)'];
 
-  it.each(BAD)('hands the opener "/" for %j', async (bad) => {
+  it.each(BAD)('announces "/" for %j', async (bad) => {
     openCallback(popupQuery({ returnUrl: encodeURIComponent(bad) }), freshHash);
     await waitFor(() => expect(window.close).toHaveBeenCalled());
-    expect(postMessage.mock.calls[0][0].payload.returnUrl).toBe('/');
+    expect(announced().payload.returnUrl).toBe('/');
   });
 
   it('keeps /account?tab=sessions as it is', async () => {
     openCallback(popupQuery({ returnUrl: encodeURIComponent('/account?tab=sessions') }), freshHash);
     await waitFor(() => expect(window.close).toHaveBeenCalled());
-    expect(postMessage.mock.calls[0][0].payload.returnUrl).toBe('/account?tab=sessions');
+    expect(announced().payload.returnUrl).toBe('/account?tab=sessions');
   });
 });

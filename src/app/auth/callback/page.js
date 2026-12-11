@@ -1,12 +1,14 @@
 'use client';
 
-// Google sign-in's return page (story 10.1, AD-11). It answers only a fresh
-// OAuth result (`?code` or `#access_token` in this address): never a Supabase
-// session the browser already holds. lib/api/auth trades the Supabase token
-// once at koott-b's exchange and stores koott-b's session; a popup then tells
-// the page that opened it — on this origin only — who signed in and where to
-// go back to, never a token. Every return address is a Koott page or "/"
-// (lib/returnUrl).
+// Google sign-in's return page (stories 10.1, 10.6; AD-11). It answers only a
+// fresh OAuth result (`?code` or `#access_token` in this address): never a
+// Supabase session the browser already holds. lib/api/auth trades the Supabase
+// token once at koott-b's exchange (koott-b sets its session cookie). In popup
+// mode with a valid attempt id it announces the result on the same-origin
+// sign-in channel (lib/googleSignInChannel) — who signed in and where to go back
+// to, never a token — and closes itself; it never reads its opener, so it
+// works under any COOP. Without a valid attempt id (or a channel) it takes the
+// full-page path. Every return address is a Koott page or "/" (lib/returnUrl).
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -15,22 +17,13 @@ import { clientApi } from '@/lib/api/client';
 import { completeGoogleSignIn, hasFreshOAuthResult } from '@/lib/api/auth';
 import { isClientContactComplete } from '@/lib/contactValidation';
 import { callbackRedirect, safeReturnPath } from '@/lib/returnUrl';
+import { announceSignInResult, canHandOff, isAttemptId } from '@/lib/googleSignInChannel';
 
-const RESULT_TYPE = 'supabase:auth-result';
 const NO_SESSION = 'No active session found. Please log in again.';
 const NOT_CONFIGURED = 'Authentication configuration error. Please try again.';
 const FAILED = 'Authentication failed. Please try again.';
-
-/** Tell the page that opened this popup (same origin only — never sourceOrigin or '*'). */
-function postToOpener(message) {
-  const origin = window.location.origin;
-  try {
-    window.opener?.postMessage(message, origin);
-    if (window.parent && window.parent !== window) window.parent.postMessage(message, origin);
-  } catch (postMessageError) {
-    console.warn('Failed to post auth message to opener:', postMessageError);
-  }
-}
+/** How long a popup that announced its result waits to be closed before it goes on by itself. */
+const POPUP_CLOSE_GRACE_MS = 1000;
 
 export default function AuthCallback() {
   return (
@@ -59,8 +52,8 @@ function AuthCallbackContent() {
   // The exchange runs once per visit, however often AuthContext re-renders.
   const started = useRef(false);
 
-  const { returnUrl, mode } = useMemo(() => {
-    if (!searchParams) return { returnUrl: null, mode: null };
+  const { returnUrl, mode, attempt } = useMemo(() => {
+    if (!searchParams) return { returnUrl: null, mode: null, attempt: null };
     let rawReturnUrl = searchParams.get('returnUrl');
     if (rawReturnUrl) {
       try {
@@ -69,7 +62,9 @@ function AuthCallbackContent() {
         // If decoding fails, fall back to original value
       }
     }
-    return { returnUrl: rawReturnUrl, mode: searchParams.get('mode') };
+    // An attempt id that is missing or malformed is no attempt: the full-page path.
+    const rawAttempt = searchParams.get('attempt');
+    return { returnUrl: rawReturnUrl, mode: searchParams.get('mode'), attempt: isAttemptId(rawAttempt) ? rawAttempt : null };
   }, [searchParams]);
 
   useEffect(() => {
@@ -78,7 +73,8 @@ function AuthCallbackContent() {
 
     // Read before any Supabase client loads (supabase-js clears the hash once read).
     const fresh = hasFreshOAuthResult(window.location.href);
-    const isPopupMode = mode === 'popup';
+    // The popup hand-off needs its attempt id and the channel; else the full-page path.
+    const handOff = mode === 'popup' && attempt !== null && canHandOff();
 
     const fail = (message) => {
       setStatus(message);
@@ -87,6 +83,27 @@ function AuthCallbackContent() {
       setTimeout(() => {
         window.location.href = '/';
       }, 2000);
+    };
+
+    // Full page: back to the page they came from — returnUrl, then the address
+    // kept before the redirect, then the referrer — on Koott only.
+    const goBack = () => {
+      let storedUrl = null;
+      try {
+        storedUrl = sessionStorage.getItem('auth_return_url');
+        sessionStorage.removeItem('auth_return_url');
+      } catch (_) { /* storage blocked */ }
+      window.location.href = callbackRedirect({ returnUrl, storedUrl, referrer: document.referrer });
+    };
+
+    // Announce, then close. The page that opened the popup goes on; a popup the
+    // browser would not close goes on by itself a second later, as the full page does.
+    const announceAndClose = (success, payload, otherwise) => {
+      announceSignInResult(attempt, success, payload);
+      window.close();
+      setTimeout(() => {
+        if (!window.closed) otherwise();
+      }, POPUP_CLOSE_GRACE_MS);
     };
 
     const handleAuthCallback = async () => {
@@ -127,32 +144,17 @@ function AuthCallbackContent() {
           }
         }
 
-        if (isPopupMode) {
-          // The session is koott-b's cookie; the opener reads the user from storage, the message carries no token.
-          postToOpener({
-            type: RESULT_TYPE,
-            success: true,
-            payload: { user, returnUrl: returnUrl ? safeReturnPath(returnUrl) || '/' : null },
-          });
-          // In popup mode, never navigate inside the popup: close it, the opener goes on.
-          window.close();
+        if (handOff) {
+          // The session is koott-b's cookie; the message says who signed in and where to go back, no token.
+          announceAndClose(true, { user, returnUrl: returnUrl ? safeReturnPath(returnUrl) || '/' : null }, goBack);
           return;
         }
 
-        // Full page: back to the page they came from — returnUrl, then the
-        // address kept before the redirect, then the referrer — on Koott only.
-        let storedUrl = null;
-        try {
-          storedUrl = sessionStorage.getItem('auth_return_url');
-          sessionStorage.removeItem('auth_return_url');
-        } catch (_) { /* storage blocked */ }
-        window.location.href = callbackRedirect({ returnUrl, storedUrl, referrer: document.referrer });
+        goBack();
       } catch (error) {
         console.error('Auth callback error:', error);
-        const inPopup = isPopupMode && (window.opener || window.parent !== window);
-        if (inPopup) {
-          postToOpener({ type: RESULT_TYPE, success: false, payload: { error: error?.message || 'Authentication failed.' } });
-          window.close();
+        if (handOff) {
+          announceAndClose(false, { error: error?.message || 'Authentication failed.' }, () => fail(FAILED));
         } else {
           fail(FAILED);
         }
@@ -160,7 +162,7 @@ function AuthCallbackContent() {
     };
 
     handleAuthCallback();
-  }, [login, mode, returnUrl]);
+  }, [attempt, login, mode, returnUrl]);
 
   // Don't show any UI on success - just redirect silently
   // Only show error UI if there's an actual error
