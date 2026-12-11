@@ -144,19 +144,12 @@ export function buildCsp(input: CspInput = {}): string {
 }
 
 /**
- * Pages a Google sign-in popup comes back to. They answer COOP `unsafe-none`: a popup
- * that went through Google's (and Supabase's) pages and returns to a page with any
- * other COOP is moved to a new browsing context group, and loses `window.opener`, so
- * the result could not be handed to the Koott page that opened it (the journey
- * google-sign-in.journey.mjs fails). The callback posts only to its own origin (10.1).
- */
-export const POPUP_RETURN_PATHS = ['/auth/callback'] as const;
-
-/**
  * The security headers this story adds, for next.config.mjs headers(): the
  * report-only CSP, where its reports go, and Cross-Origin-Opener-Policy
  * (same-origin-allow-popups: Koott pages keep their popups, e.g. Google sign-in,
- * and no other site's window can reach back into a Koott page).
+ * and no other site's window can reach back into a Koott page). One COOP for every
+ * page, /auth/callback included (story 10.6): the Google popup hands its result
+ * over on a same-origin BroadcastChannel (lib/googleSignInChannel), not its opener.
  */
 export function cspHeaders(input: CspInput = {}): { key: string; value: string }[] {
   return [
@@ -164,9 +157,4 @@ export function cspHeaders(input: CspInput = {}): { key: string; value: string }
     { key: 'Reporting-Endpoints', value: `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"` },
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   ];
-}
-
-/** next.config.mjs headers() entries for POPUP_RETURN_PATHS (after the every-path entry, so they win). */
-export function popupReturnHeaders(): { source: string; headers: { key: string; value: string }[] }[] {
-  return POPUP_RETURN_PATHS.map((source) => ({ source, headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'unsafe-none' }] }));
 }

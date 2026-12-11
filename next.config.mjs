@@ -1,6 +1,6 @@
 import { PHASE_TEST } from 'next/constants.js';
 import { assertApiConfig, imagesRewriteDestination } from './src/lib/api/config.ts';
-import { cspHeaders, popupReturnHeaders } from './src/lib/security/csp.ts';
+import { cspHeaders } from './src/lib/security/csp.ts';
 
 // Search engines are kept out until launch. Set NEXT_PUBLIC_ALLOW_INDEXING=true on the
 // production deploy to let them in (app/robots.js, the root metadata, event pages and
@@ -87,8 +87,6 @@ const nextConfig = {
           ? security
           : [...security, { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' }],
       },
-      // The Google sign-in popup's return page keeps its opener (lib/security/csp).
-      ...popupReturnHeaders(),
     ];
   },
   // Strip console.* in production (logs only on localhost/dev)
