@@ -120,9 +120,9 @@ export function flush(beacon = false) {
 }
 
 /** After login / sign-up: link this visitor to the account (server records login or registration). */
-export function identifyVisitor(token, method = 'password') {
-  if (!browser() || !token || !getConsent()?.analytics) return;
-  analyticsApi.identify({ context: analyticsContext(), method }, token).catch(() => {});
+export function identifyVisitor(method = 'password') {
+  if (!browser() || !getConsent()?.analytics) return;
+  analyticsApi.identify({ context: analyticsContext(), method }).catch(() => {});
 }
 
 if (browser()) {

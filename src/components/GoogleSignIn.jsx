@@ -52,10 +52,10 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
           }
         }
         try {
-          // The callback stored koott-b's session; the message only says who signed in.
+          // koott-b set the session cookie and the callback stored the user; the message only says who signed in.
           const stored = loadAuthData();
-          if (stored?.token && stored?.user) {
-            login(stored.user, stored.token, { remember: isRemembered ?? true });
+          if (stored?.user) {
+            login(stored.user, { remember: isRemembered ?? true });
           }
         } catch (error) {
           console.warn('Unable to hydrate AuthContext from popup result:', error);

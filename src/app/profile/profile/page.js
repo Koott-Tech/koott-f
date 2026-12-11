@@ -5,7 +5,7 @@ import { clientApi, authApi } from "@/lib/api/client";
 import CustomSelect from "../../../components/CustomSelect";
 
 export default function ProfilePage() {
-  const { user, token, login, hasRole, isLoading: authLoading, isRemembered } = useAuth();
+  const { user, login, hasRole, isLoading: authLoading, isRemembered } = useAuth();
   const [profileForm, setProfileForm] = useState({
     first_name: '',
     last_name: '',
@@ -162,7 +162,7 @@ export default function ProfilePage() {
 
       const refreshed = await authApi.getProfile();
       if (refreshed?.data?.user) {
-        login(refreshed.data.user, token, { remember: isRemembered });
+        login(refreshed.data.user, { remember: isRemembered });
         
         const refreshedProfile = refreshed.data.user.profile || {};
         

@@ -56,12 +56,12 @@ const therapistList = read('public', '/public/psychologists', (o?: ReadOptions) 
 
 /*
  * The browser's therapist reads (were lib/backendApi publicApi): the 'app' profile
- * (timeouts, two read retries, in-flight de-duplication, the old error wording) but
- * no token. koott-b answers these from its public cache keyed on the URL alone
+ * (timeouts, two read retries, in-flight de-duplication, the old error wording);
+ * the session cookie goes along as with every call (story 10.2), but koott-b answers these from its public cache keyed on the URL alone
  * (utils/cache cachePublic), so the answer never depended on who was signed in,
  * and the shared SWR cache may hold it for everyone (AD-5).
  */
-const APP_PUBLIC: RequestOptions = { profile: 'app', auth: false };
+const APP_PUBLIC: RequestOptions = { profile: 'app' };
 
 /** GET /public/psychologists (browser). Key for useApi: ['public', '/public/psychologists', null]. */
 const allTherapists = read('public', '/public/psychologists', () =>

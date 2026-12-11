@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Clock, Calendar } from 'lucide-react';
 import { clientApi } from '@/lib/api/client';
-import { readLocalToken } from '@/lib/api/session';
 import { clientTimeZone, fetchSlots, ymd, zoneLabel } from '../lib/sessionSlots';
 
 
@@ -153,12 +152,7 @@ export default function RescheduleModal({ isOpen, onClose, session, onReschedule
       const dateStr = `${year}-${month}-${day}`;
       
       console.log('[Reschedule] fetchAvailableTimeslots:dateStr', dateStr);
-      const token = readLocalToken('token');
-      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-      const response = await fetch(
-        `/api/free-assessments/available-slots?date=${dateStr}`,
-        Object.keys(headers).length ? { headers } : undefined
-      );
+      const response = await fetch(`/api/free-assessments/available-slots?date=${dateStr}`);
       
       const data = await response.json();
       console.log('[Reschedule] fetchAvailableTimeslots:response', data);
@@ -227,14 +221,7 @@ export default function RescheduleModal({ isOpen, onClose, session, onReschedule
       console.log('🔍 Fetching free assessment availability for reschedule:', startDate, 'to', endDate);
       
       // Use the same endpoint as free assessment page
-      const response = await fetch(
-        `/api/free-assessments/availability-range?startDate=${startDate}&endDate=${endDate}`,
-        {
-          headers: {
-            'Authorization': `Bearer ${readLocalToken('token') || ''}`
-          }
-        }
-      );
+      const response = await fetch(`/api/free-assessments/availability-range?startDate=${startDate}&endDate=${endDate}`);
       
       const data = await response.json();
       console.log('🔍 Free assessment availability response:', data);

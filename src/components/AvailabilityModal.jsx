@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { X, Calendar, Clock, Plus, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNotification } from "../contexts/NotificationContext";
-import { getStoredToken } from "@/lib/api/session";
+import { hasSession } from "@/lib/api/session";
 import { availabilityEditorApi } from '@/lib/api/staff';
 
 export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }) {
@@ -27,13 +27,12 @@ export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }
   const fetchExistingAvailability = async (date) => {
     try {
       setIsLoadingSlots(true);
-      const token = getStoredToken();
-      if (!token) {
+      if (!hasSession()) {
         showError('Please log in to view availability');
         return;
       }
 
-      const response = await availabilityEditorApi.day(date, token);
+      const response = await availabilityEditorApi.day(date);
 
       if (!response.ok) {
         if (response.status === 401) {

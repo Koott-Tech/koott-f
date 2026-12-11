@@ -21,7 +21,7 @@ import { CARD, KitPage } from "@/components/admin/kit/pageUi";
 import { googleCalendarApi } from '@/lib/api/staff';
 
 export default function PsychologistSettings() {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   // Google Calendar states
@@ -43,7 +43,7 @@ export default function PsychologistSettings() {
 
   const checkCalendarStatus = async () => {
     try {
-      const response = await googleCalendarApi.status(token);
+      const response = await googleCalendarApi.status();
       
       if (response.ok) {
         const data = await response.json();
@@ -153,7 +153,7 @@ export default function PsychologistSettings() {
     setCalendarError(null);
     try {
             const redirectUri = `${window.location.origin}/auth/google-calendar/callback`;
-      const response = await googleCalendarApi.authUrl(token, redirectUri);
+      const response = await googleCalendarApi.authUrl(redirectUri);
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.data?.url) {
         setCalendarError(data?.message || 'Google Calendar integration is not configured. Please contact support.');
@@ -171,7 +171,7 @@ export default function PsychologistSettings() {
       setIsSyncing(true);
       setCalendarError(null);
       
-      const response = await googleCalendarApi.disconnect(token);
+      const response = await googleCalendarApi.disconnect();
       
       if (response.ok) {
         setIsCalendarConnected(false);
@@ -199,7 +199,7 @@ export default function PsychologistSettings() {
       const endDate = new Date();
       endDate.setDate(endDate.getDate() + 30);
       
-      const response = await googleCalendarApi.sync(token, {
+      const response = await googleCalendarApi.sync({
           psychologist_id: user.id,
           start_date: startDate.toISOString().split('T')[0],
           end_date: endDate.toISOString().split('T')[0]

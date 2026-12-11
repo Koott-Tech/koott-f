@@ -4,14 +4,16 @@
  * Sections (public.ts, client.ts, staff/*) call `request(path, options)`; nothing
  * outside src/lib/api calls fetch for koott-b (lint rule koott/one-api-client).
  *
- * The URL comes from lib/api/config, the token from lib/api/session, and every
+ * The URL comes from lib/api/config, how the session travels from lib/api/session
+ * (the httpOnly cookie, sent with `credentials: 'include'`; no Authorization
+ * header, story 10.2), and every
  * failure is one ApiError (lib/api/errors). How an answer is read is the call's
  * `profile`, so each screen keeps exactly what it sent, received and showed
  * before the client was unified (Boundary: no call changes):
  *
  *   'app'       the signed-in app (was lib/backendApi): timeout per endpoint,
- *               read retries, de-duplicated identical calls, one token refresh
- *               on a 401, sign-out on a 401/403, and its error wording. Resolves
+ *               read retries, de-duplicated identical calls, sign-out on a
+ *               401/403, and its error wording. Resolves
  *               to the whole JSON body ({ success, data, ... }) or null.
  *   'staff'     the staff dashboards' calls (was lib/staffApi): no timeout or
  *               retry; `success: false` is a failure; resolves to `data`.
@@ -25,7 +27,7 @@
 
 import { apiBase } from './config';
 import { ApiError, apiErrorFrom, envelopeFields, requestIdOf } from './errors';
-import { clearAuthData, endSession, getRefreshTokenCallback, getStoredToken } from './session';
+import { clearAuthData, endSession, requestCredentials } from './session';
 
 export type Profile = 'app' | 'staff' | 'plain' | 'body' | 'response';
 export type Query = Record<string, unknown>;
@@ -37,13 +39,12 @@ export interface RequestOptions {
   /** Appended as ?a=1&b=2; undefined, null and '' are left out. */
   query?: Query | null;
   headers?: Record<string, string>;
-  /** Send the stored session token as `Authorization: Bearer` (default: 'app' and 'staff' yes, others no). */
-  auth?: boolean;
   /** Send `Content-Type: application/json` (default: 'app' and 'staff' always, others when the body is JSON). */
   json?: boolean;
   /** Next's data cache (server): revalidate seconds and tags from lib/api/tags. */
   next?: { revalidate?: number | false; tags?: string[] };
   cache?: RequestCache;
+  /** Default `'include'` in the browser (the session cookie goes along, lib/api/session). */
   credentials?: RequestCredentials;
   keepalive?: boolean;
   signal?: AbortSignal;
@@ -62,8 +63,6 @@ export interface RequestOptions {
   fallback?: (status: number) => string;
   /** 'staff': the message when there was no answer (null: keep the browser's). */
   offline?: string | null;
-  /** 'response' / 'body' / 'plain': on a 401 with a token, ask for a fresh one and try once more ('app' always does). */
-  refresh?: boolean;
 }
 
 /** Old option bag of lib/backendApi's apiRequest(endpoint, options). */
@@ -267,22 +266,15 @@ const pending = new Map<string, Promise<unknown>>();
 interface Prepared {
   url: string;
   init: RequestInit & { next?: RequestOptions['next'] };
-  token: string | null;
 }
 
 function prepare(path: string, o: RequestOptions, profile: Profile): Prepared {
   const url = `${apiBase()}${path}${queryString(o.query)}`;
-  const auth = o.auth ?? (profile === 'app' || profile === 'staff');
-  let token: string | null = null;
-  if (auth && typeof window !== 'undefined') {
-    try { token = getStoredToken(); } catch { token = null; /* storage blocked */ }
-  }
   const hasBody = o.body !== undefined;
   const jsonBody = hasBody && !isRawBody(o.body);
   const json = o.json ?? (profile === 'app' || profile === 'staff' || jsonBody);
   const headers: Record<string, string> = {
     ...(json ? { 'Content-Type': 'application/json' } : {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(o.headers || {}),
   };
   const init: Prepared['init'] = {};
@@ -291,13 +283,14 @@ function prepare(path: string, o: RequestOptions, profile: Profile): Prepared {
   if (hasBody) init.body = (jsonBody ? JSON.stringify(o.body) : o.body) as BodyInit;
   if (o.signal) init.signal = o.signal;
   if (o.cache) init.cache = o.cache;
-  if (o.credentials) init.credentials = o.credentials;
+  const credentials = o.credentials ?? requestCredentials();
+  if (credentials) init.credentials = credentials;
   if (o.keepalive) init.keepalive = o.keepalive;
   if (o.next) init.next = o.next;
-  return { url, init, token };
+  return { url, init };
 }
 
-/** One fetch with the 'app' timeout and token refresh; errors worded as before. */
+/** One fetch with the 'app' timeout; errors worded as before. */
 async function sendApp(prepared: Prepared, path: string, o: RequestOptions): Promise<Response> {
   const timeoutMs = o.timeout === 'auto' || o.timeout === undefined ? timeoutFor(path) : o.timeout;
   const controller = new AbortController();
@@ -306,17 +299,6 @@ async function sendApp(prepared: Prepared, path: string, o: RequestOptions): Pro
   try {
     const response = await fetch(prepared.url, init);
     if (timer) clearTimeout(timer);
-    // A 401 with a token: ask AuthContext for a fresh one and try once more.
-    const refresh = getRefreshTokenCallback();
-    if (response.status === 401 && refresh && prepared.token) {
-      const newToken = await refresh();
-      if (newToken && newToken !== prepared.token) {
-        return await fetch(prepared.url, {
-          ...init,
-          headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${newToken}` },
-        });
-      }
-    }
     return response;
   } catch (error: any) {
     if (timer) clearTimeout(timer);
@@ -439,17 +421,7 @@ export async function request<T = any>(path: string, options: RequestOptions = {
     return (options.whole ? json : json?.data ?? json) as T;
   }
 
-  let res = await send(prepared, options);
-  const refresh = options.refresh ? getRefreshTokenCallback() : null;
-  if (res.status === 401 && refresh && prepared.token) {
-    const newToken = await refresh();
-    if (newToken && newToken !== prepared.token) {
-      res = await send({
-        ...prepared,
-        init: { ...prepared.init, headers: { ...(prepared.init.headers as Record<string, string>), Authorization: `Bearer ${newToken}` } },
-      }, options);
-    }
-  }
+  const res = await send(prepared, options);
   if (profile === 'response') return res as unknown as T;
 
   if (profile === 'body') {
@@ -477,9 +449,9 @@ export function appAnswer<T = any>(response: Response, endpoint: string, silent 
   return readAppAnswer(response, endpoint, silent) as Promise<T>;
 }
 
-/** POST a FormData with the token, read as lib/backendApi read its uploads (no timeout, no retry). */
+/** POST a FormData (the session cookie goes along), read as lib/backendApi read its uploads (no timeout, no retry). */
 export async function appUpload<T = any>(endpoint: string, form: FormData): Promise<T> {
-  const res = await request<Response>(endpoint, { profile: 'response', method: 'POST', body: form, auth: true });
+  const res = await request<Response>(endpoint, { profile: 'response', method: 'POST', body: form });
   return appAnswer<T>(res, endpoint);
 }
 

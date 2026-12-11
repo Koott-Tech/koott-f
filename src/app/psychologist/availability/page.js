@@ -6,7 +6,6 @@ import { useNotification } from "../../../contexts/NotificationContext";
 import AvailabilityModal from "../../../components/AvailabilityModal";
 import RecurringBlockModal from "../../../components/RecurringBlockModal";
 import WheelPagination from "../../../components/ui/wheel-pagination";
-import { getStoredToken } from "@/lib/api/session";
 import {
   RiAddLine,
   RiCalendarCloseLine,

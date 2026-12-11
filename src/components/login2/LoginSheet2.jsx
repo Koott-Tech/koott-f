@@ -27,8 +27,8 @@ export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, ti
       title={title}
       notice={notice}
       onDone={(r) => {
-        if (!r?.auth?.token) return;
-        login(r.auth.user, r.auth.token, { remember: true, method: 'phone' });
+        if (!r?.auth?.user) return;
+        login(r.auth.user, { remember: true, method: 'phone' });
         onSignedIn?.(r.auth.user);
       }}
     />

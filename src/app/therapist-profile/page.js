@@ -210,7 +210,7 @@ const TherapistProfileContent = () => {
   const searchParams = useSearchParams();
   const doctorParam = searchParams.get('doctor');
   const packageId = searchParams.get('package_id'); // Add package_id parameter
-  const { user, token, isAuthenticated, hasRole } = useAuth();
+  const { user, isAuthenticated, hasRole } = useAuth();
   const { showError, showWarning, showSuccess } = useNotification();
   
   // State for doctor data and UI
@@ -988,7 +988,7 @@ const TherapistProfileContent = () => {
     if (!isAuthReady && pendingBookingAfterAuth) {
       // Check localStorage directly since React context might not be updated yet
       const authData = loadAuthData();
-      if (authData && authData.token && authData.user && authData.user.role === 'client') {
+      if (authData && authData.user && authData.user.role === 'client') {
         console.log('✅ Auth found in localStorage, proceeding despite React context not updated');
         isAuthReady = true;
       }
@@ -2986,14 +2986,13 @@ const TherapistProfileContent = () => {
                       // Use loadAuthData from lib/api/session to check properly (it checks both localStorage and sessionStorage)
                       try {
                         const authData = loadAuthData();
-                        if (authData && authData.token && authData.user) {
+                        if (authData && authData.user) {
                           const hasRole = authData.user?.role === 'client';
                           console.log('✅ Found auth in storage:', { 
                             hasRole, 
                             role: authData.user?.role, 
                             email: authData.user?.email,
-                            storage: authData.remember ? 'localStorage' : 'sessionStorage',
-                            hasToken: !!authData.token
+                            storage: authData.remember ? 'localStorage' : 'sessionStorage'
                           });
                           return hasRole;
                         }
@@ -3039,7 +3038,6 @@ const TherapistProfileContent = () => {
                       isAuthenticated: isAuthenticated(),
                       hasRole: hasRole('client'),
                       hasUser: !!user,
-                      hasToken: !!token,
                       localStorageKeys: Object.keys(localStorage).filter(k => k.includes('auth'))
                     });
                     

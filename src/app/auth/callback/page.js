@@ -108,10 +108,10 @@ function AuthCallbackContent() {
           return;
         }
 
-        const { user, token } = result;
+        const { user } = result;
         // Hydrate AuthContext so downstream pages don't need a manual refresh.
         try {
-          login(user, token, { remember: true });
+          login(user, { remember: true });
         } catch (e) {
           console.warn('AuthContext login not available during callback, proceeding with redirect');
         }
@@ -128,7 +128,7 @@ function AuthCallbackContent() {
         }
 
         if (isPopupMode) {
-          // The opener reads the session from storage; the message carries no token.
+          // The session is koott-b's cookie; the opener reads the user from storage, the message carries no token.
           postToOpener({
             type: RESULT_TYPE,
             success: true,

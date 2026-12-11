@@ -10,7 +10,7 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
-jest.mock('../../../../../contexts/AuthContext', () => ({ useAuth: () => ({ token: 'koott-token' }) }));
+jest.mock('../../../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'p1', role: 'psychologist' } }) }));
 
 let calls;
 beforeEach(() => {
@@ -31,6 +31,8 @@ describe('/auth/google-calendar/callback', () => {
     expect(calls[0].url).toMatch(/\/psychologists\/google-calendar\/connect$/);
     expect(calls[0].method).toBe('POST');
     expect(calls[0].body).toMatchObject({ code: '4/abc', state: 'signed.state.value' });
+    // Story 10.2: the session cookie goes along; no token in a header.
+    expect(JSON.stringify(calls[0].headers || {})).not.toMatch(/authorization/i);
   });
 
   it('sends nothing without a code', async () => {

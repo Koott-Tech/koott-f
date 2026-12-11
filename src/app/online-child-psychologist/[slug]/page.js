@@ -230,7 +230,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   const doctorParam = slug; // Use route param (slug) instead of id
   // Get package_id from query params if not passed as prop
   const packageIdFromQuery = packageId || searchParams?.get('package_id');
-  const { user, token, isAuthenticated, hasRole } = useAuth();
+  const { user, isAuthenticated, hasRole } = useAuth();
   const { showError, showWarning, showSuccess } = useNotification();
   
   // State for doctor data and UI
@@ -431,7 +431,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         const kind = psychiatryMatch
           ? `psychiatry_${psychiatryMatch[1]}`
           : slotPackageType.startsWith('couple') ? 'couple' : 'individual';
-        const res = await slotsApi.answer(psychologistId, { startDate, endDate, type: kind }, { withToken: false });
+        const res = await slotsApi.answer(psychologistId, { startDate, endDate, type: kind });
         if (!res.ok) throw new Error(`Slots request failed (${res.status})`);
         const json = await res.json();
         const availabilityObject = {};
@@ -1078,7 +1078,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
     if (!isAuthReady && pendingBookingAfterAuth) {
       // Check localStorage directly since React context might not be updated yet
       const authData = loadAuthData();
-      if (authData && authData.token && authData.user && authData.user.role === 'client') {
+      if (authData && authData.user && authData.user.role === 'client') {
         console.log('✅ Auth found in localStorage, proceeding despite React context not updated');
         isAuthReady = true;
       }
@@ -2997,14 +2997,13 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                       // Use loadAuthData from lib/api/session to check properly (it checks both localStorage and sessionStorage)
                       try {
                         const authData = loadAuthData();
-                        if (authData && authData.token && authData.user) {
+                        if (authData && authData.user) {
                           const hasRole = authData.user?.role === 'client';
                           console.log('✅ Found auth in storage:', { 
                             hasRole, 
                             role: authData.user?.role, 
                             email: authData.user?.email,
-                            storage: authData.remember ? 'localStorage' : 'sessionStorage',
-                            hasToken: !!authData.token
+                            storage: authData.remember ? 'localStorage' : 'sessionStorage'
                           });
                           return hasRole;
                         }
@@ -3050,7 +3049,6 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                       isAuthenticated: isAuthenticated(),
                       hasRole: hasRole('client'),
                       hasUser: !!user,
-                      hasToken: !!token,
                       localStorageKeys: Object.keys(localStorage).filter(k => k.includes('auth'))
                     });
                     

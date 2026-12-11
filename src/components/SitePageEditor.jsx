@@ -296,7 +296,7 @@ export default function SitePageEditor({ pageId, onBack }) {
       try {
         // The CMS endpoint returns both; an unpublished draft is what the editor
         // should open, so the work in progress is not silently lost.
-        const res = await cmsPagesApi.answer(`/${page.key}/content`, { cache: 'no-store', json: false, emptyBearer: true });
+        const res = await cmsPagesApi.answer(`/${page.key}/content`, { cache: 'no-store', json: false });
         const json = res.ok ? await res.json() : null;
         const d = json?.data ?? null;
         stored = d?.draft ?? d?.published ?? null;
@@ -315,7 +315,7 @@ export default function SitePageEditor({ pageId, onBack }) {
   const resetSection = (key) => update(key, clone(page.defaults[key]));
 
   const call = async (path, { method = 'POST', body } = {}) => {
-    const res = await cmsPagesApi.answer(`/${page.key}${path}`, { method, body, emptyBearer: true });
+    const res = await cmsPagesApi.answer(`/${page.key}${path}`, { method, body });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json?.success === false) throw new Error(json?.message || `Request failed (${res.status})`);
     return json?.data ?? json;

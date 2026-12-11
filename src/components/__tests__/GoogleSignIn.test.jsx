@@ -60,8 +60,7 @@ describe('GoogleSignIn', () => {
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it('takes the session the callback stored, not a token from the message', async () => {
-    localStorage.setItem('authToken', 'koott-token');
+  it('takes the user the callback stored (the session is the cookie), not a token from the message', async () => {
     localStorage.setItem('userData', JSON.stringify(USER));
     localStorage.setItem('authRememberUntil', String(Date.now() + 86_400_000));
     const onSuccess = jest.fn();
@@ -73,7 +72,8 @@ describe('GoogleSignIn', () => {
     });
     expect(mockLogin).toHaveBeenCalledTimes(1);
     expect(mockLogin.mock.calls[0][0]).toEqual(USER);
-    expect(mockLogin.mock.calls[0][1]).toBe('koott-token');
+    expect(mockLogin.mock.calls[0][1]).toEqual({ remember: true });
+    expect(JSON.stringify(mockLogin.mock.calls)).not.toContain('forged');
     expect(onSuccess).toHaveBeenCalled();
     // Back on the page it started from: refreshed in place.
     expect(mockRefresh).toHaveBeenCalled();

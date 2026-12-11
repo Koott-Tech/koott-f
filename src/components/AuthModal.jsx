@@ -6,7 +6,6 @@ import { trackPopup } from "@/analytics";
 import { staffDestination } from '@/lib/staffRoles';
 import { useAuth } from "@/contexts/AuthContext";
 import { authApi } from "@/lib/api/client";
-import { readLocalToken, readLocalUserJson } from "@/lib/api/session";
 import { validatePassword } from "@/lib/passwordValidation";
 import CustomSelect from "@/components/CustomSelect";
 import LoginSheet2 from "@/components/login2/LoginSheet2";
@@ -180,13 +179,13 @@ export default function AuthModal({
     setError("");
     try {
       // This login works for ALL roles: client, admin, psychologist, finance, superadmin
-      // The backend /api/auth/login endpoint handles all roles and returns { user, token }
-      const data = await authApi.login({ email, password });
+      // The backend /api/auth/login endpoint handles all roles: it sets the session
+      // cookie (one that ends with the browser when rememberMe is false) and answers { user }.
+      const data = await authApi.login({ email, password, rememberMe: !!rememberMe });
       const loggedInUser = data?.data?.user;
-      const token = data?.data?.token;
 
       // Pass remember preference - works for all roles
-      login(loggedInUser, token, { remember: rememberMe, method: 'email' });
+      login(loggedInUser, { remember: rememberMe, method: 'email' });
       await completeSignIn(loggedInUser, 'sign_in');
     } catch (err) {
       const msg = err?.message || "Login failed. Please try again.";
@@ -272,25 +271,9 @@ export default function AuthModal({
       };
       
       const data = await authApi.registerClient(registrationData);
-      console.log('✅ Signup successful, calling login()...', {
-        hasUser: !!data.data.user,
-        hasToken: !!data.data.token,
-        userRole: data.data.user?.role
-      });
-      login(data.data.user, data.data.token, { remember: rememberMe, method: 'email' });
+      login(data.data.user, { remember: rememberMe, method: 'email' });
       authActed.current = true;
       trackPopup('auth_modal', 'sign_up');
-      
-      // Verify auth was stored
-      setTimeout(() => {
-        const storedToken = readLocalToken();
-        const storedUser = readLocalUserJson();
-        console.log('🔍 Auth storage verification:', {
-          storedToken: !!storedToken,
-          storedUser: !!storedUser,
-          allAuthKeys: Object.keys(localStorage).filter(k => k.toLowerCase().includes('auth') || k.toLowerCase().includes('token') || k.toLowerCase().includes('user'))
-        });
-      }, 100);
       
       // Call onAuthSuccess first, then check for pending booking
       try { 

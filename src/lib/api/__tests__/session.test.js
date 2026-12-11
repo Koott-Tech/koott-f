@@ -1,92 +1,94 @@
 /** @jest-environment jsdom */
-// lib/api/session is the one module that reads and writes the session token
-// (story 1.2): same keys and storage as lib/authStorage had.
+// lib/api/session is the one module that knows how the session travels (stories
+// 1.2, 10.2): koott-b's httpOnly cookie, so the browser keeps the user's profile for
+// display only — never a token — and every call sends credentials: 'include'.
 import {
-  REMEMBER_ME_DURATION_MS, authHeader, clearAuthData, endSession, getRefreshTokenCallback, getStoredToken,
-  loadAuthData, readLocalToken, readLocalUserJson, setRefreshTokenCallback, storeAuthData,
+  REMEMBER_ME_DURATION_MS, SESSION_COOKIE, clearAuthData, endSession, hasSession, loadAuthData,
+  removeLegacyTokens, requestCredentials, storeAuthData, storedUser,
 } from '@/lib/api/session';
 
 const user = { id: 7, role: 'client' };
 
+const everything = () => JSON.stringify({ ...localStorage, ...sessionStorage });
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  jest.spyOn(console, 'log').mockImplementation(() => {});
-  jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());
 
 describe('lib/api/session', () => {
-  it('"Remember me" keeps the token under every key in localStorage for 30 days', () => {
+  it('"Remember me" keeps the profile in localStorage for 30 days, and no token', () => {
     const now = Date.now();
-    storeAuthData({ token: 't1', user, remember: true });
-    for (const k of ['authToken', 'accessToken', 'token']) expect(localStorage.getItem(k)).toBe('t1');
+    storeAuthData({ user, remember: true, token: 'should-not-be-kept' });
     expect(JSON.parse(localStorage.getItem('userData'))).toEqual(user);
     expect(Number(localStorage.getItem('authRememberUntil'))).toBeGreaterThanOrEqual(now + REMEMBER_ME_DURATION_MS);
-    expect(sessionStorage.length).toBe(0);
-    expect(loadAuthData()).toEqual({ token: 't1', user, remember: true });
-    expect(getStoredToken()).toBe('t1');
+    expect(sessionStorage.getItem('userData')).toBeNull();
+    expect(loadAuthData()).toEqual({ user, remember: true });
+    expect(storedUser()).toEqual(user);
+    expect(hasSession()).toBe(true);
+    expect(everything()).not.toMatch(/should-not-be-kept/);
+    for (const key of ['authToken', 'accessToken', 'token']) expect(localStorage.getItem(key)).toBeNull();
   });
 
-  it('without "Remember me" the token lives in sessionStorage only', () => {
-    storeAuthData({ token: 't2', user, remember: false });
-    expect(localStorage.getItem('authToken')).toBeNull();
-    expect(sessionStorage.getItem('authToken')).toBe('t2');
-    expect(loadAuthData()).toEqual({ token: 't2', user, remember: false });
+  it('without "Remember me" the profile lives in sessionStorage only', () => {
+    storeAuthData({ user, remember: false });
+    expect(localStorage.getItem('userData')).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem('userData'))).toEqual(user);
+    expect(loadAuthData()).toEqual({ user, remember: false });
   });
 
-  it('drops an expired "Remember me" session', () => {
-    storeAuthData({ token: 't3', user, remember: true });
+  it('drops an expired "Remember me" profile', () => {
+    storeAuthData({ user, remember: true });
     localStorage.setItem('authRememberUntil', String(Date.now() - 1));
-    expect(getStoredToken()).toBeNull();
-    expect(localStorage.getItem('authToken')).toBeNull();
+    expect(loadAuthData()).toBeNull();
+    expect(hasSession()).toBe(false);
+    expect(localStorage.getItem('userData')).toBeNull();
   });
 
-  it('reads the legacy keys and gives them an expiry', () => {
-    localStorage.setItem('token', 'old');
-    localStorage.setItem('user', JSON.stringify(user));
-    expect(loadAuthData()).toEqual({ token: 'old', user, remember: true });
-    expect(localStorage.getItem('authRememberUntil')).not.toBeNull();
+  it('removes the keys older builds kept a token under, on load and on every read', () => {
+    for (const s of [localStorage, sessionStorage]) {
+      s.setItem('authToken', 'old.jwt.value');
+      s.setItem('accessToken', 'old.jwt.value');
+      s.setItem('token', 'old.jwt.value');
+      s.setItem('user', JSON.stringify(user));
+    }
+    // An old token is not a session: with no profile under the current key, nobody is signed in.
+    expect(loadAuthData()).toBeNull();
+    expect(everything()).not.toMatch(/old\.jwt\.value/);
+    for (const s of [localStorage, sessionStorage]) {
+      for (const key of ['authToken', 'accessToken', 'token', 'user']) expect(s.getItem(key)).toBeNull();
+    }
+  });
+
+  it('removeLegacyTokens leaves the profile alone', () => {
+    storeAuthData({ user, remember: true });
+    localStorage.setItem('authToken', 'old');
+    removeLegacyTokens();
+    expect(localStorage.getItem('authToken')).toBeNull();
+    expect(storedUser()).toEqual(user);
   });
 
   it('clearAuthData removes both stores', () => {
-    storeAuthData({ token: 'a', user, remember: true });
-    sessionStorage.setItem('authToken', 'b');
+    storeAuthData({ user, remember: true });
+    sessionStorage.setItem('userData', '{}');
     clearAuthData();
-    expect(localStorage.getItem('authToken')).toBeNull();
-    expect(sessionStorage.getItem('authToken')).toBeNull();
+    expect(localStorage.getItem('userData')).toBeNull();
+    expect(localStorage.getItem('authRememberUntil')).toBeNull();
+    expect(sessionStorage.getItem('userData')).toBeNull();
   });
 
-  it('authHeader is the bearer header, or nothing', () => {
-    expect(authHeader()).toEqual({});
-    storeAuthData({ token: 'x', user, remember: true });
-    expect(authHeader()).toEqual({ Authorization: 'Bearer x' });
-  });
-
-  it('readLocalToken / readLocalUserJson read localStorage as the old screens did', () => {
-    localStorage.setItem('token', 'legacy');
-    localStorage.setItem('user', '{"id":1}');
-    expect(readLocalToken('token')).toBe('legacy');
-    expect(readLocalToken()).toBe('legacy');
-    localStorage.setItem('authToken', 'current');
-    expect(readLocalToken()).toBe('current');
-    expect(readLocalUserJson()).toBe('{"id":1}');
-  });
-
-  it('holds the refresh callback AuthContext registers', () => {
-    const fn = async () => 'new';
-    setRefreshTokenCallback(fn);
-    expect(getRefreshTokenCallback()).toBe(fn);
-    setRefreshTokenCallback(null);
-    expect(getRefreshTokenCallback()).toBeNull();
+  it('calls carry the cookie: credentials include in the browser', () => {
+    expect(requestCredentials()).toBe('include');
+    expect(SESSION_COOKIE).toBe('koott_session');
   });
 
   it('endSession forgets the session and leaves the message for the login sheet', () => {
-    storeAuthData({ token: 'x', user, remember: true });
+    storeAuthData({ user, remember: true });
     // jsdom cannot navigate (it reports "not implemented"); the stored state is what counts.
     jest.spyOn(console, 'error').mockImplementation(() => {});
     endSession('Your session has expired. Please log in again to continue.');
-    expect(getStoredToken()).toBeNull();
+    expect(hasSession()).toBe(false);
     expect(localStorage.getItem('auth_error')).toBe('Your session has expired. Please log in again to continue.');
   });
 });

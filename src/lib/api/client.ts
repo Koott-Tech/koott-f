@@ -5,14 +5,14 @@
  * only. Each group keeps the name and methods it had in lib/backendApi, so a
  * screen only changed its import; each call sends and answers what it did.
  * Add a call: a method on the group that owns the path, through apiRequest
- * (the 'app' profile: token, timeouts, read retries, the old error wording,
+ * (the 'app' profile: the session cookie, timeouts, read retries, the old error wording,
  * sign-out on 401/403); a type in lib/api/types when a screen reads fields;
  * a fixture in e2e/support/mock/fixtures for the gate and journeys.
  */
 
 import { ApiError } from './errors';
 import { apiUrl, appRequest as apiRequest, request } from './request';
-import { getStoredToken } from './session';
+import { hasSession } from './session';
 
 // Authentication API
 export const authApi = {
@@ -24,7 +24,8 @@ export const authApi = {
     });
   },
 
-  // User login (all user types)
+  // User login (all user types). `rememberMe: false` asks koott-b for a cookie that
+  // ends with the browser; absent or true, one that lasts the session's life (10.2).
   async login(credentials) {
     return apiRequest('/auth/login', {
       method: 'POST',
@@ -58,11 +59,11 @@ export const authApi = {
     });
   },
 
-  // Logout
+  // Log out: koott-b revokes the session and clears the cookie (10.2). Always 200;
+  // keepalive so a page that navigates away at once doesn't cancel it. The Response,
+  // never a sign-out redirect (lib/api/auth endServerSession reads it).
   async logout() {
-    return apiRequest('/auth/logout', {
-      method: 'POST',
-    });
+    return request<Response>('/auth/logout', { profile: 'response', method: 'POST', keepalive: true, timeout: 5000 });
   },
 
   // Send password reset OTP
@@ -192,7 +193,7 @@ export const clientApi = {
   // null on anything else (no nudge); auth state is never touched.
   async getFollowUp() {
     try {
-      const res = await request<Response>('/clients/follow-up', { profile: 'response', method: 'GET', auth: true, json: true });
+      const res = await request<Response>('/clients/follow-up', { profile: 'response', method: 'GET', json: true });
       if (!res.ok) return null;
       return await res.json();
     } catch (_) {
@@ -288,14 +289,13 @@ export const clientApi = {
 
   // Download one of the client's sessions as a .ics file (Apple / Outlook calendars).
   async downloadSessionIcs(sessionId) {
-    const token = getStoredToken();
-    if (!token) {
+    if (!hasSession()) {
       throw new Error('No authentication token found');
     }
 
     let response: Response;
     try {
-      response = await request<Response>(`/clients/sessions/${sessionId}/calendar.ics`, { profile: 'response', method: 'GET', auth: true });
+      response = await request<Response>(`/clients/sessions/${sessionId}/calendar.ics`, { profile: 'response', method: 'GET' });
     } catch {
       // A network failure surfaces as a bare TypeError ("Failed to fetch").
       throw new Error('Couldn\u2019t reach Koott. Check your connection and try again.');
@@ -320,12 +320,11 @@ export const clientApi = {
 
   // Download receipt (returns blob for PDF download)
   async downloadReceipt(receiptId) {
-    const token = getStoredToken();
-    if (!token) {
+    if (!hasSession()) {
       throw new Error('No authentication token found');
     }
 
-    const response = await request<Response>(`/clients/receipts/${receiptId}/download`, { profile: 'response', method: 'GET', auth: true });
+    const response = await request<Response>(`/clients/receipts/${receiptId}/download`, { profile: 'response', method: 'GET' });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({ message: 'Failed to download receipt' }));
@@ -468,19 +467,18 @@ export const bookingApi = {
 // in its own way (a 409 SLOT_ALREADY_BOOKED, a retry-after on the OTP, ...).
 
 const SEND_JSON = { 'Content-Type': 'application/json' };
-const bearer = (token?: string | null): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {});
 
 type Query = Record<string, unknown>;
 
 export const slotsApi = {
   /**
    * GET /availability/public/psychologist/:id/slots?startDate&endDate&type — the
-   * Response. Signed in, the stored token goes along (koott-b then leaves this
-   * client's own payment hold out); `withToken: false` sends none (the old pages).
+   * Response. Signed in, the session cookie goes along (koott-b then leaves this
+   * client's own payment hold out).
    */
-  answer(psychologistId: string, query: Query, { withToken = true }: { withToken?: boolean } = {}) {
+  answer(psychologistId: string, query: Query) {
     return request<Response>(`/availability/public/psychologist/${psychologistId}/slots`, {
-      profile: 'response', query, auth: withToken,
+      profile: 'response', query,
     });
   },
 };
@@ -501,17 +499,21 @@ export const checkoutApi = {
     });
   },
 
-  /** POST /coupons/validate { code, amount } with the given token (if any): the Response. */
-  checkCoupon(body: unknown, token?: string | null) {
+  /** POST /coupons/validate { code, amount } (signed in, the session cookie goes along): the Response. */
+  checkCoupon(body: unknown) {
     return request<Response>('/coupons/validate', {
-      profile: 'response', method: 'POST', headers: { ...SEND_JSON, ...bearer(token) }, body: JSON.stringify(body),
+      profile: 'response', method: 'POST', headers: SEND_JSON, body: JSON.stringify(body),
     });
   },
 
-  /** POST /phone-verification/:step (send, verify, create-account …) with the given token (if any): the Response. */
-  phone(step: string, body: unknown, token?: string | null) {
+  /**
+   * POST /phone-verification/:step (send, verify, create-account …): the Response.
+   * Signed in, the session cookie goes along (the number is attached to that account);
+   * verify (a known number) and create-account set the session cookie.
+   */
+  phone(step: string, body: unknown) {
     return request<Response>(`/phone-verification/${step}`, {
-      profile: 'response', method: 'POST', headers: { ...SEND_JSON, ...bearer(token) }, body: JSON.stringify(body),
+      profile: 'response', method: 'POST', headers: SEND_JSON, body: JSON.stringify(body),
     });
   },
 };
@@ -520,20 +522,20 @@ export const checkoutApi = {
 // keepalive posts that never throw into the page; the caller adds `.catch`.
 
 export const analyticsApi = {
-  /** POST /analytics/events { context, events } with the stored token (if any). */
+  /** POST /analytics/events { context, events } (signed in, the session cookie goes along). */
   events(body: string) {
-    return request<Response>('/analytics/events', { profile: 'response', method: 'POST', keepalive: true, headers: SEND_JSON, body, auth: true });
+    return request<Response>('/analytics/events', { profile: 'response', method: 'POST', keepalive: true, headers: SEND_JSON, body });
   },
 
-  /** The same through navigator.sendBeacon (page hide), which cannot carry a token. */
+  /** The same through navigator.sendBeacon (page hide; the browser decides what it sends). */
   beacon(body: string): boolean {
     return navigator.sendBeacon(apiUrl('/analytics/events'), new Blob([body], { type: 'text/plain' }));
   },
 
-  /** POST /analytics/identify { context, method } with the token just issued. */
-  identify(body: unknown, token: string) {
+  /** POST /analytics/identify { context, method } with the session cookie just set. */
+  identify(body: unknown) {
     return request<Response>('/analytics/identify', {
-      profile: 'response', method: 'POST', keepalive: true, headers: { ...SEND_JSON, ...bearer(token) }, body: JSON.stringify(body),
+      profile: 'response', method: 'POST', keepalive: true, headers: SEND_JSON, body: JSON.stringify(body),
     });
   },
 

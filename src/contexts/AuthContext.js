@@ -1,162 +1,95 @@
 "use client";
-import { createContext, useContext, useState, useEffect } from 'react';
-import { setRefreshTokenCallback } from '@/lib/api/session';
-import { signOutOfSupabase } from '@/lib/api/auth';
-import {
-  clearAuthData,
-  getStoredToken,
-  loadAuthData,
-  storeAuthData,
-} from '@/lib/api/session';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { confirmSession, endServerSession, signOutOfSupabase } from '@/lib/api/auth';
+import { clearAuthData, loadAuthData, storeAuthData } from '@/lib/api/session';
 import { identifyUser, resetUser, identifyVisitor } from '@/analytics';
 import { setUser as setTrackedUser } from '@/lib/observability';
 
+// Who is signed in (story 10.2, AD-12). The session itself is koott-b's httpOnly
+// cookie: nothing here holds, reads or logs a token. What the provider keeps is the
+// user's profile (lib/api/session), shown at once on load and then confirmed with
+// GET /auth/profile (lib/api/auth confirmSession).
+
 const AuthContext = createContext();
+
+const trackUser = (u) => {
+  // PostHog: internal id only — never email or name
+  const distinctId = u?.id || u?.user_id;
+  if (distinctId) identifyUser(distinctId, { role: u?.role });
+  // Error tracker: the same id and role, nothing else (lib/observability).
+  setTrackedUser(distinctId, u?.role);
+};
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRemembered, setIsRemembered] = useState(false);
 
   useEffect(() => {
-    // Check for existing token and user data on app load
+    // The profile this browser kept (the old token keys are dropped on the way).
     const storedAuth = loadAuthData();
-    
-    console.log('🔍 Auth initialization - storedAuth:', {
-      hasToken: !!storedAuth?.token,
-      hasUser: !!storedAuth?.user,
-      remember: storedAuth?.remember,
-      tokenPreview: storedAuth?.token?.substring(0, 20) + '...'
-    });
-    
-    if (storedAuth?.token && storedAuth?.user) {
-      try {
-        // Decode JWT to check expiration
-        const tokenParts = storedAuth.token.split('.');
-        let isTokenExpired = false;
-        
-        if (tokenParts.length === 3) {
-          try {
-            const payload = JSON.parse(atob(tokenParts[1]));
-            const expirationDate = new Date(payload.exp * 1000);
-            const now = new Date();
-            isTokenExpired = now > expirationDate;
-            console.log('🔍 Token expiration check:', {
-              expiresAt: expirationDate.toISOString(),
-              now: now.toISOString(),
-              isExpired: isTokenExpired
-            });
-          } catch (parseError) {
-            console.warn('Failed to parse token expiration:', parseError);
-            // If we can't parse, assume it's valid
-            isTokenExpired = false;
-          }
-        }
-          
-        // If token is expired AND "Remember Me" is NOT enabled - clear session storage
-        if (isTokenExpired && !storedAuth.remember) {
-          console.log('⚠️ Token expired and "Remember Me" not enabled - clearing session');
-          clearAuthData();
-          localStorage.setItem('auth_error', 'Your session has expired. Please log in again.');
-          setIsLoading(false);
-          return;
-        }
-        
-        // If token is expired but "Remember Me" is enabled, still restore the session
-        // The API layer will handle token refresh/re-authentication on next request
-        if (isTokenExpired && storedAuth.remember) {
-          console.log('✅ Token expired but "Remember Me" is active - restoring session. API will handle refresh on next request.');
-        }
-        
-        // Restore the session (even if token is expired, if Remember Me is enabled)
-        setToken(storedAuth.token);
-        setUser(storedAuth.user);
-        setIsRemembered(!!storedAuth.remember);
-
-        // PostHog: internal id only — never email or name
-        const u = storedAuth.user;
-        const distinctId = u?.id || u?.user_id;
-        if (distinctId) identifyUser(distinctId, { role: u?.role });
-        // Error tracker: the same id and role, nothing else (lib/observability).
-        setTrackedUser(distinctId, u?.role);
-
-        console.log('✅ Auth session restored:', {
-          hasToken: !!storedAuth.token,
-          hasUser: !!storedAuth.user,
-          remember: !!storedAuth.remember,
-          userId: storedAuth.user?.id
-        });
-        
-        // The session is koott-b's own token (AD-11); nothing here refreshes a Supabase token.
-        // The backend handles token validation and refresh
-      } catch (error) {
-        console.error('❌ Error parsing stored user data:', error);
-        // Only clear if it's a parsing error, not just token expiration
-        clearAuthData();
-      }
-    } else {
-      console.log('ℹ️ No stored auth data found - user not logged in');
+    if (!storedAuth?.user) {
+      setIsLoading(false);
+      return undefined;
     }
-    
+    setUser(storedAuth.user);
+    setIsRemembered(!!storedAuth.remember);
+    trackUser(storedAuth.user);
     setIsLoading(false);
+
+    // Is the cookie still good? A 401 means it ended (expired, revoked, or an older
+    // build's token that never became a cookie): forget the profile quietly.
+    let live = true;
+    confirmSession().then((check) => {
+      if (!live) return;
+      if (check.status === 'ended') {
+        clearAuthData();
+        setUser(null);
+        setIsRemembered(false);
+        resetUser();
+        setTrackedUser(null);
+      } else if (check.status === 'signed-in' && check.user
+        && JSON.stringify(check.user) !== JSON.stringify(storedAuth.user)) {
+        storeAuthData({ user: check.user, remember: !!storedAuth.remember });
+        setUser(check.user);
+      }
+    });
+    return () => { live = false; };
   }, []);
 
-  const refreshToken = async () => {
-    // For backend JWT tokens, we don't need Supabase session refresh
-    // The backend API handles token validation and refresh
-    
-    // Return the current token if available
-    const currentToken = getStoredToken();
-    if (currentToken) {
-      return currentToken;
-    }
-    
-    logout();
-    return null;
-  };
-
-  // Set the refresh token callback for API requests after refreshToken is defined
-  useEffect(() => {
-    setRefreshTokenCallback(refreshToken);
-  }, []);
-
-  const login = (userData, authToken, options) => {
-    // This login function works for ALL roles: client, admin, psychologist, finance, superadmin
-    // All roles use the same authentication storage system with "Remember Me" functionality
-    
-    // Explicitly check if remember preference is provided
+  /**
+   * After a sign-in answer (koott-b has set the session cookie): keep the user.
+   * `options`: { remember, method } (or a boolean for remember); remember defaults to on.
+   */
+  const login = useCallback((userData, options) => {
     let rememberPreference;
     if (typeof options === 'boolean') {
       rememberPreference = options;
     } else if (options && typeof options === 'object' && 'remember' in options) {
-      // Explicitly check if remember is provided (even if false)
       rememberPreference = options.remember;
     } else {
-      // Default to true if not specified (better UX - remember by default)
       rememberPreference = true;
     }
 
     setUser(userData);
-    setToken(authToken);
     setIsRemembered(!!rememberPreference);
-    storeAuthData({ token: authToken, user: userData, remember: !!rememberPreference });
-
-    // PostHog: internal id only — never email or name
-    const distinctId = userData?.id || userData?.user_id;
-    if (distinctId) identifyUser(distinctId, { role: userData?.role });
-    setTrackedUser(distinctId, userData?.role);
+    storeAuthData({ user: userData, remember: !!rememberPreference });
+    trackUser(userData);
     // Koott analytics: link this visitor to the account (login / registration)
     if (!userData?.role || userData.role === 'client') {
-      identifyVisitor(authToken, (options && typeof options === 'object' && options.method) || 'password');
+      identifyVisitor((options && typeof options === 'object' && options.method) || 'password');
     }
+  }, []);
 
-    console.log('✅ Login successful for role:', userData?.role || 'unknown', '- Remember Me:', !!rememberPreference);
-  };
-
-  const logout = () => {
+  /**
+   * Log out: koott-b ends the session first (POST /auth/logout revokes it and
+   * clears the cookie; started before anything is forgotten), then this browser
+   * forgets the user, then Supabase is signed out too (10.1). Resolves once the
+   * server has answered (or could not be reached).
+   */
+  const logout = useCallback(() => {
+    const ended = endServerSession();
     setUser(null);
-    setToken(null);
     setIsRemembered(false);
     clearAuthData();
     resetUser();
@@ -164,11 +97,10 @@ export function AuthProvider({ children }) {
     // Story 10.1: also sign out of Supabase, so a Supabase session left in this
     // browser can't sign anyone back in at /auth/callback.
     signOutOfSupabase().catch(() => {});
-  };
+    return ended;
+  }, []);
 
-  const isAuthenticated = () => {
-    return !!token && !!user;
-  };
+  const isAuthenticated = useCallback(() => !!user, [user]);
 
   const hasRole = (role) => {
     if (!user) return false;
@@ -190,11 +122,9 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
-    token,
     isLoading,
     login,
     logout,
-    refreshToken,
     isAuthenticated,
     hasRole,
     hasAnyRole,
@@ -215,4 +145,3 @@ export function useAuth() {
   }
   return context;
 }
-

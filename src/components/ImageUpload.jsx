@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { getStoredToken } from '@/lib/api/session';
+import { hasSession } from '@/lib/api/session';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { cmsImageApi } from '@/lib/api/staff';
 
@@ -59,14 +59,11 @@ export default function ImageUpload({
       formData.append('slug', slug);
       formData.append('imageType', imageType);
 
-      // Try both possible token keys
-      const token = getStoredToken();
-      
-      if (!token || token === 'null' || token === 'undefined') {
+      if (!hasSession()) {
         throw new Error('Not authenticated. Please log in again.');
       }
 
-      const response = await cmsImageApi.upload(formData, token);
+      const response = await cmsImageApi.upload(formData);
 
       if (!response.ok) {
         const error = await response.json();

@@ -43,7 +43,7 @@ function fakeFetch() {
     const u = String(url);
     fetchCalls.push({ url: u, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
     let data = {};
-    if (u.endsWith('/auth/google-login')) data = { user: KOOTT_USER, token: KOOTT_TOKEN };
+    if (u.endsWith('/auth/google-login')) data = { user: KOOTT_USER };
     else if (u.endsWith('/auth/profile')) data = { user: { ...KOOTT_USER } };
     else if (u.endsWith('/clients/profile')) data = { first_name: 'Asha', last_name: 'Menon', phone_number: '+919876543210', child_name: 'Kid', child_age: 7 };
     const body = JSON.stringify({ success: true, data });
@@ -84,7 +84,7 @@ beforeEach(() => {
   // The browser holds a stored Supabase session either way: a stale one, or the fresh one.
   mockAuth.getSession.mockResolvedValue({ data: { session: SUPABASE_SESSION }, error: null });
   mockAuth.signOut.mockImplementation(async () => {
-    storedAtSignOut = localStorage.getItem('authToken');
+    storedAtSignOut = JSON.parse(localStorage.getItem('userData') || 'null');
     return { error: null };
   });
   mockLogin.mockReset();
@@ -135,22 +135,23 @@ describe('/auth/callback with a fresh OAuth result (popup)', () => {
     expect(sent).not.toContain(KOOTT_TOKEN);
   });
 
-  it('trades the Supabase token once at POST /auth/google-login and stores the koott-b session', async () => {
+  it('trades the Supabase token once at POST /auth/google-login (koott-b sets the cookie) and stores only the user', async () => {
     openCallback(popupQuery({ returnUrl: '%2F' }), freshHash);
     await waitFor(() => expect(window.close).toHaveBeenCalled());
     expect(exchangeCalls()).toEqual([expect.objectContaining({ method: 'POST', body: { idToken: SUPABASE_ACCESS } })]);
-    expect(localStorage.getItem('authToken')).toBe(KOOTT_TOKEN);
+    expect(localStorage.getItem('authToken')).toBeNull();
     expect(JSON.parse(localStorage.getItem('userData'))).toEqual(KOOTT_USER);
-    // The exchange carries no other credential.
+    // The exchange carries no other credential; the cookie it sets travels with credentials: 'include'.
     const exchange = global.fetch.mock.calls.find(([u]) => String(u).endsWith('/auth/google-login'));
     expect(exchange[1].headers?.Authorization).toBeUndefined();
+    expect(exchange[1].credentials).toBe('include');
   });
 
-  it('signs out of Supabase once the koott-b session is stored', async () => {
+  it('signs out of Supabase once the koott-b user is stored', async () => {
     openCallback(popupQuery(), freshHash);
     await waitFor(() => expect(window.close).toHaveBeenCalled());
     expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
-    expect(storedAtSignOut).toBe(KOOTT_TOKEN);
+    expect(storedAtSignOut).toEqual(KOOTT_USER);
   });
 
   it('never stores the Supabase token as the session', async () => {

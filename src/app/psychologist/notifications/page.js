@@ -19,7 +19,7 @@ import { EmptyState, StatCard } from '@/components/admin/kit';
 import { CARD, KitPage, PageSpinner } from '@/components/admin/kit/pageUi';
 
 const NotificationsPage = () => {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -27,11 +27,11 @@ const NotificationsPage = () => {
   const [filter, setFilter] = useState('all'); // 'all' or 'unread'
 
   useEffect(() => {
-    if (user && token) {
+    if (user) {
       fetchNotifications();
       fetchUnreadCount();
     }
-  }, [user, token, filter]);
+  }, [user, filter]);
 
   const fetchNotifications = async () => {
     try {

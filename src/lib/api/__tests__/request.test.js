@@ -4,7 +4,7 @@
 // list are read; each profile words its errors as the wrapper it replaced did.
 import { request, appRequest, staffRequest } from '@/lib/api/request';
 import { ApiError, apiErrorFrom, isApiError } from '@/lib/api/errors';
-import { storeAuthData, setRefreshTokenCallback } from '@/lib/api/session';
+import { storeAuthData } from '@/lib/api/session';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL;
 
@@ -30,7 +30,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   global.fetch = realFetch;
-  setRefreshTokenCallback(null);
   jest.restoreAllMocks();
 });
 
@@ -61,13 +60,14 @@ describe('ApiError from the AD-10 envelope', () => {
 });
 
 describe('request (plain, public reads)', () => {
-  it('calls the configured base with no credentials and resolves to the body', async () => {
-    storeAuthData({ token: 'secret', user: { id: 1 }, remember: true });
+  it('calls the configured base with the session cookie (credentials include), no headers, and resolves to the body', async () => {
+    storeAuthData({ user: { id: 1 }, remember: true });
     global.fetch = jest.fn().mockResolvedValue(answer(200, { success: true, data: { a: 1 } }));
     await expect(request('/public/x', { query: { q: 'a b', empty: '', none: null } })).resolves.toEqual({ success: true, data: { a: 1 } });
     const [url, init] = global.fetch.mock.calls[0];
     expect(url).toBe(`${BASE}/public/x?q=a+b`);
     expect(init.headers).toBeUndefined();
+    expect(init.credentials).toBe('include');
   });
 
   it('throws ApiError on a non-2xx answer, with the envelope and X-Request-Id', async () => {
@@ -95,13 +95,14 @@ describe('request (plain, public reads)', () => {
 });
 
 describe("request profile 'staff' (was lib/staffApi)", () => {
-  it('sends the token and JSON, resolves to data', async () => {
-    storeAuthData({ token: 'tok', user: { id: 1 }, remember: true });
+  it('sends the session cookie and JSON (no Authorization header), resolves to data', async () => {
+    storeAuthData({ user: { id: 1 }, remember: true });
     global.fetch = jest.fn().mockResolvedValue(answer(200, { success: true, data: [1, 2] }));
     await expect(staffRequest('/tasks', { query: { status: 'open' } })).resolves.toEqual([1, 2]);
     const [url, init] = global.fetch.mock.calls[0];
     expect(url).toBe(`${BASE}/tasks?status=open`);
-    expect(init).toMatchObject({ method: 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' } });
+    expect(init).toMatchObject({ method: 'GET', credentials: 'include', headers: { 'Content-Type': 'application/json' } });
+    expect(init.headers.Authorization).toBeUndefined();
   });
 
   it('treats success:false as a failure and words the fallbacks as before', async () => {
@@ -118,14 +119,15 @@ describe("request profile 'staff' (was lib/staffApi)", () => {
 });
 
 describe("request profile 'app' (was lib/backendApi)", () => {
-  it('resolves to the whole body (or null when empty) and sends the token', async () => {
-    storeAuthData({ token: 'tok', user: { id: 1 }, remember: true });
+  it('resolves to the whole body (or null when empty) and sends the session cookie, no Authorization', async () => {
+    storeAuthData({ user: { id: 1 }, remember: true });
     global.fetch = jest.fn()
       .mockResolvedValueOnce(answer(200, { success: true, data: { client: {} } }))
       .mockResolvedValueOnce(answer(204, undefined));
     await expect(appRequest('/clients/profile')).resolves.toEqual({ success: true, data: { client: {} } });
     await expect(appRequest('/clients/x', { method: 'DELETE' })).resolves.toBeNull();
-    expect(global.fetch.mock.calls[0][1].headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer tok' });
+    expect(global.fetch.mock.calls[0][1].headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(global.fetch.mock.calls[0][1].credentials).toBe('include');
   });
 
   it("keeps the backend's message, code and validation list", async () => {
@@ -150,24 +152,38 @@ describe("request profile 'app' (was lib/backendApi)", () => {
 
   it('signs out on a 401 that is not a login, and lets login words through', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    storeAuthData({ token: 'tok', user: { id: 1 }, remember: true });
+    storeAuthData({ user: { id: 1 }, remember: true });
     global.fetch = jest.fn()
       .mockResolvedValueOnce(answer(401, { success: false, message: 'Token is expired' }))
       .mockResolvedValueOnce(answer(401, { success: false, message: 'Wrong password' }));
     await expect(appRequest('/clients/profile', { silent: true })).rejects.toMatchObject({ message: 'Session expired', status: 401 });
-    expect(localStorage.getItem('authToken')).toBeNull();
+    expect(localStorage.getItem('userData')).toBeNull();
     expect(localStorage.getItem('auth_error')).toBe('Your session has expired. Please log in again to continue.');
     await expect(appRequest('/auth/login', { method: 'POST', silent: true })).rejects.toMatchObject({ message: 'Wrong password', status: 401 });
   });
 
-  it('asks AuthContext for a new token once on a 401', async () => {
-    storeAuthData({ token: 'old', user: { id: 1 }, remember: true });
-    setRefreshTokenCallback(async () => 'new');
-    global.fetch = jest.fn()
-      .mockResolvedValueOnce(answer(401, { success: false, message: 'expired' }))
-      .mockResolvedValueOnce(answer(200, { success: true, data: 1 }));
-    await expect(appRequest('/clients/profile')).resolves.toEqual({ success: true, data: 1 });
-    expect(global.fetch.mock.calls[1][1].headers.Authorization).toBe('Bearer new');
+  it('a 401 is not retried with another token (there is none): one call, then the session ends', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    storeAuthData({ user: { id: 1 }, remember: true });
+    global.fetch = jest.fn().mockResolvedValue(answer(401, { success: false, code: 'UNAUTHORIZED', message: 'Session ended' }));
+    await expect(appRequest('/clients/profile', { silent: true })).rejects.toMatchObject({ status: 401 });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('auth_error')).toBe('Authentication failed. Please log in again.');
+  });
+
+  it('no call through lib/api ever sends an Authorization header, whatever is in storage', async () => {
+    localStorage.setItem('authToken', 'old-token');
+    localStorage.setItem('token', 'old-token');
+    sessionStorage.setItem('accessToken', 'old-token');
+    global.fetch = jest.fn().mockResolvedValue(answer(200, { success: true, data: {} }));
+    await appRequest('/clients/profile');
+    await staffRequest('/tasks');
+    await request('/x', { profile: 'response', method: 'POST', body: new FormData() });
+    await request('/x', { profile: 'body' });
+    for (const [, init] of global.fetch.mock.calls) {
+      expect(init.credentials).toBe('include');
+      expect(JSON.stringify(init.headers || {})).not.toMatch(/authorization|old-token/i);
+    }
   });
 
   it('shares one call between identical requests in flight', async () => {

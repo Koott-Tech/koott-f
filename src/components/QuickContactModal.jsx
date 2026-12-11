@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import CustomSelect from "@/components/CustomSelect";
 
 export default function QuickContactModal({ open, onClose, onSaved }) {
-  const { login, token, user, isRemembered } = useAuth();
+  const { login, user, isRemembered } = useAuth();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [countryCode, setCountryCode] = useState("+91");
@@ -102,8 +102,8 @@ export default function QuickContactModal({ open, onClose, onSaved }) {
           const { authApi } = await import("@/lib/api/client");
         const refreshed = await authApi.getProfile({ silent: true });
         const userData = refreshed?.data?.user || refreshed?.data;
-        if (userData && token) {
-          login(userData, token, { remember: isRemembered });
+        if (userData && user) {
+          login(userData, { remember: isRemembered });
         }
       } catch (e) {
         // ignore refresh errors; booking flow can continue

@@ -7,7 +7,8 @@ import { googleCalendarApi } from '@/lib/api/staff';
 function GoogleCalendarCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { token } = useAuth();
+  const { user } = useAuth();
+  const signedIn = Boolean(user);
   const [status, setStatus] = useState('processing');
   const [error, setError] = useState(null);
 
@@ -36,7 +37,7 @@ function GoogleCalendarCallbackContent() {
         }
 
         // Send code to backend to exchange for tokens
-        const response = await googleCalendarApi.connect(token, {
+        const response = await googleCalendarApi.connect({
             code,
             state,
             redirect_uri: `${window.location.origin}/auth/google-calendar/callback`
@@ -60,10 +61,10 @@ function GoogleCalendarCallbackContent() {
       }
     };
 
-    if (token) {
+    if (signedIn) {
       handleCallback();
     }
-  }, [searchParams, token, router]);
+  }, [searchParams, signedIn, router]);
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">

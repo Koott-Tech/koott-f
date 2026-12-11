@@ -10,7 +10,6 @@
 
 import { ApiError, requestIdOf } from './errors';
 import { appRequest as apiRequest, appUpload, request, staffRequest, type RequestOptions } from './request';
-import { getStoredToken } from './session';
 
 // Psychologist API
 export const psychologistApi = {
@@ -273,8 +272,6 @@ async function requestWithoutSignOut(
       method,
       headers: { Accept: 'application/json' },
       json: body !== undefined,
-      auth: true,
-      refresh: true,
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
   } catch {
@@ -324,7 +321,7 @@ export const adminApi = {
    */
   async downloadCsv(endpoint, fallbackName = 'export.csv') {
     const response = await request<Response>(endpoint, {
-      profile: 'response', headers: { Accept: 'text/csv' }, auth: true, refresh: true,
+      profile: 'response', headers: { Accept: 'text/csv' },
     });
     if (!response.ok) {
       const body = await response.json().catch(() => null);
@@ -1845,9 +1842,9 @@ const singleLead = {
 /** staffFetch(path, { method, body, query }) — the staff screens' one request. */
 export const staffFetch = staffRequest;
 
-/** Multipart POST with the token (no JSON content type): `data`, or ApiError(message, status). */
+/** Multipart POST (the session cookie goes along; no JSON content type): `data`, or ApiError(message, status). */
 async function upload(path: string, form: FormData): Promise<any> {
-  const res = await request<Response>(path, { profile: 'response', method: 'POST', body: form, auth: true });
+  const res = await request<Response>(path, { profile: 'response', method: 'POST', body: form });
   const json: any = await res.json().catch(() => ({}));
   if (!res.ok || json.success === false) {
     throw new ApiError(json.message || `Upload failed (${res.status})`, { status: res.status, requestId: requestIdOf(res) });
@@ -1977,74 +1974,67 @@ export function cachedRequest<T = any>(key: string, fn: () => T | Promise<T>, { 
 // ---- the blog editor and other screens that read the answer themselves ------
 // These resolve the Response (each screen reads status and body its own way).
 
-/** `Authorization: Bearer <stored token>` as these screens always sent it (even with none stored). */
-const storedBearer = (): Record<string, string> => ({ Authorization: `Bearer ${getStoredToken()}` });
 const SEND_JSON = { 'Content-Type': 'application/json' };
 const answer = (path: string, o: RequestOptions = {}) => request<Response>(path, { profile: 'response', ...o });
 
 export const blogEditorApi = {
   /** GET /blogs/admin/:id. */
-  get: (id: string) => answer(`/blogs/admin/${id}`, { headers: { ...storedBearer(), ...SEND_JSON } }),
+  get: (id: string) => answer(`/blogs/admin/${id}`, { headers: SEND_JSON }),
   /** POST /blogs/admin. */
-  create: (payload: unknown) => answer('/blogs/admin', { method: 'POST', headers: { ...SEND_JSON, ...storedBearer() }, body: JSON.stringify(payload) }),
+  create: (payload: unknown) => answer('/blogs/admin', { method: 'POST', headers: SEND_JSON, body: JSON.stringify(payload) }),
   /** PUT /blogs/admin/:id. */
-  update: (id: string, payload: unknown) => answer(`/blogs/admin/${id}`, { method: 'PUT', headers: { ...SEND_JSON, ...storedBearer() }, body: JSON.stringify(payload) }),
+  update: (id: string, payload: unknown) => answer(`/blogs/admin/${id}`, { method: 'PUT', headers: SEND_JSON, body: JSON.stringify(payload) }),
   /** POST /blogs/admin/upload-image (FormData image, blogTitle). */
-  uploadImage: (form: FormData) => answer('/blogs/admin/upload-image', { method: 'POST', headers: storedBearer(), body: form }),
+  uploadImage: (form: FormData) => answer('/blogs/admin/upload-image', { method: 'POST', body: form }),
   /** POST /blogs/admin/upload-multiple-images (FormData). */
-  uploadImages: (form: FormData) => answer('/blogs/admin/upload-multiple-images', { method: 'POST', headers: storedBearer(), body: form }),
+  uploadImages: (form: FormData) => answer('/blogs/admin/upload-multiple-images', { method: 'POST', body: form }),
 };
 
-/** The therapist's Google Calendar link (psychologist settings and its OAuth callback), with the token given. */
+/** The therapist's Google Calendar link (psychologist settings and its OAuth callback); the session cookie goes along. */
 export const googleCalendarApi = {
   /** GET /psychologists/google-calendar/status. */
-  status: (token: string) => answer('/psychologists/google-calendar/status', { headers: { Authorization: `Bearer ${token}` } }),
+  status: () => answer('/psychologists/google-calendar/status'),
   /** GET /psychologists/google-calendar/auth-url?redirect_uri. */
-  authUrl: (token: string, redirectUri: string) =>
-    answer('/psychologists/google-calendar/auth-url', { query: { redirect_uri: redirectUri }, headers: { Authorization: `Bearer ${token}` } }),
+  authUrl: (redirectUri: string) =>
+    answer('/psychologists/google-calendar/auth-url', { query: { redirect_uri: redirectUri } }),
   /** POST /psychologists/google-calendar/connect { code, state, redirect_uri } (state: koott-b's, from the Google URL). */
-  connect: (token: string, body: unknown) =>
-    answer('/psychologists/google-calendar/connect', { method: 'POST', headers: { ...SEND_JSON, Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }),
+  connect: (body: unknown) =>
+    answer('/psychologists/google-calendar/connect', { method: 'POST', headers: SEND_JSON, body: JSON.stringify(body) }),
   /** POST /psychologists/google-calendar/disconnect. */
-  disconnect: (token: string) =>
-    answer('/psychologists/google-calendar/disconnect', { method: 'POST', headers: { Authorization: `Bearer ${token}`, ...SEND_JSON } }),
+  disconnect: () =>
+    answer('/psychologists/google-calendar/disconnect', { method: 'POST', headers: SEND_JSON }),
   /** POST /availability-controller/sync-google-calendar { psychologist_id, start_date, end_date }. */
-  sync: (token: string, body: unknown) =>
-    answer('/availability-controller/sync-google-calendar', { method: 'POST', headers: { Authorization: `Bearer ${token}`, ...SEND_JSON }, body: JSON.stringify(body) }),
+  sync: (body: unknown) =>
+    answer('/availability-controller/sync-google-calendar', { method: 'POST', headers: SEND_JSON, body: JSON.stringify(body) }),
 };
 
 /** The CMS page editors' /pages calls (SitePageEditor, marketing's Edit pages): the Response. */
 export const cmsPagesApi = {
-  /**
-   * /pages<path>. `json`: send Content-Type JSON. `emptyBearer`: send
-   * `Bearer <token or ''>` as SitePageEditor always did; otherwise the token only when stored.
-   */
-  answer(path: string, { method = 'GET', body, cache, json = true, emptyBearer = false }:
-    { method?: string; body?: unknown; cache?: RequestCache; json?: boolean; emptyBearer?: boolean } = {}) {
+  /** /pages<path>. `json`: send Content-Type JSON. */
+  answer(path: string, { method = 'GET', body, cache, json = true }:
+    { method?: string; body?: unknown; cache?: RequestCache; json?: boolean } = {}) {
     return answer(`/pages${path}`, {
       method,
       cache,
       json,
-      auth: !emptyBearer,
-      headers: emptyBearer ? { Authorization: `Bearer ${getStoredToken() || ''}` } : {},
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
   },
 };
 
-/** Marketing's analytics (koott-b routes/marketing.js): /marketing/<path>, the token if stored; the Response. */
+/** Marketing's analytics (koott-b routes/marketing.js): /marketing/<path>; the Response. */
 export function marketingAnswer(path: string, { method = 'GET', body }: { method?: string; body?: unknown } = {}) {
   return answer(`/marketing/${path}`, {
-    method, auth: true, json: Boolean(body), ...(body ? { body: JSON.stringify(body) } : {}),
+    method, json: Boolean(body), ...(body ? { body: JSON.stringify(body) } : {}),
   });
 }
 
-/** GET /psychologists/availability?date (the therapist's availability editor), with the token given. */
+/** GET /psychologists/availability?date (the therapist's availability editor). */
 export const availabilityEditorApi = {
-  day: (date: string, token: string) => answer('/psychologists/availability', { query: { date }, headers: { Authorization: `Bearer ${token}` } }),
+  day: (date: string) => answer('/psychologists/availability', { query: { date } }),
 };
 
-/** POST /counselling/admin/upload-image (the CMS image field), with the token given: the Response. */
+/** POST /counselling/admin/upload-image (the CMS image field): the Response. */
 export const cmsImageApi = {
-  upload: (form: FormData, token: string) => answer('/counselling/admin/upload-image', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form }),
+  upload: (form: FormData) => answer('/counselling/admin/upload-image', { method: 'POST', body: form }),
 };

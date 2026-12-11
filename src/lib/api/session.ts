@@ -1,30 +1,38 @@
 /**
- * The session token: the only module that reads or writes it (AD-12, story 1.2).
+ * How the session travels: the only module that knows (AD-12, stories 1.2, 10.2).
  *
- * Today it travels as it always has: the token and the user are kept in
- * localStorage ("Remember me", 30 days) or sessionStorage (this tab), under the
- * current keys and the older ones (`token`, `accessToken`, `user`), and the API
- * client sends it as `Authorization: Bearer`. Story 10.2 moves it into an
- * httpOnly cookie; only this file changes then.
+ * koott-b sets the session at every login as an httpOnly cookie, `koott_session`
+ * (HttpOnly; SameSite=Lax; Path=/; Secure in production; Domain from koott-b's
+ * SESSION_COOKIE_DOMAIN). Script on the page can't read it, and koott-f never sees a
+ * token: every call through lib/api sends `credentials: 'include'` and no
+ * Authorization header (`requestCredentials`), and `POST /api/auth/logout` ends it
+ * on the server (lib/api/auth `endServerSession`).
  *
- * Moved unchanged from lib/authStorage.js (its log lines included), plus the
- * token-refresh hook AuthContext registers (was in lib/backendApi.js) and the
- * "your session ended" step the client runs on a 401 / 403.
+ * What the browser keeps is the signed-in user's profile (id, email, role, name),
+ * for display only: in localStorage with "Remember me" (30 days, as before) or in
+ * sessionStorage (this tab). It is not secret; the server is the gate, and
+ * AuthContext refreshes it from `GET /api/auth/profile` on load (a 401 there means
+ * the cookie has ended, and the profile is forgotten).
+ *
+ * The keys older builds kept the token under (`authToken`, `accessToken`, `token`)
+ * are removed the first time this module runs in a browser, and on every read.
+ * Old tokens are not turned into cookies: everyone signs in once more after the
+ * deploy (story 10.2).
  */
 
-const TOKEN_KEY = 'authToken';
 const USER_KEY = 'userData';
-const LEGACY_TOKEN_KEY = 'token';
-const LEGACY_USER_KEY = 'user';
-const ACCESS_TOKEN_KEY = 'accessToken';
 const REMEMBER_UNTIL_KEY = 'authRememberUntil';
+/** Keys older builds wrote a token (or a second copy of the user) under. */
+const LEGACY_KEYS = ['authToken', 'accessToken', 'token', 'user'] as const;
 /** Where a sign-out message waits for the login sheet (lib/clientJourney AUTH_ERROR_KEY). */
 const AUTH_ERROR_KEY = 'auth_error';
+
+/** The session cookie koott-b sets (httpOnly: named here for tests and docs; never read). */
+export const SESSION_COOKIE = 'koott_session';
 
 export const REMEMBER_ME_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 export interface StoredSession {
-  token: string;
   user: Record<string, any>;
   remember: boolean;
 }
@@ -33,248 +41,103 @@ const safeParse = (value: string | null | undefined): any => {
   if (!value) return null;
   try {
     return JSON.parse(value);
-  } catch (error) {
-    console.warn('Failed to parse stored auth data:', error);
+  } catch {
     return null;
   }
 };
 
-const getLocalStorage = (): Storage | null => {
-  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
-    return null;
+const storageOf = (kind: 'localStorage' | 'sessionStorage'): Storage | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window[kind] ?? null;
+  } catch {
+    return null; // storage blocked
   }
-  return window.localStorage;
 };
 
-const getSessionStorage = (): Storage | null => {
-  if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') {
-    return null;
+const getLocalStorage = (): Storage | null => storageOf('localStorage');
+const getSessionStorage = (): Storage | null => storageOf('sessionStorage');
+
+/** Drop every key an older build kept a token under (both stores). */
+export const removeLegacyTokens = (): void => {
+  for (const storage of [getLocalStorage(), getSessionStorage()]) {
+    if (!storage) continue;
+    for (const key of LEGACY_KEYS) storage.removeItem(key);
   }
-  return window.sessionStorage;
 };
 
 const clearLocal = () => {
   const storage = getLocalStorage();
   if (!storage) return;
-  storage.removeItem(TOKEN_KEY);
   storage.removeItem(USER_KEY);
   storage.removeItem(REMEMBER_UNTIL_KEY);
-  storage.removeItem(ACCESS_TOKEN_KEY);
-  storage.removeItem(LEGACY_TOKEN_KEY);
-  storage.removeItem(LEGACY_USER_KEY);
 };
 
 const clearSession = () => {
   const storage = getSessionStorage();
   if (!storage) return;
-  storage.removeItem(TOKEN_KEY);
   storage.removeItem(USER_KEY);
-  storage.removeItem(ACCESS_TOKEN_KEY);
-  storage.removeItem(LEGACY_TOKEN_KEY);
-  storage.removeItem(LEGACY_USER_KEY);
 };
 
+/** Forget the signed-in user in this browser (the cookie is koott-b's to clear). */
 export const clearAuthData = (): void => {
   if (typeof window === 'undefined') return;
   clearLocal();
   clearSession();
+  removeLegacyTokens();
 };
 
-export const storeAuthData = ({ token, user, remember }: { token: string; user: any; remember?: boolean }): void => {
-  if (typeof window === 'undefined') {
-    console.warn('⚠️ storeAuthData called on server side - cannot store');
-    return;
-  }
-
-  console.log('💾 Storing auth data:', {
-    hasToken: !!token,
-    hasUser: !!user,
-    remember: !!remember,
-    userId: user?.id
-  });
-
+/** Keep the signed-in user's profile for display: localStorage with "Remember me", else this tab. */
+export const storeAuthData = ({ user, remember }: { user: any; remember?: boolean }): void => {
+  if (typeof window === 'undefined') return;
   clearAuthData();
-
   const serializedUser = JSON.stringify(user ?? {});
-
   if (remember) {
     const local = getLocalStorage();
-    if (!local) {
-      console.warn('⚠️ localStorage not available - cannot store "Remember Me" data');
-      return;
-    }
-    const expiresAt = Date.now() + REMEMBER_ME_DURATION_MS;
-
-    // Store all token variations
-    local.setItem(TOKEN_KEY, token);
-    local.setItem(ACCESS_TOKEN_KEY, token);
-    local.setItem(LEGACY_TOKEN_KEY, token);
+    if (!local) return;
     local.setItem(USER_KEY, serializedUser);
-    local.setItem(LEGACY_USER_KEY, serializedUser);
-    local.setItem(REMEMBER_UNTIL_KEY, String(expiresAt));
-
-    // Verify storage
-    const verifyToken = local.getItem(TOKEN_KEY);
-    const verifyUser = local.getItem(USER_KEY);
-    const verifyRememberUntil = local.getItem(REMEMBER_UNTIL_KEY);
-
-    if (verifyToken === token && verifyUser === serializedUser && verifyRememberUntil) {
-      console.log('✅ Auth data stored in localStorage with "Remember Me" (expires:', new Date(expiresAt).toLocaleString(), ')');
-      console.log('✅ Verification: All data stored correctly');
-    } else {
-      console.error('❌ Failed to verify stored auth data:', {
-        tokenMatch: verifyToken === token,
-        userMatch: verifyUser === serializedUser,
-        hasRememberUntil: !!verifyRememberUntil
-      });
-    }
+    local.setItem(REMEMBER_UNTIL_KEY, String(Date.now() + REMEMBER_ME_DURATION_MS));
   } else {
-    const session = getSessionStorage();
-    if (!session) {
-      console.warn('⚠️ sessionStorage not available - cannot store session data');
-      return;
-    }
-    session.setItem(TOKEN_KEY, token);
-    session.setItem(ACCESS_TOKEN_KEY, token);
-    session.setItem(LEGACY_TOKEN_KEY, token);
-    session.setItem(USER_KEY, serializedUser);
-    session.setItem(LEGACY_USER_KEY, serializedUser);
-
-    // Verify storage
-    const verifyToken = session.getItem(TOKEN_KEY);
-    const verifyUser = session.getItem(USER_KEY);
-
-    if (verifyToken === token && verifyUser === serializedUser) {
-      console.log('✅ Auth data stored in sessionStorage (expires when tab closes)');
-    } else {
-      console.error('❌ Failed to verify stored session data');
-    }
+    getSessionStorage()?.setItem(USER_KEY, serializedUser);
   }
 };
 
+/** The stored profile and where it was kept, or null when nobody is signed in here. */
 export const loadAuthData = (): StoredSession | null => {
-  if (typeof window === 'undefined') {
-    console.log('⚠️ loadAuthData called on server side - returning null');
-    return null;
-  }
-
+  if (typeof window === 'undefined') return null;
+  removeLegacyTokens();
   const local = getLocalStorage();
   const session = getSessionStorage();
 
-  if (!local && !session) {
-    console.log('⚠️ Neither localStorage nor sessionStorage available');
-    return null;
-  }
-
-  const now = Date.now();
   const rememberUntilRaw = local?.getItem(REMEMBER_UNTIL_KEY);
-
-  // First, check for "Remember Me" data with expiration timestamp
   if (rememberUntilRaw) {
     const rememberUntil = Number(rememberUntilRaw);
-    const rememberedToken =
-      local?.getItem(TOKEN_KEY) ||
-      local?.getItem(ACCESS_TOKEN_KEY) ||
-      local?.getItem(LEGACY_TOKEN_KEY);
-    const rememberedUser = safeParse(
-      local?.getItem(USER_KEY) || local?.getItem(LEGACY_USER_KEY)
-    );
-
-    console.log('🔍 Checking Remember Me data:', {
-      rememberUntil: rememberUntil,
-      rememberUntilDate: new Date(rememberUntil).toISOString(),
-      now: now,
-      nowDate: new Date(now).toISOString(),
-      hasToken: !!rememberedToken,
-      hasUser: !!rememberedUser,
-      isValid: Number.isFinite(rememberUntil) && now <= rememberUntil && rememberedToken && rememberedUser
-    });
-
-    if (!Number.isFinite(rememberUntil) || now > rememberUntil || !rememberedToken || !rememberedUser) {
-      console.log('⚠️ "Remember Me" data expired or invalid - clearing');
+    const rememberedUser = safeParse(local?.getItem(USER_KEY));
+    if (!Number.isFinite(rememberUntil) || Date.now() > rememberUntil || !rememberedUser) {
       clearLocal();
     } else {
-      const daysRemaining = Math.ceil((rememberUntil - now) / (1000 * 60 * 60 * 24));
-      console.log('✅ Loaded auth data from localStorage (Remember Me active,', daysRemaining, 'days remaining)');
-      return { token: rememberedToken, user: rememberedUser, remember: true };
+      return { user: rememberedUser, remember: true };
     }
   }
 
-  // Second, check for legacy persisted credentials without explicit remember flag
-  if (local) {
-    const legacyToken =
-      local.getItem(TOKEN_KEY) ||
-      local.getItem(ACCESS_TOKEN_KEY) ||
-      local.getItem(LEGACY_TOKEN_KEY);
-    const legacyUser = safeParse(
-      local.getItem(USER_KEY) || local.getItem(LEGACY_USER_KEY)
-    );
-
-    if (legacyToken && legacyUser) {
-      console.log('✅ Loaded auth data from localStorage (legacy format - treating as Remember Me)');
-      // Set remember flag for legacy data and add expiration
-      const expiresAt = Date.now() + REMEMBER_ME_DURATION_MS;
-      local.setItem(REMEMBER_UNTIL_KEY, String(expiresAt));
-      return { token: legacyToken, user: legacyUser, remember: true };
-    }
-  }
-
-  // Third, check sessionStorage (temporary session)
-  const sessionToken =
-    session?.getItem(TOKEN_KEY) ||
-    session?.getItem(ACCESS_TOKEN_KEY) ||
-    session?.getItem(LEGACY_TOKEN_KEY);
-  const sessionUser = safeParse(
-    session?.getItem(USER_KEY) || session?.getItem(LEGACY_USER_KEY)
-  );
-
-  if (sessionToken && sessionUser) {
-    console.log('✅ Loaded auth data from sessionStorage (session only)');
-    return { token: sessionToken, user: sessionUser, remember: false };
-  }
-
-  console.log('ℹ️ No stored auth data found');
+  const sessionUser = safeParse(session?.getItem(USER_KEY));
+  if (sessionUser) return { user: sessionUser, remember: false };
   return null;
 };
 
-export const getStoredToken = (): string | null => {
-  const auth = loadAuthData();
-  return auth?.token || null;
-};
+/** The stored profile, or null. */
+export const storedUser = (): Record<string, any> | null => loadAuthData()?.user ?? null;
+
+/** Whether someone is signed in in this browser (a stored profile; the server decides the rest). */
+export const hasSession = (): boolean => Boolean(storedUser());
 
 /**
- * The raw values two older screens read straight from localStorage (no
- * sessionStorage, no expiry check), kept so what they send does not change:
- * the token under `token` (RescheduleModal), and the token and user under the
- * current keys or the legacy ones (AuthModal's "already signed in" check).
+ * The `credentials` every call through lib/api sends: the browser attaches the
+ * session cookie (cross-origin too, to an origin koott-b's CORS lists). On the Next
+ * server there is no visitor's cookie to send, so nothing is set there.
  */
-export const readLocalToken = (key: 'token' | 'any' = 'any'): string | null => {
-  const local = getLocalStorage();
-  if (!local) return null;
-  return key === 'token' ? local.getItem(LEGACY_TOKEN_KEY) : local.getItem(TOKEN_KEY) || local.getItem(LEGACY_TOKEN_KEY);
-};
-
-export const readLocalUserJson = (): string | null => {
-  const local = getLocalStorage();
-  if (!local) return null;
-  return local.getItem(USER_KEY) || local.getItem(LEGACY_USER_KEY);
-};
-
-/** `{ Authorization: 'Bearer …' }` for the stored token, or `{}`. */
-export const authHeader = (token: string | null = getStoredToken()): Record<string, string> =>
-  token ? { Authorization: `Bearer ${token}` } : {};
-
-// ---- token refresh (AuthContext registers it) -------------------------------
-
-type RefreshFn = () => Promise<string | null | undefined>;
-let refreshCallback: RefreshFn | null = null;
-
-/** AuthContext passes its refresh function; the client calls it once on a 401. */
-export const setRefreshTokenCallback = (callback: RefreshFn | null): void => {
-  refreshCallback = callback;
-};
-
-export const getRefreshTokenCallback = (): RefreshFn | null => refreshCallback;
+export const requestCredentials = (): RequestCredentials | undefined =>
+  (typeof window === 'undefined' ? undefined : 'include');
 
 // ---- the session ended ------------------------------------------------------
 
@@ -290,3 +153,6 @@ export const endSession = (message: string): void => {
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = '/';
 };
+
+// First load after this change: the old token keys go at once, before any screen reads storage.
+removeLegacyTokens();

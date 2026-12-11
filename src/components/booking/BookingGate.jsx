@@ -84,7 +84,7 @@ export function openBooking(router, href) {
 export default function BookingGate() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, token, isAuthenticated, isLoading, login } = useAuth();
+  const { user, isAuthenticated, isLoading, login } = useAuth();
   const [target, setTarget] = useState(null);     // { href, slug, from }
   const [therapistId, setTherapistId] = useState(null);
   const leaving = useRef(false);
@@ -144,13 +144,13 @@ export default function BookingGate() {
 
   const done = (r) => {
     if (!target) return;
-    if (r.auth?.token) login(r.auth.user, r.auth.token, { remember: true, method: 'phone' });
+    if (r.auth?.user) login(r.auth.user, { remember: true, method: 'phone' });
     try {
       sessionStorage.setItem(VERIFIED_KEY, JSON.stringify({ phone: r.phone, token: r.token, at: Date.now() }));
       sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({
         slug: target.slug,
         at: Date.now(),
-        welcome: r.found && r.auth?.token ? { name: r.name, phone: r.phone } : null,
+        welcome: r.found && r.auth?.user ? { name: r.name, phone: r.phone } : null,
       }));
     } catch (_) { /* private mode: the booking page asks again */ }
     leaving.current = true;
@@ -164,7 +164,6 @@ export default function BookingGate() {
       open={Boolean(target)}
       title="Enter your phone number"
       onClose={() => { leaving.current = false; setTarget(null); }}
-      authToken={token}
       verifyExtras={{ psychologistId: therapistId || undefined, analytics: analyticsContext() }}
       createExtras={{ psychologistId: therapistId || undefined }}
       onCodeVerified={() => track('phone_verified', {}, { psychologistId: therapistId })}

@@ -14,7 +14,8 @@
  *                                                 → POST /phone-verification/create-account
  *
  * A number that already has an account signs straight in (backend afterVerified).
- * A signed-in client (authToken) gets the number attached to their account instead.
+ * A signed-in client gets the number attached to their account instead (the session
+ * cookie goes with the call).
  *
  * onDone({ auth?, phone, token, name?, found?, created?, attached? }) when the flow ends.
  */
@@ -80,7 +81,6 @@ export default function PhoneOtpFlow({
   onCodeFailed,          // analytics hook: a wrong or expired code
   title,
   notice,
-  authToken,             // signed in: the verified number is attached to this account
   verifyExtras,          // extra fields for /verify (psychologistId, analytics)
   createExtras,          // extra fields for /create-account (psychologistId)
 }) {
@@ -133,7 +133,7 @@ export default function PhoneOtpFlow({
   useEffect(() => { if (step === 'code') boxes.current[0]?.focus(); }, [step]);
 
   const post = useCallback(async (path, body) => {
-    const res = await checkoutApi.phone(path, body, authToken);
+    const res = await checkoutApi.phone(path, body);
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.success === false) {
       const e = new Error(json.message || 'Something went wrong. Please try again.');
@@ -141,7 +141,7 @@ export default function PhoneOtpFlow({
       throw e;
     }
     return json.data || {};
-  }, [authToken]);
+  }, []);
 
   const send = async (via = channel) => {
     if (!phoneOk || busy) return;
@@ -172,7 +172,7 @@ export default function PhoneOtpFlow({
     try {
       const d = await post('verify', { phone: e164, code: value, ...(verifyExtras || {}) });
       onCodeVerified?.(d);
-      if (d.found && d.auth?.token) { onDone?.({ ...d, auth: d.auth }); return; }
+      if (d.found && d.auth?.user) { onDone?.({ ...d, auth: d.auth }); return; }
       if (d.attached) { onDone?.(d); return; }
       setVerified(d);
       setStep('about');
@@ -198,7 +198,7 @@ export default function PhoneOtpFlow({
         gender: about.gender || undefined,
         ...(createExtras || {}),
       });
-      if (d.auth?.token) onDone?.({ ...verified, auth: d.auth, created: d.created, about });
+      if (d.auth?.user) onDone?.({ ...verified, auth: d.auth, created: d.created, about });
     } catch (e) {
       if (e.code === 'PHONE_NOT_VERIFIED') { setStep('phone'); setVerified(null); }
       setErr(e.code === 'EMAIL_EXISTS'

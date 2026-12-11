@@ -200,7 +200,8 @@ const Arrow = ({ dir = 'left' }) => (
 
 export default function BookingFlow({ slug }) {
   const router = useRouter();
-  const { user, token, isAuthenticated, isLoading: authLoading, login, logout } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, login, logout } = useAuth();
+  const signedIn = Boolean(user);
   const tz = useMemo(() => clientTimeZone(), []);
 
   const [step, setStep] = useState(0);
@@ -357,8 +358,8 @@ export default function BookingFlow({ slug }) {
      account made from its About form (created), or the number attached to the
      signed-in client. */
   const phoneDone = (r) => {
-    if (r.auth?.token) login(r.auth.user, r.auth.token, { remember: true, method: 'phone' });
-    if (r.found && r.auth?.token) setWelcome({ name: r.name, phone: r.phone });
+    if (r.auth?.user) login(r.auth.user, { remember: true, method: 'phone' });
+    if (r.found && r.auth?.user) setWelcome({ name: r.name, phone: r.phone });
     if (r.about) setAbout((a) => ({ ...a, ...r.about }));
     const v = { phone: r.phone, token: r.token };
     setVerified(v);
@@ -411,7 +412,7 @@ export default function BookingFlow({ slug }) {
           : (json.message || 'We could not save your details. Please try again.'));
       }
       const auth = json.data?.auth;
-      if (auth?.token) login(auth.user, auth.token, { remember: true, method: 'phone' });
+      if (auth?.user) login(auth.user, { remember: true, method: 'phone' });
       track('details_completed', {}, { psychologistId: therapist?.id });
       setStep(4);
     } catch (e) {
@@ -929,7 +930,7 @@ export default function BookingFlow({ slug }) {
     if (!code || couponState === 'checking') return;
     setCouponState('checking'); setCouponErr('');
     try {
-      const res = await checkoutApi.checkCoupon({ code, amount }, token);
+      const res = await checkoutApi.checkCoupon({ code, amount });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) {
         setCoupon(null); setCouponState('bad');
@@ -944,7 +945,7 @@ export default function BookingFlow({ slug }) {
       setCouponState('bad');
       setCouponErr('We could not check that code just now.');
     }
-  }, [couponText, couponState, token]);
+  }, [couponText, couponState]);
 
   const removeCoupon = useCallback(() => {
     setCoupon(null); setCouponState(''); setCouponErr(''); setCouponText('');
@@ -1116,7 +1117,7 @@ export default function BookingFlow({ slug }) {
       })
       .catch(() => { if (!off) setPkgErr('We could not load your package just now. Please try again.'); });
     return () => { off = true; };
-  }, [packageParam, authLoading, token, therapist]);
+  }, [packageParam, authLoading, signedIn, therapist]);
 
   // Session number this booking will be, and how many are left to book after it.
   const pkgTotal = pkgMode ? (Number(pkgMode.total_sessions) || readType(pkgMode.package || {}).sessions || 1) : 0;
@@ -1162,10 +1163,10 @@ export default function BookingFlow({ slug }) {
   }, [step]);
 
   // Logging in from the modal continues straight to payment — once the new
-  // token is in state, so pay() is the fresh one that sees it.
+  // user is in state, so pay() is the fresh one that sees it.
   useEffect(() => {
-    if (pendingPay && token && user) { setPendingPay(false); pay(); }
-  }, [pendingPay, token, user, pay]);
+    if (pendingPay && user) { setPendingPay(false); pay(); }
+  }, [pendingPay, user, pay]);
 
   /* ------------------------------ view ---------------------------------- */
 
@@ -1981,7 +1982,6 @@ export default function BookingFlow({ slug }) {
         open={Boolean(therapist) && needsPhone && !authLoading && !paidDone && !booked && !packageParam}
         title="Enter your phone number"
         onClose={() => router.back()}
-        authToken={token}
         verifyExtras={{ psychologistId: therapist?.id, analytics: analyticsContext() }}
         createExtras={{ psychologistId: therapist?.id }}
         onCodeVerified={() => track('phone_verified', {}, { psychologistId: therapist?.id })}

@@ -5,9 +5,13 @@
  * Google sign-in still runs through Supabase's Google provider, but a Supabase
  * token is never a Koott login. The popup's callback page takes the Supabase
  * session from a fresh OAuth result only, hands its access token once to
- * koott-b's exchange (POST /auth/google-login), stores the koott-b session it
- * answers through lib/api/session, and signs out of Supabase. Nothing else in
- * koott-f talks to Supabase Auth.
+ * koott-b's exchange (POST /auth/google-login), which sets the koott-b session
+ * cookie and answers the user (kept through lib/api/session), and signs out of
+ * Supabase. Nothing else in koott-f talks to Supabase Auth.
+ *
+ * Also the session's two calls of its own (story 10.2): `confirmSession` (on load,
+ * GET /auth/profile: is the cookie still good?) and `endServerSession` (log out,
+ * POST /auth/logout: koott-b revokes it and clears the cookie).
  *
  * The OAuth client keeps Supabase's session in memory only (persistSession
  * off), so a Supabase token is never written to this browser's storage and a
@@ -16,13 +20,13 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { authApi } from './client';
 import { request } from './request';
 import { storeAuthData } from './session';
 
-/** The session koott-b's exchange answers: the user as the other sign-ins answer it, and its token. */
+/** What koott-b's exchange answers: the user as the other sign-ins answer it (the session is the cookie it sets). */
 export interface GoogleSession {
   user: Record<string, any>;
-  token: string;
 }
 
 export type GoogleSignInResult =
@@ -104,14 +108,13 @@ export async function startGoogleSignIn(redirectTo: string): Promise<string> {
 
 /**
  * POST /auth/google-login { idToken }: koott-b checks the Supabase access token
- * (or a Google ID token) and answers its own session { user, token }. No stored
- * session is sent with it, and a refusal is an ApiError (nobody is signed out).
+ * (or a Google ID token), sets its session cookie and answers { user }. A refusal
+ * is an ApiError (nobody is signed out).
  */
 export function exchangeGoogleToken(idToken: string): Promise<GoogleSession> {
   return request<GoogleSession>('/auth/google-login', {
     profile: 'staff',
     method: 'POST',
-    auth: false,
     body: { idToken },
     fallback: () => 'Google sign-in failed. Please try again.',
     offline: null,
@@ -121,8 +124,8 @@ export function exchangeGoogleToken(idToken: string): Promise<GoogleSession> {
 /**
  * The callback's step, once it has seen a fresh OAuth result: read the
  * Supabase session from the address, trade its access token once at koott-b's
- * exchange, store koott-b's session (lib/api/session, "Remember me" on, as
- * today), and sign out of Supabase.
+ * exchange (koott-b sets the session cookie), keep the user it answers
+ * (lib/api/session, "Remember me" on, as today), and sign out of Supabase.
  */
 export async function completeGoogleSignIn(): Promise<GoogleSignInResult> {
   const supabase = await getOAuthClient();
@@ -133,9 +136,9 @@ export async function completeGoogleSignIn(): Promise<GoogleSignInResult> {
   if (!accessToken) return { status: 'no-session' };
   try {
     const session = await exchangeGoogleToken(accessToken);
-    if (!session?.token || !session?.user) throw new Error('Google sign-in failed. Please try again.');
-    storeAuthData({ token: session.token, user: session.user, remember: true });
-    return { status: 'signed-in', user: session.user, token: session.token };
+    if (!session?.user) throw new Error('Google sign-in failed. Please try again.');
+    storeAuthData({ user: session.user, remember: true });
+    return { status: 'signed-in', user: session.user };
   } finally {
     // The Supabase session has done its one job, whether koott-b took it or not.
     await supabase.auth.signOut().catch(() => undefined);
@@ -160,4 +163,45 @@ export async function signOutOfSupabase(): Promise<void> {
   }
   jobs.push(storedSessionClient.auth.signOut());
   await Promise.allSettled(jobs);
+}
+
+// ---- the session's own calls (story 10.2) ------------------------------------
+
+export type SessionCheck =
+  | { status: 'signed-in'; user: Record<string, any> | null }
+  | { status: 'ended' }
+  | { status: 'unknown' };
+
+/**
+ * On load, for a browser that holds a signed-in profile: GET /auth/profile with
+ * the cookie. 200 → still signed in (with the fresh user when the answer has one);
+ * 401 → the cookie has ended (expired, revoked, or never set: an older build's
+ * token); anything else (offline, 5xx) → unknown, keep what is shown. Never
+ * signs anyone out or redirects by itself.
+ */
+export async function confirmSession(): Promise<SessionCheck> {
+  let res: Response;
+  try {
+    res = await request<Response>('/auth/profile', { profile: 'response' });
+  } catch {
+    return { status: 'unknown' };
+  }
+  if (res.status === 401) return { status: 'ended' };
+  if (!res.ok) return { status: 'unknown' };
+  const body: any = await res.json().catch(() => null);
+  const user = body?.data?.user;
+  return { status: 'signed-in', user: user && typeof user === 'object' && user.id ? user : null };
+}
+
+/**
+ * Log out on the server: POST /auth/logout (koott-b revokes the session and clears
+ * the cookie). Started before the browser forgets the user, and sent keepalive so
+ * leaving the page doesn't cancel it. Never throws.
+ */
+export async function endServerSession(): Promise<void> {
+  try {
+    await authApi.logout();
+  } catch {
+    // Offline or koott-b down: the browser still forgets the user; the cookie ends with its life.
+  }
 }
