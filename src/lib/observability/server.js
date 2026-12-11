@@ -140,3 +140,40 @@ export function captureClientReport(report) {
     { source: 'browser', digest: report.digest, path: report.path, user: report.user },
   );
 }
+
+/** A URL as origin + path, no query or fragment, scrubbed; a CSP keyword (inline, eval, data) as it is. */
+function cspPlace(value) {
+  if (typeof value !== 'string' || !value) return undefined;
+  try {
+    const u = new URL(value);
+    if (u.protocol === 'http:' || u.protocol === 'https:') return scrub(`${u.origin}${u.pathname}`).slice(0, 300);
+    return `${u.protocol}`.slice(0, 20); // data:, blob:, chrome-extension: … never the rest
+  } catch {
+    return /^[a-z-]{1,20}$/i.test(value) ? value : undefined;
+  }
+}
+
+/**
+ * The /api/csp-report route (story 10.2, AD-13): one `"event": "csp-violation"` warn
+ * line per report — the directive, and where it happened and what it would have
+ * blocked as origin + path only (no query: it can hold an email or a code). Written
+ * whatever NEXT_PUBLIC_ERROR_TRACKING says: it is a log line, not an error report.
+ */
+export function captureCspReport(report) {
+  try {
+    const line = {
+      event: 'csp-violation',
+      directive: report.directive,
+      blocked: cspPlace(report.blocked),
+      document: cspPlace(report.document),
+      source: cspPlace(report.source),
+      line: report.line,
+      disposition: report.disposition,
+      count: report.count > 1 ? report.count : undefined,
+    };
+    getLogger().warn(line, `CSP ${report.disposition === 'enforce' ? 'blocked' : 'would block'} ${report.directive}`.slice(0, 200));
+    return true;
+  } catch {
+    return false;
+  }
+}

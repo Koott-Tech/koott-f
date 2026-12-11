@@ -1,25 +1,84 @@
 import { PHASE_TEST } from 'next/constants.js';
 import { assertApiConfig, imagesRewriteDestination } from './src/lib/api/config.ts';
+import { cspHeaders } from './src/lib/security/csp.ts';
 
 // Search engines are kept out until launch. Set NEXT_PUBLIC_ALLOW_INDEXING=true on the
 // production deploy to let them in (app/robots.js, the root metadata, event pages and
 // BlogMetaTags read the same flag).
 const allowIndexing = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';
 
+// Hosts next/image may fetch from; the CSP's img-src and media-src allow the same
+// hosts (lib/security/csp).
+const remotePatterns = [
+  {
+    protocol: 'https',
+    hostname: 'picsum.photos',
+  },
+  // NOTE: Supabase storage URLs are NOT included here because we use a proxy route
+  // All Supabase images should go through /api/images/... proxy route which handles
+  // authentication and signed URLs properly. Including Supabase here causes Next.js
+  // Image Optimization to try fetching directly from Supabase, which fails with 400 errors
+  // for private buckets or invalid URLs.
+  // Allow images from same domain (for proxy)
+  {
+    protocol: 'https',
+    hostname: 'www.little.care',
+  },
+  {
+    protocol: 'https',
+    hostname: 'little.care',
+  },
+  {
+    protocol: 'https',
+    hostname: 'www.koott.in',
+  },
+  {
+    protocol: 'https',
+    hostname: 'koott.in',
+  },
+  {
+    protocol: 'https',
+    hostname: 'static.wixstatic.com',
+  },
+  {
+    protocol: 'https',
+    hostname: 'iylutfwntoqcnqnjdnnp.supabase.co',
+  },
+  // Development
+  {
+    protocol: 'http',
+    hostname: 'localhost',
+  },
+  {
+    protocol: 'http',
+    hostname: '127.0.0.1',
+  },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // No X-Powered-By header (SF-01, story 10.2).
+  poweredByHeader: false,
   // While indexing is off, every response — pages, images, PDFs, API proxies — carries
   // a noindex header, so nothing gets indexed even if a crawler ignores robots.txt.
   async headers() {
     // Security headers on every response (Migration Checklist → Backend → Security).
-    // A Content-Security-Policy is not set yet: it needs testing against GTM, Razorpay,
-    // PostHog and the embedded videos first.
+    // The Content-Security-Policy is static and report-only (AD-13, story 10.2): built
+    // from the host list in lib/security/csp with the API and Supabase origins this
+    // build talks to, plus Cross-Origin-Opener-Policy. headers() is read once per
+    // build, so no page turns dynamic.
     const security = [
       { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
+      ...cspHeaders({
+        apiUrl: process.env.NEXT_PUBLIC_API_URL,
+        supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+        remotePatterns,
+        dev: process.env.NODE_ENV === 'development',
+      }),
     ];
     return [
       {
@@ -36,51 +95,7 @@ const nextConfig = {
   },
   // SWC is now enabled (Babel config moved to Jest-only configuration)
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'picsum.photos',
-      },
-      // NOTE: Supabase storage URLs are NOT included here because we use a proxy route
-      // All Supabase images should go through /api/images/... proxy route which handles
-      // authentication and signed URLs properly. Including Supabase here causes Next.js
-      // Image Optimization to try fetching directly from Supabase, which fails with 400 errors
-      // for private buckets or invalid URLs.
-      // Allow images from same domain (for proxy)
-      {
-        protocol: 'https',
-        hostname: 'www.little.care',
-      },
-      {
-        protocol: 'https',
-        hostname: 'little.care',
-      },
-      {
-        protocol: 'https',
-        hostname: 'www.koott.in',
-      },
-      {
-        protocol: 'https',
-        hostname: 'koott.in',
-      },
-      {
-        protocol: 'https',
-        hostname: 'static.wixstatic.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'iylutfwntoqcnqnjdnnp.supabase.co',
-      },
-      // Development
-      {
-        protocol: 'http',
-        hostname: 'localhost',
-      },
-      {
-        protocol: 'http',
-        hostname: '127.0.0.1',
-      },
-    ],
+    remotePatterns,
     // Also allow unoptimized images if needed (fallback)
     unoptimized: false,
     // Next 16 raised the default cache time to 4 hours and dropped 16 from the

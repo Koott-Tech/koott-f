@@ -1,0 +1,95 @@
+/** @jest-environment node */
+// Story 10.2, requirements 8 and 9 (AD-13): one static, report-only CSP built from
+// the host list in lib/security/csp; COOP; reports to the same-origin route.
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { CSP_REPORT_PATH, HOSTS, buildCsp, cspDirectives, cspHeaders, imageSources, originOf } from '@/lib/security/csp';
+
+const INPUT = {
+  apiUrl: 'https://api.koott.test/api',
+  supabaseUrl: 'https://project.supabase.co',
+  remotePatterns: [{ protocol: 'https', hostname: 'static.wixstatic.com' }, { protocol: 'http', hostname: 'localhost' }],
+};
+const directive = (name, input = INPUT) => new Map(cspDirectives(input)).get(name);
+
+describe('lib/security/csp', () => {
+  it('script-src: self, unsafe-inline (Next inline scripts), no nonce, no unsafe-eval outside dev; GTM, GA, Razorpay, PostHog', () => {
+    const s = directive('script-src');
+    expect(s.slice(0, 2)).toEqual(["'self'", "'unsafe-inline'"]);
+    expect(s.join(' ')).not.toMatch(/nonce|strict-dynamic|unsafe-eval/);
+    expect(s).toEqual(expect.arrayContaining(['https://www.googletagmanager.com', 'https://checkout.razorpay.com', 'https://us-assets.i.posthog.com']));
+    expect(directive('script-src', { ...INPUT, dev: true })).toContain("'unsafe-eval'");
+  });
+
+  it('connect-src: the API origin (and its socket), Supabase sign-in, GA, Razorpay, PostHog', () => {
+    expect(directive('connect-src')).toEqual(expect.arrayContaining([
+      "'self'", 'https://api.koott.test', 'wss://api.koott.test', 'https://project.supabase.co',
+      'https://*.google-analytics.com', 'https://api.razorpay.com', 'https://us.i.posthog.com',
+    ]));
+  });
+
+  it('img-src: the images.remotePatterns hosts (http ones on any port), data:, blob:', () => {
+    expect(directive('img-src')).toEqual(expect.arrayContaining(["'self'", 'data:', 'blob:', 'https://static.wixstatic.com', 'http://localhost:*']));
+    expect(imageSources([{ protocol: 'https', hostname: 'a.test', port: '8443' }])).toEqual(['https://a.test:8443']);
+  });
+
+  it('frame-src: the embedded-video hosts and Razorpay; object-src none; framed only by Koott', () => {
+    expect(directive('frame-src')).toEqual(expect.arrayContaining(['https://www.youtube-nocookie.com', 'https://player.vimeo.com', 'https://api.razorpay.com']));
+    expect(directive('object-src')).toEqual(["'none'"]);
+    expect(directive('frame-ancestors')).toEqual(["'self'"]);
+  });
+
+  it('reports to the same-origin route (report-uri and report-to)', () => {
+    const csp = buildCsp(INPUT);
+    expect(csp).toMatch(new RegExp(`report-uri ${CSP_REPORT_PATH}(;|$)`));
+    expect(csp).toMatch(/report-to csp-endpoint$/);
+    expect(cspHeaders(INPUT)).toEqual(expect.arrayContaining([
+      { key: 'Reporting-Endpoints', value: `csp-endpoint="${CSP_REPORT_PATH}"` },
+    ]));
+  });
+
+  it('is report-only, with COOP same-origin-allow-popups', () => {
+    const keys = cspHeaders(INPUT).map((h) => h.key);
+    expect(keys).toContain('Content-Security-Policy-Report-Only');
+    expect(keys).not.toContain('Content-Security-Policy');
+    expect(cspHeaders(INPUT)).toContainEqual({ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' });
+  });
+
+  it('leaves out an origin it is not given, and never a non-http(s) one', () => {
+    expect(originOf('')).toBeNull();
+    expect(originOf('javascript:alert(1)')).toBeNull();
+    const csp = buildCsp({});
+    expect(csp).not.toMatch(/undefined|null/);
+  });
+
+  it('every host in the list is an https origin or wildcard host', () => {
+    for (const vendor of Object.values(HOSTS)) {
+      for (const list of Object.values(vendor)) for (const h of list) expect(h).toMatch(/^https:\/\/(\*\.)?[a-z0-9.-]+$/);
+    }
+  });
+});
+
+describe('next.config.mjs headers (built output)', () => {
+  // next.config.mjs is ESM and imports the .ts modules natively; Node runs it here.
+  const root = path.resolve(__dirname, '../../../..');
+  const config = () => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e',
+    "const m = await import('./next.config.mjs'); const c = m.default('phase-production-build'); console.log(JSON.stringify({ powered: c.poweredByHeader, headers: await c.headers() }));"], {
+    cwd: root,
+    env: { PATH: process.env.PATH, NODE_ENV: 'production', NEXT_PUBLIC_API_URL: 'https://api.koott.test/api', NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co' },
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }));
+
+  it('every path gets the report-only CSP (with this build\'s API and Supabase), COOP, and no X-Powered-By', () => {
+    const { powered, headers } = config();
+    expect(powered).toBe(false);
+    const all = headers.find((h) => h.source === '/:path*').headers;
+    const csp = all.find((h) => h.key === 'Content-Security-Policy-Report-Only').value;
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/api\.koott\.test/);
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/project\.supabase\.co/);
+    expect(csp).toMatch(/img-src [^;]*https:\/\/static\.wixstatic\.com/);
+    expect(csp).not.toMatch(/unsafe-eval|nonce/);
+    expect(all).toContainEqual({ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' });
+    expect(all.find((h) => h.key === 'Content-Security-Policy')).toBeUndefined();
+  });
+});
