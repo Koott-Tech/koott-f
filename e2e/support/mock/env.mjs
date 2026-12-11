@@ -11,6 +11,13 @@ import { MOCK_API, MOCK_BROWSER_API, MOCK_ORIGIN } from './api.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 /**
+ * The journeys' POST /api/revalidate secret (a fixed test value, not a secret):
+ * the footer journey expires the `pages` tag after switching the mock's
+ * published footer (story 2.2). The gate and the SEO check keep the hook off.
+ */
+export const E2E_REVALIDATE_SECRET = 'e2e-journeys-revalidate';
+
+/**
  * @param {{ appOrigin: string, mockOrigin?: string }} o  mockOrigin: another mock
  *   backend than the shared 127.0.0.1:5999 (the SEO check runs its own on :5998)
  */

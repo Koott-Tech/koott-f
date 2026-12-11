@@ -28,6 +28,14 @@ export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = tr
     req.on('end', () => {
       let body = null;
       try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null; } catch { body = null; }
+      // A test turns a fixture variant on or off for the Next server's reads:
+      // PUT /__switch { "editedFooter": true } → the switches now in force.
+      if (req.method === 'PUT' && req.url === '/__switch') {
+        for (const [k, v] of Object.entries(body && typeof body === 'object' ? body : {})) api.state.switches[k] = Boolean(v);
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(api.state.switches));
+        return;
+      }
       const out = api.handle({ method: req.method, url: req.url, body, headers: req.headers });
       if (log && out.status === 404) process.stderr.write(`[mock-backend] 404 ${req.method} ${req.url}\n`);
       res.writeHead(out.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...(out.headers || {}) });

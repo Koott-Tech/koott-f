@@ -74,7 +74,7 @@ export const ROUTES = [
 
   // Content.
   ['GET', '/blogs', (ctx) => blogList({ limit: ctx.query.limit })],
-  ['GET', '/site-config/:key', (ctx) => siteConfig(ctx.params.key)],
+  ['GET', '/site-config/:key', (ctx) => siteConfig(ctx.params.key, ctx.state)],
   ['GET', '/counselling', () => counsellingList()],
   ['GET', '/assessments', () => assessmentList()],
   ['GET', '/better-parenting', () => betterParentingList()],
@@ -202,18 +202,20 @@ const SEO_NO_0041_OVERRIDES = {
  * One mock backend instance. `overrides` is { 'GET /path': data | (ctx) => data },
  * matched on the exact path before the route table (same shape as routeApi in
  * mockBackend.mjs). `mode: 'seo'` adds SEO_OVERRIDES; `mode: 'seo-no-0041'` the
- * same people as a backend without 0041 would answer. Returns { handle(req) → { status, body, headers }, requests, unmatched, state }.
+ * same people as a backend without 0041 would answer. `switches` turns fixture
+ * variants on (state.switches; the HTTP mock's PUT /__switch changes them). Returns { handle(req) → { status, body, headers }, requests, unmatched, state }.
  * `state` is a per-instance object handlers keep things in: signing in, paying,
  * cancelling and rescheduling change it, and the client reads (sessions, refunds)
  * answer from it, so a journey sees its own changes. Nothing writes to it on the
  * pages the screenshot gate opens, so those answers stay the fixed data.
  */
-export function createMockApi({ overrides = {}, mode } = {}) {
+export function createMockApi({ overrides = {}, mode, switches = {} } = {}) {
   if (mode === 'seo') overrides = { ...SEO_OVERRIDES, ...overrides };
   if (mode === 'seo-no-0041') overrides = { ...SEO_NO_0041_OVERRIDES, ...overrides };
   const requests = [];
   const unmatched = [];
-  const state = {};
+  // `switches`: fixture variants a test turns on (all off by default), e.g. editedFooter (fixtures/site.mjs).
+  const state = { switches: { ...switches } };
 
   function handle({ method = 'GET', url, body = null, headers = {} }) {
     const u = new URL(url, MOCK_ORIGIN);

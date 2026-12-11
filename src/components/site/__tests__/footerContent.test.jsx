@@ -197,3 +197,34 @@ describe('stored links are only Koott pages or https (requirement 4)', () => {
     expect(html).not.toMatch(/javascript:|evil\.example|http:\/\/example|tiktok/i);
   });
 });
+
+describe('the mock backend\'s footer fixtures (requirement 6)', () => {
+  // e2e/support/mock/fixtures/site.mjs: the seed copy, and the edited footer the frame journey shows.
+  const fixtures = require('../../../../e2e/support/mock/fixtures/site.mjs');
+
+  test('the fixture\'s seeded footer is DEFAULT_FOOTER as stored, and draws 2.1\'s footer', () => {
+    expect(fixtures.SEEDED_FOOTER).toEqual(JSON.parse(JSON.stringify(DEFAULT_FOOTER)));
+    expect(markup(footerContent(fixtures.SEEDED_FOOTER))).toBe(FOOTER_2_1);
+  });
+
+  test('switch off: nothing stored; on: the edited footer', () => {
+    expect(fixtures.siteConfig('site_footer')).toEqual({ key: 'site_footer', data: null });
+    expect(fixtures.siteConfig('site_footer', { switches: { editedFooter: false } }).data).toBeNull();
+    expect(fixtures.siteConfig('site_footer', { switches: { editedFooter: true } }).data).toBe(fixtures.EDITED_FOOTER);
+    expect(fixtures.siteConfig('site_home', { switches: { editedFooter: true } }).data).toBeNull();
+  });
+
+  test('the edited footer shows each edit in its place and leaves out the unsafe link', () => {
+    const e = fixtures.FOOTER_EDITS;
+    const c = footerContent(fixtures.EDITED_FOOTER);
+    const has = (list, l) => list.some((x) => x.label === l.label && x.href === l.href);
+    expect(has(c.findHelp[0].links, e.experts)).toBe(true);
+    expect(c.findHelp.flatMap((g) => g.links).some((l) => l.label === e.unsafe.label)).toBe(false);
+    expect(has(c.koott, e.koott)).toBe(true);
+    expect(c.koott.at(-1)).toMatchObject(e.join);
+    expect(c.support).toEqual([{ ...e.support, kind: 'page' }, { label: "Help – FAQ's", href: '/faq', kind: 'page' }, { ...e.sitemap, kind: 'plain' }]);
+    expect(has(c.legal, e.legal)).toBe(true);
+    expect(c.socials.find((s) => s.icon === 'youtube')).toEqual(e.social);
+    expect(c).toMatchObject({ copyright: e.copyright, crisis: e.crisis, helpline: e.helpline, company: e.company, address: e.address });
+  });
+});

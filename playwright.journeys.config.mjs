@@ -18,6 +18,7 @@ import { defineConfig } from '@playwright/test';
 import { appOrigin, mockedProductionServers } from './e2e/support/mock/webServers.mjs';
 import { TIME_ZONE } from './e2e/support/mock/clock.mjs';
 import { supabaseJourneyEnv } from './e2e/support/mock/supabase.mjs';
+import { E2E_REVALIDATE_SECRET } from './e2e/support/mock/env.mjs';
 
 const PORT = 3300;
 
@@ -48,10 +49,11 @@ export default defineConfig({
   },
   // Google sign-in (story 10.1): Supabase's OAuth step points at the mock
   // (mock/supabase.mjs), and the /dev pages are on for its test page. The gate
-  // and SEO builds keep both off.
+  // and SEO builds keep both off. The revalidate hook is on with a test value, so
+  // the footer journey can expire the `pages` tag (story 2.2).
   webServer: mockedProductionServers({
     port: PORT,
     distDir: '.next-journeys',
-    env: { ...supabaseJourneyEnv(), NEXT_PUBLIC_ENABLE_DEV_PAGES: 'true' },
+    env: { ...supabaseJourneyEnv(), NEXT_PUBLIC_ENABLE_DEV_PAGES: 'true', REVALIDATE_SECRET: E2E_REVALIDATE_SECRET },
   }),
 });

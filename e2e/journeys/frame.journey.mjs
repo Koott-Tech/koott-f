@@ -17,9 +17,18 @@
 // while it is open; "How it works" lands on /#how; the footer shows on /faq and
 // not on /profile or /book/<slug>; /lp opens SiteMenu from its burger. Every
 // test records 0 CSP violations and no call without a fixture.
+//
+// The footer from the editor (story 2.2, requirements 1 and 6): the server HTML
+// of /faq has the same footer with and without the koott_session cookie; with
+// the mock's `editedFooter` switch on (and the `pages` tag expired through POST
+// /api/revalidate, as a publish hook would), /faq shows each edit in its place
+// at 390 and 1280 and leaves out the unsafe link; switched off, today's footer.
 
 import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
+import { FOOTER_EDITS } from '../support/mock/fixtures/site.mjs';
+import { MOCK_ORIGIN } from '../support/mock/api.mjs';
+import { E2E_REVALIDATE_SECRET } from '../support/mock/env.mjs';
 import { CLIENT_PROFILE, REFUND_ID, SESSION_ID } from '../support/mock/fixtures/client.mjs';
 import { SESSION_COOKIE, sessionToken } from '../support/mock/session.mjs';
 import { USERS, signIn } from '../support/mockBackend.mjs';
@@ -81,6 +90,28 @@ const frameOf = (page) => page.evaluate(({ old, name }) => {
     backBar: shown(main[0]?.previousElementSibling?.querySelector('button[aria-label="Back"]')),
   };
 }, { old: OLD_FRAME, name: WHATSAPP.name });
+
+/** The `<footer>` of a page's server HTML (scripts left out: Next's flight data is not markup). */
+async function serverFooter(request, path = '/faq', headers = {}) {
+  const res = await request.get(path, { headers });
+  expect(res.status(), path).toBe(200);
+  const html = (await res.text()).replace(/<script\b[\s\S]*?<\/script>/g, '');
+  const from = html.indexOf('<footer');
+  return from < 0 ? '' : html.slice(from, html.indexOf('</footer>', from) + 9);
+}
+
+/**
+ * Publish (on) or withdraw (off) the mock's edited footer: the switch on the
+ * HTTP mock the Next server reads, then `pages` expired through the revalidate
+ * hook, then wait until /faq's server HTML shows it.
+ */
+async function publishEditedFooter(request, on) {
+  const sw = await request.put(`${MOCK_ORIGIN}/__switch`, { data: { editedFooter: on } });
+  expect(sw.ok()).toBe(true);
+  const r = await request.post('/api/revalidate', { headers: { 'x-revalidate-secret': E2E_REVALIDATE_SECRET }, data: { tags: ['pages'] } });
+  expect(r.status()).toBe(200);
+  await expect.poll(async () => (await serverFooter(request)).includes(FOOTER_EDITS.copyright), { timeout: 30_000 }).toBe(on);
+}
 
 /** Open a route and wait until it has drawn and stopped fetching. */
 async function open(page, path) {
@@ -251,6 +282,20 @@ test.describe('the frame journey (requirement 18)', () => {
         expect(header).not.toMatch(/>AM</);
       });
 
+      await test.step('the server HTML\'s footer is byte-identical with and without the koott_session cookie (story 2.2)', async () => {
+        // The footer journey below may publish the edited footer meanwhile: compare a pair fetched together, up to three times.
+        let same = false;
+        for (let i = 0; i < 3 && !same; i += 1) {
+          const [signedOut, signedIn] = await Promise.all([
+            serverFooter(request),
+            serverFooter(request, '/faq', { cookie: `${SESSION_COOKIE}=${sessionToken(USERS.client)}` }),
+          ]);
+          expect(signedOut).toContain('data-site-footer');
+          same = signedOut === signedIn;
+        }
+        expect(same, 'the footer differs for a signed-in visitor').toBe(true);
+      });
+
       await test.step('after hydration: the avatar, and My sessions beside it from 1024', async () => {
         await open(page, '/faq');
         const header = page.locator('header[data-site-header]');
@@ -294,4 +339,59 @@ test.describe('the frame journey (requirement 18)', () => {
       expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
     });
   }
+});
+
+test.describe('the footer shows what staff publish (story 2.2, requirements 1 and 6)', () => {
+  test('/faq at 390 and 1280: each edit in its place, the unsafe link left out; switched off, today\'s footer', async ({ page, baseURL, request }) => {
+    test.setTimeout(180_000);
+    const e = FOOTER_EDITS;
+    const { api } = await startJourney(page, { baseURL });
+    const footer = page.locator('footer[data-site-footer]');
+    const column = (name) => footer.getByRole('heading', { level: 2, name, exact: true }).locator('xpath=..');
+    const linkIn = (scope, l) => scope.getByRole('link', { name: l.label, exact: true });
+
+    try {
+      await test.step('publish the edited footer', () => publishEditedFooter(request, true));
+      for (const width of [390, 1280]) {
+        await test.step(`the edits in their places at ${width}`, async () => {
+          await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+          await open(page, '/faq');
+          await expect(footer).toBeVisible();
+          await expect(linkIn(column('Find help'), e.experts)).toHaveAttribute('href', e.experts.href);
+          await expect(linkIn(column('Koott'), e.koott)).toHaveAttribute('href', e.koott.href);
+          await expect(column('Koott').getByRole('link').last()).toHaveText(e.join.label);
+          await expect(column('Koott').getByRole('link').last()).toHaveAttribute('href', e.join.href);
+          await expect(column('Support').getByRole('link').first()).toHaveText(e.support.label);
+          await expect(column('Support').getByRole('link').first()).toHaveAttribute('href', e.support.href);
+          await expect(column('Support').getByRole('link').last()).toHaveText(e.sitemap.label);
+          await expect(column('Support').getByRole('link').last()).toHaveAttribute('href', e.sitemap.href);
+          await expect(linkIn(column('Legal'), e.legal)).toHaveAttribute('href', e.legal.href);
+          // Second-row labels stored in capitals show today's words.
+          await expect(linkIn(column('Koott'), { label: 'About us' })).toHaveAttribute('href', '/about-us');
+          const social = footer.getByRole('link', { name: e.social.label, exact: true });
+          await expect(social).toHaveAttribute('href', e.social.href);
+          await expect(social).toHaveAttribute('target', '_blank');
+          for (const t of [e.copyright, e.crisis, e.helpline, `${e.company}, ${e.address.join(', ')}`]) {
+            await expect(footer.getByText(t, { exact: true })).toHaveCount(1);
+          }
+          await expect(footer.getByText(e.unsafe.label)).toHaveCount(0);
+          await expect(footer.locator('a[href^="javascript:" i]')).toHaveCount(0);
+          // The four headings, the pills and the marks stay as they are.
+          await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Find help', 'Koott', 'Support', 'Legal']);
+          await expect(footer.getByRole('link', { name: 'Chat with us', exact: true })).toHaveCount(1);
+        });
+      }
+    } finally {
+      await test.step('withdraw it: today\'s footer again', () => publishEditedFooter(request, false));
+    }
+
+    await test.step('switched off: today\'s footer on /faq', async () => {
+      await open(page, '/faq');
+      await expect(footer.getByText('© Koott 2026', { exact: true })).toHaveCount(1);
+      await expect(footer.getByRole('link', { name: e.experts.label })).toHaveCount(0);
+      await expect(linkIn(column('Find help'), { label: 'Therapists' })).toHaveAttribute('href', '/book-malayali-psychologists');
+    });
+    expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+    expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+  });
 });
