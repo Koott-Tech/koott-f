@@ -156,7 +156,6 @@ export default function AboutPage({ content: override } = {}) {
    "never edit") forces Poppins / 60px on h1, 48px on h2, Inter / 16px on p,
    and letter-spacing on span, li and a. */
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 
 .kab{
   --k-ink:#100E0E;

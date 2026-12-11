@@ -180,7 +180,6 @@ export default function CareerDetail({ slug, job: givenJob }) {
 }
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 
 .kcd{
   --k-ink:#100E0E;

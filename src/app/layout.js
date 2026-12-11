@@ -13,6 +13,7 @@ import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
 import { jsonLdString } from "@/lib/seo";
 import LegacyScope from "@/components/LegacyScope";
 import { LEGACY_CLASS, legacyScopeScript } from "@/lib/legacyScope";
+import { fontVariables } from "@/styles/fonts";
 
 const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -92,7 +93,7 @@ export default async function RootLayout({ children }) {
     /* The inline scripts below mark <html> with `splash-done` and take
        `legacy` off it on a reference page before React hydrates, which React
        would otherwise report as attributes that differ from the server's. */
-    <html lang="en" className={LEGACY_CLASS} suppressHydrationWarning>
+    <html lang="en" className={`${LEGACY_CLASS} ${fontVariables}`} suppressHydrationWarning>
       <head>
         {/* Before anything paints: a reference page takes `legacy` off <html>
             (src/lib/legacyScope.js; LegacyScope keeps it right on client-side
@@ -114,18 +115,8 @@ export default async function RootLayout({ children }) {
         {/* Clarity and PostHog preconnect removed - using proxies (/clarity/* and /posthog/*) which don't need preconnect */}
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
-        {/* Font preloading to prevent CLS */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Load fonts - Varela Round loaded first as it's render-blocking, others can load async */}
-        <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet" />
-        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-        {/* Home is set in Work Sans per the Sep-26 design; Inter stands in for
-            TT Interphases (licensed) on the nav, buttons and captions. */}
-        <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-        {/* Figtree is the Koott 2.0 type (home page). */}
-        <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        {/* Fonts: self-hosted by next/font (src/styles/fonts.js), so there is no
+            fonts.googleapis.com request here. */}
         {/* Preload logo for instant loading screen display */}
         <link rel="preload" as="image" href="/loader-mark.webp" type="image/webp" />
         {/* CRITICAL: Script to manage loader - runs only on client side to prevent hydration mismatch */}

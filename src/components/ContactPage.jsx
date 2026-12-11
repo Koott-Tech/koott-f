@@ -221,7 +221,6 @@ export default function ContactPage() {
    "never edit") forces Poppins on headings, Inter / 16px on p, and
    letter-spacing on span, a and button. */
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 
 .kct2{
   --k-ink:#100E0E;

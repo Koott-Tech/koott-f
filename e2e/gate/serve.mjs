@@ -19,6 +19,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startFontServer, writeFontMock } from '../support/mock/fontServer.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const port = process.argv[2] || '3200';
@@ -44,10 +45,16 @@ const reuse = process.env.E2E_REUSE_BUILD === '1' && fs.existsSync(path.join(roo
 
 let code = 0;
 if (!reuse) {
+  // next/font/google reads a plain-object mock whose stylesheets point at this
+  // server for the build (e2e/support/mock/fontServer.mjs), so the next/font
+  // faces are the real @fontsource ones, not Arial fallbacks.
+  const fonts = await startFontServer();
+  process.env.NEXT_FONT_GOOGLE_MOCKED_RESPONSES = writeFontMock(fonts.origin, port);
   try {
     code = await run(['build']);
   } finally {
     restore();
+    await fonts.close();
   }
 }
 if (code !== 0) {

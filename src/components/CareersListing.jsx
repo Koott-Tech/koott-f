@@ -22,7 +22,6 @@ import { careerApi } from '@/lib/careerApi';
 import { CAREER_SAMPLE_JOBS } from '@/data/careerSampleData';
 
 export const CAREERS_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 
 .kcr{
   --k-ink:#100E0E;

@@ -8,7 +8,7 @@
    images, native selects), unchanged and unlayered, as it always was.
    Don't add type or colour here: tokens go in tokens.css, base type in base.css. */
 
-/* Fonts are loaded in app/layout.js, not from this file. */
+/* Fonts come from next/font (src/styles/fonts.js), not from this file. */
 @import "tailwindcss";
 @import "../styles/tokens.css";
 @import "../styles/base.css";

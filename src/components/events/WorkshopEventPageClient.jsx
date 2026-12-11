@@ -725,7 +725,6 @@ export default function WorkshopEventPageClient({
    tracking. The shared blog tokens this page grew up with set Poppins inline and
    -0.7px !important on every descendant, so this layer needs !important too. */
 const KOOTT_EVENT_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 .kwe-page.blog-typography-root,.kwe-page.blog-typography-root *{letter-spacing:0!important;}
 .kwe-page [role="heading"],.kwe-page h1,.kwe-page h2,.kwe-page h3{font-family:'Inter',system-ui,sans-serif!important;}
 .kwe-page p,.kwe-page li,.kwe-page a,.kwe-page button,.kwe-page label,.kwe-page input,.kwe-page select{font-family:'Inter',system-ui,sans-serif!important;}
