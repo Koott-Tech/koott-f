@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { X, FileText, Calendar, Loader2, User, AlertCircle, Lock, Unlock, Eye, EyeOff, Paperclip, Trash2 } from "lucide-react";
 import { psychologistApi } from "@/lib/api/staff";
+import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 
 export default function SessionCompletionModal({
   isOpen,
@@ -143,6 +144,9 @@ export default function SessionCompletionModal({
 
       await onSubmit({
         ...formData,
+        // Private notes go only from an unlocked form (story 11.1); locked, none are sent
+        // and koott-b keeps the ones it has.
+        summary_notes: privateUnlocked || fieldsOptional ? formData.summary_notes : undefined,
         report: finalReportText
       });
       setFormData({
@@ -187,13 +191,16 @@ export default function SessionCompletionModal({
     setUnlockSubmitting(true);
     setUnlockError("");
     try {
-      const r = await psychologistApi.verifyPrivateNotePassword(unlockPassword);
-      if (r?.success) {
+      // The password is checked on the server; a session that already has private
+      // notes shows them (read from koott-b) once unlocked (story 11.1).
+      const r = await unlockPrivateNotes(unlockPassword, hasPrivateNotes(session) ? session.id : null);
+      if (r.locked) {
+        setUnlockError(r.message || "Incorrect password");
+      } else {
+        if (r.notes) setFormData((prev) => ({ ...prev, summary_notes: prev.summary_notes || r.notes }));
         setPrivateUnlocked(true);
         setShowUnlockPrompt(false);
         setUnlockPassword("");
-      } else {
-        setUnlockError(r?.error || r?.message || "Incorrect password");
       }
     } catch (err) {
       setUnlockError(err?.message || "Incorrect password");

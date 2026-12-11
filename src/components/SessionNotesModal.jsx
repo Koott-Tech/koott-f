@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, EyeOff, Lock, Unlock, AlertCircle, Eye } from "lucide-react";
 import { psychologistApi } from "@/lib/api/staff";
+import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 
 function getClientLabel(session) {
   const fullName = `${session?.client?.first_name || ""} ${session?.client?.last_name || ""}`.trim();
@@ -28,6 +29,8 @@ function parseTherapistReport(text) {
 export default function SessionNotesModal({ isOpen, onClose, session }) {
   const [hasPassword, setHasPassword] = useState(null);
   const [privateUnlocked, setPrivateUnlocked] = useState(false);
+  // The notes themselves: fetched from koott-b after the unlock (story 11.1).
+  const [privateNotes, setPrivateNotes] = useState(null);
   
   const [showPrompt, setShowPrompt] = useState(false);
   const [password, setPassword] = useState("");
@@ -38,6 +41,7 @@ export default function SessionNotesModal({ isOpen, onClose, session }) {
   useEffect(() => {
     if (isOpen) {
       setPrivateUnlocked(false);
+      setPrivateNotes(null);
       setShowPrompt(false);
       setPassword("");
       setUnlockError("");
@@ -52,20 +56,23 @@ export default function SessionNotesModal({ isOpen, onClose, session }) {
   const therapistName = session.psychologist_name || "Therapist";
   const clientName = getClientLabel(session);
   const parsed = parseTherapistReport(session.report || session.session_notes);
-  const privateValue = session.summary_notes || session.session_notes;
+  const privateValue = hasPrivateNotes(session);
 
   const handleUnlockSubmit = async (e) => {
     e?.preventDefault();
     if (!password) { setUnlockError("Enter your password"); return; }
     setSubmitting(true); setUnlockError("");
     try {
-      const r = await psychologistApi.verifyPrivateNotePassword(password);
-      if (r?.success) {
+      const r = await unlockPrivateNotes(password, session.id);
+      if (r.locked) {
+        // koott-b did not take the unlock (NOTES_LOCKED): the prompt stays.
+        setPrivateUnlocked(false);
+        setUnlockError(r.message || "Incorrect password");
+      } else {
+        setPrivateNotes(r.notes);
         setPrivateUnlocked(true);
         setShowPrompt(false);
         setPassword("");
-      } else {
-        setUnlockError(r?.error || "Incorrect password");
       }
     } catch (err) {
       setUnlockError(err?.message || "Incorrect password");
@@ -150,7 +157,7 @@ export default function SessionNotesModal({ isOpen, onClose, session }) {
               <p className="text-[10px] font-semibold text-purple-600 uppercase tracking-widest">Private Notes</p>
             </div>
             {privateUnlocked ? (
-              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{privateValue || <span className="italic text-gray-400">No private notes added.</span>}</p>
+              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{privateNotes || <span className="italic text-gray-400">No private notes added.</span>}</p>
             ) : (
               <div className="flex flex-col items-center gap-3 py-6">
                 <Lock className="h-6 w-6 text-purple-600" />

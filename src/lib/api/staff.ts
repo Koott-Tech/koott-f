@@ -135,6 +135,15 @@ export const psychologistApi = {
       body: JSON.stringify({ loginPassword, newPassword }),
     });
   },
+  /**
+   * One session's private notes (story 11.1): { success, data: { private_notes } },
+   * answered only after verifyPrivateNotePassword set koott-b's unlock cookie.
+   * Without one koott-b answers 403 NOTES_LOCKED, which must not sign anyone out
+   * (requestWithoutSignOut; err.code is 'NOTES_LOCKED').
+   */
+  async getPrivateNotes(sessionId) {
+    return requestWithoutSignOut(`/psychologists/sessions/${encodeURIComponent(sessionId)}/private-notes`);
+  },
 
   // Get availability
   async getAvailability(params: any = {}) {

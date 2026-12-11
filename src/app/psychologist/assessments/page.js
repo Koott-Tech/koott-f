@@ -216,8 +216,11 @@ export default function PsychologistAssessments() {
       const mappedData = {
         summary: sessionData.summary?.trim?.() || '',
         report: sessionData.report?.trim?.() || '',
-        summary_notes: sessionData.summary_notes?.trim?.() || ''
       };
+      // Private notes go only when the form had them unlocked (story 11.1): with none,
+      // koott-b keeps what it has.
+      const privateNotes = sessionData.summary_notes?.trim?.();
+      if (privateNotes) mappedData.summary_notes = privateNotes;
 
       // Only the "Message to Team" (report) is required — it's sent to operations.
       // Client summary and therapist notes are optional.

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { X, FileText, MessageSquare, Eye, EyeOff, User, Calendar } from 'lucide-react';
 import { getSessionCompletionFields } from '@/lib/sessionCompletionFields';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
+import { hasPrivateNotes, readPrivateNotes, unlockPrivateNotes } from '@/lib/privateNotes';
+import PrivateNotesUnlockPrompt from '@/components/PrivateNotesUnlockPrompt';
 
 const labelClass = 'block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5';
 const valueBoxClass = 'bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800';
@@ -13,10 +15,55 @@ export default function SessionDetailsModal({
   isPsychologist = false
 }) {
   const [showNotes, setShowNotes] = useState(false);
+  // Private notes come from koott-b only after the server-side unlock (story 11.1):
+  // "Show" reads them with the unlock this login holds, or asks for the password.
+  const [privateNotes, setPrivateNotes] = useState(null);
+  const [notesLoaded, setNotesLoaded] = useState(false);
+  const [showPrompt, setShowPrompt] = useState(false);
+  const [notesError, setNotesError] = useState('');
+
+  // Another session, or the modal opened again: the notes are locked again.
+  const openedFor = `${isOpen}:${session?.id ?? ''}`;
+  const [notesFor, setNotesFor] = useState(openedFor);
+  if (notesFor !== openedFor) {
+    setNotesFor(openedFor);
+    setShowNotes(false);
+    setPrivateNotes(null);
+    setNotesLoaded(false);
+    setShowPrompt(false);
+    setNotesError('');
+  }
 
   if (!isOpen || !session) return null;
 
-  const { summary, report, privateNotes } = getSessionCompletionFields(session);
+  const { summary, report } = getSessionCompletionFields(session);
+  const sessionHasPrivateNotes = hasPrivateNotes(session);
+
+  const openNotes = (notes) => {
+    setPrivateNotes(notes);
+    setNotesLoaded(true);
+    setShowNotes(true);
+  };
+
+  const toggleNotes = async () => {
+    if (showNotes) { setShowNotes(false); return; }
+    if (notesLoaded) { setShowNotes(true); return; }
+    setNotesError('');
+    try {
+      const r = await readPrivateNotes(session.id);
+      if (r.locked) setShowPrompt(true);
+      else openNotes(r.notes);
+    } catch (err) {
+      setNotesError(err?.message || '');
+    }
+  };
+
+  const unlockAndShow = async (password) => {
+    const r = await unlockPrivateNotes(password, session.id);
+    if (r.locked) throw new Error(r.message || 'Incorrect password');
+    setShowPrompt(false);
+    openNotes(r.notes);
+  };
 
   const formatDate = (dateString) => {
     if (!dateString) return '—';
@@ -180,7 +227,7 @@ export default function SessionDetailsModal({
           )}
 
           {/* Private Notes — therapist only */}
-          {isPsychologist && privateNotes && (
+          {isPsychologist && sessionHasPrivateNotes && (
             <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
@@ -189,13 +236,14 @@ export default function SessionDetailsModal({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowNotes(!showNotes)}
+                  onClick={toggleNotes}
                   className="text-xs font-medium text-[#025545] hover:text-[#012f23]"
                 >
                   {showNotes ? <><EyeOff className="w-3.5 h-3.5 inline mr-1" /> Hide</> : <><Eye className="w-3.5 h-3.5 inline mr-1" /> Show</>}
                 </button>
               </div>
-              {showNotes && <div className={`${valueBoxClass} whitespace-pre-wrap`}>{privateNotes}</div>}
+              {showNotes && privateNotes && <div className={`${valueBoxClass} whitespace-pre-wrap`}>{privateNotes}</div>}
+              {notesError && <p className="text-xs text-rose-500 mt-2" role="alert">{notesError}</p>}
               <p className="text-xs text-slate-500 mt-2">Private — visible only to you and admin</p>
             </div>
           )}
@@ -214,6 +262,12 @@ export default function SessionDetailsModal({
             </div>
           )}
         </div>
+
+        <PrivateNotesUnlockPrompt
+          open={showPrompt}
+          onCancel={() => setShowPrompt(false)}
+          onUnlock={unlockAndShow}
+        />
 
         <div className="px-5 pb-5 pt-2 border-t border-slate-200">
           <button

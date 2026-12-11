@@ -48,6 +48,8 @@ import SessionCompletionModal from "../../../components/SessionCompletionModal";
 import SessionDetailsModal from "../../../components/SessionDetailsModal";
 import SessionNotesModal from "../../../components/SessionNotesModal";
 import PrivateNotePasswordModal from "../../../components/PrivateNotePasswordModal";
+import PrivateNotesUnlockPrompt from "../../../components/PrivateNotesUnlockPrompt";
+import { hasPrivateNotes as sessionHasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import ScheduleAssessmentSessionModal from "../../../components/ScheduleAssessmentSessionModal";
 import WheelPagination from "../../../components/ui/wheel-pagination";
 // Removed RescheduleRequestPopup import - reschedule requests are handled on rescheduling page
@@ -94,9 +96,10 @@ function parseTherapistReport(text) {
   };
 }
 
-function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, formatDate, privateUnlocked, hasPassword, onUnlockClick }) {
+function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, formatDate, privateUnlocked, privateNotes, hasPassword, onUnlockClick }) {
   const isOwnSession = session.psychologist_id === currentPsychologistId;
-  const hasPrivateNotes = isOwnSession && !!session.summary_notes;
+  // koott-b sends only has_private_notes; the notes come after the unlock (story 11.1).
+  const hasPrivateNotes = isOwnSession && sessionHasPrivateNotes(session);
   const parsedReport = parseTherapistReport(session.report || session.session_notes);
 
   return (
@@ -166,7 +169,7 @@ function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, 
           </div>
           {privateUnlocked ? (
             <>
-              <div className={`${valueBoxClass} whitespace-pre-wrap`}>{session.summary_notes}</div>
+              <div className={`${valueBoxClass} whitespace-pre-wrap`}>{privateNotes}</div>
               <p className="mt-2 text-caption-1-regular text-text-secondary">Visible only to you.</p>
             </>
           ) : (
@@ -213,13 +216,10 @@ export default function PsychologistSessions() {
   // Private notes password
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [hasPrivatePassword, setHasPrivatePassword] = useState(null);
-  // Unlock state for the inline history view
+  // Unlock state for the inline history view (the notes come from koott-b after the unlock)
   const [historyPrivateUnlocked, setHistoryPrivateUnlocked] = useState(false);
+  const [historyPrivateNotes, setHistoryPrivateNotes] = useState(null);
   const [showHistoryUnlock, setShowHistoryUnlock] = useState(false);
-  const [historyUnlockPwd, setHistoryUnlockPwd] = useState('');
-  const [historyUnlockErr, setHistoryUnlockErr] = useState('');
-  const [historyUnlockSubmitting, setHistoryUnlockSubmitting] = useState(false);
-  const [historyUnlockShowPlain, setHistoryUnlockShowPlain] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(() => istCalendarMonthBounds(new Date()));
@@ -251,24 +251,19 @@ export default function PsychologistSessions() {
     } catch { /* noop */ }
   };
 
-  const handleHistoryUnlock = async (e) => {
-    e?.preventDefault();
-    if (!historyUnlockPwd) { setHistoryUnlockErr('Enter your password'); return; }
-    setHistoryUnlockSubmitting(true); setHistoryUnlockErr('');
-    try {
-      const r = await psychologistApi.verifyPrivateNotePassword(historyUnlockPwd);
-      if (r?.success) {
-        setHistoryPrivateUnlocked(true);
-        setShowHistoryUnlock(false);
-        setHistoryUnlockPwd('');
-      } else {
-        setHistoryUnlockErr(r?.error || 'Incorrect password');
-      }
-    } catch (err) {
-      setHistoryUnlockErr(err?.message || 'Incorrect password');
-    } finally {
-      setHistoryUnlockSubmitting(false);
-    }
+  // The history's "Unlock to view": the password is checked on the server, then this
+  // session's notes are read. A NOTES_LOCKED answer keeps the prompt open.
+  const handleHistoryUnlock = async (password) => {
+    const r = await unlockPrivateNotes(password, selectedHistorySession?.id);
+    if (r.locked) throw new Error(r.message || 'Incorrect password');
+    setHistoryPrivateNotes(r.notes);
+    setHistoryPrivateUnlocked(true);
+    setShowHistoryUnlock(false);
+  };
+
+  const lockHistoryNotes = () => {
+    setHistoryPrivateUnlocked(false);
+    setHistoryPrivateNotes(null);
   };
 
   useEffect(() => {
@@ -314,8 +309,11 @@ export default function PsychologistSessions() {
       const mappedData = {
         summary: sessionData.summary?.trim?.() || '',
         report: sessionData.report?.trim?.() || '',
-        summary_notes: sessionData.summary_notes?.trim?.() || ''
       };
+      // Private notes go only when the form had them unlocked (story 11.1): with none,
+      // koott-b keeps what it has.
+      const privateNotes = sessionData.summary_notes?.trim?.();
+      if (privateNotes) mappedData.summary_notes = privateNotes;
       
       // Only the "Message to Team" (report) is required — it's sent to operations.
       // Client summary and therapist notes are optional.
@@ -1065,7 +1063,7 @@ export default function PsychologistSessions() {
                     setHistoryClientName('');
                     setHistorySessions([]);
                     setSelectedHistorySession(null);
-                    setHistoryPrivateUnlocked(false);
+                    lockHistoryNotes();
                   }}
                 />
               </div>
@@ -1078,6 +1076,7 @@ export default function PsychologistSessions() {
                   formatTime={formatTime}
                   formatDate={formatDate}
                   privateUnlocked={historyPrivateUnlocked}
+                  privateNotes={historyPrivateNotes}
                   hasPassword={hasPrivatePassword}
                   onUnlockClick={() => setShowHistoryUnlock(true)}
                 />
@@ -1108,7 +1107,7 @@ export default function PsychologistSessions() {
                         variant="secondary"
                         size="small"
                         className="shrink-0"
-                        onClick={() => { setSelectedHistorySession(s); setHistoryPrivateUnlocked(false); }}
+                        onClick={() => { setSelectedHistorySession(s); lockHistoryNotes(); }}
                       >
                         View
                       </Button>
@@ -1120,6 +1119,13 @@ export default function PsychologistSessions() {
           </div>
         </div>
       )}
+
+      {/* History private notes: the password prompt */}
+      <PrivateNotesUnlockPrompt
+        open={historyModalOpen && showHistoryUnlock}
+        onCancel={() => setShowHistoryUnlock(false)}
+        onUnlock={handleHistoryUnlock}
+      />
 
       {/* Feedback Modal */}
       {feedbackToView && (
