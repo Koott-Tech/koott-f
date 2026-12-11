@@ -9,6 +9,7 @@ import {
   storeAuthData,
 } from '@/lib/authStorage';
 import { identifyUser, resetUser } from '@/lib/posthog';
+import { setUser as setTrackedUser } from '@/lib/observability';
 import { identifyVisitor } from '@/analytics';
 
 const AuthContext = createContext();
@@ -83,6 +84,8 @@ export function AuthProvider({ children }) {
         const u = storedAuth.user;
         const distinctId = u?.id || u?.user_id;
         if (distinctId) identifyUser(distinctId, { role: u?.role });
+        // Error tracker: the same id and role, nothing else (lib/observability).
+        setTrackedUser(distinctId, u?.role);
 
         console.log('✅ Auth session restored:', {
           hasToken: !!storedAuth.token,
@@ -186,6 +189,7 @@ export function AuthProvider({ children }) {
     // PostHog: internal id only — never email or name
     const distinctId = userData?.id || userData?.user_id;
     if (distinctId) identifyUser(distinctId, { role: userData?.role });
+    setTrackedUser(distinctId, userData?.role);
     // Koott analytics: link this visitor to the account (login / registration)
     if (!userData?.role || userData.role === 'client') {
       identifyVisitor(authToken, (options && typeof options === 'object' && options.method) || 'password');
@@ -200,6 +204,7 @@ export function AuthProvider({ children }) {
     setIsRemembered(false);
     clearAuthData();
     resetUser();
+    setTrackedUser(null);
   };
 
   const isAuthenticated = () => {

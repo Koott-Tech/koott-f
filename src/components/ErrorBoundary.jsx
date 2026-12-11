@@ -2,6 +2,7 @@
 
 import { Component } from 'react';
 import { AlertCircle, RefreshCw, Home } from 'lucide-react';
+import { captureException } from '@/lib/observability';
 
 /**
  * Next signals notFound() and redirect() by throwing. Those are control flow,
@@ -37,7 +38,10 @@ class ErrorBoundary extends Component {
       errorInfo
     });
     
-    // Log to error tracking service if available
+    // The error tracker (lib/observability, story 13.3). With segment error.js files
+    // in place this only catches the site header, footer and providers.
+    captureException(error);
+
     // Only a code, never the error text (it can contain names or typed input).
     if (typeof window !== 'undefined' && window.gtag) {
       window.gtag('event', 'exception', {
