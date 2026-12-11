@@ -1,6 +1,7 @@
 /** @jest-environment node */
 // Story 10.2, requirements 8 and 9 (AD-13): one static, report-only CSP built from
 // the host list in lib/security/csp; COOP; reports to the same-origin route.
+// Story 10.6 (requirement 1): one COOP, same-origin-allow-popups, for every page.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { CSP_REPORT_PATH, HOSTS, buildCsp, cspDirectives, cspHeaders, imageSources, originOf } from '@/lib/security/csp';
@@ -93,11 +94,12 @@ describe('next.config.mjs headers (built output)', () => {
     expect(all.find((h) => h.key === 'Content-Security-Policy')).toBeUndefined();
   });
 
-  it('the Google popup\'s return page (/auth/callback) answers COOP unsafe-none, after the every-path entry', () => {
+  it('exactly one entry sets COOP, the every-path one: /auth/callback answers same-origin-allow-popups like every page (story 10.6)', () => {
     const { headers } = config();
-    const all = headers.findIndex((h) => h.source === '/:path*');
-    const callback = headers.findIndex((h) => h.source === '/auth/callback');
-    expect(callback).toBeGreaterThan(all);
-    expect(headers[callback].headers).toEqual([{ key: 'Cross-Origin-Opener-Policy', value: 'unsafe-none' }]);
+    const isCoop = (h) => h.key.toLowerCase() === 'cross-origin-opener-policy';
+    const setters = headers.filter((entry) => entry.headers.some(isCoop));
+    expect(setters.map((entry) => entry.source)).toEqual(['/:path*']);
+    expect(setters[0].headers.filter(isCoop)).toEqual([{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' }]);
+    expect(headers.find((entry) => entry.source === '/auth/callback')).toBeUndefined();
   });
 });
