@@ -2,9 +2,13 @@
 .kit {
   max-width: var(--container-k-marketing);
   margin: 0 auto;
-  padding: var(--spacing-k-32) 0 var(--spacing-k-64);
+  padding: var(--spacing-k-32) var(--spacing-k-page-margin-mobile) var(--spacing-k-64);
   color: var(--color-k-text-body);
   font-family: var(--font-k-sans);
+}
+
+@media (min-width: 768px) {
+  .kit { padding-inline: var(--spacing-k-page-margin-tablet); }
 }
 
 .head { margin-bottom: var(--spacing-k-32); }
