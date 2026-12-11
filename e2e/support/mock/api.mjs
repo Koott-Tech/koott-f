@@ -25,6 +25,10 @@ import {
 } from './fixtures/auth.mjs';
 import { calendarAuthUrl, calendarConnect } from './fixtures/googleCalendar.mjs';
 import {
+  clientHistory, notesPasswordStatus, privateNotes, psychologistSessions, verifyNotesPassword,
+} from './fixtures/psychologistSessions.mjs';
+import { openFile, proxyToFiles } from './fixtures/files.mjs';
+import {
   adminCoupons, allSessions, leads, navCounts, openRefunds, savedViews, taskNotifications, tasks,
 } from './fixtures/staff.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
@@ -123,6 +127,18 @@ export const ROUTES = [
   // A therapist's Google Calendar link (the state koott-b signs, story 10.1).
   ['GET', '/psychologists/google-calendar/auth-url', (ctx) => calendarAuthUrl(ctx)],
   ['POST', '/psychologists/google-calendar/connect', (ctx) => calendarConnect(ctx)],
+
+  // A therapist's sessions; private notes only after the server-side unlock (story 11.1).
+  ['GET', '/psychologists/sessions', () => psychologistSessions()],
+  ['GET', '/psychologists/private-notes/status', () => notesPasswordStatus()],
+  ['POST', '/psychologists/private-notes/verify', (ctx) => verifyNotesPassword(ctx)],
+  ['GET', '/psychologists/sessions/:id/private-notes', (ctx) => privateNotes(ctx)],
+  ['GET', '/psychologists/clients/:clientId/session-history', (ctx) => clientHistory(ctx)],
+
+  // Private files: login-checked 302 to a signed link; stored /images links 308 there (story 11.2).
+  ['GET', '/files/:bucket/:key', (ctx) => openFile(ctx)],
+  ['GET', '/images/session-attachments/:key', proxyToFiles('session-attachments')],
+  ['GET', '/images/manual-bookings/:key', proxyToFiles('manual-bookings')],
 
   // Paying for a booking (Razorpay checkout itself is stubbed in the browser).
   ['POST', '/payment/create-order', (ctx) => createOrder(ctx)],

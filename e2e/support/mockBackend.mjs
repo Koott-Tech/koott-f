@@ -23,6 +23,9 @@ export const USERS = {
   hr: { id: 'u-hr', email: 'hr@e2e.test', role: 'hr', first_name: 'E2E', last_name: 'HR' },
   marketing: { id: 'u-mkt', email: 'mkt@e2e.test', role: 'marketing', first_name: 'E2E', last_name: 'Marketing' },
   staff: { id: 'u-staff', email: 'staff@e2e.test', role: 'staff', first_name: 'E2E', last_name: 'Staff' },
+  finance: { id: 'u-fin', email: 'finance@e2e.test', role: 'finance', first_name: 'E2E', last_name: 'Finance' },
+  // The therapist whose sessions fixtures/psychologistSessions.mjs serves (story 11.1).
+  psychologist: { id: 'p1', email: 'ravi@e2e.test', role: 'psychologist', first_name: 'Ravi', last_name: 'Rao' },
   client: CLIENT_ACCOUNT,
 };
 

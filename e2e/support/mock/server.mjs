@@ -10,6 +10,7 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { MOCK_PORT, createMockApi } from './api.mjs';
+import { SIGNED_FILE_PNG, SIGNED_PATH } from './fixtures/files.mjs';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -23,6 +24,12 @@ export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = tr
   const server = http.createServer((req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
     if (req.url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain', ...CORS }); res.end('ok'); return; }
+    // A signed link /api/files handed out (fixtures/files.mjs, story 11.2): a picture.
+    if (req.method === 'GET' && req.url.startsWith(SIGNED_PATH) && req.url.includes('token=')) {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=0' });
+      res.end(SIGNED_FILE_PNG);
+      return;
+    }
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
