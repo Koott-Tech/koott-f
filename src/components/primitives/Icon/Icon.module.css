@@ -1,0 +1,12 @@
+/* Icon skin (story 1.3): colour from the icon-* roles only. */
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.tone-default { color: var(--color-k-icon-default); }
+.tone-muted { color: var(--color-k-icon-muted); }
+.tone-brand { color: var(--color-k-icon-brand); }
+.tone-on-brand { color: var(--color-k-icon-on-brand); }
+.tone-current { color: currentColor; }

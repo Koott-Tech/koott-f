@@ -1,0 +1,92 @@
+// The public icon set (story 1.3): Untitled UI's free Line icons through
+// `@untitledui/icons` (MIT; user Decision 2026-12-08). One import per icon so
+// a page only ships the icons it names. Names are Untitled UI's own, in kebab
+// case (DESIGN.md › Components › Icons, core set). To add one: import it from
+// `@untitledui/icons/<PascalName>` and add a line here.
+
+import { AlertCircle } from '@untitledui/icons/AlertCircle';
+import { ArrowLeft } from '@untitledui/icons/ArrowLeft';
+import { ArrowRight } from '@untitledui/icons/ArrowRight';
+import { Award01 } from '@untitledui/icons/Award01';
+import { Bell01 } from '@untitledui/icons/Bell01';
+import { Briefcase01 } from '@untitledui/icons/Briefcase01';
+import { Calendar } from '@untitledui/icons/Calendar';
+import { Certificate01 } from '@untitledui/icons/Certificate01';
+import { Check } from '@untitledui/icons/Check';
+import { CheckCircle } from '@untitledui/icons/CheckCircle';
+import { ChevronDown } from '@untitledui/icons/ChevronDown';
+import { ChevronLeft } from '@untitledui/icons/ChevronLeft';
+import { ChevronRight } from '@untitledui/icons/ChevronRight';
+import { ChevronUp } from '@untitledui/icons/ChevronUp';
+import { Clock } from '@untitledui/icons/Clock';
+import { CreditCard01 } from '@untitledui/icons/CreditCard01';
+import { Edit02 } from '@untitledui/icons/Edit02';
+import { FilterLines } from '@untitledui/icons/FilterLines';
+import { Globe01 } from '@untitledui/icons/Globe01';
+import { Headphones01 } from '@untitledui/icons/Headphones01';
+import { Heart } from '@untitledui/icons/Heart';
+import { HelpCircle } from '@untitledui/icons/HelpCircle';
+import { Home01 } from '@untitledui/icons/Home01';
+import { InfoCircle } from '@untitledui/icons/InfoCircle';
+import { Lock01 } from '@untitledui/icons/Lock01';
+import { LogOut01 } from '@untitledui/icons/LogOut01';
+import { Menu01 } from '@untitledui/icons/Menu01';
+import { MessageCircle01 } from '@untitledui/icons/MessageCircle01';
+import { Phone } from '@untitledui/icons/Phone';
+import { Play } from '@untitledui/icons/Play';
+import { Plus } from '@untitledui/icons/Plus';
+import { RefreshCw01 } from '@untitledui/icons/RefreshCw01';
+import { SearchMd } from '@untitledui/icons/SearchMd';
+import { Share07 } from '@untitledui/icons/Share07';
+import { ShieldTick } from '@untitledui/icons/ShieldTick';
+import { Star01 } from '@untitledui/icons/Star01';
+import { Translate01 } from '@untitledui/icons/Translate01';
+import { User01 } from '@untitledui/icons/User01';
+import { VideoRecorder } from '@untitledui/icons/VideoRecorder';
+import { XClose } from '@untitledui/icons/XClose';
+
+/** name → Untitled UI Line component. */
+export const ICONS = {
+  'alert-circle': AlertCircle,
+  'arrow-left': ArrowLeft,
+  'arrow-right': ArrowRight,
+  'award-01': Award01,
+  'bell-01': Bell01,
+  'briefcase-01': Briefcase01,
+  calendar: Calendar,
+  'certificate-01': Certificate01,
+  check: Check,
+  'check-circle': CheckCircle,
+  'chevron-down': ChevronDown,
+  'chevron-left': ChevronLeft,
+  'chevron-right': ChevronRight,
+  'chevron-up': ChevronUp,
+  clock: Clock,
+  'credit-card-01': CreditCard01,
+  'edit-02': Edit02,
+  'filter-lines': FilterLines,
+  'globe-01': Globe01,
+  'headphones-01': Headphones01,
+  heart: Heart,
+  'help-circle': HelpCircle,
+  'home-01': Home01,
+  'info-circle': InfoCircle,
+  'lock-01': Lock01,
+  'log-out-01': LogOut01,
+  'menu-01': Menu01,
+  'message-circle-01': MessageCircle01,
+  phone: Phone,
+  play: Play,
+  plus: Plus,
+  'refresh-cw-01': RefreshCw01,
+  'search-md': SearchMd,
+  'share-07': Share07,
+  'shield-tick': ShieldTick,
+  'star-01': Star01,
+  'translate-01': Translate01,
+  'user-01': User01,
+  'video-recorder': VideoRecorder,
+  'x-close': XClose,
+};
+
+export const ICON_NAMES = Object.keys(ICONS);
