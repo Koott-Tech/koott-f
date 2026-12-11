@@ -1,0 +1,34 @@
+/* Skeleton skin (story 1.3; DESIGN.md › skeleton): quiet fill, 1.4s opacity
+   pulse, static under reduced motion. */
+.skeleton {
+  display: block;
+  background: var(--color-k-surface-quiet);
+  animation: pulse 1.4s ease-in-out infinite alternate;
+}
+
+.line {
+  width: 100%;
+  height: 14px;
+  border-radius: var(--radius-k-full);
+}
+.block {
+  width: 100%;
+  height: 96px;
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+}
+.circle { border-radius: var(--radius-k-full); }
+.pill {
+  width: 96px;
+  height: var(--spacing-k-control-md);
+  border-radius: var(--radius-k-control);
+}
+
+@keyframes pulse {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}

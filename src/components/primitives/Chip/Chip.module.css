@@ -1,0 +1,68 @@
+/* Chip skin (story 1.3; DESIGN.md › Components › Chip). */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-k-8);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-6);
+  height: 36px;
+  padding: 0 var(--spacing-k-12);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-control);
+  background: var(--color-k-surface-card);
+  color: var(--color-k-text-body);
+  font-family: var(--font-k-sans);
+  font-size: var(--text-k-label-medium);
+  line-height: var(--text-k-label-medium--line-height);
+  font-weight: var(--text-k-label-medium--font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--km-dur-press) var(--km-ease-out),
+    background var(--km-dur-hover) var(--km-ease-hover);
+}
+
+.quiet {
+  background: var(--color-k-action-quiet);
+  border-color: transparent;
+}
+
+.chip[data-preview='hover'] { background: var(--color-k-surface-quiet); }
+@media (hover: hover) {
+  .chip[data-hovered]:not([data-selected]) { background: var(--color-k-surface-quiet); }
+}
+
+/* Selected: mint fill + 1.5px brand ring (inset, so the chip keeps its size). */
+.chip[data-selected] {
+  background: var(--k-gradient-selected);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 var(--k-stroke-strong) var(--color-k-border-brand);
+  color: var(--color-k-text-primary);
+  font-weight: 600;
+}
+.check { color: var(--color-k-text-brand); }
+
+.chip[data-pressed],
+.chip[data-preview='pressed'] { transform: scale(0.97); }
+
+.chip[data-focus-visible],
+.chip[data-preview='focus'] {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+.chip[data-disabled] {
+  background: var(--color-k-surface-quiet);
+  color: var(--color-k-text-disabled);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip { transition: none; }
+}

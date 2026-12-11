@@ -1,0 +1,163 @@
+/* Button skin (story 1.3; DESIGN.md › Components › Button). Tokens only.
+   States come from react-aria's data attributes: data-hovered (pointer only),
+   data-pressed, data-focus-visible (keyboard only), data-disabled, data-pending.
+   data-preview draws a state for the kit page. */
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: var(--spacing-k-8);
+  border: var(--k-stroke-default) solid transparent;
+  border-radius: var(--radius-k-control);
+  font-family: var(--font-k-sans);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--km-dur-press) var(--km-ease-out),
+    background var(--km-dur-hover) var(--km-ease-hover),
+    box-shadow var(--km-dur-hover) var(--km-ease-hover);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+}
+
+/* ── Sizes ── */
+.lg {
+  height: var(--spacing-k-control-lg);
+  padding: 0 var(--spacing-k-28);
+  font-size: var(--text-k-label-lg);
+  line-height: var(--text-k-label-lg--line-height);
+  font-weight: var(--text-k-label-lg--font-weight);
+}
+.md {
+  height: var(--spacing-k-control-md);
+  padding: 0 var(--spacing-k-24);
+  font-size: var(--text-k-label);
+  line-height: var(--text-k-label--line-height);
+  font-weight: var(--text-k-label--font-weight);
+}
+.sm {
+  height: var(--spacing-k-control-sm);
+  padding: 0 var(--spacing-k-12);
+  gap: var(--spacing-k-4);
+  font-size: var(--text-k-label);
+  line-height: var(--text-k-label--line-height);
+  font-weight: var(--text-k-label--font-weight);
+}
+.full { width: 100%; }
+
+/* ── Kinds ── */
+.primary {
+  background: var(--k-gradient-action);
+  border-color: var(--color-k-border-on-brand);
+  box-shadow: var(--shadow-k-button-primary);
+  color: var(--color-k-text-on-brand);
+}
+.primary[data-preview='hover'] { background: var(--k-gradient-action-hover); }
+.primary[data-pressed],
+.primary[data-preview='pressed'] {
+  background: var(--k-gradient-action-pressed);
+  box-shadow: var(--shadow-k-button-primary-pressed);
+}
+
+.secondary {
+  background: var(--color-k-action-secondary);
+  border-color: var(--color-k-border-default);
+  box-shadow: var(--shadow-k-xs);
+  color: var(--color-k-text-primary);
+}
+.secondary[data-preview='hover'] { background: var(--color-k-surface-quiet); }
+.secondary[data-pressed],
+.secondary[data-preview='pressed'] { background: var(--color-k-surface-hover); }
+
+.quiet {
+  background: var(--color-k-action-quiet);
+  color: var(--color-k-text-primary);
+}
+.quiet[data-preview='hover'],
+.quiet[data-pressed],
+.quiet[data-preview='pressed'] { background: var(--color-k-surface-hover); }
+
+.ghost {
+  background: transparent;
+  color: var(--color-k-text-secondary);
+}
+.ghost[data-preview='hover'] { background: var(--color-k-surface-quiet); }
+.ghost[data-pressed],
+.ghost[data-preview='pressed'] { background: var(--color-k-surface-hover); }
+
+.danger {
+  background: var(--color-k-status-error-bg);
+  border-color: var(--color-k-border-error);
+  color: var(--color-k-text-error);
+}
+.danger[data-preview='hover'],
+.danger[data-pressed],
+.danger[data-preview='pressed'] { box-shadow: var(--shadow-k-xs); }
+
+/* The lime Book button: therapist card only (Figma 8043:32090). 14/20 700. */
+.book {
+  background: var(--k-gradient-book-lime);
+  color: var(--color-k-text-on-book);
+  font-weight: 700;
+}
+.book.md,
+.book.sm { line-height: 20px; }
+.book[data-preview='hover'],
+.book[data-pressed],
+.book[data-preview='pressed'] { box-shadow: var(--shadow-k-xs); }
+
+/* Hover is polish for pointers that hover (EXPERIENCE › Interaction primitives). */
+@media (hover: hover) {
+  .primary[data-hovered]:not([data-pressed]) { background: var(--k-gradient-action-hover); }
+  .secondary[data-hovered]:not([data-pressed]) { background: var(--color-k-surface-quiet); }
+  .quiet[data-hovered] { background: var(--color-k-surface-hover); }
+  .ghost[data-hovered]:not([data-pressed]) { background: var(--color-k-surface-quiet); }
+  .danger[data-hovered],
+  .book[data-hovered] { box-shadow: var(--shadow-k-xs); }
+}
+
+/* Press: scale .97 (km-press). Not while busy or disabled. */
+.button[data-pressed]:not([data-pending]):not([data-disabled]),
+.button[data-preview='pressed'] { transform: scale(0.97); }
+
+/* Keyboard focus: the 2px focus-outline with a 2px offset. */
+.button { outline: none; }
+.button[data-focus-visible],
+.button[data-preview='focus'] {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+/* Disabled: the quiet fill and disabled text, no ring or depth. */
+.button[data-disabled] {
+  background: var(--color-k-action-disabled);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-k-text-disabled);
+  cursor: default;
+}
+
+/* Loading: the label stays (keeps the width and the accessible name) but is
+   not seen; the spinner sits over it. react-aria ignores presses while pending. */
+.button[data-pending] { cursor: default; }
+.button[data-pending] .label { opacity: 0; }
+.spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* Reduced motion: press feedback is instant (no transition). */
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+}

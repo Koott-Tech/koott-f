@@ -1,0 +1,29 @@
+/* Avatar skin (story 1.3; DESIGN.md › avatar). Initials use text-brand-on-tint:
+   text-brand on the input fill is 4.49:1, just under AA for small text. */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-input);
+  color: var(--color-k-text-brand-on-tint);
+  font-family: var(--font-k-sans);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.ring { box-shadow: 0 0 0 3px var(--color-k-surface-quiet); }
+
+.img {
+  display: block;
+  object-fit: cover;
+}
+
+.s24 { width: 24px; height: 24px; font-size: 10px; }
+.s32 { width: 32px; height: 32px; font-size: 12px; }
+.s44 { width: 44px; height: 44px; font-size: 16px; }
+.s48 { width: 48px; height: 48px; font-size: 16px; }
+.s56 { width: 56px; height: 56px; font-size: 18px; }
+.s64 { width: 64px; height: 64px; font-size: 20px; }
