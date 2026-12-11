@@ -9,6 +9,7 @@ import { authApi } from "@/lib/api/client";
 import { validatePassword } from "@/lib/passwordValidation";
 import CustomSelect from "@/components/CustomSelect";
 import LoginSheet2 from "@/components/login2/LoginSheet2";
+import { useOverlayHold } from "@/lib/openOverlays";
 // import { isClientContactComplete } from "@/lib/contactValidation"; // Removed - contact details collected during signup
 // import GoogleSignIn from "@/components/GoogleSignIn"; // Commented out - users login with email/password only
 
@@ -24,6 +25,8 @@ export default function AuthModal({
 }) {
   const { login, isRemembered } = useAuth();
   const router = useRouter();
+  // While the popup is open the floating WhatsApp button steps aside (story 2.1).
+  useOverlayHold(Boolean(open));
 
   const [activeTab, setActiveTab] = useState(defaultTab); // 'login' | 'signup'
   // The sheet from the Koott 2.0 design signs in with a phone code; "Try another way"

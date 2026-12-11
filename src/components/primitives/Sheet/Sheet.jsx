@@ -10,6 +10,7 @@ import {
   ModalOverlay,
   OverlayTriggerStateContext,
 } from 'react-aria-components';
+import { useOverlayHold } from '@/lib/openOverlays';
 import { IconButton } from '../IconButton';
 import { sheetManager } from './sheetManager';
 import styles from './Sheet.module.css';
@@ -18,15 +19,38 @@ import styles from './Sheet.module.css';
 const DRAG_CLOSE_DISTANCE = 96;
 const DRAG_CLOSE_SPEED = 0.5;
 
+/** The two shapes: the bottom sheet / centred dialog, and the full-height menu from the left (SiteMenu). */
+export const SHEET_VARIANTS = ['sheet', 'menu'];
+
 /**
  * The surface every sheet and the Select's phone list share: the veil, the
  * panel (bottom sheet under 600, centred 440 dialog from 600), the grip that
  * can be dragged down, the close button and the title. Not exported from the
  * folder's index on its own; use Sheet.
+ *
+ * `variant="menu"` (story 2.1, SiteMenu): a full-screen panel that slides in
+ * from the left (400 wide from 600), with no grip; its top row holds
+ * `headStart` (the logo) and the close button. While open, every surface holds
+ * a place in lib/openOverlays, so the WhatsApp button steps aside.
  */
-export function SheetSurface({ isOpen, onClose, title, description, children, className, bodyClassName, dialogProps }) {
+export function SheetSurface({
+  isOpen,
+  onClose,
+  title,
+  description,
+  children,
+  className,
+  bodyClassName,
+  dialogProps,
+  variant = 'sheet',
+  closeLabel = 'Close',
+  headStart,
+  hideTitle = false,
+}) {
   const panel = useRef(null);
   const drag = useRef(null);
+  useOverlayHold(isOpen);
+  const isMenu = variant === 'menu';
 
   const onGripDown = (event) => {
     if (event.button !== undefined && event.button !== 0) return;
@@ -60,23 +84,32 @@ export function SheetSurface({ isOpen, onClose, title, description, children, cl
         if (!open) onClose();
       }}
       isDismissable
-      className={styles.veil}
+      className={clsx(styles.veil, isMenu && styles.menuVeil)}
     >
-      <Modal ref={panel} className={clsx(styles.sheet, className)} data-k-sheet="">
-        <Dialog className={styles.dialog} {...dialogProps}>
-          <div
-            className={styles.grip}
-            aria-hidden="true"
-            data-testid="sheet-grip"
-            onPointerDown={onGripDown}
-            onPointerMove={onGripMove}
-            onPointerUp={onGripUp}
-            onPointerCancel={onGripUp}
-          >
-            <span className={styles.gripBar} />
-          </div>
-          <IconButton icon="x-close" aria-label="Close" size="sm" tone="glass" className={styles.close} onPress={onClose} />
-          <div className={styles.head}>
+      <Modal ref={panel} className={clsx(isMenu ? styles.menu : styles.sheet, className)} data-k-sheet="" data-variant={variant}>
+        <Dialog className={clsx(styles.dialog, isMenu && styles.menuDialog)} {...dialogProps}>
+          {isMenu ? (
+            <div className={styles.menuHead}>
+              {headStart}
+              <IconButton icon="x-close" aria-label={closeLabel} onPress={onClose} />
+            </div>
+          ) : (
+            <>
+              <div
+                className={styles.grip}
+                aria-hidden="true"
+                data-testid="sheet-grip"
+                onPointerDown={onGripDown}
+                onPointerMove={onGripMove}
+                onPointerUp={onGripUp}
+                onPointerCancel={onGripUp}
+              >
+                <span className={styles.gripBar} />
+              </div>
+              <IconButton icon="x-close" aria-label={closeLabel} size="sm" tone="glass" className={styles.close} onPress={onClose} />
+            </>
+          )}
+          <div className={clsx(styles.head, hideTitle && styles.visuallyHidden)}>
             <Heading slot="title" className={styles.title}>{title}</Heading>
             {description ? <p className={styles.description}>{description}</p> : null}
           </div>
@@ -108,9 +141,24 @@ export function SheetSurface({ isOpen, onClose, title, description, children, cl
  *
  * Props: `title` (required: the dialog's name), `description`, `isOpen` +
  * `onOpenChange` (or inside SheetTrigger), children (nodes, or a function of
- * `{ close }`), `className`, `bodyClassName`.
+ * `{ close }`), `className`, `bodyClassName`; `variant` ('sheet' | 'menu'),
+ * `closeLabel` (the close button's name, "Close" by default), `headStart`
+ * (menu: what sits left of the close button) and `hideTitle` (the title still
+ * names the dialog but is not drawn).
  */
-export function Sheet({ isOpen: isOpenProp, onOpenChange, title, description, children, className, bodyClassName }) {
+export function Sheet({
+  isOpen: isOpenProp,
+  onOpenChange,
+  title,
+  description,
+  children,
+  className,
+  bodyClassName,
+  variant,
+  closeLabel,
+  headStart,
+  hideTitle,
+}) {
   const trigger = useContext(OverlayTriggerStateContext);
   const isOpen = isOpenProp ?? trigger?.isOpen ?? false;
   const id = useId();
@@ -139,6 +187,10 @@ export function Sheet({ isOpen: isOpenProp, onOpenChange, title, description, ch
       description={description}
       className={className}
       bodyClassName={bodyClassName}
+      variant={variant}
+      closeLabel={closeLabel}
+      headStart={headStart}
+      hideTitle={hideTitle}
     >
       {typeof children === 'function' ? children({ close }) : children}
     </SheetSurface>

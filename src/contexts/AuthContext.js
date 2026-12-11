@@ -155,3 +155,12 @@ export function useAuth() {
   }
   return context;
 }
+
+/**
+ * The same context as useAuth, or null outside an AuthProvider (story 2.1: the
+ * site frame's parts also render on the kit page and in unit tests, with no
+ * provider around them; there they draw the signed-out frame).
+ */
+export function useOptionalAuth() {
+  return useContext(AuthContext) ?? null;
+}
