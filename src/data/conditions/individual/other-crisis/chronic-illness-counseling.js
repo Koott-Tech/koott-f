@@ -1,4 +1,6 @@
 /** CHRONIC ILLNESS — INDIVIDUAL > OTHER CRISIS. Served at /chronic-illness-counseling. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "chronic-illness-counseling",
   "hero_title": "Best online counselling for Chronic Illness Treatment in Malayalam",
@@ -91,7 +93,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

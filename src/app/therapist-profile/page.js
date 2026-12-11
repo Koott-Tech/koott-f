@@ -24,6 +24,7 @@ import {
   CHILD_SPEC_INITIAL_SESSION_DURATION,
   CHILD_SPEC_VARIANT_DISPLAY_ORDER,
 } from '@/lib/childSpecSessionDurations';
+import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL } from '@/lib/contact';
 // import QuickContactModal from '@/components/QuickContactModal'; // Removed - contact details collected during signup
 
 dayjs.extend(utc);
@@ -2877,7 +2878,7 @@ const TherapistProfileContent = () => {
       {/* Support Contact Section */}
       <div className="w-screen max-w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] h-auto md:h-[100px] bg-[#025545] flex items-center justify-center py-4 md:py-0 mt-8 md:mt-12" style={{ marginBottom: 0 }}>
         <p className="text-white text-xs md:text-sm text-center px-4 support-contact-text">
-          If you didn&apos;t find what you were looking for, please reach out to us at hey@koott.com or +91-9539007766. We&apos;re here for you - for anything you might need.
+          If you didn&apos;t find what you were looking for, please reach out to us at {SUPPORT_EMAIL} or {SUPPORT_PHONE_INTL}. We&apos;re here for you - for anything you might need.
         </p>
         <style dangerouslySetInnerHTML={{__html: `
           @media (max-width: 767px) {

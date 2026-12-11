@@ -35,8 +35,9 @@ import { profileSlug } from '@/lib/therapistSlug';
 import TherapistCard2 from '@/components/home2/TherapistCard2';
 import { HOME2_CSS } from '@/components/home2/home2.css';
 import { LANDING2_CSS } from './landing2.css';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const ART = '/design/home2';
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' };

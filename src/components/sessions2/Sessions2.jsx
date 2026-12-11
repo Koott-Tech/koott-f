@@ -32,11 +32,12 @@ import {
   CopyButton, Icon, Stars, initials, kindOf, money, nameOf, nearWhen, offsetOf, photoOf, placeOf, refOf,
   startOf, statusOf, timeIn, whenOf, zoneLabel,
 } from './shared';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 /** The link the client joins on. Different bookings carry it under different names. */
 const meetOf = (s) => s?.google_meet_link || s?.google_meet_join_url || s?.meeting_link || s?.google_calendar_link || '';
 
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const OPEN_REFUND = ['requested', 'pending', 'approved', 'processing', 'initiated'];
 
 export default function Sessions2() {

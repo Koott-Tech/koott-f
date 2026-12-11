@@ -1,4 +1,6 @@
 /** PARENTAL COUNSELLING — RELATIONSHIP. Served at /parental-counselling. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "parental-counselling",
   "hero_title": "Best Malayali Psychologist for Parental Counselling Online",
@@ -86,7 +88,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

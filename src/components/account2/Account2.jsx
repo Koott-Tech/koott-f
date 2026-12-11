@@ -34,8 +34,9 @@ import { countryOfZone, flagEmoji } from '@/lib/timeZoneCountry';
 import { useJoinWindow } from '@/lib/useJoinWindow';
 import SessionNote from './SessionNote';
 import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const careLink = (text) => `https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent(text)}`;
 
 

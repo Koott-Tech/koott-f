@@ -1,4 +1,6 @@
 /** FEMALE SEXUAL CONCERNS — SEXUAL & INTIMACY. Served at /female-sexual-concerns. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "female-sexual-concerns",
   "hero_title": "Best Online Counseling for Female Sexual Concerns in Malayalam",
@@ -101,7 +103,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

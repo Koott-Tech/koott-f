@@ -1,4 +1,5 @@
 import styles from "../privacy-policy/privacy-policy.module.css";
+import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL } from '@/lib/contact';
 
 /**
  * Terms and Conditions of Service.
@@ -173,7 +174,7 @@ export default function TermsAndConditionsPage() {
                     <li key={19}>{"Advertisement: Koott may place advertisements on the Website."}</li>
                     <li key={20}>{"Assignment: Users may not assign rights without Koott’s consent."}</li>
                     <li key={21}>{"Conflict of Terms: Order of precedence: Privacy Policy → TOS → Refund Policy → Other Policies."}</li>
-                    <li key={22}>{"Complaints: Users may contact support at care@koott.in or call +91 95671 61611."}</li>
+                    <li key={22}>{`Complaints: Users may contact support at ${SUPPORT_EMAIL} or call ${SUPPORT_PHONE_INTL}.`}</li>
                     <li key={23}>{"If a video session is scheduled within 1 hour of the appointment, the Google Meet link will be sent at least 5 minutes prior to the appointment."}</li>
                 </ul>
             </div>

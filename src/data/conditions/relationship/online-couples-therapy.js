@@ -1,4 +1,6 @@
 /** COUPLES COUNSELLING — RELATIONSHIP. Served at /online-couples-therapy. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "online-couples-therapy",
   "hero_title": "When Relationships Feel Difficult, Online Couples Therapy Can Help",
@@ -101,7 +103,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

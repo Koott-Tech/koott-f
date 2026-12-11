@@ -1,4 +1,6 @@
 /** MALE SEXUAL CONCERNS — SEXUAL & INTIMACY. Served at /male-sexual-concerns. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "male-sexual-concerns",
   "hero_title": "Best Online Counseling for Men’s Sexual Concerns in Malayalam",
@@ -91,7 +93,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

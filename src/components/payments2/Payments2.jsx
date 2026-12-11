@@ -18,8 +18,9 @@ import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api/client';
 import { SESSIONS2_CSS } from '@/components/sessions2/sessions2.css';
 import { CopyButton, Icon, money, refOf, stampOf } from '@/components/sessions2/shared';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 
 /** The badge on a card: Paid / Refund in progress / Refunded / Partly refunded. */
 function markOf(p) {

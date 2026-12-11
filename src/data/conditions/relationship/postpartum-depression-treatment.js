@@ -1,4 +1,6 @@
 /** POSTPARTUM DEPRESSION — RELATIONSHIP. Served at /postpartum-depression-treatment. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "postpartum-depression-treatment",
   "hero_title": "Best online counselling for Postpartum Depression Treatment in Malayalam",
@@ -91,7 +93,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

@@ -36,6 +36,8 @@ import { publicApi } from '@/lib/api/public';
 import RescheduleModal from '@/components/RescheduleModal';
 import { useBookingDraft } from '@/components/ResumeBookingCard';
 import { therapistSlug } from '@/components/TherapistProfile';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, REFUND_RULE } from '@/lib/policy';
 
 /* ── formatting ─────────────────────────────────────────────────────────── */
 
@@ -293,7 +295,7 @@ function Ticket({ session, draft, client, onUpdate }) {
  * cancelled at once and refunded automatically. Closer than that the dashboard opens
  * LateSheet instead (no refund; send a request or talk to Operations on WhatsApp).
  */
-const CANCEL_HOURS = 24;
+const CANCEL_HOURS = CANCEL_WINDOW_HOURS; // lib/policy
 function UpdateSheet({ session, onClose, onDone, onLate }) {
   const [step, setStep] = useState('view'); // view | confirm | busy | done
   const [msg, setMsg] = useState('');
@@ -347,7 +349,7 @@ function UpdateSheet({ session, onClose, onDone, onLate }) {
             <p className="cdb-sheet-note">To move it to another time instead, use Change date &amp; time.</p>
             <div className="cdb-policy">
               <b>Cancelling</b>
-              <span>{CANCEL_HOURS} hours or more before the session: cancelled at once and refunded automatically.</span>
+              <span>{CANCELLATION_RULE} It is cancelled at once and refunded automatically.</span>
               <span>Less than {CANCEL_HOURS} hours before: not refunded. You can send a request to our team or talk to us on WhatsApp.</span>
             </div>
             {err && <p className="cdb-sheet-err">{err}</p>}
@@ -358,7 +360,7 @@ function UpdateSheet({ session, onClose, onDone, onLate }) {
             ) : (
               <div className="cdb-confirm">
                 <p>{early
-                  ? 'Cancel this session? It is cancelled now and your payment is refunded to the same account in 5–7 working days.'
+                  ? `Cancel this session? It is cancelled now. ${REFUND_RULE}`
                   : `Your session is in less than ${CANCEL_HOURS} hours. Send a cancellation request to our team?`}</p>
                 <div className="cdb-row2">
                   <button type="button" className="cdb-btn" onClick={() => setStep('view')} disabled={step === 'busy'}>Back</button>
@@ -525,7 +527,7 @@ function HistoryRow({ session, open, onToggle, onRate }) {
 /* ── booked sessions, to the Figma post-payment screens ─────────────────── */
 
 const ART = '/design/dashboard';
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 // Operations' WhatsApp (NEXT_PUBLIC_OPERATIONS_WHATSAPP, digits only); the care number until it's set.
 const OPS_WHATSAPP = String(process.env.NEXT_PUBLIC_OPERATIONS_WHATSAPP || '').replace(/\D/g, '') || CARE_WHATSAPP;
 const opsLink = (text) => `https://wa.me/${OPS_WHATSAPP}?text=${encodeURIComponent(text)}`;

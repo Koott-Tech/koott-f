@@ -19,14 +19,15 @@
  *   node backend/scripts/seedFooterConfig.js --force
  */
 
+import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
 export const DEFAULT_FOOTER = {
   brand: {
     company: 'Koott Care Pvt. Ltd.',
     address: ['Mini Bypass Road, Puthiyara', 'Kozhikode, Kerala 673004'],
-    email: 'care@koott.in',
-    phone: '+91 8606 040400',
-    // Wired to the same number the floating WhatsApp button uses.
-    whatsapp: 'https://wa.me/918606040400',
+    email: SUPPORT_EMAIL,
+    phone: SUPPORT_PHONE_INTL,
+    // The same number the floating WhatsApp button uses (lib/contact).
+    whatsapp: whatsappUrl(),
   },
 
   columns: [

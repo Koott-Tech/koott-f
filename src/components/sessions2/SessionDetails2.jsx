@@ -38,6 +38,7 @@ import {
   CalendarMenu, CopyButton, Icon, Stars, dayOf, initials, kindOf, minutesOf, money, nameOf, photoOf, placeOf, refOf,
   stampOf, startOf, statusOf, whenOf,
 } from './shared';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 /** The clock time in a zone, for the card's second line. */
 const timeIn = (date, tz) => (date
@@ -65,7 +66,7 @@ function shortZone(tz) {
   } catch { return ''; }
 }
 
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 
 /** The hero's heading and line, which say what became of this session. */
 function heroFor(session, at, tz) {

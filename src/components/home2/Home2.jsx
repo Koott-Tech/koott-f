@@ -47,6 +47,7 @@ import Menu2 from './Menu2';
 import FollowUpSheet from './FollowUpSheet';
 import { HOME2_CSS } from './home2.css';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 const ART = '/design/home2';
 
@@ -69,7 +70,7 @@ const TABS = [
 ];
 
 // The care team's WhatsApp, the same number the client dashboard uses.
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 
 // Figma "Trust" (8029:23898). Icons are drawn here rather than imported so the
 // section carries no extra request.

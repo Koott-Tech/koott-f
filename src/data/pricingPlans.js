@@ -15,6 +15,8 @@
  * Everything else — names, prices, validity, seniority — is exactly as published.
  */
 
+import { CANCELLATION_RULE, REFUND_RULE } from '@/lib/policy';
+
 export const PRICING_PLANS = [
   {
     id: 'single-session',
@@ -85,7 +87,7 @@ export const PRICING_DEFAULTS = {
     lead: 'Pay for one session at a time, or take a package and keep the same therapist through it. Every plan is with a licensed Malayali psychologist.',
   },
   plans: PRICING_PLANS,
-  fine: 'Prices are per person and include GST where applicable. Sessions can be rescheduled free of charge up to 24 hours before the appointment — see our refund policy.',
+  fine: `Prices are per person and include GST where applicable. ${CANCELLATION_RULE} ${REFUND_RULE} See our refund policy.`,
 };
 
 export default PRICING_PLANS;

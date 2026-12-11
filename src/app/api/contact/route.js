@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publicApi } from '@/lib/api/public';
+import { SUPPORT_EMAIL } from '@/lib/contact';
 
 /**
  * Contact form relay.
@@ -91,7 +92,7 @@ export async function POST(request) {
     // No name, email or phone in logs (AD-21).
     console.warn('[api/contact] enquiry received but no mail transport is configured:', { reason });
     return NextResponse.json(
-      { message: 'Contact delivery is not configured yet. Please email admin@koott.in directly.' },
+      { message: `Contact delivery is not configured yet. Please email ${SUPPORT_EMAIL} directly.` },
       { status: 501 }
     );
   }

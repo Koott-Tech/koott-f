@@ -1,4 +1,6 @@
 /** IMPROVING COMMUNICATION — RELATIONSHIP. Served at /improve-communication-in-relationship. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "improve-communication-in-relationship",
   "hero_title": "Best online counselling for Improving Communication in Relationships in Malayalam",
@@ -86,7 +88,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

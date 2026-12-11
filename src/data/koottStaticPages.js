@@ -9,6 +9,8 @@
  * Generated from the live site — regenerate rather than hand-editing the copy.
  */
 
+import { SUPPORT_PHONE } from '@/lib/contact';
+
 export const KOOTT_STATIC_PAGES = {
   "selfhelp": {
     "slug": "selfhelp",
@@ -2324,7 +2326,7 @@ export const KOOTT_STATIC_PAGES = {
           },
           {
             "title": "Mental Health Support in Bangalore",
-            "body": "If you’re in need of support, our dedicated team of psychologists in Bangalore is here to help you navigate tough times. Your well-being is our priority, and we’re here to provide guidance whenever needed. For those in crisis, please contact our helpline at 09567161611, or reach out to local mental health hotlines for 24/7 assistance.",
+            "body": "If you’re in need of support, our dedicated team of psychologists in Bangalore is here to help you navigate tough times. Your well-being is our priority, and we’re here to provide guidance whenever needed. For those in crisis, please contact our helpline at " + SUPPORT_PHONE + ", or reach out to local mental health hotlines for 24/7 assistance.",
             "items": []
           }
         ]
@@ -2441,7 +2443,7 @@ export const KOOTT_STATIC_PAGES = {
           },
           {
             "title": "Mental Health Support in Kochi",
-            "body": "If you find yourself in a crisis or needing assistance, our dedicated mental health team in Kochi is here to help you navigate through tough times. Your well-being is our priority, and we encourage you to reach out. Whether you have questions or need support, please don’t hesitate to contact us at 09567161611. Our team is ready to provide the guidance and care you need.",
+            "body": "If you find yourself in a crisis or needing assistance, our dedicated mental health team in Kochi is here to help you navigate through tough times. Your well-being is our priority, and we encourage you to reach out. Whether you have questions or need support, please don’t hesitate to contact us at " + SUPPORT_PHONE + ". Our team is ready to provide the guidance and care you need.",
             "items": []
           }
         ]
@@ -2545,7 +2547,7 @@ export const KOOTT_STATIC_PAGES = {
           "Please note that Koott does not provide immediate crisis support. For urgent assistance, we encourage you to reach out to local mental health helplines.",
           "For immediate help in Chennai, you can contact:",
           "Both helplines are available 24/7 and offer professional assistance to individuals in crisis.",
-          "If you wish to start your journey toward better mental health with our experienced psychologists, reach out to us at 09567161611. We're here to support you in achieving emotional well-being.",
+          "If you wish to start your journey toward better mental health with our experienced psychologists, reach out to us at " + SUPPORT_PHONE + ". We're here to support you in achieving emotional well-being.",
           "Opting for therapy in Chennai is a bold and transformative step toward better mental health. At Koott, we’re committed to connecting Malayalis in Chennai with compassionate psychologists who understand your language and culture.",
           "When you choose Koott, you’re not just choosing counselling you’re choosing a journey of healing and growth.",
           "Take the first step today. Book a session with a trusted Malayali psychologist in Chennai and begin your journey toward emotional well-being."

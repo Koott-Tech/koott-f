@@ -21,8 +21,9 @@ import { SESSIONS2_CSS } from './sessions2.css';
 import {
   CopyButton, Icon, addWorkingDays, dayOf, initials, kindOf, money, nameOf, photoOf, refOf, startOf, whenOf,
 } from './shared';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const OPEN = ['requested', 'pending', 'approved', 'processing', 'initiated'];
 
 const isDone = (r) => String(r.status || '').toLowerCase() === 'refunded' || !!r.refunded_at;

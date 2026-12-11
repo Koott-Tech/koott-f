@@ -10,6 +10,7 @@ import {
   formatDurationHuman,
   getSessionDurationMinutesFromPackageType
 } from '../../../utils/bookingConfirmationLabels';
+import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, SUPPORT_TEL } from '@/lib/contact';
 
 // Force dynamic rendering to bypass cache
 export const dynamic = 'force-dynamic';
@@ -1326,8 +1327,8 @@ function PaymentSuccessContent() {
 
   if (error) {
     // Same contact as the site footer (data/footerConfig.js); koott.com is not Koott's domain.
-    const supportEmail = 'care@koott.in';
-    const supportPhone = '+91 86060 40400';
+    const supportEmail = SUPPORT_EMAIL;
+    const supportPhone = SUPPORT_PHONE_INTL;
     // Paid but the booking isn't visible yet reads differently from a real failure.
     const stillConfirming = /longer than expected|payment was successful|completed (some time ago|earlier)|check your sessions/i.test(error);
     const message = error.replace(/\s*Please try again\.?\s*/gi, ' ').trim() || 'Payment failed.';
@@ -1384,7 +1385,7 @@ function PaymentSuccessContent() {
             write to{' '}
             <a href={`mailto:${supportEmail}`} className="font-medium text-[#025545] hover:underline">{supportEmail}</a>
             {' '}or call{' '}
-            <a href="tel:+918606040400" className="whitespace-nowrap font-medium text-[#025545] hover:underline">{supportPhone}</a>
+            <a href={SUPPORT_TEL} className="whitespace-nowrap font-medium text-[#025545] hover:underline">{supportPhone}</a>
             {reference ? (
               <>
                 {' '}with reference <span className="whitespace-nowrap font-mono text-slate-600">{reference}</span>.

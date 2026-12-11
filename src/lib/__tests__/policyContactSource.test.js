@@ -1,0 +1,125 @@
+/** @jest-environment node */
+// Story 1.2, criteria 7 and 8: the cancellation and refund rule comes only from
+// lib/policy, the support contact only from lib/contact. A search of src/ finds
+// no other copy of either policy sentence, no "48 hours", and no other support
+// number; the three phone numbers in structured data stay as they are
+// (epic Decision 2026-12-09).
+import fs from 'node:fs';
+import path from 'node:path';
+import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, REFUND_RULE } from '@/lib/policy';
+import {
+  SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DIGITS, SUPPORT_PHONE_INTL, SUPPORT_TEL, SUPPORT_WHATSAPP, whatsappUrl,
+} from '@/lib/contact';
+import { DEFAULT_FOOTER } from '@/data/footerConfig';
+import { PRICING_DEFAULTS } from '@/data/pricingPlans';
+
+const SRC = path.resolve(__dirname, '../..');
+const rel = (p) => path.relative(SRC, p).split(path.sep).join('/');
+
+function sourceFiles(dir = SRC, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === '__tests__' || entry.name === 'node_modules') continue;
+      sourceFiles(p, out);
+    } else if (/\.(js|jsx|ts|tsx|mjs|cjs)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+const FILES = sourceFiles().map((p) => ({ file: rel(p), text: fs.readFileSync(p, 'utf8') }));
+
+/** Indian phone numbers as written in copy: +91 / 0 prefix optional, spaces or dashes; 1800 lines too. */
+const PHONE_RE = /(?<![\w/.%=-])(?:\+?91[ -]?|0)?(?:[6-9]\d{4}[ -]?\d{5}|[6-9]\d{3}[ -]\d{3}[ -]\d{3}|[6-9]\d{2}[ -]\d{3}[ -]\d{4}|1800[ -]?\d{3}[ -]?\d{4})(?![\w])/g;
+
+/** Numbers that are not Koott's support line, each with where it may appear and why. */
+const NOT_SUPPORT = {
+  // Structured data: Koott's public phone is not decided; left as they are (Decision 2026-12-09).
+  '+91 95390 07766': ['app/layout.js'],
+  '+91-95671-61611': ['lib/seo.js'],
+  '+918606040400': ['lib/seo.js'],
+  // National helplines on the crisis screens (Tele-MANAS, KIRAN).
+  '1800 891 4416': ['components/ClientDashboard.jsx'],
+  '18008914416': ['components/ClientDashboard.jsx'],
+  '1800-599-0019': ['data/screeners.js'],
+  // Input placeholders, demo records and a format example in a comment.
+  '+91 98470 00000': ['app/dashboard/page.js'],
+  '+91 98765 43210': ['components/admin/events/eventsData.js'],
+  '98765 43210': ['components/login2/PhoneOtpFlow.jsx'],
+  '9876543210': ['components/UserModal.jsx', 'components/admin/bookings/forms/ManualBookingForm.jsx', 'components/admin/clients/ClientForm.jsx'],
+  '+919876543210': ['components/admin/clients/ClientForm.jsx'],
+  '98470 12345': ['components/account2/Account2.jsx'],
+  '+919847012345': ['components/account2/Account2.jsx'],
+  '+91 994 578 5625': ['components/BookingFlow.jsx'],
+};
+
+describe('lib/policy', () => {
+  test('the two sentences, word for word (EX-7)', () => {
+    expect(CANCELLATION_RULE).toBe('Free cancellation up to 24 hours before.');
+    expect(REFUND_RULE).toBe('If money left your account, it comes back in 5–7 working days.');
+    expect(CANCEL_WINDOW_HOURS).toBe(24);
+  });
+
+  test('no other copy of either sentence in src/, and no "48 hours"', () => {
+    const copies = FILES.filter(({ file, text }) => file !== 'lib/policy.ts'
+      && (text.includes('Free cancellation up to 24 hours before') || text.includes('it comes back in 5–7 working days')));
+    expect(copies.map((f) => f.file)).toEqual([]);
+    expect(FILES.filter(({ text }) => /48 hours/i.test(text)).map((f) => f.file)).toEqual([]);
+  });
+
+  test('the pricing fine print takes its rule from lib/policy', () => {
+    expect(PRICING_DEFAULTS.fine).toContain(CANCELLATION_RULE);
+    expect(PRICING_DEFAULTS.fine).toContain(REFUND_RULE);
+  });
+
+  // The Home FAQ's answer is on a reference page, so its swap is held for the
+  // user's approval with before/after screenshots (criterion 10); it joins this list then.
+  test('the pricing data and the cancel sheet import lib/policy', () => {
+    for (const file of ['data/pricingPlans.js', 'components/ClientDashboard.jsx']) {
+      expect(FILES.find((f) => f.file === file).text).toMatch(/from '@\/lib\/policy'/);
+    }
+  });
+});
+
+describe('lib/contact', () => {
+  test('86060 40400 and care@koott.in (UX-16)', () => {
+    expect(SUPPORT_PHONE).toBe('86060 40400');
+    expect(SUPPORT_PHONE_INTL).toBe('+91 86060 40400');
+    expect(SUPPORT_PHONE_DIGITS).toBe('918606040400');
+    expect(SUPPORT_TEL).toBe('tel:+918606040400');
+    expect(SUPPORT_WHATSAPP).toBe('918606040400');
+    expect(SUPPORT_EMAIL).toBe('care@koott.in');
+    expect(whatsappUrl()).toBe('https://wa.me/918606040400');
+    expect(whatsappUrl('Hi Koott')).toBe('https://wa.me/918606040400?text=Hi%20Koott');
+  });
+
+  test('the footer shows the support contact', () => {
+    expect(DEFAULT_FOOTER.brand).toMatchObject({ email: SUPPORT_EMAIL, phone: SUPPORT_PHONE_INTL, whatsapp: whatsappUrl() });
+  });
+
+  test('no other support number in src/ (structured data, helplines and placeholders aside)', () => {
+    const found = [];
+    for (const { file, text } of FILES) {
+      if (file === 'lib/contact.ts') continue;
+      for (const [number] of text.matchAll(PHONE_RE)) {
+        if (!(NOT_SUPPORT[number] || []).includes(file)) found.push(`${file}: ${number}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  test('no WhatsApp link to another number', () => {
+    const found = FILES.flatMap(({ file, text }) => [...text.matchAll(/wa\.me\/(\d+)/g)]
+      .filter(([, n]) => n !== SUPPORT_WHATSAPP).map(([m]) => `${file}: ${m}`));
+    expect(found).toEqual([]);
+  });
+
+  test('the three structured-data numbers are unchanged', () => {
+    const text = (file) => FILES.find((f) => f.file === file).text;
+    expect(text('app/layout.js')).toContain('"+91 95390 07766"');
+    expect(text('lib/seo.js')).toContain("'+91-95671-61611'");
+    expect(text('lib/seo.js')).toContain("'+918606040400'");
+  });
+});

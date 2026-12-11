@@ -23,6 +23,7 @@ import { useState } from 'react';
 import CustomSelect from '@/components/CustomSelect';
 import { analyticsContext } from '@/analytics';
 import { sizedImg } from '@/lib/imageSize';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO, SUPPORT_PHONE_INTL, SUPPORT_TEL, whatsappUrl } from '@/lib/contact';
 
 const BANNER = 'https://static.wixstatic.com/media/11062b_4d7e8926f2754d96b1473dda3a8f8171~mv2.jpg';
 
@@ -69,11 +70,11 @@ export default function ContactPage() {
       } else {
         setState({
           status: 'error',
-          note: json.message || 'We couldn’t send that just now. Please email admin@koott.in.',
+          note: json.message || `We couldn’t send that just now. Please email ${SUPPORT_EMAIL}.`,
         });
       }
     } catch {
-      setState({ status: 'error', note: 'Network problem. Please email admin@koott.in.' });
+      setState({ status: 'error', note: `Network problem. Please email ${SUPPORT_EMAIL}.` });
     }
   }
 
@@ -116,7 +117,7 @@ export default function ContactPage() {
               </span>
               <div>
                 <p className="kct2-wayt">Like to write ?<br />We would love to read!</p>
-                <a className="kct2-wayv" href="mailto:admin@koott.in">admin@koott.in</a>
+                <a className="kct2-wayv" href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>
                 <a className="kct2-wayv" href="mailto:hr@koott.in">hr@koott.in</a>
               </div>
             </div>
@@ -129,7 +130,7 @@ export default function ContactPage() {
               </span>
               <div>
                 <p className="kct2-wayt">Need to talk ?<br />Talk to the team!</p>
-                <a className="kct2-wayv" href="tel:+919567161611">+91 95671 61611</a>
+                <a className="kct2-wayv" href={SUPPORT_TEL}>{SUPPORT_PHONE_INTL}</a>
               </div>
             </div>
 
@@ -141,7 +142,7 @@ export default function ContactPage() {
               </span>
               <div>
                 <p className="kct2-wayt">Love text ?<br />Lets get connected WhatsApp</p>
-                <a className="kct2-wayv" href="https://wa.me/918606040400">+91 86060 40400</a>
+                <a className="kct2-wayv" href={whatsappUrl()}>{SUPPORT_PHONE_INTL}</a>
               </div>
             </div>
           </div>

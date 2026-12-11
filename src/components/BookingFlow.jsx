@@ -52,6 +52,7 @@ import {
   IST, SESSION_LENGTH_LABEL, addDays, clientTimeZone, dateLabel, dayKey, earliestSlots, fetchSlots, fromYmd,
   isPsychiatristRecord, istToInstant, packageKind, periodOf, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
 } from '@/lib/sessionSlots';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 
 const STEPS = ['type', 'when', 'plan', 'about', 'review'];
@@ -68,7 +69,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
 // The care team's WhatsApp, as on the 2.0 Account and Sessions screens.
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 
 // A stored number worth using (sign-up leaves a bare "+91" when none was given).
 const usablePhone = (p) => (String(p || '').replace(/\D/g, '').length >= 8 ? String(p).trim() : '');

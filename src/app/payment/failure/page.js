@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { XCircle, AlertTriangle } from 'lucide-react';
 import { useNotification } from '../../../contexts/NotificationContext';
+import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL } from '@/lib/contact';
 
 export default function PaymentFailure() {
   const router = useRouter();
@@ -82,7 +83,7 @@ export default function PaymentFailure() {
 
   const handleContactSupport = () => {
     // You can implement contact support functionality
-    showInfo('Please contact support at care@koott.in or +91 86060 40400', 'Contact Support');
+    showInfo(`Please contact support at ${SUPPORT_EMAIL} or ${SUPPORT_PHONE_INTL}`, 'Contact Support');
   };
 
   if (loading) {

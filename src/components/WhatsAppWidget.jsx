@@ -1,6 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { track } from '@/analytics';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 export default function WhatsAppWidget() {
   // Fixed offset from bottom and right (same for mobile and desktop)
@@ -10,7 +11,7 @@ export default function WhatsAppWidget() {
   const [isHovering, setIsHovering] = useState(false);
 
   // WhatsApp link with pre-filled message
-  const whatsappUrl = "https://wa.me/919539007766?text=Hi%20Koott%2C%20I%27d%20like%20to%20know%20more%20about%20your%20services.";
+  const whatsappUrl = `https://wa.me/${SUPPORT_WHATSAPP}?text=Hi%20Koott%2C%20I%27d%20like%20to%20know%20more%20about%20your%20services.`;
 
   const isTooltipVisible = isHovering;
 

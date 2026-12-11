@@ -1,4 +1,6 @@
 /** NEWLYWED COUNSELLING — SEXUAL & INTIMACY. Served at /newlywed-counseling. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "newlywed-counseling",
   "hero_title": "Best Online Pre-Marriage & Newlywed Counseling in Malayalam",
@@ -96,7 +98,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

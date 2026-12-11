@@ -1,4 +1,6 @@
 /** IMPROVING COMMUNICATION SKILL — INDIVIDUAL > OTHER BEHAVIOUR. Served at /improve-communication-skills. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "improve-communication-skills",
   "hero_title": "Best online counselling in Malayalam for Improving Communication Skills",
@@ -91,7 +93,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

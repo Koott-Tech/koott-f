@@ -15,12 +15,13 @@
  */
 import { useEffect, useRef } from 'react';
 import { captureException } from '@/lib/observability';
+import { SUPPORT_WHATSAPP } from '@/lib/contact';
 
 export const SITE_ERROR_TEXT = "We couldn't load this. Try again, or chat with us.";
 export const STAFF_ERROR_TEXT = "We couldn't load this. Try again.";
 
 // Koott care on WhatsApp, the number every client screen's help link uses.
-const CARE_WHATSAPP = '919539007766';
+const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 export const CHAT_URL = `https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent("Hi Koott, a page didn't load for me.")}`;
 
 function useReportOnce(error) {

@@ -1,4 +1,6 @@
 /** INFERTILITY COUNSELLING — RELATIONSHIP. Served at /infertility-counselling. */
+import { whatsappUrl } from '@/lib/contact';
+
 export default {
   "slug": "infertility-counselling",
   "hero_title": "Best Malayali Psychologist for Infertility Counselling in Malayalam",
@@ -91,7 +93,7 @@ export default {
       },
       "verifiedBy": "All the content below is verified by experienced health psychologist, Shuhaima Hanna Katti.",
       "secondaryCta": {
-        "href": "https://wa.me/918138010101",
+        "href": whatsappUrl(),
         "label": "Whatsapp Us"
       }
     },

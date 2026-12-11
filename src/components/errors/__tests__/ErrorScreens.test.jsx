@@ -48,7 +48,7 @@ describe.each(siteScreens)('%s', (_name, Screen) => {
     expect(screen.getByRole('alert')).toHaveTextContent(SITE);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     const chat = screen.getByRole('link', { name: 'Chat with us' });
-    expect(chat.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/919539007766\?text=/);
+    expect(chat.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400\?text=/); // lib/contact
     expect(captureException).toHaveBeenCalledTimes(1);
     expect(captureException).toHaveBeenCalledWith(error);
   });
