@@ -3,7 +3,7 @@
  * Every call sends the signed-in token and returns `data`, or throws an Error whose
  * message is the server's (already worded for people).
  */
-import { getStoredToken } from '@/lib/authStorage';
+import { getStoredToken } from '@/lib/api/session';
 
 const API = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api').replace(/\/+$/, '');
 

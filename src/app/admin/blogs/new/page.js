@@ -8,7 +8,7 @@ import { ArrowLeft, Save, PanelLeft, PanelLeftClose } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotification } from '@/contexts/NotificationContext';
 import BlogEditor from '@/components/BlogEditor';
-import { getStoredToken } from '@/lib/authStorage';
+import { getStoredToken } from '@/lib/api/session';
 
 const initialBlogState = (userName = '') => ({
   title: '',

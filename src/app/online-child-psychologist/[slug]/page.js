@@ -23,7 +23,7 @@ import { clientApi, paymentApi } from '../../../lib/backendApi';
 import backendApi from '../../../lib/backendApi';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNotification } from '../../../contexts/NotificationContext';
-import { loadAuthData } from '../../../lib/authStorage';
+import { loadAuthData } from '@/lib/api/session';
 import { formatCurrency } from '../../../lib/utils';
 // import { isClientContactComplete, getIncompleteContactFields } from '../../../lib/contactValidation'; // Removed - contact details collected during signup
 // import ContactCompletionWarning from '../../../components/ContactCompletionWarning'; // Removed - no longer needed
@@ -3014,7 +3014,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                   // Check localStorage directly since React context might not update immediately
                   const checkStoredAuth = () => {
                     try {
-                      // Use loadAuthData from authStorage to check properly (it checks both localStorage and sessionStorage)
+                      // Use loadAuthData from lib/api/session to check properly (it checks both localStorage and sessionStorage)
                       try {
                         const authData = loadAuthData();
                         if (authData && authData.token && authData.user) {

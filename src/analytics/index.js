@@ -17,7 +17,7 @@
 
 import { resolveIdentity, extendSession, vendorIds, visitGeo } from './identity';
 import { getConsent, onConsent, CONSENT_VERSION } from './consent';
-import { getStoredToken } from '@/lib/authStorage';
+import { getStoredToken } from '@/lib/api/session';
 import { forwardToMeta } from './meta';
 
 const API = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';

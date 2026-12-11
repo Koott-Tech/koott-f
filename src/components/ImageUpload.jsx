@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { getStoredToken } from '@/lib/authStorage';
+import { getStoredToken } from '@/lib/api/session';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 
 export default function ImageUpload({ 

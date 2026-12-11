@@ -1,13 +1,13 @@
 "use client";
 import { createContext, useContext, useState, useEffect } from 'react';
-import { setRefreshTokenCallback } from '../lib/backendApi';
+import { setRefreshTokenCallback } from '@/lib/api/session';
 import { getSupabaseClient } from '../lib/supabaseClient';
 import {
   clearAuthData,
   getStoredToken,
   loadAuthData,
   storeAuthData,
-} from '@/lib/authStorage';
+} from '@/lib/api/session';
 import { identifyUser, resetUser } from '@/lib/posthog';
 import { setUser as setTrackedUser } from '@/lib/observability';
 import { identifyVisitor } from '@/analytics';

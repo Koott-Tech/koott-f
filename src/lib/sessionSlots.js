@@ -8,7 +8,7 @@
  * time on each slot for booking.
  */
 
-import { getStoredToken } from '@/lib/authStorage';
+import { getStoredToken } from '@/lib/api/session';
 
 export const IST = 'Asia/Kolkata';
 export const SESSION_MINUTES = { individual: 50, couple: 80, psychiatry_15: 15, psychiatry_30: 30 };

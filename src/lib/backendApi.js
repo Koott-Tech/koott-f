@@ -1,14 +1,10 @@
-import { clearAuthData, getStoredToken } from './authStorage';
+import { clearAuthData, getRefreshTokenCallback, getStoredToken, setRefreshTokenCallback } from './api/session';
+
+// The refresh hook lives in lib/api/session (story 1.2); re-exported for old importers.
+export { setRefreshTokenCallback };
 
 const BACKEND_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
 
-// Global refresh token callback - will be set by AuthContext
-let globalRefreshTokenCallback = null;
-
-// Function to set the refresh token callback
-export const setRefreshTokenCallback = (callback) => {
-  globalRefreshTokenCallback = callback;
-};
 
 // Request deduplication - prevent duplicate simultaneous requests
 const pendingRequests = new Map();
@@ -290,8 +286,8 @@ async function apiRequest(endpoint, options = {}) {
       clearTimeout(timeoutId);
       
       // If we get a 401 and have a refresh callback, try to refresh the token
-      if (response.status === 401 && globalRefreshTokenCallback && authToken) {
-        const newToken = await globalRefreshTokenCallback();
+      if (response.status === 401 && getRefreshTokenCallback() && authToken) {
+        const newToken = await getRefreshTokenCallback()();
         
         if (newToken && newToken !== authToken) {
           // Retry the request with the new token
@@ -1040,8 +1036,8 @@ async function requestWithoutSignOut(endpoint, { method = 'GET', body, fallbackM
   let response;
   try {
     response = await send(token);
-    if (response.status === 401 && globalRefreshTokenCallback && token) {
-      const newToken = await globalRefreshTokenCallback();
+    if (response.status === 401 && getRefreshTokenCallback() && token) {
+      const newToken = await getRefreshTokenCallback()();
       if (newToken && newToken !== token) response = await send(newToken);
     }
   } catch {
@@ -1097,8 +1093,8 @@ export const adminApi = {
     });
     const token = typeof window !== 'undefined' ? getStoredToken() : null;
     let response = await get(token);
-    if (response.status === 401 && globalRefreshTokenCallback && token) {
-      const newToken = await globalRefreshTokenCallback();
+    if (response.status === 401 && getRefreshTokenCallback() && token) {
+      const newToken = await getRefreshTokenCallback()();
       if (newToken && newToken !== token) response = await get(newToken);
     }
     if (!response.ok) {

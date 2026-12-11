@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { X, Calendar, Clock, Plus, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNotification } from "../contexts/NotificationContext";
-import { getStoredToken } from "@/lib/authStorage";
+import { getStoredToken } from "@/lib/api/session";
 
 export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }) {
   const { showError, showSuccess } = useNotification();

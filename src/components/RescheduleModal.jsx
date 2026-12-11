@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Clock, Calendar } from 'lucide-react';
 import { clientApi } from '../lib/backendApi';
+import { readLocalToken } from '@/lib/api/session';
 import { clientTimeZone, fetchSlots, ymd, zoneLabel } from '../lib/sessionSlots';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
@@ -153,7 +154,7 @@ export default function RescheduleModal({ isOpen, onClose, session, onReschedule
       const dateStr = `${year}-${month}-${day}`;
       
       console.log('[Reschedule] fetchAvailableTimeslots:dateStr', dateStr);
-      const token = localStorage.getItem('token');
+      const token = readLocalToken('token');
       const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
       const response = await fetch(
         `/api/free-assessments/available-slots?date=${dateStr}`,
@@ -231,7 +232,7 @@ export default function RescheduleModal({ isOpen, onClose, session, onReschedule
         `/api/free-assessments/availability-range?startDate=${startDate}&endDate=${endDate}`,
         {
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+            'Authorization': `Bearer ${readLocalToken('token') || ''}`
           }
         }
       );

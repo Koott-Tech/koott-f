@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react';
 import { Field, Fields, ListEditor, tidy, CMS_FIELDS_CSS } from '@/components/cms/CmsFields';
 import { mergeSiteContent } from '@/lib/siteContent';
-import { getStoredToken } from '@/lib/authStorage';
+import { getStoredToken } from '@/lib/api/session';
 import KoottHome from '@/components/KoottHome';
 import AboutPage from '@/components/AboutPage';
 import FaqPage from '@/components/FaqPage';

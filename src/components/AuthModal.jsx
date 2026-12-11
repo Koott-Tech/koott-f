@@ -6,6 +6,7 @@ import { trackPopup } from "@/analytics";
 import { staffDestination } from '@/lib/staffRoles';
 import { useAuth } from "@/contexts/AuthContext";
 import { authApi } from "@/lib/backendApi";
+import { readLocalToken, readLocalUserJson } from "@/lib/api/session";
 import { validatePassword } from "@/utils/passwordValidation";
 import CustomSelect from "@/components/CustomSelect";
 import LoginSheet2 from "@/components/login2/LoginSheet2";
@@ -282,8 +283,8 @@ export default function AuthModal({
       
       // Verify auth was stored
       setTimeout(() => {
-        const storedToken = localStorage.getItem('authToken') || localStorage.getItem('token');
-        const storedUser = localStorage.getItem('userData') || localStorage.getItem('user');
+        const storedToken = readLocalToken();
+        const storedUser = readLocalUserJson();
         console.log('🔍 Auth storage verification:', {
           storedToken: !!storedToken,
           storedUser: !!storedUser,

@@ -6,7 +6,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { AdminTable, clearCachedLoad, StatCard, staticList, useCachedLoad } from '@/components/admin/kit';
 import { CARD, FIELD, KitPage, LABEL, Pill, Section, TEXTAREA } from '@/components/admin/kit/pageUi';
 import SitePageEditor from '@/components/SitePageEditor';
-import { getStoredToken } from '@/lib/authStorage';
+import { getStoredToken } from '@/lib/api/session';
 import { cx } from '@/lib/board/cx';
 
 /**

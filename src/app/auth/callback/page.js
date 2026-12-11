@@ -6,7 +6,7 @@ import { getSupabaseClient } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, clientApi } from '@/lib/backendApi';
 import { isClientContactComplete } from '@/lib/contactValidation';
-import { storeAuthData } from '@/lib/authStorage';
+import { storeAuthData } from '@/lib/api/session';
 
 export default function AuthCallback() {
   return (
