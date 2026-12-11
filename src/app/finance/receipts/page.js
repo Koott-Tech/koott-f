@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { financeApi } from '@/lib/api/staff';
+import { RECEIPT_KEYS, dropOldReceiptCopies, readReceiptItem, writeReceiptItem } from '@/lib/receiptDrafts';
 import {
   fmtReceipt,
   payoutReceiptDateStr,
@@ -1016,10 +1017,13 @@ export default function ReceiptsPage() {
 
   useEffect(() => {
     try {
-      const savedOpsEmails = JSON.parse(localStorage.getItem('koott_receipt_saved_recipients') || '[]');
+      // Drafts and recipients end with the login (story 11.1): this tab only, and an
+      // older build's localStorage copies are dropped.
+      dropOldReceiptCopies();
+      const savedOpsEmails = readReceiptItem(RECEIPT_KEYS.receiptRecipients, []);
       if (Array.isArray(savedOpsEmails)) setSavedRecipients(savedOpsEmails);
 
-      const savedPayoutDraft = JSON.parse(localStorage.getItem('koott_payout_receipt_draft') || 'null');
+      const savedPayoutDraft = readReceiptItem(RECEIPT_KEYS.payoutReceiptDraft);
       if (savedPayoutDraft && typeof savedPayoutDraft === 'object') {
         setPayoutReceiptData({
           ...createDefaultPayoutReceiptData(),
@@ -1030,7 +1034,7 @@ export default function ReceiptsPage() {
         });
       }
 
-      const savedSalaryDraft = JSON.parse(localStorage.getItem('koott_salary_certificate_draft') || 'null');
+      const savedSalaryDraft = readReceiptItem(RECEIPT_KEYS.salaryCertificateDraft);
       if (savedSalaryDraft && typeof savedSalaryDraft === 'object') {
         setSalaryCertificateData({
           ...createDefaultSalaryCertificateData(),
@@ -1108,10 +1112,10 @@ export default function ReceiptsPage() {
 
   const savePayoutReceiptDraft = useCallback(() => {
     const storageKey = template === 'salaryCertificate'
-      ? 'koott_salary_certificate_draft'
-      : 'koott_payout_receipt_draft';
+      ? RECEIPT_KEYS.salaryCertificateDraft
+      : RECEIPT_KEYS.payoutReceiptDraft;
     const dataToSave = template === 'salaryCertificate' ? salaryCertificateData : payoutReceiptData;
-    localStorage.setItem(storageKey, JSON.stringify(dataToSave));
+    writeReceiptItem(storageKey, dataToSave);
     setDraftSaved(true);
     setTimeout(() => setDraftSaved(false), 1800);
   }, [template, payoutReceiptData, salaryCertificateData]);
@@ -1124,7 +1128,7 @@ export default function ReceiptsPage() {
       };
       const withoutDuplicate = prev.filter(r => r.email.toLowerCase() !== clean.email.toLowerCase());
       const next = [clean, ...withoutDuplicate].slice(0, 30);
-      localStorage.setItem('koott_receipt_saved_recipients', JSON.stringify(next));
+      writeReceiptItem(RECEIPT_KEYS.receiptRecipients, next);
       return next;
     });
   }, []);

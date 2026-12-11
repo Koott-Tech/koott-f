@@ -32,6 +32,19 @@ const LEGACY_KEYS = ['authToken', 'accessToken', 'token', 'user'] as const;
 /** Where a sign-out message waits for the login sheet (lib/clientJourney AUTH_ERROR_KEY). */
 const AUTH_ERROR_KEY = 'auth_error';
 
+/**
+ * What a signed-in person keeps in the browser that must not outlive the login
+ * (story 11.1, SF-17): the finance receipts page's salary-certificate and payout
+ * drafts and its remembered recipients. They live in sessionStorage (this tab), and
+ * clearAuthData removes them from both stores (logout, a sign-in as someone else),
+ * with any copy an older build left in localStorage.
+ */
+export const PER_LOGIN_KEYS = {
+  salaryCertificateDraft: 'koott_salary_certificate_draft',
+  payoutReceiptDraft: 'koott_payout_receipt_draft',
+  receiptRecipients: 'koott_receipt_saved_recipients',
+} as const;
+
 /** The session cookie koott-b sets (httpOnly: named here for tests and docs; never read). */
 export const SESSION_COOKIE = 'koott_session';
 
@@ -84,18 +97,38 @@ const clearSession = () => {
   storage.removeItem(USER_KEY);
 };
 
-/** Forget the signed-in user in this browser (the cookie is koott-b's to clear). */
-export const clearAuthData = (): void => {
-  if (typeof window === 'undefined') return;
+/** Drop the per-login keys (PER_LOGIN_KEYS) from both stores. */
+export const forgetPerLoginData = (): void => {
+  for (const storage of [getLocalStorage(), getSessionStorage()]) {
+    if (!storage) continue;
+    for (const key of Object.values(PER_LOGIN_KEYS)) storage.removeItem(key);
+  }
+};
+
+const forgetUser = () => {
   clearLocal();
   clearSession();
   removeLegacyTokens();
 };
 
-/** Keep the signed-in user's profile for display: localStorage with "Remember me", else this tab. */
+/** Forget the signed-in user in this browser, and what their login left (the cookie is koott-b's to clear). */
+export const clearAuthData = (): void => {
+  if (typeof window === 'undefined') return;
+  forgetUser();
+  forgetPerLoginData();
+};
+
+/**
+ * Keep the signed-in user's profile for display: localStorage with "Remember me", else this tab.
+ * A different person than the one stored loses the last login's per-login data; the
+ * same person (a profile refresh) keeps it.
+ */
 export const storeAuthData = ({ user, remember }: { user: any; remember?: boolean }): void => {
   if (typeof window === 'undefined') return;
-  clearAuthData();
+  const previousId = storedUser()?.id;
+  const samePerson = previousId != null && user?.id != null && String(previousId) === String(user.id);
+  forgetUser();
+  if (!samePerson) forgetPerLoginData();
   const serializedUser = JSON.stringify(user ?? {});
   if (remember) {
     const local = getLocalStorage();
