@@ -35,6 +35,7 @@ import { useJoinWindow } from '@/lib/useJoinWindow';
 import SessionNote from './SessionNote';
 import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { httpsOnly, openHttps } from '@/lib/httpsLink';
 
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const careLink = (text) => `https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent(text)}`;
@@ -49,7 +50,7 @@ export { NOTE_RETRY, noteErrorText } from './SessionNote';
 const nameOf = (p) => [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim();
 const roleOf = (p) => p?.designation || p?.specialization
   || (Array.isArray(p?.area_of_expertise) ? p.area_of_expertise[0] : '') || 'Psychologist';
-const meetLinkOf = (s) => s?.google_meet_link || s?.google_meet_join_url || s?.google_calendar_link || '';
+const meetLinkOf = (s) => httpsOnly(s?.google_meet_link || s?.google_meet_join_url || s?.google_calendar_link || '');
 const photoOf = (p) => p?.cover_image_url || p?.profile_image || p?.image_url || '';
 const DEFAULT_AVATAR = '/design/account2/avatar-default.webp';
 
@@ -402,7 +403,7 @@ export default function Account2() {
                 )
               ) : (
                 <button type="button" className="a2-join" disabled={!meet || !joinable}
-                  onClick={() => meet && window.open(meet, '_blank', 'noopener')}>
+                  onClick={() => openHttps(meet, 'noopener')}>
                   {joinLabel({ at: session._at, now, tz, hasLink: !!meet })}
                 </button>
               )}

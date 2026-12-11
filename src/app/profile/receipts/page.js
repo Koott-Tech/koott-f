@@ -5,10 +5,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Calendar, Download, Receipt, Clock, CreditCard } from 'lucide-react';
 import { useNotification } from '@/contexts/NotificationContext';
 import { clientApi } from '@/lib/api/client';
+import { openHttps } from '@/lib/httpsLink';
 import WheelPagination from '@/components/ui/wheel-pagination';
 
 export default function ReceiptsPage() {
-  const { user, token, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { showError } = useNotification();
   const [receipts, setReceipts] = useState([]);
   const [allReceipts, setAllReceipts] = useState([]);
@@ -19,14 +20,14 @@ export default function ReceiptsPage() {
 
   useEffect(() => {
     if (!authLoading) {
-      if (token && user) {
+      if (user) {
         fetchReceipts();
-      } else if (!token) {
+      } else {
         setError('No authentication token found. Please login again.');
         setLoading(false);
       }
     }
-  }, [token, user, authLoading]);
+  }, [user, authLoading]);
 
   useEffect(() => {
     // Update displayed receipts when page or allReceipts changes
@@ -76,14 +77,14 @@ export default function ReceiptsPage() {
       // Use receipt.id if available, otherwise fallback to receipt.receipt_id or session_id
       const receiptId = receipt.id || receipt.receipt_id || receipt.session_id;
       
-      if (!token) {
+      if (!user) {
         showError('No authentication token found. Please login again.', 'Authentication Required');
         return;
       }
 
       // If file_url is directly available (legacy receipts), use it
       if (receipt.file_url) {
-        window.open(receipt.file_url, '_blank');
+        openHttps(receipt.file_url);
         return;
       }
 
@@ -104,7 +105,7 @@ export default function ReceiptsPage() {
       } else if (result.success && (result.data?.downloadUrl || result.downloadUrl)) {
         // Legacy system: Use download URL
         const downloadUrl = result.data?.downloadUrl || result.downloadUrl;
-        window.open(downloadUrl, '_blank');
+        openHttps(downloadUrl);
       } else {
         showError(result?.message || 'Failed to download receipt', 'Download Failed');
       }

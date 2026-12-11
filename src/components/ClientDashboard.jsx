@@ -37,6 +37,7 @@ import RescheduleModal from '@/components/RescheduleModal';
 import { useBookingDraft } from '@/components/ResumeBookingCard';
 import { therapistSlug } from '@/components/TherapistProfile';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, REFUND_RULE } from '@/lib/policy';
 import { inr } from '@/lib/format';
 
@@ -65,7 +66,7 @@ const minutesTo = (d) => (d ? Math.round((d.getTime() - Date.now()) / 60000) : n
 const nameOf = (p) => [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim() || 'Your therapist';
 const roleOf = (p) => p?.designation || p?.specialization
   || (Array.isArray(p?.area_of_expertise) ? p.area_of_expertise[0] : '') || 'Psychologist';
-const meetLinkOf = (s) => s?.google_meet_link || s?.google_meet_join_url || s?.google_calendar_link || '';
+const meetLinkOf = (s) => httpsOnly(s?.google_meet_link || s?.google_meet_join_url || s?.google_calendar_link || '');
 const DURATION = (s) => Number(s?.duration_minutes) || 50;
 
 /* ── artwork, as in the prototype ───────────────────────────────────────── */
@@ -833,7 +834,7 @@ async function downloadInvoice(session) {
   const res = await clientApi.getReceipts();
   const receipt = (res?.data || []).find((x) => String(x.session_id) === String(session.id));
   if (!receipt) throw new Error('The invoice for this session is not ready yet.');
-  if (receipt.file_url) { window.open(receipt.file_url, '_blank'); return; }
+  if (receipt.file_url) { openHttps(receipt.file_url); return; }
   const out = await clientApi.downloadReceipt(receipt.id || receipt.receipt_id);
   if (out?.success && out.blob) {
     const url = window.URL.createObjectURL(out.blob);
@@ -847,7 +848,7 @@ async function downloadInvoice(session) {
     return;
   }
   const link = out?.data?.downloadUrl || out?.downloadUrl;
-  if (link) { window.open(link, '_blank'); return; }
+  if (link) { openHttps(link); return; }
   throw new Error(out?.message || 'Could not download the invoice.');
 }
 

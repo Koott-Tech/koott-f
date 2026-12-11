@@ -33,9 +33,10 @@ import {
 } from './shared';
 import { money, nearWhen, offsetOf, timeIn, whenOf, zoneLabel } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { httpsOnly, openHttps } from '@/lib/httpsLink';
 
 /** The link the client joins on. Different bookings carry it under different names. */
-const meetOf = (s) => s?.google_meet_link || s?.google_meet_join_url || s?.meeting_link || s?.google_calendar_link || '';
+const meetOf = (s) => httpsOnly(s?.google_meet_link || s?.google_meet_join_url || s?.meeting_link || s?.google_calendar_link || '');
 
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const OPEN_REFUND = ['requested', 'pending', 'approved', 'processing', 'initiated'];
@@ -247,7 +248,7 @@ export default function Sessions2() {
                           type="button"
                           className="s2-card-cta is-join"
                           disabled={!meet}
-                          onClick={() => meet && window.open(meet, '_blank', 'noopener')}
+                          onClick={() => openHttps(meet, 'noopener')}
                         >
                           Join Session
                         </button>

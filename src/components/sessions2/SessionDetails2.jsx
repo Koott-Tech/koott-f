@@ -40,6 +40,7 @@ import {
 } from './shared';
 import { dayOf, money, stampOf, whenOf } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { httpsOnly, openHttps } from '@/lib/httpsLink';
 
 /** The clock time in a zone, for the card's second line. */
 const timeIn = (date, tz) => (date
@@ -158,7 +159,7 @@ export default function SessionDetails2({ sessionId }) {
     try {
       // An older receipt is a stored file; a newer one is built as a PDF on request.
       if (receipt.file_url) {
-        window.open(receipt.file_url, '_blank', 'noopener');
+        openHttps(receipt.file_url, 'noopener');
         return;
       }
       const result = await clientApi.downloadReceipt(receipt.id);
@@ -229,7 +230,7 @@ export default function SessionDetails2({ sessionId }) {
   const over = ['completed'].includes(String(session.status || '').toLowerCase());
   const openStatus = ['booked', 'rescheduled', 'confirmed', 'pending'].includes(String(session.status || '').toLowerCase());
   const upcoming = openStatus && !!at && at.getTime() > Date.now() - 60 * 60 * 1000;
-  const meet = session.google_meet_link || session.google_meet_join_url || session.google_calendar_link || '';
+  const meet = httpsOnly(session.google_meet_link || session.google_meet_join_url || session.google_calendar_link || '');
   // In person (Figma 8064:25753): the address and Directions instead of the link and Join.
   const place = placeOf(session);
   const fee = Number(session.price ?? session.amount) || 0;
@@ -326,7 +327,7 @@ ${ACCOUNT2_CSS}` }} />
                       type="button"
                       className="a2-join"
                       disabled={!meet || !joinable}
-                      onClick={() => meet && window.open(meet, '_blank', 'noopener')}
+                      onClick={() => openHttps(meet, 'noopener')}
                     >
                       {joinLabel({ at, now: joinNow, tz, hasLink: !!meet })}
                     </button>
