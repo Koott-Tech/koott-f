@@ -302,5 +302,22 @@ export const relay = {
     request<Response>('/payment/webhook', { method: 'POST', headers: SEND_JSON, body: JSON.stringify(event), profile: 'response' }),
 };
 
-export const publicApi = { therapists, blogs, careers, pages, events, cms, siteConfig, relay };
+// ---- newsletter (story 11.2) ------------------------------------------------
+
+export const newsletter = {
+  /**
+   * POST /newsletter/subscribe { email, consent: true } — koott-b keeps the sign-up
+   * (koott-f holds no database key; SF-10). Resolves the body (`{ success, message,
+   * data: { subscribed } }`, the same whether or not the address was already there);
+   * throws an ApiError with koott-b's code: 400 INVALID_EMAIL / CONSENT_REQUIRED,
+   * 429 RATE_LIMITED (the 6th try in an hour from one address). Called from the
+   * browser, so the limit sees the visitor's address. 6.2 wires the blog form to it.
+   */
+  subscribe: ({ email, consent }: { email: string; consent: boolean }) =>
+    request<Envelope<{ subscribed: boolean }>>('/newsletter/subscribe', {
+      method: 'POST', headers: SEND_JSON, body: JSON.stringify({ email, consent }), cache: 'no-store',
+    }),
+};
+
+export const publicApi = { therapists, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
 export default publicApi;

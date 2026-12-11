@@ -1,13 +1,14 @@
 /** @jest-environment node */
 // Story 10.1 (requirement 5; AD-11): in koott-f, supabase-js is imported by one
 // module, lib/api/auth (Google sign-in through Supabase's provider until it is
-// retired). The server-only lib/supabaseAdmin.js (the newsletter route) is
-// story 11.2's (AD-14). lib/supabaseClient.js is gone.
+// retired). lib/supabaseClient.js is gone, and so is lib/supabaseAdmin.js: the
+// newsletter sign-up goes through koott-b (story 11.2, AD-14), so koott-f holds no
+// master key and nothing else may import supabase-js.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const src = path.resolve(__dirname, '../../..');
-const ALLOWED = new Set(['lib/api/auth.ts', 'lib/supabaseAdmin.js']);
+const ALLOWED = new Set(['lib/api/auth.ts']);
 const CODE = /\.(m?[jt]sx?|cjs)$/;
 const IMPORTS_SUPABASE = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)['"]@supabase\/supabase-js(?:\/[^'"]*)?['"]/;
 
@@ -37,8 +38,10 @@ describe('supabase-js stays in lib/api/auth', () => {
     expect(IMPORTS_SUPABASE.test(fs.readFileSync(path.join(src, 'lib/api/auth.ts'), 'utf8'))).toBe(true);
   });
 
-  it('lib/supabaseClient.js is gone', () => {
+  it('lib/supabaseClient.js, lib/supabaseAdmin.js and the newsletter route are gone', () => {
     expect(fs.existsSync(path.join(src, 'lib/supabaseClient.js'))).toBe(false);
+    expect(fs.existsSync(path.join(src, 'lib/supabaseAdmin.js'))).toBe(false);
+    expect(fs.existsSync(path.join(src, 'app/api/newsletter'))).toBe(false);
   });
 
   it('the check sees every way of importing it', () => {

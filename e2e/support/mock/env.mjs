@@ -39,7 +39,6 @@ export function mockAppEnv({ appOrigin, mockOrigin = MOCK_ORIGIN }) {
     // Off, or a fixed test value: nothing here may reach a real service.
     NEXT_PUBLIC_SUPABASE_URL: '',
     NEXT_PUBLIC_SUPABASE_ANON_KEY: '',
-    SUPABASE_SERVICE_ROLE_KEY: '',
     NEXT_PUBLIC_POSTHOG_KEY: '',
     NEXT_PUBLIC_POSTHOG_BACKEND_DOMAIN: '',
     NEXT_PUBLIC_GA_MEASUREMENT_ID: '',
