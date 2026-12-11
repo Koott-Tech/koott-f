@@ -186,3 +186,33 @@
   font-size: var(--text-k-body);
   line-height: var(--text-k-body--line-height);
 }
+
+/* Story 1.4: the form half. */
+.fieldGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-k-20) var(--spacing-k-24);
+}
+@media (min-width: 768px) {
+  .fieldGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .fieldGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.fieldCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-6);
+  min-width: 0;
+}
+
+.form,
+.narrow {
+  max-width: var(--container-k-phone);
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-20);
+}

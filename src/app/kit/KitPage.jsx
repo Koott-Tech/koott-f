@@ -14,6 +14,8 @@ import { StatusPill, STATUS_TONES } from '@/components/primitives/StatusPill';
 import { Tab, TabList, TabPanel, Tabs } from '@/components/primitives/Tabs';
 import { ToastBody, ToastRegion, showToast } from '@/components/primitives/Toast';
 import { StateBlock } from '@/components/composites/StateBlock';
+import { FormsKit } from './FormsKit';
+import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
 const KIND_LABEL = { primary: 'Primary', secondary: 'Secondary', quiet: 'Quiet', ghost: 'Ghost', danger: 'Danger', book: 'Book' };
@@ -26,25 +28,6 @@ const SESSIONS = [
   { id: 's2', who: 'Anu Joseph', when: 'Mon 7 Dec, 6:00 pm', status: 'Done' },
   { id: 's3', who: 'Rahul Varma', when: 'Fri 4 Dec, 8:00 pm', status: 'Done' },
 ];
-
-function Section({ id, title, note, children }) {
-  return (
-    <section className={styles.section} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={styles.h2}>{title}</h2>
-      {note ? <p className={styles.note}>{note}</p> : null}
-      {children}
-    </section>
-  );
-}
-
-function Labelled({ label, children }) {
-  return (
-    <div className={styles.labelled}>
-      <span className={styles.cap}>{label}</span>
-      <div className={styles.row}>{children}</div>
-    </div>
-  );
-}
 
 /** How long the fake loader takes to answer. */
 const FAKE_DELAY = 400;
@@ -148,7 +131,7 @@ export default function KitPage() {
       <header className={styles.head}>
         <h1 className={styles.h1}>Kit</h1>
         <p className={styles.lede}>
-          The design system&rsquo;s action, display and state parts, in every state. Built on tokens and react-aria-components.
+          The design system&rsquo;s action, display, state, form, sheet and accordion parts, in every state. Built on tokens and react-aria-components.
         </p>
       </header>
 
@@ -337,6 +320,8 @@ export default function KitPage() {
       <Section id="state-block" title="StateBlock" note="Every surface that loads data: loading, empty, error, ready. The switch sets what the fake loader answers; Try again runs it again in place.">
         <StateDemo />
       </Section>
+
+      <FormsKit />
 
       <ToastRegion />
     </main>

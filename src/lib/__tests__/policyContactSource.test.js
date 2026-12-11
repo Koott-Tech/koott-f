@@ -48,7 +48,7 @@ const NOT_SUPPORT = {
   '+91 98470 00000': ['app/dashboard/page.js'],
   '+91 98765 43210': ['components/admin/events/eventsData.js'],
   '98765 43210': ['components/login2/PhoneOtpFlow.jsx', 'components/primitives/PhoneField/PhoneField.jsx'],
-  '9876543210': ['components/UserModal.jsx', 'components/admin/bookings/forms/ManualBookingForm.jsx', 'components/admin/clients/ClientForm.jsx'],
+  '9876543210': ['app/kit/FormsKit.jsx', 'components/UserModal.jsx', 'components/admin/bookings/forms/ManualBookingForm.jsx', 'components/admin/clients/ClientForm.jsx'],
   '+919876543210': ['components/admin/clients/ClientForm.jsx'],
   '98470 12345': ['components/account2/Account2.jsx'],
   '+919847012345': ['components/account2/Account2.jsx'],
