@@ -27,7 +27,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { clientApi, publicApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/backendApi';
+import { publicApi } from '@/lib/api/public';
+import { useApi } from '@/lib/api/useApi';
 import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { clientTimeZone } from '@/lib/sessionSlots';
 import { useHydrated } from '@/lib/useHydrated';
@@ -191,7 +193,13 @@ export default function Home2({ initial = null }) {
   // from the first paint; without it (server fetch failed) the browser fetches it.
   const [rows, setRows] = useState(() => (initial?.list ? applyTherapistOrder(initial.list, orderFromList(initial.order)) : []));
   const [order, setOrder] = useState(() => orderFromList(initial?.order));
-  const [status, setStatus] = useState(initial?.list ? 'ready' : 'loading');
+  const [loadStatus, setStatus] = useState(initial?.list ? 'ready' : 'loading');
+  /* Without a server copy, the list comes from the shared browser cache (lib/api
+     useApi): /book-malayali-psychologists reads the same key, so going between the
+     two asks koott-b once. The order is asked for alongside it. */
+  const listRead = useApi(initial?.list ? null : publicApi.therapists.all);
+  const orderRead = useRef(null);
+  const status = loadStatus === 'loading' && listRead.error ? 'error' : loadStatus;
   const [tab, setTab] = useState('all');
   const [query, setQuery] = useState('');
   const [openFaq, setOpenFaq] = useState(0);
@@ -220,20 +228,29 @@ export default function Home2({ initial = null }) {
       })();
       return () => { off = true; };
     }
-    (async () => {
+    if (!orderRead.current) orderRead.current = fetchTherapistOrder('default');
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    if (initial?.list) return undefined;
+    const res = listRead.data;
+    if (!res) return undefined;
+    let off = false;
+    if (!orderRead.current) orderRead.current = fetchTherapistOrder('default');
+    orderRead.current.then((ord) => {
+      if (off) return;
       try {
-        const [res, ord] = await Promise.all([publicApi.getPsychologists(), fetchTherapistOrder('default')]);
-        if (off) return;
         const list = res?.data?.psychologists || res?.psychologists || (Array.isArray(res?.data) ? res.data : []) || [];
         setRows(applyTherapistOrder(list, ord));
         setOrder(ord);
         setStatus('ready');
       } catch (_) {
-        if (!off) setStatus('error');
+        setStatus('error');
       }
-    })();
+    });
     return () => { off = true; };
-  }, []);
+  }, [listRead.data]); // eslint-disable-line react-hooks/exhaustive-deps -- `initial` is fixed for the page's life
 
   /* The preloader (layout.js) holds on a first visit until the list is on screen.
      Once it has loaded (or failed), wait for the first cards' photos to decode —

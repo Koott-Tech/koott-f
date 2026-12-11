@@ -18,7 +18,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { careerApi } from '@/lib/careerApi';
+import { publicApi } from '@/lib/api/public';
 import { CAREER_SAMPLE_JOBS } from '@/data/careerSampleData';
 
 export const CAREERS_CSS = `
@@ -137,7 +137,7 @@ export default function CareersListing() {
   useEffect(() => {
     let off = false;
     (async () => {
-      const rows = await careerApi.list();
+      const rows = await publicApi.careers.openings();
       if (off) return;
       if (rows.length) { setJobs(rows); setUsingSample(false); }
       else { setJobs(CAREER_SAMPLE_JOBS); setUsingSample(true); }

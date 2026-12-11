@@ -25,16 +25,12 @@ import {
 
 import { SUMMER_WORKSHOP_2026_HERO_IMAGE } from "@/data/summerWorkshop2026Assets";
 import { eventHasEnded, isImportedEventShape, mergeWorkshopEventCms } from "@/data/workshopEventPageCms";
+import { publicApi } from "@/lib/api/public";
 
-const BACKEND_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5001/api";
 
 async function getPublishedEventCards() {
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/event-pages/public?limit=24`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return [];
-    const json = await res.json().catch(() => null);
+    const json = await publicApi.events.list({ limit: 24, revalidate: 60 });
     const rows = Array.isArray(json?.data) ? json.data : [];
 
     return rows.map((row) => {

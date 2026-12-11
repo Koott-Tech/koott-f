@@ -37,8 +37,8 @@ import { whenLabel } from '@/lib/nextAvailable';
 import { applyTherapistOrder, fetchTherapistOrder } from '@/lib/therapistOrder';
 import { HOME_DEFAULTS } from '@/data/koottHomeContent';
 import { mergeSiteContent } from '@/lib/siteContent';
+import { publicApi } from '@/lib/api/public';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 const BOOK = '/book-malayali-psychologists';
 const ART = '/design/home';
 
@@ -401,11 +401,11 @@ function useTherapists() {
       try {
         // Soonest-available first; the same answer carries each next free start.
         const [res, order] = await Promise.all([
-          fetch(`${API}/public/psychologists`),
+          publicApi.therapists.list().catch(() => null),
           fetchTherapistOrder('default'),
         ]);
-        if (!res.ok) return;
-        const json = await res.json();
+        if (!res) return;
+        const json = res;
         const d = json?.data ?? json?.message ?? json;
         const list = d?.psychologists || (Array.isArray(d) ? d : []);
         if (!off && Array.isArray(list)) {
@@ -427,9 +427,8 @@ function usePosts(limit = 3) {
     let off = false;
     (async () => {
       try {
-        const res = await fetch(`${API}/blogs?limit=${limit}`);
-        if (!res.ok) return;
-        const json = await res.json();
+        const json = await publicApi.blogs.list({ limit }).catch(() => null);
+        if (!json) return;
         const d = json?.data ?? json?.message ?? json;
         const list = d?.blogs || (Array.isArray(d) ? d : []);
         if (!off && Array.isArray(list)) setRows(list.slice(0, limit));

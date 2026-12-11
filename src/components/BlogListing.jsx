@@ -21,7 +21,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { blogApi } from '@/lib/blogApi';
+import { publicApi } from '@/lib/api/public';
 import { sizedImg } from '@/lib/imageSize';
 import { BLOG_SAMPLE_POSTS, BLOG_CATEGORIES } from '@/data/blogSampleData';
 
@@ -70,7 +70,7 @@ export default function BlogListing({
     if (postsOnly || (initialPosts && initialPosts.length)) return undefined;
     let off = false;
     (async () => {
-      const rows = await blogApi.list();
+      const rows = await publicApi.blogs.posts();
       if (off) return;
       if (rows.length) { setPosts(rows); setUsingSample(false); }
       else { setPosts(BLOG_SAMPLE_POSTS); setUsingSample(true); }

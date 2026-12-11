@@ -5,7 +5,8 @@ import AuthModal from '@/components/AuthModal';
 import QuickContactModal from '@/components/QuickContactModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotification } from '@/contexts/NotificationContext';
-import { publicApi, clientApi, paymentApi } from '@/lib/backendApi';
+import { publicApi as therapistsApi, clientApi, paymentApi } from '@/lib/backendApi';
+import { publicApi } from '@/lib/api/public';
 import { isClientContactComplete } from '@/lib/contactValidation';
 import { useRouter } from 'next/navigation';
 
@@ -81,7 +82,7 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
         
         if (ids.length === 0) {
           // fallback: pick first two public doctors
-          const docs = await publicApi.getPsychologists();
+          const docs = await publicApi.therapists.all();
           const arr = docs?.data?.psychologists?.slice(0, 2)?.map(d => d.id) || [];
           ids.push(...arr);
           console.log('🔍 AssessmentBookingModal - using fallback doctors:', ids);
@@ -94,7 +95,7 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
         const availabilityPromises = ids.map(async (id) => {
           try {
             console.log('🔍 Fetching availability for doctor:', id);
-            const res = await publicApi.getPsychologistAvailabilityRange(id, monthRange.start, monthRange.end);
+            const res = await therapistsApi.getPsychologistAvailabilityRange(id, monthRange.start, monthRange.end);
             // API returns: { success: true, data: { data: [...] } }
             const items = res?.data?.data || res?.data?.availability || [];
             console.log('🔍 Availability response for doctor', id, ':', {

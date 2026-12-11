@@ -9,12 +9,12 @@
 
 import Link from 'next/link';
 import { eventHasEnded, wixOriginal } from '@/data/workshopEventPageCms';
+import { publicApi } from '@/lib/api/public';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 const SITE = 'https://www.koott.in';
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 export const metadata = {
   title: { absolute: 'Events | Koott' },
@@ -33,9 +33,7 @@ export const metadata = {
 
 async function fetchEvents() {
   try {
-    const res = await fetch(`${API}/event-pages/public?limit=50`, { cache: 'no-store' });
-    if (!res.ok) return [];
-    const json = await res.json();
+    const json = await publicApi.events.list({ limit: 50, cache: 'no-store' });
     const list = json?.data ?? json?.message ?? json;
     return Array.isArray(list) ? list : [];
   } catch (_) {

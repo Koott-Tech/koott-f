@@ -17,7 +17,7 @@ const call = (headers = {}) =>
 
 beforeEach(() => {
   jest.resetModules();
-  process.env = { ...ENV, NEXT_PUBLIC_BACKEND_URL: 'http://backend.test/api' };
+  process.env = { ...ENV, NEXT_PUBLIC_API_URL: 'http://backend.test/api' };
   delete process.env.RESEND_API_KEY;
   global.fetch = jest.fn(() => Promise.resolve({ ok: true, status: 201 }));
   jest.spyOn(console, 'warn').mockImplementation(() => {});

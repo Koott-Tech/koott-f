@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isApiError } from "@/lib/api/errors";
+import { publicApi } from "@/lib/api/public";
 
 const formatDisplayName = (slug) => {
   if (!slug) return '';
@@ -94,24 +96,15 @@ export default function GuideModal({ open, onClose, defaultCategory = null }) {
   const fetchSubmenu = async (key) => {
     try {
       setSubmenu({ loading: true, items: [], grouped: null, error: null });
-      // Use BACKEND_URL consistently (same as other components)
-      const base = process.env.NEXT_PUBLIC_BACKEND_URL 
-        ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/api\/?$/, '') // Remove /api suffix if present
-        : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api');
-      
+      // The CMS lists from lib/api/public. (Until story 1.2 this stripped /api from
+      // NEXT_PUBLIC_BACKEND_URL, so it asked koott-b for /counselling, not /api/counselling.)
+      const LIST = { limit: 50, cache: 'no-store', headers: { 'Content-Type': 'application/json' } };
+      const asHttpError = (err) => {
+        throw isApiError(err) && err.status ? new Error(`HTTP error! status: ${err.status}`) : err;
+      };
+
       if (key === 'counselling') {
-        const res = await fetch(`${base}/counselling?limit=50`, { 
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`);
-        }
-        
-        const json = await res.json();
+        const json = await publicApi.cms.counselling(LIST).catch(asHttpError);
         const services = json?.data?.services || json?.message?.services || json?.services || [];
         
         if (!Array.isArray(services)) {
@@ -149,18 +142,7 @@ export default function GuideModal({ open, onClose, defaultCategory = null }) {
         }
         requestAnimationFrame(() => setMounted(true));
       } else if (key === 'assessments') {
-        const res = await fetch(`${base}/assessments?limit=50`, { 
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`);
-        }
-        
-        const json = await res.json();
+        const json = await publicApi.cms.assessments(LIST).catch(asHttpError);
         const assessments = json?.data?.assessments || json?.message?.assessments || json?.assessments || json?.message || [];
         
         if (!Array.isArray(assessments)) {
@@ -191,18 +173,7 @@ export default function GuideModal({ open, onClose, defaultCategory = null }) {
         }
         requestAnimationFrame(() => setMounted(true));
       } else if (key === 'better-parenting') {
-        const res = await fetch(`${base}/better-parenting?limit=50`, { 
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-        
-        if (!res.ok) {
-          throw new Error(`HTTP error! status: ${res.status}`);
-        }
-        
-        const json = await res.json();
+        const json = await publicApi.cms.betterParenting(LIST).catch(asHttpError);
         const pages = json?.data?.pages || json?.message?.pages || json?.pages || [];
         
         if (!Array.isArray(pages)) {

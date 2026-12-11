@@ -1,24 +1,20 @@
 import { notFound } from "next/navigation";
 import WorkshopEventPageClient from "@/components/events/WorkshopEventPageClient";
 import { cmsFromWixEvent, mergeWorkshopEventCms } from "@/data/workshopEventPageCms";
-import { decodeSlug, getContent } from "@/lib/contentApi";
+import { publicApi } from "@/lib/api/public";
+import { decodeSlug } from "@/lib/decodeSlug";
 import { eventJsonLd, JsonLd } from "@/lib/seo";
-
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5001/api";
 
 /**
  * The event page row (koott.in's /event-details/<slug> moves here with one 308).
  * An event backed up from koott.in (koott-b 0042, story 15.2) carries `event`,
  * the live page's details: it renders through the imported-event shape and
  * gets the live Event JSON-LD. Editor-built pages keep their cms_data.
- * Unknown slug → null (404); backend failing → throws (lib/contentApi), so
+ * Unknown slug → null (404); backend failing → throws (lib/api/public pages), so
  * nothing broken is cached.
  */
 async function fetchEventPageRow(slug) {
-  const row = await getContent(`/event-pages/public/${encodeURIComponent(decodeSlug(slug))}`, {
-    base: BACKEND,
-    revalidate: 60,
-  });
+  const row = await publicApi.pages.eventPage(decodeSlug(slug), { revalidate: 60 });
   return row && row.slug ? row : null;
 }
 

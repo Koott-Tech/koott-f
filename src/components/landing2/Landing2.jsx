@@ -27,8 +27,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { publicApi } from '@/lib/backendApi';
-import { blogApi } from '@/lib/blogApi';
+
+import { publicApi } from '@/lib/api/public';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
 import { therapistSlug } from '@/components/TherapistProfile';
 import { profileSlug } from '@/lib/therapistSlug';
@@ -77,9 +77,9 @@ export default function Landing2({ page }) {
     let live = true;
     (async () => {
       const [list, ord, blog] = await Promise.all([
-        publicApi.getPsychologists().catch(() => null),
+        publicApi.therapists.all().catch(() => null),
         fetchTherapistOrder('default').catch(() => null),
-        blogApi.list({ limit: 6 }).catch(() => []),
+        publicApi.blogs.posts({ limit: 6 }).catch(() => []),
       ]);
       if (!live) return;
       const people = list?.data?.psychologists || list?.data || [];

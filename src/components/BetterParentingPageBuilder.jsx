@@ -13,7 +13,7 @@ import BlogTeaser from '@/components/BlogTeaser';
 import HelpFaq from '@/components/HelpFaq';
 import ImageUpload from '@/components/ImageUpload';
 import TherapistCarousel from '@/components/TherapistCarousel';
-import { publicApi } from '@/lib/backendApi';
+import { publicApi } from '@/lib/api/public';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 
 const normalizeInfoCards = (cards = []) => {
@@ -134,7 +134,7 @@ export default function BetterParentingPageBuilder({ pageId, initialData = null,
     let mounted = true;
     (async () => {
       try {
-        const data = await publicApi.getPsychologists();
+        const data = await publicApi.therapists.all();
         const list = data?.data?.psychologists || [];
         if (mounted) {
           const sanitized = removeAssessmentSpecialist(list);

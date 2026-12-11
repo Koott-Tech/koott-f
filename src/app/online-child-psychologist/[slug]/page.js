@@ -18,7 +18,8 @@ import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { publicApi } from '../../../lib/backendApi';
+import { publicApi as therapistsApi } from '../../../lib/backendApi';
+import { publicApi } from '@/lib/api/public';
 import { clientApi, paymentApi } from '../../../lib/backendApi';
 import backendApi from '../../../lib/backendApi';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -362,7 +363,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   const fetchPsychologistPackages = async (psychologistId) => {
     try {
       setLoadingPackages(true);
-      const response = await publicApi.getPsychologistPackages(psychologistId);
+      const response = await publicApi.therapists.packagesOf(psychologistId);
       if (response.success) {
         setPackages(response.data.packages || []);
         console.log('📦 Packages loaded:', response.data.packages);
@@ -453,7 +454,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       // for this psychologist before returning availability, ensuring external
       // events are blocked in real-time when the therapist profile is opened.
       // Add timestamp to prevent caching stale data
-      const response = await publicApi.getPsychologistAvailabilityRange(
+      const response = await therapistsApi.getPsychologistAvailabilityRange(
         psychologistId,
         startDate,
         endDate,
@@ -504,7 +505,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   const fetchDoctors = async () => {
     try {
       setLoading(true);
-      const response = await publicApi.getPsychologists();
+      const response = await publicApi.therapists.all();
       if (response.success) {
         const assessmentEmail = (process.env.NEXT_PUBLIC_FREE_ASSESSMENT_PSYCHOLOGIST_EMAIL || 'assessment.koott@gmail.com').toLowerCase();
         const allPsychologists = response.data.psychologists || [];
@@ -516,7 +517,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         // Helper: fetch full profile (education, FAQs, etc.) and set doctor so it loads with name/designation (no pop-in)
         const setDoctorWithDetails = async (psychologist) => {
           try {
-            const detailsRes = await publicApi.getPsychologistDetails(psychologist.id);
+            const detailsRes = await publicApi.therapists.detailsOf(psychologist.id);
             if (detailsRes?.success && detailsRes.data?.psychologist) {
               setSelectedDoctor({ ...psychologist, ...detailsRes.data.psychologist });
               setDetailsFetched((prev) => ({ ...prev, [psychologist.id]: true }));
@@ -1842,7 +1843,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
     // Always fetch details once per doctor so we get FAQs and full profile (designation/languages were optional skip)
     const fetchDetails = async () => {
       try {
-        const response = await publicApi.getPsychologistDetails(selectedDoctor.id);
+        const response = await publicApi.therapists.detailsOf(selectedDoctor.id);
         if (response?.success && response.data?.psychologist) {
           setSelectedDoctor((prevDoctor) => ({
             ...prevDoctor,

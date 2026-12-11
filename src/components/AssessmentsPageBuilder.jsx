@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminApi } from '@/lib/backendApi';
+import { publicApi } from '@/lib/api/public';
 import HeroSection from '@/components/HeroSection';
 import LogosStrip from '@/components/LogosStrip';
 import HowItWorks from '@/components/HowItWorks';
@@ -15,7 +16,7 @@ import Reviews from '@/components/Reviews';
 import BlogTeaser from '@/components/BlogTeaser';
 import ImageUpload from '@/components/ImageUpload';
 import TherapistCarousel from '@/components/TherapistCarousel';
-import { publicApi } from '@/lib/backendApi';
+import { publicApi as therapistsApi } from '@/lib/backendApi';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 
 const normalizeInfoCards = (cards = []) => {
@@ -147,7 +148,7 @@ export default function AssessmentsPageBuilder({
     let mounted = true;
     (async () => {
       try {
-        const data = await publicApi.getPsychologists();
+        const data = await publicApi.therapists.all();
         const list = data?.data?.psychologists || [];
         if (mounted) setTherapists(list); // Load ALL therapists, not just first 6
       } catch (_) {}

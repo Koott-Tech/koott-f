@@ -1,6 +1,7 @@
 import BlogTeaser from '@/components/BlogTeaser';
 import HeroSection from '@/components/HeroSection';
 import { applyTherapistOrder, fetchTherapistOrder } from '@/lib/therapistOrder';
+import { publicApi } from '@/lib/api/public';
 import { normalizeImageUrl, normalizeImageUrlWithSize } from '@/utils/urlNormalizer';
 import LogosStrip from '@/components/LogosStrip';
 import HelpFaq from '@/components/HelpFaq';
@@ -101,15 +102,8 @@ export async function generateMetadata(props) {
 
 async function fetchBetterParentingPage(slug, { preview = false } = {}) {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
-    const timestamp = Date.now();
-    const previewSuffix = preview ? '&preview=1' : '';
-    const response = await fetch(`${baseUrl}/better-parenting/${slug}?t=${timestamp}${previewSuffix}`, {
-      cache: 'no-store'
-    });
-
-    if (response.ok) {
-      const json = await response.json();
+    const json = await publicApi.cms.betterParentingPage(slug, { preview, cache: 'no-store' });
+    if (json) {
       if (json?.success) {
         const payload = json.data ?? json.message ?? json.page ?? json.result ?? json;
         if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
@@ -129,13 +123,8 @@ async function fetchBetterParentingPage(slug, { preview = false } = {}) {
 
 async function fetchPublicTherapists(limit = 6) {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
-    const response = await fetch(`${baseUrl}/public/psychologists`, {
-      cache: 'no-store'
-    });
-
-    if (response.ok) {
-      const json = await response.json();
+    const json = await publicApi.therapists.list({ cache: 'no-store' });
+    if (json) {
       const psychologists = json?.data?.psychologists || json?.message?.psychologists || json?.psychologists || [];
       if (Array.isArray(psychologists)) {
         const sanitized = removeAssessmentSpecialist(psychologists);

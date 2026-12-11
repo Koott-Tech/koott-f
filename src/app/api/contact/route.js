@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicApi } from '@/lib/api/public';
 
 /**
  * Contact form relay.
@@ -69,22 +70,16 @@ export async function POST(request) {
   // so it is followed up even when no mail transport is configured.
   let savedAsLead = false;
   try {
-    const backend = String(process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api').replace(/\/+$/, '');
-    const leadRes = await fetch(`${backend}/leads/inbound`, {
-      method: 'POST',
-      // The shared secret (CONTACT_RELAY_SECRET, server-only) and the X-Forwarded-For this
-      // request arrived with, unchanged: koott-b reads the visitor's IP from it with its own
-      // client-IP helper, so it limits each visitor, not this server (spine, Client IP).
-      headers: {
-        'Content-Type': 'application/json',
-        ...(process.env.CONTACT_RELAY_SECRET ? {
-          'x-koott-relay': process.env.CONTACT_RELAY_SECRET,
-          ...(request.headers.get('x-forwarded-for') ? { 'X-Forwarded-For': request.headers.get('x-forwarded-for') } : {}),
-        } : {}),
-      },
-      body: JSON.stringify({ analytics: body.analytics && typeof body.analytics === 'object' && JSON.stringify(body.analytics).length < 8000 ? body.analytics : undefined, name, email, phone, topic: [reason, position].filter(Boolean).join(' · ') || 'Contact form', message }),
-      signal: AbortSignal.timeout(5000),
-    });
+    // The shared secret (CONTACT_RELAY_SECRET, server-only) and the X-Forwarded-For this
+    // request arrived with, unchanged: koott-b reads the visitor's IP from it with its own
+    // client-IP helper, so it limits each visitor, not this server (spine, Client IP).
+    const leadRes = await publicApi.relay.inboundLead(
+      { analytics: body.analytics && typeof body.analytics === 'object' && JSON.stringify(body.analytics).length < 8000 ? body.analytics : undefined, name, email, phone, topic: [reason, position].filter(Boolean).join(' · ') || 'Contact form', message },
+      process.env.CONTACT_RELAY_SECRET ? {
+        'x-koott-relay': process.env.CONTACT_RELAY_SECRET,
+        ...(request.headers.get('x-forwarded-for') ? { 'X-Forwarded-For': request.headers.get('x-forwarded-for') } : {}),
+      } : {},
+    );
     savedAsLead = leadRes.ok;
   } catch (e) {
     console.warn('[api/contact] could not save the enquiry as a lead:', e?.message);

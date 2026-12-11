@@ -5,18 +5,16 @@
  * (app/service-page/[slug]/page.js, app/book/[slug]/page.js).
  */
 
+import { publicApi } from '@/lib/api/public';
 import { findBySlug, profileSlug, redirectSlug, therapistSlug } from '@/lib/therapistSlug';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
-const CACHE = { next: { revalidate: 60 } };
+const CACHE = { revalidate: 60 };
 
 export const slugForTherapist = profileSlug;
 
 async function therapistList() {
   try {
-    const res = await fetch(`${API}/public/psychologists`, CACHE);
-    if (!res.ok) return null;
-    const json = await res.json();
+    const json = await publicApi.therapists.list(CACHE);
     const d = json?.data ?? json?.message ?? json;
     return d?.psychologists || (Array.isArray(d) ? d : []);
   } catch {
@@ -29,16 +27,8 @@ async function therapistList() {
  * a therapist who is not listed. null on a 404 (no such slug, or a backend
  * without 0041); undefined when it could not be asked (network, 5xx).
  */
-async function therapistBySlug(slug) {
-  try {
-    const res = await fetch(`${API}/public/psychologists/by-slug/${encodeURIComponent(slug)}`, CACHE);
-    if (res.status === 404) return null;
-    if (!res.ok) return undefined;
-    const json = await res.json();
-    return json?.data?.psychologist || null;
-  } catch {
-    return undefined;
-  }
+function therapistBySlug(slug) {
+  return publicApi.therapists.bySlug(slug, CACHE);
 }
 
 /**

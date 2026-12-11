@@ -9,12 +9,13 @@
  * Data: GET /api/blogs/authors/:slug (koott-b migration 0042 and the koott.in
  * backup); the id in the URL is the author's slug. Unknown author (or a koott-b
  * without 0042, which has no such endpoint) → a real 404. Backend unreachable or
- * failing → throws (lib/contentApi), so nothing broken is cached.
+ * failing → throws (lib/api/public pages), so nothing broken is cached.
  */
 
 import { notFound } from 'next/navigation';
 import BlogListing from '@/components/BlogListing';
-import { decodeSlug, getContent } from '@/lib/contentApi';
+import { publicApi } from '@/lib/api/public';
+import { decodeSlug } from '@/lib/decodeSlug';
 import { authorProfileJsonLd, authorProfilePath, buildMetadata, JsonLd } from '@/lib/seo';
 
 // Built once per author and kept for 5 minutes; nothing is built at `next build`.
@@ -22,7 +23,7 @@ export const revalidate = 300;
 export async function generateStaticParams() { return []; }
 
 async function loadAuthor(id) {
-  const data = await getContent(`/blogs/authors/${encodeURIComponent(decodeSlug(id))}`);
+  const data = await publicApi.pages.blogAuthor(decodeSlug(id));
   if (!data?.author?.name) return null;
   // Post cards show their date from created_at (the /blog list's field).
   const posts = (data.posts || []).map((p) => ({ ...p, created_at: p.created_at || p.published_at }));

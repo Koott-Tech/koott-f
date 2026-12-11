@@ -36,6 +36,7 @@ import {
 import { DEMO_MEDIA_ON, demoMediaFor, orderedForDemo } from '@/data/demoProfileMedia';
 import ConcernSheet from './ConcernSheet';
 import { openBooking } from '@/components/booking/BookingGate';
+import { publicApi } from '@/lib/api/public';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
@@ -185,10 +186,10 @@ export default function TherapistProfile2({ therapist, bookHref }) {
     let live = true;
     (async () => {
       const [det, order, list, pk] = await Promise.all([
-        fetch(`${API}/public/psychologists/${t.id}/details`).then((r) => r.json()).catch(() => null),
-        bookable ? fetch(`${API}/public/psychologists/order?list=default`).then((r) => r.json()).catch(() => null) : null,
-        DEMO_MEDIA_ON ? fetch(`${API}/public/psychologists`).then((r) => r.json()).catch(() => null) : null,
-        bookable ? fetch(`${API}/public/psychologists/${t.id}/packages`).then((r) => r.json()).catch(() => null) : null,
+        publicApi.therapists.details(t.id).catch(() => null),
+        bookable ? publicApi.therapists.orderBody('default').catch(() => null) : null,
+        DEMO_MEDIA_ON ? publicApi.therapists.listBody().catch(() => null) : null,
+        bookable ? publicApi.therapists.packagesBody(t.id).catch(() => null) : null,
       ]);
       if (!live) return;
       setDetails(det?.data?.psychologist || null);

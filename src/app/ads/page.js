@@ -6,7 +6,9 @@ import Head from 'next/head';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { publicApi } from '@/lib/backendApi';
+import { isApiError } from '@/lib/api/errors';
+import { publicApi } from '@/lib/api/public';
+import { publicApi as therapistsApi } from '@/lib/backendApi';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 import HowItWorks from '@/components/HowItWorks';
 import VideosShowcase from '@/components/VideosShowcase';
@@ -364,7 +366,7 @@ export default function AdsLandingPage() {
     const fetchPsychologists = async () => {
       try {
         setLoading(true);
-        const response = await publicApi.getPsychologists();
+        const response = await publicApi.therapists.all();
         const data = response?.data?.psychologists || response?.message?.psychologists || [];
         if (Array.isArray(data)) {
           // Filter out assessment psychologist
@@ -463,7 +465,7 @@ export default function AdsLandingPage() {
         setTimeout(() => reject(new Error('Timeout')), 5000)
       );
 
-      const fetchPromise = publicApi.getPsychologistAvailabilityRange(doctorId, startDate, endDateStr, withSync);
+      const fetchPromise = therapistsApi.getPsychologistAvailabilityRange(doctorId, startDate, endDateStr, withSync);
       const response = await Promise.race([fetchPromise, timeoutPromise]);
       
       if (response.success && response.data && response.data.data) {
@@ -589,16 +591,15 @@ export default function AdsLandingPage() {
     const fetchRandomVideos = async () => {
       try {
         setVideosLoading(true);
-        const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
         const allVideos = [];
+        // A non-2xx answer gives no videos from that list (and no error line), as before.
+        const LIST = { status: 'published', limit: 50, cache: 'no-store' };
+        const orNull = (err) => { if (isApiError(err) && err.status) return null; throw err; };
 
         // Fetch videos from counselling pages
         try {
-          const counsellingResponse = await fetch(`${baseUrl}/counselling?status=published&limit=50`, {
-            cache: 'no-store'
-          });
-          if (counsellingResponse.ok) {
-            const counsellingData = await counsellingResponse.json();
+          const counsellingData = await publicApi.cms.counselling(LIST).catch(orNull);
+          if (counsellingData) {
             const pages = counsellingData.data?.pages || counsellingData.data?.services || [];
             if (counsellingData.success && pages.length > 0) {
               pages.forEach(page => {
@@ -624,11 +625,8 @@ export default function AdsLandingPage() {
 
         // Fetch videos from assessments pages
         try {
-          const assessmentsResponse = await fetch(`${baseUrl}/assessments?status=published&limit=50`, {
-            cache: 'no-store'
-          });
-          if (assessmentsResponse.ok) {
-            const assessmentsData = await assessmentsResponse.json();
+          const assessmentsData = await publicApi.cms.assessments(LIST).catch(orNull);
+          if (assessmentsData) {
             if (assessmentsData.success && assessmentsData.data?.assessments) {
               assessmentsData.data.assessments.forEach(page => {
                 if (page.videos && Array.isArray(page.videos)) {
@@ -653,11 +651,8 @@ export default function AdsLandingPage() {
 
         // Fetch videos from better-parenting pages
         try {
-          const betterParentingResponse = await fetch(`${baseUrl}/better-parenting?status=published&limit=50`, {
-            cache: 'no-store'
-          });
-          if (betterParentingResponse.ok) {
-            const betterParentingData = await betterParentingResponse.json();
+          const betterParentingData = await publicApi.cms.betterParenting(LIST).catch(orNull);
+          if (betterParentingData) {
             const pages = betterParentingData.data?.pages || betterParentingData.data?.services || [];
             if (betterParentingData.success && pages.length > 0) {
               pages.forEach(page => {

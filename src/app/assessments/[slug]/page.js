@@ -12,6 +12,7 @@ import { ResumeBooking } from '@/components/ResumeBookingCard';
 import InfoCards from '@/components/InfoCards';
 import Reviews from '@/components/Reviews';
 import VideosShowcase from '@/components/VideosShowcase';
+import { publicApi } from '@/lib/api/public';
 import { normalizeImageUrl, normalizeImageUrlWithSize } from '@/utils/urlNormalizer';
 
 // No cache for CMS pages - changes reflect immediately
@@ -90,16 +91,9 @@ export async function generateMetadata(props) {
 
 async function fetchAssessment(slug, { preview = false } = {}) {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
-    const timestamp = Date.now();
-    const previewSuffix = preview ? '&preview=1' : '';
-    const url = `${baseUrl}/assessments/${slug}?t=${timestamp}${previewSuffix}`;
-    
-    console.log(`[Assessment] Fetching: ${url}`);
-    
-    const response = await fetch(url, {
-      cache: 'no-store'
-    });
+    console.log(`[Assessment] Fetching: ${slug}${preview ? ' (preview)' : ''}`);
+
+    const response = await publicApi.cms.assessment(slug, { preview, cache: 'no-store' });
 
     console.log(`[Assessment] Response status: ${response.status} for slug: ${slug}`);
 
@@ -155,14 +149,10 @@ async function fetchAssessment(slug, { preview = false } = {}) {
 
 async function fetchPublicTherapists(limit = 6) {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
     // Use ISR with revalidation for better performance
-    const response = await fetch(`${baseUrl}/public/psychologists`, {
-      next: { revalidate: 300 } // Revalidate every 5 minutes (psychologists change less frequently)
-    });
-
-    if (response.ok) {
-      const json = await response.json();
+    // Revalidate every 5 minutes (psychologists change less frequently)
+    const json = await publicApi.therapists.list({ revalidate: 300 });
+    if (json) {
       const psychologists = json?.data?.psychologists || json?.message?.psychologists || json?.psychologists || [];
       if (Array.isArray(psychologists)) {
         // Soonest-available therapists first (the full list is ordered, then trimmed).

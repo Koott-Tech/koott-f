@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import React from 'react';
+import { publicApi } from '@/lib/api/public';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 
 // Same helper as page.js - create slug from doctor name
@@ -12,17 +13,11 @@ const createSlug = (name: string): string => {
     .replace(/^-+|-+$/g, '');
 };
 
-// Same fetch as page: publicApi.getPsychologists() -> BACKEND_URL + '/public/psychologists'
+// Same read as the page: GET /public/psychologists (lib/api/public), not cached
 // Same filter (exclude assessment psychologist) and same find-by-slug logic
 async function getPsychologistBySlug(slug: string) {
   try {
-    const baseUrl = (process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api').replace(/\/$/, '');
-    const url = `${baseUrl}/public/psychologists`;
-    const response = await fetch(url, { cache: 'no-store' });
-
-    if (!response.ok) return null;
-
-    const data = await response.json();
+    const data: any = await publicApi.therapists.list({ cache: 'no-store' });
     if (!data.success) return null;
 
     const rawList = data.data?.psychologists ?? data.data ?? data.psychologists ?? [];

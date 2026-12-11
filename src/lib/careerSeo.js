@@ -1,5 +1,6 @@
 import { CAREER_SAMPLE_JOBS } from '@/data/careerSampleData';
-import { decodeSlug, getContent } from '@/lib/contentApi';
+import { publicApi } from '@/lib/api/public';
+import { decodeSlug } from '@/lib/decodeSlug';
 import { buildMetadata } from '@/lib/seo';
 
 /**
@@ -7,14 +8,14 @@ import { buildMetadata } from '@/lib/seo';
  * GET /api/careers/slug/:slug (the koott.in jobs since the story 15.2 backup,
  * whose slugs keep the live page's dash: "psychiatrist-—-part-time"). A role the
  * backend does not have falls back to the sample roles while the CMS is empty,
- * else null (404). A backend that cannot answer throws (lib/contentApi), so
+ * else null (404). A backend that cannot answer throws (lib/api/public pages), so
  * nothing broken is cached.
  *
  * @returns {Promise<object|null>} the role; `sample: true` on a sample role
  */
 export async function loadJob(rawSlug) {
   const slug = decodeSlug(rawSlug);
-  const data = await getContent(`/careers/slug/${encodeURIComponent(slug)}`);
+  const data = await publicApi.pages.career(slug);
   const job = data?.career || data;
   if (job?.title && job?.slug) return job;
   const sample = CAREER_SAMPLE_JOBS.find((j) => j.slug === slug);

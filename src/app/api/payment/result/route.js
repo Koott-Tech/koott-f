@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { publicApi } from '@/lib/api/public';
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,12 +28,7 @@ export async function POST(req) {
       console.log('🔍 Razorpay Webhook event:', body?.event, body?.payload?.payment?.entity?.id);
 
       // Forward to backend for processing
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-      const backendResponse = await fetch(`${backendUrl}/payment/webhook`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
+      const backendResponse = await publicApi.relay.paymentWebhook(body);
       
       if (backendResponse.ok) {
         console.log('✅ Backend webhook processing successful');

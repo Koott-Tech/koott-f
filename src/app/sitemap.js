@@ -1,13 +1,8 @@
 import { CONDITION_SLUGS } from '@/data/conditions';
 import { KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
+import { publicApi } from '@/lib/api/public';
 import { authorProfilePath } from '@/lib/seo';
 import { slugForTherapist } from '@/lib/therapistLookup';
-
-function backendOrigin() {
-  const raw = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || '';
-  const withApi = raw || 'http://localhost:5001/api';
-  return withApi.replace(/\/?api\/?$/, '') || 'http://localhost:5001';
-}
 
 // A real date for <lastmod>, or none (an always-"now" date tells Google nothing).
 function realDate(v) {
@@ -49,7 +44,6 @@ export default async function sitemap() {
     })
   );
 
-  const apiBase = backendOrigin();
   // An absolute URL as the page's canonical resolves (non-ASCII slugs such as
   // koott.in's "psychiatrist-—-part-time" come out percent-encoded, as there).
   const abs = (path) => {
@@ -60,18 +54,11 @@ export default async function sitemap() {
     }
   };
 
-  // One page of a koott-b list: the answer's JSON, or null when the endpoint
-  // fails (a koott-b without migration 0042 has no categories/authors). A
-  // failing kind is left out; the sitemap itself never fails.
-  async function getJson(path) {
-    try {
-      const res = await fetch(`${apiBase}${path}`, { next: { revalidate: 600 } });
-      if (!res.ok) return null;
-      return await res.json();
-    } catch {
-      return null;
-    }
-  }
+  // One page of a koott-b list (lib/api/public, cached 10 minutes): the answer's
+  // JSON, or null when the endpoint fails (a koott-b without migration 0042 has
+  // no categories/authors). A failing kind is left out; the sitemap never fails.
+  const CACHE = { revalidate: 600 };
+  const getJson = (read) => read().catch(() => null);
 
   const listOf = (data, ...keys) => {
     for (const box of [data?.data, data?.message, data]) {
@@ -81,11 +68,10 @@ export default async function sitemap() {
   };
 
   // Every page of a paginated list (koott-b answers `pagination.totalPages`).
-  async function fetchAll(path, keys, limit) {
+  async function fetchAll(list, keys, limit) {
     const items = [];
     for (let page = 1; page <= 50; page += 1) {
-      const sep = path.includes('?') ? '&' : '?';
-      const data = await getJson(`${path}${sep}limit=${limit}&page=${page}`);
+      const data = await getJson(() => list({ limit, page, ...CACHE }));
       if (!data) break;
       const batch = listOf(data, ...keys);
       items.push(...batch);
@@ -105,8 +91,8 @@ export default async function sitemap() {
     });
   };
 
-  async function fetchSlugs(path) {
-    const data = await getJson(`${path}?limit=100`);
+  async function fetchSlugs(list) {
+    const data = await getJson(() => list({ limit: 100, ...CACHE }));
     const items = listOf(data, 'services', 'assessments', 'pages');
     // Each entry keeps its real last-edited date for <lastmod>.
     return withSlug(items, (item) => item.status === 'published')
@@ -115,31 +101,31 @@ export default async function sitemap() {
 
   // All published posts (koott-b caps `limit` at 200 and pages the rest).
   async function fetchPosts() {
-    const items = await fetchAll('/api/blogs', ['blogs'], 200);
+    const items = await fetchAll(publicApi.blogs.list, ['blogs'], 200);
     return withSlug(items, (p) => !p.status || p.status === 'published')
       .map((p) => ({ slug: p.slug, lastModified: realDate(p.modified_at || p.updated_at || p.published_at) }));
   }
 
   // Open roles (koott-b careers are 'open', not 'published').
   async function fetchJobs() {
-    const items = await fetchAll('/api/careers', ['careers'], 100);
+    const items = await fetchAll(publicApi.careers.list, ['careers'], 100);
     return withSlug(items, (j) => !j.status || j.status === 'open')
       .map((j) => ({ slug: j.slug, lastModified: realDate(j.updated_at || j.published_at) }));
   }
 
   // Blog categories and authors (koott-b 0042; 404 without it → none listed).
   async function fetchCategories() {
-    return withSlug(listOf(await getJson('/api/blogs/categories'), 'categories')).map((c) => c.slug);
+    return withSlug(listOf(await getJson(() => publicApi.blogs.categories(CACHE)), 'categories')).map((c) => c.slug);
   }
   async function fetchAuthors() {
-    return withSlug(listOf(await getJson('/api/blogs/authors'), 'authors')).map((a) => a.slug);
+    return withSlug(listOf(await getJson(() => publicApi.blogs.authors(CACHE)), 'authors')).map((a) => a.slug);
   }
 
   // The events koott.in publishes (rows carrying `event`, from the koott.in
   // backup); editor-built event pages are not listed. Canonical as the page
   // sets it: its own canonical_url, else /events/<slug>.
   async function fetchEvents() {
-    const rows = listOf(await getJson('/api/event-pages/public?limit=100'), 'pages', 'events');
+    const rows = listOf(await getJson(() => publicApi.events.list({ limit: 100, ...CACHE })), 'pages', 'events');
     return withSlug(rows, (r) => r.event && (!r.status || r.status === 'published')).map((r) => ({
       url: /^https?:\/\//.test(r.canonical_url || '') ? r.canonical_url : abs(`/events/${r.slug}`),
       lastModified: realDate(r.event?.modified_at || r.updated_at),
@@ -147,7 +133,7 @@ export default async function sitemap() {
   }
 
   async function fetchPsychologists() {
-    const data = await getJson('/api/public/psychologists');
+    const data = await getJson(() => publicApi.therapists.list(CACHE));
     const psychologists = listOf(data, 'psychologists');
     // The slug /service-page/<slug> answers to (lib/therapistLookup).
     return [...new Set((Array.isArray(psychologists) ? psychologists : []).map(slugForTherapist).filter(Boolean))];
@@ -157,8 +143,8 @@ export default async function sitemap() {
     assessmentSlugs, parentingSlugs, blogSlugs, careerSlugs, psychologistSlugs,
     categorySlugs, authorSlugs, events,
   ] = await Promise.all([
-    fetchSlugs("/api/assessments"),
-    fetchSlugs("/api/better-parenting"),
+    fetchSlugs(publicApi.cms.assessments),
+    fetchSlugs(publicApi.cms.betterParenting),
     fetchPosts(),
     fetchJobs(),
     fetchPsychologists(),

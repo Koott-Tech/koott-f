@@ -6,7 +6,8 @@ import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { publicApi } from '../../lib/backendApi';
+import { publicApi as therapistsApi } from '../../lib/backendApi';
+import { publicApi } from '@/lib/api/public';
 import { clientApi, paymentApi } from '../../lib/backendApi';
 import backendApi from '../../lib/backendApi';
 import { useAuth } from '../../contexts/AuthContext';
@@ -368,7 +369,7 @@ const TherapistProfileContent = () => {
   const fetchPsychologistPackages = async (psychologistId) => {
     try {
       setLoadingPackages(true);
-      const response = await publicApi.getPsychologistPackages(psychologistId);
+      const response = await publicApi.therapists.packagesOf(psychologistId);
       if (response.success) {
         setPackages(response.data.packages || []);
         console.log('📦 Packages loaded:', response.data.packages);
@@ -415,7 +416,7 @@ const TherapistProfileContent = () => {
       // for this psychologist before returning availability, ensuring external
       // events are blocked in real-time when the therapist profile is opened.
       // Add timestamp to prevent caching stale data
-      const response = await publicApi.getPsychologistAvailabilityRange(
+      const response = await therapistsApi.getPsychologistAvailabilityRange(
         psychologistId,
         startDate,
         endDate,
@@ -466,7 +467,7 @@ const TherapistProfileContent = () => {
   const fetchDoctors = async () => {
     try {
       setLoading(true);
-      const response = await publicApi.getPsychologists();
+      const response = await publicApi.therapists.all();
       if (response.success) {
         const assessmentEmail = (process.env.NEXT_PUBLIC_FREE_ASSESSMENT_PSYCHOLOGIST_EMAIL || 'assessment.koott@gmail.com').toLowerCase();
         const allPsychologists = response.data.psychologists || [];
@@ -1932,7 +1933,7 @@ const TherapistProfileContent = () => {
 
     const fetchDetails = async () => {
       try {
-        const response = await publicApi.getPsychologistDetails(selectedDoctor.id);
+        const response = await publicApi.therapists.detailsOf(selectedDoctor.id);
         if (response?.success && response.data?.psychologist) {
           setSelectedDoctor((prevDoctor) => ({
             ...prevDoctor,

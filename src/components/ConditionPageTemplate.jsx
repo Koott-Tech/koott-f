@@ -4,8 +4,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import TherapistCard, { THERAPIST_CARD_CSS, designCardCss } from './TherapistCard';
 import { toCard } from './BookMalayaliPsychologists';
 import { ResumeBooking } from './ResumeBookingCard';
-import { publicApi } from '@/lib/backendApi';
-import { blogApi } from '@/lib/blogApi';
+
+import { publicApi } from '@/lib/api/public';
 import { fetchTherapistOrder } from '@/lib/therapistOrder';
 import { whenLabel } from '@/lib/nextAvailable';
 import { screenerFor, scoreScreener, FREQUENCY, CRISIS_LINES } from '@/data/screeners';
@@ -333,7 +333,7 @@ export default function ConditionPageTemplate({ data }) {
    */
   useEffect(() => {
     let off = false;
-    blogApi.list({ limit: 3 })
+    publicApi.blogs.posts({ limit: 3 })
       .then((rows) => { if (!off) setPosts((Array.isArray(rows) ? rows : []).slice(0, 3)); })
       .catch(() => { if (!off) setPosts([]); });
     return () => { off = true; };
@@ -361,7 +361,7 @@ export default function ConditionPageTemplate({ data }) {
     let off = false;
     // The order endpoint carries each therapist's next free start, which is the
     // card's "Next available". No answer leaves that line off; nothing is invented.
-    Promise.all([publicApi.getPsychologists(), fetchTherapistOrder('booking').catch(() => null)])
+    Promise.all([publicApi.therapists.all(), fetchTherapistOrder('booking').catch(() => null)])
       .then(([res, order]) => {
         if (off) return;
         const rows = res?.data?.psychologists || res?.data || [];

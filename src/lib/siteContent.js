@@ -12,7 +12,7 @@
  * hook is in lib/useSiteContent.js.
  */
 
-export const SITE_CONTENT_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+import { publicApi } from '@/lib/api/public';
 
 export function mergeSiteContent(defaults, stored) {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return defaults;
@@ -29,9 +29,7 @@ export function mergeSiteContent(defaults, stored) {
 /** The stored object for a key, or null (nothing saved yet / backend unreachable). */
 export async function loadStoredSiteContent(key, init) {
   try {
-    const res = await fetch(`${SITE_CONTENT_API}/site-config/${key}`, init);
-    if (!res.ok) return null;
-    const json = await res.json();
+    const json = await publicApi.siteConfig.get(key, init);
     return (json?.data ?? json?.message ?? json)?.data ?? null;
   } catch (_) {
     return null; // the page keeps its built-in copy

@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { Calendar, Clock, X, AlertCircle, Package } from "lucide-react";
-import { psychologistApi, publicApi } from "../lib/backendApi";
+import { psychologistApi } from "../lib/backendApi";
+import { publicApi } from '@/lib/api/public';
 import { useNotification } from "../contexts/NotificationContext";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -82,7 +83,7 @@ export default function ScheduleAssessmentSessionModal({
     try {
       // Load ALL psychologists from the system (not just assigned ones)
       // This allows any psychologist to schedule sessions with any psychologist
-      const res = await publicApi.getPsychologists();
+      const res = await publicApi.therapists.all();
       const all = res?.data?.psychologists || [];
       
       // Map all psychologists to dropdown options

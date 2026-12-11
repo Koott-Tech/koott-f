@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { careerApi } from '@/lib/careerApi';
+import { publicApi } from '@/lib/api/public';
 import { CAREER_SAMPLE_JOBS } from '@/data/careerSampleData';
 
 /** Render the markdown-ish `description`: "## " heading, "1. "/"- " list items. */
@@ -69,10 +69,7 @@ function ApplyForm({ slug, title, onClose }) {
     e.preventDefault();
     setState('sending');
     try {
-      const base = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api').replace(/\/+$/, '');
-      const res = await fetch(`${base}/careers/slug/${encodeURIComponent(slug)}/apply`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f),
-      });
+      const res = await publicApi.careers.apply(slug, f);
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) throw new Error(json.message || 'Could not send your application.');
       setState('sent');
@@ -114,7 +111,7 @@ export default function CareerDetail({ slug, job: givenJob }) {
     if (givenJob) return undefined;
     let off = false;
     (async () => {
-      const found = await careerApi.bySlug(slug);
+      const found = await publicApi.careers.opening(slug);
       if (off) return;
       if (found) { setJob(found); setUsingSample(false); return; }
       const sample = CAREER_SAMPLE_JOBS.find((j) => j.slug === slug);

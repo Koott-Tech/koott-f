@@ -1,7 +1,9 @@
 // Story 15.2: koott.in's posts, categories, authors, events and jobs are served
 // with their live title, description and structured data; a backend without
 // migration 0042 or one that is down never breaks or caches a page.
-import { ContentUnavailable, decodeSlug, getContent } from '@/lib/contentApi';
+import { ApiError } from '@/lib/api/errors';
+import { publicApi } from '@/lib/api/public';
+import { decodeSlug } from '@/lib/decodeSlug';
 import { jobMetadata, loadJob } from '@/lib/careerSeo';
 import { authorProfileJsonLd, blogPostingJsonLd, eventJsonLd, SITE_URL } from '@/lib/seo';
 import { cmsFromWixEvent, mergeWorkshopEventCms } from '@/data/workshopEventPageCms';
@@ -35,7 +37,9 @@ afterEach(() => { global.fetch = realFetch; });
 /** next/navigation's notFound() throws an error whose digest names the 404. */
 const NOT_FOUND = expect.objectContaining({ digest: expect.stringMatching(/;404$/) });
 
-describe('getContent', () => {
+const getContent = () => publicApi.pages.blogPost('x');
+
+describe('content reads (lib/api/public pages)', () => {
   it('gives data on 200, null on 404 or success:false', async () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce(json(200, { success: true, data: { slug: 'a' } }))
@@ -46,14 +50,14 @@ describe('getContent', () => {
     await expect(getContent('/x')).resolves.toBeNull();
   });
 
-  it('throws ContentUnavailable (with the status) on 5xx, no answer or not JSON', async () => {
+  it('throws ApiError content_unavailable (with the status; 0 = no answer) on 5xx, no answer or not JSON', async () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce(json(503, {}))
       .mockRejectedValueOnce(new Error('ECONNREFUSED'))
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => { throw new SyntaxError('x'); } });
-    await expect(getContent('/x')).rejects.toMatchObject({ name: 'ContentUnavailable', status: 503 });
-    await expect(getContent('/x')).rejects.toMatchObject({ name: 'ContentUnavailable', status: null });
-    await expect(getContent('/x')).rejects.toBeInstanceOf(ContentUnavailable);
+    await expect(getContent('/x')).rejects.toMatchObject({ name: 'ApiError', code: 'content_unavailable', status: 503 });
+    await expect(getContent('/x')).rejects.toMatchObject({ name: 'ApiError', code: 'content_unavailable', status: 0 });
+    await expect(getContent('/x')).rejects.toBeInstanceOf(ApiError);
   });
 
   it('decodes a slug once', () => {
@@ -140,7 +144,7 @@ describe('post pages', () => {
     global.fetch = jest.fn(async () => json(404, { success: false }));
     await expect(postMetadata({ params: Promise.resolve({ slug: 'zzz-none' }) })).rejects.toEqual(NOT_FOUND);
     global.fetch = jest.fn(async () => json(500, { success: false }));
-    await expect(postMetadata({ params: Promise.resolve({ slug: 'adult-adhd-test' }) })).rejects.toBeInstanceOf(ContentUnavailable);
+    await expect(postMetadata({ params: Promise.resolve({ slug: 'adult-adhd-test' }) })).rejects.toMatchObject({ code: 'content_unavailable' });
   });
 
   it('carry BlogPosting JSON-LD as koott.in has it', () => {
@@ -175,7 +179,7 @@ describe('category pages', () => {
 
   it('throw when the backend cannot be reached', async () => {
     global.fetch = jest.fn(async () => { throw new Error('ECONNREFUSED'); });
-    await expect(meta('adhd')).rejects.toBeInstanceOf(ContentUnavailable);
+    await expect(meta('adhd')).rejects.toMatchObject({ code: 'content_unavailable' });
   });
 });
 
@@ -196,7 +200,7 @@ describe('member pages (/members-area/<id>/profile)', () => {
     global.fetch = mockFetch(undefined); // no such endpoint
     await expect(meta('4e860a11-2ebd-425b-a82d-5d5759d7d67422890')).rejects.toEqual(NOT_FOUND);
     global.fetch = jest.fn(async () => json(502, {}));
-    await expect(meta('4e860a11-2ebd-425b-a82d-5d5759d7d67422890')).rejects.toBeInstanceOf(ContentUnavailable);
+    await expect(meta('4e860a11-2ebd-425b-a82d-5d5759d7d67422890')).rejects.toMatchObject({ code: 'content_unavailable' });
   });
 
   it('carry ProfilePage and ImageObject JSON-LD (covers only when there are posts)', () => {
@@ -226,7 +230,7 @@ describe('job pages', () => {
     global.fetch = jest.fn(async () => json(404, { success: false }));
     await expect(loadJob('zzz-none')).resolves.toBeNull();
     global.fetch = jest.fn(async () => json(500, {}));
-    await expect(loadJob('psychiatrist-—-part-time')).rejects.toBeInstanceOf(ContentUnavailable);
+    await expect(loadJob('psychiatrist-—-part-time')).rejects.toMatchObject({ code: 'content_unavailable' });
   });
 });
 

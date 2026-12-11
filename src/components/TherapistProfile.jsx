@@ -27,6 +27,7 @@ import { track } from '@/analytics';
 import Link from 'next/link';
 import { therapistSlug } from '@/lib/therapistSlug';
 import { sizedImg } from '@/lib/imageSize';
+import { publicApi } from '@/lib/api/public';
 import { DEFAULT_FAQS, extrasFor } from '@/data/therapistExtras';
 import {
   clientTimeZone, fetchSlots, fromYmd, isPsychiatristRecord, packageKind, zoneLabel,
@@ -141,8 +142,8 @@ export default function TherapistProfile({ therapist, bookHref }) {
     (async () => {
       try {
         const [d, p] = await Promise.all([
-          fetch(`${API}/public/psychologists/${t.id}/details`).then((r) => r.json()).catch(() => null),
-          fetch(`${API}/public/psychologists/${t.id}/packages`).then((r) => r.json()).catch(() => null),
+          publicApi.therapists.details(t.id).catch(() => null),
+          publicApi.therapists.packagesBody(t.id).catch(() => null),
         ]);
         if (off) return;
         const dd = d?.data ?? d?.message ?? d;
@@ -159,8 +160,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
     let off = false;
     (async () => {
       try {
-        const res = await fetch(`${API}/blogs?limit=3`);
-        const json = await res.json();
+        const json = await publicApi.blogs.list({ limit: 3 });
         const d = json?.data ?? json?.message ?? json;
         const rows = d?.blogs || (Array.isArray(d) ? d : []);
         if (!off) setPosts(rows.slice(0, 3));

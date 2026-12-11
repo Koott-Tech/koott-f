@@ -27,7 +27,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { blogApi } from '@/lib/blogApi';
+import { publicApi } from '@/lib/api/public';
 import { sizedImg } from '@/lib/imageSize';
 import { looksLikeHtml, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { formatPostDate } from './BlogListing';
@@ -181,7 +181,7 @@ export default function BlogArticle({ slug, post: givenPost, preview = false }) 
      The post being read is dropped, so it never recommends itself. */
   useEffect(() => {
     let off = false;
-    blogApi.list({ limit: 4 })
+    publicApi.blogs.posts({ limit: 4 })
       .then((rows) => { if (!off) setRecent((rows || []).filter((r) => r.slug !== slug).slice(0, 3)); })
       .catch(() => { /* the block simply does not show */ });
     return () => { off = true; };
@@ -191,7 +191,7 @@ export default function BlogArticle({ slug, post: givenPost, preview = false }) 
     if (givenPost) { setPost(givenPost); return undefined; }
     let off = false;
     (async () => {
-      const found = await blogApi.bySlug(slug);
+      const found = await publicApi.blogs.post(slug);
       if (off) return;
       if (found) { setPost(found); setUsingSample(false); return; }
       const sample = BLOG_SAMPLE_POSTS.find((p) => p.slug === slug);

@@ -1,9 +1,9 @@
 import BlogListing from '@/components/BlogListing';
+import { publicApi } from '@/lib/api/public';
 import { buildMetadata, PAGE_SEO } from '@/lib/seo';
 
 export const metadata = buildMetadata(PAGE_SEO.blog);
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 /**
  * The posts, fetched on the server so the first screen of cards is in the HTML.
@@ -15,9 +15,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
  */
 async function loadPosts() {
   try {
-    const res = await fetch(`${API}/blogs?limit=200`, { next: { revalidate: 300 } });
-    if (!res.ok) return null;
-    const json = await res.json();
+    const json = await publicApi.blogs.list({ limit: 200, revalidate: 300 });
     const rows = json?.data?.blogs || json?.blogs || (Array.isArray(json?.data) ? json.data : null);
     return Array.isArray(rows) ? rows : null;
   } catch {

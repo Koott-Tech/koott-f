@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import BlogArticle from '@/components/BlogArticle';
 import { BLOG_SAMPLE_POSTS } from '@/data/blogSampleData';
-import { getContent } from '@/lib/contentApi';
+import { publicApi } from '@/lib/api/public';
 import { buildMetadata, blogPostingJsonLd, JsonLd } from '@/lib/seo';
 
 // Built once per post and kept for 5 minutes; nothing is built at `next build`.
@@ -14,10 +14,10 @@ export async function generateStaticParams() { return []; }
  * post answer, with `author` and `category_refs` since 0042 and without them
  * before. A post the backend does not have falls back to the sample posts while
  * the CMS is empty, else null (404). A backend that cannot answer throws
- * (lib/contentApi): nothing broken is cached.
+ * (lib/api/public pages): nothing broken is cached.
  */
 async function loadPost(slug) {
-  const data = await getContent(`/blogs/slug/${encodeURIComponent(slug)}`);
+  const data = await publicApi.pages.blogPost(slug);
   const post = data?.blog || data;
   if (post?.title) return post;
   return BLOG_SAMPLE_POSTS.find((p) => p.slug === slug) || null;

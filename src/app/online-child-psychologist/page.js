@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import OnboardingModal from './OnboardingModal';
 import { useRouter } from 'next/navigation';
-import { publicApi } from '../../lib/backendApi';
+import { publicApi } from '@/lib/api/public';
+import { publicApi as therapistsApi } from '../../lib/backendApi';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 
 const Guide = () => {
@@ -163,13 +164,9 @@ const Guide = () => {
       const cachedVersion = localStorage.getItem(CACHE_VERSION_KEY);
       
       // Fetch current cache version from API
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api'}/public/psychologists/cache-version`);
-      if (!response.ok) {
-        // If endpoint fails, assume cache is valid (fallback)
-        return true;
-      }
-      
-      const data = await response.json();
+      // If the endpoint fails, assume the cache is valid (fallback)
+      const data = await publicApi.therapists.cacheVersion().catch(() => null);
+      if (!data) return true;
       const serverVersion = data?.data?.cache_version;
       
       if (!serverVersion) {
@@ -245,7 +242,7 @@ const Guide = () => {
         setTimeout(() => reject(new Error('Request timeout')), retryCount > 0 ? 15000 : 8000)
       );
       
-      const fetchPromise = publicApi.getPsychologists();
+      const fetchPromise = publicApi.therapists.all();
       const response = await Promise.race([fetchPromise, timeoutPromise]);
       
       const psychologists = response?.data?.psychologists || [];
@@ -322,7 +319,7 @@ const Guide = () => {
   // Background fetch to update cache without blocking UI
   const fetchDoctorsInBackground = async () => {
     try {
-      const response = await publicApi.getPsychologists();
+      const response = await publicApi.therapists.all();
       const psychologists = response?.data?.psychologists || [];
       const assessmentEmail = (process.env.NEXT_PUBLIC_FREE_ASSESSMENT_PSYCHOLOGIST_EMAIL || 'assessment.koott@gmail.com').toLowerCase();
       const filteredPsychologists = psychologists.filter(psych => (psych.email || '').toLowerCase() !== assessmentEmail);
@@ -378,7 +375,7 @@ const Guide = () => {
       );
 
       // Hybrid approach: sync=false for fast initial load, sync=true for on-demand accuracy
-      const fetchPromise = publicApi.getPsychologistAvailabilityRange(doctorId, startDate, endDateStr, withSync);
+      const fetchPromise = therapistsApi.getPsychologistAvailabilityRange(doctorId, startDate, endDateStr, withSync);
       const response = await Promise.race([fetchPromise, timeoutPromise]);
       
       if (response.success && response.data && response.data.data) {

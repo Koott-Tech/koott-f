@@ -1,5 +1,7 @@
 "use client";
 
+import { isApiError } from '@/lib/api/errors';
+import { publicApi } from '@/lib/api/public';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 import Image from "next/image";
 import { useRef, useEffect, useState } from "react";
@@ -57,20 +59,15 @@ export default function BlogTeaser() {
   useEffect(() => {
     const loadBlogs = async () => {
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-        // Fetch 3 blogs for all screen sizes
-        const response = await fetch(`${baseUrl}/blogs?status=published&limit=3`, {
-          headers: { 'Content-Type': 'application/json' }
-        });
-
-        if (!response.ok) {
-          if (response.status !== 404) {
-            throw new Error('Failed to load blogs');
-          }
-          return;
+        // Fetch 3 blogs for all screen sizes; a 404 just means none yet.
+        let result;
+        try {
+          result = await publicApi.blogs.list({ status: 'published', limit: 3, headers: { 'Content-Type': 'application/json' } });
+        } catch (err) {
+          if (isApiError(err) && err.status === 404) return;
+          throw err;
         }
 
-        const result = await response.json();
         if (result.success && Array.isArray(result.data?.blogs) && result.data.blogs.length > 0) {
           // Use 3 blogs for all screen sizes
           setPosts(result.data.blogs.slice(0, 3));

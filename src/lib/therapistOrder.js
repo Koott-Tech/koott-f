@@ -6,15 +6,13 @@
  * The endpoint returns only ids and the next free time; group data stays on the server.
  */
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
+import { publicApi } from '@/lib/api/public';
 
 /** → { rank: Map(id -> index), nextAt: Map(id -> ISO | null) }, or null if unavailable. */
 export async function fetchTherapistOrder(list = 'default', init = {}) {
   try {
     // Server pages pass { cache: 'no-store' } so the order is never a stale build-time copy.
-    const res = await fetch(`${API}/public/psychologists/order?list=${list}`, init);
-    if (!res.ok) return null;
-    const json = await res.json();
+    const json = await publicApi.therapists.order({ list, cache: init.cache });
     return orderFromList(json?.data?.order || []);
   } catch (_) {
     return null;

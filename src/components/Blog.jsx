@@ -3,6 +3,8 @@ import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { isApiError } from '@/lib/api/errors';
+import { publicApi } from '@/lib/api/public';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 import {
   BLOG_UI_LINE_HEIGHT_CLASS,
@@ -38,29 +40,21 @@ export default function Blog() {
       setLoading(true);
       setError(null);
       
-      const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-      
-      const response = await fetch(`${baseUrl}/blogs?status=published&limit=100`, {
-        headers: {
-          'Content-Type': 'application/json'
-        }
+      const result = await publicApi.blogs.list({
+        status: 'published', limit: 100, headers: { 'Content-Type': 'application/json' },
       });
-      
-      if (response.ok) {
-        const result = await response.json();
-        if (result.success) {
-          setBlogs(result.data.blogs || []);
-        } else {
-          // Set empty blogs array instead of throwing error
-          setBlogs([]);
-        }
-      } else if (response.status === 404) {
-        // No blogs found - this is normal
-        setBlogs([]);
+      if (result.success) {
+        setBlogs(result.data.blogs || []);
       } else {
-        throw new Error('Failed to load blogs');
+        // Set empty blogs array instead of throwing error
+        setBlogs([]);
       }
     } catch (err) {
+      if (isApiError(err) && err.status === 404) {
+        // No blogs found - this is normal
+        setBlogs([]);
+        return;
+      }
       console.error('Error loading blogs:', err);
       setBlogs([]); // Set empty array instead of showing error
       setError('Failed to load blogs');

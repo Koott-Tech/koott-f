@@ -7,9 +7,9 @@
  * A failed or stale (over 5 min) entry is dropped and fetched afresh.
  */
 
+import { publicApi } from '@/lib/api/public';
 import { therapistSlug } from '@/lib/therapistSlug';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 const FRESH_MS = 5 * 60 * 1000;
 
 let listEntry = null;            // { at, promise }
@@ -20,11 +20,7 @@ const fresh = (e) => e && Date.now() - e.at < FRESH_MS;
 
 function therapistList() {
   if (!fresh(listEntry)) {
-    const promise = fetch(`${API}/public/psychologists`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`psychologists ${res.status}`);
-        return res.json();
-      })
+    const promise = publicApi.therapists.list()
       .then((json) => {
         const d = unwrap(json);
         return d?.psychologists || (Array.isArray(d) ? d : []);
@@ -45,11 +41,7 @@ export function loadBookingTherapist(slug) {
 export function loadBookingPackages(id) {
   const key = String(id);
   if (!fresh(packageEntries.get(key))) {
-    const promise = fetch(`${API}/public/psychologists/${id}/packages`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`packages ${res.status}`);
-        return res.json();
-      })
+    const promise = publicApi.therapists.packages(id)
       .then((json) => {
         const d = unwrap(json);
         const rows = d?.packages || (Array.isArray(d) ? d : []);

@@ -14,11 +14,12 @@
  * Filters keep that order.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { track } from '@/analytics';
 import { matchesConcern } from '@/lib/clientJourney';
-import { publicApi } from '@/lib/backendApi';
+import { publicApi } from '@/lib/api/public';
+import { useApi } from '@/lib/api/useApi';
 import { applyTherapistOrder, fetchTherapistOrder } from '@/lib/therapistOrder';
 import TherapistCard, { THERAPIST_CARD_CSS, cardFields, designCardCss, introOf } from '@/components/TherapistCard';
 import { therapistSlug } from '@/components/TherapistProfile';
@@ -66,24 +67,37 @@ export function toCard(p) {
 
 export default function BookMalayaliPsychologists() {
   const [rows, setRows] = useState([]);
-  const [status, setStatus] = useState('loading');
+  const [loadStatus, setStatus] = useState('loading');
   // This browser's unfinished booking (localStorage), shown as the first card.
   const { draft, slotState, suggestion, dismiss: dismissDraft, takeSuggestion, seeOtherTimes } = useBookingDraft();
 
+  /* The list comes from the shared browser cache (lib/api useApi), the same key
+     the home page reads, so going between the two asks koott-b once. The order
+     (the 'booking' pattern) is asked for alongside it. */
+  const listRead = useApi(publicApi.therapists.all);
+  const status = loadStatus === 'loading' && listRead.error ? 'error' : loadStatus;
   useEffect(() => {
+    if (listRead.error) console.error('[book-malayali-psychologists] load failed:', listRead.error);
+  }, [listRead.error]);
+  const orderRead = useRef(null);
+  const askOrder = () => {
+    if (!orderRead.current) orderRead.current = fetchTherapistOrder('booking');
+    return orderRead.current;
+  };
+  useEffect(() => { askOrder(); }, []);
+
+  useEffect(() => {
+    const res = listRead.data;
+    if (!res) return undefined;
     let cancelled = false;
-    (async () => {
+    askOrder().then((order) => {
+      if (cancelled) return;
       try {
-        const [res, order] = await Promise.all([
-          publicApi.getPsychologists(),
-          fetchTherapistOrder('booking'),
-        ]);
         /* The backend wraps this as {data:{psychologists:[…]}}; reading res.data
            straight through yields an object and silently breaks .map. */
         const list = res?.data?.psychologists || res?.psychologists
           || (Array.isArray(res?.data) ? res.data : null)
           || (Array.isArray(res) ? res : []);
-        if (cancelled) return;
         // The order endpoint already carries each therapist's next free start,
         // so the cards need no slot requests of their own.
         setRows(applyTherapistOrder(list, order).map((p) => ({
@@ -94,11 +108,11 @@ export default function BookMalayaliPsychologists() {
         track('counsellor_list_view', { count: list.length });
       } catch (err) {
         console.error('[book-malayali-psychologists] load failed:', err);
-        if (!cancelled) setStatus('error');
+        setStatus('error');
       }
-    })();
+    });
     return () => { cancelled = true; };
-  }, []);
+  }, [listRead.data]);
 
   /* A name search, a language, how they attend, and one quick filter at a time —
      the same filter as the home page. */

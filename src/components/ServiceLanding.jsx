@@ -14,8 +14,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { publicApi } from '@/lib/api/public';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 export default function ServiceLanding({
   eyebrow, title, lead, points = [], steps = [], cta, listPath, listLabel,
@@ -27,9 +27,8 @@ export default function ServiceLanding({
     let off = false;
     (async () => {
       try {
-        const res = await fetch(`${API}/${listPath}`);
-        if (!res.ok) return;
-        const json = await res.json();
+        const json = await publicApi.cms.listByName(listPath).catch(() => null);
+        if (!json) return;
         const d = json?.data ?? json?.message ?? json;
         const rows = Array.isArray(d) ? d : (d?.assessments || d?.pages || d?.items || []);
         if (!off) setItems(rows.filter((r) => r.slug && r.status !== 'draft'));

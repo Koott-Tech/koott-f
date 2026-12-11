@@ -28,8 +28,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DEFAULT_FOOTER, mergeFooterConfig } from '@/data/footerConfig';
+import { publicApi } from '@/lib/api/public';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 /* --------------------------------- icons --------------------------------- */
 
@@ -129,9 +129,8 @@ function useFooterConfig(override) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${API}/site-config/site_footer`);
-        if (!res.ok) return;
-        const json = await res.json();
+        const json = await publicApi.siteConfig.get('site_footer').catch(() => null);
+        if (!json) return;
         const stored = (json?.data ?? json?.message ?? json)?.data;
         if (!cancelled && stored) setCfg(mergeFooterConfig(stored));
       } catch (_) {

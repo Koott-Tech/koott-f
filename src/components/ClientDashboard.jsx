@@ -31,7 +31,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { clientApi, publicApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/backendApi';
+import { publicApi } from '@/lib/api/public';
 import RescheduleModal from '@/components/RescheduleModal';
 import { useBookingDraft } from '@/components/ResumeBookingCard';
 import { therapistSlug } from '@/components/TherapistProfile';
@@ -633,7 +634,7 @@ function SwitchSheet({ session, onClose, onPick, onNeedsTeam }) {
   const isPackage = Boolean(session.package_group_id || Number(session.session_count) > 1 || String(session.session_type || '').toLowerCase().includes('package'));
   useEffect(() => {
     let on = true;
-    publicApi.getPsychologists()
+    publicApi.therapists.all()
       .then((r) => { if (on) setList(((r?.data?.psychologists) || r?.psychologists || []).filter((p) => String(p.id) !== String(session.psychologist_id))); })
       .catch((e) => { if (on) { setErr(e?.message || 'Could not load therapists.'); setList([]); } });
     return () => { on = false; };

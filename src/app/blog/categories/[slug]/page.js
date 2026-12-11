@@ -11,13 +11,15 @@
  * A koott-b without 0042 answers that endpoint 404 (or 5xx while its tables are
  * missing): the page then uses the categories in data/blogCategories.js, with
  * the posts fetched in the browser as before. Unreachable backend: throws
- * (lib/contentApi), so nothing broken is cached.
+ * (lib/api/public pages), so nothing broken is cached.
  */
 
 import { notFound } from 'next/navigation';
 import BlogListing from '@/components/BlogListing';
 import { findBlogCategory } from '@/data/blogCategories';
-import { ContentUnavailable, decodeSlug, getContent } from '@/lib/contentApi';
+import { isApiError } from '@/lib/api/errors';
+import { publicApi } from '@/lib/api/public';
+import { decodeSlug } from '@/lib/decodeSlug';
 import { buildMetadata } from '@/lib/seo';
 
 // Built once per category and kept for 5 minutes; nothing is built at `next build`.
@@ -32,11 +34,11 @@ async function loadCategory(rawSlug) {
   const slug = decodeSlug(rawSlug);
   let data = null;
   try {
-    data = await getContent(`/blogs/categories/${encodeURIComponent(slug)}`);
+    data = await publicApi.pages.blogCategory(slug);
   } catch (err) {
     // Unreachable (fetch threw) stays an outage; an HTTP error from this
     // endpoint is what a koott-b without 0042's tables answers.
-    if (!(err instanceof ContentUnavailable) || !(err.status >= 500)) throw err;
+    if (!isApiError(err) || err.code !== 'content_unavailable' || !(err.status >= 500)) throw err;
   }
   if (data?.category) {
     // Post cards show their date from created_at (the /blog list's field).

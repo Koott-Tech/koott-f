@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import CareerDetail from '@/components/CareerDetail';
-import { decodeSlug } from '@/lib/contentApi';
+import { decodeSlug } from '@/lib/decodeSlug';
 import { loadJob, jobMetadata } from '@/lib/careerSeo';
 import { jobPostingJsonLd, JsonLd } from '@/lib/seo';
 
