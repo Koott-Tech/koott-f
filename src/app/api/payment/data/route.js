@@ -10,7 +10,7 @@ export async function GET() {
     const data = getPaymentData();
     
     if (data) {
-      console.log('📤 Returning payment data:', data);
+      console.log('📤 Returning payment data'); // not the data: it can hold the client's details (AD-21)
       return NextResponse.json({ success: true, data });
     } else {
       console.log('📤 No payment data found');

@@ -23,7 +23,8 @@ export async function POST(req) {
     // Parse Razorpay webhook data if present
     try {
       const body = await req.json();
-      console.log('🔍 Razorpay Webhook Data:', body);
+      // Ids only: the payload carries the payer's email and phone (AD-21).
+      console.log('🔍 Razorpay Webhook event:', body?.event, body?.payload?.payment?.entity?.id);
 
       // Forward to backend for processing
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';

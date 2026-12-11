@@ -19,7 +19,7 @@ function clean(v, max = 2000) {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
 }
 
-/** The visitor's IP as the hosting proxy reports it (first X-Forwarded-For hop). */
+/** The visitor's IP as the hosting proxy reports it (first X-Forwarded-For hop), for this route's own limit. */
 function clientIp(request) {
   const xff = request.headers.get('x-forwarded-for') || '';
   return (xff.split(',')[0] || request.headers.get('x-real-ip') || 'unknown').trim().slice(0, 64);
@@ -72,13 +72,14 @@ export async function POST(request) {
     const backend = String(process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api').replace(/\/+$/, '');
     const leadRes = await fetch(`${backend}/leads/inbound`, {
       method: 'POST',
-      // The visitor's own IP (so the backend limits each visitor, not this server) and the
-      // shared secret that lets the backend trust it (CONTACT_RELAY_SECRET, server-only).
+      // The shared secret (CONTACT_RELAY_SECRET, server-only) and the X-Forwarded-For this
+      // request arrived with, unchanged: koott-b reads the visitor's IP from it with its own
+      // client-IP helper, so it limits each visitor, not this server (spine, Client IP).
       headers: {
         'Content-Type': 'application/json',
         ...(process.env.CONTACT_RELAY_SECRET ? {
           'x-koott-relay': process.env.CONTACT_RELAY_SECRET,
-          'x-client-ip': clientIp(request),
+          ...(request.headers.get('x-forwarded-for') ? { 'X-Forwarded-For': request.headers.get('x-forwarded-for') } : {}),
         } : {}),
       },
       body: JSON.stringify({ analytics: body.analytics && typeof body.analytics === 'object' && JSON.stringify(body.analytics).length < 8000 ? body.analytics : undefined, name, email, phone, topic: [reason, position].filter(Boolean).join(' · ') || 'Contact form', message }),
@@ -92,7 +93,8 @@ export async function POST(request) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || !FROM) {
     if (savedAsLead) return NextResponse.json({ message: 'Thanks — we have your message and will get back to you soon.' });
-    console.warn('[api/contact] enquiry received but no mail transport is configured:', { name, email, reason });
+    // No name, email or phone in logs (AD-21).
+    console.warn('[api/contact] enquiry received but no mail transport is configured:', { reason });
     return NextResponse.json(
       { message: 'Contact delivery is not configured yet. Please email admin@koott.in directly.' },
       { status: 501 }
