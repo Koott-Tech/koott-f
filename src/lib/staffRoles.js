@@ -2,6 +2,8 @@
  * Staff roles and their dashboards — "Koott dashboards and tasks plan".
  * One email, one role, one dashboard. Mirrors backend utils/staffRoles.js.
  */
+import { safeReturnPath } from './returnUrl';
+
 export const DASHBOARD_BY_ROLE = {
   superadmin: '/superadmin',
   admin: '/admin',
@@ -34,8 +36,8 @@ export const signInUrl = (next) => `/?login=1${next ? `&next=${encodeURIComponen
 
 /**
  * Where a staff member / therapist goes after signing in: their dashboard, or the page in
- * ?next= when it belongs to their role (admins: any page). Same site only — "/\evil.com"
- * starts with "/" but browsers open another site, so the URL is resolved and compared.
+ * ?next= when it belongs to their role (admins: any page). Same site only, by the one
+ * check every sign-in return address goes through (lib/returnUrl safeReturnPath).
  */
 export function staffDestination(role) {
   const home = dashboardFor(role);
@@ -48,8 +50,7 @@ export function staffDestination(role) {
       sessionStorage.removeItem('koott_signin_next');
     } catch (_) { /* storage blocked */ }
     const adminish = role === 'admin' || role === 'superadmin';
-    const url = raw && raw.startsWith('/') ? new URL(raw, window.location.origin) : null;
-    const next = url && url.origin === window.location.origin && !/[\\\t\n\r]/.test(raw) ? `${url.pathname}${url.search}${url.hash}` : null;
+    const next = safeReturnPath(raw);
     if (next && (next === home || next.startsWith(`${home}/`) || next.startsWith('/tasks/open') || adminish)) return next;
   } catch (_) { /* no window */ }
   return home;
