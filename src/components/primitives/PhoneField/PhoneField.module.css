@@ -1,0 +1,8 @@
+/* PhoneField (story 1.4; mockups/sheet-demo): the country code (96 wide)
+   beside the number, one label above both, the error under the row. */
+.row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: var(--spacing-k-8);
+}
+.country { gap: 0; }

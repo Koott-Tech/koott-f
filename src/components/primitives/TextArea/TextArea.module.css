@@ -1,0 +1,7 @@
+/* TextArea (story 1.4): the Input look, taller and resizable up and down. */
+.textArea {
+  height: auto;
+  min-height: 120px;
+  padding: 14px var(--spacing-k-16);
+  resize: vertical;
+}

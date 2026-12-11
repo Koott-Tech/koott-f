@@ -1,0 +1,98 @@
+/* Field chrome shared by Input, TextArea, OtpField, PhoneField and Select
+   (story 1.4; DESIGN.md › Components › Input). Tokens only.
+   The control states come from react-aria's data attributes on the input or
+   trigger: data-focused / data-focus-visible, data-invalid, data-disabled;
+   data-preview="focus" draws focus for the kit page. */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-8);
+  min-width: 0;
+  font-family: var(--font-k-sans);
+}
+
+/* The label is always visible, above the control (label-medium). */
+.label {
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-label-medium);
+  line-height: var(--text-k-label-medium--line-height);
+  font-weight: var(--text-k-label-medium--font-weight);
+}
+
+.description {
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+}
+
+/* The error sits under the field, 12/16 in text-error with an icon. */
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-6);
+  color: var(--color-k-text-error);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  font-weight: 500;
+}
+
+/* ── The control (input, textarea, select trigger, OTP box) ──
+   56 tall, radius 12, quiet fill with a 1px border, body-lg-medium (16px, so
+   iOS does not zoom on focus). */
+.control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0 var(--spacing-k-16);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-input);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-quiet);
+  color: var(--color-k-text-primary);
+  font-family: var(--font-k-sans);
+  font-size: var(--text-k-body-lg-medium);
+  line-height: var(--text-k-body-lg-medium--line-height);
+  font-weight: var(--text-k-body-lg-medium--font-weight);
+  outline: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--km-dur-hover) var(--km-ease-hover),
+    box-shadow var(--km-dur-hover) var(--km-ease-hover);
+}
+.control::placeholder {
+  color: var(--color-k-text-secondary);
+  opacity: 1;
+}
+
+/* Focus: white fill, the 2px focus-outline and the soft focus-ring glow.
+   A text field shows it on any focus (typing goes there); a button-like
+   trigger only on keyboard focus (data-focus-visible is set for both). */
+.control[data-focus-visible],
+.control[data-preview='focus'] {
+  background: var(--color-k-surface-card);
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px var(--color-k-focus-ring);
+}
+
+/* Error: status-error-bg fill and border-error (focus keeps its outline). */
+.control[data-invalid] {
+  background: var(--color-k-status-error-bg);
+  border-color: var(--color-k-border-error);
+}
+
+/* Disabled: no fill change beyond quiet, disabled text, no pointer. */
+.control[data-disabled] {
+  background: var(--color-k-surface-quiet);
+  border-color: var(--color-k-border-default);
+  color: var(--color-k-text-disabled);
+  cursor: default;
+}
+.control[data-disabled]::placeholder { color: var(--color-k-text-disabled); }
+
+@media (prefers-reduced-motion: reduce) {
+  .control { transition: none; }
+}

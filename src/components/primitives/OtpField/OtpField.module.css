@@ -1,0 +1,30 @@
+/* OtpField (story 1.4; DESIGN.md › Components › OTP): six boxes of 54×60,
+   radius 12, digits in heading. Empty boxes use the quiet fill; a filled box
+   is white. Error and disabled come from the shared control look. */
+.boxes {
+  display: flex;
+  gap: var(--spacing-k-8);
+  justify-content: space-between;
+  max-width: calc(6 * 54px + 5 * var(--spacing-k-8));
+}
+
+.cell {
+  flex: 0 1 54px;
+  min-width: 0;
+}
+
+.box {
+  height: 60px;
+  padding: 0;
+  text-align: center;
+  font-size: var(--text-k-heading);
+  line-height: var(--text-k-heading--line-height);
+  font-weight: var(--text-k-heading--font-weight);
+  caret-color: var(--color-k-text-brand);
+}
+
+.filled:not([data-invalid]):not([data-disabled]) {
+  background: var(--color-k-surface-card);
+}
+
+.error { margin: 0; }
