@@ -2,7 +2,6 @@ import "./globals.css";
 import "./motion.css";
 import Script from "next/script";
 import ConditionalProviders from "@/components/ConditionalProviders";
-import ErrorBoundary from "@/components/ErrorBoundary";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
@@ -555,16 +554,17 @@ export default async function RootLayout({ children }) {
         {/* No page-wide <Suspense> here: it made every notFound() page stream a
             200. PostHogProvider keeps its own small boundary for useSearchParams. */}
         <LegacyScope />
-        <ErrorBoundary>
-          <PostHogProvider>
-            <ConditionalProviders>
-              {/* No site frame here (story 2.1): each route wears its own through
-                  PageShell in its page or segment layout; staff portals wear none. */}
-              {children}
-              <AnalyticsProvider />
-            </ConditionalProviders>
-          </PostHogProvider>
-        </ErrorBoundary>
+        {/* No ErrorBoundary here (story 2.1, requirement 16): a route's frame and
+            content are caught by its segment's error.js (app/error.js at the
+            top), and global-error.js catches these providers. */}
+        <PostHogProvider>
+          <ConditionalProviders>
+            {/* No site frame here (story 2.1): each route wears its own through
+                PageShell in its page or segment layout; staff portals wear none. */}
+            {children}
+            <AnalyticsProvider />
+          </ConditionalProviders>
+        </PostHogProvider>
         {/* GA4: consent-gated, redacted URLs (components/analytics/ThirdPartyAnalytics) */}
         <ThirdPartyAnalytics />
       </body>

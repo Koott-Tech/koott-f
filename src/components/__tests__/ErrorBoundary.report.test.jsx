@@ -1,5 +1,10 @@
 /** @jest-environment jsdom */
-/** The root ErrorBoundary stays and reports through lib/observability (story 13.3). */
+/**
+ * ErrorBoundary reports through lib/observability (story 13.3). The root layout no
+ * longer renders it (story 2.1, requirement 16: segment error.js files and
+ * global-error.js cover the frame and the providers; see
+ * components/site/__tests__/frameErrors.test.jsx). Unused; it stays for E14 to delete.
+ */
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { captureException } from '@/lib/observability';

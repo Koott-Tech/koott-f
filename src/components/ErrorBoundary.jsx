@@ -38,8 +38,9 @@ class ErrorBoundary extends Component {
       errorInfo
     });
     
-    // The error tracker (lib/observability, story 13.3). With segment error.js files
-    // in place this only catches the site header, footer and providers.
+    // The error tracker (lib/observability, story 13.3). Nothing renders this
+    // boundary since story 2.1 (requirement 16): segment error.js files and
+    // global-error.js catch every route and the root layout. Left for E14.
     captureException(error);
 
     // Only a code, never the error text (it can contain names or typed input).
