@@ -5,8 +5,13 @@
 // into .next-e2e (a separate output folder, so it doesn't share .next's dev
 // lock). The app is pointed at a backend address nothing listens on, and
 // each test answers those requests itself with page.route (see
-// e2e/support/mockBackend.mjs). Sign-in is a stored session in
-// localStorage, the way AuthContext restores one.
+// e2e/support/mockBackend.mjs). Sign-in is signIn(): the koott_session
+// cookie and the stored profile, as a login leaves them.
+//
+// The Next server itself asks koott-b who a staff page's session belongs to
+// (src/proxy.js, story 10.3), which page.route can't see: the fixed-data mock
+// backend (e2e/support/mock/server.mjs) answers it on 127.0.0.1:5999, from the
+// cookie signIn() set. The browser's calls stay with each test's page.route.
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 3100;
@@ -29,7 +34,14 @@ export default defineConfig({
     timezoneId: 'Asia/Kolkata',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } } }],
-  webServer: {
+  webServer: [{
+    command: 'node e2e/support/mock/server.mjs',
+    url: 'http://127.0.0.1:5999/health',
+    reuseExistingServer: false,
+    timeout: 30_000,
+    stdout: 'ignore',
+    stderr: 'pipe',
+  }, {
     command: `npx next dev --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
@@ -42,5 +54,5 @@ export default defineConfig({
       API_INTERNAL_URL: MOCK_API,
       NEXT_TELEMETRY_DISABLED: '1',
     },
-  },
+  }],
 });

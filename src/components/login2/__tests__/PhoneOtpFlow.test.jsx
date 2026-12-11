@@ -115,4 +115,39 @@ describe('PhoneOtpFlow', () => {
     });
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ created: true })));
   });
+  // Story 10.3 (koott-b requirement 1): the testing-phase code on a number that has an
+  // account is refused with 409 PHONE_NEEDS_REAL_CODE; the sheet shows koott-b's own
+  // message, as it shows any refusal, and signs nobody in.
+  const NEEDS_REAL_CODE = 'This number already has a Koott account. Please verify it with a real code to sign in, or log in with your email.';
+
+  it('PHONE_NEEDS_REAL_CODE at verify: koott-b\'s message, nobody signed in', async () => {
+    const onDone = jest.fn();
+    render(<PhoneOtpFlow open onClose={() => {}} onDone={onDone} />);
+    answers.push(ok({ phone: '+919876543210', resendAfter: 0, devCode: '123456' }));
+    typeNumber('9876543210');
+    await act(async () => { fireEvent.click(screen.getByText('Get code')); });
+    answers.push(bad(409, { code: 'PHONE_NEEDS_REAL_CODE', message: NEEDS_REAL_CODE }));
+    await act(async () => { typeCode('123456'); });
+    expect(await screen.findByText(NEEDS_REAL_CODE)).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.queryByText('A little about you')).not.toBeInTheDocument();
+  });
+
+  it('PHONE_NEEDS_REAL_CODE at create-account: koott-b\'s message, nobody signed in', async () => {
+    const onDone = jest.fn();
+    render(<PhoneOtpFlow open onClose={() => {}} onDone={onDone} />);
+    answers.push(ok({ phone: '+919876543210', resendAfter: 0, devCode: '123456' }));
+    typeNumber('9876543210');
+    await act(async () => { fireEvent.click(screen.getByText('Get code')); });
+    answers.push(ok({ phone: '+919876543210', token: 'phone-token', found: false }));
+    await act(async () => { typeCode('123456'); });
+    await screen.findByText('A little about you');
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Ravi' } });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ravi@example.com' } });
+    fireEvent.change(screen.getByLabelText('Year of birth'), { target: { value: String(year - 30) } });
+    answers.push(bad(409, { code: 'PHONE_NEEDS_REAL_CODE', message: NEEDS_REAL_CODE }));
+    await act(async () => { fireEvent.click(screen.getByText('Continue')); });
+    expect(await screen.findByText(NEEDS_REAL_CODE)).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+  });
 });

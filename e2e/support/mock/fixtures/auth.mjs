@@ -8,8 +8,14 @@
 //   POST /phone-verification/create-account  → { auth: { user }, created } (+ the cookie)
 //   POST /auth/login { email, password, rememberMe } → { user } (+ the cookie; no Max-Age
 //                                              when rememberMe is false); 401 otherwise
-//   GET  /auth/profile                       → { user } for the cookie's session; 401 without one
+//   GET  /auth/profile                       → { user } for the cookie's session; 401 without one.
+//                                              The Next server asks it too (src/proxy.js, story
+//                                              10.3: the staff page check, through server.mjs);
+//                                              the role is the one the session was issued for,
+//                                              whatever the browser stored
 //   POST /auth/logout                        → 200, the session revoked and the cookie cleared
+//   POST /auth/forgot-password { email }     → 200 and one message for every email (story 10.3:
+//                                              it no longer tells which emails have an account)
 //
 // The fixture client's number (CLIENT_PROFILE.phone_number, +91 98765 43210) has an
 // account, so the right code signs her straight in. Real mode, not test mode: no
@@ -122,4 +128,13 @@ export function logout(ctx) {
     ctx.state.revoked.add(token);
   }
   return ctx.raw(200, { success: true, message: 'Logged out successfully', data: null }, { 'Set-Cookie': clearSessionCookie() });
+}
+
+/** koott-b's one answer to every forgot-password email (story 10.3, SB-21). */
+export const FORGOT_PASSWORD_MESSAGE = 'If this email belongs to a Koott client account, we have sent it a code to reset the password.';
+
+/** POST /auth/forgot-password → the same 200 for any email; 400 with none */
+export function forgotPassword(ctx) {
+  if (!ctx.body?.email) return ctx.raw(400, { success: false, message: 'Email is required' });
+  return ctx.raw(200, { success: true, message: FORGOT_PASSWORD_MESSAGE, data: null });
 }

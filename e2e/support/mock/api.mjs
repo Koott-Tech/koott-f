@@ -18,8 +18,13 @@ import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   followUp, rescheduleSession, sessionById,
 } from './fixtures/client.mjs';
-import { createAccount, emailLogin, googleLogin, logout, profile, sendCode, verifyCode } from './fixtures/auth.mjs';
+import {
+  createAccount, emailLogin, forgotPassword, googleLogin, logout, profile, sendCode, verifyCode,
+} from './fixtures/auth.mjs';
 import { calendarAuthUrl, calendarConnect } from './fixtures/googleCalendar.mjs';
+import {
+  adminCoupons, allSessions, leads, navCounts, openRefunds, savedViews, taskNotifications, tasks,
+} from './fixtures/staff.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 import {
@@ -89,10 +94,23 @@ export const ROUTES = [
   ['POST', '/phone-verification/create-account', (ctx) => createAccount(ctx)],
   // Google sign-in's exchange (the callback page, after Supabase's mocked OAuth step).
   ['POST', '/auth/google-login', (ctx) => googleLogin(ctx)],
-  // The session cookie (story 10.2): email login, the on-load check, log out.
+  // The session cookie (story 10.2): email login, the on-load check, log out. The
+  // Next server's staff page check reads /auth/profile too (story 10.3, src/proxy.js).
   ['POST', '/auth/login', (ctx) => emailLogin(ctx)],
   ['GET', '/auth/profile', (ctx) => profile(ctx)],
   ['POST', '/auth/logout', (ctx) => logout(ctx)],
+  // Forgot password: one answer for every email (story 10.3).
+  ['POST', '/auth/forgot-password', (ctx) => forgotPassword(ctx)],
+
+  // Staff portals with nothing in them (the staff page journey, story 10.3).
+  ['GET', '/coupons/admin', () => adminCoupons()],
+  ['GET', '/refunds/count', () => openRefunds()],
+  ['GET', '/admin/nav-counts', () => navCounts()],
+  ['GET', '/admin/views', () => savedViews()],
+  ['GET', '/admin/sessions/all', () => allSessions()],
+  ['GET', '/leads', () => leads()],
+  ['GET', '/tasks', () => tasks()],
+  ['GET', '/tasks/notifications', () => taskNotifications()],
 
   // A therapist's Google Calendar link (the state koott-b signs, story 10.1).
   ['GET', '/psychologists/google-calendar/auth-url', (ctx) => calendarAuthUrl(ctx)],
