@@ -2,8 +2,9 @@
  * Story 2.1, requirement 15: nothing draws the old site frame any more. No file
  * under `src` imports KoottHeader, KoottFooter, Menu2, WhatsAppWidget, the three
  * wrappers, ConditionalPadding or `lib/ownHeaderPaths`, except the old files
- * themselves (they stay for E14 to delete) and the admin Footer editor's preview
- * (`SitePageEditor` → KoottFooter). The root layout renders none of the wrappers.
+ * themselves (they stay for E14 to delete). Since story 2.2 the admin Footer
+ * editor previews the new footer, so nothing else imports KoottFooter. The root
+ * layout renders none of the wrappers.
  *
  * Reads sources only: static `import`/`export … from`, `import()` and
  * `require()`, with `@/` and relative paths resolved; tests that read an old file
@@ -27,8 +28,8 @@ const OLD = [
   'src/components/ConditionalPadding',
   'src/lib/ownHeaderPaths',
 ];
-/** The one importer outside the old files: the admin Footer editor's preview. */
-const ALLOWED = [['src/components/SitePageEditor', 'src/components/KoottFooter']];
+/** Importers allowed outside the old files: none (story 2.2 moved the Footer editor's preview to SiteFooterView). */
+const ALLOWED = [];
 
 const EXT = /\.(m?js|jsx|ts|tsx)$/;
 const SPECIFIERS = [
@@ -87,7 +88,7 @@ const SELF = 'src/components/site/__tests__/oldFrameImports.test.js';
 const ALL = sourcesUnder(SRC).filter(([file]) => file !== SELF);
 
 describe('the old site frame is out of use (requirement 15)', () => {
-  test('no page, route or module imports an old frame part (only SitePageEditor previews KoottFooter)', () => {
+  test('no page, route or module imports an old frame part', () => {
     expect(oldFrameImports(ALL)).toEqual([]);
   });
 
@@ -97,12 +98,13 @@ describe('the old site frame is out of use (requirement 15)', () => {
     }
   });
 
-  test('SitePageEditor is the only importer of KoottFooter outside the old files', () => {
+  test('KoottFooter has no importer outside the old files (story 2.2: the Footer editor previews SiteFooterView)', () => {
     const importers = ALL
       .filter(([file]) => !OLD.includes(noExt(file)))
       .filter(([file, code]) => importsOf(file, code).includes('src/components/KoottFooter'))
       .map(([file]) => noExt(file));
-    expect(importers).toEqual(['src/components/SitePageEditor']);
+    expect(importers).toEqual([]);
+    expect(ALLOWED).toEqual([]);
   });
 
   test('the root layout renders no HeaderWrapper, FooterWrapper, WhatsAppWidgetWrapper or ConditionalPadding', () => {
@@ -126,11 +128,13 @@ describe('the old site frame is out of use (requirement 15)', () => {
     expect(oldFrameImports([[file, code]])).toHaveLength(1);
   });
 
-  test('it lets a comment, the old files and the Footer editor\'s preview pass', () => {
+  test('it lets a comment and the old files pass, and catches the Footer editor importing KoottFooter again', () => {
     expect(oldFrameImports([
       ['src/components/site/links.js', "// from KoottHeader, Menu2\n/* import Menu2 from '../home2/Menu2' */"],
       ['src/components/HeaderWrapper.jsx', "import Header from './KoottHeader';\nimport { x } from '@/lib/ownHeaderPaths';"],
-      ['src/components/SitePageEditor.jsx', "import KoottFooter from '@/components/KoottFooter';"],
     ])).toEqual([]);
+    expect(oldFrameImports([
+      ['src/components/SitePageEditor.jsx', "import KoottFooter from '@/components/KoottFooter';"],
+    ])).toHaveLength(1);
   });
 });

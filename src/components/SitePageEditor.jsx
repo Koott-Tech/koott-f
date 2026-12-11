@@ -19,7 +19,8 @@ import KoottHome from '@/components/KoottHome';
 import AboutPage from '@/components/AboutPage';
 import FaqPage from '@/components/FaqPage';
 import PricingPage from '@/components/PricingPage';
-import KoottFooter from '@/components/KoottFooter';
+// The footer's preview is the new footer through the same mapping the site uses (story 2.2).
+import { SiteFooterView, footerContent } from '@/components/site/SiteFooter';
 import { HOME_DEFAULTS } from '@/data/koottHomeContent';
 import ABOUT_DEFAULTS from '@/data/aboutContent';
 import FAQ_DEFAULTS from '@/data/faqContent';
@@ -258,7 +259,7 @@ export const SITE_PAGES = {
   about: { key: 'site_about', label: 'About us', path: '/about-us', defaults: ABOUT_DEFAULTS, sections: ABOUT_SECTIONS, Preview: ({ content }) => <AboutPage content={content} /> },
   faq: { key: 'site_faq', label: 'FAQ', path: '/faq', defaults: FAQ_DEFAULTS, sections: FAQ_SECTIONS, Preview: ({ content }) => <FaqPage content={content} /> },
   pricing: { key: 'site_pricing', label: 'Plans & pricing', path: '/plans-pricing', defaults: PRICING_DEFAULTS, sections: PRICING_SECTIONS, Preview: ({ content }) => <PricingPage content={content} /> },
-  footer: { key: 'site_footer', label: 'Footer', path: null, defaults: DEFAULT_FOOTER, sections: FOOTER_SECTIONS, Preview: ({ content }) => <KoottFooter config={content} /> },
+  footer: { key: 'site_footer', label: 'Footer', path: null, defaults: DEFAULT_FOOTER, sections: FOOTER_SECTIONS, Preview: ({ content }) => <SiteFooterView content={footerContent(content)} /> },
 };
 
 /* ------------------------------------------------------------------ editor */
