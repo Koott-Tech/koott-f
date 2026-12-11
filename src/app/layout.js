@@ -81,11 +81,10 @@ export const metadata = {
   // (lib/seo buildMetadata, or `alternates.canonical` in its metadata).
 };
 
+// Pinch zoom stays on (story 1.1, WCAG 1.4.4): no zoom cap or zoom lock here.
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default async function RootLayout({ children }) {
