@@ -11,6 +11,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Account2 from "@/components/account2/Account2";
+import AccountFrame from "./AccountFrame";
 
 import { profileTabPath } from "@/lib/clientJourney";
 
@@ -32,10 +33,14 @@ function ProfileHome() {
   return <Account2 />;
 }
 
+// The area's own page, so it wears its frame here rather than in a layout (story
+// 2.1): its own hero below 768, the wide shell.
 export default function ProfilePage() {
   return (
-    <Suspense fallback={null}>
-      <ProfileHome />
-    </Suspense>
+    <AccountFrame wide>
+      <Suspense fallback={null}>
+        <ProfileHome />
+      </Suspense>
+    </AccountFrame>
   );
 }

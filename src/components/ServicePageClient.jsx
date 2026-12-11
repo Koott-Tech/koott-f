@@ -17,8 +17,9 @@ import TherapistProfile2 from '@/components/profile2/TherapistProfile2';
 
 export default function ServicePageClient({ therapist }) {
   return (
-    // Header.jsx is fixed and reserves no space of its own. On a phone there is no
-    // site header here (ownHeaderPaths), so no room is kept and the tabs stick at 0.
+    // The site header is fixed and reserves no space of its own. On a phone there is
+    // no site header here (app/service-page/layout.js), so no room is kept and the
+    // tabs stick at 0.
     <div className="spc-own" style={{ paddingTop: 63 }}>
       <style>{'@media (max-width:767px){.spc-own{padding-top:0!important}.spc-own .tpf{--tpf-top:0px}}'}</style>
       <TherapistProfile2
