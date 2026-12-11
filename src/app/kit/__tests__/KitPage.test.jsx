@@ -5,6 +5,12 @@ import userEvent from '@testing-library/user-event';
 import KitPage from '../KitPage';
 import { metadata } from '../page';
 
+// Story 2.1: the site frame's parts use the app router (Back, Log out).
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  usePathname: () => '/kit',
+}));
+
 // Story 1.3: the kit page shows every part, and its StateBlock demo is wired to
 // a fake loader that Try again runs again in place. Story 1.4: the form half,
 // the sample form's error pattern, the sample sheet and the FAQ.
@@ -17,7 +23,7 @@ describe('kit page', () => {
 
   test('shows every part', () => {
     render(<KitPage />);
-    for (const name of ['Button', 'IconButton', 'Icon', 'Chip and ChipGroup', 'StatusPill', 'Avatar', 'Stars', 'Tabs', 'Segmented', 'Skeleton', 'Spinner', 'Toast', 'StateBlock', 'Input', 'TextArea', 'OtpField', 'PhoneField', 'Select', 'Checkbox, Radio and Switch', 'OptionCard and OptionGroup', 'Sample form', 'Sheet', 'Accordion']) {
+    for (const name of ['Button', 'IconButton', 'Icon', 'Chip and ChipGroup', 'StatusPill', 'Avatar', 'Stars', 'Tabs', 'Segmented', 'Skeleton', 'Spinner', 'Toast', 'StateBlock', 'Input', 'TextArea', 'OtpField', 'PhoneField', 'Select', 'Checkbox, Radio and Switch', 'OptionCard and OptionGroup', 'Sample form', 'Sheet', 'Accordion', 'SiteHeader', 'SiteMenu', 'BackBar', 'WhatsAppButton', 'SiteFooter', 'PageShell']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     for (const kind of ['Primary', 'Secondary', 'Quiet', 'Ghost', 'Danger', 'Book']) {

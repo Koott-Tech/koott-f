@@ -220,3 +220,29 @@
   flex-direction: column;
   gap: var(--spacing-k-20);
 }
+
+/* Story 2.1: the site frame's demos, each in a bordered box. */
+.frameDemo,
+.frameDemoDark {
+  position: relative;
+  overflow: hidden;
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-card);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-page);
+}
+.frameDemoDark {
+  background: var(--color-k-surface-brand-dark);
+  border-color: var(--color-k-surface-brand-dark);
+}
+.shellDemo {
+  display: flex;
+  flex-direction: column;
+  min-height: 280px;
+}
+.shellContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-4);
+  padding: var(--spacing-k-24) 0;
+}

@@ -15,6 +15,7 @@ import { Tab, TabList, TabPanel, Tabs } from '@/components/primitives/Tabs';
 import { ToastBody, ToastRegion, showToast } from '@/components/primitives/Toast';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { FormsKit } from './FormsKit';
+import { SiteFrameKit } from './SiteFrameKit';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -131,7 +132,7 @@ export default function KitPage() {
       <header className={styles.head}>
         <h1 className={styles.h1}>Kit</h1>
         <p className={styles.lede}>
-          The design system&rsquo;s action, display, state, form, sheet and accordion parts, in every state. Built on tokens and react-aria-components.
+          The design system&rsquo;s action, display, state, form, sheet and accordion parts, in every state, and the site frame. Built on tokens and react-aria-components.
         </p>
       </header>
 
@@ -322,6 +323,8 @@ export default function KitPage() {
       </Section>
 
       <FormsKit />
+
+      <SiteFrameKit />
 
       <ToastRegion />
     </main>

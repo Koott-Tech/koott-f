@@ -18,6 +18,15 @@
 // Select opens a sheet list at 390 and a popover at 1280; and at 390 every
 // control in the new sections has a hit area of at least 44×44.
 //
+// Story 2.1 (group A) adds, at 390 and 1280, the site frame's parts: axe on
+// their sections; SiteHeader's 64 and its phone / desktop layout, signed out
+// and signed in, with the account slot one width either way; SiteMenu full
+// screen from the left (400 from 600), Tab inside, Esc returning focus, Therapy
+// types opening, and every WhatsApp button hidden while it is open; BackBar's 56
+// and 40px Back; WhatsAppButton's name, tooltip and 44 hit area; SiteFooter's
+// four headings and links; PageShell's BackBar below 768 and header from 768;
+// and the frame drawing the same under `.legacy` as without it.
+//
 // Runs with the journeys (npm run journeys): the same offline production build
 // and mock backend, no secrets. To scan a new part, put it on the kit page.
 
@@ -115,6 +124,8 @@ for (const width of [390, 1280]) {
           const candidates = kit.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]');
           return [...candidates].filter((el) => {
             if (el.hasAttribute('data-kit-seen')) return false;
+            // Not drawn at this width (the header's links below 1024, its Menu button from 1024).
+            if (!el.checkVisibility({ visibilityProperty: true })) return false;
             const group = el.closest(GROUPS);
             return !(group && group.querySelector('[data-kit-seen]'));
           }).map((el) => el.outerHTML.slice(0, 120));
@@ -352,6 +363,194 @@ for (const width of [390, 1280]) {
           expect(areas.filter((a) => a.w < 44 || a.h < 44), 'controls under 44×44').toEqual([]);
         });
       }
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}
+
+/**
+ * Type of every text-bearing element in `sel`, and the height of the fixed-height
+ * bars, to compare with and without `.legacy`. The footer's height is left out:
+ * legacy.css still adds 0.01em letter-spacing (!important) to a/li/span/button,
+ * which can wrap a line differently (Status › Open).
+ */
+async function frameLook(page, sel) {
+  return page.evaluate((selector) => [...document.querySelectorAll(selector)].flatMap((root) => {
+    const r = root.getBoundingClientRect();
+    const items = root.matches('footer') ? [] : [{ what: 'box', h: Math.round(r.height) }];
+    for (const el of root.querySelectorAll('a, button, [role="heading"], div, li')) {
+      if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const cs = getComputedStyle(el);
+      items.push({ what: el.textContent.trim().slice(0, 30), font: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight, line: cs.lineHeight });
+    }
+    return items;
+  }), sel);
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`kit page site frame at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`site frame parts at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      await expect(page.getByRole('heading', { level: 2, name: 'PageShell' })).toBeVisible();
+      const phone = width < 1024;
+
+      await test.step('axe: the frame sections have no serious or critical violation', async () => {
+        const record = await scanScreen(page, `Kit · site frame @${width}`, {
+          include: ['site-header', 'site-menu', 'back-bar', 'whatsapp-button', 'site-footer', 'page-shell'].map(sectionOf),
+        });
+        expect(record.violations.filter((v) => !v.exception), 'axe violations in the frame sections').toEqual([]);
+      });
+
+      await test.step('SiteHeader: 64 tall; Menu, logo and Log in on a phone; logo, four links and Log in from 1024', async () => {
+        const solid = page.getByTestId('header-solid');
+        const header = solid.locator('header');
+        expect(Math.round((await header.boundingBox()).height)).toBe(64);
+        await expect(solid.getByRole('link', { name: 'Koott home' })).toBeVisible();
+        await expect(solid.getByRole('button', { name: 'Log in' })).toBeVisible();
+        const nav = solid.getByRole('navigation', { name: 'Main' });
+        if (phone) {
+          await expect(solid.getByRole('button', { name: 'Menu' })).toBeVisible();
+          await expect(nav).toBeHidden();
+          // The logo sits in the centre.
+          const logo = await solid.getByRole('link', { name: 'Koott home' }).boundingBox();
+          const box = await header.boundingBox();
+          expect(Math.abs(logo.x + logo.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
+        } else {
+          await expect(solid.getByRole('button', { name: 'Menu' })).toBeHidden();
+          await expect(nav.getByRole('link')).toHaveText(['Find a therapist', 'How it works', 'Blog', 'About Koott']);
+          await expect(nav.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '/#how');
+        }
+      });
+
+      await test.step('signed in: the avatar (My sessions beside it from 1024); staff: Dashboard; the slot keeps its width', async () => {
+        const client = page.getByTestId('header-client');
+        await expect(client.getByRole('button', { name: 'Account menu' })).toBeVisible();
+        await expect(client.getByRole('button', { name: 'Log in' })).toHaveCount(0);
+        if (phone) await expect(client.getByRole('link', { name: 'My sessions' })).toBeHidden();
+        else await expect(client.getByRole('link', { name: 'My sessions' })).toBeVisible();
+        if (!phone) await expect(page.getByTestId('header-staff').getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/admin');
+        const slotOut = await page.getByTestId('header-solid').locator('[data-account-slot]').boundingBox();
+        const slotIn = await client.locator('[data-account-slot]').boundingBox();
+        expect(slotIn.width).toBe(slotOut.width);
+        expect(slotIn.x).toBe(slotOut.x);
+
+        await client.getByRole('button', { name: 'Account menu' }).click();
+        await expect(page.getByRole('menuitem')).toHaveText(['My sessions', 'Account', 'Log out']);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menuitem')).toHaveCount(0);
+      });
+
+      await test.step('SiteMenu: full screen from the left, Tab inside, Esc returns focus; WhatsApp hidden while open', async () => {
+        const opener = page.getByTestId('open-site-menu');
+        const whatsapp = page.getByRole('link', { name: 'Chat with us on WhatsApp' });
+        await expect(whatsapp).toHaveCount(2); // the WhatsApp demo and the PageShell demo
+        await opener.focus();
+        await page.keyboard.press('Enter');
+        const menu = page.getByRole('dialog', { name: 'Menu' });
+        await expect(menu).toBeVisible();
+        await expect(whatsapp).toHaveCount(0);
+        const box = await page.locator('[data-k-sheet][data-variant="menu"]').boundingBox();
+        expect(Math.round(box.x)).toBe(0);
+        expect(Math.round(box.width)).toBe(width < 600 ? width : 400);
+        expect(Math.round(box.height)).toBe(page.viewportSize().height);
+        await expect(menu.getByRole('navigation', { name: 'Menu' }).locator(':scope > ul > li > :first-child')).toHaveText([
+          'Find a therapist', 'Therapy types', 'How it works', 'Pricing', 'Blog', 'Events', 'About Koott', 'Contact',
+        ]);
+        await expect(menu.getByRole('button', { name: 'Log in' })).toBeVisible();
+        await expect(menu.getByRole('link', { name: 'Chat with us' })).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=/);
+        const scan = await scanScreen(page, `Kit · SiteMenu open @${width}`, { include: '[data-k-sheet]' });
+        expect(scan.violations.filter((v) => !v.exception)).toEqual([]);
+
+        const types = menu.getByRole('button', { name: 'Therapy types' });
+        await types.click();
+        await expect(types).toHaveAttribute('aria-expanded', 'true');
+        await expect(menu.getByRole('link', { name: 'Couples' })).toBeVisible();
+
+        for (let i = 0; i < 16; i += 1) {
+          await page.keyboard.press(i % 5 === 4 ? 'Shift+Tab' : 'Tab');
+          expect(await menu.evaluate((el) => el.contains(document.activeElement)), `Tab ${i + 1} left the menu`).toBe(true);
+        }
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('hidden');
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+        await expect(opener).toBeFocused();
+        await expect(whatsapp).toHaveCount(2);
+
+        await page.getByTestId('open-site-menu-client').click();
+        await expect(menu.getByRole('link', { name: 'My sessions' })).toHaveAttribute('href', '/profile/sessions');
+        await expect(menu.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/profile');
+        await expect(menu.getByRole('button', { name: 'Log out' })).toBeVisible();
+        await menu.getByRole('button', { name: 'Close menu' }).click();
+        await expect(menu).toHaveCount(0);
+      });
+
+      if (phone) {
+        await test.step("the header's own Menu button opens it, and focus goes back there", async () => {
+          const button = page.getByTestId('header-solid').getByRole('button', { name: 'Menu' });
+          await button.click();
+          await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
+          await expect(button).toBeFocused();
+        });
+      }
+
+      await test.step('BackBar: 56 tall, a 40px Back, the title, Help', async () => {
+        const bar = page.getByTestId('back-bar-demo').locator('[data-back-bar]');
+        expect(Math.round((await bar.boundingBox()).height)).toBe(56);
+        const back = bar.getByRole('button', { name: 'Back' });
+        const b = await back.boundingBox();
+        expect(Math.round(b.width)).toBe(40);
+        expect(Math.round(b.height)).toBe(40);
+        await expect(bar.getByText('Session details')).toBeVisible();
+        await expect(bar.getByRole('link', { name: 'Help' })).toHaveAttribute('href', 'https://wa.me/918606040400');
+      });
+
+      await test.step('WhatsAppButton: named, the tooltip on hover, a 44+ hit area', async () => {
+        const demo = page.getByTestId('whatsapp-demo');
+        const link = demo.getByRole('link', { name: 'Chat with us on WhatsApp' });
+        const b = await link.boundingBox();
+        expect(b.width).toBeGreaterThanOrEqual(44);
+        expect(b.height).toBeGreaterThanOrEqual(44);
+        await link.hover();
+        await expect(demo.getByRole('tooltip')).toHaveText('Chat with us');
+        await expect.poll(() => demo.getByRole('tooltip').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+      });
+
+      await test.step('SiteFooter: four headings, the live links, phone and email', async () => {
+        const footer = page.getByTestId('footer-demo').locator('footer');
+        await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Find help', 'Koott', 'Support', 'Legal']);
+        expect(await footer.getByRole('link').count()).toBeGreaterThan(45);
+        await expect(footer.getByRole('link', { name: '86060 40400' })).toHaveAttribute('href', 'tel:+918606040400');
+        await expect(footer.getByRole('link', { name: 'care@koott.in' })).toBeVisible();
+        await expect(footer.locator('h1')).toHaveCount(0);
+      });
+
+      await test.step('PageShell: a BackBar below 768, the header from 768; main carries data-page-shell', async () => {
+        const shell = page.getByTestId('page-shell-demo');
+        await expect(shell.locator('[data-page-shell="reading"]')).toBeVisible();
+        if (width < 768) {
+          await expect(shell.locator('[data-back-bar]')).toBeVisible();
+          await expect(shell.locator('header')).toBeHidden();
+        } else {
+          await expect(shell.locator('[data-back-bar]')).toBeHidden();
+          await expect(shell.locator('header')).toBeVisible();
+        }
+      });
+
+      await test.step('the frame draws the same type and heights on a .legacy page', async () => {
+        const sel = '[data-testid="header-solid"] header, [data-testid="header-client"] header, [data-testid="footer-demo"] footer, [data-testid="back-bar-demo"] [data-back-bar]';
+        const without = await frameLook(page, sel);
+        await page.evaluate(() => document.documentElement.classList.add('legacy'));
+        const withLegacy = await frameLook(page, sel);
+        await page.evaluate(() => document.documentElement.classList.remove('legacy'));
+        expect(withLegacy).toEqual(without);
+      });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
       expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
