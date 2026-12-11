@@ -153,6 +153,8 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--spacing-k-32);
+  /* A link that wraps keeps a gap from the next one; one-line links stay 32 tall. */
+  padding-block: var(--spacing-k-4);
   color: color-mix(in srgb, var(--color-k-text-on-dark) 86%, transparent);
   font-size: var(--text-k-body-medium);
   line-height: var(--text-k-body-medium--line-height);
