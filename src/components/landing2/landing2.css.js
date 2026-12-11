@@ -343,4 +343,8 @@ export const LANDING2_CSS = `
 .l2 .l2-h1:not(#_),.l2 .l2-price-v:not(#_){letter-spacing:-.64px!important;}
 .l2 .l2-h2:not(#_),.l2 .l2-stat-v:not(#_),.l2 .l2-final-t:not(#_){letter-spacing:-.24px!important;}
 .l2 .l2-step-t:not(#_){letter-spacing:-.09px!important;}
+/* Story 1.1: the step titles are h3s, and the old global h3 size (now only under
+   .legacy) has always set them, so the page keeps that size until Figma's 18/24
+   is taken on purpose. */
+.l2 .l2-step-t:not(#_){font-size:clamp(20px,.7rem + 2.2vw,36px);line-height:1.2;}
 `;

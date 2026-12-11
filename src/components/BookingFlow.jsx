@@ -1187,10 +1187,10 @@ export default function BookingFlow({ slug }) {
   /* ------------------------------ view ---------------------------------- */
 
   if (loadErr) {
-    return <div className="bf"><style dangerouslySetInnerHTML={{ __html: CSS }} /><div className="bf-in"><p className="bf-note">{loadErr}</p></div></div>;
+    return <div className="bf legacy"><style dangerouslySetInnerHTML={{ __html: CSS }} /><div className="bf-in"><p className="bf-note">{loadErr}</p></div></div>;
   }
   if (!therapist) {
-    return <div className="bf"><style dangerouslySetInnerHTML={{ __html: CSS }} /><div className="bf-in"><p className="bf-note">Loading…</p></div></div>;
+    return <div className="bf legacy"><style dangerouslySetInnerHTML={{ __html: CSS }} /><div className="bf-in"><p className="bf-note">Loading…</p></div></div>;
   }
 
   const zone = zoneLabel(tz);
@@ -1229,7 +1229,11 @@ export default function BookingFlow({ slug }) {
   const aboutDraftProblem = aboutProblem(aboutDraft);
 
   return (
-    <div className="bf">
+    /* `legacy` (story 1.1): this flow's CSS was built on top of the old global
+       type (Inter inherited from <body>, .01em tracking on spans and buttons,
+       -0.5px on paragraphs, Poppins headings), so it keeps that layer until it
+       is moved onto the tokens. Without it the booking pages change. */
+    <div className="bf legacy">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
       <div className={`bf-in${(paidDone || (!booked && !needsPhone && step === 4)) ? ' is-wide' : ' is-fx'}`}>

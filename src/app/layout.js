@@ -11,6 +11,8 @@ import { PostHogProvider } from "@/components/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
 import { jsonLdString } from "@/lib/seo";
+import LegacyScope from "@/components/LegacyScope";
+import { LEGACY_CLASS, legacyScopeScript } from "@/lib/legacyScope";
 
 const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -87,11 +89,15 @@ export const viewport = {
 
 export default async function RootLayout({ children }) {
   return (
-    /* The inline script below marks <html> with `splash-done` before React
-       hydrates, which React would otherwise report as an attribute the server
-       did not send. */
-    <html lang="en" suppressHydrationWarning>
+    /* The inline scripts below mark <html> with `splash-done` and take
+       `legacy` off it on a reference page before React hydrates, which React
+       would otherwise report as attributes that differ from the server's. */
+    <html lang="en" className={LEGACY_CLASS} suppressHydrationWarning>
       <head>
+        {/* Before anything paints: a reference page takes `legacy` off <html>
+            (src/lib/legacyScope.js; LegacyScope keeps it right on client-side
+            moves). Every other page keeps the old type from styles/legacy.css. */}
+        <script dangerouslySetInnerHTML={{ __html: legacyScopeScript() }} />
         {/* Favicon */}
         <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
         <link rel="apple-touch-icon" href="/favicon-180.png" sizes="180x180" />
@@ -544,7 +550,7 @@ export default async function RootLayout({ children }) {
             browser session — the script above adds `splash-done` to <html> on
             every visit after the first, which keeps this out of the page
             entirely, so moving between pages never brings it back. */}
-        <div id="koott-splash">
+        <div id="koott-splash" className="legacy">
           <div className="kl-glow" aria-hidden="true"></div>
           <div className="kl-mark" role="img" aria-label="Koott">
             <img className="kl-mark-base" src="/design/home/logo-white.svg" alt="" width={153} height={51} />
@@ -565,6 +571,7 @@ export default async function RootLayout({ children }) {
         </div>
         {/* No page-wide <Suspense> here: it made every notFound() page stream a
             200. PostHogProvider keeps its own small boundary for useSearchParams. */}
+        <LegacyScope />
         <ErrorBoundary>
           <PostHogProvider>
             <ConditionalProviders>

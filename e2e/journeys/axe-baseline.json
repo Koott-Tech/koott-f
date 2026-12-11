@@ -3,7 +3,7 @@
   "measured": "darwin 2026-12-09, npm run journeys on hari-dev (30 screen scans; story 13.1 recorded the same). linux 2026-12-09, npm run journeys in mcr.microsoft.com/playwright:v1.65.2-noble (linux/amd64, Node 26), 30 screen scans, two runs alike",
   "darwin": {
     "criticalNotExcepted": 16,
-    "seriousNotExcepted": 81
+    "seriousNotExcepted": 80
   },
   "linux": {
     "criticalNotExcepted": 16,

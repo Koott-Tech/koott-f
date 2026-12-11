@@ -1,0 +1,512 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   The legacy layer (story 1.1): the old site's type and colour rules, scoped
+   to `.legacy`. It shrinks to zero as pages are ported, then this file goes
+   (epic 14). Moved here unchanged from src/app/globals.css.
+
+   Who wears `.legacy` (src/lib/legacyScope.js):
+     - <html> on every route that is not a reference page: the server renders
+       <html class="legacy">, and before the first paint the inline script in
+       app/layout.js takes it off on the 11 reference pages (LegacyScope keeps
+       it right on client-side moves). No reference page wears it.
+     - the root of an old component that also draws on reference pages (the
+       site header, footer, WhatsApp button, cookie banner, the email sign-in
+       panel), so it keeps its look there.
+   A ported page leaves the legacy layer by being added to REFERENCE_PATHS.
+
+   Every selector starts with :where(.legacy), which adds no specificity: each
+   rule wins and loses exactly where it did when it applied to the whole site.
+   This file keeps the old !important rules on purpose (they are what these
+   pages look like); nothing new may be added to it.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Tailwind's purple, violet and indigo scales secretly draw the old Koott
+   greens on these pages (DESIGN.md › Shared with BoardUI). Outside .legacy
+   they are Tailwind's own colours; no ported page may use them. */
+:where(.legacy) {
+  --color-purple-50: #f2fff1;
+  --color-purple-100: #d7fec5;
+  --color-purple-200: #d7fec5;
+  --color-purple-300: #189e4f;
+  --color-purple-400: #189e4f;
+  --color-purple-500: #189e4f;
+  --color-purple-600: #025545;
+  --color-purple-700: #025545;
+  --color-purple-800: #012f23;
+  --color-purple-900: #012f23;
+
+  --color-violet-50: #f2fff1;
+  --color-violet-100: #d7fec5;
+  --color-violet-200: #d7fec5;
+  --color-violet-300: #189e4f;
+  --color-violet-400: #189e4f;
+  --color-violet-500: #189e4f;
+  --color-violet-600: #025545;
+  --color-violet-700: #025545;
+  --color-violet-800: #012f23;
+  --color-violet-900: #012f23;
+
+  --color-indigo-50: #f2fff1;
+  --color-indigo-100: #d7fec5;
+  --color-indigo-200: #d7fec5;
+  --color-indigo-300: #189e4f;
+  --color-indigo-400: #189e4f;
+  --color-indigo-500: #189e4f;
+  --color-indigo-600: #025545;
+  --color-indigo-700: #025545;
+  --color-indigo-800: #012f23;
+  --color-indigo-900: #012f23;
+}
+
+/* ── Type scale ──────────────────────────────────────────────────────────────
+   One size per level. Each level scales smoothly with the window: the old
+   desktop sizes (60/48/36/30/24/18) on a laptop, the old phone sizes
+   (28/24/20/18/16/14) on a 390px phone.
+
+   The rules stay !important: about 230 headings and 780 paragraphs on these
+   pages carry Tailwind size classes (text-2xl, md:text-4xl, ...) that this
+   layer has always overridden.
+
+   SPECIAL CASES: change the variable instead of fighting the rule.
+     .hero-title { --h1-size: 44px; }            (a class on the element)
+     <h2 style={{ '--h2-size': '32px' }}>       (inline, for a one-off)
+     .pricing h3 { --h3-size: 22px; }            (a whole section)
+
+   Line-heights are unitless ratios so they scale with the size. */
+:where(.legacy) {
+  --h1-size: clamp(28px, 0.9rem + 4vw, 60px);
+  --h2-size: clamp(24px, 0.75rem + 3.2vw, 48px);
+  --h3-size: clamp(20px, 0.7rem + 2.2vw, 36px);
+  --h4-size: clamp(18px, 0.7rem + 1.6vw, 30px);
+  --h5-size: clamp(16px, 0.7rem + 0.95vw, 24px);
+  --h6-size: clamp(14px, 0.7rem + 0.45vw, 18px);
+
+  --h1-lh: 1.1;
+  --h2-lh: 1.15;
+  --h3-lh: 1.2;
+  --h4-lh: 1.25;
+  --h5-lh: 1.3;
+  --h6-lh: 1.35;
+
+  --heading-tracking: -0.65px;
+
+  --p-size: 16px;
+  --p-lh: 1.5;
+
+  /* Two faces: Poppins on every heading, Inter on everything else (both loaded
+     in app/layout.js, under their own names). */
+  --font-heading: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The page's body type. On <html class="legacy"> it is the body's own rule (as
+   it always was); on an old component's root it is what that root used to
+   inherit from the body, at no specificity, so the component's own CSS wins
+   just as it did. */
+:where(.legacy) body {
+  font-family: var(--font-body) !important;
+  letter-spacing: 0.010em;
+}
+:where(.legacy:not(html)) {
+  font-family: var(--font-body);
+  letter-spacing: 0.010em;
+}
+
+/* Every h1-h6 is Poppins, whatever a component's own CSS says. The :not(#_)
+   lifts this above the class rules in the scoped component styles (.bf-h1,
+   .ktc-name, ...), which are !important too and would otherwise win on
+   specificity; #_ matches nothing, so the selector still means "any heading". */
+:where(.legacy) h1:not(#_), :where(.legacy) h2:not(#_), :where(.legacy) h3:not(#_),
+:where(.legacy) h4:not(#_), :where(.legacy) h5:not(#_), :where(.legacy) h6:not(#_) {
+  font-family: var(--font-heading) !important;
+}
+:where(.legacy) h1, :where(.legacy) h2, :where(.legacy) h3,
+:where(.legacy) h4, :where(.legacy) h5, :where(.legacy) h6 {
+  font-family: var(--font-heading) !important;
+  letter-spacing: var(--heading-tracking) !important;
+}
+
+:where(.legacy) h1 { font-size: var(--h1-size) !important; line-height: var(--h1-lh) !important; }
+:where(.legacy) h2 { font-size: var(--h2-size) !important; line-height: var(--h2-lh) !important; }
+:where(.legacy) h3 { font-size: var(--h3-size) !important; line-height: var(--h3-lh) !important; }
+:where(.legacy) h4 { font-size: var(--h4-size) !important; line-height: var(--h4-lh) !important; }
+:where(.legacy) h5 { font-size: var(--h5-size) !important; line-height: var(--h5-lh) !important; }
+:where(.legacy) h6 { font-size: var(--h6-size) !important; line-height: var(--h6-lh) !important; }
+
+/* CMS hero titles keep their own looser line-height at every width. */
+:where(.legacy) .cms-hero-title {
+  line-height: 1.2 !important;
+}
+
+/* Paragraphs use Inter */
+:where(.legacy) p {
+  font-family: var(--font-body) !important;
+  font-size: var(--p-size) !important;
+  line-height: var(--p-lh);
+  letter-spacing: -0.50px !important;
+}
+
+/* Paragraph size classes - like headings but for paragraphs. */
+:where(.legacy) .p2 {
+  font-family: var(--font-body) !important;
+  font-size: var(--p-size) !important;
+  line-height: 1.5 !important;
+  letter-spacing: -0.80px !important;
+  font-weight: 300 !important;
+}
+
+/* Utility: tighter tracking override */
+:where(.legacy) .tight-tracking {
+  letter-spacing: -0.50px !important;
+}
+
+/* Number bold styling */
+:where(.legacy) .number-bold {
+  font-weight: 500 !important;
+}
+
+/* Specific override for Hero h1 - uses Poppins */
+:where(.legacy) .hero-title {
+  font-family: var(--font-heading) !important;
+  color: #025545 !important;
+}
+
+/* Hero badge text override */
+:where(.legacy) .hero-badge-text {
+  font-family: 'Inter' !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.50px !important;
+}
+
+/* Header navigation menu items */
+:where(.legacy) .header-nav-item {
+  font-family: 'Inter' !important;
+  letter-spacing: -0.40px !important;
+}
+
+/* Ensure increased letter-spacing for body text */
+:where(.legacy) body, :where(.legacy) span, :where(.legacy) li, :where(.legacy) a,
+:where(.legacy) button, :where(.legacy) input, :where(.legacy) textarea {
+  letter-spacing: 0.010em !important;
+}
+
+/* Make all buttons and clickable elements show pointer cursor */
+:where(.legacy) button {
+  cursor: pointer !important;
+}
+
+/* Hero description mobile styling - prevents hydration issues */
+@media (max-width: 767px) {
+  :where(.legacy) .hero-description {
+    max-width: 300px;
+    line-height: 1.3;
+    margin-left: auto;
+    margin-right: auto;
+    word-break: normal;
+    hyphens: none;
+    overflow-wrap: break-word;
+  }
+  :where(.legacy) .hero-title {
+    line-height: 1.1 !important;
+  }
+}
+
+/* Tablet hero styling */
+@media (min-width: 768px) and (max-width: 1180px) and (max-height: 1180px) {
+  :where(.legacy) .hero-section.hero-home {
+    padding-bottom: 0;
+  }
+  :where(.legacy) .hero-mobile-wrapper {
+    margin-bottom: 0;
+    margin-top: 24px;
+  }
+  :where(.legacy) .hero-image-box {
+    margin-bottom: 0;
+    margin-top: 0;
+  }
+  :where(.legacy) .hero-content-wrapper {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  :where(.legacy) .hero-text {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  :where(.legacy) .hero-text .hero-title {
+    text-align: center;
+    width: 100%;
+  }
+  :where(.legacy) .hero-text .hero-description {
+    text-align: center;
+    width: 100%;
+  }
+  :where(.legacy) .hero-text .hero-badge {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* Ensure global paragraph letter-spacing takes effect sitewide */
+:where(.legacy) p {
+  letter-spacing: -0.50px !important;
+}
+
+/* Login page specific styles - removed to allow full height */
+:where(.legacy) .login-page,
+:where(.legacy) .register-page {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Hero Section Styles */
+:where(.legacy) .hero-section {
+  min-height: auto;
+}
+
+:where(.legacy) .hero-title {
+  text-align: left;
+}
+
+:where(.legacy) .hero-description {
+  text-align: left;
+}
+
+:where(.legacy) .hero-badge {
+  margin: 0;
+}
+
+:where(.legacy) .hero-badge-text {
+  font-size: 12px;
+}
+
+:where(.legacy) .hero-image-box {
+  position: relative;
+}
+
+@media (max-width: 767px) {
+  :where(.legacy) .hero-section {
+    min-height: auto;
+    padding: 16px 0 0 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  :where(.legacy) .hero-image-box {
+    width: 100% !important;
+    aspect-ratio: 4 / 3 !important;
+    margin-top: 20px !important;
+    margin-bottom: 0 !important;
+  }
+
+  :where(.legacy) .hero-mobile-image {
+    object-fit: cover !important;
+    object-position: center bottom !important;
+  }
+
+  :where(.legacy) .hero-title {
+    font-size: 32px !important;
+    line-height: 1.05 !important;
+    margin-top: 18px !important;
+    text-align: center !important;
+  }
+
+  :where(.legacy) .hero-description {
+    font-size: 16px !important;
+    margin-top: 16px !important;
+    text-align: center !important;
+  }
+
+  :where(.legacy) .hero-badge {
+    margin: 0 auto !important;
+  }
+
+  :where(.legacy) .hero-buttons {
+    margin-top: 24px !important;
+    gap: 12px !important;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  :where(.legacy) .hero-buttons button {
+    padding: 12px 24px !important;
+    font-size: 16px !important;
+  }
+
+  :where(.legacy) .hero-buttons button:first-child {
+    max-width: 200px !important;
+  }
+}
+
+/* Tablet hero layout: mirror mobile hero layout but with slightly larger hero */
+@media (min-width: 768px) and (max-width: 1180px) and (max-height: 1180px) {
+  :where(.legacy) .hero-section.hero-home {
+    min-height: auto;
+    padding-top: 24px;
+    padding-bottom: 0;
+  }
+
+  :where(.legacy) .hero-mobile-wrapper {
+    /* Tablet: match hero's inner width/padding like laptop (no extra horizontal constraints) */
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: -16px;
+    display: block !important;
+  }
+
+  :where(.legacy) .hero-image-box {
+    width: 100%;
+    aspect-ratio: 3 / 2.2;
+    margin-top: 20px;
+    margin-bottom: 0;
+  }
+
+  :where(.legacy) .hero-mobile-image {
+    object-fit: cover;
+    object-position: center bottom;
+  }
+
+  :where(.legacy) .hero-content-wrapper {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  :where(.legacy) .hero-text {
+    text-align: center !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  :where(.legacy) .hero-title {
+    /* Match laptop-style width on tablet: no extra max-width constraint */
+    text-align: center !important;
+    max-width: none !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    width: 100% !important;
+  }
+
+  :where(.legacy) .hero-description {
+    text-align: center !important;
+    width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  :where(.legacy) .hero-badge {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  :where(.legacy) .hero-buttons {
+    margin-top: 24px !important;
+    gap: 12px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+
+  :where(.legacy) .hero-buttons button {
+    padding: 12px 24px;
+    font-size: 16px;
+  }
+
+  :where(.legacy) .hero-buttons button:first-child {
+    max-width: 220px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :where(.legacy) .hero-section {
+    min-height: var(--hero-desktop-min-height);
+  }
+
+  :where(.legacy) .hero-image-box {
+    height: 100% !important;
+    min-height: var(--hero-desktop-image-min-height);
+  }
+
+  :where(.legacy) .hero-title,
+  :where(.legacy) .hero-description {
+    text-align: left !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1280px) {
+  :where(.legacy) .hero-content-wrapper {
+    position: relative !important;
+    gap: 32px !important;
+  }
+
+  :where(.legacy) .hero-text {
+    width: 100% !important;
+    max-width: 560px !important;
+  }
+
+  :where(.legacy) .desktop-hero-image {
+    position: relative !important;
+    width: 100% !important;
+    margin-right: 0 !important;
+    margin-bottom: 0 !important;
+    min-height: 420px !important;
+  }
+
+  :where(.legacy) .desktop-hero-image .hero-image-box {
+    position: relative !important;
+    inset: auto !important;
+    height: 100% !important;
+  }
+}
+
+@media (min-width: 1600px) {
+  :where(.legacy) .hero-wrapper {
+    max-width: clamp(1400px, 78vw, 1720px) !important;
+  }
+
+  :where(.legacy) .hero-section {
+    padding-left: clamp(50px, 6vw, 90px) !important;
+    padding-right: clamp(50px, 6vw, 90px) !important;
+  }
+}
+
+/* Team and Leadership image border radius for mobile (About) */
+@media (max-width: 767px) {
+  :where(.legacy) .team-image-container,
+  :where(.legacy) .leadership-image-container {
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  :where(.legacy) .team-image-container *,
+  :where(.legacy) .leadership-image-container * {
+    border-radius: 10px;
+  }
+  :where(.legacy) .team-image-container img,
+  :where(.legacy) .team-image-container span,
+  :where(.legacy) .team-image-container span img,
+  :where(.legacy) .team-image-container > *,
+  :where(.legacy) .team-image-container > * > *,
+  :where(.legacy) .leadership-image-container img,
+  :where(.legacy) .leadership-image-container span,
+  :where(.legacy) .leadership-image-container span img,
+  :where(.legacy) .leadership-image-container > *,
+  :where(.legacy) .leadership-image-container > * > * {
+    border-radius: 10px;
+    overflow: hidden;
+  }
+}

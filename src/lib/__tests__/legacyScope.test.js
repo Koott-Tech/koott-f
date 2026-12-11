@@ -1,0 +1,66 @@
+/** @jest-environment jsdom */
+import { LEGACY_CLASS, isLegacyPath, isReferencePath, legacyScopeScript } from '../legacyScope';
+
+// Story 1.1: the legacy style layer applies to every un-ported page and to no
+// reference page. These are the 11 reference pages' routes (the login sheet is
+// Home with ?login=1, which pathname never sees).
+const REFERENCE = [
+  '/',
+  '/service-page/dr-anu',
+  '/book/dr-anu',
+  '/book/dr-anu/',
+  '/profile',
+  '/profile/sessions',
+  '/profile/sessions/abc-123',
+  '/profile/payments',
+  '/profile/refunds',
+  '/profile/refunds/r-9',
+  '/lp/anxiety-therapy',
+  '/conditions/anxiety',
+];
+
+// A sample of the Wix-port and old-Figma screens, plus near-misses.
+const LEGACY = [
+  '/about',
+  '/faq',
+  '/blog',
+  '/blog/some-post',
+  '/book-malayali-psychologists',
+  '/pricing',
+  '/contact',
+  '/anxiety',
+  '/profile/packages',
+  '/profile/sessions/abc/extra',
+  '/dashboard',
+  '/payment-success',
+  '/service-page',
+  '/conditions',
+  '/lp',
+];
+
+describe('legacyScope', () => {
+  test.each(REFERENCE)('%s is a reference page and drops the legacy layer', (p) => {
+    expect(isReferencePath(p)).toBe(true);
+    expect(isLegacyPath(p)).toBe(false);
+  });
+
+  test.each(LEGACY)('%s keeps the legacy layer', (p) => {
+    expect(isLegacyPath(p)).toBe(true);
+  });
+
+  test('an empty pathname keeps the legacy layer', () => {
+    expect(isLegacyPath(undefined)).toBe(true);
+  });
+
+  test('the inline head script agrees with isReferencePath', () => {
+    const script = legacyScopeScript();
+    const run = (path) => {
+      document.documentElement.className = LEGACY_CLASS;
+      window.history.replaceState(null, '', path);
+      new Function(script)();
+      return document.documentElement.classList.contains(LEGACY_CLASS);
+    };
+    for (const p of REFERENCE) expect(run(p)).toBe(false);
+    for (const p of LEGACY) expect(run(p)).toBe(true);
+  });
+});

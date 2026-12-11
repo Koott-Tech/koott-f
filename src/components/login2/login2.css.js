@@ -57,7 +57,7 @@ export const LOGIN2_CSS = `
 .lgn-body{display:flex;flex-direction:column;gap:24px;padding:12px 0;}
 .lgn-intro{display:flex;flex-direction:column;gap:8px;}
 /* globals.css sizes every h2 and p site-wide with !important, so these say it louder. */
-.lgn-title:not(#_){font-size:24px!important;line-height:32px!important;font-weight:600!important;letter-spacing:-.24px;color:var(--ink);}
+.lgn-title:not(#_){font-size:24px!important;line-height:32px!important;font-weight:600!important;letter-spacing:-.65px;/* the old global heading tracking the drawn sheet was captured with (story 1.1) */color:var(--ink);}
 .lgn-sub:not(#_){font-size:16px!important;line-height:24px!important;font-weight:400!important;color:var(--ink-mute);}
 
 /* ───────── phone row (country 99x56 + number, both r12) ───────── */

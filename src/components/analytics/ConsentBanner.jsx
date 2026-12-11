@@ -47,7 +47,7 @@ export default function ConsentBanner() {
   };
 
   return (
-    <div className="kcb" role="dialog" aria-live="polite" aria-label="Cookie choices">
+    <div className="kcb legacy" role="dialog" aria-live="polite" aria-label="Cookie choices">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <div className="kcb-in">
         <div className="kcb-copy">

@@ -112,7 +112,8 @@ export default function WhatsAppWidget() {
         `
       }} />
       <div
-        className="fixed z-50 select-none whatsapp-widget-container"
+        /* `legacy`: keeps its old type on every page (story 1.1). */
+        className="legacy fixed z-50 select-none whatsapp-widget-container"
         style={{
           // The Tailwind `fixed z-50` classes do not reach this component in the
           // built CSS, so the widget fell back to static and rendered at the end

@@ -188,7 +188,8 @@ export default function KoottFooter({ config } = {}) {
   });
 
   return (
-    <footer className="kf">
+    /* `legacy`: the old footer keeps its type on every page (story 1.1). */
+    <footer className="kf legacy">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
       <div className="kf-in">

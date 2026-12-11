@@ -183,7 +183,7 @@ export const SESSIONS2_CSS = `
 .s2-stars.is-big button,.s2-stars.is-big svg{width:32px;height:32px;}
 
 /* ───────── group headings on Refunds ───────── */
-.s2-group{font-size:14px!important;font-weight:600!important;line-height:20px!important;color:var(--ink-soft)!important;}
+.s2-group{font-size:14px!important;font-weight:600!important;line-height:20px!important;color:var(--ink-soft)!important;letter-spacing:-.65px;/* the old global heading tracking these headings were captured with (story 1.1) */}
 .s2-group.is-later{padding-top:8px;}
 .s2-amount{font-size:18px;font-weight:600;line-height:24px;letter-spacing:-.09px;color:var(--green);}
 

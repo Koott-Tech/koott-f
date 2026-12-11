@@ -180,7 +180,9 @@ export default function KoottHeader() {
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-      <header className={`kh ${pathname === '/' ? 'is-home' : ''} ${hidden ? 'is-hidden' : ''}`}>
+      {/* `legacy`: the old site header keeps its Poppins/Inter type on the
+          reference pages too (styles/legacy.css, story 1.1). */}
+      <header className={`kh legacy ${pathname === '/' ? 'is-home' : ''} ${hidden ? 'is-hidden' : ''}`}>
         <div className="kh-in">
           <Link href="/" className="kh-logo" aria-label="Koott home">
             {/* public/logo.png is the green wordmark centred in a square with wide

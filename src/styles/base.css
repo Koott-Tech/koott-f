@@ -1,0 +1,29 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Base type for the Design System 2.0 pages (story 1.1, R1).
+
+   In @layer base, without !important: any component class or Tailwind utility
+   overrides it normally. Pages that still wear .legacy get the old Poppins/Inter
+   type from styles/legacy.css on top of this.
+
+   Deliberately small. The reference pages set their own type and are frozen
+   (EX-1), so the base only names the family; sizes come from the type-role
+   utilities in tokens.css (text-k-body, text-k-heading, ...) on the element.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer base {
+  html {
+    font-family: var(--font-k-sans);
+  }
+
+  /* Malayalam text: Noto Sans Malayalam at the same sizes (DESIGN.md ›
+     Typography). Mark it with lang="ml"; its type role's line height is
+     multiplied by --k-malayalam-line-height-scale (1.2) where it is set. */
+  :where(:lang(ml)) {
+    font-family: var(--font-k-malayalam);
+  }
+
+  /* Buttons show the pointer unless their own CSS says otherwise. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}

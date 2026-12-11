@@ -458,7 +458,8 @@ export default function AuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-2"
+      /* The old email sign-in panel: `legacy` keeps its type on every page (story 1.1). */
+      className="legacy fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-2"
       onClick={(e)=>{ if (e.target === e.currentTarget) closeAndReset(); }}
       style={{ display: open ? undefined : "none" }}
     >
