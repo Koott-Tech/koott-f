@@ -12,8 +12,10 @@
 
 import { blogList, siteConfig } from './fixtures/site.mjs';
 import {
-  psychologistBySlug, psychologistDetails, psychologistList, psychologistOrder, psychologistPackages, psychologistSlots,
+  psychologistBySlug, psychologistCacheVersion, psychologistDetails, psychologistList, psychologistOrder,
+  psychologistPackages, psychologistRange, psychologistSlots,
 } from './fixtures/therapists.mjs';
+import { assessmentList, betterParentingList, careerList, counsellingList } from './fixtures/pages.mjs';
 import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   followUp, rescheduleSession, sessionById,
@@ -67,10 +69,16 @@ export const ROUTES = [
   ['GET', '/public/psychologists/:id/details', (ctx) => psychologistDetails(ctx.params.id) || notFound(ctx)],
   ['GET', '/public/psychologists/:id/packages', (ctx) => psychologistPackages(ctx.params.id)],
   ['GET', '/availability/public/psychologist/:id/slots', (ctx) => psychologistSlots(ctx.params.id, ctx.query)],
+  ['GET', '/availability/psychologist/:id/range', () => psychologistRange()],
+  ['GET', '/public/psychologists/cache-version', () => psychologistCacheVersion()],
 
   // Content.
   ['GET', '/blogs', (ctx) => blogList({ limit: ctx.query.limit })],
   ['GET', '/site-config/:key', (ctx) => siteConfig(ctx.params.key)],
+  ['GET', '/counselling', () => counsellingList()],
+  ['GET', '/assessments', () => assessmentList()],
+  ['GET', '/better-parenting', () => betterParentingList()],
+  ['GET', '/careers', () => careerList()],
 
   // The signed-in client's account.
   ['GET', '/clients/profile', () => clientProfile()],

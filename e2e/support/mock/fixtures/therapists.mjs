@@ -210,3 +210,15 @@ export function psychologistSlots(id, { startDate, endDate } = {}) {
   }
   return { days };
 }
+
+/**
+ * GET /availability/psychologist/:id/range?startDate&endDate → data, as koott-b's
+ * routes/availability.js wraps it (`successResponse({ message, data })`, so the
+ * days sit at data.data). The listing pages (/online-child-psychologist, /ads,
+ * /therapist-profile) only show "next availability" from it; the walk in
+ * frame.journey.mjs needs an answer, not slots, so the range is empty.
+ */
+export const psychologistRange = () => ({ message: 'Availability range retrieved successfully', data: [] });
+
+/** GET /public/psychologists/cache-version → data (koott-b server.js): the listing's local-cache key. */
+export const psychologistCacheVersion = () => ({ cache_version: 1, timestamp: FIXED_NOW_MS });

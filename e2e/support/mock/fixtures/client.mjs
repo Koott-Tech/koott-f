@@ -333,19 +333,30 @@ export const clientPackages = () => ({
   ],
 });
 
-/** GET /clients/receipts → data */
-export const clientReceipts = () => ({
-  receipts: [
-    {
-      id: 'r9a8b7c6-7777-4061-c007-000000000001',
-      session_id: 'd93a4b17-3333-4c2d-9e03-000000000003',
-      receipt_number: 'KT-2026-01842',
-      amount: 8100,
-      file_url: null,
-      created_at: '2026-11-20T11:04:00.000Z',
-    },
-  ],
-});
+/**
+ * GET /clients/receipts → data: an array, one row per receipt of a paid session,
+ * as koott-b's receiptController.getClientReceipts composes it (receipt + session
+ * + payment + therapist name). The 6-session package paid on 20 Nov (8,100).
+ */
+export const clientReceipts = () => [
+  {
+    id: 'r9a8b7c6-7777-4061-c007-000000000001',
+    receipt_id: 'r9a8b7c6-7777-4061-c007-000000000001',
+    session_id: 'd93a4b17-3333-4c2d-9e03-000000000003',
+    receipt_number: 'KT-2026-01842',
+    session_date: '2026-11-26',
+    session_time: '18:00:00',
+    psychologist_name: 'Meera Nair',
+    amount: 8100,
+    transaction_id: 'pay_Pk1HnJ5cX2eW8f',
+    payment_date: '2026-11-20T11:04:00.000Z',
+    status: 'completed',
+    session_type: 'package',
+    package_session_count: 6,
+    file_url: null,
+    has_receipt_details: true,
+  },
+];
 
 /** GET /clients/follow-up → data: no suggestion, so Home shows no follow-up sheet. */
 export const followUp = () => ({ suggest: false });
