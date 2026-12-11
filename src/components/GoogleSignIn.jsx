@@ -3,14 +3,19 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import { getSupabaseClient } from '../lib/supabaseClient';
+import { isGoogleSignInConfigured, startGoogleSignIn } from '@/lib/api/auth';
+import { loadAuthData } from '@/lib/api/session';
+import { safeReturnPath } from '@/lib/returnUrl';
 
+// "Continue with Google" (story 10.1, AD-11): opens Supabase's Google sign-in in
+// a popup that returns to /auth/callback on this site. The callback trades the
+// result at koott-b and stores koott-b's session, then posts the user and the
+// page to go back to — from this origin only, and never a token — so the
+// session is read here from lib/api/session.
 export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
   const { login, isRemembered } = useAuth();
   const router = useRouter();
 
-  // Get singleton Supabase client
-  const supabase = getSupabaseClient();
   const popupRef = useRef(null);
   const returnUrlRef = useRef(null);
 
@@ -29,17 +34,8 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
       if (!event?.data || typeof window === 'undefined') return;
       if (!event.data?.type?.startsWith?.('supabase:auth-')) return;
 
-      const allowedOrigins = [window.location.origin];
-      if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
-        try {
-          const supabaseOrigin = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin;
-          allowedOrigins.push(supabaseOrigin);
-        } catch (error) {
-          console.warn('Unable to parse Supabase origin for message verification:', error);
-        }
-      }
-
-      if (!allowedOrigins.includes(event.origin)) {
+      // Only the callback page on this site answers; Supabase's own origin never does.
+      if (event.origin !== window.location.origin) {
         console.warn('Blocked message from untrusted origin:', event.origin);
         return;
       }
@@ -56,8 +52,10 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
           }
         }
         try {
-          if (payload?.user && payload?.token) {
-            login(payload.user, payload.token, { remember: isRemembered ?? true });
+          // The callback stored koott-b's session; the message only says who signed in.
+          const stored = loadAuthData();
+          if (stored?.token && stored?.user) {
+            login(stored.user, stored.token, { remember: isRemembered ?? true });
           }
         } catch (error) {
           console.warn('Unable to hydrate AuthContext from popup result:', error);
@@ -65,13 +63,10 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
 
         onSuccess?.();
 
-        const targetUrl = payload?.returnUrl || returnUrlRef.current || (typeof window !== 'undefined' ? window.location.href : '/');
-        if (typeof window !== 'undefined') {
-          if (targetUrl && targetUrl !== window.location.href) {
-            window.location.href = targetUrl;
-          } else {
-            router.refresh();
-          }
+        const target = safeReturnPath(payload?.returnUrl) || safeReturnPath(returnUrlRef.current) || null;
+        const targetHref = target ? new URL(target, window.location.origin).href : null;
+        if (targetHref && targetHref !== window.location.href) {
+          window.location.href = target;
         } else {
           router.refresh();
         }
@@ -90,23 +85,20 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
         window.removeEventListener('message', handleAuthResult);
       }
     };
-  }, [login, onError, onSuccess, router]);
+  }, [isRemembered, login, onError, onSuccess, router]);
 
   const handleGoogleSignIn = async () => {
-    if (!supabase) {
+    if (!isGoogleSignInConfigured()) {
       console.error('❌ Supabase client not available');
       console.error('Check environment variables: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY');
       onError?.(new Error('Supabase configuration missing'));
       return;
     }
-    
+
+    let popupWindow = null;
     try {
-      console.log('🔍 Starting Supabase Google Sign-In');
-      console.log('🔍 Redirect URL:', `${window.location.origin}/auth/callback`);
-      console.log('🔍 Supabase URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
-      
+      // Opened before anything is awaited, so the browser doesn't block it.
       const popupFeatures = 'toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=480,height=640';
-      let popupWindow = null;
       if (typeof window !== 'undefined') {
         const dualScreenLeft = window.screenLeft !== undefined ? window.screenLeft : window.screenX;
         const dualScreenTop = window.screenTop !== undefined ? window.screenTop : window.screenY;
@@ -125,59 +117,26 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
         );
       }
 
+      // No sourceOrigin: the callback answers this origin only.
       const callbackUrl = new URL(`${window.location.origin}/auth/callback`);
       callbackUrl.searchParams.set('mode', 'popup');
-      if (typeof window !== 'undefined') {
-        callbackUrl.searchParams.set('sourceOrigin', encodeURIComponent(window.location.origin));
-      }
       callbackUrl.searchParams.set('returnUrl', encodeURIComponent(resolvedReturnUrl));
 
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: callbackUrl.toString(),
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          },
-          skipBrowserRedirect: true,
-        }
-      });
+      const url = await startGoogleSignIn(callbackUrl.toString());
 
-      if (error) {
-        console.error('❌ Supabase Google Sign-In error:', error);
-        console.error('Error details:', {
-          message: error.message,
-          status: error.status,
-          name: error.name
-        });
-        if (onError) onError(new Error(error.message));
-        if (popupWindow && !popupWindow.closed) {
-          popupWindow.close();
-        }
-        return;
+      if (popupWindow) {
+        popupWindow.location.href = url;
+        popupWindow.focus();
+        popupRef.current = popupWindow;
+      } else {
+        window.location.href = url;
       }
-
-      if (data?.url) {
-        if (popupWindow) {
-          popupWindow.location.href = data.url;
-          popupWindow.focus();
-          popupRef.current = popupWindow;
-        } else {
-          window.location.href = data.url;
-        }
-      } else if (popupWindow && !popupWindow.closed) {
-        popupWindow.close();
-        onError?.(new Error('Unable to start Google Sign-In popup.'));
-      }
-
-      console.log('✅ Supabase Google Sign-In initiated:', data);
-      // Note: User will be redirected to Google, so no further code will execute
-      
     } catch (error) {
-      console.error('❌ Google Sign-In error:', error);
-      console.error('Error stack:', error.stack);
-      if (onError) onError(error);
+      console.error('❌ Google Sign-In error:', error?.message);
+      if (popupWindow && !popupWindow.closed) {
+        popupWindow.close();
+      }
+      onError?.(error instanceof Error ? error : new Error(String(error)));
     }
   };
 

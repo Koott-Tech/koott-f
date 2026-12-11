@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useState, useEffect } from 'react';
 import { setRefreshTokenCallback } from '@/lib/api/session';
-import { getSupabaseClient } from '../lib/supabaseClient';
+import { signOutOfSupabase } from '@/lib/api/auth';
 import {
   clearAuthData,
   getStoredToken,
@@ -17,14 +17,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [supabaseClient, setSupabaseClient] = useState(null);
   const [isRemembered, setIsRemembered] = useState(false);
 
   useEffect(() => {
-    // Get singleton Supabase client
-    const supabase = getSupabaseClient();
-    setSupabaseClient(supabase);
-
     // Check for existing token and user data on app load
     const storedAuth = loadAuthData();
     
@@ -93,7 +88,7 @@ export function AuthProvider({ children }) {
           userId: storedAuth.user?.id
         });
         
-        // Skip Supabase token refresh since we're using backend JWT tokens
+        // The session is koott-b's own token (AD-11); nothing here refreshes a Supabase token.
         // The backend handles token validation and refresh
       } catch (error) {
         console.error('❌ Error parsing stored user data:', error);
@@ -106,44 +101,6 @@ export function AuthProvider({ children }) {
     
     setIsLoading(false);
   }, []);
-
-  const refreshTokenIfNeeded = async (supabase, currentToken) => {
-    if (!supabase) {
-      return;
-    }
-    
-    try {
-      // First check if we have an existing session
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      
-      if (sessionError) {
-        return;
-      }
-      
-      if (!sessionData.session) {
-        return;
-      }
-      
-      // Try to refresh the session
-      const { data, error } = await supabase.auth.refreshSession();
-      
-      if (error) {
-        console.error('Token refresh failed:', error);
-        // If refresh fails, clear auth data
-        logout();
-        return;
-      }
-      
-      if (data.session && data.session.access_token !== currentToken) {
-        const updatedToken = data.session.access_token;
-        const storedUser = user || loadAuthData()?.user || null;
-        storeAuthData({ token: updatedToken, user: storedUser, remember: isRemembered });
-        setToken(updatedToken);
-      }
-    } catch (error) {
-      console.error('Error refreshing token:', error);
-    }
-  };
 
   const refreshToken = async () => {
     // For backend JWT tokens, we don't need Supabase session refresh
@@ -204,6 +161,9 @@ export function AuthProvider({ children }) {
     clearAuthData();
     resetUser();
     setTrackedUser(null);
+    // Story 10.1: also sign out of Supabase, so a Supabase session left in this
+    // browser can't sign anyone back in at /auth/callback.
+    signOutOfSupabase().catch(() => {});
   };
 
   const isAuthenticated = () => {

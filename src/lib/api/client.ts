@@ -73,13 +73,7 @@ export const authApi = {
     });
   },
 
-  // Google OAuth login
-  async googleLogin(idToken) {
-    return apiRequest('/auth/google-login', {
-      method: 'POST',
-      body: JSON.stringify({ idToken }),
-    });
-  },
+  // Google sign-in's exchange (POST /auth/google-login) is lib/api/auth's exchangeGoogleToken.
 
   // Reset password with OTP
   async resetPassword(email, otp, newPassword) {

@@ -1,12 +1,36 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { getSupabaseClient } from '@/lib/supabaseClient';
+// Google sign-in's return page (story 10.1, AD-11). It answers only a fresh
+// OAuth result (`?code` or `#access_token` in this address): never a Supabase
+// session the browser already holds. lib/api/auth trades the Supabase token
+// once at koott-b's exchange and stores koott-b's session; a popup then tells
+// the page that opened it — on this origin only — who signed in and where to
+// go back to, never a token. Every return address is a Koott page or "/"
+// (lib/returnUrl).
+
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { authApi, clientApi } from '@/lib/api/client';
+import { clientApi } from '@/lib/api/client';
+import { completeGoogleSignIn, hasFreshOAuthResult } from '@/lib/api/auth';
 import { isClientContactComplete } from '@/lib/contactValidation';
-import { storeAuthData } from '@/lib/api/session';
+import { callbackRedirect, safeReturnPath } from '@/lib/returnUrl';
+
+const RESULT_TYPE = 'supabase:auth-result';
+const NO_SESSION = 'No active session found. Please log in again.';
+const NOT_CONFIGURED = 'Authentication configuration error. Please try again.';
+const FAILED = 'Authentication failed. Please try again.';
+
+/** Tell the page that opened this popup (same origin only — never sourceOrigin or '*'). */
+function postToOpener(message) {
+  const origin = window.location.origin;
+  try {
+    window.opener?.postMessage(message, origin);
+    if (window.parent && window.parent !== window) window.parent.postMessage(message, origin);
+  } catch (postMessageError) {
+    console.warn('Failed to post auth message to opener:', postMessageError);
+  }
+}
 
 export default function AuthCallback() {
   return (
@@ -28,21 +52,16 @@ function AuthCallbackFallback() {
 }
 
 function AuthCallbackContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState(null);
   const [showError, setShowError] = useState(false);
   const { login } = useAuth();
+  // The exchange runs once per visit, however often AuthContext re-renders.
+  const started = useRef(false);
 
-  const { returnUrl, mode, sourceOrigin } = useMemo(() => {
-    if (!searchParams) {
-      return { returnUrl: null, mode: null, sourceOrigin: null };
-    }
-
+  const { returnUrl, mode } = useMemo(() => {
+    if (!searchParams) return { returnUrl: null, mode: null };
     let rawReturnUrl = searchParams.get('returnUrl');
-    const modeParam = searchParams.get('mode');
-    let rawSourceOrigin = searchParams.get('sourceOrigin');
-
     if (rawReturnUrl) {
       try {
         rawReturnUrl = decodeURIComponent(rawReturnUrl);
@@ -50,276 +69,98 @@ function AuthCallbackContent() {
         // If decoding fails, fall back to original value
       }
     }
-
-    if (rawSourceOrigin) {
-      try {
-        rawSourceOrigin = decodeURIComponent(rawSourceOrigin);
-      } catch (_) {
-        // Ignore decoding errors and keep the raw value
-      }
-    }
-
-    return {
-      returnUrl: rawReturnUrl,
-      mode: modeParam,
-      sourceOrigin: rawSourceOrigin,
-    };
+    return { returnUrl: rawReturnUrl, mode: searchParams.get('mode') };
   }, [searchParams]);
 
-  const targetOrigin = useMemo(() => {
-    if (typeof window === 'undefined') return sourceOrigin || null;
-    if (!sourceOrigin) return window.location.origin;
-    try {
-      const parsed = new URL(sourceOrigin);
-      return parsed.origin;
-    } catch (error) {
-      console.warn('Invalid source origin received, falling back to current origin:', sourceOrigin);
-      return window.location.origin;
-    }
-  }, [sourceOrigin]);
-
-  const safeReturnUrl = useMemo(() => {
-    if (!returnUrl) return returnUrl;
-    try {
-      const target = new URL(returnUrl, targetOrigin || undefined);
-      if (typeof window !== 'undefined') {
-        const currentOrigin = window.location.origin;
-        if (target.origin === currentOrigin || (targetOrigin && target.origin === targetOrigin)) {
-          return target.toString();
-        }
-      } else if (targetOrigin && target.origin === targetOrigin) {
-        return target.toString();
-      }
-      if (returnUrl.startsWith('/')) {
-        return returnUrl;
-      }
-      console.warn('Blocking unsafe return URL, falling back to home:', returnUrl);
-      return '/';
-    } catch (error) {
-      if (returnUrl.startsWith('/')) {
-        return returnUrl;
-      }
-      console.warn('Invalid return URL received, falling back to home:', returnUrl);
-      return '/';
-    }
-  }, [returnUrl, targetOrigin]);
-
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
+    // Read before any Supabase client loads (supabase-js clears the hash once read).
+    const fresh = hasFreshOAuthResult(window.location.href);
+    const isPopupMode = mode === 'popup';
+
+    const fail = (message) => {
+      setStatus(message);
+      setShowError(true);
+      localStorage.setItem('auth_error', message);
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 2000);
+    };
+
     const handleAuthCallback = async () => {
+      // No fresh OAuth result: nothing to answer, whatever this browser holds.
+      if (!fresh) {
+        fail(NO_SESSION);
+        return;
+      }
+
       try {
-        const supabase = getSupabaseClient();
-        
-        if (!supabase) {
+        const result = await completeGoogleSignIn();
+        if (result.status === 'unconfigured') {
           console.error('Supabase client not available');
-          setStatus('Authentication configuration error. Please try again.');
-          setShowError(true);
-          localStorage.setItem('auth_error', 'Authentication configuration error. Please try again.');
-          setTimeout(() => {
-            window.location.href = '/';
-          }, 2000);
+          fail(NOT_CONFIGURED);
+          return;
+        }
+        if (result.status !== 'signed-in') {
+          fail(NO_SESSION);
           return;
         }
 
-        // Get the session from URL hash
-        const { data, error } = await supabase.auth.getSession();
-        
-        if (error) {
-          console.error('Auth callback error:', error);
-          setStatus('Authentication failed. Please try again.');
-          setShowError(true);
-          localStorage.setItem('auth_error', 'Authentication failed. Please try again.');
-          setTimeout(() => {
-            window.location.href = '/';
-          }, 2000);
-          return;
+        const { user, token } = result;
+        // Hydrate AuthContext so downstream pages don't need a manual refresh.
+        try {
+          login(user, token, { remember: true });
+        } catch (e) {
+          console.warn('AuthContext login not available during callback, proceeding with redirect');
         }
 
-        if (data.session && data.session.user) {
-          console.log('🔍 Supabase auth successful:', data.session.user);
-
-          const accessToken = data.session.access_token;
-          const baseUserData = {
-            id: data.session.user.id,
-            email: data.session.user.email,
-            name: data.session.user.user_metadata?.full_name || data.session.user.email,
-            role: data.session.user.user_metadata?.role || null,
-          };
-
-          let resolvedUserData = { ...baseUserData };
-
+        if (user?.role === 'client') {
           try {
-            const profileResponse = await authApi.getProfile({ silent: true });
-            const profileUser = profileResponse?.data?.user;
-            if (profileUser) {
-              const derivedRole =
-                profileUser.role ||
-                profileUser.profile?.role ||
-                resolvedUserData.role ||
-                'client';
-
-              resolvedUserData = {
-                ...resolvedUserData,
-                name:
-                  profileUser.profile?.full_name ||
-                  profileUser.full_name ||
-                  profileUser.name ||
-                  resolvedUserData.name,
-                role: derivedRole,
-              };
+            const profileResponse = await clientApi.getProfile();
+            if (!isClientContactComplete(profileResponse?.data)) {
+              sessionStorage.setItem('showQuickContact', 'true');
             }
-          } catch (profileLookupError) {
-            console.warn('Unable to load auth profile after login:', profileLookupError);
-            if (!resolvedUserData.role) {
-              resolvedUserData.role = 'client';
-            }
+          } catch (profileError) {
+            console.warn('Unable to verify contact details after login:', profileError);
           }
-
-          storeAuthData({ token: accessToken, user: resolvedUserData, remember: true });
-
-          // Immediately hydrate AuthContext so downstream pages don't need a manual refresh
-          try {
-            login(resolvedUserData, accessToken, { remember: true });
-          } catch (e) {
-            console.warn('AuthContext login not available during callback, proceeding with redirect');
-          }
-          
-          if (resolvedUserData.role === 'client') {
-            try {
-              const profileResponse = await clientApi.getProfile();
-              const profile = profileResponse?.data;
-              if (!isClientContactComplete(profile)) {
-                if (typeof window !== 'undefined') {
-                  sessionStorage.setItem('showQuickContact', 'true');
-                }
-              }
-            } catch (profileError) {
-              console.warn('Unable to verify contact details after login:', profileError);
-            }
-          } else {
-            console.log('Skipping client contact verification for role:', resolvedUserData.role);
-          }
-
-          // Treat any callback with mode=popup as a true popup flow.
-          // This avoids doing a full-page redirect inside the small popup window,
-          // which previously caused the homepage to flash in the popup before close.
-          const isPopupMode = mode === 'popup';
-
-          if (isPopupMode) {
-            try {
-              const payload = {
-                type: 'supabase:auth-result',
-                success: true,
-                payload: {
-                  user: resolvedUserData,
-                  token: data.session.access_token,
-                  returnUrl: safeReturnUrl,
-                },
-              };
-              const originToUse = targetOrigin || (typeof window !== 'undefined' ? window.location.origin : '*');
-              window.opener?.postMessage(payload, originToUse);
-              if (window.parent && window.parent !== window) {
-                window.parent.postMessage(payload, originToUse);
-              }
-            } catch (postMessageError) {
-              console.warn('Failed to post auth success message to opener:', postMessageError);
-            }
-
-            // Critical: in popup mode, do NOT navigate inside the popup window.
-            // Just close it and let the opener handle navigation based on the message.
-            window.close();
-            return;
-          } else {
-            // On success: reload the original page instead of redirecting to /
-            // Priority: 1) returnUrl from query params, 2) sessionStorage, 3) referrer (excluding Google)
-            let redirectUrl = safeReturnUrl;
-            
-            if (!redirectUrl && typeof window !== 'undefined') {
-              // Try to get from sessionStorage (stored before redirect)
-              const storedUrl = sessionStorage.getItem('auth_return_url');
-              if (storedUrl) {
-                redirectUrl = storedUrl;
-                sessionStorage.removeItem('auth_return_url');
-              } else {
-                // Try to get from referrer (avoid Google OAuth pages)
-                const referrer = document.referrer;
-                if (referrer && referrer.startsWith(window.location.origin)) {
-                  try {
-                    const referrerUrl = new URL(referrer);
-                    // Only use referrer if it's not the callback page itself and not from Google
-                    if (!referrerUrl.pathname.includes('/auth/callback') && 
-                        !referrerUrl.hostname.includes('google') &&
-                        !referrerUrl.hostname.includes('accounts.google')) {
-                      redirectUrl = referrerUrl.pathname + referrerUrl.search;
-                    }
-                  } catch (e) {
-                    // If parsing fails, fall through
-                  }
-                }
-              }
-            }
-            
-            // Always reload the page - use redirectUrl if we have it, otherwise reload home
-            if (redirectUrl && redirectUrl !== '/auth/callback') {
-              // Reload the original page
-              window.location.href = redirectUrl;
-            } else {
-              // If no specific page found, reload home page (this is still a reload, not a router redirect)
-              if (typeof window !== 'undefined') {
-                window.location.href = '/';
-              }
-            }
-          }
-        } else {
-          console.log('No session found, redirecting to login');
-          setStatus('No active session found. Please log in again.');
-          setShowError(true);
-          localStorage.setItem('auth_error', 'No active session found. Please log in again.');
-          setTimeout(() => {
-            window.location.href = '/';
-          }, 2000);
         }
-      } catch (error) {
-        console.error('Auth callback error:', error);
-        const isPopupMode = mode === 'popup' && typeof window !== 'undefined' && (window.opener || window.parent !== window);
 
         if (isPopupMode) {
-          try {
-            const originToUse = targetOrigin || (typeof window !== 'undefined' ? window.location.origin : '*');
-            window.opener?.postMessage(
-              {
-                type: 'supabase:auth-result',
-                success: false,
-                payload: { error: error?.message || 'Authentication failed.' },
-              },
-              originToUse
-            );
-            if (window.parent && window.parent !== window) {
-              window.parent.postMessage(
-                {
-                  type: 'supabase:auth-result',
-                  success: false,
-                  payload: { error: error?.message || 'Authentication failed.' },
-                },
-                originToUse
-              );
-            }
-          } catch (postMessageError) {
-            console.warn('Failed to post auth error message to opener:', postMessageError);
-          }
-            window.close();
+          // The opener reads the session from storage; the message carries no token.
+          postToOpener({
+            type: RESULT_TYPE,
+            success: true,
+            payload: { user, returnUrl: returnUrl ? safeReturnPath(returnUrl) || '/' : null },
+          });
+          // In popup mode, never navigate inside the popup: close it, the opener goes on.
+          window.close();
+          return;
+        }
+
+        // Full page: back to the page they came from — returnUrl, then the
+        // address kept before the redirect, then the referrer — on Koott only.
+        let storedUrl = null;
+        try {
+          storedUrl = sessionStorage.getItem('auth_return_url');
+          sessionStorage.removeItem('auth_return_url');
+        } catch (_) { /* storage blocked */ }
+        window.location.href = callbackRedirect({ returnUrl, storedUrl, referrer: document.referrer });
+      } catch (error) {
+        console.error('Auth callback error:', error);
+        const inPopup = isPopupMode && (window.opener || window.parent !== window);
+        if (inPopup) {
+          postToOpener({ type: RESULT_TYPE, success: false, payload: { error: error?.message || 'Authentication failed.' } });
+          window.close();
         } else {
-          setStatus('Authentication failed. Please try again.');
-          setShowError(true);
-          localStorage.setItem('auth_error', 'Authentication failed. Please try again.');
-          setTimeout(() => {
-            window.location.href = '/';
-          }, 2000);
+          fail(FAILED);
         }
       }
     };
 
     handleAuthCallback();
-  }, [login, mode, router, safeReturnUrl, targetOrigin]);
+  }, [login, mode, returnUrl]);
 
   // Don't show any UI on success - just redirect silently
   // Only show error UI if there's an actual error

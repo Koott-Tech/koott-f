@@ -75,6 +75,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  jest.clearAllMocks();
   localStorage.clear();
   sessionStorage.clear();
   fetchCalls = [];
@@ -97,6 +98,13 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('/auth/callback with no fresh OAuth result', () => {
+  // The page goes home 2 s after its message; a fake clock keeps that inside the test.
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
   it('posts nothing and exchanges nothing for a foreign sourceOrigin, even with a stored Supabase session', async () => {
     openCallback(popupQuery({ sourceOrigin: 'https://attacker.example', returnUrl: '/account' }));
     expect(await screen.findByText('No active session found. Please log in again.')).toBeInTheDocument();
