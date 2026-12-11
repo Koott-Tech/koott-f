@@ -74,12 +74,18 @@ describe('lib/policy', () => {
     expect(PRICING_DEFAULTS.fine).toContain(REFUND_RULE);
   });
 
-  // The Home FAQ's answer is on a reference page, so its swap is held for the
-  // user's approval with before/after screenshots (criterion 10); it joins this list then.
-  test('the pricing data and the cancel sheet import lib/policy', () => {
-    for (const file of ['data/pricingPlans.js', 'components/ClientDashboard.jsx']) {
+  test('the pricing data, the cancel sheet and the Home FAQ import lib/policy', () => {
+    for (const file of ['data/pricingPlans.js', 'components/ClientDashboard.jsx', 'components/home2/Home2.jsx']) {
       expect(FILES.find((f) => f.file === file).text).toMatch(/from '@\/lib\/policy'/);
     }
+  });
+
+  // Story 1.5 (Decision 2026-12-11): Home's FAQ "Can I reschedule or cancel?"
+  // says the rule in lib/policy's words, between its own first and last sentence.
+  test("Home's FAQ answer uses both policy sentences", () => {
+    const home = FILES.find((f) => f.file === 'components/home2/Home2.jsx').text;
+    expect(home).toMatch(/import \{[^}]*\bCANCELLATION_RULE\b[^}]*\bREFUND_RULE\b[^}]*\} from '@\/lib\/policy'/);
+    expect(home).toContain('a: `Yes. Move or cancel a session from your account. ${CANCELLATION_RULE} ${REFUND_RULE} Closer to the time, our care team settles it with you.`');
   });
 });
 

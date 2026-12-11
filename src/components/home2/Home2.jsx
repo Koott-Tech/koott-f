@@ -48,6 +48,7 @@ import FollowUpSheet from './FollowUpSheet';
 import { HOME2_CSS } from './home2.css';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { CANCELLATION_RULE, REFUND_RULE } from '@/lib/policy';
 
 const ART = '/design/home2';
 
@@ -111,7 +112,7 @@ const FAQS = [
   },
   {
     q: 'Can I reschedule or cancel?',
-    a: 'Yes. Move or cancel a session from your account. Cancel 24 hours or more before it starts and the money comes back to you automatically; closer to the time our care team settles it with you.',
+    a: `Yes. Move or cancel a session from your account. ${CANCELLATION_RULE} ${REFUND_RULE} Closer to the time, our care team settles it with you.`,
   },
   {
     q: 'Will anyone else know?',
