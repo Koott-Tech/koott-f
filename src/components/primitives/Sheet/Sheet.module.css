@@ -1,0 +1,145 @@
+/* Sheet skin (story 1.4; DESIGN.md › Components › Sheet; mockups/sheet-demo).
+   Phones: white, top radius 24, a 36×4 grip in border-strong, padding 8/16/34,
+   behind the veil, at most 92dvh; the close button is a glass circle floating
+   above the sheet. From 600: a centred 440 dialog, radius 24 all round, no
+   grip, the close button inside. Motion from the --km-* tokens; none under
+   reduced motion. States from react-aria: data-entering, data-exiting. */
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--color-k-veil);
+}
+
+.sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 92dvh;
+  padding: var(--spacing-k-8) var(--spacing-k-16) max(34px, env(safe-area-inset-bottom));
+  border-radius: var(--radius-k-sheet) var(--radius-k-sheet) 0 0;
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-sheet);
+  box-shadow: var(--shadow-k-md);
+  color: var(--color-k-text-body);
+  font-family: var(--font-k-sans);
+  transition: transform var(--km-dur-swap) var(--km-ease-drawer);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-20);
+  max-height: calc(92dvh - 42px);
+  outline: none;
+}
+
+/* The grip: a 36×4 bar in a taller strip that can be dragged down. */
+.grip {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  flex: none;
+  height: 20px;
+  margin: calc(-1 * var(--spacing-k-8)) calc(-1 * var(--spacing-k-16)) calc(-1 * var(--spacing-k-8));
+  padding-top: var(--spacing-k-8);
+  cursor: grab;
+  touch-action: none;
+}
+.gripBar {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-k-border-strong);
+}
+
+.close {
+  position: absolute;
+  top: -46px;
+  right: var(--spacing-k-16);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-8);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-title);
+  line-height: var(--text-k-title--line-height);
+  font-weight: var(--text-k-title--font-weight);
+  letter-spacing: var(--text-k-title--letter-spacing);
+}
+
+.description {
+  margin: 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-20);
+  min-height: 0;
+  margin: 0 calc(-1 * var(--spacing-k-16));
+  padding: 0 var(--spacing-k-16) 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ── Motion ── */
+@keyframes veilIn { from { opacity: 0; } }
+@keyframes veilOut { to { opacity: 0; } }
+@keyframes sheetIn { from { transform: translateY(100%); } }
+@keyframes sheetOut { to { transform: translateY(100%); } }
+@keyframes dialogIn { from { opacity: 0; transform: scale(0.96); } }
+@keyframes dialogOut { to { opacity: 0; transform: scale(0.96); } }
+
+.veil[data-entering] { animation: veilIn var(--km-dur-sheet) var(--km-ease-out); }
+.veil[data-exiting] { animation: veilOut var(--km-dur-exit) var(--km-ease-out) forwards; }
+.sheet[data-entering] { animation: sheetIn var(--km-dur-sheet) var(--km-ease-drawer); }
+.sheet[data-exiting] { animation: sheetOut var(--km-dur-exit) var(--km-ease-out) forwards; }
+
+/* ── From 600: the centred dialog ── */
+@media (min-width: 600px) {
+  .veil { align-items: center; padding: var(--spacing-k-16); }
+  .sheet {
+    width: 440px;
+    max-width: 100%;
+    padding: var(--spacing-k-24);
+    border-radius: var(--radius-k-sheet);
+  }
+  .dialog { max-height: calc(92dvh - 48px); }
+  .grip { display: none; }
+  .sheet .close {
+    top: var(--spacing-k-12);
+    right: var(--spacing-k-12);
+    background: var(--color-k-action-quiet);
+    color: var(--color-k-icon-default);
+    backdrop-filter: none;
+  }
+  .head { padding-right: var(--spacing-k-40); }
+  .body {
+    margin: 0 calc(-1 * var(--spacing-k-24));
+    padding: 0 var(--spacing-k-24) 2px;
+  }
+  .sheet[data-entering] { animation: dialogIn var(--km-dur-modal) var(--km-ease-out); }
+  .sheet[data-exiting] { animation: dialogOut var(--km-dur-exit) var(--km-ease-out) forwards; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil[data-entering],
+  .veil[data-exiting],
+  .sheet[data-entering],
+  .sheet[data-exiting] { animation: none; }
+  .sheet { transition: none; }
+}
