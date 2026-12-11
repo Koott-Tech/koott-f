@@ -1,6 +1,6 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
-import koott, { GUARD_FILES, GUARD_IGNORES } from "./eslint/plugin-koott/index.mjs";
+import koott, { API_CLIENT_FILES, API_CLIENT_IGNORES, GUARD_FILES, GUARD_IGNORES } from "./eslint/plugin-koott/index.mjs";
 
 // Next 16 removed `next lint`; `npm run lint` runs the ESLint CLI on src, the
 // folder `next lint` used to cover. eslint-config-next 16 ships flat config,
@@ -37,6 +37,17 @@ const eslintConfig = defineConfig([
       "koott/no-raw-colour": "error",
       "koott/no-important": "error",
       "koott/no-injected-style": "error",
+    },
+  },
+  // The one API client (story 1.2, eslint/plugin-koott): outside src/lib/api,
+  // no fetch() to koott-b, no import of the old wrappers, no read of the API
+  // URL settings (lib/api/config is their one reader).
+  {
+    files: API_CLIENT_FILES,
+    ignores: API_CLIENT_IGNORES,
+    plugins: { koott },
+    rules: {
+      "koott/one-api-client": "error",
     },
   },
   globalIgnores([".next/**", ".next-check/**", "out/**", "build/**", "next-env.d.ts"]),

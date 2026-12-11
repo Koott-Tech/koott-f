@@ -66,7 +66,7 @@ jobs:
       - name: Run tests
         env:
           NODE_ENV: test
-          NEXT_PUBLIC_BACKEND_URL: http://localhost:5001/api
+          NEXT_PUBLIC_API_URL: http://localhost:5001/api
         run: npm run test:ci
 
       - name: Upload coverage
@@ -103,8 +103,8 @@ jobs:
       - name: Build Next.js app
         env:
           NODE_ENV: production
-          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api' }}
-          NEXT_PUBLIC_BACKEND_URL: ${{ secrets.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api' }}
+          # The one API setting (lib/api/config; the build stops without it).
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api' }}
         run: npm run build
 
       - name: Build status

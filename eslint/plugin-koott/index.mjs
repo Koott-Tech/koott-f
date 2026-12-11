@@ -1,4 +1,17 @@
-// The style guard (story 1.1): a small in-repo ESLint plugin. Outside
+// A small in-repo ESLint plugin.
+//
+// The one API client (story 1.2, AD-6): outside src/lib/api/, code may not
+//   koott/one-api-client     call fetch() on a URL built from a base (that is
+//                            koott-b: add a named function to lib/api/public,
+//                            client or staff), import the old wrappers
+//                            (lib/backendApi, staffApi, blogApi, careerApi,
+//                            contentApi, requestCache, api.js), or read the API
+//                            URL settings (process.env.NEXT_PUBLIC_*_URL other
+//                            than the site's own, API_INTERNAL_URL) — only
+//                            lib/api/config reads those.
+// No allow-list: the code has none of these.
+//
+// The style guard (story 1.1). Outside
 // src/styles/, code may not add
 //   koott/no-raw-colour      a raw hex colour (#1C241F, bg-[#fff], '#fff8') —
 //                            use a token from src/styles/tokens.css
@@ -114,7 +127,74 @@ function stringScanner(re, what, why) {
   };
 }
 
+
+// ---- koott/one-api-client (story 1.2) ------------------------------------------
+
+/** Where the one-client rule applies: src outside lib/api, tests left out (they set the env). */
+export const API_CLIENT_FILES = ['src/**/*.{js,jsx,mjs,cjs,ts,tsx}'];
+export const API_CLIENT_IGNORES = ['src/lib/api/**', '**/__tests__/**', '**/*.test.*', '**/*.spec.*'];
+
+const OLD_MODULE_RE = /(?:^|\/)(?:backendApi|staffApi|blogApi|careerApi|contentApi|requestCache)(?:\.js)?$|(?:^|\/)lib\/api\.js$/;
+/** The API URL settings. NEXT_PUBLIC_SITE_URL / APP_URL (this site) and SUPABASE_URL are not koott-b. */
+const NOT_API_URLS = new Set(['NEXT_PUBLIC_SITE_URL', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL']);
+export const isApiUrlSetting = (name) => (/^NEXT_PUBLIC_\w*_URL$/.test(name) && !NOT_API_URLS.has(name))
+  || name === 'API_INTERNAL_URL' || name === 'BACKEND_INTERNAL_URL';
+/** A base-looking name: API, BACKEND, apiBase, baseUrl, backendUrl … */
+const BASE_NAME_RE = /api|backend|base/i;
+
+/** True when a fetch() URL is built from a base: `${API}/x`, API + '/x', baseUrl, `${base}/x`. */
+function builtFromBase(node) {
+  if (!node) return false;
+  if (node.type === 'TemplateLiteral') return node.quasis[0].value.cooked === '' && node.expressions.length > 0;
+  if (node.type === 'BinaryExpression' && node.operator === '+') return builtFromBase(node.left);
+  if (node.type === 'Identifier') return BASE_NAME_RE.test(node.name);
+  if (node.type === 'MemberExpression') return builtFromBase(node.object);
+  return false;
+}
+
+const oneApiClient = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'One koott-b client: no other fetch path, old wrapper or API URL setting outside src/lib/api (story 1.2)' },
+    schema: [],
+    messages: {
+      fetch: 'fetch() to koott-b outside src/lib/api: add a named function to lib/api/public, client or staff (story 1.2).',
+      oldModule: '{{source}} is gone: import from lib/api/public, client or staff (story 1.2).',
+      env: 'process.env.{{name}} is read only in src/lib/api/config (story 1.2).',
+    },
+  },
+  create(context) {
+    const checkSource = (node, source) => {
+      if (typeof source === 'string' && OLD_MODULE_RE.test(source)) context.report({ node, messageId: 'oldModule', data: { source } });
+    };
+    return {
+      ImportDeclaration(node) { checkSource(node, node.source.value); },
+      ImportExpression(node) { if (node.source.type === 'Literal') checkSource(node, node.source.value); },
+      ExportNamedDeclaration(node) { if (node.source) checkSource(node, node.source.value); },
+      ExportAllDeclaration(node) { checkSource(node, node.source.value); },
+      CallExpression(node) {
+        const { callee } = node;
+        if (callee.type === 'Identifier' && callee.name === 'require' && node.arguments[0]?.type === 'Literal') {
+          checkSource(node, node.arguments[0].value);
+        }
+        const isFetch = (callee.type === 'Identifier' && callee.name === 'fetch')
+          || (callee.type === 'MemberExpression' && !callee.computed && callee.property.name === 'fetch'
+            && callee.object.type === 'Identifier' && ['window', 'globalThis', 'self'].includes(callee.object.name));
+        if (isFetch && builtFromBase(node.arguments[0])) context.report({ node, messageId: 'fetch' });
+      },
+      MemberExpression(node) {
+        const obj = node.object;
+        if (obj.type !== 'MemberExpression' || obj.computed || obj.property.name !== 'env') return;
+        if (obj.object.type !== 'Identifier' || obj.object.name !== 'process') return;
+        const name = node.computed ? (node.property.type === 'Literal' ? node.property.value : null) : node.property.name;
+        if (typeof name === 'string' && isApiUrlSetting(name)) context.report({ node, messageId: 'env', data: { name } });
+      },
+    };
+  },
+};
+
 const rules = {
+  'one-api-client': oneApiClient,
   'no-raw-colour': guardRule(
     'no-raw-colour',
     'No raw hex colours outside src/styles/ (story 1.1)',
