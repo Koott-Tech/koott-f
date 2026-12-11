@@ -11,7 +11,9 @@
  * Either failing returns null for that half; the page then fetches it in the browser.
  */
 
-export const THERAPISTS_TAG = 'therapists';
+import { TAG } from '@/lib/api/tags';
+
+export const THERAPISTS_TAG = TAG.therapists;
 export const LIST_TTL_S = 3600;
 export const ORDER_TTL_S = 60;
 
