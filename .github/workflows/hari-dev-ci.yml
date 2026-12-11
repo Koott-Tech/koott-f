@@ -52,6 +52,9 @@ jobs:
           cache: npm
       - run: npm ci
 
+      # `npm run lint` is ESLint, then the style guard (scripts/lint/style-guard.mjs,
+      # story 1.1): it prints the raw-colour count and fails if a file goes over
+      # eslint/style-guard-allowlist.json or the list can be lowered.
       - name: Lint (no new errors; known errors are in eslint-suppressions.json)
         id: lint
         run: |
@@ -86,6 +89,7 @@ jobs:
         run: |
           echo "### Lint, typecheck, unit tests" >> "$GITHUB_STEP_SUMMARY"
           node scripts/ci/summary.mjs lint "$LINT"
+          node scripts/ci/summary.mjs style-guard "$LINT"
           node scripts/ci/summary.mjs typecheck "$TYPECHECK"
           node scripts/ci/summary.mjs jest "$JEST"
 

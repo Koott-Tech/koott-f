@@ -2,7 +2,7 @@
 //
 //   node scripts/ci/summary.mjs <check> <outcome>
 //
-// <check>    lint | typecheck | jest | build | journeys | gate
+// <check>    lint | style-guard | typecheck | jest | build | journeys | gate
 // <outcome>  the step's outcome (`${{ steps.<id>.outcome }}`: success, failure,
 //            cancelled, skipped)
 //
@@ -12,6 +12,8 @@
 //
 //   lint       errors held in eslint-suppressions.json (by rule): known errors
 //              that do not fail lint; any other error does
+//   style-guard test-results/lint/style-guard.json (scripts/lint/style-guard.mjs,
+//              run by `npm run lint`): the raw-colour count (OKR-5)
 //   jest       test-results/jest/results.json (jest --json)
 //   journeys   test-results/journeys/results.json (Playwright json reporter)
 //   gate       test-results/gate/results.json      (Playwright json reporter)
@@ -57,6 +59,12 @@ export function line(check, outcome) {
       const rules = Object.entries(s.byRule).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(', ');
       return `${tag} · lint: no new errors allowed; ${s.total} known errors suppressed in ${s.files} files (${rules}); warnings do not fail`;
     }
+    case 'style-guard': {
+      const g = readJson('test-results/lint/style-guard.json');
+      if (!g) return `${tag} · raw colours: no results file (lint stopped before the style guard)`;
+      const n = (x) => x.toLocaleString('en-US');
+      return `${tag} · raw colours outside src/styles/ (public and client code): ${n(g.publicClient.colours)} in ${n(g.publicClient.files)} files; all code ${n(g.all.colours)} in ${n(g.all.files)}; Phase 0 ${n(g.phase0.colours)} in ${n(g.phase0.files)}. Style guard: ${g.grown} over the allow-list, ${g.stale} to prune`;
+    }
     case 'typecheck':
       return `${tag} · typecheck: tsc --noEmit`;
     case 'jest': {
@@ -71,7 +79,7 @@ export function line(check, outcome) {
     case 'gate':
       return `${tag} · screenshot gate (EX-1, 0 px): ${playwrightLine(readJson('test-results/gate/results.json'))}`;
     default:
-      throw new Error(`unknown check "${check}" (lint, typecheck, jest, build, journeys, gate)`);
+      throw new Error(`unknown check "${check}" (lint, style-guard, typecheck, jest, build, journeys, gate)`);
   }
 }
 
