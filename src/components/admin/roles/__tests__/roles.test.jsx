@@ -21,7 +21,7 @@ const mockSuper = {
   changeStaffRole: jest.fn(),
   getRoleAccess: jest.fn(),
 };
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockApi[k](...a) }),
   superadminApi: new Proxy({}, { get: (_t, k) => (...a) => mockSuper[k](...a) }),
 }));

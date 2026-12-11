@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useState } from 'react';
-import { clientApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/api/client';
 
 /* ── icons (Untitled UI, at the Figma stroke weights) ─────────────────────── */
 

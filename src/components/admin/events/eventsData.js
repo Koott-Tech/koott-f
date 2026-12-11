@@ -23,13 +23,13 @@
 //   filters  q, event (<slug>), status (pending | attended)
 //   drawer   registration=<id>; open=<id> becomes registration=
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 
 /** The drawer's URL key: ?registration=<id>. */
 export const REGISTRATION_DRAWER_KEY = 'registration';
 /** Saved views page key. */
 export const EVENTS_VIEWS_PAGE = 'events';
-/** The list endpoint (staffApi's base), for paging and CSV. */
+/** The list endpoint (lib/api/staff's staffFetch base), for paging and CSV. */
 export const REGISTRATIONS_ENDPOINT = '/admin/event-registrations';
 export const PAGE_SIZE = 50;
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { superadminApi } from '@/lib/backendApi';
+import { superadminApi } from '@/lib/api/staff';
 
 // The staff list and the role access map share the admin rate limit (100
 // requests / 15 min / person) with every admin page: one request each per

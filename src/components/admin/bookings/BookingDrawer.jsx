@@ -7,7 +7,7 @@ import { Chip } from '@/components/board/base/badges/chip';
 import { toast } from '@/components/board/base/toast/toast';
 import { DetailDrawer, HistorySection } from '@/components/admin/kit';
 import { ClientLink } from '@/components/admin/clients/ClientLink';
-import { sessionsApi } from '@/lib/backendApi';
+import { sessionsApi } from '@/lib/api/staff';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
 import {
   allowedActions,

@@ -3,7 +3,7 @@
 import { useCallback, useInsertionEffect, useRef } from 'react';
 import { toast } from '@/components/board/base/toast/toast';
 import { useUndoable } from '@/components/admin/kit';
-import { leadsApi } from '@/lib/staffApi';
+import { leadsApi } from '@/lib/api/staff';
 import { leadName, stageOf } from './leadFormat';
 import { clearLeadsCache } from './useLeadsData';
 

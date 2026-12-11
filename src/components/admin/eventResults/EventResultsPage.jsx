@@ -7,7 +7,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { SearchField } from '@/components/board/base/search-field/search-field';
 import { KitPage } from '@/components/admin/kit/pageUi';
 import { AdminTable, StatCard, staticList, textColumn, useCachedLoad, useUrlFilters, useUrlSearch } from '@/components/admin/kit';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 import {
   EVENT_RESULTS_CACHE,
   EVENT_RESULTS_ENDPOINT,

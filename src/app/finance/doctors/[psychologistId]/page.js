@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Wallet, TrendingUp, Calendar, User, Download, Loader2, CheckCircle2, Clock, XCircle, Pencil, Save, X, Search } from 'lucide-react';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
 import DateRangePicker from '@/components/ui/date-range-picker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';

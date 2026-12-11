@@ -16,13 +16,13 @@
 //   drawer   coupon=<id>; open=<id> becomes coupon=
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
 import { formatIndianNumber } from '@/components/admin/home/homeFormat';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 
 /** The drawer's URL key: ?coupon=<id>. */
 export const COUPON_DRAWER_KEY = 'coupon';
 /** Saved views page key. */
 export const COUPONS_VIEWS_PAGE = 'coupons';
-/** The list endpoint (staffApi's base), for the data and the CSV (every coupon; it takes no filters). */
+/** The list endpoint (lib/api/staff's staffFetch base), for the data and the CSV (every coupon; it takes no filters). */
 export const COUPONS_ENDPOINT = '/coupons/admin';
 export const COUPONS_EXPORT_URL = COUPONS_ENDPOINT;
 

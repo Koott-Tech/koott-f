@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { psychologistApi } from "../../lib/backendApi";
+import { psychologistApi } from "@/lib/api/staff";
 import { useNotification } from "../../contexts/NotificationContext";
 import { RiErrorWarningLine } from "@remixicon/react";
 import { EmptyState, StatCard } from "@/components/admin/kit";

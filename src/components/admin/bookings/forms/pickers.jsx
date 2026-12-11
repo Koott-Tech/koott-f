@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ComboBox, ComboBoxItem } from '@/components/board/base/combobox/combobox';
 import { useDebouncedValue } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { useTherapistList } from '../useTherapistOptions';
 import { ErrorText } from './fields';
 

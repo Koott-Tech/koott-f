@@ -9,7 +9,7 @@ import { SearchField } from '@/components/board/base/search-field/search-field';
 import { toast } from '@/components/board/base/toast/toast';
 import BoardRoot from '@/components/admin/BoardRoot';
 import { AdminTable, textColumn, useDebouncedValue, useUrlFilters } from '@/components/admin/kit';
-import { peopleApi, tasksApi } from '@/lib/staffApi';
+import { peopleApi, tasksApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import { STATES, askLabel, connectTaskBody, countsOf, filterTherapists, stateOf, therapistsOf } from './calendarFormat';
 

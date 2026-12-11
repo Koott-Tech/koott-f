@@ -6,7 +6,7 @@
  * a broken sync also creates that task automatically.)
  */
 import { useEffect, useState } from 'react';
-import { peopleApi, tasksApi } from '@/lib/staffApi';
+import { peopleApi, tasksApi } from '@/lib/api/staff';
 
 const STATE = {
   connected: { label: 'Connected', cls: 'bg-emerald-50 text-emerald-700' },

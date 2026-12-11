@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 
 const reply = (status, body) => ({
   ok: status >= 200 && status < 300,

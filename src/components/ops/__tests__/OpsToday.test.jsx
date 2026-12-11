@@ -5,7 +5,7 @@ import { render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 const mockStaff = { fetch: jest.fn(), leads: jest.fn(), tasks: jest.fn() };
-jest.mock('../../../lib/staffApi.js', () => ({
+jest.mock('../../../lib/api/staff', () => ({
   staffFetch: (...a) => mockStaff.fetch(...a),
   leadsApi: { list: (...a) => mockStaff.leads(...a) },
   tasksApi: { list: (...a) => mockStaff.tasks(...a) },

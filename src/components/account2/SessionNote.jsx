@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Gochi_Hand as GochiHand } from 'next/font/google';
-import { clientApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/api/client';
 
 /* The saved note is written in a hand (Figma 8080:31729, "Notes — Minimal mono"). Only that
    one line uses it, so it is loaded here rather than with the site's fonts. */

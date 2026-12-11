@@ -5,7 +5,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/board/base/
 import { toast } from '@/components/board/base/toast/toast';
 import { Label } from '@/components/board/base/input/label';
 import { FormDrawer } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
 import { DateField, SummaryCard, TimeSelects } from './fields';
 import { MINUTES_5, bookNextDuration, longDate, one, personName, time12, todayYmd, withSeconds } from './formUtils';

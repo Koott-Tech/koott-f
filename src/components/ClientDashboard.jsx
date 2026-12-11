@@ -31,7 +31,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { clientApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
 import RescheduleModal from '@/components/RescheduleModal';
 import { useBookingDraft } from '@/components/ResumeBookingCard';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { sessionsApi } from '@/lib/backendApi';
+import { sessionsApi } from '@/lib/api/staff';
 import { groupAssessments, isAssessment } from './assessmentFormat';
 
 /** The sessions list's largest page (the server caps ?limit= at 500). */

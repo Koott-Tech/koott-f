@@ -22,7 +22,7 @@ const mockAdmin = {
   saveListingPattern: jest.fn(),
 };
 const mockFinance = { getTherapistGroupsReport: jest.fn() };
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
   financeApi: new Proxy({}, { get: (_t, k) => (...a) => mockFinance[k](...a) }),
 }));

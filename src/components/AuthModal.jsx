@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { trackPopup } from "@/analytics";
 import { staffDestination } from '@/lib/staffRoles';
 import { useAuth } from "@/contexts/AuthContext";
-import { authApi } from "@/lib/backendApi";
+import { authApi } from "@/lib/api/client";
 import { readLocalToken, readLocalUserJson } from "@/lib/api/session";
 import { validatePassword } from "@/utils/passwordValidation";
 import CustomSelect from "@/components/CustomSelect";

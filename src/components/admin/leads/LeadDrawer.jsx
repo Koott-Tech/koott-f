@@ -17,7 +17,7 @@ import { DetailDrawer, HistorySection } from '@/components/admin/kit';
 import { ClientLink } from '@/components/admin/clients/ClientLink';
 import { ErrorText, SelectField } from '@/components/admin/bookings/forms/fields';
 import { CameFromBox } from '@/components/ops/CameFrom';
-import { leadsApi } from '@/lib/staffApi';
+import { leadsApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import { PeoplePicker } from './LeadForms';
 import {

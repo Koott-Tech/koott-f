@@ -8,7 +8,7 @@ import { ArrowLeft, Save, Eye, PanelLeft, PanelLeftClose } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotification } from '@/contexts/NotificationContext';
 import BlogEditor from '@/components/BlogEditor';
-import { getStoredToken } from '@/lib/api/session';
+import { blogEditorApi } from '@/lib/api/staff';
 
 export default function EditBlogPage() {
   const dashBase = useDashBase();
@@ -33,11 +33,7 @@ export default function EditBlogPage() {
     }
     const load = async () => {
       try {
-        const token = getStoredToken();
-        const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-        const response = await fetch(`${baseUrl}/blogs/admin/${id}`, {
-          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-        });
+        const response = await blogEditorApi.get(id);
         if (!response.ok) {
           if (response.status === 401) {
             router.push('/');
@@ -97,16 +93,10 @@ export default function EditBlogPage() {
     }
     setUploadingImage(true);
     try {
-      const token = getStoredToken();
-      const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
       const formData = new FormData();
       formData.append('image', file);
       formData.append('blogTitle', blog?.title || 'untitled');
-      const response = await fetch(`${baseUrl}/blogs/admin/upload-image`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}` },
-        body: formData
-      });
+      const response = await blogEditorApi.uploadImage(formData);
       const result = await response.json();
       if (result.success) {
         setBlog(prev => ({ ...prev, featured_image_url: result.data.imageUrl }));
@@ -125,14 +115,8 @@ export default function EditBlogPage() {
   };
 
   const handleContentImageUpload = async (formData) => {
-    const token = getStoredToken();
-    const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
     formData.append('blogTitle', blog?.title || 'untitled');
-    const response = await fetch(`${baseUrl}/blogs/admin/upload-multiple-images`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` },
-      body: formData
-    });
+    const response = await blogEditorApi.uploadImages(formData);
     const result = await response.json();
     if (result.success) {
       showSuccess('Image uploaded successfully');
@@ -154,17 +138,7 @@ export default function EditBlogPage() {
       let editorContent = blogEditorRef.current?.getContent?.() ?? blog.content;
       const payload = { ...blog };
       if (editorContent != null) payload.content = editorContent;
-
-      const token = getStoredToken();
-      const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-      const response = await fetch(`${baseUrl}/blogs/admin/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
+      const response = await blogEditorApi.update(id, payload);
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result?.success) {
         showError(result?.message || 'Failed to update blog');

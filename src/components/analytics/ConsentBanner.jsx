@@ -10,7 +10,6 @@ import { useEffect, useState } from 'react';
 import { getConsent, setConsent } from '@/analytics/consent';
 import { analyticsContext } from '@/analytics';
 
-const API = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 export default function ConsentBanner() {
   const [open, setOpen] = useState(false);
@@ -25,7 +24,7 @@ export default function ConsentBanner() {
     if (!getConsent()) {
       setConsent(
         { analytics: true, advertising: false },
-        { anonymousId: analyticsContext()?.anonymousId, apiBase: API, source: 'default' },
+        { anonymousId: analyticsContext()?.anonymousId, report: true, source: 'default' },
       );
     }
     const reopen = () => {
@@ -42,7 +41,7 @@ export default function ConsentBanner() {
   if (!open) return null;
 
   const choose = (choice, source = custom ? 'settings' : 'banner') => {
-    setConsent(choice, { anonymousId: analyticsContext()?.anonymousId, apiBase: API, source });
+    setConsent(choice, { anonymousId: analyticsContext()?.anonymousId, report: true, source });
     setOpen(false);
   };
 

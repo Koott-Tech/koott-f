@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import {
   fmtReceipt,
   payoutReceiptDateStr,

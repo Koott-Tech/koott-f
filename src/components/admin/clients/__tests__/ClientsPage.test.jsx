@@ -39,7 +39,7 @@ const mockApi = {
   updateUser: jest.fn(),
   createUser: jest.fn(),
 };
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   adminApi: {
     getUsers: (...a) => mockApi.getUsers(...a),
     getClientSummary: (...a) => mockApi.getClientSummary(...a),

@@ -19,7 +19,7 @@
 //   filters  q, status (published | draft, comma list)
 //   drawer   <drawerKey>=<id>; open=<id> becomes <drawerKey>=
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 import { formatDay, listParam, matchesText } from './cmsFormat';
 
 export { formatDay };
@@ -77,7 +77,7 @@ export function heroPageCounts(pages) {
 /**
  * One kind of hero page. spec:
  * - id: cache name and saved-views page key ('assessment-pages')
- * - endpoint: the staffApi path ('/assessments/admin'); listField: the
+ * - endpoint: the lib/api/staff path ('/assessments/admin'); listField: the
  *   answer's array ('assessments')
  * - drawerKey: the URL key (?assessmentPage=<id>)
  * - publicBase: the site path ('/assessments')

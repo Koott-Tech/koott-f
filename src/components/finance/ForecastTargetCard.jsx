@@ -11,8 +11,7 @@ import { RiArrowRightLine, RiFocus3Line } from '@remixicon/react';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
 import { StatCard } from '@/components/admin/kit';
 import { CARD } from './financeUi';
-import { financeApi } from '@/lib/backendApi';
-import { cachedRequest } from '@/lib/requestCache';
+import { financeApi, cachedRequest } from '@/lib/api/staff';
 
 const inr = (n) => (n == null ? '—' : `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`);
 const monthName = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });

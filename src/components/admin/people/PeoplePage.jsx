@@ -32,7 +32,7 @@ import {
   useUrlSearch,
 } from '@/components/admin/kit';
 import { useAuth } from '@/contexts/AuthContext';
-import { peopleApi } from '@/lib/staffApi';
+import { peopleApi } from '@/lib/api/staff';
 import { EditPersonForm, LoginCreatedDialog, OnboardPersonForm } from './PeopleForms';
 import PersonDrawer, { STAFF_RESOURCE } from './PersonDrawer';
 import {

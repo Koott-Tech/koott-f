@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { X, Lock, Key, Eye, EyeOff, AlertCircle, Loader2, CheckCircle } from "lucide-react";
-import { psychologistApi } from "../lib/backendApi";
+import { psychologistApi } from "@/lib/api/staff";
 
 /**
  * Multi-mode modal for managing the therapist's private-notes password.

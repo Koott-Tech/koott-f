@@ -7,6 +7,8 @@
  * as proof of consent.
  */
 
+import { analyticsApi } from '@/lib/api/client';
+
 const KEY = 'koott_consent';
 export const CONSENT_VERSION = 'v1';
 
@@ -20,16 +22,13 @@ export function getConsent() {
   return null; // not chosen yet
 }
 
-export function setConsent({ analytics, advertising }, { anonymousId, apiBase, source = 'banner' } = {}) {
+export function setConsent({ analytics, advertising }, { anonymousId, report = false, source = 'banner' } = {}) {
   const c = { analytics: !!analytics, advertising: !!advertising, version: CONSENT_VERSION, at: Date.now() };
   try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (_) { /* private mode */ }
   listeners.forEach((fn) => fn(c));
-  if (anonymousId && apiBase) {
-    fetch(`${apiBase}/analytics/consent`, {
-      method: 'POST', keepalive: true,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ anonymousId, ...c, source }),
-    }).catch(() => {});
+  // `report`: also record the choice with koott-b (the banner does; a page-load default too).
+  if (anonymousId && report) {
+    analyticsApi.consent({ anonymousId, ...c, source }).catch(() => {});
   }
   return c;
 }

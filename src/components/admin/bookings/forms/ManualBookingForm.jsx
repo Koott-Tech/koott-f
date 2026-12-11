@@ -10,7 +10,7 @@ import { RadioGroup } from '@/components/board/base/radio/radio';
 import { SegmentedControl, SegmentedControlItem } from '@/components/board/base/segmented-control/segmented-control';
 import { Textarea } from '@/components/board/base/textarea/textarea';
 import { FormDrawer } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { useTherapistList } from '../useTherapistOptions';
 import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
 import { DateField, ErrorText, FormSection, Hint, Notice, SelectField, TimeSelects, UploadField } from './fields';

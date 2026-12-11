@@ -15,7 +15,7 @@ import { RiDeleteBinLine, RiSave3Line } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { StatCard } from '@/components/admin/kit';
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, Legend } from 'recharts';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
 

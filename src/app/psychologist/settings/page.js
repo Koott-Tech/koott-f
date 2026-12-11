@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
-import { psychologistApi } from "../../../lib/backendApi";
+import { psychologistApi } from "@/lib/api/staff";
 import TherapistTimeBlocking from "../../../components/TherapistTimeBlocking";
 import {
   RiArrowLeftSLine,
@@ -18,6 +18,7 @@ import { Button } from "@/components/board/base/buttons/button";
 import { Chip } from "@/components/board/base/badges/chip";
 import { EmptyState } from "@/components/admin/kit";
 import { CARD, KitPage } from "@/components/admin/kit/pageUi";
+import { googleCalendarApi } from '@/lib/api/staff';
 
 export default function PsychologistSettings() {
   const { user, token } = useAuth();
@@ -42,16 +43,7 @@ export default function PsychologistSettings() {
 
   const checkCalendarStatus = async () => {
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-      const url = backendUrl.endsWith('/api') 
-        ? `${backendUrl}/psychologists/google-calendar/status`
-        : `${backendUrl}/api/psychologists/google-calendar/status`;
-        
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await googleCalendarApi.status(token);
       
       if (response.ok) {
         const data = await response.json();
@@ -160,13 +152,8 @@ export default function PsychologistSettings() {
   const handleConnectGoogleCalendar = async () => {
     setCalendarError(null);
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-      const base = backendUrl.endsWith('/api') ? backendUrl : `${backendUrl}/api`;
-      const redirectUri = `${window.location.origin}/auth/google-calendar/callback`;
-      const response = await fetch(
-        `${base}/psychologists/google-calendar/auth-url?redirect_uri=${encodeURIComponent(redirectUri)}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+            const redirectUri = `${window.location.origin}/auth/google-calendar/callback`;
+      const response = await googleCalendarApi.authUrl(token, redirectUri);
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.data?.url) {
         setCalendarError(data?.message || 'Google Calendar integration is not configured. Please contact support.');
@@ -184,18 +171,7 @@ export default function PsychologistSettings() {
       setIsSyncing(true);
       setCalendarError(null);
       
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-      const url = backendUrl.endsWith('/api') 
-        ? `${backendUrl}/psychologists/google-calendar/disconnect`
-        : `${backendUrl}/api/psychologists/google-calendar/disconnect`;
-      
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await googleCalendarApi.disconnect(token);
       
       if (response.ok) {
         setIsCalendarConnected(false);
@@ -218,28 +194,16 @@ export default function PsychologistSettings() {
       setIsSyncing(true);
       setCalendarError(null);
       
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-      const url = backendUrl.endsWith('/api') 
-        ? `${backendUrl}/availability-controller/sync-google-calendar`
-        : `${backendUrl}/api/availability-controller/sync-google-calendar`;
-      
-      // Set date range for sync (next 30 days)
+            // Set date range for sync (next 30 days)
       const startDate = new Date();
       const endDate = new Date();
       endDate.setDate(endDate.getDate() + 30);
       
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
+      const response = await googleCalendarApi.sync(token, {
           psychologist_id: user.id,
           start_date: startDate.toISOString().split('T')[0],
           end_date: endDate.toISOString().split('T')[0]
-        })
-      });
+        });
       
       if (response.ok) {
         const data = await response.json();

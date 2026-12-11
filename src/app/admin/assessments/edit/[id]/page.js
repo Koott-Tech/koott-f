@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useDashBase } from '@/lib/dashBase';
 import { useAuth } from '@/contexts/AuthContext';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import AssessmentsPageBuilder from '@/components/AssessmentsPageBuilder';
 
 export default function EditAssessmentPage() {

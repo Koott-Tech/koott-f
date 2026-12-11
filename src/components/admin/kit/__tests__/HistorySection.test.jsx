@@ -2,9 +2,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
-jest.mock('../../../../lib/backendApi.js', () => ({ adminApi: { getRecordHistory: jest.fn() } }));
+jest.mock('../../../../lib/api/staff', () => ({ adminApi: { getRecordHistory: jest.fn() } }));
 
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { HistorySection, clearHistoryCache } from '@/components/admin/kit';
 
 beforeEach(() => {

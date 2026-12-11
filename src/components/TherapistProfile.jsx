@@ -33,7 +33,6 @@ import {
   clientTimeZone, fetchSlots, fromYmd, isPsychiatristRecord, packageKind, zoneLabel,
 } from '@/lib/sessionSlots';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const title = (s) => String(s).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -178,7 +177,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
     const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() + dayOffset);
     const end = new Date(start); end.setDate(start.getDate() + DAY_PAGE - 1);
     const zone = clientTimeZone();
-    fetchSlots(API, t.id, isoDate(start), isoDate(end), kind, zone)
+    fetchSlots(t.id, isoDate(start), isoDate(end), kind, zone)
       .then((map) => { if (!off) setSlotsByDay((prev) => ({ ...prev, ...map })); })
       .catch(() => { /* the widget still offers the CTA without times */ });
     return () => { off = true; };

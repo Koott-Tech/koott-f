@@ -28,7 +28,7 @@
  */
 
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { psychologistApi, adminApi } from "../lib/backendApi";
+import { psychologistApi, adminApi } from "@/lib/api/staff";
 import {
   CalendarOff, CalendarDays, Repeat, Trash2, Loader2,
   AlertCircle, CheckCircle, Info,

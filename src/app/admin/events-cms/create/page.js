@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { adminApi } from "@/lib/backendApi";
+import { adminApi } from "@/lib/api/staff";
 
 export default function CreateEventPageCmsPage() {
   const { isAuthenticated, hasRole, hasAnyRole, isLoading: authLoading } = useAuth();

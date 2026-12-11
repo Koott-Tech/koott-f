@@ -21,7 +21,7 @@ const mockToast = { success: jest.fn(), error: jest.fn() };
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
 // Every adminApi method is a spy; only listViews (saved views) may be called.
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   adminApi: new Proxy(
     {},
     {

@@ -15,14 +15,13 @@ jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return m
 const mockFetch = jest.fn();
 const mockPush = jest.fn();
 const mockTasks = { create: jest.fn() };
-jest.mock('../../../../lib/staffApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   staffFetch: (...a) => mockFetch(...a),
   tasksApi: new Proxy({}, { get: (_t, k) => (...a) => mockTasks[k](...a) }),
-}));
-const mockAdmin = { listViews: jest.fn(async () => ({ success: true, data: { shared: [], mine: [] } })) };
-jest.mock('../../../../lib/backendApi.js', () => ({
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
 }));
+const mockAdmin = { listViews: jest.fn(async () => ({ success: true, data: { shared: [], mine: [] } })) };
+
 
 jest.mock('next/navigation', () => {
   const React = require('react');

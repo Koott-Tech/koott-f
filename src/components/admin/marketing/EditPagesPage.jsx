@@ -6,8 +6,8 @@ import { Button } from '@/components/board/base/buttons/button';
 import { AdminTable, clearCachedLoad, StatCard, staticList, useCachedLoad } from '@/components/admin/kit';
 import { CARD, FIELD, KitPage, LABEL, Pill, Section, TEXTAREA } from '@/components/admin/kit/pageUi';
 import SitePageEditor from '@/components/SitePageEditor';
-import { getStoredToken } from '@/lib/api/session';
 import { cx } from '@/lib/board/cx';
+import { cmsPagesApi } from '@/lib/api/staff';
 
 /**
  * Edit pages (/marketing/pages): the site's editable pages and the SEO panel
@@ -19,7 +19,6 @@ import { cx } from '@/lib/board/cx';
  * colours (#1A0DAB, #4D5156): an intentional exception to theme tokens.
  */
 
-const API = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.koott.in';
 
 // Advice, matching utils/seoScore.js. Over the range warns; it never blocks.
@@ -29,12 +28,7 @@ const GOOGLE_TITLE = '#1A0DAB';
 const GOOGLE_TEXT = '#4D5156';
 
 export async function pagesApi(path, { method = 'GET', body } = {}) {
-  const token = getStoredToken?.();
-  const res = await fetch(`${API}/pages${path}`, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
+  const res = await cmsPagesApi.answer(path, { method, body });
   const json = await res.json().catch(() => null);
   if (!res.ok) throw new Error(json?.message || `Request failed (${res.status})`);
   return json?.data ?? json;

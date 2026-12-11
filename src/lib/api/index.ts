@@ -10,6 +10,9 @@
  *   client    the signed-in client: browser only
  *   staff     staff roles: browser only
  *   useApi    the SWR hook for browser reads (import from '@/lib/api/useApi')
+ *
+ * Import a section from its own module ('@/lib/api/public', '/client', '/staff'),
+ * so a public page never bundles the staff screens' calls.
  */
 export { ApiError, isApiError } from './errors';
 export { request } from './request';

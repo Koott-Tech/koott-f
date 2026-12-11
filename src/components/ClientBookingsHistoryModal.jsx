@@ -22,7 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { sessionsApi } from '@/lib/backendApi';
+import { sessionsApi } from '@/lib/api/staff';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
 
 function scheduledSlotMs(s) {

@@ -19,7 +19,7 @@ const mockApi = {
   markInboxSeen: jest.fn(),
   searchAdmin: jest.fn(),
 };
-jest.mock('../../../lib/backendApi', () => ({ get adminApi() { return mockApi; } }));
+jest.mock('../../../lib/api/staff', () => ({ get adminApi() { return mockApi; } }));
 
 import AdminShell from '@/components/admin/AdminShell';
 

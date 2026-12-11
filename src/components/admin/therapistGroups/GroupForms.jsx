@@ -10,7 +10,7 @@ import { Select, SelectItem } from '@/components/board/base/select/select';
 import { Switch } from '@/components/board/base/switch/switch';
 import { FormDrawer } from '@/components/admin/kit';
 import { ErrorText, FormSection, Hint } from '@/components/admin/bookings/forms/fields';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import { COLOR_RE, GROUP_PALETTE, NAME_MAX, nextGroupColor, nextGroupName } from './groupsData';
 

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Input } from '@/components/board/base/input/input';
 import { FormDrawer } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { clientName, formatDate, formatTime, therapistName } from '../bookingFormat';
 import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
 import { DateField, FEE_METHODS, FormSection, Notice, SelectField, SummaryCard, TimeSelects, UploadField } from './fields';

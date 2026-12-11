@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Calendar, Download, Receipt, Clock, CreditCard } from 'lucide-react';
 import { useNotification } from '@/contexts/NotificationContext';
-import { clientApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/api/client';
 import WheelPagination from '@/components/ui/wheel-pagination';
 
 export default function ReceiptsPage() {

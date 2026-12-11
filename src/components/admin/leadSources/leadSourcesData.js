@@ -15,9 +15,9 @@
 //   from, to  the custom dates (only read while period=custom)
 import { addDaysYmd, formatIndianNumber, formatRange, istYmd, percentChange } from '@/components/admin/home/homeFormat';
 import { sourceLabel } from '@/components/admin/leads/leadFormat';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 
-/** The report endpoint (staffApi's base), for the data and the CSV. */
+/** The report endpoint (lib/api/staff's staffFetch base), for the data and the CSV. */
 export const LEAD_SOURCES_ENDPOINT = '/leads/sources';
 /** Saved views page key (Admin and Marketing may both use /admin/views). */
 export const LEAD_SOURCES_VIEWS_PAGE = 'lead-sources';

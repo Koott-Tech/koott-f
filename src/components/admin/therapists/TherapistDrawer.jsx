@@ -23,7 +23,7 @@ import { Tab, TabList, TabPanel, Tabs } from '@/components/board/base/tabs/tabs'
 import { toast } from '@/components/board/base/toast/toast';
 import { DetailDrawer, HistorySection } from '@/components/admin/kit';
 import { DateField, ErrorText, Hint, SelectField } from '@/components/admin/bookings/forms/fields';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import { WEEKDAYS, describeBlock, prettyDate } from './blocking';
 import { inr as priceInr } from './pricing';

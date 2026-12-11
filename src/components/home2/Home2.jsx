@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { clientApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
 import { useApi } from '@/lib/api/useApi';
 import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';

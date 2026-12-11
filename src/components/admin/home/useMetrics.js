@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 
 // Home's numbers, kept briefly per period: /api/admin/* allows 100 requests
 // per 15 minutes per person across every admin page, so switching presets

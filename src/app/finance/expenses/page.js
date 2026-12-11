@@ -5,7 +5,7 @@ import { RiAddLine, RiCloseLine, RiMore2Fill, RiReceiptLine } from '@remixicon/r
 import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { Check, Edit, Trash2, Eye } from 'lucide-react';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
 import { PeriodFilter, periodValue, periodLabel } from '@/components/finance/statementUi';
 import { useAuth } from '@/contexts/AuthContext';

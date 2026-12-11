@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import AdminFreeTimes, { kindForPackageType } from '@/components/admin/AdminFreeTimes';
 import { X, Loader2, DollarSign, CreditCard, Save, User, UserCheck, Calendar, Clock, Tag, CheckCircle, AlertCircle, Search, RefreshCw } from 'lucide-react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
 
 export default function AdminEditSessionModal({ 

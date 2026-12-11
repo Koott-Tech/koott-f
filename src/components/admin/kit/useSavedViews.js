@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 
 const CACHE_MS = 60_000;
 // page → { data, at, promise }. Shared by every useSavedViews on the page

@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { tasksApi } from '@/lib/staffApi';
+import { tasksApi } from '@/lib/api/staff';
 import { useVisiblePoll } from '@/lib/useVisiblePoll';
 import { TASKS_PATH_BY_ROLE } from '@/lib/staffRoles';
 import { Modal, TaskForm, fmtWhen } from './taskUi';

@@ -6,7 +6,7 @@
  * The guidance wording is a placeholder until the clinical lead approves it.
  */
 import { useState } from 'react';
-import { safetyApi } from '@/lib/staffApi';
+import { safetyApi } from '@/lib/api/staff';
 import { Modal } from '@/components/tasks/taskUi';
 
 export default function SafetyAlertButton({ compact = false }) {

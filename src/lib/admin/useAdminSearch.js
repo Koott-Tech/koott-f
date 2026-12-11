@@ -15,7 +15,7 @@
  * While a new query loads, the last answer stays on screen.
  */
 import { useEffect, useRef, useState } from 'react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 
 export const SEARCH_DEBOUNCE_MS = 250;
 export const SEARCH_MIN_CHARS = 2;

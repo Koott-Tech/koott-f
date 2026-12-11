@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { Input } from '@/components/board/base/input/input';
 import { FormDrawer } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { FormSection, Hint, SelectField } from '@/components/admin/bookings/forms/fields';
 import { COUNTRY_CODES, normalizeCountryCode } from '@/components/admin/bookings/forms/manualBooking';
 

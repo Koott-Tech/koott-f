@@ -2,7 +2,7 @@
 
 import { stableKey } from '@/components/admin/kit';
 import { cached } from '@/components/admin/therapists/therapistsData';
-import { adminApi, financeApi } from '@/lib/backendApi';
+import { adminApi, financeApi } from '@/lib/api/staff';
 
 export { loadTherapistGroups, clearTherapistCaches, useLoader } from '@/components/admin/therapists/therapistsData';
 

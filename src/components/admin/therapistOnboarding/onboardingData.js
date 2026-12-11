@@ -9,13 +9,13 @@
 //   filters  q, progress (incomplete,complete), missing (login,profile,…)
 //   drawer   onboarding=<psychologist id>; open=<id> (⌘K) becomes onboarding=<id>
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 
 /** The drawer's URL key: ?onboarding=<psychologist id>. */
 export const ONBOARDING_DRAWER_KEY = 'onboarding';
 /** Saved views page key. */
 export const ONBOARDING_VIEWS_PAGE = 'therapist-onboarding';
-/** The list endpoint (staffApi's base), for CSV. */
+/** The list endpoint (lib/api/staff's staffFetch base), for CSV. */
 export const ONBOARDING_ENDPOINT = '/people/therapist-onboarding';
 /** useCachedLoad name + key (cached 30 s). */
 export const ONBOARDING_CACHE = ['therapistOnboarding', 'all'];

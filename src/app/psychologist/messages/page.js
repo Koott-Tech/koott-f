@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
-import { messagesApi } from "../../../lib/backendApi";
+import { messagesApi } from "@/lib/api/client";
 import { useNotification } from "../../../contexts/NotificationContext";
 import { RiArrowLeftLine, RiChat3Line, RiSendPlane2Line, RiUserLine } from "@remixicon/react";
 import { Button } from "@/components/board/base/buttons/button";

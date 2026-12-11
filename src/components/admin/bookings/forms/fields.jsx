@@ -8,7 +8,7 @@ import { DatePicker } from '@/components/board/base/date-picker/date-picker';
 import { Label } from '@/components/board/base/input/label';
 import { Select, SelectItem } from '@/components/board/base/select/select';
 import { SpinnerGlyph } from '@/components/board/base/spinner/spinner';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import { HOURS_12, MAX_UPLOAD_BYTES, MINUTES_15, joinTime, splitTime } from './formUtils';
 

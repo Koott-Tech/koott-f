@@ -30,7 +30,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { clientApi, paymentApi } from '@/lib/backendApi';
+import { clientApi, paymentApi, checkoutApi } from '@/lib/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
@@ -53,8 +53,6 @@ import {
   isPsychiatristRecord, istToInstant, packageKind, periodOf, sameAsIst, timeLabel, toTimeOfDay, ymd, zoneLabel,
 } from '@/lib/sessionSlots';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
-const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL || API;
 
 const STEPS = ['type', 'when', 'plan', 'about', 'review'];
 /* Step numbers are ids, not the order. Koott 2.0 ("Booking Flow", 7858:85648) runs
@@ -153,9 +151,7 @@ async function finishPayment(resp) {
   // Confirm in the background — keepalive lets the request finish across the page
   // change — and go to the success page at once; it polls until the booking is in.
   // Waiting here first held the client on the checkout screen for the whole confirmation.
-  fetch(`${BACKEND}/payment/success`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ids), keepalive: true,
-  }).catch(() => {});
+  checkoutApi.confirm(ids, { keepalive: true }).catch(() => {});
 
   window.location.href = `/payment/success?razorpay_order_id=${encodeURIComponent(ids.razorpay_order_id)}`
     + `&razorpay_payment_id=${encodeURIComponent(ids.razorpay_payment_id)}`
@@ -181,9 +177,7 @@ async function confirmPayment(resp) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
-    const res = await fetch(`${BACKEND}/payment/success`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ids), signal: ctrl.signal,
-    });
+    const res = await checkoutApi.confirm(ids, { signal: ctrl.signal });
     const json = await res.json().catch(() => ({}));
     if (res.ok && json.success !== false && json.data?.sessionId) return { ok: true, sessionId: json.data.sessionId };
     if (res.status === 409 && json.code === 'SLOT_ALREADY_BOOKED') {
@@ -399,18 +393,14 @@ export default function BookingFlow({ slug }) {
     if (problem) { setAboutErr(problem); return; }
     setAboutBusy(true); setAboutErr('');
     try {
-      const res = await fetch(`${API}/phone-verification/create-account`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phoneToken: verified.token,
-          name: about.name.trim(),
-          email: about.email.trim(),
-          yearOfBirth: Number(about.year),
-          gender: about.gender || undefined,
-          emergency: about.emergency,
-          psychologistId: therapist?.id,
-        }),
+      const res = await checkoutApi.phone('create-account', {
+        phoneToken: verified.token,
+        name: about.name.trim(),
+        email: about.email.trim(),
+        yearOfBirth: Number(about.year),
+        gender: about.gender || undefined,
+        emergency: about.emergency,
+        psychologistId: therapist?.id,
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) {
@@ -520,7 +510,7 @@ export default function BookingFlow({ slug }) {
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     setDaysBusy(true);
     setDaysErr(false);
-    fetchSlots(API, therapist.id, from, to, kind, tz)
+    fetchSlots(therapist.id, from, to, kind, tz)
       .then((map) => { if (!off) { setOpenDays(map); setDaysKind(kind); } })
       .catch(() => { if (!off) { setOpenDays({}); setDaysKind(kind); setDaysErr(true); } })
       .finally(() => { if (!off) setDaysBusy(false); });
@@ -534,7 +524,7 @@ export default function BookingFlow({ slug }) {
     const from = ymd(new Date());
     setSoonBusy(true);
     setSoonErr(false);
-    fetchSlots(API, therapist.id, from, addDays(from, 13), kind, tz)
+    fetchSlots(therapist.id, from, addDays(from, 13), kind, tz)
       .then((map) => { if (!off) { setSoonMap(map); setSoonKind(kind); } })
       .catch(() => { if (!off) { setSoonMap({}); setSoonKind(kind); setSoonErr(true); } })
       .finally(() => { if (!off) setSoonBusy(false); });
@@ -563,7 +553,7 @@ export default function BookingFlow({ slug }) {
     let off = false;
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
-    fetchSlots(API, therapist.id, from, to, kind, tz)
+    fetchSlots(therapist.id, from, to, kind, tz)
       .then((map) => { if (!off) { setOpenDays(map); setDaysKind(kind); setLiveChecked((n) => n + 1); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
@@ -573,7 +563,7 @@ export default function BookingFlow({ slug }) {
     if (!therapist || !kind || !liveTick || soonBusy || paying || confirming || booked) return undefined;
     let off = false;
     const from = ymd(new Date());
-    fetchSlots(API, therapist.id, from, addDays(from, 13), kind, tz)
+    fetchSlots(therapist.id, from, addDays(from, 13), kind, tz)
       .then((map) => { if (!off) { setSoonMap(map); setSoonKind(kind); setSoonErr(false); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
@@ -938,11 +928,7 @@ export default function BookingFlow({ slug }) {
     if (!code || couponState === 'checking') return;
     setCouponState('checking'); setCouponErr('');
     try {
-      const res = await fetch(`${API}/coupons/validate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ code, amount }),
-      });
+      const res = await checkoutApi.checkCoupon({ code, amount }, token);
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) {
         setCoupon(null); setCouponState('bad');
@@ -1046,11 +1032,7 @@ export default function BookingFlow({ slug }) {
         setPayFailed({ reason: resp?.error?.description || '' });
         setPaying(false);
         setPayStage(null);
-        fetch(`${BACKEND}/payment/failure`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ razorpay_order_id: resp?.error?.metadata?.order_id || o.orderId, error: resp?.error }),
-        }).catch(() => {});
+        checkoutApi.reportFailure({ razorpay_order_id: resp?.error?.metadata?.order_id || o.orderId, error: resp?.error }).catch(() => {});
       });
       rz.open();
       track('payment_opened', { item_kind: itemKindOf(plan) }, { psychologistId: therapist.id, value: Number(plan.price) || 0 });

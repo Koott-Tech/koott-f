@@ -24,7 +24,7 @@ import {
 } from '@/components/admin/kit';
 import { usePeople } from '@/components/tasks/taskUi';
 import { useAuth } from '@/contexts/AuthContext';
-import { documentsApi } from '@/lib/staffApi';
+import { documentsApi } from '@/lib/api/staff';
 import { AddDocumentForm, EditDocumentForm } from './DocumentForms';
 import {
   DOCUMENTS_CACHE,

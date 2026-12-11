@@ -1,4 +1,4 @@
-jest.mock('../../../../lib/backendApi.js', () => ({ adminApi: {}, sessionsApi: {} }));
+jest.mock('../../../../lib/api/staff', () => ({ adminApi: {}, sessionsApi: {} }));
 
 import { buildCompletionReport } from '../forms/CompleteSessionForm';
 import { editBody, editValuesFor, validateEdit } from '../forms/EditBookingForm';

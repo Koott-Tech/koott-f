@@ -26,7 +26,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { clientApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { ACCOUNT2_CSS } from './account2.css';
 import { hasInAppHistory, joinLabel, packLeftToBook } from '@/lib/clientJourney';

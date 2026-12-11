@@ -7,7 +7,7 @@
  *   <CameFromBox a={attribution} />   the details (first visit, the visit that booked, campaign)
  */
 import { useEffect, useState } from 'react';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 
 const TONE = {
   paid_social: 'bg-fuchsia-50 text-fuchsia-800 ring-fuchsia-200',

@@ -10,13 +10,13 @@
 // URL keys:
 //   filters  stage (applied | interview | offer | hired | rejected), career_id (<careers id>)
 //   drawer   application=<id>; open=<id> (⌘K, inbox) becomes application=
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 
 /** The drawer's URL key: ?application=<id>. */
 export const APPLICATION_DRAWER_KEY = 'application';
 /** Saved views page key. */
 export const APPLICATIONS_VIEWS_PAGE = 'applications';
-/** The list endpoint (staffApi's base), for paging and CSV. */
+/** The list endpoint (lib/api/staff's staffFetch base), for paging and CSV. */
 export const APPLICATIONS_ENDPOINT = '/careers/admin/applications';
 export const PAGE_SIZE = 50;
 

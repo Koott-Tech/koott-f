@@ -22,7 +22,7 @@ import {
   useUrlSearch,
 } from '@/components/admin/kit';
 import { usePeople } from '@/components/tasks/taskUi';
-import { teamsApi } from '@/lib/staffApi';
+import { teamsApi } from '@/lib/api/staff';
 import TeamDrawer from './TeamDrawer';
 import { TeamForm } from './TeamForms';
 import {

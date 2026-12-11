@@ -19,7 +19,7 @@ import {
 } from '@remixicon/react';
 import { toast } from '@/components/board/base/toast/toast';
 import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
-import { adminApi, sessionsApi } from '@/lib/backendApi';
+import { adminApi, sessionsApi } from '@/lib/api/staff';
 import { isAdminRole } from '@/lib/staffRoles';
 import { allowedActions, clientName, getMeetLink, isPastDue, statusChip } from './bookingFormat';
 

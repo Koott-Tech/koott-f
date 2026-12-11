@@ -7,7 +7,7 @@ const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 const mockSearch = jest.fn();
-jest.mock('../../../lib/backendApi', () => ({ adminApi: { searchAdmin: (...args) => mockSearch(...args) } }));
+jest.mock('../../../lib/api/staff', () => ({ adminApi: { searchAdmin: (...args) => mockSearch(...args) } }));
 
 import BoardRoot from '@/components/admin/BoardRoot';
 import AdminCommandPalette, { goToItems, matchesQuery } from '@/components/admin/AdminCommandPalette';

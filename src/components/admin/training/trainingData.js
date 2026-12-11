@@ -11,7 +11,7 @@
 //   filters  q, role (comma list of role labels), course (<id>), progress (finished | in_progress | not_started)
 //   drawers  course=<course id> (?open= becomes course=); person=<person key> (a progress row)
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { trainingApi } from '@/lib/staffApi';
+import { trainingApi } from '@/lib/api/staff';
 
 /** The course drawer's URL key: ?course=<id>. ?open=<id> maps here. */
 export const COURSE_DRAWER_KEY = 'course';
@@ -19,7 +19,7 @@ export const COURSE_DRAWER_KEY = 'course';
 export const LEARNER_DRAWER_KEY = 'person';
 /** Saved views page key. */
 export const TRAINING_VIEWS_PAGE = 'training';
-/** The table's list endpoint (staffApi's base), for CSV: one row per person and course. */
+/** The table's list endpoint (lib/api/staff's staffFetch base), for CSV: one row per person and course. */
 export const PROGRESS_ENDPOINT = '/training/progress';
 
 export const AUDIENCES = [

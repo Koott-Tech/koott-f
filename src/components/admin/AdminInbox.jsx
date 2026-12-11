@@ -35,7 +35,7 @@ import {
 } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { applySeen, isSeenUnavailable, relativeTime } from '@/lib/admin/inbox';
 import { cx } from '@/lib/board/cx';
 

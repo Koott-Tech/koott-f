@@ -18,7 +18,7 @@
  * Times are IST, `value`/`onChange` use 'HH:MM' (24 h).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 
 const to24 = (label) => {
   const m = String(label || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);

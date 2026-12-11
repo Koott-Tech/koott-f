@@ -14,14 +14,14 @@
 //   filters  resource (client | lead | session | staff), who (email, partial),
 //            record (a record id), from (YYYY-MM-DD, India time)
 //   drawer   entry=<id>; open=<id> (⌘K, inbox) becomes entry=
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 import { formatHistoryEntry, humanise } from '@/components/admin/kit/formatHistory';
 
 /** The drawer's URL key: ?entry=<id>. */
 export const ENTRY_DRAWER_KEY = 'entry';
 /** Saved views page key. */
 export const ACCESS_LOG_VIEWS_PAGE = 'access-log';
-/** The list endpoint (staffApi's base), for paging and CSV. */
+/** The list endpoint (lib/api/staff's staffFetch base), for paging and CSV. */
 export const ACCESS_LOG_ENDPOINT = '/leads/access-log';
 export const PAGE_SIZE = 50;
 

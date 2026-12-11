@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
-import { adminApi } from "@/lib/backendApi";
+import { adminApi } from "@/lib/api/staff";
 
 
 function Field({ label, children }) {

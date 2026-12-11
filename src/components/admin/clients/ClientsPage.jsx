@@ -18,7 +18,7 @@ import {
   useInfiniteList,
   useUrlFilters,
 } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { isAdminRole } from '@/lib/staffRoles';
 import ClientForm from './ClientForm';

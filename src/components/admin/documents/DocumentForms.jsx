@@ -8,7 +8,7 @@ import { Label } from '@/components/board/base/input/label';
 import { FormDrawer } from '@/components/admin/kit';
 import { DateField, ErrorText, Hint, SelectField } from '@/components/admin/bookings/forms/fields';
 import { PersonPicker } from '@/components/admin/teams/TeamForms';
-import { documentsApi } from '@/lib/staffApi';
+import { documentsApi } from '@/lib/api/staff';
 import { ACCEPT, KINDS, NEW_DOCUMENT, createFields, editBody, editValues, validateDocument } from './documentsData';
 
 /** Pick one file to send with the form (it uploads on Save, not on pick). */

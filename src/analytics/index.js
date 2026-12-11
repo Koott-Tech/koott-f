@@ -17,10 +17,9 @@
 
 import { resolveIdentity, extendSession, vendorIds, visitGeo } from './identity';
 import { getConsent, onConsent, CONSENT_VERSION } from './consent';
-import { getStoredToken } from '@/lib/api/session';
+import { analyticsApi } from '@/lib/api/client';
 import { forwardToMeta } from './meta';
 
-const API = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 const UNTRACKED = /^\/(admin|superadmin|finance|psychologist|event-organizer|marketing|dev)(\/|$)/;
 const DEBUG = process.env.NODE_ENV === 'development';
 
@@ -110,16 +109,11 @@ export function flush(beacon = false) {
   if (!browser() || !queue.length) return;
   const events = queue.splice(0, 50);
   const body = JSON.stringify({ context: analyticsContext(), events });
-  const url = `${API}/analytics/events`;
   try {
     if (beacon && navigator.sendBeacon) {
-      navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' }));
+      analyticsApi.beacon(body);
     } else {
-      const token = getStoredToken?.();
-      fetch(url, {
-        method: 'POST', keepalive: true, body,
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      }).catch(() => {});
+      analyticsApi.events(body).catch(() => {});
     }
   } catch (_) { /* never break the page */ }
   if (queue.length) schedule();
@@ -128,11 +122,7 @@ export function flush(beacon = false) {
 /** After login / sign-up: link this visitor to the account (server records login or registration). */
 export function identifyVisitor(token, method = 'password') {
   if (!browser() || !token || !getConsent()?.analytics) return;
-  fetch(`${API}/analytics/identify`, {
-    method: 'POST', keepalive: true,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ context: analyticsContext(), method }),
-  }).catch(() => {});
+  analyticsApi.identify({ context: analyticsContext(), method }, token).catch(() => {});
 }
 
 if (browser()) {

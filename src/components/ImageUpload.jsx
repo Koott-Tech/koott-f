@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { getStoredToken } from '@/lib/api/session';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
+import { cmsImageApi } from '@/lib/api/staff';
 
 export default function ImageUpload({ 
   currentImageUrl, 
@@ -65,13 +66,7 @@ export default function ImageUpload({
         throw new Error('Not authenticated. Please log in again.');
       }
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api'}/counselling/admin/upload-image`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        },
-        body: formData
-      });
+      const response = await cmsImageApi.upload(formData, token);
 
       if (!response.ok) {
         const error = await response.json();

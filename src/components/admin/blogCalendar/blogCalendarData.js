@@ -10,7 +10,7 @@
 // Marketing, admins and superadmins (allowRoles('marketing')).
 //
 // URL keys: view (board | month), month (YYYY-MM).
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 
 export const BLOG_CALENDAR_CACHE = ['blog-calendar', 'all'];
 

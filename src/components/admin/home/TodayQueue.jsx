@@ -20,7 +20,7 @@ import {
 import { SOURCE_LABEL } from '@/components/admin/leads/leadFormat';
 import useTodayData from '@/components/ops/useTodayData';
 import { fmtDeadline } from '@/components/tasks/taskUi';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 import { useShellNavCounts } from '@/lib/admin/useNavCounts';
 import { cx } from '@/lib/board/cx';
 

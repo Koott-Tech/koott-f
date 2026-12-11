@@ -18,7 +18,7 @@
 //   filters  q, status (published | draft, comma list)
 //   drawer   eventPage=<id>; open=<id> becomes eventPage=
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 import { formatDay, listParam, matchesText } from '../cms/cmsFormat';
 
 export { formatDay };
@@ -27,7 +27,7 @@ export { formatDay };
 export const EVENT_PAGE_DRAWER_KEY = 'eventPage';
 /** Saved views page key. */
 export const EVENT_PAGES_VIEWS_PAGE = 'event-pages';
-/** The list endpoint (staffApi's base). */
+/** The list endpoint (lib/api/staff's staffFetch base). */
 export const EVENT_PAGES_ENDPOINT = '/event-pages/admin';
 /** How many pages one request asks for (the old page asked for 50). */
 export const EVENT_PAGES_LIMIT = 200;

@@ -14,7 +14,7 @@ import { useRouter } from 'next/navigation';
 import { RiPrinterLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { StatCard } from '@/components/admin/kit';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, presetRange, Row, SectionTitle, Notice } from '@/components/finance/statementUi';
 import { CARD, FIELD, FIELD_SM, FinancePage, PageSpinner, TableScroll } from '@/components/finance/financeUi';

@@ -6,7 +6,7 @@ import { Input } from '@/components/board/base/input/input';
 import { Textarea } from '@/components/board/base/textarea/textarea';
 import { FormDrawer } from '@/components/admin/kit';
 import { Hint, SelectField } from '@/components/admin/bookings/forms/fields';
-import { trainingApi } from '@/lib/staffApi';
+import { trainingApi } from '@/lib/api/staff';
 import { AUDIENCES, courseBody, courseValues, lessonBody, lessonValues, validateCourse, validateLesson } from './trainingData';
 
 /**

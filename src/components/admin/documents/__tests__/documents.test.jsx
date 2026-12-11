@@ -13,13 +13,12 @@ const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
 const mockDocs = { list: jest.fn(), create: jest.fn(), open: jest.fn(), update: jest.fn(), remove: jest.fn() };
-jest.mock('../../../../lib/staffApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   documentsApi: new Proxy({}, { get: (_t, k) => (...a) => mockDocs[k](...a) }),
-}));
-const mockAdmin = { listViews: jest.fn(async () => ({ success: true, data: { shared: [], mine: [] } })) };
-jest.mock('../../../../lib/backendApi.js', () => ({
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
 }));
+const mockAdmin = { listViews: jest.fn(async () => ({ success: true, data: { shared: [], mine: [] } })) };
+
 const mockUsePeople = jest.fn(() => ({
   people: [
     { key: 'user:hr1', name: 'Hari HR', roleLabel: 'HR' },

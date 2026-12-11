@@ -7,7 +7,7 @@ const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
 const mockApi = { getInbox: jest.fn(), markInboxSeen: jest.fn() };
-jest.mock('../../../lib/backendApi', () => ({ get adminApi() { return mockApi; } }));
+jest.mock('../../../lib/api/staff', () => ({ get adminApi() { return mockApi; } }));
 
 import BoardRoot from '@/components/admin/BoardRoot';
 import AdminInbox from '@/components/admin/AdminInbox';

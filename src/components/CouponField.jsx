@@ -13,7 +13,7 @@
  */
 
 import { useState } from 'react';
-import backendApi from '@/lib/backendApi';
+import { bookingApi } from '@/lib/api/client';
 
 export default function CouponField({ amount, onApply, disabled = false }) {
   const [code, setCode] = useState('');
@@ -29,7 +29,7 @@ export default function CouponField({ amount, onApply, disabled = false }) {
     setChecking(true);
     setError('');
     try {
-      const res = await backendApi.post('/coupons/validate', { code: trimmed, amount });
+      const res = await bookingApi.validateCoupon({ code: trimmed, amount });
       if (res?.success && res.data) {
         setApplied(res.data);
         onApply?.({

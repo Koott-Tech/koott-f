@@ -15,7 +15,6 @@
 import { useEffect, useState } from 'react';
 import { Field, Fields, ListEditor, tidy, CMS_FIELDS_CSS } from '@/components/cms/CmsFields';
 import { mergeSiteContent } from '@/lib/siteContent';
-import { getStoredToken } from '@/lib/api/session';
 import KoottHome from '@/components/KoottHome';
 import AboutPage from '@/components/AboutPage';
 import FaqPage from '@/components/FaqPage';
@@ -26,8 +25,8 @@ import ABOUT_DEFAULTS from '@/data/aboutContent';
 import FAQ_DEFAULTS from '@/data/faqContent';
 import { PRICING_DEFAULTS } from '@/data/pricingPlans';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
+import { cmsPagesApi } from '@/lib/api/staff';
 
-const API = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -297,10 +296,7 @@ export default function SitePageEditor({ pageId, onBack }) {
       try {
         // The CMS endpoint returns both; an unpublished draft is what the editor
         // should open, so the work in progress is not silently lost.
-        const res = await fetch(`${API}/pages/${page.key}/content`, {
-          cache: 'no-store',
-          headers: { Authorization: `Bearer ${getStoredToken() || ''}` },
-        });
+        const res = await cmsPagesApi.answer(`/${page.key}/content`, { cache: 'no-store', json: false, emptyBearer: true });
         const json = res.ok ? await res.json() : null;
         const d = json?.data ?? null;
         stored = d?.draft ?? d?.published ?? null;
@@ -319,11 +315,7 @@ export default function SitePageEditor({ pageId, onBack }) {
   const resetSection = (key) => update(key, clone(page.defaults[key]));
 
   const call = async (path, { method = 'POST', body } = {}) => {
-    const res = await fetch(`${API}/pages/${page.key}${path}`, {
-      method,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getStoredToken() || ''}` },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
+    const res = await cmsPagesApi.answer(`/${page.key}${path}`, { method, body, emptyBearer: true });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json?.success === false) throw new Error(json?.message || `Request failed (${res.status})`);
     return json?.data ?? json;

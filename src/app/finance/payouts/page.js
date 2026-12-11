@@ -6,7 +6,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { Eye, Check, User, Loader2, CheckCircle } from 'lucide-react';
 import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import DateRangePicker from '@/components/ui/date-range-picker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';

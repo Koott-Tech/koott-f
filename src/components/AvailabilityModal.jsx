@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { X, Calendar, Clock, Plus, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNotification } from "../contexts/NotificationContext";
 import { getStoredToken } from "@/lib/api/session";
+import { availabilityEditorApi } from '@/lib/api/staff';
 
 export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }) {
   const { showError, showSuccess } = useNotification();
@@ -32,11 +33,7 @@ export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }
         return;
       }
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api'}/psychologists/availability?date=${date}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await availabilityEditorApi.day(date, token);
 
       if (!response.ok) {
         if (response.status === 401) {

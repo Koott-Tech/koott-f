@@ -5,7 +5,7 @@ import { Input } from '@/components/board/base/input/input';
 import { Switch } from '@/components/board/base/switch/switch';
 import { toast } from '@/components/board/base/toast/toast';
 import { FormDrawer } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { clientName, formatDate, formatTime, therapistName } from '../bookingFormat';
 import { clearFreeTimesCache } from './FreeTimes';
 import { DateField, FormSection, SelectField, SummaryCard, TimeSelects, UploadField } from './fields';

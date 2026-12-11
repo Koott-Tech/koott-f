@@ -6,7 +6,7 @@
  * No clinical notes — dates, statuses and amounts only.
  */
 import { useEffect, useState } from 'react';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 import { fmtWhen } from '@/components/tasks/taskUi';
 import { CameFromBox } from './CameFrom';
 

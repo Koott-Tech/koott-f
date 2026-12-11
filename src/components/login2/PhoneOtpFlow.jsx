@@ -23,8 +23,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMotionPresence } from '@/lib/motion';
 import { LOGIN2_CSS } from './login2.css';
 import AboutYouForm, { EMPTY_ABOUT, aboutProblem, aboutValid } from './AboutYouForm';
+import { checkoutApi } from '@/lib/api/client';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 // SMS has a backend channel now: test mode takes the test code; real mode answers
 // 503 SMS_UNAVAILABLE until a provider is wired.
 export const SMS_READY = true;
@@ -133,11 +133,7 @@ export default function PhoneOtpFlow({
   useEffect(() => { if (step === 'code') boxes.current[0]?.focus(); }, [step]);
 
   const post = useCallback(async (path, body) => {
-    const res = await fetch(`${API}/phone-verification/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}) },
-      body: JSON.stringify(body),
-    });
+    const res = await checkoutApi.phone(path, body, authToken);
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.success === false) {
       const e = new Error(json.message || 'Something went wrong. Please try again.');

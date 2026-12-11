@@ -18,7 +18,7 @@ import {
   useUndoable,
   useUrlFilters,
 } from '@/components/admin/kit';
-import { applicationsApi } from '@/lib/staffApi';
+import { applicationsApi } from '@/lib/api/staff';
 import { ApplicationDrawer, InterviewForm } from './ApplicationParts';
 import {
   APPLICATIONS_SCHEMA,

@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { refundsApi } from '@/lib/staffApi';
+import { refundsApi } from '@/lib/api/staff';
 import { useVisiblePoll } from '@/lib/useVisiblePoll';
 import { Modal } from '@/components/tasks/taskUi';
 

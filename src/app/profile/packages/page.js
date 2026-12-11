@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../contexts/AuthContext";
-import { clientApi } from "../../../lib/backendApi";
+import { clientApi } from "@/lib/api/client";
 import { FileText } from "lucide-react";
 import WheelPagination from "../../../components/ui/wheel-pagination";
 import { formatCurrency } from "../../../lib/utils";

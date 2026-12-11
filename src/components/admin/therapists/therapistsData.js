@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { stableKey } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { readPricing } from './pricing';
 import { buildRows } from './therapistFormat';
 import { readWorkingHours } from './workingHours';

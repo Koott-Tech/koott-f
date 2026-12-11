@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams, usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { adminApi } from "@/lib/backendApi";
+import { adminApi } from "@/lib/api/staff";
 import { mergeWorkshopEventCms } from "@/data/workshopEventPageCms";
 import EventWorkshopCmsForm from "@/components/admin/EventWorkshopCmsForm";
 import EventWorkshopCmsEditorLayout from "@/components/admin/EventWorkshopCmsEditorLayout";

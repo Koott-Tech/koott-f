@@ -12,8 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RiAddLine, RiBankLine, RiCloseLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
-import { financeApi } from '@/lib/backendApi';
-import { cachedRequest } from '@/lib/requestCache';
+import { financeApi, cachedRequest } from '@/lib/api/staff';
 import { CARD, FIELD, LABEL, TABLE, TEXTAREA, TableScroll } from './financeUi';
 import { StatCard } from '@/components/admin/kit';
 

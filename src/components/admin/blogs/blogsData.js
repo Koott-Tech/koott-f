@@ -13,7 +13,7 @@
 //   filters  q, status (published | draft | archived, comma list)
 //   drawer   blog=<id>; open=<id> becomes blog=
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 import { formatDay, joinList, listParam, matchesText } from '../cms/cmsFormat';
 
 export { formatDay, joinList };
@@ -22,7 +22,7 @@ export { formatDay, joinList };
 export const BLOG_DRAWER_KEY = 'blog';
 /** Saved views page key. */
 export const BLOGS_VIEWS_PAGE = 'blogs';
-/** The list endpoint (staffApi's base). */
+/** The list endpoint (lib/api/staff's staffFetch base). */
 export const BLOGS_ENDPOINT = '/blogs/admin';
 /** The server's own cap on ?limit. */
 export const BLOGS_LIMIT = 200;

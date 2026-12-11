@@ -13,16 +13,15 @@ const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
 const mockPeople = { list: jest.fn(), onboard: jest.fn(), update: jest.fn(), offboard: jest.fn(), reactivate: jest.fn() };
-jest.mock('../../../../lib/staffApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   peopleApi: new Proxy({}, { get: (_t, k) => (...a) => mockPeople[k](...a) }),
+  adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
 }));
 const mockAdmin = {
   listViews: jest.fn(async () => ({ success: true, data: { shared: [], mine: [] } })),
   getRecordHistory: jest.fn(async () => ({ success: true, data: [] })),
 };
-jest.mock('../../../../lib/backendApi.js', () => ({
-  adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
-}));
+
 jest.mock('../../../../contexts/AuthContext.js', () => ({ useAuth: () => ({ user: { id: 'me', role: 'hr' } }) }));
 
 jest.mock('next/navigation', () => {

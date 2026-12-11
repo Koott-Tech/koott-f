@@ -15,7 +15,7 @@ import {
 import { Kbd } from '@/components/board/base/kbd/kbd';
 import { Modal, ModalBody, ModalHeader } from '@/components/board/base/modal/modal';
 import { toast } from '@/components/board/base/toast/toast';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import EmptyState from './EmptyState';
 import SkeletonRows from './SkeletonRows';

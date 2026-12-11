@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { X, FileText, Calendar, Loader2, User, AlertCircle, Lock, Unlock, Eye, EyeOff, Paperclip, Trash2 } from "lucide-react";
-import { psychologistApi } from "../lib/backendApi";
+import { psychologistApi } from "@/lib/api/staff";
 
 export default function SessionCompletionModal({
   isOpen,
@@ -35,7 +35,7 @@ export default function SessionCompletionModal({
     try {
       let uploadRes;
       if (fieldsOptional) {
-        const { adminApi } = await import("../lib/backendApi");
+        const { adminApi } = await import("@/lib/api/staff");
         uploadRes = await adminApi.uploadImage(file, { bucket: 'session-attachments' });
       } else {
         uploadRes = await psychologistApi.uploadAttachment(file);

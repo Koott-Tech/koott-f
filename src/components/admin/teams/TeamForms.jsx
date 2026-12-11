@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ComboBox, ComboBoxItem } from '@/components/board/base/combobox/combobox';
 import { Input } from '@/components/board/base/input/input';
 import { FormDrawer } from '@/components/admin/kit';
-import { teamsApi } from '@/lib/staffApi';
+import { teamsApi } from '@/lib/api/staff';
 import { NO_LEAD, teamBody, teamFormValues, validateTeam } from './teamsData';
 
 /** A person row for the pickers: name, and their role and teams under it. */

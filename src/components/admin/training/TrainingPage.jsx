@@ -23,7 +23,7 @@ import {
   useUrlFilters,
   useUrlSearch,
 } from '@/components/admin/kit';
-import { trainingApi } from '@/lib/staffApi';
+import { trainingApi } from '@/lib/api/staff';
 import { CourseDrawer, LearnerDrawer } from './CourseDrawer';
 import { CourseForm, LessonForm } from './TrainingForms';
 import {

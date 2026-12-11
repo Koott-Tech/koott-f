@@ -5,11 +5,11 @@ import { inverseStagePatch, stagePatch } from '../useLeadActions';
 import { makeFetchLeadPage, clearLeadsCache } from '../useLeadsData';
 import { normalizeSchema, parseQuery, toParams } from '@/components/admin/kit';
 
-jest.mock('../../../../lib/staffApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   leadsApi: { list: jest.fn() },
   tasksApi: { create: jest.fn(), people: jest.fn(async () => ({ people: [] })) },
 }));
-const { leadsApi } = jest.requireMock('../../../../lib/staffApi.js');
+const { leadsApi } = jest.requireMock('../../../../lib/api/staff');
 
 const fromUrl = (search) => toParams(parseQuery(new URLSearchParams(search), normalizeSchema(SCHEMA)), normalizeSchema(SCHEMA));
 

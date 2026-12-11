@@ -20,7 +20,7 @@ const mockApi = {
   markInboxSeen: jest.fn(),
   searchAdmin: jest.fn(),
 };
-jest.mock('../../../lib/backendApi', () => ({ get adminApi() { return mockApi; } }));
+jest.mock('../../../lib/api/staff', () => ({ get adminApi() { return mockApi; } }));
 // jsdom has no element.animate, which the toast's countdown bar uses.
 const mockToast = { success: jest.fn(() => 't1'), error: jest.fn(), dismiss: jest.fn() };
 jest.mock('../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));

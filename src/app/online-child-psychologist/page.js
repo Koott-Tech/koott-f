@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import OnboardingModal from './OnboardingModal';
 import { useRouter } from 'next/navigation';
 import { publicApi } from '@/lib/api/public';
-import { publicApi as therapistsApi } from '../../lib/backendApi';
+import { availabilityApi } from '@/lib/api/client';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 
 const Guide = () => {
@@ -375,7 +375,7 @@ const Guide = () => {
       );
 
       // Hybrid approach: sync=false for fast initial load, sync=true for on-demand accuracy
-      const fetchPromise = therapistsApi.getPsychologistAvailabilityRange(doctorId, startDate, endDateStr, withSync);
+      const fetchPromise = availabilityApi.getPsychologistAvailabilityRange(doctorId, startDate, endDateStr, withSync);
       const response = await Promise.race([fetchPromise, timeoutPromise]);
       
       if (response.success && response.data && response.data.data) {

@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { isApiError } from '@/lib/api/errors';
 import { publicApi } from '@/lib/api/public';
-import { publicApi as therapistsApi } from '@/lib/backendApi';
+import { availabilityApi } from '@/lib/api/client';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 import HowItWorks from '@/components/HowItWorks';
 import VideosShowcase from '@/components/VideosShowcase';
@@ -465,7 +465,7 @@ export default function AdsLandingPage() {
         setTimeout(() => reject(new Error('Timeout')), 5000)
       );
 
-      const fetchPromise = therapistsApi.getPsychologistAvailabilityRange(doctorId, startDate, endDateStr, withSync);
+      const fetchPromise = availabilityApi.getPsychologistAvailabilityRange(doctorId, startDate, endDateStr, withSync);
       const response = await Promise.race([fetchPromise, timeoutPromise]);
       
       if (response.success && response.data && response.data.data) {

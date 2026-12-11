@@ -23,9 +23,8 @@ import {
   UpdatedAgo,
   useUrlFilters,
 } from '@/components/admin/kit';
-import { adminApi, sessionsApi } from '@/lib/backendApi';
+import { adminApi, sessionsApi, refundsApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
-import { refundsApi } from '@/lib/staffApi';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
 import BookingDialogs from './BookingDialogs';
 import BookingDrawer from './BookingDrawer';

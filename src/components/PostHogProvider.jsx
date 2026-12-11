@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import posthog from 'posthog-js'
 import { getConsent, onConsent } from '@/analytics/consent'
 import { redactUrl, redactPath } from '@/analytics/redact'
+import { apiOrigin } from '@/lib/api/config'
 
 // Global error handler to suppress PostHog blocked requests
 if (typeof window !== 'undefined') {
@@ -123,14 +124,12 @@ export function PostHogProvider({ children }) {
       const getBackendDomains = () => {
         const domains = new Set() // Use Set to avoid duplicates
         
-        // Get backend URL from environment
-        const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL
-        
+        // The API's origin (lib/api/config)
+        const backendUrl = apiOrigin()
+
         if (backendUrl) {
           try {
-            // Remove /api suffix if present and extract domain
-            const urlWithoutApi = backendUrl.replace(/\/api\/?$/, '')
-            const url = new URL(urlWithoutApi)
+            const url = new URL(backendUrl)
             // Add domain (hostname:port or just hostname)
             const domain = url.port ? `${url.hostname}:${url.port}` : url.hostname
             domains.add(domain)

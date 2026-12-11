@@ -22,7 +22,7 @@ const mockApi = {
   listViews: async () => ({ success: true, data: { shared: [], mine: [] } }),
   getRecordHistory: async () => [],
 };
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockApi[k](...a) }),
 }));
 

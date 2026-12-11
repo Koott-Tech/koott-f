@@ -22,19 +22,18 @@ const mockLeads = {
 };
 const mockTasks = { create: jest.fn(), people: jest.fn() };
 const mockLeadGet = jest.fn();
-jest.mock('../../../../lib/staffApi.js', () => ({
-  leadsApi: new Proxy({}, { get: (_t, k) => (...a) => mockLeads[k](...a) }),
+jest.mock('../../../../lib/api/staff', () => ({
+  // leadsApi is one group now: the single-lead read and the list and writes.
+  leadsApi: new Proxy({}, { get: (_t, k) => (k === 'get' ? (...a) => mockLeadGet(...a) : (...a) => mockLeads[k](...a)) }),
   tasksApi: new Proxy({}, { get: (_t, k) => (...a) => mockTasks[k](...a) }),
   staffFetch: jest.fn(async () => ({})),
-}));
-jest.mock('../../../../lib/backendApi.js', () => ({
-  leadsApi: { get: (...a) => mockLeadGet(...a) },
   adminApi: {
     getRecordHistory: async () => [],
     getClientSummary: async () => ({ client: { id: 'c9', name: 'Asha Menon' } }),
     listViews: async () => ({ success: true, data: { shared: [], mine: [] } }),
   },
 }));
+
 jest.mock('../../../../contexts/AuthContext.js', () => ({ useAuth: () => ({ user: { id: 'me', role: 'operations' } }) }));
 
 jest.mock('next/navigation', () => {

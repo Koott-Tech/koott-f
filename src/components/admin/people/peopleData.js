@@ -7,13 +7,13 @@
 //   filters  q, role (comma list), team (<id> | none), status (active | offboarded | all)
 //   drawer   person=<person key, e.g. user:<id>>; open=<id or key> (⌘K) becomes person=
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { peopleApi } from '@/lib/staffApi';
+import { peopleApi } from '@/lib/api/staff';
 
 /** The drawer's URL key: ?person=<key>. */
 export const PERSON_DRAWER_KEY = 'person';
 /** Saved views page key. */
 export const PEOPLE_VIEWS_PAGE = 'people';
-/** The list endpoint (staffApi's base), for CSV. */
+/** The list endpoint (lib/api/staff's staffFetch base), for CSV. */
 export const PEOPLE_ENDPOINT = '/people';
 
 export const NO_TEAM = 'none';

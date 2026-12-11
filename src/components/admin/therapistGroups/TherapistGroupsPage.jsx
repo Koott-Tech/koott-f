@@ -21,7 +21,7 @@ import {
   useDebouncedValue,
   useUrlFilters,
 } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { GroupForm, ListingPatternForm, Swatch } from './GroupForms';
 import GroupsReport from './GroupsReport';
 import {

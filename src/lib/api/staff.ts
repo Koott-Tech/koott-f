@@ -1,764 +1,16 @@
-import { clearAuthData, getRefreshTokenCallback, getStoredToken, setRefreshTokenCallback } from './api/session';
+/**
+ * The `staff` section (AD-6, AD-9, story 1.2): the therapist, admin, finance,
+ * operations and superadmin screens. Browser only and loosely typed (AD-9).
+ * The groups from lib/backendApi keep their names and methods; the ones from
+ * lib/staffApi are in lib/api/staff-ops. Each call sends and answers what it did.
+ * Add a call: a method on the group that owns the path, through apiRequest (the
+ * 'app' profile), requestWithoutSignOut (a 403 that must not sign out) or
+ * staffFetch, and a fixture in e2e/support/mock/fixtures.
+ */
 
-// The refresh hook lives in lib/api/session (story 1.2); re-exported for old importers.
-export { setRefreshTokenCallback };
-
-const BACKEND_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-
-
-// Request deduplication - prevent duplicate simultaneous requests
-const pendingRequests = new Map();
-
-// Regional detection for timeout adjustment
-const detectRegion = () => {
-  if (typeof window === 'undefined') return 'default';
-  
-  try {
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    // Middle East and high-latency regions
-    const highLatencyRegions = [
-      'Asia/Dubai', 'Asia/Qatar', 'Asia/Kuwait', 'Asia/Bahrain', 
-      'Asia/Riyadh', 'Asia/Muscat', 'Asia/Abu_Dhabi', 'Asia/Doha'
-    ];
-    return highLatencyRegions.some(tz => timezone === tz) ? 'high-latency' : 'default';
-  } catch (error) {
-    return 'default';
-  }
-};
-
-// Get timeout based on region and endpoint type
-const getTimeoutForRequest = (endpoint) => {
-  const isPaymentEndpoint = endpoint.includes('/payment/');
-  const isRescheduleEndpoint = endpoint.includes('/reschedule') || endpoint.includes('/reschedule-request');
-  const isRecurringBlocksEndpoint = endpoint.includes('/recurring-blocks');
-  const isDateBlocksEndpoint = endpoint.includes('/date-blocks')
-    || endpoint.includes('/blocking-options');
-  const region = detectRegion();
-  
-  // Payment and reschedule endpoints always get 30s
-  if (isPaymentEndpoint || isRescheduleEndpoint) {
-    return 30000;
-  }
-  // Blocks: several Google Calendar calls, a DB upsert, and an availability
-  // sync — together these can exceed 15s.
-  if (isRecurringBlocksEndpoint || isDateBlocksEndpoint) {
-    return 45000;
-  }
-  // Bulk admin session listing can be slow on large date ranges
-  if (endpoint.includes('/admin/sessions/all')) {
-    return 60000;
-  }
-  // Public psychologist availability range: optional ?sync=1 runs GCal sync — must not abort at 15s
-  if (endpoint.includes('/availability/psychologist/') && endpoint.includes('/range')) {
-    return 60000;
-  }
-  // Finance month views can touch large historical ranges and Render cold starts.
-  if (
-    endpoint.includes('/finance/payouts') ||
-    endpoint.includes('/finance/commissions') ||
-    endpoint.includes('/finance/doctors/')
-  ) {
-    return 60000;
-  }
-  
-  // High-latency regions get 25s, others get 15s
-  return region === 'high-latency' ? 25000 : 15000;
-};
-
-// Helper function to handle API responses
-const handleResponse = async (response, options = {}) => {
-  if (!response.ok) {
-    try {
-      const error = await response.json();
-      
-      // Only log errors if not silenced
-      if (!options.silent) {
-        console.error('Backend API Error Response:', {
-          status: response.status,
-          statusText: response.statusText,
-          // Don't log full error object to avoid exposing sensitive data
-          errorMessage: error?.message || error?.error || 'Unknown error',
-          // Don't log headers to avoid exposing tokens or sensitive headers
-        });
-      }
-      
-      // Handle authentication/authorization errors - auto logout
-      // Skip auto-redirect for login/register endpoints (they handle errors themselves)
-      const isAuthEndpoint = options.endpoint?.includes('/auth/login') || 
-                            options.endpoint?.includes('/auth/register');
-      
-      // For login/register endpoints, let them handle their own errors (including 400 for validation/duplicate email)
-      if (isAuthEndpoint && (response.status === 400 || response.status === 401 || response.status === 403)) {
-        // Return the actual error message from the backend for login/register
-        const backendError = error?.message || error?.error || 'Authentication failed';
-        // Create and throw error immediately - don't let it fall through to other handlers
-        // This error will be caught by the outer catch and re-thrown
-        const authError = new Error(backendError);
-        // Store the error in a way that won't be caught by the parseError handler
-        throw authError;
-      }
-      
-      if ((response.status === 401 || response.status === 403) && !isAuthEndpoint) {
-        // 403 from CSRF (Origin/Referer check) must not clear auth - it's a config issue, not a session issue.
-        // In production, backend returns 403 when ALLOWED_ORIGINS doesn't include the frontend origin.
-        const isCsrfFailure = response.status === 403 && (
-          (error?.message && (error.message.includes('CSRF') || error.message.includes('ALLOWED_ORIGINS'))) ||
-          (error?.error && String(error.error).includes('CSRF'))
-        );
-        if (isCsrfFailure) {
-          throw new Error(error?.message || error?.error || 'CSRF validation failed. Ensure the backend ALLOWED_ORIGINS includes this site\'s URL.');
-        }
-
-        // Check if it's a token expiration error
-        const isTokenExpired = error.error === 'Token expired' || 
-                              error.error === 'bad_jwt' || 
-                              error.message?.includes('expired') ||
-                              error.message?.includes('token is expired');
-        
-        // Auth error detected
-        
-        // Clear auth data
-        if (typeof window !== 'undefined') {
-          clearAuthData();
-          
-          // Store error message for auth modal to display
-          const errorMsg = isTokenExpired 
-            ? 'Your session has expired. Please log in again to continue.' 
-            : 'Authentication failed. Please log in again.';
-          localStorage.setItem('auth_error', errorMsg);
-          
-          // Redirect to home - auth modal will be shown by components that need it
-          window.location.href = '/';
-        }
-        
-        throw new Error(isTokenExpired ? 'Session expired' : 'Authentication failed');
-      }
-      
-      // Handle empty error responses
-      if (!error || Object.keys(error).length === 0) {
-        if (response.status === 404) {
-          throw new Error('Resource not found');
-        } else if (response.status === 204) {
-          // No content - this is often successful for DELETE operations
-          return null;
-        } else if (response.status === 200) {
-          // 200 with empty response - this is successful but no data
-          return null;
-        } else {
-          throw new Error(`HTTP error! status: ${response.status} - ${response.statusText}`);
-        }
-      }
-      
-      // Preserve backend message and attach validation details for 400 so UI can show them
-      const errorMsg = error?.message || error?.error || `HTTP error! status: ${response.status}`;
-      const err = new Error(errorMsg);
-      // Keep the status and the backend's code (e.g. WITHIN_24H / NEEDS_TEAM) for the UI.
-      err.status = response.status;
-      if (error?.code) err.code = error.code;
-      if (error?.kind) err.kind = error.kind;
-      // Field errors { errors: { field: message } } for forms (FormDrawer).
-      if (error?.errors && typeof error.errors === 'object' && !Array.isArray(error.errors)) err.errors = error.errors;
-      if (response.status === 400 && error?.details && Array.isArray(error.details)) {
-        err.details = error.details;
-      }
-      throw err;
-    } catch (parseError) {
-      // If this is already an Error object (from our throw above), re-throw it immediately
-      // This preserves the original error message from the backend
-      if (parseError instanceof Error && parseError.message && !parseError.message.includes('HTTP error')) {
-        // This is a valid error we threw - re-throw it as-is
-        throw parseError;
-      }
-      
-      // Only log if it's actually a parse error (not an Error we threw)
-      if (!(parseError instanceof Error)) {
-      console.error('Failed to parse error response:', parseError);
-      }
-      
-      // If JSON parsing fails, provide a more helpful error message
-      let errorMessage = `HTTP error! status: ${response.status}`;
-      if (response.statusText) {
-        errorMessage += ` - ${response.statusText}`;
-      }
-      
-      // Add specific error messages for common status codes
-      // But preserve any specific error message we might have
-      const isAuthEndpoint = options.endpoint?.includes('/auth/login') || 
-                            options.endpoint?.includes('/auth/register');
-      
-      switch (response.status) {
-        case 400:
-          // For auth endpoints, preserve the error message we threw earlier
-          // The error should have been re-thrown above, but if we reach here, use the error message
-          if (isAuthEndpoint) {
-            // If parseError is an Error with a message, use it (it should have been re-thrown, but just in case)
-            if (parseError instanceof Error && parseError.message && !parseError.message.includes('HTTP error')) {
-              errorMessage = parseError.message;
-            } else {
-              // Fallback: try to get message from the error object if available
-          errorMessage = 'Please check your input and try again.';
-            }
-          } else {
-            errorMessage = 'Please check your input and try again.';
-          }
-          break;
-        case 401:
-        case 403:
-          // Auto logout on auth errors even if parsing fails
-          // Skip auto-redirect for login/register endpoints (they handle errors themselves)
-          const isAuthEndpointParse = options.endpoint?.includes('/auth/login') || 
-                                options.endpoint?.includes('/auth/register');
-          if (typeof window !== 'undefined' && !isAuthEndpointParse) {
-            clearAuthData();
-            localStorage.setItem('auth_error', 'Your session has expired. Please log in again.');
-            window.location.href = '/';
-          }
-          // For login/register endpoints, provide a more helpful message
-          if (isAuthEndpointParse) {
-            errorMessage = 'Invalid email or password. No account found. Please create a new account.';
-          } else {
-          errorMessage = 'Authentication required. Please log in again.';
-          }
-          break;
-        case 404:
-          errorMessage = 'Resource not found. The requested endpoint does not exist.';
-          break;
-        case 500:
-          errorMessage = 'Internal server error. Please try again later.';
-          break;
-        case 502:
-        case 503:
-        case 504:
-          errorMessage = 'Service temporarily unavailable. Please try again later.';
-          break;
-      }
-      
-      throw new Error(errorMessage);
-    }
-  }
-  
-  // Handle successful responses
-  try {
-    const responseText = await response.text();
-    
-    // Handle empty responses
-    if (!responseText || responseText.trim() === '') {
-      return null;
-    }
-    
-    return JSON.parse(responseText);
-  } catch (parseError) {
-    console.error('Response parsing failed:', parseError);
-    throw new Error('Invalid response format from server');
-  }
-};
-
-// Helper function to make API requests with token refresh support, retry logic, and deduplication
-async function apiRequest(endpoint, options = {}) {
-  const url = `${BACKEND_BASE_URL}${endpoint}`;
-  
-  // Request deduplication - prevent duplicate simultaneous requests
-  const requestKey = `${endpoint}-${JSON.stringify(options)}`;
-  if (pendingRequests.has(requestKey)) {
-    return pendingRequests.get(requestKey);
-  }
-  
-  // Get token from localStorage if available
-  let token = typeof window !== 'undefined' ? getStoredToken() : null;
-  
-  const makeRequest = async (authToken, retryCount = 0) => {
-    const timeoutMs = getTimeoutForRequest(endpoint);
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-    
-    const config = {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authToken && { 'Authorization': `Bearer ${authToken}` }),
-        ...options.headers,
-      },
-      signal: controller.signal,
-      ...options,
-    };
-
-    try {
-      const response = await fetch(url, config);
-      clearTimeout(timeoutId);
-      
-      // If we get a 401 and have a refresh callback, try to refresh the token
-      if (response.status === 401 && getRefreshTokenCallback() && authToken) {
-        const newToken = await getRefreshTokenCallback()();
-        
-        if (newToken && newToken !== authToken) {
-          // Retry the request with the new token
-          const retryConfig = {
-            ...config,
-            headers: {
-              ...config.headers,
-              'Authorization': `Bearer ${newToken}`,
-            },
-          };
-          clearTimeout(timeoutId);
-          return await fetch(url, retryConfig);
-        }
-      }
-      
-      return response;
-    } catch (error) {
-      clearTimeout(timeoutId);
-      
-      // Better error messages
-      if (error.name === 'AbortError') {
-        const isNetworkError = typeof navigator !== 'undefined' && !navigator.onLine;
-        throw new Error(
-          isNetworkError 
-            ? 'No internet connection. Please check your network and try again.'
-            : `Request timeout after ${timeoutMs}ms. The server may be slow or unreachable. Please try again.`
-        );
-      }
-      
-      if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
-        // Provide more helpful error message with endpoint info
-        const endpointInfo = endpoint ? ` while calling ${endpoint}` : '';
-        throw new Error(`Unable to connect to the server${endpointInfo}. Please check if the backend server is running and try again.`);
-      }
-      
-      throw error;
-    }
-  };
-
-  // Retry logic with exponential backoff — read requests only. A POST/PUT/DELETE that
-  // failed with a 5xx or timed out may still have worked on the server (a Razorpay order,
-  // a booking, a payment record), so repeating it could create duplicates.
-  const method = String(options.method || 'GET').toUpperCase();
-  const retryable = method === 'GET' || method === 'HEAD';
-  // options.retries caps the 5xx/timeout retries (default 2). The admin shell's
-  // background calls pass 0: /api/admin/* is rate limited per person.
-  const readRetries = Number.isInteger(options.retries) ? Math.max(0, options.retries) : 2;
-  const makeRequestWithRetry = async (authToken, maxRetries = retryable ? readRetries : 0) => {
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        const response = await makeRequest(authToken, attempt);
-        
-        // Success or client error (4xx) - don't retry
-        if (response.ok || response.status < 500) {
-          return response;
-        }
-        
-        // Server error (5xx) - retry
-        if (attempt < maxRetries && response.status >= 500) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 5000); // Exponential backoff, max 5s
-          await new Promise(resolve => setTimeout(resolve, delay));
-          continue;
-        }
-        
-        return response;
-      } catch (error) {
-        // Network/timeout errors - retry
-        if (attempt < maxRetries && (
-          error.message.includes('timeout') || 
-          error.message.includes('network') ||
-          error.message.includes('Failed to fetch')
-        )) {
-          const delay = Math.min(1000 * Math.pow(2, attempt), 5000);
-          await new Promise(resolve => setTimeout(resolve, delay));
-          continue;
-        }
-        throw error;
-      }
-    }
-  };
-
-  const requestPromise = (async () => {
-    try {
-      const response = await makeRequestWithRetry(token);
-      return await handleResponse(response, { silent: options.silent, endpoint: endpoint });
-    } finally {
-      // Clean up pending request
-      pendingRequests.delete(requestKey);
-    }
-  })();
-  
-  // Store pending request
-  pendingRequests.set(requestKey, requestPromise);
-  
-  try {
-    return await requestPromise;
-  } catch (error) {
-    // Only log errors if not silenced
-    if (!options.silent) {
-      console.error('API Request Failed:', {
-        url,
-        error: error.message,
-        errorType: error.constructor.name,
-        errorStack: error.stack,
-        fullError: error
-      });
-    }
-    throw error;
-  }
-}
-
-// Authentication API
-export const authApi = {
-  // Client registration (only clients can register)
-  async registerClient(clientData) {
-    return apiRequest('/auth/register/client', {
-      method: 'POST',
-      body: JSON.stringify(clientData),
-    });
-  },
-
-  // User login (all user types)
-  async login(credentials) {
-    return apiRequest('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(credentials),
-    });
-  },
-
-  // Get registration information
-  async getRegistrationInfo() {
-    return apiRequest('/auth/registration-info');
-  },
-
-  // Get current user profile
-  async getProfile(options = {}) {
-    return apiRequest('/auth/profile', options);
-  },
-
-  // Update profile picture
-  async updateProfilePicture(profilePictureUrl) {
-    return apiRequest('/auth/profile-picture', {
-      method: 'PUT',
-      body: JSON.stringify({ profile_picture_url: profilePictureUrl }),
-    });
-  },
-
-  // Change password
-  async changePassword(passwords) {
-    return apiRequest('/auth/change-password', {
-      method: 'PUT',
-      body: JSON.stringify(passwords),
-    });
-  },
-
-  // Logout
-  async logout() {
-    return apiRequest('/auth/logout', {
-      method: 'POST',
-    });
-  },
-
-  // Send password reset OTP
-  async sendPasswordResetOTP(email) {
-    return apiRequest('/auth/forgot-password', {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    });
-  },
-
-  // Google OAuth login
-  async googleLogin(idToken) {
-    return apiRequest('/auth/google-login', {
-      method: 'POST',
-      body: JSON.stringify({ idToken }),
-    });
-  },
-
-  // Reset password with OTP
-  async resetPassword(email, otp, newPassword) {
-    return apiRequest('/auth/reset-password', {
-      method: 'POST',
-      body: JSON.stringify({ email, otp, newPassword }),
-    });
-  },
-};
-
-// Client API
-export const clientApi = {
-  // Get client profile
-  async getProfile() {
-    return apiRequest('/clients/profile');
-  },
-
-  // Update client profile
-  async updateProfile(profileData) {
-    return apiRequest('/clients/profile', {
-      method: 'PUT',
-      body: JSON.stringify(profileData),
-    });
-  },
-
-  // Get client sessions
-  async getSessions(params = {}) {
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
-    });
-    
-    return apiRequest(`/clients/sessions?${queryParams}`);
-  },
-
-  // Get single session with summary
-  async getSession(sessionId) {
-    return apiRequest(`/clients/sessions/${sessionId}`);
-  },
-
-  // Book a session
-  async bookSession(sessionData) {
-    return apiRequest('/clients/book-session', {
-      method: 'POST',
-      body: JSON.stringify(sessionData),
-    });
-  },
-
-  // Cancel a session
-  async cancelSession(sessionId) {
-    return apiRequest(`/clients/sessions/${sessionId}/cancel`, {
-      method: 'PUT',
-    });
-  },
-
-  // Request reschedule for a session
-  async requestReschedule(sessionId) {
-    return apiRequest(`/clients/sessions/${sessionId}/reschedule-request`, {
-      method: 'POST',
-    });
-  },
-
-  // Reschedule session with new date/time
-  async rescheduleSession(sessionId, rescheduleData) {
-    return apiRequest(`/clients/sessions/${sessionId}/reschedule`, {
-      method: 'PUT',
-      body: JSON.stringify(rescheduleData),
-    });
-  },
-
-  // Less than 24 h before (or a change only the team can make): ask Operations.
-  // kind: 'cancel' | 'reschedule' | 'switch'
-  async requestSessionChange(sessionId, kind, note) {
-    return apiRequest(`/clients/sessions/${sessionId}/change-request`, {
-      method: 'POST',
-      body: JSON.stringify({ kind, note: note || undefined }),
-    });
-  },
-
-  // 24 h or more before a single session: move it to another therapist at a free time.
-  async switchTherapist(sessionId, { psychologist_id, new_date, new_time }) {
-    return apiRequest(`/clients/sessions/${sessionId}/switch-therapist`, {
-      method: 'POST',
-      body: JSON.stringify({ psychologist_id, new_date, new_time }),
-    });
-  },
-
-  // Get free assessment availability for rescheduling
-  async getFreeAssessmentAvailabilityForReschedule(sessionId) {
-    return apiRequest(`/clients/sessions/${sessionId}/free-assessment-availability`, {
-      method: 'GET',
-    });
-  },
-
-  // Submit session feedback
-  async submitSessionFeedback(sessionId, feedbackData) {
-    return apiRequest(`/clients/sessions/${sessionId}/feedback`, {
-      method: 'POST',
-      body: JSON.stringify(feedbackData),
-    });
-  },
-
-  // A note from the client to their therapist on their own upcoming session
-  // (sessions.client_note). An empty note clears it. Answers { id, client_note }.
-  async saveSessionNote(sessionId, note) {
-    return apiRequest(`/clients/sessions/${sessionId}/note`, {
-      method: 'PUT',
-      body: JSON.stringify({ note }),
-      silent: true,
-    });
-  },
-
-  // The follow-up nudge on Home: last therapist, last session date and a few free
-  // slots with them. Its own fetch rather than apiRequest, whose 401/403 handling signs
-  // the visitor out and redirects: a nudge must never do that. Parsed JSON on 2xx,
-  // null on anything else (no nudge); auth state is never touched.
-  async getFollowUp() {
-    try {
-      const token = typeof window !== 'undefined' ? getStoredToken() : null;
-      const res = await fetch(`${BACKEND_BASE_URL}/clients/follow-up`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token && { Authorization: `Bearer ${token}` }),
-        },
-      });
-      if (!res.ok) return null;
-      return await res.json();
-    } catch (_) {
-      return null;
-    }
-  },
-
-  // The client's own refunds, read-only (the admin queue is a different route).
-  async getRefunds() {
-    return apiRequest('/clients/refunds', { method: 'GET' });
-  },
-
-  // Get client packages
-  async getClientPackages() {
-    return apiRequest('/clients/packages', {
-      method: 'GET'
-    });
-  },
-
-  // Book remaining session from package
-  async bookRemainingSession(data) {
-    return apiRequest('/clients/book-remaining-session', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  },
-
-  // Reserve assessment slot for payment
-  async reserveAssessmentSlot(data) {
-    return apiRequest('/clients/assessments/reserve-slot', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  },
-
-  // Book assessment session (after payment)
-  async bookAssessment(data) {
-    return apiRequest('/clients/assessments/book', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  },
-
-  // Get assessment sessions
-  async getAssessmentSessions(params = {}) {
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
-    });
-    return apiRequest(`/clients/assessments/sessions?${queryParams}`);
-  },
-
-  // Reschedule assessment session (client)
-  async rescheduleAssessmentSession(assessmentSessionId, data) {
-    return apiRequest(`/clients/assessments/sessions/${assessmentSessionId}/reschedule`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  },
-
-  // Reserve time slot for payment
-  async reserveSlot(data) {
-    return apiRequest('/clients/reserve-slot', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  },
-
-  // Get available psychologists
-  async getPsychologists(params = {}) {
-    const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
-    });
-    
-    return apiRequest(`/clients/psychologists?${queryParams}`);
-  },
-
-  // Get client receipts
-  async getReceipts() {
-    return apiRequest('/clients/receipts');
-  },
-
-  // What the client paid and what came back (only money actually taken), newest first.
-  async getPayments() {
-    return apiRequest('/clients/payments');
-  },
-
-  // The server-built Google Calendar link for one of the client's sessions: { data: { google, ics } }.
-  async getSessionCalendarLink(sessionId) {
-    return apiRequest(`/clients/sessions/${sessionId}/calendar`);
-  },
-
-  // Download one of the client's sessions as a .ics file (Apple / Outlook calendars).
-  async downloadSessionIcs(sessionId) {
-    const token = getStoredToken();
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
-    let response;
-    try {
-      response = await fetch(`${BACKEND_BASE_URL}/clients/sessions/${sessionId}/calendar.ics`, {
-        method: 'GET',
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
-    } catch {
-      // A network failure surfaces as a bare TypeError ("Failed to fetch").
-      throw new Error('Couldn\u2019t reach Koott. Check your connection and try again.');
-    }
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ message: 'Failed to download the calendar file' }));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-    }
-
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'koott-session.ics';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-    return { success: true };
-  },
-
-  // Download receipt (returns blob for PDF download)
-  async downloadReceipt(receiptId) {
-    const token = getStoredToken();
-    if (!token) {
-      throw new Error('No authentication token found');
-    }
-
-    // Use BACKEND_BASE_URL which already includes /api, so just add the path
-    const response = await fetch(`${BACKEND_BASE_URL}/clients/receipts/${receiptId}/download`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ message: 'Failed to download receipt' }));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-    }
-
-    // Check if response is a PDF (content-type: application/pdf)
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/pdf')) {
-      // Return blob for PDF download
-      const blob = await response.blob();
-      return { success: true, blob, contentType: 'application/pdf' };
-    } else {
-      // Fallback: try to parse as JSON (for legacy responses with downloadUrl)
-      const data = await response.json();
-      return data;
-    }
-  },
-
-  // Get receipt by Razorpay order ID
-  async getReceiptByOrderId(orderId) {
-    // Add cache-busting timestamp to prevent stale data
-    const timestamp = Date.now();
-    return apiRequest(`/clients/receipts/order/${orderId}?_t=${timestamp}`);
-  },
-};
+import { ApiError, requestIdOf } from './errors';
+import { appRequest as apiRequest, appUpload, request, staffRequest, type RequestOptions } from './request';
+import { getStoredToken } from './session';
 
 // Psychologist API
 export const psychologistApi = {
@@ -776,10 +28,10 @@ export const psychologistApi = {
   },
 
   // Get psychologist sessions
-  async getSessions(params = {}) {
+  async getSessions(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/psychologists/sessions?${queryParams}`);
@@ -813,19 +65,9 @@ export const psychologistApi = {
 
   // Upload session completion attachment (psychologist)
   async uploadAttachment(file) {
-    const url = `${BACKEND_BASE_URL}/psychologists/upload/file`;
-    const token = typeof window !== 'undefined' ? getStoredToken() : null;
     const formData = new FormData();
     formData.append('file', file);
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
-      body: formData,
-    });
-    const result = await handleResponse(response);
-    return result;
+    return appUpload('/psychologists/upload/file', formData);
   },
 
   // Mark session as no-show
@@ -896,10 +138,10 @@ export const psychologistApi = {
   },
 
   // Get availability
-  async getAvailability(params = {}) {
+  async getAvailability(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/psychologists/availability?${queryParams}`);
@@ -966,20 +208,20 @@ export const psychologistApi = {
   },
 
   // Get Google Calendar events
-  async getGoogleCalendarEvents(params = {}) {
+  async getGoogleCalendarEvents(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/psychologists/google-calendar/events?${queryParams}`);
   },
 
   // Get notifications
-  async getNotifications(params = {}) {
+  async getNotifications(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/notifications?${queryParams}`);
@@ -1012,7 +254,6 @@ export const psychologistApi = {
   },
 };
 
-// Admin API
 /**
  * One request that never signs the person out: apiRequest clears the session
  * on any 401/403, but some admin endpoints answer 403 by design (history for
@@ -1021,37 +262,32 @@ export const psychologistApi = {
  * Resolves the parsed body. Throws an Error with err.status (0: unreachable),
  * and err.code / err.errors when the backend sends them.
  */
-async function requestWithoutSignOut(endpoint, { method = 'GET', body, fallbackMessage } = {}) {
-  const url = `${BACKEND_BASE_URL}${endpoint}`;
-  const send = (token) => fetch(url, {
-    method,
-    headers: {
-      Accept: 'application/json',
-      ...(body !== undefined && { 'Content-Type': 'application/json' }),
-      ...(token && { Authorization: `Bearer ${token}` }),
-    },
-    ...(body !== undefined && { body: JSON.stringify(body) }),
-  });
-  const token = typeof window !== 'undefined' ? getStoredToken() : null;
-  let response;
+async function requestWithoutSignOut(
+  endpoint: string,
+  { method = 'GET', body, fallbackMessage }: { method?: string; body?: unknown; fallbackMessage?: (status: number) => string } = {},
+): Promise<any> {
+  let response: Response;
   try {
-    response = await send(token);
-    if (response.status === 401 && getRefreshTokenCallback() && token) {
-      const newToken = await getRefreshTokenCallback()();
-      if (newToken && newToken !== token) response = await send(newToken);
-    }
+    response = await request<Response>(endpoint, {
+      profile: 'response',
+      method,
+      headers: { Accept: 'application/json' },
+      json: body !== undefined,
+      auth: true,
+      refresh: true,
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
   } catch {
-    const err = new Error('Couldn’t reach the server.');
-    err.status = 0;
-    throw err;
+    throw new ApiError('Couldn’t reach the server.', { status: 0, code: 'network' });
   }
-  const data = await response.json().catch(() => null);
+  const data: any = await response.json().catch(() => null);
   if (!response.ok || data?.success === false) {
-    const err = new Error(data?.message || data?.error || fallbackMessage?.(response.status) || `Request failed (${response.status})`);
-    err.status = response.status;
-    if (data?.code) err.code = data.code;
-    if (data?.errors && typeof data.errors === 'object' && !Array.isArray(data.errors)) err.errors = data.errors;
-    throw err;
+    throw new ApiError(data?.message || data?.error || fallbackMessage?.(response.status) || `Request failed (${response.status})`, {
+      status: response.status,
+      requestId: requestIdOf(response),
+      code: data?.code ? data.code : null,
+      ...(data?.errors && typeof data.errors === 'object' && !Array.isArray(data.errors) && { errors: data.errors }),
+    });
   }
   return data;
 }
@@ -1087,16 +323,9 @@ export const adminApi = {
    * Resolves { blob, filename }; the filename comes from Content-Disposition.
    */
   async downloadCsv(endpoint, fallbackName = 'export.csv') {
-    const url = `${BACKEND_BASE_URL}${endpoint}`;
-    const get = (token) => fetch(url, {
-      headers: { Accept: 'text/csv', ...(token && { Authorization: `Bearer ${token}` }) },
+    const response = await request<Response>(endpoint, {
+      profile: 'response', headers: { Accept: 'text/csv' }, auth: true, refresh: true,
     });
-    const token = typeof window !== 'undefined' ? getStoredToken() : null;
-    let response = await get(token);
-    if (response.status === 401 && getRefreshTokenCallback() && token) {
-      const newToken = await getRefreshTokenCallback()();
-      if (newToken && newToken !== token) response = await get(newToken);
-    }
     if (!response.ok) {
       const body = await response.json().catch(() => null);
       throw new Error(body?.message || body?.error || `Export failed (${response.status})`);
@@ -1143,7 +372,7 @@ export const adminApi = {
    * resource narrows it to one kind of record ('client' | 'lead' | 'session' |
    * 'staff'), e.g. a staff member's role changes on Roles and access.
    */
-  async getRecordHistory(recordId, { resource } = {}) {
+  async getRecordHistory(recordId, { resource }: any = {}) {
     const qs = `record=${encodeURIComponent(recordId)}${resource ? `&resource=${encodeURIComponent(resource)}` : ''}`;
     const body = await requestWithoutSignOut(`/leads/access-log?${qs}`, {
       fallbackMessage: (status) => `History failed to load (${status})`,
@@ -1190,7 +419,7 @@ export const adminApi = {
    * callers cache it (useMetrics: 60 s per period). Resolves the answer
    * { success, data: { period, previous, kpis, funnel, utilisation } }.
    */
-  async getMetrics({ from, to } = {}) {
+  async getMetrics({ from, to }: any = {}) {
     const qs = new URLSearchParams();
     if (from) qs.set('from', from);
     if (to) qs.set('to', to);
@@ -1207,30 +436,30 @@ export const adminApi = {
   },
 
   // Get all users
-  async getUsers(params = {}) {
+  async getUsers(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/admin/users?${queryParams}`);
   },
 
   // Get all psychologists directly from psychologists table
-  async getPsychologists(params = {}) {
+  async getPsychologists(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/admin/psychologists?${queryParams}`);
   },
 
   // Lazily fetch sessions/bookings for a single psychologist from the doctors action menu
-  async getPsychologistBookingDetails(psychologistId, params = {}) {
+  async getPsychologistBookingDetails(psychologistId, params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') queryParams.append(key, value);
+      if (value !== undefined && value !== null && value !== '') queryParams.append(key, value as string);
     });
 
     const queryString = queryParams.toString();
@@ -1259,10 +488,10 @@ export const adminApi = {
   },
 
   // Get platform statistics
-  async getPlatformStats(params = {}) {
+  async getPlatformStats(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     const queryString = queryParams.toString();
@@ -1271,10 +500,10 @@ export const adminApi = {
   },
 
   // Search users
-  async searchUsers(params = {}) {
+  async searchUsers(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/admin/search/users?${queryParams}`);
@@ -1298,38 +527,18 @@ export const adminApi = {
 
   // Upload image (admin). Optional `bucket` targets a specific storage bucket
   // (allowlist on backend: 'profile-pictures' default, 'manual-bookings' for payment proofs, etc.)
-  async uploadImage(file, options = {}) {
-    const url = `${BACKEND_BASE_URL}/admin/upload/image`;
-    const token = typeof window !== 'undefined' ? getStoredToken() : null;
+  async uploadImage(file, options: any = {}) {
     const formData = new FormData();
     formData.append('file', file);
     if (options.bucket) formData.append('bucket', options.bucket);
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
-      body: formData,
-    });
-    const result = await handleResponse(response);
-    return result;
+    return appUpload('/admin/upload/image', formData);
   },
 
   // Upload document (admin). E.g. event materials (PDF, PPTX)
   async uploadDocument(file) {
-    const url = `${BACKEND_BASE_URL}/admin/upload/document`;
-    const token = typeof window !== 'undefined' ? getStoredToken() : null;
     const formData = new FormData();
     formData.append('file', file);
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...(token && { 'Authorization': `Bearer ${token}` }),
-      },
-      body: formData,
-    });
-    const result = await handleResponse(response);
-    return result;
+    return appUpload('/admin/upload/document', formData);
   },
 
   // Delete psychologist (admin only)
@@ -1524,7 +733,7 @@ export const adminApi = {
   },
 
   // Booking-flow leads: numbers verified by WhatsApp code, booked or not
-  async getBookingLeads({ status = 'all', q = '' } = {}) {
+  async getBookingLeads({ status = 'all', q = '' }: any = {}) {
     const params = new URLSearchParams({ status });
     if (q) params.set('q', q);
     return apiRequest(`/admin/booking-leads?${params}`);
@@ -1542,7 +751,7 @@ export const adminApi = {
    * S3.1): GET /admin/psychologists/:id/availability for that date. No
    * retries (the admin API is rate limited per person); callers cache it.
    */
-  async getFreeTimes(psychologistId, date, { type, excludeSessionId } = {}) {
+  async getFreeTimes(psychologistId, date, { type, excludeSessionId }: any = {}) {
     const q = new URLSearchParams({ startDate: date, endDate: date });
     if (type) q.set('type', type);
     if (excludeSessionId) q.set('excludeSessionId', excludeSessionId);
@@ -1553,13 +762,13 @@ export const adminApi = {
   },
 
   /** Clients matching a name or email (the Bookings forms' client picker). No retries. */
-  async searchClients(search = '', { limit = 100 } = {}) {
+  async searchClients(search = '', { limit = 100 }: any = {}) {
     const q = new URLSearchParams({ role: 'client', limit: String(limit), light: '1' });
     if (search) q.set('search', search);
     return apiRequest(`/admin/users?${q}`, { retries: 0, silent: true });
   },
 
-  async getPsychologistAvailabilityForReschedule(psychologistId, startDate, endDate, { type, excludeSessionId } = {}) {
+  async getPsychologistAvailabilityForReschedule(psychologistId, startDate, endDate, { type, excludeSessionId }: any = {}) {
     const extra = `${type ? `&type=${type}` : ''}${excludeSessionId ? `&excludeSessionId=${excludeSessionId}` : ''}`;
     return apiRequest(`/admin/psychologists/${psychologistId}/availability?startDate=${startDate}&endDate=${endDate}${extra}`);
   },
@@ -1615,7 +824,7 @@ export const adminApi = {
   },
 
   /** Paginated admin booking list, straight from `sessions`. */
-  async getAdminBookings(params = {}) {
+  async getAdminBookings(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
       if (value === undefined || value === null || value === '') return;
@@ -1748,7 +957,7 @@ export const adminApi = {
   },
 
   /** Therapist roster with booking counts / latest activity. Optional { dateFrom, dateTo }. */
-  async getTherapistsSummary(params = {}) {
+  async getTherapistsSummary(params: any = {}) {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
       if (v === undefined || v === null || v === '') return;
@@ -1834,10 +1043,10 @@ export const adminApi = {
   },
 
   // Counselling Services Management
-  async getCounsellingServices(params = {}) {
+  async getCounsellingServices(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/counselling/admin?${queryParams}`);
@@ -1868,10 +1077,10 @@ export const adminApi = {
   },
 
   // Assessment Services Management
-  async getAssessments(params = {}) {
+  async getAssessments(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/assessments/admin?${queryParams}`);
@@ -1916,9 +1125,9 @@ export const adminApi = {
   },
   
   // Better Parenting CMS (admin)
-  async getBetterParentingPages(params = {}) {
+  async getBetterParentingPages(params: any = {}) {
     const queryParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => { if (value) queryParams.append(key, value); });
+    Object.entries(params).forEach(([key, value]) => { if (value) queryParams.append(key, value as string); });
     return apiRequest(`/better-parenting/admin?${queryParams}`);
   },
   async getBetterParentingPage(id) {
@@ -1943,10 +1152,10 @@ export const adminApi = {
   },
 
   // Get free assessments (admin only)
-  async getFreeAssessments(params = {}) {
+  async getFreeAssessments(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/free-assessments/admin/list${queryParams.toString() ? `?${queryParams}` : ''}`);
@@ -1982,10 +1191,10 @@ export const adminApi = {
   },
 
   // Marketing event pages CMS (/events/[slug])
-  async getEventPagesAdmin(params = {}) {
+  async getEventPagesAdmin(params: any = {}) {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
-      if (v != null && v !== '') q.append(k, v);
+      if (v != null && v !== '') q.append(k, v as string);
     });
     return apiRequest(`/event-pages/admin?${q}`);
   },
@@ -2014,10 +1223,10 @@ export const adminApi = {
 // Careers API
 export const careersApi = {
   // Public list
-  async getCareers(params = {}) {
+  async getCareers(params: any = {}) {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
-      if (v != null && v !== '') query.append(k, v);
+      if (v != null && v !== '') query.append(k, v as string);
     });
     const qs = query.toString();
     return apiRequest(`/careers${qs ? `?${qs}` : ''}`);
@@ -2029,10 +1238,10 @@ export const careersApi = {
   },
 
   // Admin list
-  async getCareersAdmin(params = {}) {
+  async getCareersAdmin(params: any = {}) {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
-      if (v != null && v !== '') query.append(k, v);
+      if (v != null && v !== '') query.append(k, v as string);
     });
     return apiRequest(`/careers/admin?${query.toString()}`);
   },
@@ -2115,10 +1324,10 @@ export const superadminApi = {
   },
 
   // Get platform analytics
-  async getPlatformAnalytics(params = {}) {
+  async getPlatformAnalytics(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/superadmin/analytics/platform?${queryParams}`);
@@ -2133,36 +1342,13 @@ export const superadminApi = {
   },
 
   // Get system logs
-  async getSystemLogs(params = {}) {
+  async getSystemLogs(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/superadmin/logs/system?${queryParams}`);
-  },
-};
-
-// Dashboard API
-export const dashboardApi = {
-  // Get recent users for dashboard
-  async getRecentUsers(limit = 5) {
-    return apiRequest(`/admin/recent-users?limit=${limit}`);
-  },
-
-  // Get recent bookings for dashboard
-  async getRecentBookings(limit = 5) {
-    return apiRequest(`/admin/recent-bookings?limit=${limit}`);
-  },
-
-  // Get dashboard statistics
-  async getDashboardStats() {
-    return apiRequest('/admin/stats/dashboard');
-  },
-
-  // Get recent activities
-  async getRecentActivities(limit = 10) {
-    return apiRequest(`/admin/activities?limit=${limit}`);
   },
 };
 
@@ -2182,7 +1368,7 @@ export const sessionsApi = {
   },
 
   // Get all sessions (admin only)
-  async getAllSessions(params = {}) {
+  async getAllSessions(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
       if (value === undefined || value === null || value === '') return;
@@ -2192,7 +1378,7 @@ export const sessionsApi = {
         });
         return;
       }
-      queryParams.append(key, value);
+      queryParams.append(key, value as string);
     });
 
     return apiRequest(`/admin/sessions/all?${queryParams}`);
@@ -2220,20 +1406,20 @@ export const sessionsApi = {
   },
 
   // Get session statistics (admin only)
-  async getSessionStats(params = {}) {
+  async getSessionStats(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/sessions/stats/overview?${queryParams}`);
   },
 
   // Advanced session search (admin only)
-  async searchSessions(params = {}) {
+  async searchSessions(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
-      if (value) queryParams.append(key, value);
+      if (value) queryParams.append(key, value as string);
     });
     
     return apiRequest(`/sessions/search/advanced?${queryParams}`);
@@ -2255,207 +1441,6 @@ export const sessionsApi = {
   },
 };
 
-// Public API (no authentication required)
-export const publicApi = {
-  // Get all psychologists (public)
-  async getPsychologists() {
-    return apiRequest('/public/psychologists');
-  },
-
-  // Get psychologist availability (public)
-  async getPsychologistAvailability(psychologistId) {
-    return apiRequest(`/availability/public/psychologist/${psychologistId}`);
-  },
-
-  // Get psychologist availability range (public)
-  // If withSync = true, backend will first run a Google Calendar sync
-  // for that psychologist before computing availability (used on therapist profile)
-  async getPsychologistAvailabilityRange(psychologistId, startDate, endDate, withSync = false) {
-    const syncParam = withSync ? '&sync=1' : '';
-    // Add timestamp to prevent browser/API caching
-    const timestamp = Date.now();
-    return apiRequest(
-      `/availability/psychologist/${psychologistId}/range?startDate=${startDate}&endDate=${endDate}${syncParam}&_t=${timestamp}`
-    );
-  },
-
-  // Get psychologist packages (public)
-  async getPsychologistPackages(psychologistId) {
-    return apiRequest(`/public/psychologists/${psychologistId}/packages`);
-  },
-
-  // Get single psychologist details (public)
-  async getPsychologistDetails(psychologistId) {
-    return apiRequest(`/public/psychologists/${psychologistId}/details`);
-  },
-};
-
-// Messages API
-export const messagesApi = {
-  // Get user conversations
-  async getConversations() {
-    return apiRequest('/messages/conversations');
-  },
-
-  // Get messages for a conversation
-  async getMessages(conversationId) {
-    return apiRequest(`/messages/conversations/${conversationId}/messages`);
-  },
-
-  // Send a message
-  async sendMessage(conversationId, messageData) {
-    return apiRequest(`/messages/conversations/${conversationId}/messages`, {
-      method: 'POST',
-      body: JSON.stringify(messageData),
-    });
-  },
-
-  // Mark messages as read
-  async markAsRead(conversationId) {
-    return apiRequest(`/messages/conversations/${conversationId}/read`, {
-      method: 'PUT',
-    });
-  },
-
-  // Create new conversation
-  async createConversation(sessionId) {
-    return apiRequest('/messages/conversations', {
-      method: 'POST',
-      body: JSON.stringify({ sessionId }),
-    });
-  },
-};
-
-// Payment API
-export const paymentApi = {
-  // Create cash payment
-  async createCashPayment(paymentData) {
-    return apiRequest('/payment/cash', {
-      method: 'POST',
-      body: JSON.stringify(paymentData),
-    });
-  },
-
-  // Create payment order
-  async createPaymentOrder(paymentData) {
-    return apiRequest('/payment/create-order', {
-      method: 'POST',
-      body: JSON.stringify(paymentData),
-    });
-  },
-
-  // Get payment status
-  async getPaymentStatus(transactionId) {
-    return apiRequest(`/payment/status/${transactionId}`);
-  },
-
-  // Get booking status by order ID (for success page polling)
-  async getBookingStatusByOrderId(orderId) {
-    return apiRequest(`/payment/booking-status/${orderId}`);
-  },
-
-  // Verify payment signature (optional, doesn't create session)
-  async verifyPaymentSignature(paymentData) {
-    return apiRequest('/payment/verify-signature', {
-      method: 'POST',
-      body: JSON.stringify(paymentData),
-    });
-  },
-};
-
-// Doctors API (for superadmin)
-export const doctorsApi = {
-  async getAll() {
-    return apiRequest('/psychologists');
-  },
-
-  async getById(id) {
-    return apiRequest(`/psychologists/${id}`);
-  },
-
-  async create(doctorData) {
-    return apiRequest('/psychologists', {
-      method: 'POST',
-      body: JSON.stringify(doctorData),
-    });
-  },
-
-  async update(id, doctorData) {
-    return apiRequest(`/psychologists/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(doctorData),
-    });
-  },
-
-  async delete(id) {
-    return apiRequest(`/psychologists/${id}`, {
-      method: 'DELETE',
-    });
-  },
-};
-
-// Users API (for superadmin)
-export const usersApi = {
-  async getAll() {
-    return apiRequest('/admin/users');
-  },
-
-  async getById(id) {
-    return apiRequest(`/admin/users/${id}`);
-  },
-
-  async create(userData) {
-    return apiRequest('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(userData),
-    });
-  },
-
-  async update(id, userData) {
-    return apiRequest(`/admin/users/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(userData),
-    });
-  },
-
-  async delete(id) {
-    return apiRequest(`/admin/users/${id}`, {
-      method: 'DELETE',
-    });
-  },
-};
-
-// Bookings API (for superadmin)
-export const bookingsApi = {
-  async getAll() {
-    return apiRequest('/admin/sessions');
-  },
-
-  async getById(id) {
-    return apiRequest(`/sessions/${id}`);
-  },
-
-  async create(bookingData) {
-    return apiRequest('/sessions', {
-      method: 'POST',
-      body: JSON.stringify(bookingData),
-    });
-  },
-
-  async update(id, bookingData) {
-    return apiRequest(`/sessions/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(bookingData),
-    });
-  },
-
-  async delete(id) {
-    return apiRequest(`/sessions/${id}`, {
-      method: 'DELETE',
-    });
-  },
-};
-
 // Finance API
 export const financeApi = {
   // Therapist groups (internal) — read-only; admins manage them via adminApi
@@ -2463,14 +1448,14 @@ export const financeApi = {
     return apiRequest('/therapist-groups');
   },
 
-  async getTherapistGroupsReport(params = {}) {
+  async getTherapistGroupsReport(params: any = {}) {
     const q = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => { if (v) q.append(k, v); });
+    Object.entries(params).forEach(([k, v]) => { if (v) q.append(k, v as string); });
     return apiRequest(`/therapist-groups/report?${q}`);
   },
 
   // Dashboard
-  async getDashboard(params = {}) {
+  async getDashboard(params: any = {}) {
     const queryParams = new URLSearchParams();
     
     // Frontend should always pass valid date strings
@@ -2502,12 +1487,12 @@ export const financeApi = {
   },
 
   // Sessions
-  async getSessions(params = {}) {
+  async getSessions(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/sessions${queryString ? `?${queryString}` : ''}`);
   },
 
-  async getDoctorBookings(psychologistId, params = {}) {
+  async getDoctorBookings(psychologistId, params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(
       `/finance/doctors/${psychologistId}/bookings${queryString ? `?${queryString}` : ''}`
@@ -2515,18 +1500,18 @@ export const financeApi = {
   },
 
   /** Full financial profile for one therapist: every session + commission split + payout state. */
-  async getDoctorFinanceProfile(psychologistId, params = {}) {
+  async getDoctorFinanceProfile(psychologistId, params: any = {}) {
     const clean = Object.fromEntries(
       Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
     );
-    const queryString = new URLSearchParams(clean).toString();
+    const queryString = new URLSearchParams(clean as Record<string, string>).toString();
     return apiRequest(
       `/finance/doctors/${psychologistId}/profile${queryString ? `?${queryString}` : ''}`
     );
   },
 
   // Get all sessions (same handler as admin, but finance-authenticated route — not /admin/sessions/all)
-  async getAllSessions(params = {}) {
+  async getAllSessions(params: any = {}) {
     const queryParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
       if (value === undefined || value === null || value === '') return;
@@ -2536,7 +1521,7 @@ export const financeApi = {
         });
         return;
       }
-      queryParams.append(key, value);
+      queryParams.append(key, value as string);
     });
 
     return apiRequest(`/finance/sessions/all?${queryParams}`);
@@ -2594,13 +1579,13 @@ export const financeApi = {
   },
 
   // Revenue
-  async getRevenue(params = {}) {
+  async getRevenue(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/revenue${queryString ? `?${queryString}` : ''}`);
   },
 
   // Commissions
-  async getCommissions(params = {}) {
+  async getCommissions(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/commissions${queryString ? `?${queryString}` : ''}`);
   },
@@ -2613,7 +1598,7 @@ export const financeApi = {
   },
 
   // Expenses
-  async getExpenses(params = {}) {
+  async getExpenses(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/expenses${queryString ? `?${queryString}` : ''}`);
   },
@@ -2640,14 +1625,14 @@ export const financeApi = {
   },
 
   // Sales forecast + target for months from..to ('YYYY-MM'); default the current month.
-  async getForecast({ from, to } = {}) {
+  async getForecast({ from, to }: any = {}) {
     const q = new URLSearchParams();
     if (from) q.set('from', from);
     if (to) q.set('to', to);
     return apiRequest(`/finance/forecast${q.toString() ? `?${q}` : ''}`);
   },
 
-  async getTargets({ from, to } = {}) {
+  async getTargets({ from, to }: any = {}) {
     const q = new URLSearchParams({ from, to: to || from });
     return apiRequest(`/finance/targets?${q}`);
   },
@@ -2658,7 +1643,7 @@ export const financeApi = {
   },
 
   // ---- Profit & Loss, Balance Sheet, Fixed Assets
-  async getProfitLoss({ from, to, compare } = {}) {
+  async getProfitLoss({ from, to, compare }: any = {}) {
     const q = new URLSearchParams();
     if (from) q.set('from', from);
     if (to) q.set('to', to);
@@ -2680,7 +1665,7 @@ export const financeApi = {
   async deleteFixedAsset(id) {
     return apiRequest(`/finance/assets/${id}`, { method: 'DELETE' });
   },
-  async fixedAssetFromExpense(expenseId, data = {}) {
+  async fixedAssetFromExpense(expenseId, data: any = {}) {
     return apiRequest(`/finance/assets/from-expense/${expenseId}`, { method: 'POST', body: JSON.stringify(data) });
   },
   async getBalanceItems(asOf) {
@@ -2729,7 +1714,7 @@ export const financeApi = {
   },
 
   // Income
-  async getIncome(params = {}) {
+  async getIncome(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/income${queryString ? `?${queryString}` : ''}`);
   },
@@ -2778,17 +1763,17 @@ export const financeApi = {
   },
 
   // Payouts
-  async getPayouts(params = {}) {
+  async getPayouts(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/payouts${queryString ? `?${queryString}` : ''}`);
   },
 
-  async getPendingPayouts(params = {}) {
+  async getPendingPayouts(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/payouts/pending${queryString ? `?${queryString}` : ''}`);
   },
 
-  async getDoctorPayouts(params = {}) {
+  async getDoctorPayouts(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/payouts/doctors${queryString ? `?${queryString}` : ''}`);
   },
@@ -2812,7 +1797,7 @@ export const financeApi = {
   },
 
   // Free Assessments
-  async getFreeAssessments(params = {}) {
+  async getFreeAssessments(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
     return apiRequest(`/finance/free-assessments${queryString ? `?${queryString}` : ''}`);
   },
@@ -2841,9 +1826,8 @@ export const financeApi = {
   },
 };
 
-// Leads (operations and admins). The list and every write are in
-// staffApi.leadsApi; this is the single-lead read for a drawer opened by link.
-export const leadsApi = {
+// The single-lead read for a drawer opened by link (part of leadsApi below).
+const singleLead = {
   /**
    * GET /leads/:id → { success, data: { lead } }, `lead` shaped like one item
    * of the list's `leads`. Throws with err.status 400 (not a UUID) or 404
@@ -2854,55 +1838,213 @@ export const leadsApi = {
   },
 };
 
-// Default export with common methods for backward compatibility
-export const backendApi = {
-  auth: authApi,
-  client: clientApi,
-  psychologist: psychologistApi,
-  admin: adminApi,
-  superadmin: superadminApi,
-  sessions: sessionsApi,
-  dashboard: dashboardApi,
-  doctors: doctorsApi,
-  users: usersApi,
-  bookings: bookingsApi,
-  finance: financeApi,
-  
-  // Generic GET method for backward compatibility
-  async get(endpoint) {
-    return apiRequest(endpoint, { method: 'GET' });
-  },
-  
-  // Generic POST method for backward compatibility
-  async post(endpoint, data) {
-    return apiRequest(endpoint, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  },
-  
-  // Generic PUT method for backward compatibility
-  async put(endpoint, data) {
-    return apiRequest(endpoint, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  },
-  
-  // Generic PATCH method (used by the coupon admin toggle)
-  async patch(endpoint, data) {
-    return apiRequest(endpoint, {
-      method: 'PATCH',
-      body: JSON.stringify(data ?? {}),
-    });
-  },
+// ---- the operations, HR and content screens (were lib/staffApi) -------------
+// Every call sends the signed-in token and resolves `data`, or throws an
+// ApiError whose message is the server's (already worded for people).
 
-  // Generic DELETE method for backward compatibility
-  async delete(endpoint) {
-    return apiRequest(endpoint, {
-      method: 'DELETE',
+/** staffFetch(path, { method, body, query }) — the staff screens' one request. */
+export const staffFetch = staffRequest;
+
+/** Multipart POST with the token (no JSON content type): `data`, or ApiError(message, status). */
+async function upload(path: string, form: FormData): Promise<any> {
+  const res = await request<Response>(path, { profile: 'response', method: 'POST', body: form, auth: true });
+  const json: any = await res.json().catch(() => ({}));
+  if (!res.ok || json.success === false) {
+    throw new ApiError(json.message || `Upload failed (${res.status})`, { status: res.status, requestId: requestIdOf(res) });
+  }
+  return json.data;
+}
+
+export const tasksApi = {
+  list: (query) => staffFetch('/tasks', { query }),
+  get: (id) => staffFetch(`/tasks/${id}`),
+  create: (body) => staffFetch('/tasks', { method: 'POST', body }),
+  update: (id, body) => staffFetch(`/tasks/${id}`, { method: 'PATCH', body }),
+  claim: (id) => staffFetch(`/tasks/${id}/claim`, { method: 'POST' }),
+  comment: (id, body, mentions) => staffFetch(`/tasks/${id}/comments`, { method: 'POST', body: { body, mentions } }),
+  people: () => staffFetch('/tasks/people'),
+  workload: () => staffFetch('/tasks/workload'),
+  notifications: () => staffFetch('/tasks/notifications'),
+  markRead: (ids) => staffFetch('/tasks/notifications/read', { method: 'POST', body: { ids } }),
+  report: (body) => staffFetch('/tasks/report', { method: 'POST', body }),
+  runAuto: () => staffFetch('/tasks/auto/run', { method: 'POST' }),
+  attachments: (id) => staffFetch(`/tasks/${id}/attachments`),
+  openAttachment: (id, file) => staffFetch(`/tasks/${id}/attachments/${encodeURIComponent(file)}`),
+  removeAttachment: (id, file) => staffFetch(`/tasks/${id}/attachments/${encodeURIComponent(file)}`, { method: 'DELETE' }),
+  /** Multipart upload (no JSON content type). */
+  async uploadAttachment(id, file) {
+    const body = new FormData();
+    body.append('file', file);
+    return upload(`/tasks/${id}/attachments`, body);
+  },
+};
+
+/** Operations' refund requests (header icon): Refund sends the money back through Razorpay. */
+export const refundsApi = {
+  count: () => staffFetch('/refunds/count'),
+  list: (status = 'open') => staffFetch('/refunds', { query: { status } }),
+  refund: (id, body) => staffFetch(`/refunds/${id}/refund`, { method: 'POST', body }),
+  reject: (id, note) => staffFetch(`/refunds/${id}/reject`, { method: 'POST', body: { note } }),
+  cancelOnly: (id, note) => staffFetch(`/refunds/${id}/cancel-only`, { method: 'POST', body: { note } }),
+  manual: (id, body) => staffFetch(`/refunds/${id}/manual`, { method: 'POST', body }),
+};
+
+export const leadsApi = {
+  ...singleLead,
+  list: (query) => staffFetch('/leads', { query }),
+  create: (body) => staffFetch('/leads', { method: 'POST', body }),
+  update: (id, body) => staffFetch(`/leads/${id}`, { method: 'PATCH', body }),
+  convert: (id, body = {}) => staffFetch(`/leads/${id}/convert`, { method: 'POST', body }),
+  sources: (query) => staffFetch('/leads/sources', { query }),
+  viewed: (id) => staffFetch(`/leads/${id}/viewed`, { method: 'POST' }),
+  contact: (id, channel) => staffFetch(`/leads/${id}/contact`, { method: 'POST', body: { channel } }),
+  accessLog: (query) => staffFetch('/leads/access-log', { query }),
+};
+
+export const peopleApi = {
+  list: () => staffFetch('/people'),
+  onboard: (body) => staffFetch('/people/onboard', { method: 'POST', body }),
+  update: (type, id, body) => staffFetch(`/people/${type}/${id}`, { method: 'PATCH', body }),
+  offboard: (type, id) => staffFetch(`/people/${type}/${id}/offboard`, { method: 'POST' }),
+  reactivate: (type, id) => staffFetch(`/people/${type}/${id}/reactivate`, { method: 'POST' }),
+};
+
+export const teamsApi = {
+  list: () => staffFetch('/teams'),
+  create: (body) => staffFetch('/teams', { method: 'POST', body }),
+  update: (id, body) => staffFetch(`/teams/${id}`, { method: 'PATCH', body }),
+  remove: (id) => staffFetch(`/teams/${id}`, { method: 'DELETE' }),
+  addMember: (id, person) => staffFetch(`/teams/${id}/members`, { method: 'POST', body: { person } }),
+  removeMember: (id, person) => staffFetch(`/teams/${id}/members/${encodeURIComponent(person)}`, { method: 'DELETE' }),
+};
+
+/** Training (HR / Admin manage courses and lessons; GET /training/progress is who finished what). */
+export const trainingApi = {
+  list: () => staffFetch('/training'),
+  progress: () => staffFetch('/training/progress'),
+  createCourse: (body) => staffFetch('/training/courses', { method: 'POST', body }),
+  updateCourse: (id, body) => staffFetch(`/training/courses/${id}`, { method: 'PATCH', body }),
+  removeCourse: (id) => staffFetch(`/training/courses/${id}`, { method: 'DELETE' }),
+  addLesson: (courseId, body) => staffFetch(`/training/courses/${courseId}/lessons`, { method: 'POST', body }),
+  updateLesson: (id, body) => staffFetch(`/training/lessons/${id}`, { method: 'PATCH', body }),
+  removeLesson: (id) => staffFetch(`/training/lessons/${id}`, { method: 'DELETE' }),
+};
+
+export const applicationsApi = {
+  list: (query) => staffFetch('/careers/admin/applications', { query }),
+  update: (id, body) => staffFetch(`/careers/admin/applications/${id}`, { method: 'PATCH', body }),
+};
+
+export const documentsApi = {
+  list: (query) => staffFetch('/documents', { query }),
+  /** fields: { title, kind, expires_on, person } + optional file */
+  create: (fields, file) => {
+    const f = new FormData();
+    Object.entries(fields).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') f.append(k, v as string); });
+    if (file) f.append('file', file);
+    return upload('/documents', f);
+  },
+  open: (id) => staffFetch(`/documents/${id}/file`),
+  update: (id, body) => staffFetch(`/documents/${id}`, { method: 'PATCH', body }),
+  remove: (id) => staffFetch(`/documents/${id}`, { method: 'DELETE' }),
+};
+
+export const safetyApi = {
+  lead: () => staffFetch('/safety/lead'),
+  setLead: (body) => staffFetch('/safety/lead', { method: 'PUT', body }),
+  raise: (body) => staffFetch('/safety/alerts', { method: 'POST', body }),
+  list: () => staffFetch('/safety/alerts'),
+  update: (id, body) => staffFetch(`/safety/alerts/${id}`, { method: 'PATCH', body }),
+};
+
+/**
+ * Share one in-flight / recent request between components (e.g. the finance dashboard starts the
+ * forecast and Razorpay summary requests at the same time as its own, and the cards reuse them
+ * instead of asking again once the page has rendered). Short-lived: answers older than `ttlMs`
+ * are fetched again; `force` skips the cache (after a save). (Was lib/requestCache.)
+ */
+const store = new Map<string, { at: number; promise: Promise<any> }>();
+
+export function cachedRequest<T = any>(key: string, fn: () => T | Promise<T>, { ttlMs = 15000, force = false } = {}): Promise<T> {
+  const hit = store.get(key);
+  if (!force && hit && Date.now() - hit.at < ttlMs) return hit.promise;
+  const promise = Promise.resolve().then(fn);
+  store.set(key, { at: Date.now(), promise });
+  promise.catch(() => { if (store.get(key)?.promise === promise) store.delete(key); });
+  return promise;
+}
+
+// ---- the blog editor and other screens that read the answer themselves ------
+// These resolve the Response (each screen reads status and body its own way).
+
+/** `Authorization: Bearer <stored token>` as these screens always sent it (even with none stored). */
+const storedBearer = (): Record<string, string> => ({ Authorization: `Bearer ${getStoredToken()}` });
+const SEND_JSON = { 'Content-Type': 'application/json' };
+const answer = (path: string, o: RequestOptions = {}) => request<Response>(path, { profile: 'response', ...o });
+
+export const blogEditorApi = {
+  /** GET /blogs/admin/:id. */
+  get: (id: string) => answer(`/blogs/admin/${id}`, { headers: { ...storedBearer(), ...SEND_JSON } }),
+  /** POST /blogs/admin. */
+  create: (payload: unknown) => answer('/blogs/admin', { method: 'POST', headers: { ...SEND_JSON, ...storedBearer() }, body: JSON.stringify(payload) }),
+  /** PUT /blogs/admin/:id. */
+  update: (id: string, payload: unknown) => answer(`/blogs/admin/${id}`, { method: 'PUT', headers: { ...SEND_JSON, ...storedBearer() }, body: JSON.stringify(payload) }),
+  /** POST /blogs/admin/upload-image (FormData image, blogTitle). */
+  uploadImage: (form: FormData) => answer('/blogs/admin/upload-image', { method: 'POST', headers: storedBearer(), body: form }),
+  /** POST /blogs/admin/upload-multiple-images (FormData). */
+  uploadImages: (form: FormData) => answer('/blogs/admin/upload-multiple-images', { method: 'POST', headers: storedBearer(), body: form }),
+};
+
+/** The therapist's Google Calendar link (psychologist settings and its OAuth callback), with the token given. */
+export const googleCalendarApi = {
+  /** GET /psychologists/google-calendar/status. */
+  status: (token: string) => answer('/psychologists/google-calendar/status', { headers: { Authorization: `Bearer ${token}` } }),
+  /** GET /psychologists/google-calendar/auth-url?redirect_uri. */
+  authUrl: (token: string, redirectUri: string) =>
+    answer('/psychologists/google-calendar/auth-url', { query: { redirect_uri: redirectUri }, headers: { Authorization: `Bearer ${token}` } }),
+  /** POST /psychologists/google-calendar/connect { code, redirect_uri }. */
+  connect: (token: string, body: unknown) =>
+    answer('/psychologists/google-calendar/connect', { method: 'POST', headers: { ...SEND_JSON, Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }),
+  /** POST /psychologists/google-calendar/disconnect. */
+  disconnect: (token: string) =>
+    answer('/psychologists/google-calendar/disconnect', { method: 'POST', headers: { Authorization: `Bearer ${token}`, ...SEND_JSON } }),
+  /** POST /availability-controller/sync-google-calendar { psychologist_id, start_date, end_date }. */
+  sync: (token: string, body: unknown) =>
+    answer('/availability-controller/sync-google-calendar', { method: 'POST', headers: { Authorization: `Bearer ${token}`, ...SEND_JSON }, body: JSON.stringify(body) }),
+};
+
+/** The CMS page editors' /pages calls (SitePageEditor, marketing's Edit pages): the Response. */
+export const cmsPagesApi = {
+  /**
+   * /pages<path>. `json`: send Content-Type JSON. `emptyBearer`: send
+   * `Bearer <token or ''>` as SitePageEditor always did; otherwise the token only when stored.
+   */
+  answer(path: string, { method = 'GET', body, cache, json = true, emptyBearer = false }:
+    { method?: string; body?: unknown; cache?: RequestCache; json?: boolean; emptyBearer?: boolean } = {}) {
+    return answer(`/pages${path}`, {
+      method,
+      cache,
+      json,
+      auth: !emptyBearer,
+      headers: emptyBearer ? { Authorization: `Bearer ${getStoredToken() || ''}` } : {},
+      ...(body ? { body: JSON.stringify(body) } : {}),
     });
   },
 };
 
-export default backendApi;
+/** Marketing's analytics (koott-b routes/marketing.js): /marketing/<path>, the token if stored; the Response. */
+export function marketingAnswer(path: string, { method = 'GET', body }: { method?: string; body?: unknown } = {}) {
+  return answer(`/marketing/${path}`, {
+    method, auth: true, json: Boolean(body), ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+/** GET /psychologists/availability?date (the therapist's availability editor), with the token given. */
+export const availabilityEditorApi = {
+  day: (date: string, token: string) => answer('/psychologists/availability', { query: { date }, headers: { Authorization: `Bearer ${token}` } }),
+};
+
+/** POST /counselling/admin/upload-image (the CMS image field), with the token given: the Response. */
+export const cmsImageApi = {
+  upload: (form: FormData, token: string) => answer('/counselling/admin/upload-image', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form }),
+};

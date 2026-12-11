@@ -18,7 +18,7 @@ const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
 const mockFetch = jest.fn();
-jest.mock('../../../../lib/staffApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   staffFetch: (...a) => mockFetch(...a),
   tasksApi: { people: () => mockFetch('/tasks/people') },
 }));

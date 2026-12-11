@@ -17,7 +17,7 @@ import {
   useOpenParam,
   useUrlFilters,
 } from '@/components/admin/kit';
-import { safetyApi } from '@/lib/staffApi';
+import { safetyApi } from '@/lib/api/staff';
 import { AlertDrawer, CloseAlertForm, LeadForm } from './SafetyParts';
 import {
   ALERT_DRAWER_KEY,

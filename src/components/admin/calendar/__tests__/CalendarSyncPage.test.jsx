@@ -14,7 +14,7 @@ jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return m
 
 const mockPeople = { list: jest.fn() };
 const mockTasks = { create: jest.fn() };
-jest.mock('../../../../lib/staffApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   peopleApi: { list: (...a) => mockPeople.list(...a) },
   tasksApi: { create: (...a) => mockTasks.create(...a) },
 }));

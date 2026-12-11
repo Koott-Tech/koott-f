@@ -19,7 +19,7 @@ const mockApi = {
   getClientSummary: jest.fn(async () => ({ client: { id: 'c1', name: 'Asha Menon' } })),
   getRecordHistory: jest.fn(async () => []),
 };
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockApi[k](...a) }),
 }));
 

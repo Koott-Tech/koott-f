@@ -62,6 +62,8 @@ export interface RequestOptions {
   fallback?: (status: number) => string;
   /** 'staff': the message when there was no answer (null: keep the browser's). */
   offline?: string | null;
+  /** 'response' / 'body' / 'plain': on a 401 with a token, ask for a fresh one and try once more ('app' always does). */
+  refresh?: boolean;
 }
 
 /** Old option bag of lib/backendApi's apiRequest(endpoint, options). */
@@ -406,6 +408,11 @@ async function send(prepared: Prepared, o: RequestOptions): Promise<Response> {
   }
 }
 
+/** The full URL of an API path (for navigator.sendBeacon and links that cannot go through request). */
+export function apiUrl(path: string, query?: Query | null): string {
+  return `${apiBase()}${path}${queryString(query)}`;
+}
+
 /**
  * Call koott-b. `path` starts with '/' and is relative to the API base (no /api).
  * See the profiles above for what it resolves to.
@@ -432,7 +439,17 @@ export async function request<T = any>(path: string, options: RequestOptions = {
     return (options.whole ? json : json?.data ?? json) as T;
   }
 
-  const res = await send(prepared, options);
+  let res = await send(prepared, options);
+  const refresh = options.refresh ? getRefreshTokenCallback() : null;
+  if (res.status === 401 && refresh && prepared.token) {
+    const newToken = await refresh();
+    if (newToken && newToken !== prepared.token) {
+      res = await send({
+        ...prepared,
+        init: { ...prepared.init, headers: { ...(prepared.init.headers as Record<string, string>), Authorization: `Bearer ${newToken}` } },
+      }, options);
+    }
+  }
   if (profile === 'response') return res as unknown as T;
 
   if (profile === 'body') {
@@ -450,6 +467,20 @@ export async function request<T = any>(path: string, options: RequestOptions = {
   } catch {
     throw new ApiError('Not JSON', { status: res.status, requestId, code: 'invalid_json' });
   }
+}
+
+/**
+ * lib/backendApi's handleResponse on an answer already in hand (the uploads read
+ * theirs this way): the body on 2xx, else the ApiError the 'app' profile throws.
+ */
+export function appAnswer<T = any>(response: Response, endpoint: string, silent = false): Promise<T> {
+  return readAppAnswer(response, endpoint, silent) as Promise<T>;
+}
+
+/** POST a FormData with the token, read as lib/backendApi read its uploads (no timeout, no retry). */
+export async function appUpload<T = any>(endpoint: string, form: FormData): Promise<T> {
+  const res = await request<Response>(endpoint, { profile: 'response', method: 'POST', body: form, auth: true });
+  return appAnswer<T>(res, endpoint);
 }
 
 /** lib/backendApi's apiRequest(endpoint, options), for the signed-in app's named functions. */

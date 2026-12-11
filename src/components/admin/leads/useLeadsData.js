@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react';
 import { stableKey } from '@/components/admin/kit';
-import { leadsApi as leadApi } from '@/lib/backendApi';
-import { leadsApi } from '@/lib/staffApi';
+import { leadsApi as leadApi, leadsApi } from '@/lib/api/staff';
 
 // GET /api/leads shares the admin rate limit (100 requests / 15 min /
 // person) with every admin page, so answers are kept briefly: switching

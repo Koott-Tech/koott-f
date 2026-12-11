@@ -5,7 +5,7 @@
  * Read-only preview; comments go on the task, then the therapist marks it done.
  */
 import { useEffect, useState } from 'react';
-import { staffFetch, tasksApi } from '@/lib/staffApi';
+import { staffFetch, tasksApi } from '@/lib/api/staff';
 
 // The post is staff-written HTML/markdown: shown as plain paragraphs here (no markup run).
 const toParagraphs = (html) => String(html || '')

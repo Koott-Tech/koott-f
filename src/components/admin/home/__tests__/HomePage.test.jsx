@@ -13,20 +13,19 @@ const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
 const mockApi = { getMetrics: jest.fn(), getClientSummary: jest.fn() };
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   adminApi: {
     getMetrics: (...a) => mockApi.getMetrics(...a),
     getClientSummary: (...a) => mockApi.getClientSummary(...a),
     getRecordHistory: async () => [],
   },
-}));
-
-const mockStaff = { fetch: jest.fn(), leads: jest.fn(), tasks: jest.fn() };
-jest.mock('../../../../lib/staffApi.js', () => ({
   staffFetch: (...a) => mockStaff.fetch(...a),
   leadsApi: { list: (...a) => mockStaff.leads(...a) },
   tasksApi: { list: (...a) => mockStaff.tasks(...a) },
 }));
+
+const mockStaff = { fetch: jest.fn(), leads: jest.fn(), tasks: jest.fn() };
+
 
 jest.mock('../../../../contexts/AuthContext.js', () => ({ useAuth: () => ({ user: { id: 'me', role: 'admin' } }) }));
 

@@ -26,7 +26,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { clientApi } from '@/lib/backendApi';
+import { clientApi } from '@/lib/api/client';
 import { SESSIONS2_CSS } from './sessions2.css';
 import { joinLabel, packLeftToBook, therapistProfileHref as profileHrefOf } from '@/lib/clientJourney';
 import { useJoinWindow } from '@/lib/useJoinWindow';

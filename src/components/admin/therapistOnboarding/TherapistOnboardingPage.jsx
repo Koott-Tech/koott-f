@@ -21,7 +21,7 @@ import {
   useUrlFilters,
   useUrlSearch,
 } from '@/components/admin/kit';
-import { tasksApi } from '@/lib/staffApi';
+import { tasksApi } from '@/lib/api/staff';
 import OnboardingDrawer from './OnboardingDrawer';
 import {
   ONBOARDING_CACHE,

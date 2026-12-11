@@ -17,13 +17,13 @@
 // URL keys:
 //   filters  status (open | acknowledged | closed)
 //   drawer   alert=<id>; open=<id> (⌘K, inbox) becomes alert=
-import { safetyApi, staffFetch } from '@/lib/staffApi';
+import { safetyApi, staffFetch } from '@/lib/api/staff';
 
 /** The drawer's URL key: ?alert=<id>. */
 export const ALERT_DRAWER_KEY = 'alert';
 /** Saved views page key. */
 export const SAFETY_VIEWS_PAGE = 'safety';
-/** The list endpoint (staffApi's base), for paging and CSV. */
+/** The list endpoint (lib/api/staff's staffFetch base), for paging and CSV. */
 export const SAFETY_ENDPOINT = '/safety/alerts';
 export const PAGE_SIZE = 50;
 

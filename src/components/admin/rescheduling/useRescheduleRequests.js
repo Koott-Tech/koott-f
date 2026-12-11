@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { toRow } from './rescheduleFormat';
 
 // GET /admin/reschedule-requests shares the admin rate limit (100 requests /

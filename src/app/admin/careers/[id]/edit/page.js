@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { ArrowLeft, Loader2, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotification } from '@/contexts/NotificationContext';
-import { careersApi } from '@/lib/backendApi';
+import { careersApi } from '@/lib/api/staff';
 
 export default function EditCareerPage(props) {
   const params = use(props.params);

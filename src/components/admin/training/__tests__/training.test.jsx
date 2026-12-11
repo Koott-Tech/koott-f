@@ -22,13 +22,12 @@ const mockTraining = {
   updateLesson: jest.fn(),
   removeLesson: jest.fn(),
 };
-jest.mock('../../../../lib/staffApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   trainingApi: new Proxy({}, { get: (_t, k) => (...a) => mockTraining[k](...a) }),
-}));
-const mockAdmin = { listViews: jest.fn(async () => ({ success: true, data: { shared: [], mine: [] } })) };
-jest.mock('../../../../lib/backendApi.js', () => ({
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
 }));
+const mockAdmin = { listViews: jest.fn(async () => ({ success: true, data: { shared: [], mine: [] } })) };
+
 
 jest.mock('next/navigation', () => {
   const React = require('react');

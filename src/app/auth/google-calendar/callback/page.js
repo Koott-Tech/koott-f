@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../../contexts/AuthContext';
+import { googleCalendarApi } from '@/lib/api/staff';
 
 function GoogleCalendarCallbackContent() {
   const router = useRouter();
@@ -32,22 +33,10 @@ function GoogleCalendarCallbackContent() {
         }
 
         // Send code to backend to exchange for tokens
-        const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api';
-        const url = backendUrl.endsWith('/api') 
-          ? `${backendUrl}/psychologists/google-calendar/connect`
-          : `${backendUrl}/api/psychologists/google-calendar/connect`;
-          
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({
+        const response = await googleCalendarApi.connect(token, {
             code,
             redirect_uri: `${window.location.origin}/auth/google-calendar/callback`
-          })
-        });
+          });
 
         const data = await response.json();
 

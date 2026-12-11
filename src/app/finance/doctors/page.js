@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/admin/kit';
 import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { Edit, Calendar, Eye, User } from 'lucide-react';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 import DateRangePicker from '@/components/ui/date-range-picker';

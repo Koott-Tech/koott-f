@@ -31,7 +31,7 @@ const mockApi = {
   getPackagesWithRemaining: jest.fn(),
   getClientSummary: jest.fn(),
 };
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   sessionsApi: {
     getAllSessions: (...a) => mockApi.getAllSessions(...a),
     getSessionDetails: (...a) => mockApi.getSessionDetails(...a),
@@ -43,12 +43,11 @@ jest.mock('../../../../lib/backendApi.js', () => ({
     getPackagesWithRemaining: (...a) => mockApi.getPackagesWithRemaining(...a),
     getClientSummary: (...a) => mockApi.getClientSummary(...a),
   },
+  refundsApi: { list: (...a) => mockRefunds.list(...a) },
 }));
 
 const mockRefunds = { list: jest.fn() };
-jest.mock('../../../../lib/staffApi.js', () => ({
-  refundsApi: { list: (...a) => mockRefunds.list(...a) },
-}));
+
 
 jest.mock('../../../../contexts/AuthContext.js', () => ({ useAuth: () => ({ user: { id: 'u1', role: 'admin' } }) }));
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import { ErrorText, Hint } from './fields';
 import { hhmm } from './formUtils';

@@ -18,14 +18,15 @@ const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
 const mockFetch = jest.fn();
-jest.mock('../../../../lib/staffApi.js', () => ({ staffFetch: (...a) => mockFetch(...a) }));
+jest.mock('../../../../lib/api/staff', () => ({
+  staffFetch: (...a) => mockFetch(...a),
+  adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
+}));
 const mockAdmin = {
   listViews: jest.fn(async () => ({ success: true, data: { shared: [], mine: [] } })),
   getTherapistOptions: jest.fn(async () => ({ success: true, data: [{ id: 'p1', first_name: 'Ravi', last_name: 'Rao', email: 'ravi@koott.in' }] })),
 };
-jest.mock('../../../../lib/backendApi.js', () => ({
-  adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
-}));
+
 
 jest.mock('next/navigation', () => {
   const React = require('react');

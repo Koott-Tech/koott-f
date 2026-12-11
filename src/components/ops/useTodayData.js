@@ -16,7 +16,7 @@
  * - errors: { sessions?, leads?, tasks? } messages for the parts that failed.
  */
 import { useEffect, useState } from 'react';
-import { leadsApi, staffFetch, tasksApi } from '@/lib/staffApi';
+import { leadsApi, staffFetch, tasksApi } from '@/lib/api/staff';
 
 /** Today's date in IST, YYYY-MM-DD. */
 export const istToday = (now = Date.now()) => new Date(now + 330 * 60000).toISOString().slice(0, 10);

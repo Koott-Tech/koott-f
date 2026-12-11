@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RiAddLine, RiCloseLine, RiDeleteBinLine, RiPencilLine, RiPrinterLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, fyOf, Row, SectionTitle, Notice } from '@/components/finance/statementUi';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';

@@ -10,7 +10,7 @@
  * Opened with ?task=<id> it shows that task (links from notifications and emails).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { tasksApi } from '@/lib/staffApi';
+import { tasksApi } from '@/lib/api/staff';
 import { useVisiblePoll } from '@/lib/useVisiblePoll';
 import { useAuth } from '@/contexts/AuthContext';
 import TaskDrawer from './TaskDrawer';

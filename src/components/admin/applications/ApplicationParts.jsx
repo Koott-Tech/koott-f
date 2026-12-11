@@ -7,7 +7,7 @@ import { Input } from '@/components/board/base/input/input';
 import { Textarea } from '@/components/board/base/textarea/textarea';
 import { DetailDrawer, FormDrawer } from '@/components/admin/kit';
 import { DateField, Hint, TimeSelects } from '@/components/admin/bookings/forms/fields';
-import { applicationsApi } from '@/lib/staffApi';
+import { applicationsApi } from '@/lib/api/staff';
 import { STAGES, formatDay, formatWhen, interviewBody, interviewValues, stageOf, validateInterview } from './applicationsData';
 
 const linkCls = 'inline-flex min-w-0 items-center gap-1.5 break-all text-text-primary underline-offset-2 hover:underline';

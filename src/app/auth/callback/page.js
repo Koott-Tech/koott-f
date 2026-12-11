@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getSupabaseClient } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
-import { authApi, clientApi } from '@/lib/backendApi';
+import { authApi, clientApi } from '@/lib/api/client';
 import { isClientContactComplete } from '@/lib/contactValidation';
 import { storeAuthData } from '@/lib/api/session';
 

@@ -5,7 +5,7 @@
  * their email), the monthly salary Finance records for each, and the totals.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { peopleApi } from '@/lib/staffApi';
+import { peopleApi } from '@/lib/api/staff';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 

@@ -6,7 +6,7 @@
  * link that opens the record the task is about.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { tasksApi } from '@/lib/staffApi';
+import { tasksApi } from '@/lib/api/staff';
 import {
   ARCHIVED, AssigneePicker, LINK_LABEL, PRIORITIES, STATUSES, fmtWhen, fromInputValue, priorityOf, statusOf,
   toInputValue, usePeople,

@@ -12,7 +12,7 @@ import { useRouter } from 'next/navigation';
 import { RiAddLine, RiArrowDownSLine, RiArrowRightSLine, RiCloseLine, RiDeleteBinLine, RiDownloadLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { StatCard } from '@/components/admin/kit';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, fyOf, Notice } from '@/components/finance/statementUi';
 import { CARD, FIELD, FinancePage, LABEL, PILL, TABLE, TableScroll } from '@/components/finance/financeUi';

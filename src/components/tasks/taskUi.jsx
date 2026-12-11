@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { tasksApi } from '@/lib/staffApi';
+import { tasksApi } from '@/lib/api/staff';
 
 export const STATUSES = [
   { value: 'todo', label: 'To do', dot: 'bg-slate-400', chip: 'bg-slate-100 text-slate-700' },

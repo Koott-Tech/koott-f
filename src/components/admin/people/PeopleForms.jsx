@@ -8,7 +8,7 @@ import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/board/b
 import { FormDrawer } from '@/components/admin/kit';
 import { DateField, FormSection, Hint, Notice, SelectField } from '@/components/admin/bookings/forms/fields';
 import { ToggleChip } from '@/components/admin/therapists/TherapistForms';
-import { peopleApi } from '@/lib/staffApi';
+import { peopleApi } from '@/lib/api/staff';
 import {
   ONBOARD_DEFAULTS,
   editBody,

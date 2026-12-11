@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { psychologistApi } from '../../../lib/backendApi';
+import { psychologistApi } from '@/lib/api/staff';
 import { useAuth } from '../../../contexts/AuthContext';
 import {
   RiCalendarLine,

@@ -38,7 +38,6 @@ import ConcernSheet from './ConcernSheet';
 import { openBooking } from '@/components/booking/BookingGate';
 import { publicApi } from '@/lib/api/public';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 /* ── reading the record ──────────────────────────────────────────────────── */
 
@@ -209,7 +208,7 @@ export default function TherapistProfile2({ therapist, bookHref }) {
   useEffect(() => {
     if (!t?.id || !bookable || !days.length) return undefined;
     let live = true;
-    fetchSlots(API, t.id, days[0], days[2], kind, tz)
+    fetchSlots(t.id, days[0], days[2], kind, tz)
       .then((map) => { if (live) setSlotMap(map); })
       .catch(() => { if (live) setSlotMap({}); });
     return () => { live = false; };

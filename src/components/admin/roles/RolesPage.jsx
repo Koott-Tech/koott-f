@@ -9,7 +9,7 @@ import { toast } from '@/components/board/base/toast/toast';
 import BoardRoot from '@/components/admin/BoardRoot';
 import { AdminTable, EmptyState, TypedConfirmModal, clearHistoryCache, textColumn, useDrawerParam } from '@/components/admin/kit';
 import { useAuth } from '@/contexts/AuthContext';
-import { superadminApi } from '@/lib/backendApi';
+import { superadminApi } from '@/lib/api/staff';
 import RoleAccessTable from './RoleAccessTable';
 import StaffDrawer, { STAFF_RESOURCE } from './StaffDrawer';
 import { ROLE_COLOR, displayName, filterStaff, formatLastActive, replaceRow, roleChangeError, roleLabel } from './rolesFormat';

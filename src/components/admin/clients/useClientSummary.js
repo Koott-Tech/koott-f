@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 
 // One client's summary, kept briefly: every GET /admin/clients/:id/summary
 // logs a 'viewed client' access and spends one request of the shared admin

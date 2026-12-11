@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { Calendar, Clock, X, AlertCircle, Package } from "lucide-react";
-import { psychologistApi } from "../lib/backendApi";
+import { psychologistApi } from "@/lib/api/staff";
 import { publicApi } from '@/lib/api/public';
 import { useNotification } from "../contexts/NotificationContext";
 import { useAuth } from "../contexts/AuthContext";

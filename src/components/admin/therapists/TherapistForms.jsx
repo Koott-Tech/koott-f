@@ -14,7 +14,7 @@ import { Switch } from '@/components/board/base/switch/switch';
 import { Textarea } from '@/components/board/base/textarea/textarea';
 import { FormDrawer } from '@/components/admin/kit';
 import { DateField, ErrorText, FormSection, Hint, Notice, UploadField } from '@/components/admin/bookings/forms/fields';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
 import {
   WEEKDAYS,

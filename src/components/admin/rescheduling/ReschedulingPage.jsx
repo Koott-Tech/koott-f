@@ -11,7 +11,7 @@ import { toast } from '@/components/board/base/toast/toast';
 import BoardRoot from '@/components/admin/BoardRoot';
 import { ClientDrawerProvider, ClientLink, bookingHref } from '@/components/admin/clients';
 import { AdminTable, FilterPanel, FilterPanelButton, textColumn, useDebouncedValue, useDrawerParam, useUrlFilters } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { REQUEST_TYPES, STATUSES, STATUS_FILTERS, filterRows, formatDate, formatStamp, formatTime } from './rescheduleFormat';
 import RescheduleDrawer, { DeclineForm } from './RescheduleDrawer';
 import useRescheduleRequests, { clearRescheduleCache, findRequest } from './useRescheduleRequests';

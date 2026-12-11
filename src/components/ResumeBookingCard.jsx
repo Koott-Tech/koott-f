@@ -21,7 +21,6 @@ import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/booking
 import { clientTimeZone, dayKey, fetchSlots, fromYmd, ymd } from '@/lib/sessionSlots';
 import SlotUnavailablePopup from '@/components/SlotUnavailablePopup';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 // Date and time shown as separate fields, in the visitor's own time zone.
 const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -75,7 +74,7 @@ export function useBookingDraft() {
     const anchor = d.slotPassed ? new Date().toISOString() : d.slot.startsAt;
     const fromKey = d.slotPassed ? ymd(new Date()) : dayKey(d.slot.startsAt, tz);
     const toKey = ymd(new Date(fromYmd(fromKey).getTime() + 6 * 86400000));
-    fetchSlots(API, d.therapistId, fromKey, toKey, d.kind || 'individual', tz)
+    fetchSlots(d.therapistId, fromKey, toKey, d.kind || 'individual', tz)
       .then((map) => {
         if (off) return;
         if (!d.slotPassed) {

@@ -7,7 +7,7 @@ import { Textarea } from '@/components/board/base/textarea/textarea';
 import { DetailDrawer, FormDrawer } from '@/components/admin/kit';
 import { Hint } from '@/components/admin/bookings/forms/fields';
 import { PeoplePicker } from '@/components/admin/leads/LeadForms';
-import { safetyApi } from '@/lib/staffApi';
+import { safetyApi } from '@/lib/api/staff';
 import { alertActions, alertTitle, closeBody, formatWhen, leadBody, leadValues, statusOf, validateClose, validateLead } from './safetyData';
 
 const none = (text = 'Not given') => <span className="text-text-tertiary">{text}</span>;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 
 // The therapist list changes rarely: one background request per 5 minutes,
 // shared by every user of the hook (the admin API is rate limited per person).

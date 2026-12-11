@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
-import { clientApi, authApi } from "../../../lib/backendApi";
+import { clientApi, authApi } from "@/lib/api/client";
 import CustomSelect from "../../../components/CustomSelect";
 
 export default function ProfilePage() {

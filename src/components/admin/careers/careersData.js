@@ -15,7 +15,7 @@
 //   filters  q, status (open | draft | closed | archived, comma list)
 //   drawer   career=<id>; open=<id> becomes career=
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 import { formatDay, listParam, matchesText } from '../cms/cmsFormat';
 
 export { formatDay };
@@ -24,7 +24,7 @@ export { formatDay };
 export const CAREER_DRAWER_KEY = 'career';
 /** Saved views page key. */
 export const CAREERS_VIEWS_PAGE = 'careers';
-/** The list endpoint (staffApi's base). */
+/** The list endpoint (lib/api/staff's staffFetch base). */
 export const CAREERS_ENDPOINT = '/careers/admin';
 /** How many jobs one request asks for (the server has no cap; the old page got its default 20). */
 export const CAREERS_LIMIT = 500;

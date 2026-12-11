@@ -7,7 +7,7 @@ import { Input } from '@/components/board/base/input/input';
 import { Textarea } from '@/components/board/base/textarea/textarea';
 import { toast } from '@/components/board/base/toast/toast';
 import { FormDrawer } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { loadBooking } from '../BookingDrawer';
 import { clientEmail, clientName, therapistName } from '../bookingFormat';
 import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';

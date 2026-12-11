@@ -2,7 +2,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 const mockGetMetrics = jest.fn();
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   adminApi: { getMetrics: (...a) => mockGetMetrics(...a) },
 }));
 

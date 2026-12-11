@@ -29,7 +29,7 @@ import {
   useDrawerParam,
   useUrlFilters,
 } from '@/components/admin/kit';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import TherapistDrawer, { TherapistPhoto } from './TherapistDrawer';
 import {
   AddTherapistForm,

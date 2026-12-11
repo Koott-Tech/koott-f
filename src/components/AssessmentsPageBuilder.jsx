@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { adminApi } from '@/lib/backendApi';
+import { availabilityApi } from '@/lib/api/client';
+import { adminApi } from '@/lib/api/staff';
 import { publicApi } from '@/lib/api/public';
 import HeroSection from '@/components/HeroSection';
 import LogosStrip from '@/components/LogosStrip';
@@ -16,7 +17,6 @@ import Reviews from '@/components/Reviews';
 import BlogTeaser from '@/components/BlogTeaser';
 import ImageUpload from '@/components/ImageUpload';
 import TherapistCarousel from '@/components/TherapistCarousel';
-import { publicApi as therapistsApi } from '@/lib/backendApi';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 
 const normalizeInfoCards = (cards = []) => {

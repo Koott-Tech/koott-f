@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Printer, Send, X, AlertTriangle, RefreshCw } from 'lucide-react';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import {
   buildPayoutReceiptForDoctor,
   payoutReceiptTotals,

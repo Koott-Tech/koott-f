@@ -14,6 +14,7 @@ import { jsonLdString } from "@/lib/seo";
 import LegacyScope from "@/components/LegacyScope";
 import { LEGACY_CLASS, legacyScopeScript } from "@/lib/legacyScope";
 import { fontVariables } from "@/styles/fonts";
+import { apiOrigin } from "@/lib/api/config";
 
 const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -102,12 +103,8 @@ export default async function RootLayout({ children }) {
         <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
         <link rel="apple-touch-icon" href="/favicon-180.png" sizes="180x180" />
         {/* DNS Prefetch and Preconnect for faster API connections (especially for international users) */}
-        {process.env.NEXT_PUBLIC_BACKEND_URL && (
-          <>
-            <link rel="dns-prefetch" href={process.env.NEXT_PUBLIC_BACKEND_URL.replace('/api', '')} />
-            <link rel="preconnect" href={process.env.NEXT_PUBLIC_BACKEND_URL.replace('/api', '')} crossOrigin="anonymous" />
-          </>
-        )}
+        <link rel="dns-prefetch" href={apiOrigin()} />
+        <link rel="preconnect" href={apiOrigin()} crossOrigin="anonymous" />
         {/* Preconnect to critical third-party origins for better performance */}
         <link rel="preconnect" href="https://www.googletagmanager.com" />
         <link rel="preconnect" href="https://www.youtube-nocookie.com" />

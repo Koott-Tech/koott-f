@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { RiAddLine, RiMoneyRupeeCircleLine, RiCloseLine, RiMore2Fill } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { Plus, Edit, Trash2, Loader2, AlertTriangle } from 'lucide-react';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
 import { PeriodFilter, periodValue, periodLabel } from '@/components/finance/statementUi';
 import {

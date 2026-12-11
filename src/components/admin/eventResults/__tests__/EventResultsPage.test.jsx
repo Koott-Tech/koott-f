@@ -14,7 +14,7 @@ globalThis.IntersectionObserver ??= class {
 };
 
 const mockFetch = jest.fn();
-jest.mock('../../../../lib/staffApi.js', () => ({ staffFetch: (...a) => mockFetch(...a) }));
+jest.mock('../../../../lib/api/staff', () => ({ staffFetch: (...a) => mockFetch(...a) }));
 
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => {

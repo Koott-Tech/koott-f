@@ -8,7 +8,7 @@
  * time on each slot for booking.
  */
 
-import { getStoredToken } from '@/lib/api/session';
+import { slotsApi } from '@/lib/api/client';
 
 export const IST = 'Asia/Kolkata';
 export const SESSION_MINUTES = { individual: 50, couple: 80, psychiatry_15: 15, psychiatry_30: 30 };
@@ -128,16 +128,12 @@ export function sameAsIst(tz) {
  * The IST query is padded a day each side, because 9 AM IST on the 1st is
  * still the evening of the 31st in the Americas.
  */
-export async function fetchSlots(api, psychologistId, fromKey, toKey, kind, tz) {
+export async function fetchSlots(psychologistId, fromKey, toKey, kind, tz) {
   // Signed in: the server leaves this client's own payment hold out, so a time they
   // were paying for (window closed, page reloaded) still shows as theirs to book.
-  let token = null;
-  try { token = getStoredToken(); } catch (_) { /* storage blocked */ }
-  const res = await fetch(
-    `${api}/availability/public/psychologist/${psychologistId}/slots`
-      + `?startDate=${addDays(fromKey, -1)}&endDate=${addDays(toKey, 1)}&type=${kind}`,
-    token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
-  );
+  const res = await slotsApi.answer(psychologistId, {
+    startDate: addDays(fromKey, -1), endDate: addDays(toKey, 1), type: kind,
+  });
   if (!res.ok) throw new Error(`Slots request failed (${res.status})`);
   const json = await res.json();
   const payload = json?.data ?? json;

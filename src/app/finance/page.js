@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { CheckCircle, Clock, RefreshCcw } from 'lucide-react';
 import { exportFinanceSessionsToExcel } from '@/lib/financeExcelExport';
 import Image from 'next/image';
-import { financeApi } from '@/lib/backendApi';
+import { financeApi, cachedRequest } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { normalizeImageUrl } from '@/utils/urlNormalizer';
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -17,7 +17,6 @@ import DateRangePicker from '@/components/ui/date-range-picker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
 import ForecastTargetCard from '@/components/finance/ForecastTargetCard';
-import { cachedRequest } from '@/lib/requestCache';
 import {
   formatIstCalendarYmd,
   istCalendarMonthBounds,

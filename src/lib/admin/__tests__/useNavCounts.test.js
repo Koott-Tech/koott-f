@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 
 const mockGetNavCounts = jest.fn();
-jest.mock('../../backendApi', () => ({ adminApi: { getNavCounts: (...args) => mockGetNavCounts(...args) } }));
+jest.mock('../../api/staff', () => ({ adminApi: { getNavCounts: (...args) => mockGetNavCounts(...args) } }));
 
 import {
   NAV_COUNTS_INTERVAL_MS,

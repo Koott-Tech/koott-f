@@ -7,7 +7,7 @@ import { Textarea } from '@/components/board/base/textarea/textarea';
 import { FormDrawer } from '@/components/admin/kit';
 import { DateField, ErrorText, FormSection, Hint, SelectField, TimeSelects } from '@/components/admin/bookings/forms/fields';
 import { usePeople } from '@/components/tasks/taskUi';
-import { tasksApi } from '@/lib/staffApi';
+import { tasksApi } from '@/lib/api/staff';
 import { MANUAL_SOURCES, SOURCE_LABEL, joinIst, leadName, splitIst } from './leadFormat';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

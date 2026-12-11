@@ -6,10 +6,8 @@ import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { publicApi as therapistsApi } from '../../lib/backendApi';
+import { availabilityApi, clientApi, paymentApi, bookingApi, checkoutApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
-import { clientApi, paymentApi } from '../../lib/backendApi';
-import backendApi from '../../lib/backendApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { loadAuthData } from '@/lib/api/session';
@@ -416,7 +414,7 @@ const TherapistProfileContent = () => {
       // for this psychologist before returning availability, ensuring external
       // events are blocked in real-time when the therapist profile is opened.
       // Add timestamp to prevent caching stale data
-      const response = await therapistsApi.getPsychologistAvailabilityRange(
+      const response = await availabilityApi.getPsychologistAvailabilityRange(
         psychologistId,
         startDate,
         endDate,
@@ -1147,7 +1145,7 @@ const TherapistProfileContent = () => {
       try {
         console.log('🔍 Performing real-time Google Calendar check before booking...');
           const checkData = await Promise.race([
-            backendApi.get(`/availability-controller/google-calendar-busy-times?psychologist_id=${selectedDoctor.id}&start_date=${scheduledDate}&end_date=${scheduledDate}`),
+            bookingApi.getGoogleCalendarBusyTimes(selectedDoctor.id, scheduledDate, scheduledDate),
             new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 2000)) // 2 second timeout
           ]);
           
@@ -1369,7 +1367,6 @@ const TherapistProfileContent = () => {
                 console.warn('⚠️ Could not store payment in sessionStorage:', storageErr);
               }
               
-              const verifyUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api'}/payment/success`;
               const verifyBody = JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
@@ -1378,24 +1375,14 @@ const TherapistProfileContent = () => {
               try {
                 const ac = new AbortController();
                 const tid = setTimeout(() => ac.abort(), 15000);
-                const verifyRes = await fetch(verifyUrl, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: verifyBody,
-                  signal: ac.signal
-                });
+                const verifyRes = await checkoutApi.confirm(verifyBody, { signal: ac.signal });
                 clearTimeout(tid);
                 if (!verifyRes.ok) {
                   console.warn('⚠️ payment/success returned', verifyRes.status);
                 }
               } catch (verifyErr) {
                 console.warn('⚠️ payment/success before redirect:', verifyErr?.message || verifyErr);
-                fetch(verifyUrl, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: verifyBody,
-                  keepalive: true
-                }).catch(() => {});
+                checkoutApi.confirm(verifyBody, { keepalive: true }).catch(() => {});
               }
 
               window.location.href = `/payment/success?razorpay_order_id=${response.razorpay_order_id}&razorpay_payment_id=${response.razorpay_payment_id}&razorpay_signature=${encodeURIComponent(response.razorpay_signature)}`;
@@ -1444,16 +1431,10 @@ const TherapistProfileContent = () => {
             setIsBooking(false);
             
             // Send failure to backend
-            fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api'}/payment/failure`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
+            checkoutApi.reportFailure({
                 razorpay_order_id: response.error?.metadata?.order_id || response.razorpay_order_id,
                 error: response.error
-              })
-            }).catch(err => console.error('Failed to send failure notification:', err));
+              }).catch(err => console.error('Failed to send failure notification:', err));
           });
           
           // Add timeout for Razorpay checkout window opening
@@ -3093,7 +3074,7 @@ const TherapistProfileContent = () => {
                         }
                         
                         // Temporarily bypass auth checks since we know auth is in localStorage
-                        // The API calls will work because backendApi reads from localStorage
+                        // The API calls will work because lib/api/session reads from localStorage
                         console.log('🚀 Proceeding with booking - auth is in localStorage');
                         handleBookSession();
             }, 300);

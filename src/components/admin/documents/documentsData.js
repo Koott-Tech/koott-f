@@ -11,13 +11,13 @@
 //   filters  q, expiry, kind (comma list), person (<type:id>, HR / Admin only)
 //   drawer   document=<id>; open=<id> becomes document=
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { documentsApi } from '@/lib/staffApi';
+import { documentsApi } from '@/lib/api/staff';
 
 /** The drawer's URL key: ?document=<id>. */
 export const DOCUMENT_DRAWER_KEY = 'document';
 /** Saved views page key (HR and Admin; staff can't reach /admin/views). */
 export const DOCUMENTS_VIEWS_PAGE = 'documents';
-/** The list endpoint (staffApi's base), for CSV. */
+/** The list endpoint (lib/api/staff's staffFetch base), for CSV. */
 export const DOCUMENTS_ENDPOINT = '/documents';
 
 export const KINDS = [

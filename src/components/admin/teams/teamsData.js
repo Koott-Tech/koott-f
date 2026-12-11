@@ -7,13 +7,13 @@
 //   filters  q, kind (automatic,other), lead (with,without)
 //   drawer   team=<team id>; open=<id> (⌘K) becomes team=<id>
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
-import { teamsApi } from '@/lib/staffApi';
+import { teamsApi } from '@/lib/api/staff';
 
 /** The drawer's URL key: ?team=<id>. */
 export const TEAM_DRAWER_KEY = 'team';
 /** Saved views page key. */
 export const TEAMS_VIEWS_PAGE = 'teams';
-/** The list endpoint (staffApi's base), for CSV. */
+/** The list endpoint (lib/api/staff's staffFetch base), for CSV. */
 export const TEAMS_ENDPOINT = '/teams';
 /** useCachedLoad name + key for the teams list (cached 30 s). */
 export const TEAMS_CACHE = ['teams', 'all'];

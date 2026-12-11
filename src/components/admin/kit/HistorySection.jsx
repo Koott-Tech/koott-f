@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RiArrowGoBackLine, RiEyeLine, RiLockLine } from '@remixicon/react';
-import { adminApi } from '@/lib/backendApi';
+import { adminApi } from '@/lib/api/staff';
 import { Button } from '@/components/board/base/buttons/button';
 import { SkeletonText } from '@/components/board/base/skeleton/skeleton';
 import { cx } from '@/lib/board/cx';

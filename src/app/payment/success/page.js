@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { clientApi, paymentApi } from '../../../lib/backendApi';
+import { clientApi, paymentApi } from '@/lib/api/client';
 import { useAuth } from '../../../contexts/AuthContext';
 import {
   buildPaymentSuccessBookingSummary,

@@ -85,7 +85,7 @@ export default function QuickContactModal({ open, onClose, onSaved }) {
     }
     try {
       setIsSaving(true);
-      const { clientApi } = await import("@/lib/backendApi");
+      const { clientApi } = await import("@/lib/api/client");
       const sanitizedPhone = phone.replace(/\D/g, "");
       const fullPhone = `${countryCode}${sanitizedPhone}`;
       await clientApi.updateProfile({
@@ -99,7 +99,7 @@ export default function QuickContactModal({ open, onClose, onSaved }) {
       // This preserves booking state (selectedDate, selectedTime, selectedPackage)
       if (onSaved) {
       try {
-          const { authApi } = await import("@/lib/backendApi");
+          const { authApi } = await import("@/lib/api/client");
         const refreshed = await authApi.getProfile({ silent: true });
         const userData = refreshed?.data?.user || refreshed?.data;
         if (userData && token) {

@@ -19,7 +19,7 @@ const mockAdmin = {
   getRecordHistory: jest.fn(),
 };
 const mockSessions = { deleteSession: jest.fn() };
-jest.mock('../../../../lib/backendApi.js', () => ({
+jest.mock('../../../../lib/api/staff', () => ({
   get adminApi() {
     return mockAdmin;
   },

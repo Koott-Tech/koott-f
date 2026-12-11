@@ -2,11 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Clock, Calendar } from 'lucide-react';
-import { clientApi } from '../lib/backendApi';
+import { clientApi } from '@/lib/api/client';
 import { readLocalToken } from '@/lib/api/session';
 import { clientTimeZone, fetchSlots, ymd, zoneLabel } from '../lib/sessionSlots';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api';
 
 /** Couple sessions (1 h 20 min) and individual ones (50 min) have different free starts. */
 const sessionKindOf = (s) => (
@@ -272,7 +271,7 @@ export default function RescheduleModal({ isOpen, onClose, session, onReschedule
       const year = currentDate.getFullYear();
       const month = currentDate.getMonth();
       const map = await fetchSlots(
-        API, session.psychologist_id,
+        session.psychologist_id,
         ymd(new Date(year, month, 1)), ymd(new Date(year, month + 1, 0)),
         sessionKindOf(session), tz,
       );

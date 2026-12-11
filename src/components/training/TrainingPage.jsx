@@ -5,7 +5,7 @@
  * read, watch, open the resource, mark done. HR sees your progress.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { staffFetch } from '@/lib/staffApi';
+import { staffFetch } from '@/lib/api/staff';
 
 export default function TrainingPage() {
   const [courses, setCourses] = useState(null);

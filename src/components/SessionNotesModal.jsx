@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X, EyeOff, Lock, Unlock, AlertCircle, Eye } from "lucide-react";
-import { psychologistApi } from "../lib/backendApi";
+import { psychologistApi } from "@/lib/api/staff";
 
 function getClientLabel(session) {
   const fullName = `${session?.client?.first_name || ""} ${session?.client?.last_name || ""}`.trim();
