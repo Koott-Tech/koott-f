@@ -32,14 +32,27 @@ export const REFERENCE_PATHS = [
 
 export const isReferencePath = (pathname) => REFERENCE_PATHS.some((re) => re.test(pathname || ''));
 
+/**
+ * Pages built on the design system that are not reference pages (not in the
+ * EX-1 screenshot gate) and so also stand without the legacy layer. The kit
+ * page (/kit, story 1.3) shows the parts exactly as they render on a ported page.
+ */
+export const DS_PATHS = [
+  /^\/kit\/?$/, // The public kit (noindex, unlinked)
+];
+
+/** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */
+const NO_LEGACY_PATHS = [...REFERENCE_PATHS, ...DS_PATHS];
+
 /** True for every page that still wears the legacy layer. */
-export const isLegacyPath = (pathname) => !isReferencePath(pathname);
+export const isLegacyPath = (pathname) => !NO_LEGACY_PATHS.some((re) => re.test(pathname || ''));
 
 /**
  * The inline <head> script: takes `legacy` off <html> on a reference page
- * before the first paint. Built from REFERENCE_PATHS, so the two can't drift.
+ * (or a DS_PATHS page) before the first paint. Built from the same list as
+ * isLegacyPath, so the two can't drift.
  */
 export function legacyScopeScript() {
-  const sources = JSON.stringify(REFERENCE_PATHS.map((re) => re.source));
+  const sources = JSON.stringify(NO_LEGACY_PATHS.map((re) => re.source));
   return `(function(){try{var p=location.pathname,r=${sources};for(var i=0;i<r.length;i++){if(new RegExp(r[i]).test(p)){document.documentElement.classList.remove(${JSON.stringify(LEGACY_CLASS)});return;}}}catch(e){}})();`;
 }

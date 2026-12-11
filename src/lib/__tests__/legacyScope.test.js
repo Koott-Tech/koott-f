@@ -52,7 +52,16 @@ describe('legacyScope', () => {
     expect(isLegacyPath(undefined)).toBe(true);
   });
 
-  test('the inline head script agrees with isReferencePath', () => {
+  test('the kit page drops the legacy layer but is not a reference page', () => {
+    for (const p of ['/kit', '/kit/']) {
+      expect(isLegacyPath(p)).toBe(false);
+      expect(isReferencePath(p)).toBe(false);
+    }
+    expect(isLegacyPath('/kit/other')).toBe(true);
+    expect(isLegacyPath('/kits')).toBe(true);
+  });
+
+  test('the inline head script agrees with isLegacyPath', () => {
     const script = legacyScopeScript();
     const run = (path) => {
       document.documentElement.className = LEGACY_CLASS;
@@ -62,5 +71,6 @@ describe('legacyScope', () => {
     };
     for (const p of REFERENCE) expect(run(p)).toBe(false);
     for (const p of LEGACY) expect(run(p)).toBe(true);
+    expect(run('/kit')).toBe(false);
   });
 });
