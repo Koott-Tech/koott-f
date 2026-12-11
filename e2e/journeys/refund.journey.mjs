@@ -41,7 +41,7 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
 
   await test.step('Cancel → Yes, cancel: cancelled and refunded', async () => {
     await sheet.getByRole('button', { name: 'Cancel this session' }).click();
-    await expect(sheet).toContainText('your payment is refunded to the same account');
+    await expect(sheet).toContainText('If money left your account, it comes back in 5–7 working days.'); // lib/policy REFUND_RULE
     await sheet.getByRole('button', { name: 'Yes, cancel' }).click();
     await expect(sheet).toContainText('Your session is cancelled and ₹1,100 is refunded');
     expect(api.requests.some((r) => r.method === 'PUT' && r.path === `/clients/sessions/${CANCELLED_ID}/cancel`)).toBe(true);
