@@ -1,5 +1,6 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
+import koott, { GUARD_FILES, GUARD_IGNORES } from "./eslint/plugin-koott/index.mjs";
 
 // Next 16 removed `next lint`; `npm run lint` runs the ESLint CLI on src, the
 // folder `next lint` used to cover. eslint-config-next 16 ships flat config,
@@ -22,6 +23,20 @@ const eslintConfig = defineConfig([
       "react-hooks/static-components": "warn",
       "react-hooks/preserve-manual-memoization": "warn",
       "react-hooks/use-memo": "warn",
+    },
+  },
+  // The style guard (story 1.1, eslint/plugin-koott): no new raw hex colour,
+  // !important or <style dangerouslySetInnerHTML> outside src/styles/. Files
+  // that already have them are in eslint/style-guard-allowlist.json, which may
+  // only shrink. Tests are left out: their colours are fixtures, not styles.
+  {
+    files: GUARD_FILES,
+    ignores: GUARD_IGNORES,
+    plugins: { koott },
+    rules: {
+      "koott/no-raw-colour": "error",
+      "koott/no-important": "error",
+      "koott/no-injected-style": "error",
     },
   },
   globalIgnores([".next/**", ".next-check/**", "out/**", "build/**", "next-env.d.ts"]),
