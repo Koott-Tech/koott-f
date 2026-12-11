@@ -138,7 +138,8 @@ export async function mockBackend(page, { today = new Date() } = {}) {
     }
     if (method === 'GET' && path === '/admin/users') return ok({ users: [CLIENT_USER] });
     if (method === 'POST' && path === '/admin/upload/image') {
-      return json(200, { success: true, url: 'https://files.e2e.test/receipt.png', filename: 'receipt.png' });
+      // koott-b's answer for a private bucket since story 11.2: the /api/files link.
+      return json(200, { success: true, url: '/api/files/manual-bookings/0b7e1a00-0005-4c1d-9a00-000000000005.png', bucket: 'manual-bookings', filename: 'receipt.png' });
     }
     if (method === 'POST' && path === '/admin/bookings/manual') {
       const s = sessionRow({ id: 's-new', date: body.scheduled_date, time: `${body.scheduled_time}:00` });

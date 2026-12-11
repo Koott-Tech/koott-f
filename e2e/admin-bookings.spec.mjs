@@ -69,7 +69,7 @@ test('book → reschedule → mark complete → Undo; no-show → Undo', async (
     scheduled_time: '10:00',
     amount: 1500,
     payment_method: 'upi',
-    receipt_url: 'https://files.e2e.test/receipt.png',
+    receipt_url: '/api/files/manual-bookings/0b7e1a00-0005-4c1d-9a00-000000000005.png',
   });
   await expect(table.getByText('Asha Menon')).toBeVisible();
 
