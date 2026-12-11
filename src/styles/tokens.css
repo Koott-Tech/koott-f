@@ -1,0 +1,293 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Koott Design System 2.0 tokens: the one token file (story 1.1, R1).
+
+   Written by hand from _bmad-output/.../phase1/DESIGN.md (Figma "Koott DS 2.0",
+   1287:5833). To change the brand, change a primitive here once; nothing else.
+   Raw colour values live only in this file (the lint guard blocks them elsewhere).
+
+   Naming. Every name carries `k` so it can never collide with Tailwind's own
+   theme (green-500, shadow-sm, spacing-4 and font-sans already mean something
+   to the legacy pages) or with BoardUI's (text-primary, accent-*, shadow-md in
+   styles/board/, which stays in the page after a visit to a staff screen):
+     primitives   --k-<scale>-<step>        --k-green-700        (no utility: pick roles)
+     colour roles --color-k-<role>          bg-k-surface-quiet, text-k-text-secondary,
+                                            border-k-border-default
+     type roles   --text-k-<role>           text-k-body, text-k-display-lg (size, line
+                                            height, weight and tracking together)
+     families     --font-k-sans, --font-k-malayalam      font-k-sans
+     radii        --radius-k-<name>         rounded-k-control, rounded-k-card, rounded-k-12
+     spacing      --spacing-k-<name>        p-k-16, gap-k-12, px-k-page-margin-mobile, h-k-control-md
+     shadows      --shadow-k-<name>         shadow-k-sm, shadow-k-button-primary
+     containers   --container-k-<frame>     max-w-k-reading
+     breakpoints  --breakpoint-k-<size>     k-sm: (600) k-md: (768) k-lg: (1024) k-xl: (1280)
+     gradients    --k-gradient-<name>       background: var(--k-gradient-action)
+     strokes      --k-stroke-<name>
+     corner       --k-corner                corner-shape: var(--k-corner)
+   CSS Modules read the variables directly: var(--color-k-text-primary).
+
+   `static`: every variable is written to :root whether or not a utility uses
+   it, because CSS Modules and the Design 2.0 CSS-in-JS read them by name.
+   Motion tokens stay in app/motion.css (--km-*), as DESIGN.md says.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@theme static {
+  /* ── Primitives (raw scales; components never use these directly) ── */
+  --k-neutral-0: #FFFFFF;
+  --k-neutral-25: #F9FAFA;
+  --k-neutral-50: #F5F7F6;
+  --k-neutral-100: #F0F3F1;
+  --k-neutral-150: #EAEEEC;
+  --k-neutral-200: #E3E7E5;
+  --k-neutral-300: #CDD3CF;
+  --k-neutral-400: #9CA49F;
+  --k-neutral-500: #6B746F;
+  --k-neutral-600: #535E58;
+  --k-neutral-700: #3D4842;
+  --k-neutral-800: #2A332E;
+  --k-neutral-900: #1C241F;
+  --k-neutral-950: #0D1310;
+  --k-green-50: #EFFCF2;
+  --k-green-100: #E2F7E7;
+  --k-green-200: #CEF1D7;
+  --k-green-300: #A9E7BE;
+  --k-green-400: #74D69C;
+  --k-green-500: #5DC189;
+  --k-green-600: #39AC71;
+  --k-green-700: #2E7D5A;
+  --k-green-800: #1C6046;
+  --k-green-900: #0F4836;
+  --k-green-950: #083226;
+  --k-peach-50: #FFF4EE;
+  --k-peach-100: #FFEADC;
+  --k-peach-200: #FFD7BC;
+  --k-peach-300: #FCBF95;
+  --k-peach-400: #F6A064;
+  --k-peach-500: #E48233;
+  --k-peach-600: #BF6512;
+  --k-peach-700: #964D09;
+  --k-red-50: #FFF4F3;
+  --k-red-100: #FFE9E6;
+  --k-red-600: #D74745;
+  --k-red-700: #A93534;
+  --k-amber-50: #FEF6E9;
+  --k-amber-100: #FAEDD7;
+  --k-amber-600: #A77600;
+  --k-amber-700: #825B00;
+  --k-blue-50: #F0F8FF;
+  --k-blue-100: #E1F1FF;
+  --k-blue-600: #2986CA;
+  --k-blue-700: #1C689E;
+  --k-lime-200: #DDF89A; /* therapist-card Book button only (Figma 8043:32090) */
+  --k-lime-300: #D1F46E;
+  --k-lime-ink: #304500;
+  /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */
+  --k-mint-25: #F0FBED;
+  --k-mint-75: #EAF3ED;
+  --k-green-splash: #189874;
+  --k-white-40: #FFFFFF66;
+  --k-white-20: #FFFFFF33;
+  --k-veil: #0D140FB3; /* rgba(13,20,15,.70) */
+
+  /* ── Colour roles (what components and pages pick) ── */
+  --color-k-surface-page: var(--k-neutral-25);
+  --color-k-surface-card: var(--k-neutral-0);
+  --color-k-surface-sheet: var(--k-neutral-0);
+  --color-k-surface-quiet: var(--k-neutral-50);
+  --color-k-surface-input: var(--k-neutral-100);
+  --color-k-surface-hover: var(--k-neutral-150);
+  --color-k-surface-brand-soft: var(--k-green-50);
+  --color-k-surface-brand-tint: var(--k-green-100);
+  --color-k-surface-brand-dark: var(--k-green-950);
+  --color-k-surface-accent-soft: var(--k-peach-50);
+  --color-k-surface-media-dark: var(--k-neutral-950); /* story viewer only */
+  --color-k-surface-inverse: var(--k-neutral-900); /* toast */
+  --color-k-text-primary: var(--k-neutral-900);
+  --color-k-text-body: var(--k-neutral-700);
+  --color-k-text-secondary: var(--k-neutral-600);
+  --color-k-text-tertiary: var(--k-neutral-500);
+  --color-k-text-disabled: var(--k-neutral-400); /* exempt from contrast; never for real content */
+  --color-k-text-brand: var(--k-green-700);
+  --color-k-text-brand-on-tint: var(--k-green-800);
+  --color-k-text-on-book: var(--k-lime-ink);
+  --color-k-text-on-brand: var(--k-neutral-0); /* CX-1: kept as drawn (OQ-2) */
+  --color-k-text-on-dark: var(--k-neutral-0);
+  --color-k-text-on-dark-brand: var(--k-green-300);
+  --color-k-text-accent: var(--k-peach-700);
+  --color-k-text-error: var(--k-red-700);
+  --color-k-border-default: var(--k-neutral-200);
+  --color-k-border-strong: var(--k-neutral-300);
+  --color-k-border-brand: var(--k-green-600);
+  --color-k-border-on-brand: var(--k-white-40);
+  --color-k-border-error: var(--k-red-600);
+  --color-k-icon-default: var(--k-neutral-700);
+  --color-k-icon-muted: var(--k-neutral-500);
+  --color-k-icon-brand: var(--k-green-600);
+  --color-k-icon-on-brand: var(--k-neutral-0);
+  /* action-primary-*: kept exactly as Figma draws them (OQ-2, CX-1). */
+  --color-k-action-primary-top: var(--k-green-500);
+  --color-k-action-primary-bottom: var(--k-green-600);
+  --color-k-action-primary-hover-top: var(--k-green-400);
+  --color-k-action-primary-hover-bottom: var(--k-green-500);
+  --color-k-action-primary-pressed: var(--k-green-600);
+  --color-k-action-secondary: var(--k-neutral-0);
+  --color-k-action-quiet: var(--k-neutral-100);
+  --color-k-action-disabled: var(--k-neutral-100);
+  --color-k-focus-ring: var(--k-green-300); /* soft glow only; never the only focus cue */
+  --color-k-focus-outline: var(--k-green-700);
+  --color-k-accent-rating: var(--k-peach-400);
+  --color-k-accent-badge-bg: var(--k-peach-100);
+  --color-k-status-success-bg: var(--k-green-50);
+  --color-k-status-success-text: var(--k-green-700);
+  --color-k-status-error-bg: var(--k-red-50);
+  --color-k-status-error-text: var(--k-red-700);
+  --color-k-status-warning-bg: var(--k-amber-50);
+  --color-k-status-warning-text: var(--k-amber-700);
+  --color-k-status-info-bg: var(--k-blue-50);
+  --color-k-status-info-text: var(--k-blue-700);
+  --color-k-veil: var(--k-veil);
+  --color-k-glass-on-dark: var(--k-white-20); /* with a 12px backdrop blur */
+
+  /* ── Type ── Figtree and Noto Sans Malayalam come from next/font (styles/fonts.js),
+     which sets --font-figtree and --font-noto-sans-malayalam on <html>. */
+  --font-k-sans: var(--font-figtree, 'Figtree'), system-ui, sans-serif;
+  --font-k-malayalam: var(--font-noto-sans-malayalam, 'Noto Sans Malayalam'), var(--font-figtree, 'Figtree'), sans-serif;
+  --k-malayalam-line-height-scale: 1.2; /* same sizes, line height ×1.2 */
+
+  --text-k-display-lg: 40px;
+  --text-k-display-lg--line-height: 48px;
+  --text-k-display-lg--font-weight: 600;
+  --text-k-display-lg--letter-spacing: -0.02em;
+  --text-k-display: 32px;
+  --text-k-display--line-height: 40px;
+  --text-k-display--font-weight: 600;
+  --text-k-display--letter-spacing: -0.02em;
+  --text-k-heading: 24px;
+  --text-k-heading--line-height: 32px;
+  --text-k-heading--font-weight: 600;
+  --text-k-heading--letter-spacing: -0.01em;
+  --text-k-title: 18px;
+  --text-k-title--line-height: 24px;
+  --text-k-title--font-weight: 600;
+  --text-k-title--letter-spacing: -0.005em;
+  --text-k-body-lg: 16px;
+  --text-k-body-lg--line-height: 24px;
+  --text-k-body-lg--font-weight: 400;
+  --text-k-body-lg-medium: 16px;
+  --text-k-body-lg-medium--line-height: 24px;
+  --text-k-body-lg-medium--font-weight: 500;
+  --text-k-body: 14px;
+  --text-k-body--line-height: 20px;
+  --text-k-body--font-weight: 400;
+  --text-k-body-medium: 14px;
+  --text-k-body-medium--line-height: 20px;
+  --text-k-body-medium--font-weight: 500;
+  --text-k-label-lg: 16px;
+  --text-k-label-lg--line-height: 20px;
+  --text-k-label-lg--font-weight: 600;
+  --text-k-label: 14px;
+  --text-k-label--line-height: 18px;
+  --text-k-label--font-weight: 600;
+  --text-k-label-medium: 14px;
+  --text-k-label-medium--line-height: 18px;
+  --text-k-label-medium--font-weight: 500;
+  --text-k-caption: 12px;
+  --text-k-caption--line-height: 16px;
+  --text-k-caption--font-weight: 500;
+  --text-k-overline: 11px; /* uppercase; small section labels only */
+  --text-k-overline--line-height: 16px;
+  --text-k-overline--font-weight: 600;
+  --text-k-overline--letter-spacing: 0.08em;
+
+  /* ── Radii ── every non-pill corner also sets corner-shape: var(--k-corner) */
+  --radius-k-2: 2px;
+  --radius-k-4: 4px;
+  --radius-k-6: 6px;
+  --radius-k-8: 8px;
+  --radius-k-10: 10px;
+  --radius-k-12: 12px;
+  --radius-k-16: 16px;
+  --radius-k-20: 20px;
+  --radius-k-24: 24px;
+  --radius-k-28: 28px;
+  --radius-k-32: 32px;
+  --radius-k-full: 9999px;
+  --radius-k-control: 9999px; /* buttons, chips, pills, tabs */
+  --radius-k-input: 12px; /* search, text fields, OTP boxes, option cards */
+  --radius-k-badge: 6px;
+  --radius-k-inner: 12px; /* stat boxes, slot tiles */
+  --radius-k-card: 16px;
+  --radius-k-card-lg: 24px; /* therapist card, session card, FAQ shell, bill */
+  --radius-k-media: 16px;
+  --radius-k-sheet: 24px; /* top corners only on phones */
+  /* Figma's 60% corner smoothing as a CSS superellipse. Browsers without
+     corner-shape (Safari and Firefox today) keep the plain radius. */
+  --k-corner: superellipse(1.5);
+
+  /* ── Strokes ── */
+  --k-stroke-hairline: 0.5px;
+  --k-stroke-default: 1px;
+  --k-stroke-strong: 1.5px; /* selected chip / slot / option card */
+  --k-stroke-focus: 2px;
+
+  /* ── Spacing (each number is its size in px; not Tailwind's 4px steps) ── */
+  --spacing-k-2: 2px;
+  --spacing-k-4: 4px;
+  --spacing-k-6: 6px;
+  --spacing-k-8: 8px;
+  --spacing-k-10: 10px;
+  --spacing-k-12: 12px;
+  --spacing-k-16: 16px;
+  --spacing-k-20: 20px;
+  --spacing-k-24: 24px;
+  --spacing-k-28: 28px;
+  --spacing-k-32: 32px;
+  --spacing-k-40: 40px;
+  --spacing-k-48: 48px;
+  --spacing-k-56: 56px;
+  --spacing-k-64: 64px;
+  --spacing-k-page-margin-mobile: 16px;
+  --spacing-k-page-margin-tablet: 24px;
+  --spacing-k-page-margin-desktop: 24px;
+  --spacing-k-gutter-mobile: 12px;
+  --spacing-k-gutter-wide: 16px;
+  --spacing-k-section-gap-mobile: 32px;
+  --spacing-k-section-gap-tablet: 40px;
+  --spacing-k-section-gap-desktop: 48px;
+  --spacing-k-card-padding: 16px;
+  --spacing-k-control-sm: 32px;
+  --spacing-k-control-icon: 36px;
+  --spacing-k-control-md: 40px;
+  --spacing-k-control-lg: 48px;
+  --spacing-k-tap-min: 44px;
+  --spacing-k-header-height: 64px;
+
+  /* ── Layout: four breakpoints only, four desktop frames ── */
+  --breakpoint-k-sm: 600px; /* sheets become centred dialogs */
+  --breakpoint-k-md: 768px;
+  --breakpoint-k-lg: 1024px;
+  --breakpoint-k-xl: 1280px;
+  --container-k-phone: 402px;
+  --container-k-reading: 720px;
+  --container-k-app: 1100px;
+  --container-k-marketing: 1200px; /* provisional */
+
+  /* ── Shadows: soft, layered, tinted with ink (#1C241F) or forest (#0F4836) ── */
+  --shadow-k-xs: 0 1px 2px #1C241F0A, 0 3px 3px #1C241F08, 0 8px 5px #1C241F05, 0 14px 5px #1C241F03;
+  --shadow-k-sm: 0 2px 5px #1C241F05, 0 9px 9px #1C241F05, 0 20px 12px #1C241F05, 0 36px 14px #1C241F03;
+  --shadow-k-md: 0 4px 12px #1C241F0A, 0 16px 24px #1C241F0A, 0 32px 40px #1C241F05;
+  --shadow-k-brand: 0 1px 3px #0F48361F, 0 11px 7px #0F48360F, 0 19px 8px #0F483605;
+  --shadow-k-mint: 0 3px 8px #57B28314, 0 14px 14px #57B2830F, 0 31px 19px #57B28308;
+  --shadow-k-edge-left: -1px 1px 2px #1C241F0A, -3px 2px 4px #1C241F08, -7px 5px 5px #1C241F05, -12px 9px 6px #1C241F03;
+  --shadow-k-button-primary: inset 0 7px 7.2px #FFFFFF40, 0 1px 3px #0F483614, 0 11px 7px #0F48360A, 0 19px 8px #0F483605;
+  --shadow-k-button-primary-pressed: 0 1px 2px #1C241F0A, 0 3px 3px #1C241F08;
+
+  /* ── Gradients ── */
+  --k-gradient-action: linear-gradient(180deg, var(--color-k-action-primary-top) 0%, var(--color-k-action-primary-bottom) 100%);
+  --k-gradient-action-hover: linear-gradient(180deg, var(--color-k-action-primary-hover-top) 0%, var(--color-k-action-primary-hover-bottom) 100%);
+  --k-gradient-action-pressed: var(--color-k-action-primary-pressed);
+  --k-gradient-selected: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--k-mint-75) 100%);
+  --k-gradient-chip-mint: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--k-green-100) 100%);
+  --k-gradient-panel-mint: linear-gradient(180deg, var(--k-mint-25) 0%, var(--k-mint-75) 55%, var(--k-neutral-0) 100%);
+  --k-gradient-splash: linear-gradient(180deg, var(--k-green-950) 0%, var(--k-green-splash) 100%);
+  --k-gradient-book-lime: linear-gradient(180deg, var(--k-lime-200) 0%, var(--k-lime-300) 100%);
+}

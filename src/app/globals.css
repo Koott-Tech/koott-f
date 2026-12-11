@@ -6,6 +6,8 @@
 
 /* Fonts moved to layout.js for better loading control and CLS prevention */
 @import "tailwindcss";
+/* The design tokens (DESIGN.md), once: src/styles/tokens.css. */
+@import "../styles/tokens.css";
 
 @theme {
   --color-purple-50: #f2fff1;
@@ -205,13 +207,7 @@ html, body {
   padding: 0; /* Remove default padding */
 }
 
-/* Figma's 60% corner smoothing, as a CSS superellipse. Rounded 2.0 surfaces
-   (cards, sheets, inputs, chips) add `corner-shape:var(--k-corner)` next to their
-   border-radius; fully round pills and circles don't. Browsers without corner-shape
-   (Safari and Firefox today) ignore it and keep the plain radius. Tune here. */
-:root {
-  --k-corner: superellipse(1.5);
-}
+/* --k-corner (Figma's 60% corner smoothing) now lives in src/styles/tokens.css. */
 
 html {
   height: 100%; /* Ensure html takes full height */
