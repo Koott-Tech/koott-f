@@ -2002,7 +2002,7 @@ export const googleCalendarApi = {
   /** GET /psychologists/google-calendar/auth-url?redirect_uri. */
   authUrl: (token: string, redirectUri: string) =>
     answer('/psychologists/google-calendar/auth-url', { query: { redirect_uri: redirectUri }, headers: { Authorization: `Bearer ${token}` } }),
-  /** POST /psychologists/google-calendar/connect { code, redirect_uri }. */
+  /** POST /psychologists/google-calendar/connect { code, state, redirect_uri } (state: koott-b's, from the Google URL). */
   connect: (token: string, body: unknown) =>
     answer('/psychologists/google-calendar/connect', { method: 'POST', headers: { ...SEND_JSON, Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }),
   /** POST /psychologists/google-calendar/disconnect. */

@@ -14,8 +14,11 @@ function GoogleCalendarCallbackContent() {
   useEffect(() => {
     const handleCallback = async () => {
       try {
-        // Get authorization code from URL
+        // Get authorization code from URL, and the state koott-b signed into the
+        // Google URL (story 10.1): koott-b refuses a missing, altered, expired or
+        // someone else's state.
         const code = searchParams.get('code');
+        const state = searchParams.get('state');
         const errorParam = searchParams.get('error');
 
         if (errorParam) {
@@ -35,6 +38,7 @@ function GoogleCalendarCallbackContent() {
         // Send code to backend to exchange for tokens
         const response = await googleCalendarApi.connect(token, {
             code,
+            state,
             redirect_uri: `${window.location.origin}/auth/google-calendar/callback`
           });
 
