@@ -1,11 +1,7 @@
 import "./globals.css";
 import "./motion.css";
 import Script from "next/script";
-import HeaderWrapper from "@/components/HeaderWrapper";
-import FooterWrapper from "@/components/FooterWrapper";
 import ConditionalProviders from "@/components/ConditionalProviders";
-import ConditionalPadding from "@/components/ConditionalPadding";
-import WhatsAppWidgetWrapper from "@/components/WhatsAppWidgetWrapper";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
@@ -562,12 +558,9 @@ export default async function RootLayout({ children }) {
         <ErrorBoundary>
           <PostHogProvider>
             <ConditionalProviders>
-              <HeaderWrapper />
-              <ConditionalPadding>
-                {children}
-              </ConditionalPadding>
-              <FooterWrapper />
-              <WhatsAppWidgetWrapper />
+              {/* No site frame here (story 2.1): each route wears its own through
+                  PageShell in its page or segment layout; staff portals wear none. */}
+              {children}
               <AnalyticsProvider />
             </ConditionalProviders>
           </PostHogProvider>

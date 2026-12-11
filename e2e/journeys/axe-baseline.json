@@ -1,9 +1,9 @@
 {
   "about": "Axe regression baseline (story 13.2): critical and serious violations on the client journeys that are not logged exceptions, per platform (process.platform: darwin is the Mac, linux is CI in the Playwright image). `npm run axe:check` fails when either count for the platform it runs on rises above these. The two platforms find different serious violations on Home and the therapist profile (Linux: the concern rows count as unfocusable scroll regions and the profile's day-strip buttons are not flagged; the colour-contrast nodes differ), so each keeps the count measured on it. Lower them in the commit that fixes a violation; never raise them to make a run pass.",
-  "measured": "darwin 2026-12-09, npm run journeys on hari-dev (30 screen scans; story 13.1 recorded the same). linux 2026-12-09, npm run journeys in mcr.microsoft.com/playwright:v1.65.2-noble (linux/amd64, Node 26), 30 screen scans, two runs alike",
+  "measured": "darwin 2026-12-11, npm run journeys on hari-dev (44 screen scans) after story 2.1 took the old header, footer and WhatsApp widget out of the root layout (80 → 68). linux 2026-12-09, npm run journeys in mcr.microsoft.com/playwright:v1.65.2-noble (linux/amd64, Node 26), 30 screen scans, two runs alike",
   "darwin": {
     "criticalNotExcepted": 16,
-    "seriousNotExcepted": 80
+    "seriousNotExcepted": 68
   },
   "linux": {
     "criticalNotExcepted": 16,

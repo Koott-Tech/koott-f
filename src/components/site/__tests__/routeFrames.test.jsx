@@ -1,0 +1,138 @@
+/** @jest-environment jsdom */
+/**
+ * Story 2.1, requirements 8, 9 and 11–14: each public and client route sets its
+ * own frame through PageShell in its page or segment layout (no path list).
+ * These read the element each layout returns, without rendering it.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { PageShell } from '../PageShell';
+import AccountFrame from '@/app/profile/AccountFrame';
+import ProfilePage from '@/app/profile/page';
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const layout = (segment) => require(path.join(process.cwd(), 'src/app', segment, 'layout.js')).default;
+const frameOf = (Layout) => {
+  const el = Layout({ children: 'content' });
+  return { type: el.type, props: el.props };
+};
+
+// PageShell's defaults: frame none (no padding), solid header at every width,
+// footer and WhatsApp on.
+const PUBLIC = [
+  'about-us', 'plans-pricing', 'faq', 'get-in-touch', 'blog', 'jobs', 'career', 'events', 'event-list',
+  'counselling', 'assessments', 'better-parenting', '[conditionSlug]', 'book-malayali-psychologists',
+  'online-child-psychologist', 'therapist-profile', 'members-area', 'privacy-policy', 'refund-policy',
+  'terms-and-conditions', 'therapy-agreement', 'ads', 'kit', 'conditions',
+];
+
+describe('public routes (requirement 8)', () => {
+  test.each(PUBLIC)('/%s wears the default frame: solid header, footer, WhatsApp', (segment) => {
+    const { type, props } = frameOf(layout(segment));
+    expect(type).toBe(PageShell);
+    expect(props.children).toBe('content');
+    for (const p of ['frame', 'header', 'phoneHeader', 'footer', 'whatsapp', 'legacyPadding', 'backBar']) {
+      expect(props[p]).toBeUndefined();
+    }
+  });
+
+  test('not-found and the public error screen wear it themselves', () => {
+    for (const file of ['not-found.jsx', 'error.js']) {
+      const source = fs.readFileSync(path.join(process.cwd(), 'src/app', file), 'utf8');
+      expect(source).toMatch(/<PageShell>/);
+    }
+  });
+});
+
+describe('Home and /lp draw their own top bar (requirements 9, 13)', () => {
+  test('Home: no site header, the footer and WhatsApp', () => {
+    const source = fs.readFileSync(path.join(process.cwd(), 'src/app/page.js'), 'utf8');
+    expect(source).toMatch(/<PageShell header="none">\s*<Home2 /);
+  });
+
+  test('/lp: no site header, the footer and WhatsApp', () => {
+    const { type, props } = frameOf(layout('lp'));
+    expect(type).toBe(PageShell);
+    expect(props).toMatchObject({ header: 'none' });
+    expect(props.footer).toBeUndefined();
+    expect(props.whatsapp).toBeUndefined();
+  });
+
+  test.each([['home2/Home2.jsx'], ['landing2/Landing2.jsx']])('%s opens SiteMenu, not Menu2', (file) => {
+    const source = fs.readFileSync(path.join(process.cwd(), 'src/components', file), 'utf8');
+    expect(source).toMatch(/<SiteMenu isOpen=\{menuOpen\} onOpenChange=\{setMenuOpen\}/);
+    expect(source).not.toMatch(/Menu2/);
+  });
+
+  test('/lp: the burger is a button, and Log In no longer links to /profile', () => {
+    const source = fs.readFileSync(path.join(process.cwd(), 'src/components/landing2/Landing2.jsx'), 'utf8');
+    expect(source).toMatch(/<button type="button" className="l2-burger" aria-label="Menu" onClick=/);
+    expect(source).toMatch(/<button type="button" className="l2-login" onClick=\{logIn\}>Log In<\/button>/);
+    expect(source).not.toMatch(/href="\/profile" className="l2-login"/);
+  });
+});
+
+describe('client and app screens (requirements 11, 12, 14)', () => {
+  test('/service-page: header from 768, footer, no WhatsApp', () => {
+    expect(frameOf(layout('service-page')).props).toMatchObject({ phoneHeader: false, whatsapp: false });
+    expect(frameOf(layout('service-page')).props.footer).toBeUndefined();
+  });
+
+  test('/book: header from 768, no footer, no WhatsApp', () => {
+    expect(frameOf(layout('book')).props).toMatchObject({ phoneHeader: false, footer: false, whatsapp: false });
+  });
+
+  test.each(['dashboard', 'payment', 'auth'])('/%s: solid header at every width, WhatsApp, no footer', (segment) => {
+    const { type, props } = frameOf(layout(segment));
+    expect(type).toBe(PageShell);
+    expect(props).toMatchObject({ footer: false });
+    expect(props.phoneHeader).toBeUndefined();
+    expect(props.whatsapp).toBeUndefined();
+  });
+
+  test('AccountFrame: header from 768, no footer, WhatsApp, ProfileShell inside <main>', () => {
+    const el = AccountFrame({ wide: true, children: 'content' });
+    expect(el.type).toBe(PageShell);
+    expect(el.props).toMatchObject({ phoneHeader: false, footer: false, backBar: null });
+    expect(el.props.whatsapp).toBeUndefined();
+    expect(el.props.children.props).toMatchObject({ wide: true, children: 'content' });
+  });
+
+  test('/profile wears the wide AccountFrame from its own page', () => {
+    const el = ProfilePage();
+    expect(el.type).toBe(AccountFrame);
+    expect(el.props.wide).toBe(true);
+  });
+
+  test.each([
+    ['profile/sessions', { wide: true }],
+    ['profile/payments', {}],
+    ['profile/refunds', {}],
+    ['profile/contact', {}],
+  ])('/%s: its own phone bar (no BackBar)', (segment, extra) => {
+    const { type, props } = frameOf(layout(segment));
+    expect(type).toBe(AccountFrame);
+    expect(props.backBar).toBeUndefined();
+    expect(Boolean(props.wide)).toBe(Boolean(extra.wide));
+  });
+
+  test.each([
+    ['profile/profile', 'Personal details'],
+    ['profile/packages', 'Packages'],
+    ['profile/reports', 'Reports'],
+    ['profile/receipts', 'Receipts'],
+  ])('/%s: a BackBar titled "%s", back to /profile', (segment, title) => {
+    const { type, props } = frameOf(layout(segment));
+    expect(type).toBe(AccountFrame);
+    expect(props.backBar).toEqual({ title, backHref: '/profile' });
+  });
+
+  test('the /profile layout itself draws no frame (each screen wears its own)', () => {
+    expect(layout('profile')({ children: 'content' })).toBe('content');
+  });
+});

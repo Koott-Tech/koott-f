@@ -448,7 +448,8 @@ for (const width of [390, 1280]) {
       await test.step('SiteMenu: full screen from the left, Tab inside, Esc returns focus; WhatsApp hidden while open', async () => {
         const opener = page.getByTestId('open-site-menu');
         const whatsapp = page.getByRole('link', { name: 'Chat with us on WhatsApp' });
-        await expect(whatsapp).toHaveCount(2); // the WhatsApp demo and the PageShell demo
+        // The page's own frame (/kit wears PageShell, story 2.1), the WhatsApp demo and the PageShell demo.
+        await expect(whatsapp).toHaveCount(3);
         await opener.focus();
         await page.keyboard.press('Enter');
         const menu = page.getByRole('dialog', { name: 'Menu' });
@@ -479,7 +480,7 @@ for (const width of [390, 1280]) {
         await page.keyboard.press('Escape');
         await expect(menu).toHaveCount(0);
         await expect(opener).toBeFocused();
-        await expect(whatsapp).toHaveCount(2);
+        await expect(whatsapp).toHaveCount(3);
 
         await page.getByTestId('open-site-menu-client').click();
         await expect(menu.getByRole('link', { name: 'My sessions' })).toHaveAttribute('href', '/profile/sessions');

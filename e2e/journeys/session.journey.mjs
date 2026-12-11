@@ -92,8 +92,9 @@ test('a client signs in by phone: the session is an httpOnly cookie; Log out end
     // A laptop width, where the account page keeps the site header and its account menu.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/profile');
-    await page.getByRole('button', { name: /^Account menu for / }).click();
-    await page.getByRole('button', { name: 'Logout' }).first().click();
+    // SiteHeader's avatar (story 2.1): one account menu, "Log out" last.
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page.getByRole('menuitem', { name: 'Log out' }).click();
     await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
     await expect.poll(() => api.requests.filter((r) => r.method === 'POST' && r.path === '/auth/logout').length).toBe(1);
     await expect.poll(() => sessionCookie(page)).toBeUndefined();
