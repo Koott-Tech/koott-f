@@ -360,3 +360,20 @@ export const clientReceipts = () => [
 
 /** GET /clients/follow-up → data: no suggestion, so Home shows no follow-up sheet. */
 export const followUp = () => ({ suggest: false });
+
+/**
+ * GET /clients/follow-up → data, the state where Home shows the follow-up sheet
+ * (story 3.1's extra gate capture, through an override): the client last saw
+ * Meera Nair on 1 Dec and has three free times with her, in koott-b's shape
+ * (IST date + time and the absolute `startsAt`).
+ */
+export const followUpSuggestion = () => ({
+  suggest: true,
+  therapist: { id: 'a3f1c2d4-1111-4a6b-9c01-000000000001', name: 'Meera Nair', photo: '/avatars/maria-lubin.webp' },
+  last_session: { date: '2026-12-01' },
+  slots: [
+    { date: '2026-12-08', time: '18:00:00', startsAt: '2026-12-08T12:30:00.000Z' },
+    { date: '2026-12-09', time: '10:30:00', startsAt: '2026-12-09T05:00:00.000Z' },
+    { date: '2026-12-10', time: '15:00:00', startsAt: '2026-12-10T09:30:00.000Z' },
+  ],
+});

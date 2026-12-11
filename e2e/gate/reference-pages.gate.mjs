@@ -12,8 +12,8 @@
 
 import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
-import { REFUND_ID, SESSION_ID } from '../support/mock/fixtures/client.mjs';
-import { WIDTHS, contentArea, openForCapture, platformScreenshotOptions, settle } from './capture.mjs';
+import { REFUND_ID, SESSION_ID, followUpSuggestion } from '../support/mock/fixtures/client.mjs';
+import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, settle } from './capture.mjs';
 
 const PAGES = [
   { id: 'home', name: 'Home', path: '/', ready: (p) => p.getByText('Meera Nair', { exact: true }) },
@@ -57,3 +57,65 @@ for (const pg of PAGES) {
     }
   });
 }
+
+/* Home states the 84 shots above don't take (story 3.1, requirement 1). Recorded
+   from the code as it was before Home moved onto shared parts, so the move is
+   checked in these states too. Each opens Home as above, does one thing, puts
+   the page back at the top and lets the fake clock run, then captures.
+     FAQ        the second question open (the first is open on load, so it is
+                already in the Home shots): the toggle state
+     tab        "Clinical Psychology" picked: the filtered list and the tab's bar
+     follow-up  the signed-in client's follow-up sheet (FollowUpSheet), the sheet only */
+const toTop = async (page) => {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await advance(page);
+};
+const HOME_STATES = [
+  {
+    id: 'home-faq-second-open',
+    name: 'Home · FAQ second question open',
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Can I reschedule or cancel?' }).click();
+      await toTop(p);
+    },
+  },
+  {
+    id: 'home-tab-clinical',
+    name: 'Home · Clinical Psychology tab',
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Clinical Psychology', exact: true }).click();
+      await toTop(p);
+    },
+  },
+  {
+    id: 'home-follow-up-sheet',
+    name: 'Home · follow-up sheet',
+    client: true,
+    overrides: { 'GET /clients/follow-up': followUpSuggestion },
+    act: async (p) => {
+      await p.getByRole('dialog').getByRole('button', { name: 'Book another therapist' }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+    // The sheet itself (the one div in the dialog that takes focus), not the veil over the page.
+    capture: (p) => p.getByRole('dialog').locator('div[tabindex="-1"]'),
+  },
+];
+
+test.describe('Home states', () => {
+  for (const st of HOME_STATES) {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: '/', width, client: st.client, appOrigin: baseURL, overrides: st.overrides });
+        const anchor = page.getByText('Meera Nair', { exact: true });
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        await st.act(page);
+        const root = await contentArea(page, anchor);
+        const target = st.capture ? st.capture(page) : root;
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  }
+});

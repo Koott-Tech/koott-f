@@ -28,9 +28,10 @@ export async function skipSplashAndConsent(target) {
 /**
  * Open a page the way the gate captures it: fixed clock (the fixtures' "now"),
  * the mock backend, no splash or cookie banner, signed in as the fixture client
- * when `client` is set. Returns the mock's request log.
+ * when `client` is set; `overrides` swaps single mock answers (a fixture state).
+ * Returns the mock's request log.
  */
-export async function openForCapture(page, { path, width, client = false, appOrigin }) {
+export async function openForCapture(page, { path, width, client = false, appOrigin, overrides }) {
   await page.setViewportSize({ width, height: heightFor(width) });
   // A paused fake clock, not just a fixed Date: timers, requestAnimationFrame and
   // performance.now only move when the gate moves them (advance()), in the same
@@ -39,7 +40,7 @@ export async function openForCapture(page, { path, width, client = false, appOri
   await page.clock.install({ time: FIXED_NOW_MS - 1000 });
   await page.clock.pauseAt(new Date(FIXED_NOW));
   await skipSplashAndConsent(page);
-  const api = await installMockBackend(page, { appOrigin });
+  const api = await installMockBackend(page, { appOrigin, overrides });
   if (client) await signIn(page, 'client');
   await page.goto(path, { waitUntil: 'load' });
   return api;
