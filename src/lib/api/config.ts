@@ -60,6 +60,22 @@ export function imagesRewriteDestination(): string {
   return `${base}/images/:path*`;
 }
 
+/**
+ * Where a private file opens (story 11.2, AD-17): koott-b's
+ * `GET /api/files/<bucket>/<key>`, on the API origin the browser calls, which checks
+ * the login and role, logs the opening and answers a 302 to a 5-minute signed link.
+ * koott-f's own /api/files route sends the browser there (a stored
+ * /api/images/<private bucket>/… link reaches it through koott-b's 308). This is
+ * koott-b's address, never a storage URL. Null for a bucket or key that can't be
+ * one (empty, `.`/`..` parts, odd characters in the bucket name).
+ */
+export function fileEndpointUrl(bucket: string, key: string | string[]): string | null {
+  const parts = (Array.isArray(key) ? key : [key]).map((p) => String(p ?? ''));
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(String(bucket ?? ''))) return null;
+  if (!parts.length || parts.some((p) => !p || p === '.' || p === '..')) return null;
+  return `${publicApiBase()}/files/${encodeURIComponent(bucket)}/${parts.map(encodeURIComponent).join('/')}`;
+}
+
 /** Throws (naming NEXT_PUBLIC_API_URL) when the setting is missing. */
 export function assertApiConfig(): void {
   publicApiBase();
