@@ -31,7 +31,9 @@ export default function PsychologistLayout({ children }) {
     }
     return false; // SSR default
   });
-  const { user, isAuthenticated, hasRole, isLoading: authLoading, logout } = useAuth();
+  const { user, isAuthenticated, hasRole, isLoading: authStarting, isConfirming, logout } = useAuth();
+  // Until koott-b has confirmed a kept profile (story 10.3): the role used is koott-b's.
+  const authLoading = authStarting || Boolean(isConfirming);
   const router = useRouter();
   const pathname = usePathname();
 

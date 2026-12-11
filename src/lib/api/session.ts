@@ -18,6 +18,11 @@
  * are removed the first time this module runs in a browser, and on every read.
  * Old tokens are not turned into cookies: everyone signs in once more after the
  * deploy (story 10.2).
+ *
+ * On the Next server, the staff page check (src/proxy.js, story 10.3) reads the cookie
+ * off the request (`requestSession`) and sends only it on to koott-b's
+ * `GET /api/auth/profile` (`forwardSession`, lib/api/staffSession), which answers the
+ * account's role. The page's own storage is never asked who someone is there.
  */
 
 const USER_KEY = 'userData';
@@ -138,6 +143,25 @@ export const hasSession = (): boolean => Boolean(storedUser());
  */
 export const requestCredentials = (): RequestCredentials | undefined =>
   (typeof window === 'undefined' ? undefined : 'include');
+
+// ---- on the Next server (src/proxy.js, story 10.3) ----------------------------
+
+/** What NextRequest.cookies offers (and any cookie jar shaped like it). */
+interface CookieJar {
+  get(name: string): { value?: string } | undefined;
+}
+
+/** The session a request to the Next server carries (its `koott_session` cookie), or null. */
+export const requestSession = (cookies: CookieJar | null | undefined): string | null => {
+  const value = cookies?.get(SESSION_COOKIE)?.value;
+  return value ? value : null;
+};
+
+/**
+ * The headers that carry that session on to koott-b from the Next server: the one
+ * cookie, nothing else of the visitor's (no other cookie, no Authorization).
+ */
+export const forwardSession = (value: string): Record<string, string> => ({ Cookie: `${SESSION_COOKIE}=${value}` });
 
 // ---- the session ended ------------------------------------------------------
 

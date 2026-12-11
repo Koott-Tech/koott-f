@@ -60,7 +60,7 @@ const PillCaret = ({ open }) => (
 export default function KoottHeader() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isAuthenticated, logout, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, logout, isLoading: authLoading, isConfirming } = useAuth();
 
   const [openCat, setOpenCat] = useState(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -97,9 +97,11 @@ export default function KoottHeader() {
   }, [openCat, userMenuOpen, mobileOpen]);
 
   // /?login=1 (old /staff-login links, signed-out dashboards): open the Log In popup.
-  // Someone already signed in goes on: staff and therapists to their dashboard.
+  // Someone already signed in goes on: staff and therapists to their dashboard, once
+  // koott-b has confirmed the kept profile (story 10.3: a dashboard that sent an ended
+  // session here would otherwise send it straight back).
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || isConfirming) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('login') !== '1') return;
     // Keep ?next= for after sign-in, then tidy the address bar back to the plain page.
@@ -117,7 +119,7 @@ export default function KoottHeader() {
       return;
     }
     setShowAuth(true);
-  }, [authLoading, user, isAuthenticated]);
+  }, [authLoading, isConfirming, user, isAuthenticated]);
 
   // Close everything on navigation.
   useEffect(() => {

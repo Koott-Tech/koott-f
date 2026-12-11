@@ -24,6 +24,11 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRemembered, setIsRemembered] = useState(false);
+  // While a kept profile is being checked with koott-b (story 10.3): the staff
+  // portals wait for the answer, so their menus show the role koott-b holds, never
+  // one edited into storage. False with no kept profile, after a sign-in, and once
+  // koott-b has answered (or could not be reached).
+  const [isConfirming, setIsConfirming] = useState(false);
 
   useEffect(() => {
     // The profile this browser kept (the old token keys are dropped on the way).
@@ -35,6 +40,7 @@ export function AuthProvider({ children }) {
     setUser(storedAuth.user);
     setIsRemembered(!!storedAuth.remember);
     trackUser(storedAuth.user);
+    setIsConfirming(true);
     setIsLoading(false);
 
     // Is the cookie still good? A 401 means it ended (expired, revoked, or an older
@@ -42,6 +48,7 @@ export function AuthProvider({ children }) {
     let live = true;
     confirmSession().then((check) => {
       if (!live) return;
+      setIsConfirming(false);
       if (check.status === 'ended') {
         clearAuthData();
         setUser(null);
@@ -73,6 +80,7 @@ export function AuthProvider({ children }) {
 
     setUser(userData);
     setIsRemembered(!!rememberPreference);
+    setIsConfirming(false);
     storeAuthData({ user: userData, remember: !!rememberPreference });
     trackUser(userData);
     // Koott analytics: link this visitor to the account (login / registration)
@@ -91,6 +99,7 @@ export function AuthProvider({ children }) {
     const ended = endServerSession();
     setUser(null);
     setIsRemembered(false);
+    setIsConfirming(false);
     clearAuthData();
     resetUser();
     setTrackedUser(null);
@@ -123,6 +132,7 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     isLoading,
+    isConfirming,
     login,
     logout,
     isAuthenticated,

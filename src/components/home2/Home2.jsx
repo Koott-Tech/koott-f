@@ -189,7 +189,7 @@ function CategoryTabs({ tab, onPick }) {
 
 export default function Home2({ initial = null }) {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, isConfirming } = useAuth();
   // The server sends the list inside the page (lib/homeTherapists), so it is on screen
   // from the first paint; without it (server fetch failed) the browser fetches it.
   const [rows, setRows] = useState(() => (initial?.list ? applyTherapistOrder(initial.list, orderFromList(initial.order)) : []));
@@ -310,9 +310,11 @@ export default function Home2({ initial = null }) {
   /* /?login=1 (old /staff-login links, signed-out dashboards, task links): open the
      Log In popup. The site header used to do this, but it is hidden on Home. ?next= is
      kept for staffDestination after sign-in; someone already signed in goes on to
-     their dashboard. Mirrors KoottHeader. */
+     their dashboard, once koott-b has confirmed the kept profile (story 10.3: a
+     dashboard that sent an ended session here would otherwise send it straight back).
+     Mirrors KoottHeader. */
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || isConfirming) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('login') !== '1') return;
     try {
@@ -330,7 +332,7 @@ export default function Home2({ initial = null }) {
     }
     authFromProfile.current = false;
     setAuthOpen(true);
-  }, [authLoading, user, isAuthenticated]);
+  }, [authLoading, isConfirming, user, isAuthenticated]);
 
   const closeFollowUp = useCallback(() => {
     dismissFollowUp();

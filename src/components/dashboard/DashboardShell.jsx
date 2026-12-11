@@ -46,7 +46,10 @@ function NavList({ nav, pathname, onNavigate }) {
  * phone top bar (dark) and in a slim bar above the page on laptops.
  */
 export default function DashboardShell({ title, roles, nav, children, headerActions = null }) {
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, isConfirming, logout } = useAuth();
+  // Until koott-b has confirmed a kept profile, nothing shows: the role in the menu is
+  // koott-b's, not one edited into storage (story 10.3).
+  const isLoading = authLoading || Boolean(isConfirming);
   const router = useRouter();
   const pathname = usePathname() || '';
   const [menu, setMenu] = useState(false);

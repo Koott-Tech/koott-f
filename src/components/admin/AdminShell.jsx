@@ -54,12 +54,14 @@ export const MAIN_ID = 'admin-main';
 const SIDEBAR_ID = 'admin-sidebar';
 
 export default function AdminShell({ area = 'admin', children }) {
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, isConfirming, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname() || '';
   const role = user?.role;
 
-  const access = shellAccess({ isLoading, isAuthenticated: isAuthenticated(), role, area, pathname });
+  // Until koott-b has confirmed a kept profile, the shell keeps its skeletons: the menu
+  // is built from the role koott-b holds, not one edited into storage (story 10.3).
+  const access = shellAccess({ isLoading: isLoading || Boolean(isConfirming), isAuthenticated: isAuthenticated(), role, area, pathname });
   const ready = access.status === 'allow';
   useEffect(() => {
     if (access.status === 'redirect') router.replace(access.to);
@@ -96,7 +98,9 @@ export default function AdminShell({ area = 'admin', children }) {
   const groups = useMemo(() => (ready ? navFor(role) : []), [ready, role]);
   const activeHref = ready ? matchNav(pathname, role)?.item.href ?? null : null;
   const { title, group } = ready ? pageTitleFor(pathname, role) : { title: '', group: null };
-  const { counts, refresh: refreshCounts } = useNavCounts(role);
+  // Only once the shell may show (koott-b has confirmed the role): never for a role
+  // read from storage alone (story 10.3).
+  const { counts, refresh: refreshCounts } = useNavCounts(ready ? role : null);
   // Pages read the same counts (Home's queue) instead of asking again.
   const countsValue = useMemo(() => ({ counts, refresh: refreshCounts }), [counts, refreshCounts]);
 

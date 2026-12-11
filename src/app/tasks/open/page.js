@@ -9,9 +9,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { TASKS_PATH_BY_ROLE } from '@/lib/staffRoles';
 
 export default function OpenTask() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading, isConfirming } = useAuth();
   useEffect(() => {
-    if (isLoading) return;
+    // A kept profile is confirmed with koott-b first (story 10.3): its role picks the page.
+    if (isLoading || isConfirming) return;
     const id = new URLSearchParams(window.location.search).get('id') || '';
     if (!isAuthenticated()) {
       window.location.replace(`/?login=1&next=${encodeURIComponent(`/tasks/open?id=${id}`)}`);
@@ -19,6 +20,6 @@ export default function OpenTask() {
     }
     const path = TASKS_PATH_BY_ROLE[user?.role];
     window.location.replace(path ? `${path}?task=${encodeURIComponent(id)}` : '/');
-  }, [isLoading, isAuthenticated, user]);
+  }, [isLoading, isConfirming, isAuthenticated, user]);
   return <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', color: '#6A776E', fontFamily: 'system-ui' }}>Opening the task…</div>;
 }
