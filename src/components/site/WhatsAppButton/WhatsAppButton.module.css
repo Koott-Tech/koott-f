@@ -1,0 +1,72 @@
+/* WhatsAppButton (story 2.1; EXPERIENCE › Site chrome). Tokens only: the live
+   white circle with the brand-green mark, a soft md shadow, 20 from the right
+   and 40 from the bottom as today. The tooltip shows on hover and on keyboard
+   focus. */
+
+.root {
+  position: relative;
+  display: inline-flex;
+  font-family: var(--font-k-sans);
+}
+
+.fixed {
+  position: fixed;
+  right: var(--spacing-k-20);
+  bottom: var(--spacing-k-40);
+  z-index: 50;
+}
+
+.root[data-hidden] { display: none; }
+
+.button {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-k-56);
+  height: var(--spacing-k-56);
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-md);
+  color: var(--color-k-text-brand);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--km-dur-press) var(--km-ease-out);
+}
+
+.button:active { transform: scale(0.97); }
+
+.button:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + var(--spacing-k-8));
+  right: 0;
+  padding: var(--spacing-k-6) var(--spacing-k-12);
+  border-radius: var(--radius-k-10);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-sm);
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  font-weight: var(--text-k-label--font-weight);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(var(--spacing-k-4));
+  transition:
+    opacity var(--km-dur-tooltip) var(--km-ease-out),
+    transform var(--km-dur-tooltip) var(--km-ease-out);
+}
+
+@media (hover: hover) {
+  .root:hover .tip { opacity: 1; transform: none; }
+}
+.button:focus-visible + .tip { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .tip { transition: none; }
+}

@@ -1,0 +1,224 @@
+/* SiteFooter (story 2.1; DESIGN › site-footer; catalogue tpl-footer). On
+   surface-brand-dark, padding 48 / 32; headings in overline, text-on-dark-brand;
+   links in body-medium, text-on-dark at 86%. Tokens only, and no <p>/<h*>
+   elements, so the legacy layer's paragraph and heading rules never reach it. */
+
+.footer {
+  background: var(--color-k-surface-brand-dark);
+  color: color-mix(in srgb, var(--color-k-text-on-dark) 86%, transparent);
+  font-family: var(--font-k-sans);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+
+.inner {
+  box-sizing: border-box;
+  max-width: calc(var(--container-k-marketing) + 2 * var(--spacing-k-page-margin-desktop));
+  margin: 0 auto;
+  padding: var(--spacing-k-48) var(--spacing-k-page-margin-mobile) var(--spacing-k-32);
+}
+
+.grid {
+  display: grid;
+  gap: var(--spacing-k-40);
+}
+
+.list,
+.contact,
+.socials,
+.marks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── Brand ── */
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-k-16);
+}
+
+.logo {
+  display: inline-flex;
+  border-radius: var(--radius-k-6);
+}
+
+.promise {
+  max-width: 320px;
+  color: var(--color-k-text-on-dark);
+  font-size: var(--text-k-body-lg);
+  line-height: var(--text-k-body-lg--line-height);
+}
+
+.contact,
+.socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-k-8);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-6);
+  min-height: var(--spacing-k-control-sm);
+  padding: 0 var(--spacing-k-12);
+  border: var(--k-stroke-default) solid var(--k-white-20);
+  border-radius: var(--radius-k-control);
+  background: var(--color-k-glass-on-dark);
+  color: var(--color-k-text-on-dark);
+  font-size: var(--text-k-label);
+  line-height: var(--text-k-label--line-height);
+  font-weight: var(--text-k-label--font-weight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.social {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--spacing-k-control-icon);
+  height: var(--spacing-k-control-icon);
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-glass-on-dark);
+  color: var(--color-k-text-on-dark);
+}
+/* A 44 hit area round the 36 circle. */
+.social::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--spacing-k-tap-min);
+  height: var(--spacing-k-tap-min);
+  transform: translate(-50%, -50%);
+}
+
+/* ── Columns ── */
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-k-32) var(--spacing-k-16);
+}
+
+.findHelp { grid-column: 1 / -1; }
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  min-width: 0;
+}
+
+.heading,
+.groupTitle {
+  color: var(--color-k-text-on-dark-brand);
+  font-size: var(--text-k-overline);
+  line-height: var(--text-k-overline--line-height);
+  font-weight: var(--text-k-overline--font-weight);
+  letter-spacing: var(--text-k-overline--letter-spacing);
+  text-transform: uppercase;
+}
+
+.groupTitle {
+  color: var(--color-k-text-on-dark);
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: var(--text-k-label);
+  line-height: var(--text-k-label--line-height);
+  font-weight: var(--text-k-label--font-weight);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-k-24) var(--spacing-k-16);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-4);
+  min-width: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--spacing-k-32);
+  color: color-mix(in srgb, var(--color-k-text-on-dark) 86%, transparent);
+  font-size: var(--text-k-body-medium);
+  line-height: var(--text-k-body-medium--line-height);
+  font-weight: var(--text-k-body-medium--font-weight);
+  text-decoration: none;
+  border-radius: var(--radius-k-4);
+}
+
+@media (hover: hover) {
+  .link:hover { color: var(--color-k-text-on-dark); text-decoration: underline; }
+}
+
+.logo:focus-visible,
+.pill:focus-visible,
+.social:focus-visible,
+.link:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+/* ── Base row ── */
+.base {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  margin-top: var(--spacing-k-32);
+  padding-top: var(--spacing-k-20);
+  border-top: var(--k-stroke-default) solid var(--k-white-20);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  font-weight: var(--text-k-caption--font-weight);
+}
+
+.baseRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--spacing-k-8) var(--spacing-k-16);
+}
+
+.notice { max-width: 880px; }
+
+.marks {
+  display: flex;
+  gap: var(--spacing-k-16);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-6);
+  color: var(--color-k-text-on-dark);
+  font-weight: var(--text-k-label--font-weight);
+}
+
+/* ── From 768: Find help's three groups side by side ── */
+@media (min-width: 768px) {
+  .inner { padding-inline: var(--spacing-k-page-margin-tablet); }
+  .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ── From 1024: brand on the left, the columns beside it ── */
+@media (min-width: 1024px) {
+  .inner { padding-inline: var(--spacing-k-page-margin-desktop); }
+  .grid { grid-template-columns: 280px minmax(0, 1fr); gap: var(--spacing-k-48); }
+  .columns { grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 1fr)); gap: var(--spacing-k-24); }
+  .findHelp { grid-column: auto; }
+}

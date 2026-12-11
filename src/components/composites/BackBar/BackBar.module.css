@@ -1,0 +1,31 @@
+/* BackBar (story 2.1; DESIGN › backbar; catalogue tpl-backbar). 56 tall: back
+   at the start, the title centred in `title` type, an optional action at the
+   end. The two sides share the space equally, so the title stays centred
+   whatever the action is. Tokens only. */
+
+.bar {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(var(--spacing-k-control-md), 1fr) auto minmax(var(--spacing-k-control-md), 1fr);
+  align-items: center;
+  gap: var(--spacing-k-12);
+  height: 56px;
+  padding: var(--spacing-k-8) var(--spacing-k-page-margin-mobile);
+  font-family: var(--font-k-sans);
+}
+
+.start { display: flex; justify-content: flex-start; }
+.end { display: flex; justify-content: flex-end; }
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-title);
+  line-height: var(--text-k-title--line-height);
+  font-weight: var(--text-k-title--font-weight);
+  letter-spacing: var(--text-k-title--letter-spacing);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

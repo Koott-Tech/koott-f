@@ -1,0 +1,44 @@
+/* PageShell (story 2.1; EXPERIENCE › Site frame; DESIGN › Layout, four
+   frames). Tokens only. frame="none" uses no class from here: it carries
+   ConditionalPadding's Tailwind gutters, so a page's content box does not move. */
+
+.frame {
+  box-sizing: content-box;
+  margin-inline: auto;
+  padding-inline: var(--spacing-k-page-margin-mobile);
+}
+.reading { max-width: var(--container-k-reading); }
+.app { max-width: var(--container-k-app); }
+.marketing { max-width: var(--container-k-marketing); }
+
+/* The solid header is fixed; a framed page keeps its 64 here. */
+.underHeader { padding-top: var(--spacing-k-header-height); }
+
+@media (min-width: 768px) {
+  .frame { padding-inline: var(--spacing-k-page-margin-tablet); }
+}
+@media (min-width: 1024px) {
+  .frame { padding-inline: var(--spacing-k-page-margin-desktop); }
+}
+
+/* The header from 768 only (a BackBar, or the page's own bar, below). */
+@media (max-width: 767px) {
+  .fromMd { display: none; }
+}
+
+/* The BackBar on phones only, pinned while the page scrolls. */
+.backBar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--color-k-surface-page);
+}
+@media (min-width: 768px) {
+  .backBar { display: none; }
+}
+.demoBackBar { position: relative; }
+
+.demoWhatsApp {
+  align-self: flex-end;
+  margin: var(--spacing-k-16);
+}
