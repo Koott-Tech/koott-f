@@ -27,6 +27,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import AuthModal from '@/components/AuthModal';
+import { SiteMenu } from '@/components/site/SiteMenu';
+import { useFrameSession } from '@/components/site/useFrameSession';
 
 import { publicApi } from '@/lib/api/public';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
@@ -73,6 +77,17 @@ export default function Landing2({ page }) {
   const [posts, setPosts] = useState([]);
   const [openLearn, setOpenLearn] = useState(0);
   const [openFaq, setOpenFaq] = useState(-1);
+  // The site frame's menu and login (story 2.1, requirement 13): the burger opens
+  // SiteMenu and Log In opens the login popup in place, so the visitor stays here.
+  const router = useRouter();
+  const session = useFrameSession();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const logIn = () => {
+    if (session.kind === 'client') router.push('/profile');
+    else if (session.kind === 'staff') router.push(session.dashboard);
+    else setLoginOpen(true);
+  };
 
   useEffect(() => {
     let live = true;
@@ -131,6 +146,7 @@ export default function Landing2({ page }) {
   const bookHref = '/book-malayali-psychologists';
 
   return (
+    <>
     <div className="l2">
       <style dangerouslySetInnerHTML={{ __html: `${HOME2_CSS}\n${LANDING2_CSS}` }} />
 
@@ -141,8 +157,8 @@ export default function Landing2({ page }) {
             <img src="/design/home/logo-dark.svg" alt="Koott" width={74} height={23} />
           </Link>
           <div className="l2-head-right">
-            <Link href="/profile" className="l2-login">Log In</Link>
-            <Link href="/book-malayali-psychologists" className="l2-burger" aria-label="Menu">{I.burger}</Link>
+            <button type="button" className="l2-login" onClick={logIn}>Log In</button>
+            <button type="button" className="l2-burger" aria-label="Menu" onClick={() => setMenuOpen(true)}>{I.burger}</button>
           </div>
         </header>
 
@@ -432,5 +448,9 @@ export default function Landing2({ page }) {
         </div>
       </section>
     </div>
+    {/* Outside .l2, so the page's own resets don't reach the frame's parts. */}
+    <SiteMenu isOpen={menuOpen} onOpenChange={setMenuOpen} onLogIn={() => setLoginOpen(true)} />
+    {loginOpen ? <AuthModal open={loginOpen} onClose={() => setLoginOpen(false)} /> : null}
+    </>
   );
 }
