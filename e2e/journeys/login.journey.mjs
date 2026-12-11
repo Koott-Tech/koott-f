@@ -53,4 +53,5 @@ test('log in with phone and code', async ({ page, baseURL }) => {
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });

@@ -49,6 +49,8 @@ for (const pg of PAGES) {
         // Every call the page made has a fixture answer: a 404 from the mock would
         // mean the page is drawing an error or empty state the baseline didn't see.
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        // The report-only CSP (story 10.2) would have blocked nothing on this page.
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
         // Linux masks the cards' concern-chip marquee (see platformScreenshotOptions).
         await expect(target).toHaveScreenshot(`${pg.id}-${width}.png`, platformScreenshotOptions(page));
       });

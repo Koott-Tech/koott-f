@@ -179,6 +179,7 @@ for (const width of [390, 1280]) {
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
     });
 
     test(`forms, sheet and accordion at ${width}`, async ({ page, baseURL }) => {
@@ -353,6 +354,7 @@ for (const width of [390, 1280]) {
       }
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
     });
   });
 }

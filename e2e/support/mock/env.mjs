@@ -6,7 +6,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOCK_API, MOCK_ORIGIN } from './api.mjs';
+import { MOCK_API, MOCK_BROWSER_API, MOCK_ORIGIN } from './api.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -15,9 +15,13 @@ const here = path.dirname(fileURLToPath(import.meta.url));
  *   backend than the shared 127.0.0.1:5999 (the SEO check runs its own on :5998)
  */
 export function mockAppEnv({ appOrigin, mockOrigin = MOCK_ORIGIN }) {
-  const api = mockOrigin === MOCK_ORIGIN ? MOCK_API : `${mockOrigin}/api`;
+  const shared = mockOrigin === MOCK_ORIGIN;
+  const api = shared ? MOCK_API : `${mockOrigin}/api`;
   return {
-    NEXT_PUBLIC_API_URL: api,
+    // The browser calls the shared mock on localhost (one site with the app, so the
+    // session cookie travels: api.mjs MOCK_BROWSER_API); the Next server on 127.0.0.1.
+    // The SEO check's own mock signs nobody in and keeps 127.0.0.1 for both.
+    NEXT_PUBLIC_API_URL: shared ? MOCK_BROWSER_API : api,
     API_INTERNAL_URL: api,
     NEXT_PUBLIC_APP_URL: appOrigin,
     NEXT_PUBLIC_SITE_URL: appOrigin,

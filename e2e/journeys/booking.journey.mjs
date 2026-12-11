@@ -100,6 +100,7 @@ test('book and pay from a profile to "You\'re booked"', async ({ page, baseURL }
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });
 
 test('a failed payment offers Try again, then books', async ({ page, baseURL }) => {
@@ -123,4 +124,5 @@ test('a failed payment offers Try again, then books', async ({ page, baseURL }) 
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });

@@ -76,4 +76,5 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });

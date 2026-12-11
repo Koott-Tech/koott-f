@@ -7,6 +7,11 @@
 // session and signs out of Supabase → the popup closes and the page it started
 // from shows the client signed in. Then the callback opened by hand, with a
 // foreign sourceOrigin and no fresh result, posts nothing and signs nobody in.
+// Story 10.2: under the shipped headers (Cross-Origin-Opener-Policy:
+// same-origin-allow-popups and the report-only CSP on the opener; the CSP and COOP
+// unsafe-none on /auth/callback, which a popup coming back from Google must keep its
+// opener on — lib/security/csp POPUP_RETURN_PATHS) the popup still hands its result
+// to the opener; koott-b's exchange sets the session cookie.
 
 import { expect, test } from '@playwright/test';
 import { FIXED_NOW_MS } from '../support/mock/clock.mjs';
@@ -26,9 +31,15 @@ test('sign in with Google through the popup and land back where it started', asy
   await context.clock.install({ time: FIXED_NOW_MS });
   await skipSplashAndConsent(context);
   const api = await installMockBackend(context, { appOrigin: baseURL });
+  const callbackHeaders = [];
+  context.on('response', (res) => {
+    if (new URL(res.url()).pathname === '/auth/callback') callbackHeaders.push(res.headers());
+  });
 
-  await test.step('The test page loads, signed out', async () => {
-    await page.goto(START);
+  await test.step('The test page loads, signed out, under the shipped headers', async () => {
+    const res = await page.goto(START);
+    expect(res.headers()['cross-origin-opener-policy']).toBe('same-origin-allow-popups');
+    expect(res.headers()['content-security-policy-report-only']).toBeTruthy();
     await expect(page.getByRole('status')).toHaveText('Not signed in');
   });
 
@@ -37,6 +48,14 @@ test('sign in with Google through the popup and land back where it started', asy
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     const popup = await popupOpened;
     if (!popup.isClosed()) await popup.waitForEvent('close', { timeout: 30_000 });
+  });
+
+  await test.step('The callback page answered with the CSP, and COOP unsafe-none so it keeps its opener', async () => {
+    expect(callbackHeaders.length).toBeGreaterThan(0);
+    for (const h of callbackHeaders) {
+      expect(h['cross-origin-opener-policy']).toBe('unsafe-none');
+      expect(h['content-security-policy-report-only']).toBeTruthy();
+    }
   });
 
   await test.step('Back on the page it started from, signed in as the fixture client', async () => {
@@ -53,16 +72,21 @@ test('sign in with Google through the popup and land back where it started', asy
     expect(redirectTo.pathname).toBe('/auth/callback');
     expect(redirectTo.searchParams.has('sourceOrigin')).toBe(false);
     expect(api.supabase.filter((r) => r.method === 'POST' && r.path === '/auth/v1/logout')).toHaveLength(1);
-    // koott-b's session is stored; no Supabase token is kept anywhere.
+    // koott-b's session is the httpOnly cookie its exchange set; the user is stored; no
+    // Supabase token (and no session token) is kept anywhere script can read.
+    const cookie = (await context.cookies()).find((c) => c.name === 'koott_session');
+    expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
     const stored = await storedValues(page);
     expect(stored.some((v) => v.startsWith('userData=') && v.includes('"role":"client"'))).toBe(true);
     for (const v of stored) {
+      expect(v).not.toContain(cookie.value);
       expect(v).not.toContain(SUPABASE_E2E_ACCESS_TOKEN);
       expect(v).not.toContain(SUPABASE_E2E_REFRESH_TOKEN);
     }
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });
 
 test('the callback opened with a foreign sourceOrigin and no fresh result posts nothing', async ({ page, baseURL }) => {
@@ -91,4 +115,5 @@ test('the callback opened with a foreign sourceOrigin and no fresh result posts 
   expect(api.supabase).toEqual([]);
   await expect(page.getByRole('status')).toHaveText('Not signed in');
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });

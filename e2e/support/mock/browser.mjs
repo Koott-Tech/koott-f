@@ -3,7 +3,7 @@
 //   const api = await installMockBackend(pageOrContext, { appOrigin, overrides });
 //
 // Every request that is not the app itself is routed here:
-//   - the mock API (http://127.0.0.1:5999/api/…) is answered from api.mjs, the same
+//   - the mock API (http://localhost:5999/api/…, or 127.0.0.1) is answered from api.mjs, the same
 //     route table server.mjs serves to the Next server; `overrides`
 //     ({ 'GET /path': data | (ctx) => data }) win over it, and can be changed
 //     between steps since the object is read on every request;
@@ -14,14 +14,18 @@
 //   - an image on another host is answered with one local stand-in picture;
 //   - anything else (analytics, video, maps, payment scripts…) is aborted, so a
 //     test can't reach a real service. `api.blocked` lists what was.
-// Returns { requests, unmatched, blocked, state, supabase } — the mock's request log,
-// calls no fixture answers (404), third-party URLs refused, the mock's state, and
-// the calls the Supabase mock answered.
+// The mock's answers carry its CORS headers for a credentialed call (the page's own
+// origin, Allow-Credentials) and its Set-Cookie: logins set `koott_session` as
+// koott-b does (mock/session.mjs). Every report-only CSP violation a page records is
+// collected in `api.cspViolations` (story 10.2: the gate and journeys expect none).
+// Returns { requests, unmatched, blocked, state, supabase, cspViolations } — the mock's
+// request log, calls no fixture answers (404), third-party URLs refused, the mock's
+// state, the calls the Supabase mock answered, and the CSP violations seen.
 
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { MOCK_API, createMockApi } from './api.mjs';
+import { MOCK_API, MOCK_BROWSER_API, createMockApi } from './api.mjs';
 import { SUPABASE_E2E_URL, answerSupabase } from './supabase.mjs';
 
 const require = createRequire(import.meta.url);
@@ -34,22 +38,40 @@ export async function installMockBackend(target, { appOrigin, overrides = {} } =
   const api = createMockApi({ overrides });
   const blocked = [];
   const supabase = [];
+  const cspViolations = [];
   const isApp = (href) => (appOrigin ? href.startsWith(appOrigin) : /^https?:\/\/(localhost|127\.0\.0\.1):(?!5999)\d+\//.test(href));
+  const isMock = (href) => [MOCK_API, MOCK_BROWSER_API].some((base) => href === base || href.startsWith(`${base}/`));
+
+  // Every page (popups too) reports what the report-only CSP would have blocked.
+  await target.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      console.info(`[csp-violation] ${JSON.stringify({ directive: e.effectiveDirective, blocked: e.blockedURI, source: e.sourceFile, page: location.pathname })}`);
+    });
+  });
+  target.on('console', (msg) => {
+    const text = msg.text();
+    if (text.startsWith('[csp-violation] ')) cspViolations.push(JSON.parse(text.slice(16)));
+  });
 
   await target.route((url) => !isApp(url.href), async (route) => {
     const req = route.request();
     const href = req.url();
 
-    if (href.startsWith(`${MOCK_API}/`) || href === MOCK_API) {
-      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (isMock(href)) {
+      const origin = (await req.headerValue('origin')) || undefined;
+      const cors = origin
+        ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' }
+        : {};
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
       if (new URL(href).pathname.startsWith('/socket.io')) return route.abort();
       let body = null;
       try { body = req.postDataJSON(); } catch { body = null; }
-      const out = api.handle({ method: req.method(), url: href, body, headers: req.headers() });
+      // allHeaders(): headers() leaves the Cookie header out.
+      const out = api.handle({ method: req.method(), url: href, body, headers: await req.allHeaders() });
       return route.fulfill({
         status: out.status,
         contentType: 'application/json',
-        headers: { 'Access-Control-Allow-Origin': '*' },
+        headers: { ...cors, ...(out.headers || {}) },
         body: JSON.stringify(out.body),
       });
     }
@@ -89,5 +111,5 @@ export async function installMockBackend(target, { appOrigin, overrides = {} } =
     return route.abort();
   });
 
-  return { requests: api.requests, unmatched: api.unmatched, blocked, state: api.state, supabase };
+  return { requests: api.requests, unmatched: api.unmatched, blocked, state: api.state, supabase, cspViolations };
 }

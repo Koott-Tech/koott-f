@@ -4,13 +4,11 @@
 // Anything else off localhost is refused, so a test can't reach a real service.
 
 import { CLIENT_USER as CLIENT_ACCOUNT } from './mock/fixtures/client.mjs';
+import { SESSION_COOKIE, maxAgeFor, sessionToken } from './mock/session.mjs';
 
 export const MOCK_API = 'http://127.0.0.1:5999/api';
-
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-
-/** A JWT-shaped token AuthContext accepts (it only reads `exp`). */
-export const fakeToken = () => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: 'u-admin', exp: 4102444800 })}.e2e`;
+/** Where the browser calls the shared mock (mock/api.mjs MOCK_BROWSER_ORIGIN): the session cookie's host. */
+const COOKIE_ORIGINS = ['http://localhost:5999', 'http://127.0.0.1:5999'];
 
 export const ADMIN = { id: 'u-admin', email: 'admin@e2e.test', role: 'admin', first_name: 'E2E', last_name: 'Admin' };
 
@@ -28,22 +26,28 @@ export const USERS = {
   client: CLIENT_ACCOUNT,
 };
 
+
 /**
- * Sign in the way AuthContext restores a remembered session (authStorage
- * keys). `target` is a page or a browser context; `role` picks from USERS
- * (`'client'` for the client pages). This is the one place tests sign in: when
- * the session moves to an httpOnly cookie (story 10.2), change it here and
- * every spec follows.
+ * Sign in as the mock backend's login answer leaves the browser (story 10.2): the
+ * httpOnly `koott_session` cookie (SameSite=Lax, Path=/, host-only on the mock API's
+ * host, Max-Age as "Remember me" gives it), and the user's profile in localStorage
+ * for display, as AuthContext keeps it. No token is written to storage. `target` is
+ * a page or a browser context; `role` picks from USERS (`'client'` for the client
+ * pages). This is the one place tests sign in.
  */
 export async function signIn(target, role = 'admin') {
-  const token = fakeToken();
+  const user = USERS[role];
+  const context = typeof target.context === 'function' ? target.context() : target;
+  const expires = Math.floor(Date.now() / 1000) + maxAgeFor(user.role);
+  await context.addCookies(COOKIE_ORIGINS.map((url) => ({
+    name: SESSION_COOKIE, value: sessionToken(user), url, httpOnly: true, sameSite: 'Lax', secure: false, expires,
+  })));
   await target.addInitScript(
-    ([t, u]) => {
-      localStorage.setItem('authToken', t);
+    (u) => {
       localStorage.setItem('userData', JSON.stringify(u));
       localStorage.setItem('authRememberUntil', String(Date.now() + 86_400_000));
     },
-    [token, USERS[role]],
+    user,
   );
 }
 

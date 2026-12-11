@@ -8,7 +8,7 @@
 // Adding an endpoint: write its data as a function in fixtures/<noun>.mjs, then add
 // one line to ROUTES below: [METHOD, '/path/with/:params', (ctx) => data]. The
 // handler's return value is sent as { success: true, data }; return
-// ctx.raw(status, body) for anything else. Paths are matched without the /api prefix.
+// ctx.raw(status, body[, headers]) for anything else (e.g. a login's Set-Cookie). Paths are matched without the /api prefix.
 
 import { blogList, siteConfig } from './fixtures/site.mjs';
 import {
@@ -18,7 +18,7 @@ import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   followUp, rescheduleSession, sessionById,
 } from './fixtures/client.mjs';
-import { createAccount, googleLogin, sendCode, verifyCode } from './fixtures/auth.mjs';
+import { createAccount, emailLogin, googleLogin, logout, profile, sendCode, verifyCode } from './fixtures/auth.mjs';
 import { calendarAuthUrl, calendarConnect } from './fixtures/googleCalendar.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
@@ -30,6 +30,15 @@ import {
 export const MOCK_PORT = 5999;
 export const MOCK_ORIGIN = `http://127.0.0.1:${MOCK_PORT}`;
 export const MOCK_API = `${MOCK_ORIGIN}/api`;
+/**
+ * The same mock as the browser calls it (NEXT_PUBLIC_API_URL in env.mjs): on
+ * `localhost`, as the app is, so the two are one site and the session cookie the
+ * mock sets (SameSite=Lax, host-only) travels as it does on a laptop
+ * (localhost:3000 → localhost:5001; cookies ignore ports). page.route answers it;
+ * the Next server keeps calling 127.0.0.1 (API_INTERNAL_URL).
+ */
+export const MOCK_BROWSER_ORIGIN = `http://localhost:${MOCK_PORT}`;
+export const MOCK_BROWSER_API = `${MOCK_BROWSER_ORIGIN}/api`;
 
 const notFound = (ctx, what = 'Not found') => ctx.raw(404, { success: false, message: what });
 
@@ -80,6 +89,10 @@ export const ROUTES = [
   ['POST', '/phone-verification/create-account', (ctx) => createAccount(ctx)],
   // Google sign-in's exchange (the callback page, after Supabase's mocked OAuth step).
   ['POST', '/auth/google-login', (ctx) => googleLogin(ctx)],
+  // The session cookie (story 10.2): email login, the on-load check, log out.
+  ['POST', '/auth/login', (ctx) => emailLogin(ctx)],
+  ['GET', '/auth/profile', (ctx) => profile(ctx)],
+  ['POST', '/auth/logout', (ctx) => logout(ctx)],
 
   // A therapist's Google Calendar link (the state koott-b signs, story 10.1).
   ['GET', '/psychologists/google-calendar/auth-url', (ctx) => calendarAuthUrl(ctx)],
@@ -163,7 +176,7 @@ const SEO_NO_0041_OVERRIDES = {
  * One mock backend instance. `overrides` is { 'GET /path': data | (ctx) => data },
  * matched on the exact path before the route table (same shape as routeApi in
  * mockBackend.mjs). `mode: 'seo'` adds SEO_OVERRIDES; `mode: 'seo-no-0041'` the
- * same people as a backend without 0041 would answer. Returns { handle(req) → { status, body }, requests, unmatched, state }.
+ * same people as a backend without 0041 would answer. Returns { handle(req) → { status, body, headers }, requests, unmatched, state }.
  * `state` is a per-instance object handlers keep things in: signing in, paying,
  * cancelling and rescheduling change it, and the client reads (sessions, refunds)
  * answer from it, so a journey sees its own changes. Nothing writes to it on the
@@ -180,7 +193,7 @@ export function createMockApi({ overrides = {}, mode } = {}) {
     const u = new URL(url, MOCK_ORIGIN);
     const path = u.pathname.replace(/^\/api(?=\/|$)/, '') || '/';
     const query = Object.fromEntries(u.searchParams);
-    const raw = (status, b) => ({ __raw: true, status, body: b });
+    const raw = (status, b, h) => ({ __raw: true, status, body: b, headers: h });
     const ctx = { method, path, params: {}, query, body, headers, raw, state, mode };
     requests.push({ method, path, query, body });
 
@@ -203,7 +216,7 @@ export function createMockApi({ overrides = {}, mode } = {}) {
       return { status: 404, body: { success: false, message: `Not mocked: ${method} ${path}` } };
     }
     const out = handler(ctx);
-    if (out && out.__raw) return { status: out.status, body: out.body };
+    if (out && out.__raw) return { status: out.status, body: out.body, headers: out.headers || {} };
     return { status: 200, body: { success: true, data: out ?? {} } };
   }
 

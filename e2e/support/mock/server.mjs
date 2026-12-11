@@ -30,7 +30,7 @@ export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = tr
       try { body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null; } catch { body = null; }
       const out = api.handle({ method: req.method, url: req.url, body, headers: req.headers });
       if (log && out.status === 404) process.stderr.write(`[mock-backend] 404 ${req.method} ${req.url}\n`);
-      res.writeHead(out.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS });
+      res.writeHead(out.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...(out.headers || {}) });
       res.end(JSON.stringify(out.body));
     });
   });
