@@ -1,0 +1,10 @@
+/* Radio (story 1.4): the shared 20px mark, round, with a white dot when chosen. */
+.circle { border-radius: var(--radius-k-full); }
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-k-full);
+  background: currentColor;
+  opacity: 0;
+}
+[data-selected] > .circle .dot { opacity: 1; }

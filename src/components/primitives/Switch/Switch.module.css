@@ -1,0 +1,24 @@
+/* Switch (story 1.4): a 36×20 pill track on the shared mark, a 14 white thumb
+   that slides right when on. */
+.track {
+  width: 36px;
+  border-radius: var(--radius-k-full);
+  place-items: center start;
+  padding: 0 2px;
+  background: var(--color-k-border-strong);
+  border-color: var(--color-k-border-strong);
+}
+.thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-xs);
+  transition: transform var(--km-dur-press) var(--km-ease-out);
+}
+[data-selected] > .track .thumb { transform: translateX(16px); }
+[data-disabled] > .track .thumb { background: var(--color-k-surface-card); }
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb { transition: none; }
+}

@@ -1,0 +1,82 @@
+/* The row Checkbox, Radio and Switch share (story 1.4; DESIGN.md ›
+   Checkbox / Radio / Switch): a 20px control with a 1.5px border-strong
+   border, checked in the text-brand fill with a white mark, the label beside
+   it, and a row at least 44 tall so the hit area is 44 on touch. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-4);
+  font-family: var(--font-k-sans);
+}
+.group[data-orientation='horizontal'] .options { flex-direction: row; flex-wrap: wrap; gap: var(--spacing-k-4) var(--spacing-k-20); }
+.options {
+  display: flex;
+  flex-direction: column;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-2);
+  font-family: var(--font-k-sans);
+}
+
+.row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  align-self: flex-start;
+  min-height: var(--spacing-k-tap-min);
+  min-width: var(--spacing-k-tap-min);
+  padding: 0 var(--spacing-k-4);
+  margin: 0 calc(-1 * var(--spacing-k-4));
+  border-radius: var(--radius-k-8);
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-body-lg);
+  line-height: var(--text-k-body-lg--line-height);
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.row[data-focus-visible],
+.row[data-preview='focus'] {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.row[data-disabled] {
+  color: var(--color-k-text-disabled);
+  cursor: default;
+}
+
+/* The control itself. */
+.mark {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: var(--k-stroke-strong) solid var(--color-k-border-strong);
+  background: var(--color-k-surface-card);
+  color: var(--color-k-icon-on-brand);
+  transition: background var(--km-dur-hover) var(--km-ease-hover), border-color var(--km-dur-hover) var(--km-ease-hover);
+}
+.row[data-selected] .mark {
+  border-color: var(--color-k-text-brand);
+  background: var(--color-k-text-brand);
+}
+.row[data-invalid] .mark { border-color: var(--color-k-border-error); }
+.row[data-disabled] .mark {
+  border-color: var(--color-k-border-default);
+  background: var(--color-k-surface-quiet);
+  color: var(--color-k-text-disabled);
+}
+.row[data-pressed] .mark { transform: scale(0.97); }
+
+.error {
+  padding-left: 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark { transition: none; }
+}

@@ -1,0 +1,2 @@
+/* Checkbox (story 1.4): the shared 20px mark (Field/Choice.module.css), square with radius 6. */
+.box { border-radius: var(--radius-k-badge); }
