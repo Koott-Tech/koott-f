@@ -103,6 +103,7 @@ jobs:
       - name: Build Next.js app
         env:
           NODE_ENV: production
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || secrets.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api' }}
           NEXT_PUBLIC_BACKEND_URL: ${{ secrets.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api' }}
         run: npm run build
 

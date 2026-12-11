@@ -41,6 +41,7 @@ export default defineConfig({
       NEXT_PUBLIC_BACKEND_URL: MOCK_API,
       NEXT_PUBLIC_API_URL: MOCK_API,
       BACKEND_INTERNAL_URL: 'http://127.0.0.1:5999',
+      API_INTERNAL_URL: MOCK_API,
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

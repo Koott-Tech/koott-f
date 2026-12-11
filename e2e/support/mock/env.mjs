@@ -20,6 +20,7 @@ export function mockAppEnv({ appOrigin, mockOrigin = MOCK_ORIGIN }) {
     NEXT_PUBLIC_BACKEND_URL: api,
     NEXT_PUBLIC_API_URL: api,
     BACKEND_INTERNAL_URL: mockOrigin,
+    API_INTERNAL_URL: api,
     NEXT_PUBLIC_APP_URL: appOrigin,
     NEXT_PUBLIC_SITE_URL: appOrigin,
     NEXT_PUBLIC_ALLOW_INDEXING: 'false',

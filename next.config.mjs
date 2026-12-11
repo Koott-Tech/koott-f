@@ -1,3 +1,6 @@
+import { PHASE_TEST } from 'next/constants.js';
+import { assertApiConfig, imagesRewriteDestination } from './src/lib/api/config.ts';
+
 // Search engines are kept out until launch. Set NEXT_PUBLIC_ALLOW_INDEXING=true on the
 // production deploy to let them in (app/robots.js, the root metadata, event pages and
 // BlogMetaTags read the same flag).
@@ -239,19 +242,12 @@ const nextConfig = {
   // Rewrite analytics requests to bypass ad blockers
   // These proxies make analytics requests appear as first-party requests (bypasses ad blockers)
   async rewrites() {
-    // Proxy /api/images to Express so next/image and relative /api/images/* URLs work in dev/prod
-    const backendOrigin = (
-      process.env.BACKEND_INTERNAL_URL ||
-      (process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5001/api').replace(
-        /\/api\/?$/,
-        ''
-      )
-    ).replace(/\/$/, '');
-
+    // Proxy /api/images to Express so next/image and relative /api/images/* URLs work in
+    // dev/prod. The target comes from lib/api/config (API_INTERNAL_URL, else NEXT_PUBLIC_API_URL).
     return [
       {
         source: '/api/images/:path*',
-        destination: `${backendOrigin}/api/images/:path*`,
+        destination: imagesRewriteDestination(),
       },
       {
         source: '/posthog/:path*',
@@ -268,4 +264,10 @@ const nextConfig = {
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
 };
 
-export default nextConfig;
+// NEXT_PUBLIC_API_URL is required (AD-7): `next build`, `next dev` and `next start`
+// stop here with a message naming it. Jest (PHASE_TEST) loads this file too and
+// sets its own value per test.
+export default function config(phase) {
+  if (phase !== PHASE_TEST) assertApiConfig();
+  return nextConfig;
+}

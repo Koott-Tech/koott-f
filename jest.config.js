@@ -7,6 +7,8 @@ const createJestConfig = nextJest({ dir: './' });
 
 /** @type {import('jest').Config} */
 const config = {
+  // NEXT_PUBLIC_API_URL for the API client (see jest.env.js).
+  setupFiles: ['<rootDir>/jest.env.js'],
   testPathIgnorePatterns: [
     '/node_modules/',
     '/e2e/',           // Playwright e2e tests — run with: npx playwright test

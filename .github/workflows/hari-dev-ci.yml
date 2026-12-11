@@ -105,11 +105,14 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # As the app builds for real: no backend env, so API calls during the
-      # build go to the default localhost:5001, find nothing and fall back.
+      # As the app builds for real. NEXT_PUBLIC_API_URL is required (AD-7,
+      # lib/api/config); it points at localhost:5001, where nothing answers, so
+      # API calls during the build find nothing and fall back.
       # next/font/google fetches the fonts from Google here.
       - name: next build
         id: build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:5001/api
         run: npm run build
 
       - name: Step summary
