@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PageShell } from '../PageShell';
+import { ClientPageShell } from '../PageShell/ClientPageShell';
 import AccountFrame from '@/app/profile/AccountFrame';
 import ProfilePage from '@/app/profile/page';
 
@@ -42,10 +43,10 @@ describe('public routes (requirement 8)', () => {
   });
 
   test('not-found and the public error screen wear it themselves', () => {
-    for (const file of ['not-found.jsx', 'error.js']) {
-      const source = fs.readFileSync(path.join(process.cwd(), 'src/app', file), 'utf8');
-      expect(source).toMatch(/<PageShell>/);
-    }
+    const read = (file) => fs.readFileSync(path.join(process.cwd(), 'src/app', file), 'utf8');
+    expect(read('not-found.jsx')).toMatch(/<PageShell>/);
+    // error.js is a client component: the same frame, with today's footer (story 2.2).
+    expect(read('error.js')).toMatch(/<ClientPageShell>/);
   });
 });
 
@@ -97,7 +98,7 @@ describe('client and app screens (requirements 11, 12, 14)', () => {
 
   test('AccountFrame: header from 768, no footer, WhatsApp, ProfileShell inside <main>', () => {
     const el = AccountFrame({ wide: true, children: 'content' });
-    expect(el.type).toBe(PageShell);
+    expect(el.type).toBe(ClientPageShell);
     expect(el.props).toMatchObject({ phoneHeader: false, footer: false, backBar: null });
     expect(el.props.whatsapp).toBeUndefined();
     expect(el.props.children.props).toMatchObject({ wide: true, children: 'content' });

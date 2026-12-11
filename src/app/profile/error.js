@@ -4,12 +4,12 @@
 // account screen wears its frame below this boundary (AccountFrame), so the
 // error screen draws its own: the solid header and WhatsApp, no footer (story 2.1).
 import { SiteErrorScreen } from '@/components/errors/ErrorScreen';
-import { PageShell } from '@/components/site/PageShell';
+import { ClientPageShell } from '@/components/site/PageShell/ClientPageShell';
 
 export default function AccountError(props) {
   return (
-    <PageShell footer={false}>
+    <ClientPageShell footer={false}>
       <SiteErrorScreen {...props} />
-    </PageShell>
+    </ClientPageShell>
   );
 }

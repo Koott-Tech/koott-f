@@ -5,8 +5,9 @@
  * its live words in sentence case (EX-9), grouped under EXPERIENCE's four
  * headings. A unit test checks each DEFAULT_FOOTER link is here.
  *
- * The footer is static (no CMS fetch): the stored `site_footer` shape does not
- * fit the four columns, and a static footer keeps public pages cacheable (AD-5).
+ * These are today's footer: what SiteFooter draws when the CMS has nothing, errs
+ * or is slow, and the words a stored label equal to today's shows (story 2.2,
+ * footerContent.js maps the editor's `site_footer` onto these places).
  */
 
 import { DEFAULT_FOOTER } from '@/data/footerConfig';

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/primitives/Button';
 import { BackBar, HelpAction } from '@/components/composites/BackBar';
-import { PageShell, SiteFooter, SiteHeader, SiteMenu, WhatsAppButton } from '@/components/site';
+import { ClientPageShell, SiteFooterView, SiteHeader, SiteMenu, WhatsAppButton } from '@/components/site';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -72,19 +72,19 @@ export function SiteFrameKit() {
 
       <Section id="site-footer" title="SiteFooter" note="Marketing pages only. Every live footer link, under Find help, Koott, Support and Legal; phone and email from lib/contact; the 24-hour rule from lib/policy.">
         <div className={styles.frameDemo} data-testid="footer-demo">
-          <SiteFooter />
+          <SiteFooterView />
         </div>
       </Section>
 
       <Section id="page-shell" title="PageShell" note="A route's frame: header, the BackBar on phones, main (data-page-shell), footer and WhatsApp, each on or off. Here: the reading frame with a BackBar, no footer.">
         <div className={styles.frameDemo} data-testid="page-shell-demo">
           <div className={styles.shellDemo}>
-            <PageShell frame="reading" backBar={{ title: 'Receipts', backHref: '/profile' }} footer={false} demo={{ session: CLIENT_PREVIEW }}>
+            <ClientPageShell frame="reading" backBar={{ title: 'Receipts', backHref: '/profile' }} footer={false} demo={{ session: CLIENT_PREVIEW }}>
               <div className={styles.shellContent}>
                 <span className={styles.who}>Page content</span>
                 <span className={styles.when}>Centred in a 720 column from the desktop.</span>
               </div>
-            </PageShell>
+            </ClientPageShell>
           </div>
         </div>
       </Section>

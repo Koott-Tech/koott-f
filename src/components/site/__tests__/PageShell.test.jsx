@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { LEGACY_GUTTERS, PageShell } from '../PageShell';
+import { ClientPageShell } from '../PageShell/ClientPageShell';
+import { SiteFooter } from '../SiteFooter/SiteFooter';
+import { SiteFooterView } from '../SiteFooter/SiteFooterView';
 
 // Story 2.1, requirement 7: PageShell's props draw the chosen header, the
 // BackBar, the footer and the WhatsApp button; the content sits in a <main>
@@ -16,8 +19,24 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => null }));
 jest.mock('../../../analytics', () => ({ track: jest.fn() }));
+// The server footer reads the CMS (async; SiteFooter.server.test.jsx): here it draws today's footer.
+jest.mock('../SiteFooter/SiteFooter', () => {
+  const { SiteFooterView: View } = jest.requireActual('../SiteFooter/SiteFooterView');
+  return { __esModule: true, SiteFooter: () => <View /> };
+});
 
 const main = () => document.querySelector('[data-page-shell]');
+
+describe('PageShell and ClientPageShell (story 2.2)', () => {
+  test('PageShell draws the server footer; ClientPageShell today\'s footer view, with the same frame', () => {
+    expect(PageShell({ children: 'x' }).props.footerSlot.type).toBe(SiteFooter);
+    expect(ClientPageShell({ children: 'x' }).props.footerSlot.type).toBe(SiteFooterView);
+    expect(ClientPageShell({ footer: false, children: 'x' }).props).toMatchObject({ footer: false });
+    render(<ClientPageShell><h1>Oops</h1></ClientPageShell>);
+    expect(screen.getByRole('contentinfo')).toHaveAttribute('data-site-footer', '');
+    expect(main()).toHaveAttribute('data-page-shell', 'none');
+  });
+});
 
 describe('PageShell', () => {
   test('by default: solid header, the content in <main data-page-shell="none">, the footer and WhatsApp', () => {

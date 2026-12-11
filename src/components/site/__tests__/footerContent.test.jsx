@@ -1,0 +1,199 @@
+/** @jest-environment jsdom */
+import '@testing-library/jest-dom';
+import fs from 'node:fs';
+import path from 'node:path';
+import { render, screen, within } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DEFAULT_FOOTER } from '@/data/footerConfig';
+import { CANCELLATION_RULE } from '@/lib/policy';
+import { DEFAULT_CONTENT, footerContent, footerHref, footerLabel } from '../SiteFooter/footerContent';
+import { SiteFooterView } from '../SiteFooter/SiteFooterView';
+
+// Story 2.2, requirements 2–4: each "Pages → Footer" editor section shows in its
+// place in the new footer; nothing stored (or the seed) draws 2.1's footer
+// byte for byte; only Koott pages and https: addresses are linked.
+
+/** 2.1's static footer, as `renderToStaticMarkup(<SiteFooter />)` drew it at b9263ee. */
+const FOOTER_2_1 = fs.readFileSync(path.join(__dirname, '__fixtures__/siteFooter-2.1.html'), 'utf8').trimEnd();
+const markup = (content) => renderToStaticMarkup(<SiteFooterView content={content} />);
+
+/** A stored footer where every section differs from DEFAULT_FOOTER. */
+const EDITED = {
+  brand: { company: 'Koott Test Pvt. Ltd.', address: ['1 Test Street', 'Kochi 682001'], email: 'x@example.com', phone: '+910000000001', whatsapp: 'https://wa.me/910000000001' },
+  columns: [
+    { heading: 'Our experts', links: [{ label: 'Find a counsellor', href: '/book-malayali-psychologists?x=1' }, { label: 'EXPERTS', href: '/counselling' }] },
+    { heading: 'CONDITIONS', links: [{ label: 'Stress', href: '/stress-counselling' }] },
+  ],
+  lowerColumns: [
+    { heading: 'About', links: [
+      { label: 'Our story', href: '/about-us' },
+      { label: 'Write to us', href: '/get-in-touch' },
+      { label: 'Questions', href: '/faq' },
+      { label: 'Careers at Koott', href: '/jobs' },
+    ] },
+    { heading: 'Terms', links: [{ label: 'Terms of use', href: '/terms-and-conditions' }, { label: 'Our partner', href: 'https://partner.example/' }] },
+    { heading: 'Third', links: [{ label: 'Never shown', href: '/never' }] },
+  ],
+  join: { label: 'Work with us', href: '/career' },
+  socials: [
+    { icon: 'linkedin', label: 'Koott on LinkedIn', href: 'https://www.linkedin.com/company/koott-test/' },
+    { icon: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/koott.test/' },
+  ],
+  copyright: '© Koott Care 2027',
+  sitemap: { label: 'Site map', href: '/sitemap.xml' },
+  crisis: 'In danger now? Call 112.',
+  helpline: 'Tele-MANAS: 14416.',
+};
+
+const linksUnder = (heading) => {
+  const col = screen.getByRole('heading', { level: 2, name: heading }).parentElement;
+  return within(col).queryAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+};
+
+describe('nothing stored, or the seed: 2.1\'s footer exactly (requirement 3)', () => {
+  test.each([
+    ['the view with no content', undefined],
+    ['nothing stored (null)', null],
+    ['an empty object', {}],
+    ['not an object', 'oops'],
+    ['a list', [1, 2]],
+    ['DEFAULT_FOOTER as stored by seedFooterConfig.js (JSON)', JSON.parse(JSON.stringify(DEFAULT_FOOTER))],
+    ['every section empty or null', { columns: [], lowerColumns: [], socials: [], join: null, sitemap: null, brand: null, copyright: null }],
+  ])('%s', (_, stored) => {
+    const content = stored === undefined ? undefined : footerContent(stored);
+    expect(markup(content)).toBe(FOOTER_2_1);
+  });
+
+  test('footerContent(null) is the default content', () => {
+    expect(footerContent(null)).toBe(DEFAULT_CONTENT);
+  });
+});
+
+describe('each editor section has its place (requirement 2)', () => {
+  beforeEach(() => render(<SiteFooterView content={footerContent(EDITED)} />));
+
+  test('top-row columns: one Find help group each, heading as title, links in order', () => {
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Our experts', 'Conditions']);
+    expect(linksUnder('Find help')).toEqual([
+      ['Find a counsellor', '/book-malayali-psychologists?x=1'],
+      ['Experts', '/counselling'],
+      ['Stress', '/stress-counselling'],
+    ]);
+  });
+
+  test('second row, first column: contact and FAQ under Support before Sitemap; the rest and Join us under Koott', () => {
+    expect(linksUnder('Koott')).toEqual([['Our story', '/about-us'], ['Careers at Koott', '/jobs'], ['Work with us', '/career']]);
+    expect(linksUnder('Support')).toEqual([['Write to us', '/get-in-touch'], ['Questions', '/faq'], ['Site map', '/sitemap.xml']]);
+  });
+
+  test('second row, second column: Legal; a third column shows nowhere; its heading neither', () => {
+    expect(linksUnder('Legal')).toEqual([['Terms of use', '/terms-and-conditions'], ['Our partner', 'https://partner.example/']]);
+    expect(screen.queryByText('Never shown')).toBeNull();
+    for (const h of ['About', 'Terms', 'Third']) expect(screen.queryByText(h)).toBeNull();
+  });
+
+  test('socials in order; copyright, notices, company and address in the base row', () => {
+    const footer = screen.getByRole('contentinfo');
+    const socials = within(footer).getAllByRole('link').filter((a) => a.getAttribute('aria-label') && a.getAttribute('aria-label') !== 'Koott home');
+    expect(socials.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')])).toEqual([
+      ['Koott on LinkedIn', 'https://www.linkedin.com/company/koott-test/', '_blank', 'noopener noreferrer'],
+      ['Instagram', 'https://www.instagram.com/koott.test/', '_blank', 'noopener noreferrer'],
+    ]);
+    expect(within(footer).getByText('© Koott Care 2027')).toBeInTheDocument();
+    const notices = [...footer.querySelectorAll('[class*="notice"]')].map((n) => n.textContent);
+    expect(notices).toEqual(['In danger now? Call 112.', 'Tele-MANAS: 14416.']);
+    expect(within(footer).getByText('Koott Test Pvt. Ltd., 1 Test Street, Kochi 682001')).toBeInTheDocument();
+  });
+
+  test('the headings, promise, pills, 24-hour rule and marks stay as 2.1 built them; brand email/phone/WhatsApp not shown', () => {
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Find help', 'Koott', 'Support', 'Legal']);
+    expect(screen.getByText('Private online counselling in Malayalam.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '86060 40400' })).toHaveAttribute('href', 'tel:+918606040400');
+    expect(screen.getByRole('link', { name: 'care@koott.in' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Chat with us' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400/);
+    expect(screen.getByText(CANCELLATION_RULE)).toBeInTheDocument();
+    expect(screen.getByText('HIPAA')).toBeInTheDocument();
+    expect(screen.getByText('Certified')).toBeInTheDocument();
+    const html = document.body.innerHTML;
+    for (const s of ['x@example.com', '910000000001']) expect(html).not.toContain(s);
+  });
+
+  test('a Koott page is a next/link, the sitemap and https: links plain; https column links get rel noopener noreferrer', () => {
+    const partner = screen.getByRole('link', { name: 'Our partner' });
+    expect(partner).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(partner).not.toHaveAttribute('target');
+    expect(screen.getByRole('link', { name: 'Site map' })).not.toHaveAttribute('rel');
+  });
+});
+
+describe('labels (requirement 2)', () => {
+  test.each([
+    ['ABOUT US', 'About us'], ['EXPERTS', 'Experts'], ['experts', 'Experts'], ['TERMS & CONDITIONS', 'Terms & conditions'],
+    ["HELP – FAQ'S", "Help – FAQ's"], ['JOIN US', 'Join us'], ['SITEMAP', 'Sitemap'], ['Clinical Psychologists', 'Clinical psychologists'],
+    ['Obsessive Compulsive Disorder (OCD)', 'Obsessive compulsive disorder (OCD)'],
+    ['OUR NEW PAGE', 'OUR NEW PAGE'], ['  Typed by staff ', 'Typed by staff'],
+  ])('%s → %s', (stored, shown) => {
+    expect(footerLabel(stored)).toBe(shown);
+  });
+
+  test('every DEFAULT_FOOTER label and heading has 2.1\'s words', () => {
+    const live = [
+      ...DEFAULT_FOOTER.columns.flatMap((c) => [c.heading, ...c.links.map((l) => l.label)]),
+      ...DEFAULT_FOOTER.lowerColumns.flatMap((c) => c.links.map((l) => l.label)),
+      DEFAULT_FOOTER.join.label, DEFAULT_FOOTER.sitemap.label,
+    ];
+    for (const l of live) {
+      expect(footerLabel(l).toLowerCase()).toBe(l.toLowerCase());
+      expect(footerLabel(l.toUpperCase())).toBe(footerLabel(l));
+    }
+  });
+
+  test('labels are text only: markup from the CMS is shown as text', () => {
+    const content = footerContent({ ...EDITED, copyright: '<img src=x onerror=alert(1)>', join: { label: '<b>Join</b>', href: '/jobs' } });
+    const html = markup(content);
+    expect(html).not.toMatch(/<img src=x|<b>Join/);
+    expect(html).toContain('&lt;b&gt;Join&lt;/b&gt;');
+  });
+});
+
+describe('stored links are only Koott pages or https (requirement 4)', () => {
+  test.each([
+    ['javascript:alert(1)'], ['JavaScript:alert(1)'], ['//evil.example'], ['/\\evil.example'], ['http://example.com'],
+    ['/faq\tx'], ['/\t/evil.example'], ['/faq\n'], ['java\nscript:alert(1)'], [''], ['   '], [null], [42],
+    ['https://user:pw@evil.example/'], ['data:text/html,hi'], ['mailto:a@b.c'],
+  ])('%p is refused', (href) => {
+    expect(footerHref(href)).toBeNull();
+  });
+
+  test.each([
+    ['/faq', { href: '/faq', kind: 'page' }],
+    ['/book-malayali-psychologists?x=1#a', { href: '/book-malayali-psychologists?x=1#a', kind: 'page' }],
+    ['/sitemap.xml', { href: '/sitemap.xml', kind: 'plain' }],
+    ['https://www.instagram.com/koott.in/', { href: 'https://www.instagram.com/koott.in/', kind: 'external' }],
+  ])('%p is linked', (href, out) => {
+    expect(footerHref(href)).toEqual(out);
+  });
+
+  test('unsafe links are left out and the rest of the section shows; a section with no link left keeps today\'s', () => {
+    const content = footerContent({
+      columns: [
+        { heading: 'Experts', links: [{ label: 'Bad', href: 'javascript:alert(1)' }, { label: 'Good', href: '/good' }] },
+        { heading: 'Gone', links: [{ label: 'Bad', href: '//evil.example' }] },
+      ],
+      lowerColumns: [
+        { heading: 'x', links: [{ label: 'Bad', href: '/\\evil.example' }, { label: 'Fine', href: '/about-us' }, { label: '', href: '/blog' }] },
+        { heading: 'y', links: [{ label: 'Bad', href: 'http://example.com' }, { label: 'Bad', href: '/a\tb' }, { label: 'Bad', href: '' }] },
+      ],
+      join: { label: 'Join', href: 'javascript:void(0)' },
+      sitemap: { label: 'Map', href: '//evil.example/sitemap.xml' },
+      socials: [{ icon: 'tiktok', label: 'TikTok', href: 'https://tiktok.com/@koott' }, { icon: 'youtube', label: 'YT', href: 'http://youtube.com/x' }],
+    });
+    expect(content.findHelp).toEqual([{ title: 'Experts', links: [{ label: 'Good', href: '/good', kind: 'page' }] }]);
+    expect(content.koott).toEqual([{ label: 'Fine', href: '/about-us', kind: 'page' }, DEFAULT_CONTENT.koott.at(-1)]);
+    expect(content.support).toEqual([DEFAULT_CONTENT.support.at(-1)]);
+    expect(content.legal).toBe(DEFAULT_CONTENT.legal);
+    expect(content.socials).toBe(DEFAULT_CONTENT.socials);
+    const html = markup(content);
+    expect(html).not.toMatch(/javascript:|evil\.example|http:\/\/example|tiktok/i);
+  });
+});

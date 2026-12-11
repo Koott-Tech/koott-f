@@ -1,4 +1,4 @@
-import { PageShell } from '@/components/site/PageShell';
+import { ClientPageShell } from '@/components/site/PageShell/ClientPageShell';
 import ProfileShell from './ProfileShell';
 
 /**
@@ -14,12 +14,13 @@ import ProfileShell from './ProfileShell';
  * The solid header shows from 768 only; no footer (account screens never show
  * it); the WhatsApp button stays. ProfileShell (the sign-in guard and the 63px
  * room for the fixed header from 768) sits inside `<main>`, as it sat in the
- * content area before.
+ * content area before. ClientPageShell (story 2.2): /profile's page is a client
+ * component, and the frame here has no footer.
  */
 export default function AccountFrame({ wide = false, backBar = null, children }) {
   return (
-    <PageShell phoneHeader={false} backBar={backBar} footer={false}>
+    <ClientPageShell phoneHeader={false} backBar={backBar} footer={false}>
       <ProfileShell wide={wide}>{children}</ProfileShell>
-    </PageShell>
+    </ClientPageShell>
   );
 }

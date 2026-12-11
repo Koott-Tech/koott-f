@@ -283,8 +283,8 @@ export const cms = {
 // ---- site config (footer, page copy edited in the admin) ----------------------
 
 export const siteConfig = {
-  /** GET /site-config/:key — the body; throws on a non-2xx answer. */
-  get: (key: string, init: { cache?: RequestCache; revalidate?: number } = {}) =>
+  /** GET /site-config/:key — the body; throws on a non-2xx answer (or after `timeout` ms). */
+  get: (key: string, init: ReadOptions = {}) =>
     request<any>(`/site-config/${key}`, readOptions(init, TAG.pages)),
 };
 

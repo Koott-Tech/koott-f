@@ -4,9 +4,10 @@ import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
 import { CANCELLATION_RULE } from '@/lib/policy';
-import { SiteFooter } from '../SiteFooter';
+import { SiteFooterView as SiteFooter } from '../SiteFooter';
 
-// Story 2.1, requirement 4: SiteFooter keeps every live footer link (live href,
+// Story 2.1, requirement 4 (the view since story 2.2; with no content it draws
+// today's footer, which the server footer falls back to): SiteFooter keeps every live footer link (live href,
 // live words in sentence case) under the four headings, takes phone and email
 // from lib/contact and the 24-hour rule from lib/policy, and is a <footer>
 // landmark with no h1 and no JSON-LD.
