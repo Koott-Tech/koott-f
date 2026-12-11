@@ -4,7 +4,7 @@
  * segment (retry, or reset where only that is given) without a reload, and each screen
  * reports the error exactly once.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { captureException } from '@/lib/observability';
@@ -24,6 +24,13 @@ import TasksError from '@/app/tasks/error';
 import GlobalError from '@/app/global-error';
 
 jest.mock('../../../lib/observability', () => ({ captureException: jest.fn() }));
+// The public and account screens wear the site frame (story 2.1), whose header
+// and BackBar use the router.
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }),
+  usePathname: () => '/faq',
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const SITE = "We couldn't load this. Try again, or chat with us.";
 const STAFF = "We couldn't load this. Try again.";
@@ -47,7 +54,9 @@ describe.each(siteScreens)('%s', (_name, Screen) => {
     render(<Screen error={error} retry={jest.fn()} reset={jest.fn()} />);
     expect(screen.getByRole('alert')).toHaveTextContent(SITE);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    const chat = screen.getByRole('link', { name: 'Chat with us' });
+    // The screen's own link: the frame around app/error.js and profile/error.js
+    // (story 2.1) has a footer "Chat with us" too.
+    const chat = within(screen.queryByRole('main') ?? document.body).getByRole('link', { name: 'Chat with us' });
     expect(chat.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400\?text=/); // lib/contact
     expect(captureException).toHaveBeenCalledTimes(1);
     expect(captureException).toHaveBeenCalledWith(error);

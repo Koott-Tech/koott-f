@@ -1,3 +1,5 @@
+import { PageShell } from '@/components/site/PageShell';
+
 export const metadata = {
   title: { absolute: "Find Malayali Psychologists Online | Koott" },
   description:
@@ -29,6 +31,7 @@ export const metadata = {
   },
 };
 
+// The site frame (story 2.1): the solid header, the footer and the WhatsApp button.
 export default function OnlineChildPsychologistLayout({ children }) {
-  return children;
+  return <PageShell>{children}</PageShell>;
 }

@@ -74,24 +74,35 @@ export async function settle(page) {
 }
 
 /**
- * The content area: the top-level branch of <body> that holds `anchor` (an element
- * only the page itself draws). The site header, footer, loader and floating
- * widgets are other branches, so this needs neither their markup nor their size,
- * and a new header and footer (E02) don't move it. The other branches are hidden
- * for the capture, so a fixed header can't paint over the top of the content.
+ * The content area: PageShell's `<main data-page-shell>` that holds `anchor` (an
+ * element only the page itself draws), or, for anything outside a PageShell (a
+ * dialog in a portal), the top-level branch of <body> that holds it. The site
+ * header, BackBar, footer, loader and floating widgets are other branches, so
+ * this needs neither their markup nor their size. Since story 2.1 the frame
+ * renders inside the route, next to `<main>` rather than beside it under
+ * <body>: everything beside the path from <body> down to the content root is
+ * hidden for the capture (the other <body> branches too), so a fixed header can't
+ * paint over the top of the content. `<main>` has no box of its own (no class
+ * with frame "none"), so it is the same box the body branch was.
  * Returns a locator for the content root.
  */
 export async function contentArea(page, anchor) {
   await anchor.first().waitFor({ state: 'visible' });
   await anchor.first().evaluate((el) => {
-    let root = el;
-    while (root.parentElement && root.parentElement !== document.body) root = root.parentElement;
-    document.querySelectorAll('[data-gate-content]').forEach((n) => n.removeAttribute('data-gate-content'));
+    let top = el;
+    while (top.parentElement && top.parentElement !== document.body) top = top.parentElement;
+    const root = el.closest('[data-page-shell]') || top;
+    for (const attr of ['data-gate-content', 'data-gate-path']) {
+      document.querySelectorAll(`[${attr}]`).forEach((n) => n.removeAttribute(attr));
+    }
     root.setAttribute('data-gate-content', '');
+    for (let n = root.parentElement; n && n !== document.body; n = n.parentElement) n.setAttribute('data-gate-path', '');
     if (!document.getElementById('gate-hide-chrome')) {
+      // Everything beside the path from <body> down to the content root, even a
+      // part that mounts later (the WhatsApp button coming back after a sheet).
       const style = document.createElement('style');
       style.id = 'gate-hide-chrome';
-      style.textContent = 'body > :not([data-gate-content]) { visibility: hidden !important; }';
+      style.textContent = ':is(body, [data-gate-path]) > :not([data-gate-path], [data-gate-content]) { visibility: hidden !important; }';
       document.head.appendChild(style);
     }
   });

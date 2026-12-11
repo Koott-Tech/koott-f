@@ -11,9 +11,11 @@ export const FRAMES = ['reading', 'app', 'marketing', 'none'];
 export const HEADERS = ['solid', 'transparent', 'none'];
 
 /**
- * The side padding `src/components/ConditionalPadding.jsx` gives every route
- * that is not full width. `frame="none"` puts exactly this on `<main>`, so a
- * page moved off ConditionalPadding keeps its content box (a unit test reads
+ * The side padding `src/components/ConditionalPadding.jsx` would give a route
+ * that is not full width. In fact it gives none: its full-width list holds '/',
+ * which every path starts with, so every route renders full width today, and
+ * `frame="none"` leaves `<main>` bare by default (groups B and C). Kept for
+ * `legacyPadding`, in case a page wants these gutters (a unit test reads
  * ConditionalPadding to keep the two the same).
  */
 export const LEGACY_GUTTERS = 'px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 2xl:px-24';
@@ -27,8 +29,8 @@ export const PAGE_SHELL_ATTR = 'data-page-shell';
  * frame it wears; no path lists.
  *
  *   // app/faq/page.js (or a segment's layout.js)
- *   <PageShell>{content}</PageShell>                                 solid header, footer, WhatsApp; ConditionalPadding's gutters
- *   <PageShell legacyPadding={false}>…</PageShell>                   a route ConditionalPadding left full width
+ *   <PageShell>{content}</PageShell>                                 solid header, footer, WhatsApp; the page's own width
+ *   <PageShell legacyPadding>…</PageShell>                           with ConditionalPadding's (never used) gutters
  *   <PageShell frame="reading">…</PageShell>                         720 column, under the header
  *   <PageShell header="none" footer>…</PageShell>                    the page draws its own top bar (Home, /lp)
  *   <PageShell phoneHeader={false} footer={false}>…</PageShell>      the header from 768 only (account screens)
@@ -39,14 +41,14 @@ export const PAGE_SHELL_ATTR = 'data-page-shell';
  * Draws, in order: the header (fixed, so it keeps no room in the flow, as
  * KoottHeader today), the BackBar (phones, sticky), `<main data-page-shell>`
  * with the content, the footer, the WhatsApp button. With `frame="none"`
- * `<main>` carries only ConditionalPadding's gutters (or nothing with
- * `legacyPadding={false}`) and the page keeps its own top room for the header;
+ * `<main>` carries no class (ConditionalPadding's gutters with `legacyPadding`)
+ * and the page keeps its own top room for the header;
  * any other frame centres its column and keeps the header's 64 itself when the
  * header is solid.
  *
  * Props: `frame` ('none'), `header` ('solid'), `phoneHeader` (true),
  * `backBar` ({ title, backHref, action } or null), `footer` (true),
- * `whatsapp` (true), `legacyPadding` (true; frame none only), `className`
+ * `whatsapp` (true), `legacyPadding` (false; frame none only), `className`
  * (on main). `demo` (the kit page only): the parts stay in the flow, `<main>`
  * becomes a `<div>`, and `demo.session` previews a signed-in frame.
  *
@@ -60,7 +62,7 @@ export function PageShell({
   backBar = null,
   footer = true,
   whatsapp = true,
-  legacyPadding = true,
+  legacyPadding = false,
   className,
   demo,
   children,

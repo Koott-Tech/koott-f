@@ -43,7 +43,7 @@ import AuthModal from '@/components/AuthModal';
 import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
 import { staffDestination } from '@/lib/staffRoles';
 import TherapistCard2 from './TherapistCard2';
-import Menu2 from './Menu2';
+import { SiteMenu } from '@/components/site/SiteMenu';
 import FollowUpSheet from './FollowUpSheet';
 import { HOME2_CSS } from './home2.css';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
@@ -717,7 +717,8 @@ export default function Home2({ initial = null }) {
         </div>
       </section>
 
-      <Menu2 open={menuOpen} onClose={() => setMenuOpen(false)} />
+      {/* The site menu (story 2.1): its Log in opens Home's own login sheet below. */}
+      <SiteMenu isOpen={menuOpen} onOpenChange={setMenuOpen} onLogIn={logIn} />
       {/* No reload after signing in here: Home follows useAuth, so the button turns
           into "My sessions" and the follow-up sheet comes up in place. Staff still go
           to their dashboard, which AuthModal would otherwise do after its reload. */}

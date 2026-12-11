@@ -19,6 +19,8 @@ import Home2 from '@/components/home2/Home2';
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }) }));
 jest.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: null, isAuthenticated: () => false, isLoading: false, login: jest.fn(), logout: jest.fn() }),
+  // SiteMenu (story 2.1) reads the user through the optional hook.
+  useOptionalAuth: () => null,
 }));
 
 // Fixed instants (noon in Kolkata), not local-time constructors: the test must

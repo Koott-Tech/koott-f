@@ -13,6 +13,7 @@
  */
 
 import Home2 from '@/components/home2/Home2';
+import { PageShell } from '@/components/site/PageShell';
 import { buildMetadata, PAGE_SEO, organizationJsonLd, JsonLd } from '@/lib/seo';
 import { getHomeTherapists } from '@/lib/homeTherapists';
 
@@ -30,10 +31,13 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
-      {/* Koott 2.0 home (Figma "Home (WIP)"). It carries its own header inside the hero,
-          so HeaderWrapper hides the site header on "/". The previous home (KoottHome) is
+      {/* Koott 2.0 home (Figma "Home (WIP)"). It carries its own header inside the hero
+          (its menu button opens SiteMenu), so its frame has no site header: only the
+          footer and the WhatsApp button (story 2.1). The previous home (KoottHome) is
           still in the repository, unused, so the swap is easy to reverse. */}
-      <Home2 initial={initial} />
+      <PageShell header="none">
+        <Home2 initial={initial} />
+      </PageShell>
     </>
   );
 }

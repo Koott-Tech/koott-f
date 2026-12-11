@@ -1,4 +1,5 @@
 import React from 'react';
+import { PageShell } from '@/components/site/PageShell';
 
 // Default metadata for therapist profile page
 // Note: Dynamic metadata based on ?doctor= query param will be handled client-side
@@ -34,6 +35,7 @@ export const metadata = {
   },
 };
 
+// The site frame (story 2.1): the solid header, the footer and the WhatsApp button.
 export default function TherapistProfileLayout({ children }) {
-  return children;
+  return <PageShell>{children}</PageShell>;
 }

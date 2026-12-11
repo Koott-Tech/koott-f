@@ -7,7 +7,8 @@ import { LEGACY_GUTTERS, PageShell } from '../PageShell';
 
 // Story 2.1, requirement 7: PageShell's props draw the chosen header, the
 // BackBar, the footer and the WhatsApp button; the content sits in a <main>
-// with a stable marker; frame="none" keeps ConditionalPadding's padding.
+// with a stable marker; frame="none" keeps ConditionalPadding's padding
+// (none: it leaves every route full width).
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
@@ -30,17 +31,22 @@ describe('PageShell', () => {
     expect(document.querySelector('[data-back-bar]')).toBeNull();
   });
 
-  test("frame none carries exactly ConditionalPadding's padding", () => {
+  test("frame none by default: no padding, as ConditionalPadding gives every route today", () => {
+    // ConditionalPadding's full-width list holds '/', and every path starts with
+    // '/', so it has never padded a route. The default keeps that.
+    const source = fs.readFileSync(path.join(process.cwd(), 'src/components/ConditionalPadding.jsx'), 'utf8');
+    expect(source).toMatch(/fullWidthPages = \[\s*'\/',/);
+    expect(source).toMatch(/fullWidthPages\.some\(page => pathname\.startsWith\(page\)\)/);
+    render(<PageShell>x</PageShell>);
+    expect(main()).not.toHaveAttribute('class');
+  });
+
+  test("legacyPadding carries exactly ConditionalPadding's gutters", () => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/components/ConditionalPadding.jsx'), 'utf8');
     const classes = source.match(/className="(px-4[^"]*)"/)[1];
     expect(LEGACY_GUTTERS).toBe(classes);
-    render(<PageShell>x</PageShell>);
+    render(<PageShell legacyPadding>x</PageShell>);
     expect(main().className).toBe(classes);
-  });
-
-  test("frame none with legacyPadding={false}: a full-width route, no padding", () => {
-    render(<PageShell legacyPadding={false}>x</PageShell>);
-    expect(main()).not.toHaveAttribute('class');
   });
 
   test.each(['reading', 'app', 'marketing'])('frame %s centres its column under the header', (frame) => {
