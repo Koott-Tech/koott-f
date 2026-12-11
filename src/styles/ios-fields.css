@@ -1,0 +1,33 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   iPhone fields: 16px or more, so a tap doesn't zoom (story 1.5, UX-17;
+   Decision 2026-12-11, user: "add the iPhone-only 16px input rule (no zoom on
+   tap); nothing changes on other devices").
+
+   Story 1.1 unlocked zoom; iOS Safari now zooms the page when a field under
+   16px takes focus. Only iOS Safari matches @supports (-webkit-touch-callout:
+   none), so every other browser draws every field exactly as before.
+
+   - Every input, select and textarea draws at 16px. `!important` and the
+     `:not(#_)` lift (as in legacy.css: #_ matches nothing) are there because
+     pages set field sizes in their own CSS-in-JS, some with !important
+     (BlogListing); a normal rule would lose to them.
+   - A field drawn larger than 16px keeps its own size: it carries
+     `data-ios-own-size` (the Log in sheet's number and code boxes, OtpField).
+   - The blog's email field scales with the phone's width (--k-u); it keeps
+     that size where it is 16px or more and draws at 16px where it is less.
+
+   Loaded once by app/layout.js, not through globals.css (which this story may
+   not edit). e2e/journeys/ios-fields.journey.mjs forces the block's body on in
+   Chromium and checks every field on Home, the Log in sheet, /get-in-touch,
+   /blog and /kit.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@supports (-webkit-touch-callout: none) {
+  :is(input, select, textarea):not(#_):not([data-ios-own-size]) {
+    font-size: 16px !important;
+  }
+
+  .kbl .kbl-input:not(#_) {
+    font-size: max(16px, calc(14 * var(--k-u, 1px))) !important;
+  }
+}

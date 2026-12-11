@@ -257,6 +257,7 @@ export default function PhoneOtpFlow({
           type="tel"
           inputMode="numeric"
           autoComplete="tel-national"
+          data-ios-own-size /* 18px: keeps it on iPhone (styles/ios-fields.css) */
           aria-label={`${onWhatsapp ? 'WhatsApp' : 'Mobile'} number (${dial})`}
           placeholder={country === 'IN' ? '98765 43210' : 'Phone number'}
           value={spaced(phone, country)}
@@ -344,6 +345,7 @@ export default function PhoneOtpFlow({
                       type="text"
                       inputMode="numeric"
                       autoComplete={i === 0 ? 'one-time-code' : 'off'}
+                      data-ios-own-size /* 24px: keeps it on iPhone (styles/ios-fields.css) */
                       aria-label={`Digit ${i + 1}`}
                       aria-invalid={err ? 'true' : undefined}
                       maxLength={len}

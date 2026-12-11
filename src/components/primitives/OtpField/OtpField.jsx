@@ -149,6 +149,7 @@ export function OtpField({
               className={clsx(fieldStyles.control, styles.box, digit && styles.filled)}
               inputMode="numeric"
               pattern="[0-9]*"
+              data-ios-own-size /* heading size: keeps it on iPhone (styles/ios-fields.css) */
               autoComplete={i === 0 ? 'one-time-code' : 'off'}
               autoFocus={autoFocus && i === 0}
               onPaste={(e) => handlePaste(i, e)}

@@ -1,5 +1,7 @@
 import "./globals.css";
 import "./motion.css";
+// iPhone-only: fields at 16px or more so a tap does not zoom (story 1.5).
+import "@/styles/ios-fields.css";
 import Script from "next/script";
 import ConditionalProviders from "@/components/ConditionalProviders";
 import { PostHogProvider } from "@/components/PostHogProvider";
