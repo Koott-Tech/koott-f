@@ -17,6 +17,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useOverlayHold } from '@/lib/openOverlays';
 import {
   bookLabel, chipLabel, firstName, followUpLink, lastSeenLabel, todayIst, upcomingSlots,
 } from '@/lib/followUp';
@@ -25,6 +26,8 @@ export default function FollowUpSheet({
   data, tz, onClose, onBookAnother, now,
 }) {
   const at = useMemo(() => now || new Date(), [now]);
+  // Hides the WhatsApp button while the sheet is up (story 2.1).
+  useOverlayHold(true);
   const therapist = data?.therapist || {};
   const slots = useMemo(() => upcomingSlots(data?.slots, 3, at), [data, at]);
   const [picked, setPicked] = useState(0);

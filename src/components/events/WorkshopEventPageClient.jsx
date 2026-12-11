@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import CustomSelect from "@/components/CustomSelect";
+import { useOverlayHold } from "@/lib/openOverlays";
 import {
   Calendar,
   Clock,
@@ -244,6 +245,8 @@ export default function WorkshopEventPageClient({
   const [message, setMessage] = useState("");
 
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
+  // Hides the WhatsApp button while the registration popup is open (story 2.1).
+  useOverlayHold(registerModalOpen);
 
   const jumpToEditorSection = useCallback(
     (sectionKey, event) => {

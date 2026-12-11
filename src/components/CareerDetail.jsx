@@ -14,6 +14,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useOverlayHold } from '@/lib/openOverlays';
 import { publicApi } from '@/lib/api/public';
 import { CAREER_SAMPLE_JOBS } from '@/data/careerSampleData';
 
@@ -64,6 +65,8 @@ function renderBody(text) {
  */
 function ApplyForm({ slug, title, onClose }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', resume_url: '', linkedin_url: '', cover_note: '' });
+  // Hides the WhatsApp button while the form is up (story 2.1).
+  useOverlayHold(true);
   const [state, setState] = useState('');
   const submit = async (e) => {
     e.preventDefault();

@@ -8,6 +8,7 @@
  * class names stay kh2-* and the colours come from the scope the page sets (.ktf).
  */
 import { useEffect, useRef } from 'react';
+import { useOverlayHold } from '@/lib/openOverlays';
 
 export const Chevron = ({ dir = 'down', size = 24 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -57,6 +58,8 @@ export const Radio = ({ on }) => (
  */
 export function FilterPopup({ copy, language, attend, onLanguage, onAttend, onClose }) {
   const closeRef = useRef(null);
+  // Hides the WhatsApp button while the popup is up (story 2.1).
+  useOverlayHold(true);
   useEffect(() => {
     const opener = document.activeElement;
     const before = document.body.style.overflow;

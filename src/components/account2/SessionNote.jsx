@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlayHold } from '@/lib/openOverlays';
 import { Gochi_Hand as GochiHand } from 'next/font/google';
 import { clientApi } from '@/lib/api/client';
 
@@ -81,6 +82,8 @@ export default function SessionNote({ session, onSaved }) {
   const [note, setNote] = useState(savedNote);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Hides the WhatsApp button while the note sheet is open (story 2.1).
+  useOverlayHold(open);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const errorId = useId();
