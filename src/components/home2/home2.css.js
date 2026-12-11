@@ -10,8 +10,11 @@
 
 export const HOME2_CSS = `
 .h2{
-  --ink:#1C241F; --ink-soft:#535E58; --ink-mute:#767676; --green:#2E7D5A; --green-bright:#4CBC7A;
-  --line:#E3E7E5; --line-soft:#F5F5F5; --tile:#F9FAFA; --dark:#083226;
+  --ink:var(--color-k-text-primary); --ink-soft:var(--color-k-text-secondary); --ink-mute:#767676; --green:var(--color-k-text-brand); --green-bright:#4CBC7A;
+  --line:var(--color-k-border-default); --line-soft:#F5F5F5; --tile:var(--color-k-surface-page); --dark:var(--color-k-surface-brand-dark);
+  /* Local overrides (EX-1, the look is frozen): --ink-mute #767676 and --green-bright #4CBC7A
+     differ from the tokens (text-tertiary, border-brand); fixing them is an EX-4 story with
+     its own screenshots. --line-soft has no token. Everything else reads styles/tokens.css. */
   background:#fff; color:var(--ink);
   font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
   -webkit-font-smoothing:antialiased;

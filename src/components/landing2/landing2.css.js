@@ -16,8 +16,10 @@
 
 export const LANDING2_CSS = `
 .l2{
-  --ink:#1C241F; --ink-2:#3D4842; --ink-soft:#535E58; --ink-mute:#6B746F; --ink-faint:#9CA49F;
-  --line:#E3E7E5; --tile:#F5F7F6; --green:#2E7D5A; --bright:#39AC71; --dark:#063327;
+  --ink:var(--color-k-text-primary); --ink-2:var(--color-k-text-body); --ink-soft:var(--color-k-text-secondary); --ink-mute:var(--color-k-text-tertiary); --ink-faint:var(--color-k-text-disabled);
+  --line:var(--color-k-border-default); --tile:var(--color-k-surface-quiet); --green:var(--color-k-text-brand); --bright:var(--color-k-border-brand); --dark:#063327;
+  /* Local override (EX-1): --dark #063327 differs from surface-brand-dark #083226 (an EX-4
+     fix, not taken here). The shadows below are not the token values either. */
   --card-shadow:0 2px 5px rgba(28,36,31,.02),0 9px 9px rgba(28,36,31,.02),0 20px 12px rgba(28,36,31,.02),0 36px 14px rgba(28,36,31,.01);
   --btn-shadow:inset 0 0 0 1px rgba(255,255,255,.40),0 1px 3px rgba(15,72,54,.08),0 11px 7px rgba(15,72,54,.04),0 19px 8px rgba(15,72,54,.02),inset 0 7px 7.2px rgba(255,255,255,.25);
   --pill-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(28,36,31,.04),0 3px 3px rgba(28,36,31,.03),0 8px 5px rgba(28,36,31,.02),0 14px 5px rgba(28,36,31,.01);

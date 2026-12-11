@@ -10,8 +10,8 @@
 
 export const ACCOUNT2_CSS = `
 .a2{
-  --ink:#1C241F; --ink-2:#3D4842; --ink-soft:#535E58; --ink-mute:#6B746F; --ink-faint:#9CA49F;
-  --line:#E3E7E5; --tile:#F5F7F6; --green:#2E7D5A; --danger:#A93534;
+  --ink:var(--color-k-text-primary); --ink-2:var(--color-k-text-body); --ink-soft:var(--color-k-text-secondary); --ink-mute:var(--color-k-text-tertiary); --ink-faint:var(--color-k-text-disabled);
+  --line:var(--color-k-border-default); --tile:var(--color-k-surface-quiet); --green:var(--color-k-text-brand); --danger:var(--color-k-text-error);
   min-height:100vh;background:#fff;color:var(--ink);
   font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
   -webkit-font-smoothing:antialiased;

@@ -11,9 +11,9 @@
 
 export const PROFILE2_CSS = `
 .tpf{
-  --ink:#1C241F; --ink-2:#3D4842; --ink-soft:#535E58; --ink-mute:#6B746F; --ink-faint:#9CA49F;
-  --line:#E3E7E5; --tile:#F5F7F6; --tile-2:#F0F3F1; --page:#F9FAFA;
-  --green:#2E7D5A; --bright:#39AC71; --dark:#083226;
+  --ink:var(--color-k-text-primary); --ink-2:var(--color-k-text-body); --ink-soft:var(--color-k-text-secondary); --ink-mute:var(--color-k-text-tertiary); --ink-faint:var(--color-k-text-disabled);
+  --line:var(--color-k-border-default); --tile:var(--color-k-surface-quiet); --tile-2:var(--color-k-surface-input); --page:var(--color-k-surface-page);
+  --green:var(--color-k-text-brand); --bright:var(--color-k-border-brand); --dark:var(--color-k-surface-brand-dark);
   --tpf-w:402px; --tpf-pad:16px; --tpf-top:64px; /* the site header is fixed and 63 tall */
   background:var(--page);color:var(--ink);min-height:100vh;
   font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;

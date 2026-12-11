@@ -18,10 +18,11 @@
 
 export const LOGIN2_CSS = `
 .lgn{
-  --ink:#1C241F; --ink-2:#3D4842; --ink-soft:#535E58; --ink-mute:#6B746F; --ink-faint:#9CA49F;
-  --line:#E3E7E5; --line-2:#CDD3CF; --tile:#F5F7F6; --tile-2:#F0F3F1;
-  --green:#2E7D5A; --bright:#39AC71; --deep:#1B6930;
-  --bad:#D74745; --bad-ink:#A93534; --bad-tile:#FFF4F3;
+  --ink:var(--color-k-text-primary); --ink-2:var(--color-k-text-body); --ink-soft:var(--color-k-text-secondary); --ink-mute:var(--color-k-text-tertiary); --ink-faint:var(--color-k-text-disabled);
+  --line:var(--color-k-border-default); --line-2:var(--color-k-border-strong); --tile:var(--color-k-surface-quiet); --tile-2:var(--color-k-surface-input);
+  --green:var(--color-k-text-brand); --bright:var(--color-k-border-brand); --deep:#1B6930;
+  /* Local override (EX-1): --deep is the old card green, not a token. */
+  --bad:var(--color-k-border-error); --bad-ink:var(--color-k-text-error); --bad-tile:var(--color-k-status-error-bg);
   position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;
   background:rgba(13,20,15,.70);
   font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;

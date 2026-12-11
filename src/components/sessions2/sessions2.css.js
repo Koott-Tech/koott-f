@@ -16,9 +16,9 @@
 
 export const SESSIONS2_CSS = `
 .s2{
-  --ink:#1C241F; --ink-2:#3D4842; --ink-soft:#535E58; --ink-mute:#6B746F; --ink-faint:#9CA49F;
-  --line:#E3E7E5; --tile:#F5F7F6; --rail:#F0F3F1; --green:#2E7D5A; --bright:#39AC71;
-  --danger:#A93534; --warn:#E48233;
+  --ink:var(--color-k-text-primary); --ink-2:var(--color-k-text-body); --ink-soft:var(--color-k-text-secondary); --ink-mute:var(--color-k-text-tertiary); --ink-faint:var(--color-k-text-disabled);
+  --line:var(--color-k-border-default); --tile:var(--color-k-surface-quiet); --rail:var(--color-k-action-quiet); --green:var(--color-k-text-brand); --bright:var(--color-k-border-brand);
+  --danger:var(--color-k-text-error); --warn:var(--k-peach-500);
   --card-shadow:0 1px 2px rgba(28,36,31,.04),0 3px 3px rgba(28,36,31,.03),0 8px 5px rgba(28,36,31,.02),0 14px 5px rgba(28,36,31,.01);
   min-height:100vh;background:#fff;color:var(--ink);
   font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;

@@ -12,7 +12,7 @@
 
 export const VIEWER2_CSS = `
 .svw{
-  --ink:#1C241F; --dark:#0D1310; --bright:#39AC71; --tick:#74D69C;
+  --ink:var(--color-k-text-primary); --dark:var(--color-k-surface-media-dark); --bright:var(--color-k-border-brand); --tick:var(--k-green-400);
   position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;align-items:center;
   background:var(--dark);color:#fff;
   font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
