@@ -92,4 +92,12 @@ describe('next.config.mjs headers (built output)', () => {
     expect(all).toContainEqual({ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' });
     expect(all.find((h) => h.key === 'Content-Security-Policy')).toBeUndefined();
   });
+
+  it('the Google popup\'s return page (/auth/callback) answers COOP unsafe-none, after the every-path entry', () => {
+    const { headers } = config();
+    const all = headers.findIndex((h) => h.source === '/:path*');
+    const callback = headers.findIndex((h) => h.source === '/auth/callback');
+    expect(callback).toBeGreaterThan(all);
+    expect(headers[callback].headers).toEqual([{ key: 'Cross-Origin-Opener-Policy', value: 'unsafe-none' }]);
+  });
 });
