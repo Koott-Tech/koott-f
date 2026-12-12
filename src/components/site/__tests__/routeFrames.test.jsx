@@ -72,7 +72,7 @@ describe('Home and /lp draw their own top bar (requirements 9, 13)', () => {
 
   test('/lp: the burger is a button, and Log In no longer links to /profile', () => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/components/features/landing/Landing.jsx'), 'utf8');
-    expect(source).toMatch(/<button type="button" className=\{css\.burger\} aria-label="Menu" onClick=/);
+    expect(source).toMatch(/<button type="button" className=\{css\.burger\} data-lp-burger="" aria-label="Menu" onClick=/);
     expect(source).toMatch(/<button type="button" className=\{css\.login\} onClick=\{logIn\}>Log In<\/button>/);
     expect(source).not.toMatch(/href="\/profile" className=\{css\.login\}/);
   });

@@ -224,7 +224,7 @@ test.describe('the frame journey (requirement 18)', () => {
         // On a phone the header's Menu button opens it. From 1024 the header shows its
         // links instead, and the same SiteMenu opens from /lp's burger.
         if (width >= 1024) await open(page, '/lp/anxiety-treatment');
-        const opener = width >= 1024 ? page.locator('button.l2-burger') : header.getByRole('button', { name: 'Menu' });
+        const opener = width >= 1024 ? page.locator('button[data-lp-burger]') : header.getByRole('button', { name: 'Menu' });
         await opener.focus();
         await page.keyboard.press('Enter');
         const menu = page.getByRole('dialog', { name: 'Menu' });
@@ -338,7 +338,7 @@ test.describe('the frame journey (requirement 18)', () => {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const { api } = await startJourney(page, { baseURL });
       await open(page, '/lp/anxiety-treatment');
-      const burger = page.locator('button.l2-burger');
+      const burger = page.locator('button[data-lp-burger]');
       await expect(burger).toHaveAttribute('aria-label', 'Menu');
       await burger.click();
       const menu = page.getByRole('dialog', { name: 'Menu' });

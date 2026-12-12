@@ -169,7 +169,7 @@ export default function Landing({ page }) {
           </Link>
           <div className={css.headRight}>
             <button type="button" className={css.login} onClick={logIn}>Log In</button>
-            <button type="button" className={css.burger} aria-label="Menu" onClick={() => setMenuOpen(true)}>{I.burger}</button>
+            <button type="button" className={css.burger} data-lp-burger="" aria-label="Menu" onClick={() => setMenuOpen(true)}>{I.burger}</button>
           </div>
         </header>
 
