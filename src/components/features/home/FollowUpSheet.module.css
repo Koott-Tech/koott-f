@@ -1,0 +1,69 @@
+/* The follow-up sheet (features/home/FollowUpSheet, story 3.1), moved from the
+   `.fu-*` rules of HOME2_CSS onto a CSS Module with no pixel changed (EX-1).
+   Figma "Follow-up · A · Quick rebook" (8087:4633), drawn at 402: veil 70% ink, the
+   close 34 round floating 10 above the sheet's right edge (16 in), sheet r24 top,
+   pad 8/16/34, gap 20; content pad 12 0, gap 20; photo 56; slots gap 8, pad 16; the
+   bottom pad 12 0, gap 12, the 48 green button and the "Book another therapist" link. */
+.root{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;font-family:'Figtree',ui-sans-serif,system-ui,sans-serif;}
+.root *,.root *::before,.root *::after{box-sizing:border-box;}
+.veil{position:absolute;inset:0;border:0;padding:0;margin:0;background:rgba(13,20,15,var(--k-ref-alpha-70));cursor:pointer;}
+.col{position:relative;width:100%;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+.x{
+  width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;margin-right:16px;
+  border:0;border-radius:9999px;padding:0;cursor:pointer;
+  background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.sheet{
+  width:100%;display:flex;flex-direction:column;gap:20px;padding:8px 16px 34px;
+  background:var(--k-neutral-0);border-radius:24px 24px 0 0;corner-shape:var(--k-corner);outline:none;
+  max-height:calc(92vh - 44px);max-height:calc(92dvh - 44px);overflow-y:auto;overscroll-behavior:contain;
+}
+.grip{display:block;width:36px;height:4px;border-radius:9999px;background:var(--k-neutral-300);align-self:center;flex:none;}
+.content{display:flex;flex-direction:column;gap:20px;padding:12px 0;}
+.who{display:flex;align-items:center;gap:14px;min-width:0;}
+.photo{width:56px;height:56px;flex:none;border-radius:9999px;object-fit:cover;background:var(--k-neutral-100);}
+.photo.isBlank{display:inline-flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;color:var(--k-green-700);}
+.whoText{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;}
+.name{font-size:16px;line-height:24px;font-weight:600;color:var(--k-neutral-900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.seen{font-size:14px;line-height:20px;font-weight:400;color:var(--k-neutral-600);}
+.title{
+  margin:0;font-family:inherit;font-size:24px;line-height:32px;
+  font-weight:600;letter-spacing:-.24px;color:var(--k-neutral-900);
+}
+.slots{display:flex;gap:8px;align-items:stretch;}
+.chip{
+  flex:1 0 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px;margin:0;
+  background:var(--k-neutral-0);border:1px solid var(--k-neutral-200);border-radius:16px;corner-shape:var(--k-corner);cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.chip.isOn{
+  padding:15.5px;border:1.5px solid var(--k-green-600);border-radius:12px;corner-shape:var(--k-corner);
+  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-mint-75) 100%);
+}
+.chipDay{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.55px;text-transform:uppercase;color:var(--k-neutral-600);}
+.chipTime{font-size:14px;line-height:20px;font-weight:600;color:var(--k-neutral-900);}
+.chip.isOn .chipDay,.chip.isOn .chipTime{color:var(--k-green-700);}
+.chip:focus-visible,.go:focus-visible,.another:focus-visible,.x:focus-visible{outline:2px solid var(--k-green-600);outline-offset:2px;}
+.bottom{display:flex;flex-direction:column;gap:12px;padding:12px 0;}
+.go{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;padding:0 28px;
+  border-radius:9999px;border:1px solid rgba(255,255,255,.4);text-decoration:none;
+  font-size:16px;line-height:20px;font-weight:600;color:var(--k-neutral-0);white-space:nowrap;
+  background:linear-gradient(180deg,var(--k-green-500) 0%,var(--k-green-600) 100%);
+  box-shadow:0 1px 3px rgba(15,72,54,var(--k-ref-alpha-08)),0 11px 7px rgba(15,72,54,var(--k-ref-alpha-04)),0 19px 8px rgba(15,72,54,var(--k-ref-alpha-02)),inset 0 7px 7.2px rgba(255,255,255,var(--k-ref-alpha-25));
+}
+.another{
+  display:block;width:100%;padding:14px 0 4px;margin:0;border:0;background:none;cursor:pointer;text-align:center;
+  font-family:inherit;font-size:14px;line-height:20px;font-weight:600;color:var(--k-neutral-600);
+}
+/* A bottom sheet across a laptop is just a stripe, so from 1024 it is a centred card. */
+@media (min-width:1024px){
+  .root{align-items:center;}
+  .sheet{border-radius:24px;corner-shape:var(--k-corner);}
+}
+@media (prefers-reduced-motion:no-preference){
+  .col{animation:fu-up .26s cubic-bezier(.2,.8,.2,1);}
+  .veil{animation:fu-fade .22s ease;}
+}
+@keyframes fu-up{from{transform:translateY(16px);opacity:0;}to{transform:none;opacity:1;}}
+@keyframes fu-fade{from{opacity:0;}to{opacity:1;}}
+

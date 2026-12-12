@@ -30,6 +30,9 @@
    Motion tokens stay in app/motion.css (--km-*), as DESIGN.md says.
    ───────────────────────────────────────────────────────────────────────── */
 
+/* Reference-page colours with no token, named once (EX-1, EX-4; story 3.1). */
+@import "./reference-overrides.css";
+
 @theme static {
   /* ── Primitives (raw scales; components never use these directly) ── */
   --k-neutral-0: #FFFFFF;

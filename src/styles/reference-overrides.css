@@ -1,0 +1,66 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Reference-page values with no token (EX-1, EX-4; story 3.1).
+
+   The reference pages' look is frozen (EX-1): when one moves onto CSS Modules,
+   a colour it draws that no token in tokens.css carries is named here, once,
+   and its module reads the name. Each line says where it is drawn. A value the
+   EX-4 table lists says its row: "Keep" stays for good; "Fix, held" waits for
+   the user's re-baseline (the story's Status has the patch).
+
+   Loaded with tokens.css (its @import), so every page has the names.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Home (features/home) ── */
+  --k-ref-ink-mute: #767676; /* EX-4 "Home muted text" (tab labels): Fix to text-tertiary, held (3.1) */
+  --k-ref-tab-bar: #4CBC7A; /* EX-4 "Home category tab bar": Fix to border-brand, held (3.1) */
+  --k-ref-stars: var(--k-amber-700); /* #825B00, EX-4 "Stars on Home": Keep */
+  --k-ref-glow: #FBFFDA; /* the hero's blurred glow */
+  --k-ref-hairline: #EBEBEB; /* the tab row's bottom rule, the floating search's edge */
+  --k-ref-tab-tint: #EBF4EC; /* the picked tab's gradient foot */
+  --k-ref-black: #000000; /* the picked tab's label */
+  --k-ref-more-edge: #E5E7EB; /* the tab row's › button border */
+  --k-ref-more-icon: #0A243F; /* the tab row's › chevron */
+  --k-ref-quiet-hover: #E6EBE8; /* "View all therapists" on hover */
+  --k-ref-cta-dark: #063327; /* the closing call to action's backdrop (EX-4 "Landing dark" is the same value on /lp) */
+
+  /* ── Therapist card (composites/TherapistCard, VoiceRing, AvailabilityLine),
+        Figma 8043:32090 and the Therapist List Cards prototype ── */
+  --k-ref-white-smoke: #F5F5F5; /* the portrait's circle, the card's top rule */
+  --k-ref-role-tint: #F3F3F3; /* the role pill's gradient start */
+  --k-ref-play-shade: #DBDBDB; /* the play button's gradient foot */
+  --k-ref-play-edge: #F8F8F8; /* the play button's border */
+  --k-ref-pulse: #4C9F62; /* the listen halo, a played tick */
+  --k-ref-hint: #1C5A3E; /* the "Tap to listen" pill */
+  --k-ref-tick: #C4CCC7; /* the voice ring's resting ticks */
+  --k-ref-mint-ring: #46C57A; /* the "+2 slots" pill and Home's step number pill */
+  --k-ref-book-hover-top: #D6F48A; /* Book now on hover */
+  --k-ref-book-hover-bottom: #C8EE5C;
+}
+
+/* Alphas for the reference pages' translucent colours (rgba(r,g,b,var(--k-ref-alpha-NN))).
+   The build minifies rgba(255,255,255,.1) to #ffffff1a, an alpha of 26/255, not .1; the
+   pages were captured with the exact alpha (the CSS was injected as written), and the
+   1-level difference shows on the gate. A number in a custom property is left as is,
+   so each alpha that is not a whole 255th is named here. */
+:root {
+  --k-ref-alpha-01: .01;
+  --k-ref-alpha-02: .02;
+  --k-ref-alpha-03: .03;
+  --k-ref-alpha-04: .04;
+  --k-ref-alpha-05: .05;
+  --k-ref-alpha-08: .08;
+  --k-ref-alpha-09: .09;
+  --k-ref-alpha-10: .1;
+  --k-ref-alpha-14: .14;
+  --k-ref-alpha-16: .16;
+  --k-ref-alpha-18: .18;
+  --k-ref-alpha-25: .25;
+  --k-ref-alpha-28: .28;
+  --k-ref-alpha-35: .35;
+  --k-ref-alpha-70: .7;
+  --k-ref-alpha-72: .72;
+  --k-ref-alpha-85: .85;
+  --k-ref-alpha-86: .86;
+  --k-ref-alpha-92: .92;
+}

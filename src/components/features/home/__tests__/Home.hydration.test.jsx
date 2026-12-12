@@ -14,10 +14,10 @@
 import { act } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
-import Home2 from '@/components/home2/Home2';
+import Home from '@/components/features/home/Home';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }) }));
-jest.mock('../../../contexts/AuthContext', () => ({
+jest.mock('../../../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: null, isAuthenticated: () => false, isLoading: false, login: jest.fn(), logout: jest.fn() }),
   // SiteMenu (story 2.1) reads the user through the optional hook.
   useOptionalAuth: () => null,
@@ -66,7 +66,7 @@ it('hydrates the server HTML with no recoverable error when server and browser c
 
   jest.useFakeTimers({ ...FAKE, now: SERVER_NOW });
   inZone('UTC');
-  const element = <Home2 initial={INITIAL} />;
+  const element = <Home initial={INITIAL} />;
   const html = renderToString(element);
   // The cards themselves are in the HTML; nothing read from the clock is.
   expect(html).toContain('Meera Nair');
@@ -89,9 +89,9 @@ it('hydrates the server HTML with no recoverable error when server and browser c
   expect(errors).toEqual([]);
 
   // Once hydrated: the browser's own "Next available" and four days.
-  const values = [...container.querySelectorAll('.tc2-avail-v')].map((n) => n.textContent);
+  const values = [...container.querySelectorAll('[data-therapist-card] .value')].map((n) => n.textContent);
   expect(values).toEqual(expect.arrayContaining([expect.stringMatching(/^Today, /), '30 min']));
-  const days = [...container.querySelectorAll('.h2-day-d')].map((n) => n.textContent);
+  const days = [...container.querySelectorAll('.dayD')].map((n) => n.textContent);
   expect(days).toEqual(['11', '12', '13', '14']);
   act(() => root.unmount());
   container.remove();

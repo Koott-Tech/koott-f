@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import FollowUpSheet from '@/components/home2/FollowUpSheet';
+import FollowUpSheet from '@/components/features/home/FollowUpSheet';
 
 const tz = 'Asia/Kolkata';
 // 11:30 IST, Mon 30 Nov 2026

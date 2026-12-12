@@ -12,7 +12,7 @@
  * left in place and unused so the swap is easy to reverse.
  */
 
-import Home2 from '@/components/home2/Home2';
+import Home from '@/components/features/home/Home';
 import { PageShell } from '@/components/site/PageShell';
 import { buildMetadata, PAGE_SEO, organizationJsonLd, JsonLd } from '@/lib/seo';
 import { getHomeTherapists } from '@/lib/homeTherapists';
@@ -26,7 +26,7 @@ export const metadata = buildMetadata(PAGE_SEO.home);
 // ORDER_TTL_S in lib/homeTherapists.js.
 export const revalidate = 60;
 
-export default async function Home() {
+export default async function HomePage() {
   const initial = await getHomeTherapists();
   return (
     <>
@@ -36,7 +36,7 @@ export default async function Home() {
           footer and the WhatsApp button (story 2.1). The previous home (KoottHome) is
           still in the repository, unused, so the swap is easy to reverse. */}
       <PageShell header="none">
-        <Home2 initial={initial} />
+        <Home initial={initial} />
       </PageShell>
     </>
   );

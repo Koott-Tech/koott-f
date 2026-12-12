@@ -246,3 +246,32 @@
   gap: var(--spacing-k-4);
   padding: var(--spacing-k-24) 0;
 }
+
+/* Reference composites (story 3.1): the therapist cards at their Figma width. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(0, 362px));
+  gap: var(--spacing-k-24);
+}
+
+.ringDemo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 124px;
+  height: 124px;
+}
+
+.ringDot {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-quiet);
+}
+
+.availDemo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-k-24);
+  max-width: 600px;
+}

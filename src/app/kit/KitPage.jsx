@@ -16,6 +16,7 @@ import { ToastBody, ToastRegion, showToast } from '@/components/primitives/Toast
 import { StateBlock } from '@/components/composites/StateBlock';
 import { FormsKit } from './FormsKit';
 import { SiteFrameKit } from './SiteFrameKit';
+import { ReferenceKit } from './ReferenceKit';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -128,6 +129,7 @@ function LoadingWidthDemo() {
 
 export default function KitPage() {
   return (
+    <>
     <main className={styles.kit} id="kit">
       <header className={styles.head}>
         <h1 className={styles.h1}>Kit</h1>
@@ -328,5 +330,7 @@ export default function KitPage() {
 
       <ToastRegion />
     </main>
+    <ReferenceKit />
+    </>
   );
 }

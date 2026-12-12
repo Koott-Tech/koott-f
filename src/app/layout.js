@@ -196,9 +196,9 @@ export default async function RootLayout({ children }) {
                 showLoader();
 
                 /* Arriving on the home page, the preloader stays until the therapist
-                   list has come back and been drawn: Home2 fires 'koott:ready' (and
+                   list has come back and been drawn: Home fires 'koott:ready' (and
                    sets window.__koottReady) once it has. Capped at 8 s, so a slow or
-                   failed API never keeps anyone on the splash; Home2 then shows its
+                   failed API never keeps anyone on the splash; Home then shows its
                    own loading or error note. Later pages in the session don't wait. */
                 var HOLD = firstVisit && location.pathname === '/';
                 window.__koottSplashHold = HOLD;

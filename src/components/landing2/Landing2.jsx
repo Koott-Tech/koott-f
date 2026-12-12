@@ -36,8 +36,7 @@ import { publicApi } from '@/lib/api/public';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
 import { therapistSlug } from '@/components/TherapistProfile';
 import { profileSlug } from '@/lib/therapistSlug';
-import TherapistCard2 from '@/components/home2/TherapistCard2';
-import { HOME2_CSS } from '@/components/home2/home2.css';
+import { TherapistCard } from '@/components/composites/TherapistCard';
 import { LANDING2_CSS } from './landing2.css';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { inr as money } from '@/lib/format';
@@ -148,7 +147,7 @@ export default function Landing2({ page }) {
   return (
     <>
     <div className="l2">
-      <style dangerouslySetInnerHTML={{ __html: `${HOME2_CSS}\n${LANDING2_CSS}` }} />
+      <style dangerouslySetInnerHTML={{ __html: LANDING2_CSS }} />
 
       {/* ───────── header ───────── */}
       <div className="l2-wrap">
@@ -224,11 +223,11 @@ export default function Landing2({ page }) {
             <p className="l2-eyebrow">Therapists</p>
             <h2 className="l2-h2">{c.therapists?.title || 'Meet Malayali therapists'}</h2>
           </div>
-          <div className="h2 l2-cards">
+          <div className="l2-cards">
             {twoCards.map((t) => (
-              <TherapistCard2
+              <TherapistCard
                 key={t.id}
-                t={t}
+                therapist={t}
                 nextAt={order?.nextAt?.get(String(t.id)) || null}
                 slotsOnDay={order?.slotsOnDay?.get(String(t.id)) ?? null}
                 profileHref={t.slug ? `/service-page/${t.pageSlug || t.slug}` : bookHref}

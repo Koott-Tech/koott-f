@@ -27,6 +27,13 @@
 // four headings and links; PageShell's BackBar below 768 and header from 768;
 // and the frame drawing the same under `.legacy` as without it.
 //
+// Story 3.1 adds, at 390 and 1280, the reference composites (TherapistCard,
+// VoiceRing, AvailabilityLine), shown after #kit: each draws, the card's play
+// button toggles, its "Tap to listen" hint closes and is remembered, its links
+// keep their words, and AvailabilityLine says its three states. They keep the
+// reference pages' frozen look, so they are outside #kit's axe and focus checks
+// (the card's focus rings are story 3.11's).
+//
 // Runs with the journeys (npm run journeys): the same offline production build
 // and mock backend, no secrets. To scan a new part, put it on the kit page.
 
@@ -551,6 +558,72 @@ for (const width of [390, 1280]) {
         const withLegacy = await frameLook(page, sel);
         await page.evaluate(() => document.documentElement.classList.remove('legacy'));
         expect(withLegacy).toEqual(without);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`kit page reference composites at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`TherapistCard, VoiceRing and AvailabilityLine at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const ref = page.getByTestId('reference-kit');
+      await expect(ref.getByRole('heading', { level: 2, name: 'TherapistCard' })).toBeVisible();
+
+      await test.step('TherapistCard: two cards, their words, 362 wide at most', async () => {
+        const cards = ref.locator('[data-therapist-card]');
+        await expect(cards).toHaveCount(2);
+        const first = cards.first();
+        await first.scrollIntoViewIfNeeded();
+        await expect(first.getByText('Meera Nair')).toBeVisible();
+        await expect(first.getByRole('link', { name: 'Book now' })).toBeVisible();
+        await expect(first.getByRole('link', { name: 'View Profile' })).toBeVisible();
+        await expect(first.getByRole('list', { name: /^Concerns: / })).toBeVisible();
+        const box = await first.boundingBox();
+        expect(box.width).toBeLessThanOrEqual(362);
+        expect(box.width).toBeGreaterThan(300);
+      });
+
+      await test.step('TherapistCard: the play button toggles; the hint closes and is remembered', async () => {
+        const first = ref.locator('[data-therapist-card]').first();
+        const hint = first.getByText('Tap to listen', { exact: true });
+        await expect(hint).toBeVisible();
+        await first.getByRole('button', { name: 'Dismiss the listen hint' }).click();
+        await expect(hint).toBeHidden();
+        expect(await page.evaluate(() => localStorage.getItem('koott_listen_hint_dismissed'))).toBe('1');
+        const play = first.getByRole('button', { name: "Play Meera Nair's introduction" });
+        await expect(play).toHaveAttribute('aria-pressed', 'false');
+        await play.click();
+        const pause = first.getByRole('button', { name: "Pause Meera Nair's introduction" });
+        await expect(pause).toHaveAttribute('aria-pressed', 'true');
+        await pause.click();
+        await expect(first.getByRole('button', { name: "Play Meera Nair's introduction" })).toHaveAttribute('aria-pressed', 'false');
+        await page.reload();
+        await expect(ref.locator('[data-therapist-card]').first().getByText('Meera Nair')).toBeVisible();
+        await expect(ref.locator('[data-therapist-card]').getByText('Tap to listen', { exact: true })).toHaveCount(0);
+      });
+
+      await test.step('VoiceRing: 72 ticks, shown while playing, hidden from assistive tech', async () => {
+        const ring = page.getByTestId('voice-ring-demo').locator('svg');
+        await expect(ring).toHaveAttribute('aria-hidden', 'true');
+        await expect(ring.locator('line')).toHaveCount(72);
+        await ring.scrollIntoViewIfNeeded();
+        await expect(ring).toHaveCSS('opacity', '1');
+      });
+
+      await test.step('AvailabilityLine: soon, later with the slots left, and none', async () => {
+        const lines = page.getByTestId('availability-demo');
+        await expect(lines.getByText('Next available in')).toBeVisible();
+        await expect(lines.getByText(/^1[56] min$/)).toBeVisible();
+        await expect(lines.getByText('Tomorrow, 11:00 AM')).toBeVisible();
+        await expect(lines.getByText('+1 slot')).toBeVisible();
+        await expect(lines.getByText('Ask for a time')).toBeVisible();
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);

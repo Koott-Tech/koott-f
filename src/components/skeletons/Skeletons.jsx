@@ -16,7 +16,7 @@ const Busy = ({ label, children, style }) => (
   </div>
 );
 
-/** One home therapist card (TherapistCard2), 362 wide. */
+/** One home therapist card (composites/TherapistCard), 362 wide. */
 export function CardSkeleton() {
   return (
     <div style={{ width: '100%', maxWidth: 362, padding: 14, borderRadius: 24, border: '1px solid #EEF1EF', background: '#fff', display: 'flex', flexDirection: 'column', gap: 16 }}>

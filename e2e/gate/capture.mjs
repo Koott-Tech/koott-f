@@ -112,7 +112,7 @@ export async function contentArea(page, anchor) {
 
 /**
  * Linux only: toHaveScreenshot options that paint over the therapist cards'
- * concern-chip rows (TherapistCard2's `.tc2-tags-row`, on Home and the ad
+ * concern-chip rows (TherapistCard's `[data-marquee]` row, on Home and the ad
  * landing) with one flat colour. The row is a script-driven marquee that eases
  * to a stop on rAF; on Linux Chromium its sub-pixel position still lands
  * differently between runs (~1,170 px on Home @ 390, x86-64 and arm64 alike),
@@ -122,5 +122,5 @@ export async function contentArea(page, anchor) {
  */
 export function platformScreenshotOptions(page) {
   if (process.platform !== 'linux') return {};
-  return { mask: [page.locator('.tc2-tags-row')], maskColor: '#FF00FF' };
+  return { mask: [page.locator('[data-marquee]')], maskColor: '#FF00FF' };
 }

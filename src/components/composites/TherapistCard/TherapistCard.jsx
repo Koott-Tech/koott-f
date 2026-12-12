@@ -1,25 +1,34 @@
 'use client';
 
 /**
- * Therapist card — Koott 2.0 (Figma "Home (WIP)" 7858:79927, card 8043:32090).
+ * TherapistCard (composites, story 3.1; was components/home2/TherapistCard2): the
+ * therapist card Home and /lp draw, and the listing will (E04). Koott 2.0, Figma
+ * "Home (WIP)" 7858:79927, card 8043:32090; every size is the Figma one at 402 px:
+ * 362 wide with 6 of padding.
  *
- * Every size here is the Figma one at 402 px: the card is 362 wide with 6 of padding,
- * a tinted panel on top (the tint follows the therapist's kind) and the stats, next
- * free time and Book now below it.
+ *   <TherapistCard
+ *     therapist={{ id, name, role, photo, voice, years, price, languages, tags }}
+ *     nextAt={iso | null} slotsOnDay={n | null}       // lib/therapistOrder's order
+ *     profileHref="/service-page/…" bookHref="/book/…"
+ *     hint={false}                                     // the "Tap to listen" hint (first card)
+ *     className="…"                                    // a page's own placement (grid cell)
+ *   />
  *
- * Availability comes from /api/public/psychologists/order, which answers with the next
- * free start and how many free starts are left on that day, so the card needs no
- * request of its own:
- *   within an hour   ⚡ Immediate Availability · "Within 16 min"
- *   later            "Next available" · "Today, 8:25 PM" · "+2 slots"
+ * What it does: the voice note (VoiceRing + useIntroAudio; no clip of its own plays
+ * VOICE_PLACEHOLDER), the "Tap to listen" hint remembered as dismissed under HINT_KEY,
+ * the concern-pill marquee (paused off screen, under a hovering mouse and with
+ * reduced motion), "Next available" from the visitor's clock after hydration
+ * (AvailabilityLine), and its links to the profile and booking. The labels stay
+ * "View Profile" and "Book now" (EX-4's "Book a session" / "View profile" is held,
+ * story 3.1 Status). Styled by TherapistCard.module.css.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { whenLabel } from '@/lib/nextAvailable';
-import { useHydrated } from '@/lib/useHydrated';
-import VoiceRing from './VoiceRing';
-import { useIntroAudio } from './introAudio';
+import clsx from 'clsx';
+import { VoiceRing, useIntroAudio } from '../VoiceRing';
+import { AvailabilityLine } from '../AvailabilityLine';
+import styles from './TherapistCard.module.css';
 
 /** Koott has no recorded introductions yet: every card plays this short clip. */
 export const VOICE_PLACEHOLDER = '/audio/voice-placeholder.m4a';
@@ -30,7 +39,8 @@ export const HINT_KEY = 'koott_listen_hint_dismissed';
 const MARQUEE_PX_S = 28;
 
 /* One observer for every card: a card off screen gets data-off, which pauses its
-   looping animations (sheen, bolt glint, marquee, halo) in CSS. Thirty-odd cards each
+   looping animations (sheen, bolt glint, marquee, halo) in CSS and the marquee's
+   frame loop (it reads the attribute). Thirty-odd cards each
    running loops nobody can see was costing frames while scrolling. Written straight to
    the element, so it never re-renders the card. */
 let offscreenIO = null;
@@ -95,7 +105,7 @@ function ConcernMarquee({ tags }) {
       return undefined;
     }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const card = box.current?.closest('.tc2');
+    const card = box.current?.closest('[data-therapist-card]');
     let raf = 0;
     let last = performance.now();
     const tick = (time) => {
@@ -179,10 +189,11 @@ function ConcernMarquee({ tags }) {
     setDragging(false);
   };
 
-  const pills = tags.map((tag) => <span className="tc2-tag" key={tag}>{tag}</span>);
+  const pills = tags.map((tag) => <span className={styles.tag} key={tag}>{tag}</span>);
   return (
     <div
-      className={`tc2-tags-row${run ? ' is-marquee' : ''}${dragging ? ' is-dragging' : ''}`}
+      className={clsx(styles.tagsRow, run && styles.isMarquee, dragging && styles.isDragging)}
+      data-marquee=""
       ref={box}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -193,9 +204,9 @@ function ConcernMarquee({ tags }) {
       role="list"
       aria-label={`Concerns: ${tags.join(', ')}`}
     >
-      <div className="tc2-tags-track" ref={track}>
-        <span className="tc2-tags-set" ref={set}>{pills}</span>
-        {run && <span className="tc2-tags-set" aria-hidden="true">{pills}</span>}
+      <div className={styles.tagsTrack} ref={track}>
+        <span className={styles.tagsSet} ref={set}>{pills}</span>
+        {run && <span className={styles.tagsSet} aria-hidden="true">{pills}</span>}
       </div>
     </div>
   );
@@ -205,15 +216,9 @@ function ConcernMarquee({ tags }) {
     /therapists/cutout/, which the card shows inside its quiet grey circle. */
 const cutoutOf = (src) => (/^\/therapists\/[^/]+\.webp$/.test(src) ? src.replace('/therapists/', '/therapists/cutout/') : src);
 
-/** "Within 16 min" while the next start is inside the hour; the card calls that immediate. */
-const IMMEDIATE_MINUTES = 60;
-const minutesTo = (iso) => {
-  if (!iso) return null;
-  const ms = new Date(iso).getTime() - Date.now();
-  return Number.isNaN(ms) ? null : Math.round(ms / 60000);
-};
-
-export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, bookHref, hint = false }) {
+export function TherapistCard({
+  therapist: t, nextAt = null, slotsOnDay = null, profileHref, bookHref, hint = false, className,
+}) {
   const [playing, setPlaying] = useState(false);
   // off → on → fading → off. Starts off so the server and first paint agree; it comes
   // up once the splash has gone, unless this browser has already dismissed it.
@@ -224,14 +229,6 @@ export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, boo
   const portraitRef = useRef(null);
   const voice = t.voice || VOICE_PLACEHOLDER;
   const intro = useIntroAudio(voice, () => setPlaying(false));
-  /* "in 16 min" and "Today, 4:00 PM" come from the visitor's clock and zone, so they
-     are only read once hydrated (lib/useHydrated): the server's clock and zone differ
-     from the browser's, and different text would not hydrate. Until then the tile
-     says "Next available" over a blank value of the same height. */
-  const hydrated = useHydrated();
-  const mins = hydrated ? minutesTo(nextAt) : null;
-  const immediate = mins != null && mins >= 0 && mins <= IMMEDIATE_MINUTES;
-  const extra = Number(slotsOnDay) > 1 ? Number(slotsOnDay) - 1 : 0;
   const langs = t.languages || [];
 
   /* The hint shows once per browser and stays until the visitor plays a voice note or
@@ -274,108 +271,93 @@ export default function TherapistCard2({ t, nextAt, slotsOnDay, profileHref, boo
     intro.play().then((ok) => { if (!ok) setPlaying(false); });
   };
 
-  const avail = immediate
-    ? { label: 'Next available in', value: mins <= 1 ? 'Under a minute' : `${mins} min`, bolt: true }
-    : { label: 'Next available', value: nextAt && !hydrated ? '\u00a0' : whenLabel(nextAt) || 'Ask for a time', bolt: false };
-
   /* Koott new branding, card 10095:8335: a round portrait in a soft ring with the voice
      note's play button sitting on its lower edge, name and role beside it, the concern
      pills sliding under a fade into "View Profile", the three stat tiles, and a lime
      Book now with a slow sheen across it. */
   return (
-    <article className={`tc2${playing ? ' is-playing' : ''}`} ref={cardRef}>
-      <div className="tc2-head">
-        <div className="tc2-avatar">
-          <span className="tc2-photo">
+    <article className={clsx(styles.card, playing && styles.isPlaying, className)} ref={cardRef} data-therapist-card="">
+      <div className={styles.head}>
+        <div className={styles.avatar}>
+          <span className={styles.photo}>
             <VoiceRing playing={playing} getProgress={intro.getProgress} readVoice={intro.readVoice} portraitRef={portraitRef} />
             {/* Frame and photo swell together with the voice. */}
-            <span className="tc2-portrait" ref={portraitRef}>
-              <img className="tc2-ring" src="/design/card2/ring.svg" alt="" width={92} height={92} aria-hidden="true" />
+            <span className={styles.portrait} ref={portraitRef}>
+              <img className={styles.ring} src="/design/card2/ring.svg" alt="" width={92} height={92} aria-hidden="true" />
               {t.photo
-                ? <img className="tc2-face" src={cutoutOf(t.photo)} alt="" width={80} height={80} loading="lazy" onError={(e) => { if (e.currentTarget.src.includes('/cutout/')) e.currentTarget.src = t.photo; }} />
-                : <span className="tc2-photo-fallback" aria-hidden="true">{(t.name || '?').charAt(0)}</span>}
+                ? <img className={styles.face} src={cutoutOf(t.photo)} alt="" width={80} height={80} loading="lazy" onError={(e) => { if (e.currentTarget.src.includes('/cutout/')) e.currentTarget.src = t.photo; }} />
+                : <span className={styles.photoFallback} aria-hidden="true">{(t.name || '?').charAt(0)}</span>}
             </span>
           </span>
           <button
             type="button"
             ref={playRef}
-            className={`tc2-play${playing ? ' is-playing' : ''}`}
+            className={styles.play}
             onClick={toggleVoice}
             aria-pressed={playing}
             aria-label={playing ? `Pause ${t.name}'s introduction` : `Play ${t.name}'s introduction`}
           >
-            {hintState !== 'off' && <span className={`tc2-halo${hintState === 'fading' ? ' is-fading' : ''}`} aria-hidden="true" />}
-            <span className="tc2-icon tc2-icon--play" aria-hidden="true">
+            {hintState !== 'off' && <span className={clsx(styles.halo, hintState === 'fading' && styles.isFading)} aria-hidden="true" />}
+            <span className={clsx(styles.icon, styles.iconPlay)} aria-hidden="true">
               <img src="/design/card2/play-voice.svg" alt="" width={18} height={18} />
             </span>
-            <span className="tc2-icon tc2-icon--pause" aria-hidden="true">
+            <span className={clsx(styles.icon, styles.iconPause)} aria-hidden="true">
               <img src="/design/card2/pause.svg" alt="" width={18} height={18} />
             </span>
           </button>
           {hintState !== 'off' && (
-            <span className={`tc2-hint${hintState === 'fading' ? ' is-fading' : ''}`}>
+            <span className={clsx(styles.hint, hintState === 'fading' && styles.isFading)}>
               <span aria-hidden="true">Tap to listen</span>
-              <button type="button" className="tc2-hint-x" onClick={dismissHint} aria-label="Dismiss the listen hint">
-                <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" /></svg>
+              <button type="button" className={styles.hintX} onClick={dismissHint} aria-label="Dismiss the listen hint">
+                <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
               </button>
             </span>
           )}
         </div>
-        <div className="tc2-who">
-          <span className="tc2-name">{t.name}</span>
-          {t.role && <span className="tc2-role">{t.role}</span>}
+        <div className={styles.who}>
+          <span className={styles.name}>{t.name}</span>
+          {t.role && <span className={styles.role}>{t.role}</span>}
         </div>
       </div>
 
-      <div className="tc2-body">
-        <div className="tc2-row">
-          <div className="tc2-tags">
+      <div className={styles.body}>
+        <div className={styles.row}>
+          <div className={styles.tags}>
             <ConcernMarquee tags={t.tags} />
           </div>
-          <Link className="tc2-profile" href={profileHref}>
+          <Link className={styles.profile} href={profileHref}>
             View Profile
             <img src="/design/card2/chevron.svg" alt="" width={16} height={16} />
           </Link>
         </div>
-        <i className="tc2-rule" aria-hidden="true" />
-        <div className="tc2-stats">
-          <div className="tc2-stat">
-            <span className="tc2-stat-l">Experience</span>
-            <span className="tc2-stat-v">{t.years ? `${t.years}+ yrs` : '—'}</span>
+        <i className={styles.rule} aria-hidden="true" />
+        <div className={styles.stats}>
+          <div className={styles.stat}>
+            <span className={styles.statL}>Experience</span>
+            <span className={styles.statV}>{t.years ? `${t.years}+ yrs` : '—'}</span>
           </div>
-          <div className="tc2-stat">
-            <span className="tc2-stat-l">Language</span>
-            <span className="tc2-stat-v">
+          <div className={styles.stat}>
+            <span className={styles.statL}>Language</span>
+            <span className={styles.statV}>
               {langs[0] || 'Malayalam'}
               {langs.length > 1 && <small>+{langs.length - 1}</small>}
             </span>
           </div>
-          <div className="tc2-stat">
-            <span className="tc2-stat-l">Per session</span>
-            <span className="tc2-stat-v">{t.price ? `₹${t.price.toLocaleString('en-IN')}` : '—'}</span>
+          <div className={styles.stat}>
+            <span className={styles.statL}>Per session</span>
+            <span className={styles.statV}>{t.price ? `₹${t.price.toLocaleString('en-IN')}` : '—'}</span>
           </div>
         </div>
       </div>
 
-      <i className="tc2-rule is-low" aria-hidden="true" />
+      <i className={clsx(styles.rule, styles.isLow)} aria-hidden="true" />
 
-      <div className="tc2-avail">
-        <div className="tc2-avail-l">
-          <span className="tc2-avail-label">{avail.label}</span>
-          <span className="tc2-avail-row">
-            {avail.bolt && (
-              <span className="tc2-bolt" aria-hidden="true">
-                <img src="/design/card2/flash.svg" alt="" width={14} height={14} />
-              </span>
-            )}
-            <span className="tc2-avail-v">{avail.value}</span>
-            {!immediate && extra > 0 && (
-              <span className="tc2-slots">+{extra} slot{extra === 1 ? '' : 's'}</span>
-            )}
-          </span>
-        </div>
-        <Link className="tc2-book" href={bookHref}>Book now</Link>
+      <div className={styles.avail}>
+        <AvailabilityLine nextAt={nextAt} slotsOnDay={slotsOnDay} />
+        <Link className={styles.book} href={bookHref}>Book now</Link>
       </div>
     </article>
   );
 }
+
+export default TherapistCard;

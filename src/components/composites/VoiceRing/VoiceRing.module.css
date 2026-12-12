@@ -1,0 +1,20 @@
+/* VoiceRing (composites, story 3.1): the circular waveform round a therapist's
+   portrait while the voice note plays (Therapist List Cards prototype). Moved
+   from HOME2_CSS's `.tc2-wave` rules with no pixel changed (EX-1). */
+
+/* The circular waveform (VoiceRing) sits over the portrait ring while the voice plays. */
+/* max-width:none — globals.css caps every svg at its container (the 92 px photo), which
+   squeezed the 124 px ring down behind the portrait. */
+.wave{
+  position:absolute;top:50%;left:50%;z-index:0;overflow:visible;pointer-events:none;
+  width:124px;height:124px;
+  opacity:0;transform:translate(-50%,-50%) scale(.9);
+  transition:opacity 500ms ease,transform 700ms cubic-bezier(.22,.75,.25,1);
+}
+/* globals.css's svg:not(:root) outranks one class, hence the class twice. */
+.wave.wave{max-width:none;max-height:none;}
+.wave.isPlaying{opacity:1;transform:translate(-50%,-50%) scale(1);}
+/* A shade darker and a touch thicker than the prototype's, so the ring reads on a small
+   phone screen and on the card's white. */
+.wave .tick{stroke:var(--k-ref-tick);stroke-width:1.6;stroke-linecap:round;transition:stroke 400ms ease;}
+.wave .tick.isPlayed{stroke:var(--k-ref-pulse);}

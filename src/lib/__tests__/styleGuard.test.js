@@ -8,10 +8,10 @@ import { spawnSync } from 'node:child_process';
 const root = path.resolve(__dirname, '../../..');
 const list = JSON.parse(fs.readFileSync(path.join(root, 'eslint/style-guard-allowlist.json'), 'utf8'));
 
-// The totals when the list was recorded (2026-12-11). Lower these when the list
-// shrinks; never raise them.
-const RECORDED = { 'no-raw-colour': 3137, 'no-important': 4312, 'no-injected-style': 68 };
-const RECORDED_FILES = 140;
+// The totals when the list was recorded (2026-12-11; lowered in story 3.1 when
+// Home moved onto CSS Modules). Lower these when the list shrinks; never raise them.
+const RECORDED = { 'no-raw-colour': 2997, 'no-important': 4228, 'no-injected-style': 67 };
+const RECORDED_FILES = 139;
 
 // ESLint loads the flat config with a dynamic import, which Jest's VM can't do:
 // lint in a child Node process with the project's config, koott/* rules only.

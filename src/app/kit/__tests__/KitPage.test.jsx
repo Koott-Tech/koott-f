@@ -15,6 +15,12 @@ jest.mock('next/navigation', () => ({
 // a fake loader that Try again runs again in place. Story 1.4: the form half,
 // the sample form's error pattern, the sample sheet and the FAQ.
 
+// Story 3.1: the reference composites play voice notes (jsdom has no media playback).
+beforeAll(() => {
+  window.HTMLMediaElement.prototype.pause = () => {};
+  window.HTMLMediaElement.prototype.load = () => {};
+});
+
 describe('kit page', () => {
   test('is noindex and has no canonical', () => {
     expect(metadata.robots).toMatchObject({ index: false, follow: false });
@@ -23,7 +29,7 @@ describe('kit page', () => {
 
   test('shows every part', () => {
     render(<KitPage />);
-    for (const name of ['Button', 'IconButton', 'Icon', 'Chip and ChipGroup', 'StatusPill', 'Avatar', 'Stars', 'Tabs', 'Segmented', 'Skeleton', 'Spinner', 'Toast', 'StateBlock', 'Input', 'TextArea', 'OtpField', 'PhoneField', 'Select', 'Checkbox, Radio and Switch', 'OptionCard and OptionGroup', 'Sample form', 'Sheet', 'Accordion', 'SiteHeader', 'SiteMenu', 'BackBar', 'WhatsAppButton', 'SiteFooter', 'PageShell']) {
+    for (const name of ['Button', 'IconButton', 'Icon', 'Chip and ChipGroup', 'StatusPill', 'Avatar', 'Stars', 'Tabs', 'Segmented', 'Skeleton', 'Spinner', 'Toast', 'StateBlock', 'Input', 'TextArea', 'OtpField', 'PhoneField', 'Select', 'Checkbox, Radio and Switch', 'OptionCard and OptionGroup', 'Sample form', 'Sheet', 'Accordion', 'SiteHeader', 'SiteMenu', 'BackBar', 'WhatsAppButton', 'SiteFooter', 'PageShell', 'TherapistCard', 'VoiceRing', 'AvailabilityLine']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     for (const kind of ['Primary', 'Secondary', 'Quiet', 'Ghost', 'Danger', 'Book']) {

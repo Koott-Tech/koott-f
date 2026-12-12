@@ -1,17 +1,28 @@
 'use client';
 
 /**
- * Voice ring around the therapist's portrait, as in the Therapist List Cards prototype:
+ * VoiceRing (composites, story 3.1; from components/home2/VoiceRing): the voice ring around the therapist's portrait, as in the Therapist List Cards prototype:
  * 72 fine radial ticks that run clockwise from just left of the play button (6 o'clock)
  * round to just right of it. While the intro plays each tick reaches out with the
  * voice (loudness plus its own speech band), the played part turns darker, and the
  * portrait swells a touch with the level. Pausing settles everything back.
  *
  * Drawn per frame on the SVG lines directly, so the card never re-renders for it.
+ *
+ *   const intro = useIntroAudio(src, onEnded);   // { play, pause, getProgress, readVoice }
+ *   <VoiceRing playing={playing} getProgress={intro.getProgress} readVoice={intro.readVoice} portraitRef={portraitRef} />
+ *
+ * `portraitRef` is the element that swells with the voice (TherapistCard's frame and
+ * photo); `className` is added to the <svg>. Styled by VoiceRing.module.css.
  */
 
 import { useEffect, useRef } from 'react';
+import clsx from 'clsx';
 import { TICKS } from './introAudio';
+import styles from './VoiceRing.module.css';
+
+const TICK = styles.tick;
+const TICK_PLAYED = `${styles.tick} ${styles.isPlayed}`;
 
 const RING_SIZE = 124;
 /* Starts clear of the portrait ring (46) and its swell, so no tick hides behind it. */
@@ -21,7 +32,7 @@ const REST_LENGTH = 3;
 const MAX_EXTRA = 8.5; // the loudest tick still stays inside the card
 const PORTRAIT_SWELL = 0.035;
 
-export default function VoiceRing({ playing, getProgress, readVoice, portraitRef }) {
+export function VoiceRing({ playing, getProgress, readVoice, portraitRef, className }) {
   const arcStart = Math.PI / 2 + BUTTON_GAP;
   const arcSpan = Math.PI * 2 - BUTTON_GAP * 2;
   const lineRefs = useRef([]);
@@ -34,7 +45,7 @@ export default function VoiceRing({ playing, getProgress, readVoice, portraitRef
   useEffect(() => {
     let last = performance.now();
     const c = RING_SIZE / 2;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
     const draw = (time) => {
       const dt = Math.min((time - last) / 1000, 0.05);
@@ -73,7 +84,7 @@ export default function VoiceRing({ playing, getProgress, readVoice, portraitRef
         line.setAttribute('y1', (c + sin * INNER_RADIUS).toFixed(2));
         line.setAttribute('x2', (c + cos * outer).toFixed(2));
         line.setAttribute('y2', (c + sin * outer).toFixed(2));
-        line.setAttribute('class', i < played ? 'tick is-played' : 'tick');
+        line.setAttribute('class', i < played ? TICK_PLAYED : TICK);
       }
 
       if (settled && !isPlaying) {
@@ -92,15 +103,17 @@ export default function VoiceRing({ playing, getProgress, readVoice, portraitRef
 
   return (
     <svg
-      className={`tc2-wave${playing ? ' is-playing' : ''}`}
+      className={clsx(styles.wave, playing && styles.isPlaying, className)}
       width={RING_SIZE}
       height={RING_SIZE}
       viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
       aria-hidden="true"
     >
       {Array.from({ length: TICKS }, (_, i) => (
-        <line key={i} ref={(n) => { lineRefs.current[i] = n; }} className="tick" />
+        <line key={i} ref={(n) => { lineRefs.current[i] = n; }} className={TICK} />
       ))}
     </svg>
   );
 }
+
+export default VoiceRing;

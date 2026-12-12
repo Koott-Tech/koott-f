@@ -1,0 +1,452 @@
+/* Home (features/home, story 3.1): the Koott 2.0 home page, moved from the
+   HOME2_CSS string (components/home2/home2.css.js) onto a CSS Module with no
+   change to a single pixel (EX-1, the 7 gate widths).
+
+   Every size, space, weight and colour is read from the Figma file "Koott 2.0",
+   section Home (WIP), screen 7858:79928, drawn at 402 px. The phone rules come
+   first and match that screen to the pixel; the rules at the end widen the same
+   page for tablets and laptops.
+
+   Colours are tokens (styles/tokens.css) or, where no token carries the value
+   the page draws, a name in styles/reference-overrides.css (--k-ref-*), each
+   with its EX-4 row where it has one. The therapist cards are the shared
+   TherapistCard (components/composites), styled by their own module.
+
+   Reference pages wear no .legacy, so nothing global fights these rules: the
+   one !important left is the body's overflow (see the tabs).
+
+   The build minifies this file (Lightning CSS), which HOME2_CSS never was. Three
+   spellings keep today's pixels through it: translucent colours take their alpha
+   from --k-ref-alpha-NN (rgba(…,.1) would become #ffffff1a, a 26/255 alpha);
+   3D transforms are written translate(…) translateZ(0) (translate3d(0,0,0) would
+   become a 2D translate and lose its compositing layer); and the -webkit- prefix
+   comes before backdrop-filter (the other order keeps only the prefixed one). */
+
+.root{
+  --ink:var(--color-k-text-primary); --ink-soft:var(--color-k-text-secondary); --green:var(--color-k-text-brand); --line:var(--color-k-border-default);
+  /* Kept looks (EX-1). EX-4 fixes these to text-tertiary and border-brand; the
+     change is held for the user's re-baseline (story 3.1, Status). */
+  --ink-mute:var(--k-ref-ink-mute); --green-bright:var(--k-ref-tab-bar);
+  background:var(--k-neutral-0); color:var(--ink);
+  font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.root *,.root *::before,.root *::after{box-sizing:border-box;}
+/* Zero weight (:where on both sides), so every component's own rule wins over it,
+   whichever stylesheet loads first (the shared card's module included). */
+:where(.root) :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
+:where(.root) :where(a){text-decoration:none;color:inherit;}
+:where(.root) :where(img){display:block;}
+
+/* ───────── hero ───────── */
+.hero{
+  position:relative;display:flex;flex-direction:column;gap:1px;overflow:hidden;overflow:clip;
+  background:linear-gradient(180deg,var(--k-green-950) 0%,var(--k-green-splash) 100%);
+}
+.heroGlow{
+  position:absolute;left:-62px;bottom:0;width:512px;height:313px;border-radius:50%;
+  background:var(--k-ref-glow);filter:blur(121.6px);opacity:.6;pointer-events:none;
+}
+.topbar{
+  position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
+  height:72px;padding:16px;
+}
+.burger{display:flex;width:24px;height:24px;}
+/* The laptop nav; hidden on phones, where the hamburger carries the same links. */
+.nav{display:none;}
+.burger svg{width:24px;height:24px;}
+.logo{position:absolute;left:50%;top:25px;transform:translateX(-50%);}
+.logo img{width:74px;height:23px;}
+.login{
+  display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;
+  border-radius:9999px;color:var(--k-neutral-0);font-size:14px;font-weight:500;line-height:18px;
+  background:linear-gradient(90deg,rgba(255,255,255,var(--k-ref-alpha-10)),rgba(255,255,255,.20) 50%,rgba(255,255,255,var(--k-ref-alpha-10)));
+  border:1px solid rgba(255,255,255,.20);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.searchbar{position:relative;z-index:2;padding:16px 16px 0;}
+.search{
+  display:flex;align-items:center;gap:6px;height:48px;padding:6px 6px 6px 16px;border-radius:9999px;
+  background:linear-gradient(90deg,rgba(255,255,255,var(--k-ref-alpha-10)),rgba(255,255,255,.20) 50%,rgba(255,255,255,var(--k-ref-alpha-10)));
+  border:1px solid rgba(255,255,255,.20);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.search svg{flex:none;width:16px;height:16px;opacity:.4;}
+.search input{
+  flex:1;min-width:0;height:20px;border:0;background:none;outline:none;color:var(--k-neutral-0);
+  font-size:14px;font-weight:500;line-height:18px;
+}
+.search input::placeholder{color:rgba(255,255,255,var(--k-ref-alpha-92));font-weight:500;}
+.search input::-webkit-search-cancel-button{filter:invert(1);opacity:.6;}
+
+.stage{position:relative;height:270px;}
+.stageImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
+  /* Figma's alpha mask (7858:79953): clear for the top 13.5%, then the photo comes in
+     over the hero's own gradient, so the search bar sits in one continuous scene. */
+  -webkit-mask-image:linear-gradient(180deg,transparent 13.5%,var(--k-ref-black) 100%);
+          mask-image:linear-gradient(180deg,transparent 13.5%,var(--k-ref-black) 100%);}
+.stageWord{position:absolute;left:50%;top:42px;transform:translateX(-50%);width:202px;height:89px;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,var(--k-ref-alpha-25)));margin:0;padding:0;}
+.dots{position:absolute;right:16px;top:215px;display:flex;align-items:center;gap:8px;}
+.dots i{width:8px;height:8px;border-radius:9999px;background:var(--k-neutral-0);opacity:.5;transition:width .3s ease,opacity .3s ease;}
+.dots i.isOn{width:24px;opacity:1;}
+.strip{
+  position:absolute;left:0;right:0;bottom:0;height:27px;margin:0;display:flex;align-items:center;
+  justify-content:center;background:var(--k-green-950);color:var(--k-neutral-300);
+  font-size:11px;font-weight:700;line-height:16px;letter-spacing:.55px;
+  text-transform:uppercase;
+}
+
+/* ───────── category tabs ───────── */
+/* globals.css sets overflow-x:hidden on <body> (with !important under 768), which makes
+   body a scroll container and stops position:sticky working inside it; clip hides the
+   same overflow without that. The one !important here: it has to outrank that one. */
+:global(body):has(.root){overflow-x:clip !important;}
+
+/* ───────── the categories and the search that joins them (7858:80302 → 8036:30214) ─────────
+   One sticky category row. Once it has stuck, a fixed search bar (64) slides in over
+   it: scrolling down the row slides up out of sight (search only, the design's last
+   state); scrolling up it slides back under the search (64 + 138). Home writes the
+   state to data-bar on both. Transform and opacity only — nothing in the page flow
+   ever changes size — and every move is a transition, so a quick change of direction
+   retargets smoothly instead of restarting. */
+.tabsMark{display:block;height:0;}
+.tabsRow{
+  position:sticky;top:0;z-index:5;
+  transform:translate(0,0) translateZ(0);opacity:1;will-change:transform,opacity;
+  /* The drawer curve (fast start, long soft landing) on a longer run reads as a glide
+     rather than a snap; opacity trails it so the row dissolves instead of popping. */
+  transition:transform 420ms var(--km-ease-drawer,cubic-bezier(.32,.72,0,1)),opacity 320ms var(--km-ease-out,cubic-bezier(.23,1,.32,1));
+}
+.tabsRow[data-bar="up"]{transform:translate(0,64px) translateZ(0);}
+.tabsRow[data-bar="down"]{transform:translate(0,-100%) translateZ(0);opacity:0;pointer-events:none;}
+.float{
+  position:fixed;top:0;left:0;right:0;z-index:6;
+  transform:translate(0,-100%) translateZ(0);opacity:0;will-change:transform,opacity;
+  transition:transform 420ms var(--km-ease-drawer,cubic-bezier(.32,.72,0,1)),opacity 260ms var(--km-ease-out,cubic-bezier(.23,1,.32,1));
+}
+.float:not([data-bar="rest"]){transform:translate(0,0) translateZ(0);opacity:1;}
+.floatSearch{height:64px;padding:8px 16px;background:var(--k-neutral-0);box-shadow:0 1px 0 var(--k-ref-hairline),0 8px 24px rgba(28,36,31,var(--k-ref-alpha-04));}
+.search.isSlim{
+  height:48px;background:var(--k-neutral-50);border:1px solid var(--k-neutral-200);box-shadow:none;
+}
+.search.isSlim input{color:var(--k-neutral-900);}
+.search.isSlim input::placeholder{color:var(--k-neutral-500);}
+.tabsMore svg.isBack{transform:rotate(180deg);}
+@media (prefers-reduced-motion:reduce){
+  .float,.tabsRow{transition-duration:1ms;}
+}
+
+.tabs{
+  position:relative;background:var(--k-neutral-0);border-bottom:1px solid var(--k-ref-hairline);
+}
+.tabsScroll{
+  display:flex;gap:16px;padding:24px 16px 0;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
+}
+.tabsScroll::-webkit-scrollbar{display:none;}
+/* The tab widths are Figma's, so each label wraps onto the same two lines it does there. */
+.tab{
+  flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;
+  border-radius:28px 28px 0 0;corner-shape:var(--k-corner);
+}
+.tab.isOn{background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-ref-tab-tint) 100%);}
+.tab img{width:32px;height:32px;filter:grayscale(1);opacity:.7;}
+.tab.isOn img{filter:none;opacity:1;}
+.tabLabel{
+  display:flex;align-items:flex-start;justify-content:center;width:100%;min-height:48px;
+  padding:0 12px 12px;text-align:center;
+  font-size:13px;font-weight:500;line-height:18px;letter-spacing:.25px;color:var(--ink-mute);
+}
+.tab.isOn .tabLabel{font-weight:600;color:var(--k-ref-black);}
+.tabBar{width:100%;height:4px;border-radius:7px 7px 0 0;corner-shape:var(--k-corner);background:transparent;}
+.tab.isOn .tabBar{border-radius:4px;background:var(--green-bright);}
+.tabsMore{
+  position:absolute;right:16px;top:23px;display:flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:9999px;background:var(--k-neutral-0);border:1px solid var(--k-ref-more-edge);
+  box-shadow:-1px 1px 2px rgba(196,196,196,var(--k-ref-alpha-10)),-3px 2px 4px rgba(196,196,196,var(--k-ref-alpha-09)),-7px 5px 5px rgba(196,196,196,var(--k-ref-alpha-05));
+}
+.tabsMore svg{width:16px;height:16px;transition:transform .2s ease;}
+
+/* ───────── therapist list ───────── */
+.list{display:flex;flex-direction:column;align-items:center;gap:24px;padding:32px 20px;}
+.note{
+  margin:0;text-align:center;font-size:14px;font-weight:400;
+  line-height:20px;color:var(--ink-soft);
+}
+.noteLink{color:var(--green);font-weight:600;text-decoration:underline;}
+.viewall{
+  display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 24px;
+  border-radius:9999px;background:var(--k-neutral-100);color:var(--ink);font-size:14px;font-weight:600;line-height:18px;
+}
+.viewall:hover{background:var(--k-ref-quiet-hover);}
+
+/* ───────── how it works ───────── */
+.how{display:flex;flex-direction:column;gap:24px;padding:40px 0;overflow:hidden;}
+.howHead{display:flex;flex-direction:column;gap:12px;padding:0 16px;}
+.eyebrow{
+  margin:0;font-size:11px;font-weight:600;line-height:16px;
+  letter-spacing:.55px;text-transform:uppercase;color:var(--green);
+}
+.heading{
+  margin:0;font-family:inherit;font-size:24px;font-weight:600;
+  line-height:32px;letter-spacing:-.24px;color:var(--ink);
+}
+.how .heading{color:var(--k-neutral-700);}
+.steps{display:flex;gap:12px;padding:0 16px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;}
+.steps::-webkit-scrollbar{display:none;}
+.step{
+  flex:none;width:272px;display:flex;flex-direction:column;gap:16px;padding:6px 6px 16px;
+  border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);border:1px solid var(--line);
+  box-shadow:0 1px 2px rgba(28,36,31,var(--k-ref-alpha-04)),0 3px 3px rgba(28,36,31,var(--k-ref-alpha-03)),0 8px 5px rgba(28,36,31,var(--k-ref-alpha-02));
+}
+.stepVisual{
+  position:relative;height:140px;border-radius:16px;corner-shape:var(--k-corner);overflow:hidden;
+  background:linear-gradient(180deg,var(--k-mint-25) 0%,var(--k-neutral-0) 100%);
+}
+.stepPhoto{width:100%;height:100%;object-fit:cover;}
+.stepPlay{
+  position:absolute;left:107px;top:48px;display:flex;align-items:center;justify-content:center;
+  width:44px;height:44px;border-radius:9999px;background:var(--k-neutral-0);
+}
+.stepPlay svg{width:22px;height:22px;}
+.faces{position:absolute;left:12px;top:37px;width:234px;height:67px;}
+.face{position:absolute;border-radius:50%;object-fit:cover;border:3.14px solid var(--k-neutral-0);}
+.face.f1{left:0;top:9px;width:48px;height:48px;opacity:.6;filter:blur(5.2px);}
+.face.f2{left:42px;top:6px;width:54px;height:54px;opacity:.8;filter:blur(2.8px);}
+.face.f3{left:84px;top:0;width:67px;height:67px;border-width:3.88px;z-index:2;}
+.face.f4{left:138px;top:6px;width:54px;height:54px;opacity:.8;filter:blur(2.8px);}
+.face.f5{left:180px;top:9px;width:48px;height:48px;opacity:.6;filter:blur(5.2px);}
+.cursor{position:absolute;left:129px;top:81px;width:37px;height:37px;z-index:3;}
+.days{position:absolute;left:16px;top:29px;display:flex;align-items:center;gap:8.44px;}
+.day{
+  display:flex;flex-direction:column;align-items:center;gap:2.1px;padding:10.5px 12.7px;
+  border-radius:8.44px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.dayN{font-size:12.65px;font-weight:500;line-height:16.9px;color:var(--ink-soft);}
+.dayD{font-size:18.98px;font-weight:600;line-height:25.3px;letter-spacing:-.09px;color:var(--ink);}
+.day.isOn{
+  gap:5.3px;padding:12px 14px;border-radius:12px;corner-shape:var(--k-corner);border:2px solid var(--k-green-600);
+  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-mint-75) 100%);
+  box-shadow:0 4px 12px rgba(28,36,31,var(--k-ref-alpha-04)),0 16px 24px rgba(28,36,31,var(--k-ref-alpha-04));
+}
+.day.isOn .dayN{font-size:15.98px;line-height:21.3px;color:var(--ink);}
+.day.isOn .dayD{font-size:23.96px;line-height:32px;letter-spacing:-.12px;color:var(--green);}
+.stepText{display:flex;flex-direction:column;gap:6px;padding:0 12px;}
+.stepNo{
+  align-self:flex-start;padding:3px 8px;border-radius:9999px;
+  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-green-100) 100%);box-shadow:inset 0 0 0 1px var(--k-ref-mint-ring);
+  font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--green);
+}
+.stepTitle{
+  margin:0;font-family:inherit;font-size:18px;font-weight:600;
+  line-height:24px;letter-spacing:-.09px;color:var(--ink);
+}
+.stepBody{margin:0;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+
+/* ───────── FAQ ───────── */
+.faq{display:flex;flex-direction:column;gap:20px;padding:48px 16px;}
+.faqList{border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);border:1px solid var(--line);padding:4px 20px;}
+.q{display:flex;flex-direction:column;gap:8px;padding:18px 0;}
+.q + .q{border-top:1px solid var(--line);}
+.qRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;}
+.qRow span{flex:1;min-width:0;font-size:16px;font-weight:500;line-height:24px;color:var(--ink);}
+.qRow svg{flex:none;width:20px;height:20px;transition:transform .2s ease;}
+.q.isOpen .qRow svg{transform:rotate(180deg);}
+.qA{margin:0;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+
+/* ───────── next step ───────── */
+.ctaWrap{position:relative;padding:0 16px;background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-neutral-0) 60%,var(--k-green-950) 60%,var(--k-green-950) 100%);}
+.cta{
+  display:flex;flex-direction:column;justify-content:space-between;gap:24px;height:301px;
+  padding:40px 24px 24px;border-radius:24px;corner-shape:var(--k-corner);overflow:hidden;text-align:center;
+  background:linear-gradient(180deg,rgba(6,51,39,var(--k-ref-alpha-72)) 0%,rgba(6,51,39,var(--k-ref-alpha-35)) 100%),var(--k-ref-cta-dark) url('/design/home2/hero-landscape.webp') center/cover no-repeat;
+}
+.ctaText{display:flex;flex-direction:column;gap:8px;}
+.ctaTitle{
+  margin:0;font-family:inherit;font-size:24px;font-weight:600;
+  line-height:32px;letter-spacing:-.24px;color:var(--k-neutral-0);
+}
+.ctaBody{margin:0;font-size:14px;font-weight:400;line-height:20px;color:var(--k-neutral-0);}
+.ctaButtons{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.ctaBtn{
+  display:flex;align-items:center;justify-content:center;width:100%;height:48px;padding:0 28px;
+  border-radius:9999px;background:var(--k-neutral-0);border:1px solid var(--line);color:var(--ink);
+  font-size:16px;font-weight:600;line-height:20px;
+  box-shadow:0 1px 2px rgba(28,36,31,var(--k-ref-alpha-04)),0 3px 3px rgba(28,36,31,var(--k-ref-alpha-03)),0 8px 5px rgba(28,36,31,var(--k-ref-alpha-02));
+}
+.ctaNote{margin:0;font-size:12px;font-weight:500;line-height:16px;color:var(--k-neutral-0);}
+
+.stageWord img{display:block;width:100%;height:100%;}
+
+/* ───────── help card (Figma "Help" 8029:23975) ───────── */
+.helpwrap{display:flex;justify-content:center;padding:0 16px 8px;}
+.help{
+  display:flex;align-items:center;gap:14px;width:100%;padding:16px;
+  border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-50);
+}
+.helpTile{
+  flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;
+  border-radius:14px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.helpTile svg{width:22px;height:22px;}
+.helpText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.helpTitle{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);}
+.helpBody{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+.helpBtn{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;height:32px;min-width:57px;padding:0 12px;
+  border-radius:9999px;background:var(--k-neutral-0);box-shadow:inset 0 0 0 1px var(--line),
+    0 1px 2px rgba(28,36,31,var(--k-ref-alpha-04)),0 3px 3px rgba(28,36,31,var(--k-ref-alpha-03)),0 8px 5px rgba(28,36,31,var(--k-ref-alpha-02)),0 14px 5px rgba(28,36,31,var(--k-ref-alpha-01));
+  font-size:14px;font-weight:600;line-height:18px;color:var(--ink);
+}
+
+/* ───────── why people trust Koott (Figma "Trust" 8029:23898) ───────── */
+.trust{padding:40px 16px 0;}
+.trustPanel{
+  display:flex;flex-direction:column;gap:24px;padding:28px 20px 24px;border-radius:32px;corner-shape:var(--k-corner);
+  background:linear-gradient(180deg,var(--k-mint-25) 0%,var(--k-mint-75) 55%,var(--k-neutral-0) 100%);
+}
+.trustPoints{display:flex;flex-direction:column;gap:20px;}
+.point{display:flex;gap:14px;}
+.pointTile{
+  flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
+  border-radius:12px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.pointTile svg{width:20px;height:20px;}
+.pointText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.pointTitle{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);}
+.pointBody{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+.trustStats{display:flex;gap:8px;}
+.trustStat{
+  flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:14px 16px;
+  border-radius:20px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.trustValue{font-size:18px;font-weight:600;line-height:24px;color:var(--ink);}
+.trustLabel{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-soft);}
+/* The reviews scroll sideways, as they do in the Figma: two cards are 556 wide
+   inside a 330 panel. */
+.reviews{
+  display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;
+  margin:0 -20px;padding:0 20px;scroll-snap-type:x mandatory;
+}
+.reviews::-webkit-scrollbar{display:none;}
+.review{
+  flex:none;width:272px;display:flex;flex-direction:column;gap:12px;padding:16px;
+  border-radius:20px;corner-shape:var(--k-corner);background:var(--k-neutral-0);scroll-snap-align:start;
+}
+.stars{display:flex;gap:2px;}
+.stars svg{width:14px;height:14px;}
+.reviewText{margin:0;font-size:14px;font-weight:400;line-height:20px;color:var(--k-neutral-700);}
+.reviewBy{display:flex;gap:4px;}
+.reviewName{font-size:14px;font-weight:600;line-height:20px;color:var(--ink);}
+.reviewPlace{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+
+/* ───────── tablet and laptop ─────────
+   The 402 px phone screen above is the design. Nothing here redraws it: every component
+   keeps the size Figma gives it, and the page is only given more room — a shared content
+   width so the bands line up, as many therapist cards per row as fit at their real width,
+   and the menu's own links in the bar once there is space for them. */
+@media (min-width:768px){
+  .root{--home-gutter:32px;--home-content:744px;--home-cardgap:24px;--home-cardmin:320px;}
+  .heroGlow{left:50%;transform:translateX(-50%);width:900px;}
+  .topbar{height:84px;padding:20px var(--home-gutter);}
+  .logo{top:30px;}
+  .logo img{width:92px;height:28px;}
+  .searchbar{padding:20px var(--home-gutter) 0;display:flex;justify-content:center;}
+  .search{width:100%;max-width:560px;height:52px;}
+  .stage{height:360px;}
+  .stageWord{top:64px;width:260px;height:115px;}
+  .dots{top:auto;bottom:60px;right:var(--home-gutter);}
+  .strip{height:32px;font-size:12px;}
+  .tabsScroll{justify-content:center;padding:24px var(--home-gutter) 0;gap:24px;}
+  .tabsMore{display:none;}
+  .floatSearch{display:flex;justify-content:center;padding:8px var(--home-gutter);}
+
+  /* The card keeps its Figma width (362) and is never stretched past it. The row fits as
+     many as the viewport holds — two on a tablet, four at most — and on a narrow tablet
+     the card shrinks a little rather than leaving one card alone in an empty row. */
+  .list{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--home-cardmin),1fr));
+    justify-content:center;align-items:start;gap:var(--home-cardgap);
+    padding:40px var(--home-gutter);margin:0 auto;
+    max-width:calc(4*362px + 3*var(--home-cardgap) + 2*var(--home-gutter));
+  }
+  /* The column may be wider than the card; the card stays 362 and sits in the middle of it.
+     (A 362 px max on the column itself would make auto-fill count columns at 362 and drop a
+     768 px tablet to one card a row.) */
+  .list .listCard{justify-self:center;max-width:362px;}
+  .note,.viewall{grid-column:1 / -1;justify-self:center;}
+
+  /* Each step's artwork sits at fixed offsets inside the 272-wide Figma card, so the card
+     keeps that width and the row wraps instead of scrolling. (As a centred scroller it
+     put step 1 at -36 px — off the left edge, where scrolling could not reach it.) */
+  .how{padding:64px 0;}
+  .howHead{padding:0 var(--home-gutter);align-items:center;text-align:center;}
+  .steps{
+    flex-wrap:wrap;justify-content:center;overflow:visible;
+    gap:16px;padding:0 var(--home-gutter);
+  }
+
+  /* One content width for every band under the cards, so their edges line up. */
+  .helpwrap{padding:0 var(--home-gutter) 16px;}
+  .help{max-width:var(--home-content);}
+  .trust{padding:56px var(--home-gutter) 0;display:flex;justify-content:center;}
+  .trustPanel{width:100%;max-width:var(--home-content);padding:32px;}
+  .trustPoints{flex-direction:row;gap:24px;}
+  .point{flex:1;min-width:0;}
+  .reviews{margin:0;padding:0;overflow:visible;}
+  .review{flex:1;min-width:0;width:auto;}
+  .faq{padding:64px var(--home-gutter);align-items:center;}
+  .faq .heading,.faqList{width:100%;max-width:var(--home-content);}
+  .ctaWrap{padding:0 var(--home-gutter);}
+  .cta{width:100%;max-width:var(--home-content);margin:0 auto;height:320px;}
+  .ctaBtn{width:auto;min-width:280px;align-self:center;}
+}
+
+@media (min-width:1100px){
+  /* A column floor of 356 keeps every desktop card at its full 362: the row only takes
+     another card once that card can be full size, instead of squeezing four to 351. A
+     tablet needs the lower floor above, where shrinking is better than one card alone. */
+  /* One page width on a laptop and up: 1200, the next standard step above the 900 the
+     bands from "How it works" down used to have. The bar's contents, the card grid
+     (three full-size cards a row) and every band line up on it; backgrounds still run
+     edge to edge. --home-edge is the side padding that centres 1200 in the viewport. */
+  .root{
+    --home-gutter:56px;--home-page:1200px;--home-content:var(--home-page);--home-cardgap:28px;--home-cardmin:356px;
+    --home-edge:max(var(--home-gutter),calc((100% - var(--home-page)) / 2));
+  }
+  .topbar{height:88px;padding-left:var(--home-edge);padding-right:var(--home-edge);}
+  .dots{right:var(--home-edge);}
+  /* The bar is wide enough for the menu's links, so the hamburger is not needed. */
+  .burger{display:none;}
+  .logo{position:static;transform:none;margin-right:auto;}
+  .nav{
+    display:flex;align-items:center;gap:32px;position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);
+  }
+  .nav a{
+    color:rgba(255,255,255,var(--k-ref-alpha-86));font-size:15px;font-weight:500;line-height:20px;white-space:nowrap;
+    transition:color .15s ease;
+  }
+  .nav a:hover{color:var(--k-neutral-0);}
+  .login{height:38px;padding:0 18px;font-size:15px;}
+  .stage{height:420px;}
+  .stageWord{top:86px;width:300px;height:132px;}
+  /* Columns at the card's own 362, spread so the outer cards sit on the page edges. */
+  .list{
+    padding:56px var(--home-gutter);max-width:calc(var(--home-page) + 2 * var(--home-gutter));
+    grid-template-columns:repeat(auto-fill,362px);justify-content:space-between;
+  }
+  .howHead,.steps{max-width:calc(var(--home-page) + 2 * var(--home-gutter));margin-left:auto;margin-right:auto;}
+  .steps{gap:24px;}
+  .how .heading,.faq .heading,.trust .heading{font-size:32px;line-height:40px;letter-spacing:-.24px;}/* -.24px, not the Figma's -.32px: today's pages draw -.24 (EX-1) */
+  .cta{height:340px;}
+  .ctaTitle{font-size:32px;line-height:40px;}
+  .ctaBody{font-size:16px;line-height:24px;}
+}
+
+
+/* ───────── the login sheet's tracking (kept look, EX-1) ─────────
+   AuthModal draws inside Home, and HOME2_CSS flattened the letter-spacing of every
+   p, span, li, a, button, input, div and small inside the page (it was clearing
+   globals' tracking). The login sheet was captured that way: its phone number has
+   normal tracking, not login2's -.09px. This keeps it so on Home only; the sheet's
+   own look is story 3.2's. One id in :not() outranks login2's :not(#_) rules. */
+.root :is(:global(.lgn),:global(.legacy)) :is(p,span,li,a,button,input,div,small):not(#_){letter-spacing:normal;}

@@ -53,7 +53,7 @@ describe('public routes (requirement 8)', () => {
 describe('Home and /lp draw their own top bar (requirements 9, 13)', () => {
   test('Home: no site header, the footer and WhatsApp', () => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/app/page.js'), 'utf8');
-    expect(source).toMatch(/<PageShell header="none">\s*<Home2 /);
+    expect(source).toMatch(/<PageShell header="none">\s*<Home /);
   });
 
   test('/lp: no site header, the footer and WhatsApp', () => {
@@ -64,7 +64,7 @@ describe('Home and /lp draw their own top bar (requirements 9, 13)', () => {
     expect(props.whatsapp).toBeUndefined();
   });
 
-  test.each([['home2/Home2.jsx'], ['landing2/Landing2.jsx']])('%s opens SiteMenu, not Menu2', (file) => {
+  test.each([['features/home/Home.jsx'], ['landing2/Landing2.jsx']])('%s opens SiteMenu, not Menu2', (file) => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/components', file), 'utf8');
     expect(source).toMatch(/<SiteMenu isOpen=\{menuOpen\} onOpenChange=\{setMenuOpen\}/);
     expect(source).not.toMatch(/Menu2/);

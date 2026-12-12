@@ -1,12 +1,13 @@
 'use client';
 
 /**
- * Home — Koott 2.0.
+ * Home — Koott 2.0 (features/home since story 3.1; was components/home2/Home2).
  *
  * Built to the Figma file "Koott 2.0" (EzLwBjoYNqTa9RMEmOfyQO), section Home (WIP),
  * screen "Home mobile · DS2 test" (7858:79928). The phone design is 402 px wide and
  * every size, space, weight and colour below is taken from it; the laptop layout is the
- * same page widened (see home2.css.js).
+ * same page widened (see Home.module.css). The therapist cards are the shared
+ * TherapistCard (components/composites).
  *
  * Six blocks, top to bottom:
  *   hero          green gradient, menu / logo / Log in, search, landscape, privacy strip
@@ -42,15 +43,28 @@ import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
 import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
 import { staffDestination } from '@/lib/staffRoles';
-import TherapistCard2 from './TherapistCard2';
+import clsx from 'clsx';
+import { TherapistCard } from '@/components/composites/TherapistCard';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import FollowUpSheet from './FollowUpSheet';
-import { HOME2_CSS } from './home2.css';
+import { ctaNote, nextSlotToday } from './nextSlot';
+import s from './Home.module.css';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { CANCELLATION_RULE, REFUND_RULE } from '@/lib/policy';
 
 const ART = '/design/home2';
+
+/* The inline icons' strokes and fills: tokens (styles/tokens.css) and the kept
+   values named in styles/reference-overrides.css, the same colours they had. */
+const PAINT = {
+  brand: 'var(--k-green-600)',
+  ink: 'var(--k-neutral-900)',
+  muted: 'var(--k-neutral-500)',
+  white: 'var(--k-neutral-0)',
+  moreIcon: 'var(--k-ref-more-icon)',
+  stars: 'var(--k-ref-stars)', // EX-4 "Stars on Home": Keep
+};
 
 /* The category row sticks to the top. Once it has been stuck this far (px), the
    search bar joins it; below that it rests on its own, exactly where it was. */
@@ -79,17 +93,17 @@ const TRUST_POINTS = [
   {
     title: 'Verified therapists',
     body: 'Qualified and checked by our clinical team.',
-    icon: <path d="M10 2.2 3.8 4.6v4.8c0 3.4 2.4 6.1 6.2 8.4 3.8-2.3 6.2-5 6.2-8.4V4.6L10 2.2Zm-2.3 7.3 1.8 1.8 3.3-3.4" stroke="#39AC71" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
+    icon: <path d="M10 2.2 3.8 4.6v4.8c0 3.4 2.4 6.1 6.2 8.4 3.8-2.3 6.2-5 6.2-8.4V4.6L10 2.2Zm-2.3 7.3 1.8 1.8 3.3-3.4" style={{ stroke: PAINT.brand }} strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
   },
   {
     title: 'Only you and your therapist',
     body: 'What you share stays between you two.',
-    icon: <path d="M6.3 8.6V6.4a3.7 3.7 0 1 1 7.4 0v2.2M5 8.6h10v8.1H5V8.6Z" stroke="#39AC71" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
+    icon: <path d="M6.3 8.6V6.4a3.7 3.7 0 1 1 7.4 0v2.2M5 8.6h10v8.1H5V8.6Z" style={{ stroke: PAINT.brand }} strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
   },
   {
     title: 'In your language',
     body: 'Malayalam, English and more.',
-    icon: <path d="M2.5 4.6h7.1M6 3v1.6m2 0c0 3.1-2.4 5.7-5.5 5.7m5.5-5.7c0 1.7-.9 3.3-2.3 4.4M7.3 9.1 5 6.9m5.4 8.2h6.1m-7.3 2.3 4.2-9.1 4.1 9.1" stroke="#39AC71" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
+    icon: <path d="M2.5 4.6h7.1M6 3v1.6m2 0c0 3.1-2.4 5.7-5.5 5.7m5.5-5.7c0 1.7-.9 3.3-2.3 4.4M7.3 9.1 5 6.9m5.4 8.2h6.1m-7.3 2.3 4.2-9.1 4.1 9.1" style={{ stroke: PAINT.brand }} strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
   },
 ];
 
@@ -162,33 +176,33 @@ function CategoryTabs({ tab, onPick }) {
     if (el) el.scrollBy({ left: atEnd ? -200 : 200, behavior: 'smooth' });
   };
   return (
-    <nav className="h2-tabs" aria-label="Kinds of therapy">
-      <div className="h2-tabs-scroll" ref={ref} onScroll={onScroll}>
+    <nav className={s.tabs} aria-label="Kinds of therapy">
+      <div className={s.tabsScroll} ref={ref} onScroll={onScroll}>
         {TABS.map((x) => (
           <button
             key={x.key}
             type="button"
-            className={`h2-tab${tab === x.key ? ' is-on' : ''}`}
+            className={clsx(s.tab, tab === x.key && s.isOn)}
             style={{ width: x.w }}
             aria-pressed={tab === x.key}
             onClick={() => onPick(x.key)}
           >
             <img src={x.icon} alt="" width={32} height={32} />
-            <span className="h2-tab-label">{x.label}</span>
-            <i className="h2-tab-bar" aria-hidden="true" />
+            <span className={s.tabLabel}>{x.label}</span>
+            <i className={s.tabBar} aria-hidden="true" />
           </button>
         ))}
       </div>
-      <button type="button" className="h2-tabs-more" onClick={more} aria-label="More kinds of therapy">
-        <svg viewBox="0 0 16 16" aria-hidden="true" className={atEnd ? 'is-back' : ''}>
-          <path d="m6 3 5 5-5 5" stroke="#0A243F" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <button type="button" className={s.tabsMore} onClick={more} aria-label="More kinds of therapy">
+        <svg viewBox="0 0 16 16" aria-hidden="true" className={atEnd ? s.isBack : undefined}>
+          <path d="m6 3 5 5-5 5" style={{ stroke: PAINT.moreIcon }} strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
       </button>
     </nav>
   );
 }
 
-export default function Home2({ initial = null }) {
+export default function Home({ initial = null }) {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading, isConfirming } = useAuth();
   // The server sends the list inside the page (lib/homeTherapists), so it is on screen
@@ -266,7 +280,7 @@ export default function Home2({ initial = null }) {
       try { performance.mark('koott-home-ready'); } catch (_) { /* old browser */ }
       window.dispatchEvent(new Event('koott:ready'));
     };
-    const imgs = Array.from(document.querySelectorAll('.tc2 img')).slice(0, 4);
+    const imgs = Array.from(document.querySelectorAll('[data-therapist-card] img')).slice(0, 4);
     const decoded = Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve())));
     const cap = new Promise((r) => { setTimeout(r, 1500); });
     requestAnimationFrame(() => { Promise.race([decoded, cap]).then(ready); });
@@ -449,6 +463,10 @@ export default function Home2({ initial = null }) {
      page built before midnight). Until then four blank days of the same size. */
   const hydrated = useHydrated();
   const days = useMemo(() => (hydrated ? nextDays() : null), [hydrated]);
+  /* "· Next slot today" only when it is true (UX-04): the earliest start still ahead
+     among the listed therapists is today in the visitor's zone. Read from the clock,
+     so only once hydrated; the server HTML says "From ₹749 per session". */
+  const slotToday = hydrated && nextSlotToday(order, rows.map((r) => r.id), { now: new Date(), tz });
   const bookHref = (c) => (c.slug ? `/book/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
   const profileHref = (c) => (c.slug ? `/service-page/${c.pageSlug || c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
 
@@ -459,36 +477,35 @@ export default function Home2({ initial = null }) {
   };
 
   return (
-    <div className="h2">
-      <style dangerouslySetInnerHTML={{ __html: HOME2_CSS }} />
+    <div className={s.root}>
 
       {/* ───────────────── hero ───────────────── */}
-      <header className="h2-hero">
-        <div className="h2-hero-glow" aria-hidden="true" />
-        <div className="h2-topbar">
-          <button type="button" className="h2-burger" onClick={() => setMenuOpen(true)} aria-label="Menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h12M3 18h18" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></svg>
+      <header className={s.hero}>
+        <div className={s.heroGlow} aria-hidden="true" />
+        <div className={s.topbar}>
+          <button type="button" className={s.burger} onClick={() => setMenuOpen(true)} aria-label="Menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h12M3 18h18" style={{ stroke: PAINT.white }} strokeWidth="2" strokeLinecap="round" /></svg>
           </button>
-          <Link href="/" className="h2-logo" aria-label="Koott home">
+          <Link href="/" className={s.logo} aria-label="Koott home">
             <img src="/design/home/logo-white.svg" alt="Koott" width={74} height={23} />
           </Link>
           {/* The Figma is phone-only, so the laptop header is built from the same menu
               links: on a wide screen they read better across the bar than behind a
               hamburger, which stays for phones and tablets. */}
-          <nav className="h2-nav" aria-label="Main">
+          <nav className={s.nav} aria-label="Main">
             <a href="#therapists">Find a therapist</a>
             <a href="#how">How it works</a>
             <Link href="/blog">Blog</Link>
             <Link href="/about-us">About Koott</Link>
           </nav>
-          <button type="button" className="h2-login" onClick={logIn}>
+          <button type="button" className={s.login} onClick={logIn}>
             {isAuthenticated?.() && user?.role === 'client' ? 'My sessions' : 'Log in'}
           </button>
         </div>
 
-        <div className="h2-searchbar">
-          <label className="h2-search">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="#fff" strokeWidth="2" fill="none" /><path d="m11 11 3 3" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></svg>
+        <div className={s.searchbar}>
+          <label className={s.search}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" style={{ stroke: PAINT.white }} strokeWidth="2" fill="none" /><path d="m11 11 3 3" style={{ stroke: PAINT.white }} strokeWidth="2" strokeLinecap="round" /></svg>
             <input
               type="search"
               className="ph-no-capture"
@@ -500,30 +517,30 @@ export default function Home2({ initial = null }) {
           </label>
         </div>
 
-        <div className="h2-stage">
-          <img className="h2-stage-img" src={`${ART}/hero-landscape-2.webp`} alt="" width={402} height={270} />
+        <div className={s.stage}>
+          <img className={s.stageImg} src={`${ART}/hero-landscape-2.webp`} alt="" width={402} height={270} />
           {/* The design's headline is drawn artwork, so it is wrapped in the page's
               one h1 and the alt carries the words. Without this the home page has
               no h1 at all. */}
-          <h1 className="h2-stage-word">
+          <h1 className={s.stageWord}>
             <img src={`${ART}/malayalam-wordmark.svg`} alt="കൂടെയുണ്ടാവും കൂട്ടായി" width={202} height={89} />
           </h1>
-          <div className="h2-dots" role="presentation">
-            {[0, 1, 2].map((i) => <i key={i} className={i === slide ? 'is-on' : ''} />)}
+          <div className={s.dots} role="presentation">
+            {[0, 1, 2].map((i) => <i key={i} className={i === slide ? s.isOn : undefined} />)}
           </div>
-          <p className="h2-strip">Only you and your therapist. Always.</p>
+          <p className={s.strip}>Only you and your therapist. Always.</p>
         </div>
       </header>
 
       {/* ───────────────── categories (sticky) + the search that joins them ───────────────── */}
-      <i className="h2-tabs-mark" ref={sentinelRef} aria-hidden="true" />
-      <div className="h2-tabs-row" ref={tabsRowRef} data-bar="rest">
+      <i className={s.tabsMark} ref={sentinelRef} aria-hidden="true" />
+      <div className={s.tabsRow} ref={tabsRowRef} data-bar="rest">
         <CategoryTabs tab={tab} onPick={setTab} />
       </div>
-      <div className="h2-float" ref={floatRef} data-bar="rest" aria-hidden="true" inert>
-        <div className="h2-float-search">
-          <label className="h2-search is-slim">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" stroke="#6B746F" strokeWidth="2" fill="none" /><path d="m11 11 3 3" stroke="#6B746F" strokeWidth="2" strokeLinecap="round" /></svg>
+      <div className={s.float} ref={floatRef} data-bar="rest" aria-hidden="true" inert>
+        <div className={s.floatSearch}>
+          <label className={clsx(s.search, s.isSlim)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" style={{ stroke: PAINT.muted }} strokeWidth="2" fill="none" /><path d="m11 11 3 3" style={{ stroke: PAINT.muted }} strokeWidth="2" strokeLinecap="round" /></svg>
             <input
               type="search"
               className="ph-no-capture"
@@ -537,20 +554,21 @@ export default function Home2({ initial = null }) {
       </div>
 
       {/* ───────────────── therapists ───────────────── */}
-      <section className="h2-list" id="therapists" aria-label="Therapists" ref={listRef}>
+      <section className={s.list} id="therapists" aria-label="Therapists" ref={listRef}>
         {status === 'loading' && <CardListSkeleton count={3} />}
-        {status === 'error' && <p className="h2-note">We couldn’t load the therapists just now. Please refresh to try again.</p>}
+        {status === 'error' && <p className={s.note}>We couldn’t load the therapists just now. Please refresh to try again.</p>}
         {status === 'ready' && visible.length === 0 && (
-          <p className="h2-note">
+          <p className={s.note}>
             {query ? `No therapist matches “${query.trim()}” here.` : 'No therapist in this group yet.'}
             {' '}
-            <button type="button" className="h2-note-link" onClick={() => { setQuery(''); setTab('all'); }}>Show everyone</button>
+            <button type="button" className={s.noteLink} onClick={() => { setQuery(''); setTab('all'); }}>Show everyone</button>
           </p>
         )}
         {visible.map((c, i) => (
-          <TherapistCard2
+          <TherapistCard
             key={c.id}
-            t={c}
+            therapist={c}
+            className={s.listCard}
             hint={i === 0}
             nextAt={order?.nextAt?.get(String(c.id)) || null}
             slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
@@ -559,7 +577,7 @@ export default function Home2({ initial = null }) {
           />
         ))}
         {status === 'ready' && visible.length > 0 && (
-          <Link className="h2-viewall" href="/book-malayali-psychologists">View all therapists</Link>
+          <Link className={s.viewall} href="/book-malayali-psychologists">View all therapists</Link>
         )}
 
       </section>
@@ -568,72 +586,72 @@ export default function Home2({ initial = null }) {
       {/* Figma "Help" (8029:23975). Its own section, not part of the list, because
           the Figma gives it a 16 gutter where the cards have 20. */}
       {status === 'ready' && visible.length > 0 && (
-        <section className="h2-helpwrap">
+        <section className={s.helpwrap}>
             <a
-              className="h2-help"
+              className={s.help}
               href={`https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent('Hi Koott, I am not sure which therapist to choose.')}`}
               target="_blank"
               rel="noreferrer"
             >
-              <span className="h2-help-tile" aria-hidden="true">
-                <svg viewBox="0 0 22 22"><path d="M4 16.5 2.8 18.9c-.3.5.1 1.1.7 1.1H11a8 8 0 1 0-8-8c0 1.6.5 3.2 1.3 4.5Z" stroke="#39AC71" strokeWidth="1.83" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+              <span className={s.helpTile} aria-hidden="true">
+                <svg viewBox="0 0 22 22"><path d="M4 16.5 2.8 18.9c-.3.5.1 1.1.7 1.1H11a8 8 0 1 0-8-8c0 1.6.5 3.2 1.3 4.5Z" style={{ stroke: PAINT.brand }} strokeWidth="1.83" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
               </span>
-              <span className="h2-help-text">
-                <span className="h2-help-title">Not sure who to choose?</span>
-                <span className="h2-help-body">Ask our care team on WhatsApp.</span>
+              <span className={s.helpText}>
+                <span className={s.helpTitle}>Not sure who to choose?</span>
+                <span className={s.helpBody}>Ask our care team on WhatsApp.</span>
               </span>
-              <span className="h2-help-btn">Chat</span>
+              <span className={s.helpBtn}>Chat</span>
             </a>
         </section>
       )}
 
       {/* ───────────────── how it works ───────────────── */}
-      <section className="h2-how" id="how">
-        <div className="h2-how-head">
-          <p className="h2-eyebrow">How it works</p>
-          <h2 className="h2-h2">Start in about five minutes</h2>
+      <section className={s.how} id="how">
+        <div className={s.howHead}>
+          <p className={s.eyebrow}>How it works</p>
+          <h2 className={s.heading}>Start in about five minutes</h2>
         </div>
-        <div className="h2-steps">
-          {STEPS.map((s) => (
-            <article className="h2-step" key={s.n}>
-              <div className={`h2-step-visual is-${s.visual}`}>
-                {s.visual === 'faces' && (
-                  <div className="h2-faces">
+        <div className={s.steps}>
+          {STEPS.map((step) => (
+            <article className={s.step} key={step.n}>
+              <div className={s.stepVisual}>
+                {step.visual === 'faces' && (
+                  <div className={s.faces}>
                     {[1, 2, 3, 4, 5].map((i) => (
-                      <img key={i} className={`h2-face f${i}`} src={`${ART}/face-${i}.webp`} alt="" width={67} height={67} loading="lazy" />
+                      <img key={i} className={clsx(s.face, s[`f${i}`])} src={`${ART}/face-${i}.webp`} alt="" width={67} height={67} loading="lazy" />
                     ))}
-                    <img className="h2-cursor" src={`${ART}/cursor.svg`} alt="" width={37} height={37} loading="lazy" />
+                    <img className={s.cursor} src={`${ART}/cursor.svg`} alt="" width={37} height={37} loading="lazy" />
                   </div>
                 )}
-                {s.visual === 'days' && (
-                  <div className="h2-days">
+                {step.visual === 'days' && (
+                  <div className={s.days}>
                     {!days && [0, 1, 2, 3].map((i) => (
-                      <div className={`h2-day${i === 1 ? ' is-on' : ''}`} key={i} aria-hidden="true">
-                        <span className="h2-day-n">{'\u00a0'}</span>
-                        <span className="h2-day-d">{'\u00a0'}</span>
+                      <div className={clsx(s.day, i === 1 && s.isOn)} key={i} aria-hidden="true">
+                        <span className={s.dayN}>{'\u00a0'}</span>
+                        <span className={s.dayD}>{'\u00a0'}</span>
                       </div>
                     ))}
                     {days?.map((d, i) => (
-                      <div className={`h2-day${i === 1 ? ' is-on' : ''}`} key={d.day}>
-                        <span className="h2-day-n">{d.day}</span>
-                        <span className="h2-day-d">{d.date}</span>
+                      <div className={clsx(s.day, i === 1 && s.isOn)} key={d.day}>
+                        <span className={s.dayN}>{d.day}</span>
+                        <span className={s.dayD}>{d.date}</span>
                       </div>
                     ))}
                   </div>
                 )}
-                {s.visual === 'video' && (
+                {step.visual === 'video' && (
                   <>
-                    <img className="h2-step-photo" src={`${ART}/step3-video.webp`} alt="" width={258} height={140} loading="lazy" />
-                    <span className="h2-step-play" aria-hidden="true">
-                      <svg viewBox="0 0 24 24"><path d="M8 5.1v13.8c0 .6.6 1 1.1.7l10.5-6.9c.5-.3.5-1.1 0-1.4L9.1 4.4c-.5-.3-1.1 0-1.1.7Z" fill="#1C241F" /></svg>
+                    <img className={s.stepPhoto} src={`${ART}/step3-video.webp`} alt="" width={258} height={140} loading="lazy" />
+                    <span className={s.stepPlay} aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M8 5.1v13.8c0 .6.6 1 1.1.7l10.5-6.9c.5-.3.5-1.1 0-1.4L9.1 4.4c-.5-.3-1.1 0-1.1.7Z" style={{ fill: PAINT.ink }} /></svg>
                     </span>
                   </>
                 )}
               </div>
-              <div className="h2-step-text">
-                <span className="h2-step-no">{s.n}</span>
-                <h3 className="h2-step-title">{s.title}</h3>
-                <p className="h2-step-body">{s.body}</p>
+              <div className={s.stepText}>
+                <span className={s.stepNo}>{step.n}</span>
+                <h3 className={s.stepTitle}>{step.title}</h3>
+                <p className={s.stepBody}>{step.body}</p>
               </div>
             </article>
           ))}
@@ -645,42 +663,42 @@ export default function Home2({ initial = null }) {
           than inside it, so it is placed here, after the steps and before the FAQ.
           Its numbers and the two reviews are the design's own copy; the reviews are
           marked "placeholder copy" there, so they are kept in one list to swap. */}
-      <section className="h2-trust">
-        <div className="h2-trust-panel">
-          <h2 className="h2-h2">Why people trust Koott</h2>
-          <div className="h2-trust-points">
+      <section className={s.trust}>
+        <div className={s.trustPanel}>
+          <h2 className={s.heading}>Why people trust Koott</h2>
+          <div className={s.trustPoints}>
             {TRUST_POINTS.map((t) => (
-              <div className="h2-point" key={t.title}>
-                <span className="h2-point-tile" aria-hidden="true">
+              <div className={s.point} key={t.title}>
+                <span className={s.pointTile} aria-hidden="true">
                   <svg viewBox="0 0 20 20">{t.icon}</svg>
                 </span>
-                <span className="h2-point-text">
-                  <span className="h2-point-title">{t.title}</span>
-                  <span className="h2-point-body">{t.body}</span>
+                <span className={s.pointText}>
+                  <span className={s.pointTitle}>{t.title}</span>
+                  <span className={s.pointBody}>{t.body}</span>
                 </span>
               </div>
             ))}
           </div>
-          <div className="h2-trust-stats">
+          <div className={s.trustStats}>
             {TRUST_STATS.map((s2) => (
-              <div className="h2-trust-stat" key={s2.label}>
-                <span className="h2-trust-value">{s2.value}</span>
-                <span className="h2-trust-label">{s2.label}</span>
+              <div className={s.trustStat} key={s2.label}>
+                <span className={s.trustValue}>{s2.value}</span>
+                <span className={s.trustLabel}>{s2.label}</span>
               </div>
             ))}
           </div>
-          <div className="h2-reviews">
+          <div className={s.reviews}>
             {REVIEWS.map((r) => (
-              <article className="h2-review" key={r.name + r.place}>
-                <span className="h2-stars" aria-label="Five out of five">
+              <article className={s.review} key={r.name + r.place}>
+                <span className={s.stars} aria-label="Five out of five">
                   {[0, 1, 2, 3, 4].map((i) => (
-                    <svg key={i} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l1.8 3.7 4.1.6-3 2.9.7 4.1L7 10.4 3.4 12.3l.7-4.1-3-2.9 4.1-.6L7 1Z" fill="#825B00" /></svg>
+                    <svg key={i} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l1.8 3.7 4.1.6-3 2.9.7 4.1L7 10.4 3.4 12.3l.7-4.1-3-2.9 4.1-.6L7 1Z" style={{ fill: PAINT.stars }} /></svg>
                   ))}
                 </span>
-                <p className="h2-review-text">{r.text}</p>
-                <span className="h2-review-by">
-                  <span className="h2-review-name">{r.name}</span>
-                  <span className="h2-review-place">· {r.place}</span>
+                <p className={s.reviewText}>{r.text}</p>
+                <span className={s.reviewBy}>
+                  <span className={s.reviewName}>{r.name}</span>
+                  <span className={s.reviewPlace}>· {r.place}</span>
                 </span>
               </article>
             ))}
@@ -689,31 +707,31 @@ export default function Home2({ initial = null }) {
       </section>
 
       {/* ───────────────── FAQ ───────────────── */}
-      <section className="h2-faq">
-        <h2 className="h2-h2">Questions before you start</h2>
-        <div className="h2-faq-list">
+      <section className={s.faq}>
+        <h2 className={s.heading}>Questions before you start</h2>
+        <div className={s.faqList}>
           {FAQS.map((f, i) => (
-            <div className={`h2-q${openFaq === i ? ' is-open' : ''}`} key={f.q}>
-              <button type="button" className="h2-q-row" aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? -1 : i)}>
+            <div className={clsx(s.q, openFaq === i && s.isOpen)} key={f.q}>
+              <button type="button" className={s.qRow} aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? -1 : i)}>
                 <span>{f.q}</span>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" stroke="#1C241F" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" style={{ stroke: PAINT.ink }} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
               </button>
-              {openFaq === i && <p className="h2-q-a">{f.a}</p>}
+              {openFaq === i && <p className={s.qA}>{f.a}</p>}
             </div>
           ))}
         </div>
       </section>
 
       {/* ───────────────── next step ───────────────── */}
-      <section className="h2-cta-wrap">
-        <div className="h2-cta">
-          <div className="h2-cta-text">
-            <h2 className="h2-cta-title">Take the first step today</h2>
-            <p className="h2-cta-body">Talk to a licensed Malayali therapist and start feeling calmer.</p>
+      <section className={s.ctaWrap}>
+        <div className={s.cta}>
+          <div className={s.ctaText}>
+            <h2 className={s.ctaTitle}>Take the first step today</h2>
+            <p className={s.ctaBody}>Talk to a licensed Malayali therapist and start feeling calmer.</p>
           </div>
-          <div className="h2-cta-buttons">
-            <Link className="h2-cta-btn" href="/book-malayali-psychologists">Book a session</Link>
-            <p className="h2-cta-note">From ₹749 per session · Next slot today</p>
+          <div className={s.ctaButtons}>
+            <Link className={s.ctaBtn} href="/book-malayali-psychologists">Book a session</Link>
+            <p className={s.ctaNote}>{ctaNote(slotToday)}</p>
           </div>
         </div>
       </section>

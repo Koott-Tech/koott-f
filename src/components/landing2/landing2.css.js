@@ -7,8 +7,8 @@
  * first and match that screen to the pixel; the block at the end widens the same
  * page for tablets and laptops, which the Figma does not draw.
  *
- * The therapist cards are the home page's own card (components/home2), so the
- * section that holds them carries home2's stylesheet under a nested `.h2`.
+ * The therapist cards are the shared TherapistCard (components/composites, story
+ * 3.1), styled by its own CSS Module; this page no longer loads home2's stylesheet.
  *
  * !important appears where globals.css sets a site-wide heading or paragraph
  * style that would otherwise win over these.
@@ -32,8 +32,6 @@ export const LANDING2_CSS = `
 .l2 :where(a){text-decoration:none;color:inherit;}
 .l2 :where(img){display:block;}
 .l2 :is(p,h1,h2,h3,h4,h5,h6):not(#_){font-family:inherit!important;margin:0!important;}
-/* The home page's card lives inside this page; it must not claim a screen of its own. */
-.l2 .h2{min-height:0;background:transparent;}
 
 .l2-wrap{width:100%;max-width:640px;margin:0 auto;}
 
@@ -113,7 +111,10 @@ export const LANDING2_CSS = `
 .l2-lead{font-size:14px!important;font-weight:400!important;line-height:20px!important;color:var(--ink-soft)!important;}
 
 /* ───────── therapists ───────── */
-.l2-cards{display:flex;flex-direction:column;gap:24px;align-items:center;}
+.l2-cards{display:flex;flex-direction:column;gap:24px;align-items:center;
+  /* The cards' row used to sit in home2's .h2, whose --tile is surface-page; the
+     "See all therapists" pill was captured on it (EX-1). */
+  --tile:var(--color-k-surface-page);}
 .l2-more{
   display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px 12px 12px;border-radius:9999px;
   background:var(--tile);text-align:left;
