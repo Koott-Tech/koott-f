@@ -64,17 +64,17 @@ describe('Home and /lp draw their own top bar (requirements 9, 13)', () => {
     expect(props.whatsapp).toBeUndefined();
   });
 
-  test.each([['features/home/Home.jsx'], ['landing2/Landing2.jsx']])('%s opens SiteMenu, not Menu2', (file) => {
+  test.each([['features/home/Home.jsx'], ['features/landing/Landing.jsx']])('%s opens SiteMenu, not Menu2', (file) => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/components', file), 'utf8');
     expect(source).toMatch(/<SiteMenu isOpen=\{menuOpen\} onOpenChange=\{setMenuOpen\}/);
     expect(source).not.toMatch(/Menu2/);
   });
 
   test('/lp: the burger is a button, and Log In no longer links to /profile', () => {
-    const source = fs.readFileSync(path.join(process.cwd(), 'src/components/landing2/Landing2.jsx'), 'utf8');
-    expect(source).toMatch(/<button type="button" className="l2-burger" aria-label="Menu" onClick=/);
-    expect(source).toMatch(/<button type="button" className="l2-login" onClick=\{logIn\}>Log In<\/button>/);
-    expect(source).not.toMatch(/href="\/profile" className="l2-login"/);
+    const source = fs.readFileSync(path.join(process.cwd(), 'src/components/features/landing/Landing.jsx'), 'utf8');
+    expect(source).toMatch(/<button type="button" className=\{css\.burger\} aria-label="Menu" onClick=/);
+    expect(source).toMatch(/<button type="button" className=\{css\.login\} onClick=\{logIn\}>Log In<\/button>/);
+    expect(source).not.toMatch(/href="\/profile" className=\{css\.login\}/);
   });
 });
 

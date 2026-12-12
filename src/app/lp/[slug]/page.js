@@ -19,7 +19,7 @@
  */
 
 import { notFound } from 'next/navigation';
-import Landing2 from '@/components/landing2/Landing2';
+import Landing from '@/components/features/landing/Landing';
 import { findConditionPage, CONDITION_SLUGS } from '@/data/conditions';
 
 export const dynamic = 'force-static';
@@ -48,5 +48,5 @@ export default async function AdLandingPage({ params }) {
   const { slug } = await params;
   const row = findConditionPage(slug);
   if (!row?.content) notFound();
-  return <Landing2 page={row} />;
+  return <Landing page={row} />;
 }

@@ -1,0 +1,94 @@
+/** @jest-environment jsdom */
+import '@testing-library/jest-dom';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Landing from '../Landing';
+import { findConditionPage } from '@/data/conditions';
+
+// Story 3.10, requirement 4: /lp keeps the behaviour story 2.1 gave it after the
+// move onto shared parts. The bar's burger opens SiteMenu; Log In opens the
+// login popup in place, or takes a signed-in visitor to their own page.
+
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+
+let session = { kind: 'signed-out' };
+jest.mock('../../../site/useFrameSession', () => ({ useFrameSession: () => session }));
+jest.mock('../../../site/SiteMenu', () => ({
+  SiteMenu: ({ isOpen }) => (isOpen ? <div role="dialog" aria-label="Site menu" /> : null),
+}));
+jest.mock('../../../AuthModal', () => ({ __esModule: true, default: ({ open }) => (open ? <div role="dialog" aria-label="Log in" /> : null) }));
+jest.mock('../../../composites/TherapistCard', () => ({ TherapistCard: ({ therapist }) => <div data-therapist-card>{therapist.name}</div> }));
+jest.mock('../../../../lib/api/public', () => ({
+  publicApi: {
+    therapists: { all: jest.fn(() => Promise.resolve({ data: [] })) },
+    blogs: { posts: jest.fn(() => Promise.resolve([])) },
+  },
+}));
+jest.mock('../../../../lib/therapistOrder', () => ({ fetchTherapistOrder: jest.fn(() => Promise.resolve(null)), applyTherapistOrder: (x) => x }));
+jest.mock('../../../TherapistProfile', () => ({ therapistSlug: () => 'x' }));
+
+const anxiety = findConditionPage('anxiety-treatment');
+const marital = findConditionPage('marital-counseling');
+
+beforeEach(() => {
+  push.mockClear();
+  session = { kind: 'signed-out' };
+});
+
+const draw = async (page = anxiety) => {
+  const view = render(<Landing page={page} />);
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
+  return view;
+};
+
+test('one h1, no injected stylesheet, and the plan is the shared PlanCard with the lowest starting price', async () => {
+  const { container } = await draw();
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  expect(container.querySelector('style')).toBeNull();
+  const plan = container.querySelector('[data-plan-card]');
+  expect(plan).toHaveTextContent('Starting from₹599/ session');
+  expect(screen.getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', '/book-malayali-psychologists');
+  // The other plans are the "Also available" rows, as before.
+  expect(screen.getByRole('link', { name: 'Psychiatry' })).toHaveAttribute('href', '/book-malayali-psychologists');
+});
+
+test('another condition draws its own plans', async () => {
+  const { container } = await draw(marital);
+  expect(container.querySelector('[data-plan-card]')).toHaveTextContent('₹1,299');
+  expect(screen.getByRole('link', { name: 'Package Sessions' })).toBeInTheDocument();
+});
+
+test('the burger opens SiteMenu', async () => {
+  await draw();
+  expect(screen.queryByRole('dialog', { name: 'Site menu' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+  expect(screen.getByRole('dialog', { name: 'Site menu' })).toBeInTheDocument();
+});
+
+test('Log In opens the login popup in place when signed out', async () => {
+  await draw();
+  await userEvent.click(screen.getByRole('button', { name: 'Log In' }));
+  expect(screen.getByRole('dialog', { name: 'Log in' })).toBeInTheDocument();
+  expect(push).not.toHaveBeenCalled();
+});
+
+test('Log In takes a signed-in client to /profile and staff to their portal', async () => {
+  session = { kind: 'client' };
+  const { unmount } = await draw();
+  await userEvent.click(screen.getByRole('button', { name: 'Log In' }));
+  expect(push).toHaveBeenLastCalledWith('/profile');
+  unmount();
+  session = { kind: 'staff', dashboard: '/psychologist/dashboard' };
+  await draw();
+  await userEvent.click(screen.getByRole('button', { name: 'Log In' }));
+  expect(push).toHaveBeenLastCalledWith('/psychologist/dashboard');
+  expect(screen.queryByRole('dialog', { name: 'Log in' })).not.toBeInTheDocument();
+});
+
+test('the WhatsApp link keeps its number and message', async () => {
+  await draw();
+  const wa = screen.getByRole('link', { name: 'WhatsApp us' });
+  expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=Hi%20Koott%2C%20I%20would%20like%20to%20know%20about%20/);
+  expect(wa).toHaveAttribute('target', '_blank');
+});

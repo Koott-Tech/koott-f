@@ -34,6 +34,9 @@
 // reference pages' frozen look, so they are outside #kit's axe and focus checks
 // (the card's focus rings are story 3.11's).
 //
+// Story 3.10 adds PlanCard there too, at 390 and 1280: its price, unit, three
+// included lines and its booking link, at most 362 wide.
+//
 // Runs with the journeys (npm run journeys): the same offline production build
 // and mock backend, no secrets. To scan a new part, put it on the kit page.
 
@@ -570,7 +573,7 @@ for (const width of [390, 1280]) {
   test.describe(`kit page reference composites at ${width}`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
 
-    test(`TherapistCard, VoiceRing and AvailabilityLine at ${width}`, async ({ page, baseURL }) => {
+    test(`TherapistCard, VoiceRing, AvailabilityLine and PlanCard at ${width}`, async ({ page, baseURL }) => {
       const { api } = await startJourney(page, { baseURL });
       await page.goto('/kit');
       const ref = page.getByTestId('reference-kit');
@@ -624,6 +627,22 @@ for (const width of [390, 1280]) {
         await expect(lines.getByText('Tomorrow, 11:00 AM')).toBeVisible();
         await expect(lines.getByText('+1 slot')).toBeVisible();
         await expect(lines.getByText('Ask for a time')).toBeVisible();
+      });
+
+      await test.step('PlanCard: the price, what it includes, its link', async () => {
+        const plan = page.getByTestId('plan-card-demo').locator('[data-plan-card]');
+        await expect(plan).toHaveCount(1);
+        await plan.scrollIntoViewIfNeeded();
+        await expect(plan.getByText('Starting from')).toBeVisible();
+        await expect(plan.getByText('₹749')).toBeVisible();
+        await expect(plan.getByText('/ session')).toBeVisible();
+        for (const line of ['Licensed Malayali therapist', 'Video, audio or chat', 'Private and confidential']) {
+          await expect(plan.getByText(line)).toBeVisible();
+        }
+        await expect(plan.getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', '#plan-card');
+        const box = await plan.boundingBox();
+        expect(box.width).toBeLessThanOrEqual(362);
+        expect(box.width).toBeGreaterThan(300);
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);

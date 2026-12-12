@@ -172,9 +172,10 @@
    loads first, as the !important it had did. */
 .card[data-off] *:not(#_),.card[data-off] *:not(#_)::before,.card[data-off] *:not(#_)::after{animation-play-state:paused;}
 
-/* Type tracking the Figma text styles carry. /lp (until story 3.10) sets
-   letter-spacing:normal !important on every span inside its page, so these two
-   need !important to keep their tracking there; on Home nothing else sets it. */
-.card .name:not(#_){letter-spacing:-.09px !important;}
-.card .statV small:not(#_){letter-spacing:.88px !important;}
+/* Type tracking the Figma text styles carry. /lp sets letter-spacing:normal on
+   every span inside its page with one :not(#_) lift and one class; these carry
+   the same lift and two classes, so they keep their tracking there too (story
+   3.10); on Home nothing else sets it. */
+.card .name:not(#_){letter-spacing:-.09px;}
+.card .statV small:not(#_){letter-spacing:.88px;}
 

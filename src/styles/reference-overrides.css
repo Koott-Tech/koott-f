@@ -36,6 +36,13 @@
   --k-ref-mint-ring: #46C57A; /* the "+2 slots" pill and Home's step number pill */
   --k-ref-book-hover-top: #D6F48A; /* Book now on hover */
   --k-ref-book-hover-bottom: #C8EE5C;
+
+  /* ── Ad landing (features/landing, story 3.10), Figma 7963:27756 ── */
+  --k-ref-landing-stars: #F5A524; /* the review stars. EX-4 "Stars on landing": Fix to accent-rating, held (3.10) */
+  --k-ref-landing-dark: var(--k-ref-cta-dark); /* #063327 behind the video, the why banner and the closing card. EX-4 "Landing dark": Fix to surface-brand-dark, held (3.10) */
+  --k-ref-landing-corner: round; /* corner-shape of every non-pill corner (round = the plain radius). EX-4 "Landing corners": Fix to var(--k-corner), the squircle, held (3.10) */
+  --k-ref-landing-ink: #1F2A25; /* the bar's Log In label and burger */
+  --k-ref-whatsapp: #189E4F; /* the WhatsApp us button's glyph */
 }
 
 /* Alphas for the reference pages' translucent colours (rgba(r,g,b,var(--k-ref-alpha-NN))).

@@ -4,10 +4,11 @@ import { useMemo, useRef, useState } from 'react';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { VoiceRing, TICKS } from '@/components/composites/VoiceRing';
 import { AvailabilityLine } from '@/components/composites/AvailabilityLine';
+import { PlanCard } from '@/components/composites/PlanCard';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
-/* Story 3.1: the composites Home and /lp draw (and the listing will, E04), shown
+/* Story 3.1 (3.10 adds PlanCard): the composites Home and /lp draw (and the listing will, E04), shown
    as they render on Home. They keep the reference pages' frozen look (EX-1), so
    they sit after the kit (#kit), outside its strict focus and axe checks: the
    card's focus rings belong to story 3.11 and its held EX-4 colours to the user.
@@ -96,6 +97,16 @@ export function ReferenceKit() {
           <AvailabilityLine nextAt={at.soon} slotsOnDay={3} />
           <AvailabilityLine nextAt={at.later} slotsOnDay={2} />
           <AvailabilityLine nextAt={null} />
+        </div>
+      </Section>
+
+      <Section id="plan-card" title="PlanCard" note="The ad landing page's plan card, shared with Pricing and the condition pages: the starting price, what it includes, and its booking link. On /lp its corners stay plain (held); here they take the squircle.">
+        <div className={styles.cards} data-testid="plan-card-demo">
+          <PlanCard
+            price={749}
+            includes={['Licensed Malayali therapist', 'Video, audio or chat', 'Private and confidential']}
+            cta={{ label: 'Book a session', href: '#plan-card' }}
+          />
         </div>
       </Section>
     </div>

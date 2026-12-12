@@ -1,0 +1,352 @@
+/* Ad landing (features/landing, story 3.10): the /lp/[slug] pages, moved from the
+   LANDING2_CSS string (components/landing2/landing2.css.js) onto a CSS Module
+   with no change to a single pixel (EX-1, the 7 gate widths).
+
+   Every size, space, weight and colour is read from the Figma file "Koott 2.0",
+   section "Landing Page (WIP)", screen "Anxiety landing · v2" (7963:27756),
+   drawn at 402 px. The phone rules come first and match that screen to the
+   pixel; the block at the end widens the same page for tablets and laptops,
+   which the Figma does not draw.
+
+   Colours are tokens or, where no token carries the value the page draws, a
+   name in styles/reference-overrides.css (--k-ref-*), with its EX-4 row where
+   it has one. The therapist cards are the shared TherapistCard and the plan is
+   the shared PlanCard (components/composites), each styled by its own module.
+
+   Reference pages wear no .legacy, so nothing global fights these rules and
+   none needs !important. As in features/home/Home.module.css, translucent
+   colours take their alpha from --k-ref-alpha-NN, because the build minifies
+   this file and LANDING2_CSS never was. */
+
+.root{
+  --ink:var(--color-k-text-primary); --ink-2:var(--color-k-text-body); --ink-soft:var(--color-k-text-secondary); --ink-mute:var(--color-k-text-tertiary); --ink-faint:var(--color-k-text-disabled);
+  --line:var(--color-k-border-default); --tile:var(--color-k-surface-quiet); --green:var(--color-k-text-brand); --bright:var(--color-k-border-brand);
+  /* Kept looks (EX-1), each with its EX-4 row in styles/reference-overrides.css,
+     held for the user's re-baseline (story 3.10, Status): the dark green, and
+     plain corners where the design system draws the squircle. PlanCard reads the
+     corner through --plan-card-corner. The shadows are not the token values either. */
+  --dark:var(--k-ref-landing-dark); --corner:var(--k-ref-landing-corner); --plan-card-corner:var(--k-ref-landing-corner);
+  --card-shadow:0 2px 5px rgba(28,36,31,var(--k-ref-alpha-02)),0 9px 9px rgba(28,36,31,var(--k-ref-alpha-02)),0 20px 12px rgba(28,36,31,var(--k-ref-alpha-02)),0 36px 14px rgba(28,36,31,var(--k-ref-alpha-01));
+  --btn-shadow:inset 0 0 0 1px rgba(255,255,255,.40),0 1px 3px rgba(15,72,54,var(--k-ref-alpha-08)),0 11px 7px rgba(15,72,54,var(--k-ref-alpha-04)),0 19px 8px rgba(15,72,54,var(--k-ref-alpha-02)),inset 0 7px 7.2px rgba(255,255,255,var(--k-ref-alpha-25));
+  --pill-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(28,36,31,var(--k-ref-alpha-04)),0 3px 3px rgba(28,36,31,var(--k-ref-alpha-03)),0 8px 5px rgba(28,36,31,var(--k-ref-alpha-02)),0 14px 5px rgba(28,36,31,var(--k-ref-alpha-01));
+  background:var(--k-neutral-0);color:var(--ink);
+  font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.root *,.root *::before,.root *::after{box-sizing:border-box;}
+/* Zero weight (:where on both sides), so the page's own rules and PlanCard's win
+   over it, whichever stylesheet loads first. */
+:where(.root) :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
+:where(.root) :where(a){text-decoration:none;color:inherit;}
+:where(.root) :where(img){display:block;}
+/* The same reset reached the therapist cards from LANDING2_CSS, injected after
+   their stylesheet, so it outranked every one-class card rule: on /lp the play
+   button has no fill or edge and the card's links take the page's ink (EX-1,
+   captured that way). One class and one element outranks those rules wherever
+   this file loads, and stays under the card's two-class ones (hover, :active). */
+:where(.root) [data-therapist-card] button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
+:where(.root) [data-therapist-card] a{text-decoration:none;color:inherit;}
+:where(.root) [data-therapist-card] img{display:block;}
+.root :is(p,h1,h2,h3,h4,h5,h6):not(#_){font-family:inherit;margin:0;}
+
+.wrap{width:100%;max-width:640px;margin:0 auto;}
+
+/* ───────── header (402x72) ───────── */
+/* Figma fixes the header at 72, taller than its contents need. */
+.head{display:flex;align-items:center;justify-content:space-between;height:72px;padding:16px;background:var(--k-neutral-0);}
+.logo img{width:74px;height:23px;}
+.headRight{display:flex;align-items:center;gap:16px;}
+.login{
+  display:inline-flex;align-items:center;justify-content:center;height:34px;padding:8px 12px;
+  border-radius:59px;background:var(--k-neutral-0);box-shadow:inset 0 0 0 1px var(--k-ref-hairline),0 1px 2px rgba(191,191,191,var(--k-ref-alpha-10)),0 3px 3px rgba(191,191,191,var(--k-ref-alpha-09)),0 8px 5px rgba(191,191,191,var(--k-ref-alpha-05));
+  font-size:14px;font-weight:500;line-height:16px;color:var(--k-ref-landing-ink);
+}
+.burger{display:flex;width:24px;height:24px;}
+.burger svg{width:24px;height:24px;}
+
+/* ───────── hero (col gap 24, pad 16/16/40) ───────── */
+.hero{display:flex;flex-direction:column;gap:24px;padding:16px 16px 40px;}
+.video{
+  width:100%;padding:6px;border-radius:24px;corner-shape:var(--corner);background:var(--k-neutral-0);
+  border:1px solid var(--line);box-shadow:var(--card-shadow);
+}
+.videoInner{
+  position:relative;height:200px;border-radius:16px;corner-shape:var(--corner);overflow:hidden;background:var(--dark);
+  display:flex;align-items:center;justify-content:center;
+}
+.videoInner > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75;}
+.play{
+  position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:56px;
+  border-radius:9999px;background:var(--k-neutral-0);
+}
+.play svg{width:22px;height:22px;}
+.cap{position:absolute;left:16px;right:16px;bottom:16px;display:flex;flex-direction:column;gap:2px;}
+.capK{font-size:11px;font-weight:700;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--k-neutral-0);opacity:.5;}
+.capV{font-size:14px;font-weight:600;line-height:20px;color:var(--k-neutral-0);}
+
+.intro{display:flex;flex-direction:column;gap:16px;}
+.by{display:flex;align-items:center;gap:6px;}
+.faces{display:flex;}
+.faces img,.faces span{
+  width:32px;height:32px;border-radius:16px;object-fit:cover;background:var(--tile);
+  box-shadow:0 0 0 2px var(--k-neutral-0);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;color:var(--green);
+}
+.faces > * + *{margin-left:-8px;}
+.byText{flex:1;min-width:0;font-size:12px;font-weight:500;line-height:16px;color:var(--ink-soft);}
+.headline{display:flex;flex-direction:column;gap:12px;}
+.h1{font-size:32px;font-weight:600;line-height:40px;letter-spacing:-.64px;color:var(--ink-2);}
+.sub{font-size:16px;font-weight:400;line-height:24px;color:var(--ink-soft);}
+
+.ctas{display:flex;gap:12px;}
+.btn{
+  flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;
+  padding:0 28px;border-radius:9999px;background:linear-gradient(180deg,var(--k-green-500) 0%,var(--k-green-600) 100%);
+  box-shadow:var(--btn-shadow);color:var(--k-neutral-0);font-size:16px;font-weight:600;line-height:20px;white-space:nowrap;
+}
+.btn.isPlain{
+  background:var(--k-neutral-0);box-shadow:var(--pill-shadow);color:var(--ink);padding:0 28px 0 24px;
+}
+.btn svg{flex:none;width:24px;height:24px;}
+
+.stats{border-radius:16px;corner-shape:var(--corner);border:1px solid var(--line);overflow:hidden;background:var(--k-neutral-0);}
+.statRow{display:flex;}
+.statRow + .statRow{border-top:1px solid var(--line);}
+.stat{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:16px;}
+.stat + .stat{border-left:1px solid var(--line);}
+.statV{font-size:24px;font-weight:700;line-height:32px;letter-spacing:-.24px;color:var(--green);}
+.statK{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-soft);}
+
+/* ───────── section chrome ───────── */
+.sec{display:flex;flex-direction:column;gap:24px;padding:48px 16px;}
+.sec.isTight{padding:40px 16px;}
+.headBlock{display:flex;flex-direction:column;gap:12px;}
+.headBlock.isSmall{gap:8px;}
+.eyebrow{font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--green);}
+.h2{font-size:24px;font-weight:600;line-height:32px;letter-spacing:-.24px;color:var(--ink-2);}
+.lead{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+
+/* ───────── therapists ───────── */
+.cards{display:flex;flex-direction:column;gap:24px;align-items:center;
+  /* The cards' row used to sit in home2's .h2, whose --tile is surface-page; the
+     "See all therapists" pill was captured on it (EX-1). */
+  --tile:var(--color-k-surface-page);}
+.more{
+  display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px 12px 12px;border-radius:9999px;
+  background:var(--tile);text-align:left;
+}
+.more .faces img,.more .faces span{width:28px;height:28px;border-radius:14px;}
+.moreText{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:18px;color:var(--ink);}
+.more svg{flex:none;width:18px;height:18px;}
+
+/* ───────── reviews (370x378 panel) ───────── */
+.reviewsWrap{padding:0 16px;}
+.reviews{
+  display:flex;flex-direction:column;gap:24px;align-items:center;padding:48px 16px;
+  border-radius:24px;corner-shape:var(--corner);background:var(--tile);
+}
+.reviews .h2{text-align:center;}
+.rail{display:flex;gap:12px;width:100%;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;}
+.rail::-webkit-scrollbar{display:none;}
+.review{
+  flex:none;width:272px;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;corner-shape:var(--corner);
+  background:var(--k-neutral-0);box-shadow:var(--card-shadow);scroll-snap-align:start;
+}
+.reviewTop{display:flex;align-items:center;gap:8px;}
+.stars{display:flex;gap:2px;}
+.stars svg{width:14px;height:14px;}
+.reviewTime{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);}
+.quote{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-2);}
+.author{display:flex;align-items:center;gap:8px;}
+.initial{
+  flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;
+  background:var(--tile);box-shadow:0 0 0 1px var(--k-neutral-0),var(--pill-shadow);
+  font-size:13px;font-weight:600;color:var(--green);
+}
+.authorN{font-size:14px;font-weight:500;line-height:18px;color:var(--ink);}
+.authorM{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);}
+
+/* ───────── how it works (step rail 272) ───────── */
+.steps{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;}
+.steps::-webkit-scrollbar{display:none;}
+.step{
+  flex:none;width:272px;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:24px;corner-shape:var(--corner);
+  background:var(--k-neutral-0);border:1px solid var(--line);box-shadow:var(--card-shadow);scroll-snap-align:start;
+}
+.stepNo{
+  align-self:flex-start;padding:3px 8px;border-radius:9999px;
+  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-green-100) 100%);box-shadow:inset 0 0 0 1px var(--k-ref-mint-ring);
+  font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--green);
+}
+.stepT{font-size:18px;font-weight:600;line-height:24px;letter-spacing:-.09px;color:var(--ink);}
+.stepB{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+
+/* ───────── why card (370x523) ───────── */
+.why{
+  width:100%;padding:6px;border-radius:24px;corner-shape:var(--corner);background:var(--k-neutral-0);
+  border:1px solid var(--line);box-shadow:var(--card-shadow);
+}
+.whyBanner{
+  position:relative;height:206px;border-radius:16px;corner-shape:var(--corner);overflow:hidden;background:var(--dark);
+}
+.whyBanner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.whyStrip{
+  position:absolute;left:16px;right:16px;bottom:16px;
+  font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--k-neutral-0);
+}
+.reasons{padding:8px 12px;}
+.reason{display:flex;align-items:center;gap:12px;padding:12px 0;}
+.reason + .reason{border-top:1px solid var(--line);}
+.badge{
+  flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
+  border-radius:9999px;background:var(--k-neutral-0);box-shadow:var(--pill-shadow);
+}
+.badge svg{width:20px;height:20px;}
+.reasonText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.reasonT{font-size:14px;font-weight:600;line-height:20px;color:var(--ink);}
+.reasonB{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-soft);}
+
+/* ───────── pricing ───────── */
+.also{display:flex;flex-direction:column;gap:4px;}
+.alsoK{font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--ink-mute);}
+.alsoRow{
+  display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;text-align:left;
+  font-size:14px;font-weight:500;line-height:20px;color:var(--ink);
+}
+.alsoRow + .alsoRow{border-top:1px solid var(--line);}
+.alsoRow span{flex:1;min-width:0;}
+.alsoRow svg{flex:none;width:18px;height:18px;}
+
+/* ───────── understanding: chips and the accordion ───────── */
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{
+  padding:8px 12px;border-radius:9999px;background:var(--k-neutral-0);border:1px solid var(--line);
+  font-size:14px;font-weight:500;line-height:18px;color:var(--ink-2);
+}
+.learn{
+  width:100%;padding:4px 16px;border-radius:24px;corner-shape:var(--corner);background:var(--k-neutral-0);
+  border:1px solid var(--line);box-shadow:var(--card-shadow);
+}
+.learnRow{
+  display:flex;align-items:center;gap:12px;width:100%;padding:16px 0;text-align:left;
+  font-size:14px;font-weight:600;line-height:20px;color:var(--ink);
+}
+.learnRow span{flex:1;min-width:0;}
+.learnRow svg{flex:none;width:20px;height:20px;}
+.learnItem + .learnItem{border-top:1px solid var(--line);}
+.learnBody{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 16px;}
+.tag{
+  padding:6px 12px;border-radius:9999px;background:var(--tile);
+  font-size:14px;font-weight:500;line-height:18px;color:var(--ink-2);
+}
+
+/* ───────── blog ───────── */
+.titleRow{display:flex;align-items:center;gap:12px;}
+.titleRow .h2{flex:1;min-width:0;}
+.seeall{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:600;line-height:18px;color:var(--green);white-space:nowrap;}
+.seeall svg{width:16px;height:16px;}
+.article{flex:none;width:248px;display:flex;flex-direction:column;gap:12px;scroll-snap-align:start;}
+.article img{width:100%;height:156px;object-fit:cover;border-radius:16px;corner-shape:var(--corner);background:var(--tile);}
+.articleT{font-size:14px;font-weight:600;line-height:20px;color:var(--ink);}
+.read{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;line-height:18px;color:var(--green);}
+.read svg{width:16px;height:16px;}
+
+/* ───────── FAQ panel ───────── */
+.faqRow{
+  display:flex;align-items:center;gap:12px;width:100%;padding:16px 0;text-align:left;
+  font-size:14px;font-weight:500;line-height:20px;color:var(--ink);
+}
+.faqRow span{flex:1;min-width:0;}
+.faqRow svg{flex:none;width:20px;height:20px;}
+.faqItem + .faqItem{border-top:1px solid var(--line);}
+.faqA{padding:0 0 16px;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+
+/* ───────── final CTA (402x373) ───────── */
+.final{padding:24px 16px 48px;background:var(--tile);}
+.finalCard{
+  display:flex;flex-direction:column;justify-content:space-between;gap:24px;height:301px;padding:40px 24px 24px;
+  border-radius:24px;corner-shape:var(--corner);color:var(--k-neutral-0);
+  background:linear-gradient(180deg,rgba(6,51,39,var(--k-ref-alpha-72)) 0%,rgba(6,51,39,var(--k-ref-alpha-35)) 100%),var(--dark) url('/design/home2/hero-landscape.webp') center/cover no-repeat;
+}
+.finalText{display:flex;flex-direction:column;gap:8px;text-align:center;}
+.finalT{font-size:24px;font-weight:600;line-height:32px;letter-spacing:-.24px;color:var(--k-neutral-0);}
+.finalB{font-size:14px;font-weight:400;line-height:20px;color:var(--k-neutral-0);}
+.finalBtns{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.finalBtn{
+  display:flex;align-items:center;justify-content:center;width:100%;height:48px;padding:0 28px;
+  border-radius:9999px;background:var(--k-neutral-0);box-shadow:var(--pill-shadow);
+  font-size:16px;font-weight:600;line-height:20px;color:var(--ink);
+}
+.finalNote{font-size:12px;font-weight:500;line-height:16px;color:var(--k-neutral-0);text-align:center;}
+
+/* ───────── tablet (768 to 899) ─────────
+   A tablet is not a wide phone and not a small laptop. The hero stays stacked,
+   because the video beside the headline needs more width than this, but the
+   column grows and everything that was a list of one becomes two across. */
+@media (min-width:768px) and (max-width:899px){
+  .wrap{max-width:720px;}
+  .h1{font-size:34px;line-height:42px;letter-spacing:-.68px;}
+  .sec{padding:48px 0;}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;}
+  .cards > *{width:auto;max-width:none;}
+  .cards .more{grid-column:1 / -1;max-width:420px;justify-self:center;}
+  .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;}
+}
+
+/* ───────── tablet and laptop ─────────
+   The Figma draws only the 402 screen. Above it the page is given room rather
+   than redrawn: the column grows to 640, then the rails stop scrolling sideways
+   and become grids, and the wide sections take two columns. */
+@media (min-width:900px){
+  .wrap{max-width:1100px;padding:0 32px;}
+  .head{padding:20px 0;}
+  .hero{
+    display:grid;gap:32px 40px;padding:32px 0 56px;align-items:start;
+    grid-template-columns:minmax(0,1fr) minmax(0,420px);
+    grid-template-areas:"intro video" "ctas video" "stats stats";
+  }
+  .intro{grid-area:intro;}
+  .ctas{grid-area:ctas;align-self:start;}
+  .video{grid-area:video;}
+  .videoInner{height:260px;}
+  .stats{grid-area:stats;}
+  .stats .statRow{display:contents;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);}
+  .stat + .stat{border-left:1px solid var(--line);}
+  .statRow + .statRow .stat{border-top:0;}
+  .h1{font-size:44px;line-height:52px;letter-spacing:-.88px;}
+  .sec{padding:64px 0;}
+  .sec.isTight{padding:56px 0;}
+  /* The therapist card is 362 wide by design, so the columns are 362 and the row
+     is centred — an auto-fill of 1fr columns would leave each card adrift at the
+     left of a column much wider than itself. */
+  .cards{
+    display:grid;grid-template-columns:repeat(auto-fill,362px);gap:24px;
+    align-items:start;justify-content:center;
+  }
+  .cards .more{grid-column:1 / -1;max-width:560px;justify-self:center;}
+  .reviewsWrap{padding:0;}
+  .rail,.steps{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));overflow:visible;
+  }
+  .review,.step,.article{width:auto;}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start;}
+  .finalCard{height:auto;padding:56px 32px 40px;}
+  .finalBtn{max-width:322px;}
+}
+
+/* ───────── tracking ─────────
+   The page draws every span, link and paragraph with normal tracking (it was
+   written against the old global letter-spacing), then gives the Figma styles
+   theirs back. The :not(#_) lift (#_ matches nothing) puts the reset above each
+   part's own one-class rule, the cards' included; their own tracking rules carry
+   the same lift and one more class (TherapistCard, PlanCard). */
+.root :is(p,span,li,a,button,input,div,small):not(#_){letter-spacing:normal;}
+.root .eyebrow:not(#_),.root .capK:not(#_),.root .whyStrip:not(#_),.root .alsoK:not(#_),.root .stepNo:not(#_){letter-spacing:.55px;}
+.root .h1:not(#_){letter-spacing:-.64px;}
+.root .h2:not(#_),.root .statV:not(#_),.root .finalT:not(#_){letter-spacing:-.24px;}
+.root .stepT:not(#_){letter-spacing:-.09px;}
+/* Story 1.1: the step titles are h3s, and the old global h3 size (now only under
+   .legacy) has always set them, so the page keeps that size until Figma's 18/24
+   is taken on purpose. */
+.root .stepT:not(#_){font-size:clamp(20px,.7rem + 2.2vw,36px);line-height:1.2;}

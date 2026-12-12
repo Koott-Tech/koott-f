@@ -119,7 +119,7 @@ describe('the old site frame is out of use (requirement 15)', () => {
     ['src/app/faq/page.js', "import KoottHeader from '@/components/KoottHeader';"],
     ['src/app/faq/page.js', "import Footer from '../../components/KoottFooter.jsx';"],
     ['src/app/layout.js', "import ConditionalPadding from '@/components/ConditionalPadding'"],
-    ['src/components/landing2/Landing2.jsx', "import Menu2 from '../home2/Menu2';"],
+    ['src/components/features/landing/Landing.jsx', "import Menu2 from '../../home2/Menu2';"],
     ['src/components/Foo.jsx', "const W = dynamic(() => import('./WhatsAppWidget'));"],
     ['src/components/Foo.jsx', "const { hasOwnPhoneHeader } = require('@/lib/ownHeaderPaths');"],
     ['src/components/site/index.js', "export { default as HeaderWrapper } from '../HeaderWrapper';"],
