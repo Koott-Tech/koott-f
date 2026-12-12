@@ -41,6 +41,15 @@ for something people see all day.
 | `--km-dur-exit` | 150ms | Every exit. Leaving is quicker than arriving |
 | `--km-dur-page` | 220ms | Route fade |
 | `--km-stagger` | 45ms | Step between items in a group |
+| `--km-dur-ring-turn` | 8000ms | Profile ring: one turn per 8 s (`.km-loop-ring`) |
+| `--km-marquee-speed` | 28 (px per second, unitless) | Card concern marquee (`.km-loop-marquee`) |
+| `--km-dur-sheen` | 6000ms | Book-button sheen: one sweep per period (`.km-loop-sheen`) |
+| `--km-ease-curtain` | `cubic-bezier(0.76, 0, 0.18, 1)` | The splash curtain lift; reuse it for the Booked → Session details lift |
+| `--km-dur-curtain` | 1100ms | The splash curtain's lift |
+
+JS names (`src/lib/motion.js`): `ms.ringTurn`, `marqueeSpeed`, `ms.sheen`,
+`ease.curtain` / `easeCss.curtain`, `ms.curtain`. `src/lib/__tests__/motionTokens.test.js`
+fails if any `--km-*` token and its JS twin disagree.
 
 **Never `ease-in`** on UI: it starts slowly, at the exact moment the user is looking.
 Tailwind's own `ease-out`/`ease-in-out` are weak curves. In Tailwind, write
@@ -69,6 +78,9 @@ Tailwind's own `ease-out`/`ease-in-out` are weak curves. In Tailwind, write
 | Chevron that turns | `km-turn` | n/a |
 | Spinner | `km-spin` | n/a |
 | Skeleton | `km-skeleton` | n/a |
+| Rotating ring (profile avatar) | `km-loop-ring` on the gradient layer | n/a |
+| Marquee row (two identical sets in a track) | `km-loop-marquee` + `--km-marquee-distance` | n/a |
+| Sheen across a button | `km-loop-sheen` on the band + `--km-sheen-distance` | n/a |
 | Route change | `app/template.js` (fade only) | n/a |
 | Rare success moment | n/a | `presets.pop` |
 | Drag, swipe, gestures | n/a | `spring.gentle` |
@@ -111,6 +123,11 @@ With framer-motion, wrap in `<AnimatePresence>` and spread a preset:
 7. **Reduced motion keeps the fades and drops the movement.** The primitives do this
    for you. In framer-motion use `useReducedMotion()` with `calm(preset)`.
 8. **Infinite loops** (marquees, pulses, wiggles) stop under reduced motion.
+   The 12 Dec loops (ring, marquee, sheen) are built only on the `km-loop-*`
+   classes, which read only their loop token. One rule at the end of
+   `motion.css` (`@media (prefers-reduced-motion: reduce)`, "Loops") stills all
+   of them: a still ring, a still row, no sheen. A new loop joins that rule;
+   it never writes its own reduced-motion switch or its own timing.
 9. **No animation on keyboard-triggered actions.**
 
 ## 5. Checking motion

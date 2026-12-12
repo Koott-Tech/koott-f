@@ -14,6 +14,7 @@ export const ease = {
   out: [0.23, 1, 0.32, 1], // enter, exit, press: the default
   inOut: [0.77, 0, 0.175, 1], // something moving across the screen
   drawer: [0.32, 0.72, 0, 1], // sheets and drawers
+  curtain: [0.76, 0, 0.18, 1], // the splash curtain lift (story 1.6)
 };
 
 /** The same curves as CSS strings, for WAAPI and inline styles. */
@@ -22,6 +23,7 @@ export const easeCss = {
   inOut: 'cubic-bezier(0.77, 0, 0.175, 1)',
   drawer: 'cubic-bezier(0.32, 0.72, 0, 1)',
   hover: 'ease',
+  curtain: 'cubic-bezier(0.76, 0, 0.18, 1)',
 };
 
 /* ── Durations (milliseconds) ───────────────────────────────────────────── */
@@ -39,7 +41,14 @@ export const ms = {
   exit: 150,
   page: 220,
   stagger: 45,
+  // Loops and the curtain (story 1.6, the 12 Dec design)
+  ringTurn: 8000, // profile ring: one turn per 8 s (P3)
+  sheen: 6000, // Book-button sheen: one sweep per period
+  curtain: 1100, // the splash curtain's lift
 };
+
+/** The card concern marquee's speed, px per second (--km-marquee-speed). */
+export const marqueeSpeed = 28;
 
 /** The same durations in seconds, for motion/react. */
 export const sec = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, v / 1000]));
