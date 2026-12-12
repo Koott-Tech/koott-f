@@ -296,6 +296,21 @@ test.describe('the frame journey (requirement 18)', () => {
         expect(same, 'the footer differs for a signed-in visitor').toBe(true);
       });
 
+      await test.step('Home\'s server HTML is the same with and without the koott_session cookie (story 3.1)', async () => {
+        // Per-request nonces aside; the footer journey may publish meanwhile, so up to three pairs.
+        const page_ = (headers) => request.get('/', { headers }).then((r) => r.text()).then((h) => h.replace(/nonce="[^"]*"/g, 'nonce=""'));
+        let same = false;
+        for (let i = 0; i < 3 && !same; i += 1) {
+          const [signedOut, signedIn] = await Promise.all([
+            page_({}),
+            page_({ cookie: `${SESSION_COOKIE}=${sessionToken(USERS.client)}` }),
+          ]);
+          expect(signedOut).toContain('data-therapist-card');
+          same = signedOut === signedIn;
+        }
+        expect(same, 'Home\'s server HTML differs for a signed-in visitor').toBe(true);
+      });
+
       await test.step('after hydration: the avatar, and My sessions beside it from 1024', async () => {
         await open(page, '/faq');
         const header = page.locator('header[data-site-header]');
