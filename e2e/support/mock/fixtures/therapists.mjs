@@ -16,6 +16,12 @@ const mk = (o) => ({
   specialist_category: null,
   session_modes: ['online'],
   languages: ['Malayalam', 'English'],
+  // koott-b 3.13: the voice intro (none here: the card plays its placeholder),
+  // methods, and the Expertise values worked out from the conditions (some
+  // therapists have none, as most real ones do today).
+  voice_intro_url: null,
+  therapy_methods: [],
+  expertise: [],
   ...o,
   short_description: o.description.length > 160 ? `${o.description.slice(0, 157)}...` : o.description,
 });
@@ -24,6 +30,8 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000001',
     first_name: 'Meera',
+    expertise: ['anxiety-disorders', 'depressive-disorders', 'relationship-skills', 'overthinking', 'sleep-disorders'],
+    therapy_methods: ['cbt', 'act'],
     last_name: 'Nair',
     designation: 'Clinical Psychologist',
     experience_years: 9,
@@ -50,6 +58,8 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000003',
     first_name: 'Lakshmi',
+    expertise: ['depressive-disorders', 'bipolar-disorder', 'ocd', 'sleep-disorders'],
+    therapy_methods: ['medication-management'],
     last_name: 'Pillai',
     designation: 'Psychiatrist',
     experience_years: 12,
@@ -62,6 +72,8 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000004',
     first_name: 'Rahul',
+    expertise: ['anxiety-disorders', 'relationship-skills', 'sexual-dysfunctions'],
+    therapy_methods: ['cbt'],
     last_name: 'Menon',
     designation: 'Clinical Psychologist',
     experience_years: 7,
@@ -86,6 +98,7 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000006',
     first_name: 'Joseph',
+    expertise: ['grief-and-loss', 'loneliness', 'trauma'],
     last_name: 'Kurian',
     designation: 'Psychologist',
     experience_years: 4,
@@ -182,14 +195,22 @@ export function psychologistPackages(id) {
   };
 }
 
-/** GET /public/psychologists/order → data: soonest first; the first is free within the hour. */
+/**
+ * GET /public/psychologists/order → data: soonest first; the first is free within
+ * the hour. `availability` (3.13): free starts today / tomorrow / this week,
+ * matching the next free start (the first three today, the next two tomorrow,
+ * the last later this week).
+ */
 export function psychologistOrder() {
   const minutes = [25, 150, 300, 1560, 1680, 3000];
+  const today = [true, true, true, false, false, false];
+  const tomorrow = [true, false, true, true, true, false];
   return {
     order: THERAPISTS.map((t, i) => ({
       id: t.id,
       nextAvailableAt: new Date(FIXED_NOW_MS + minutes[i] * 60_000).toISOString(),
       slotsOnDay: [3, 2, 4, 1, 2, 3][i],
+      availability: { today: today[i], tomorrow: tomorrow[i], thisWeek: true },
     })),
   };
 }

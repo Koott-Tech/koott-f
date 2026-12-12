@@ -56,6 +56,12 @@ export interface Therapist extends Open {
   seo_title?: string | null;
   seo_description?: string | null;
   bookable?: boolean;
+  /** After koott-b migration 0048 (story 3.13): an https URL, or null. */
+  voice_intro_url?: string | null;
+  /** Method values (labels from /tags `method`), 3.13. */
+  therapy_methods?: string[];
+  /** Expertise values in sort order (labels from /tags `expertise`), 3.13. */
+  expertise?: string[];
 }
 
 export interface TherapistList extends Open {
@@ -91,6 +97,38 @@ export interface TherapistOrderEntry {
   id: string;
   nextAvailableAt: string | null;
   slotsOnDay?: number | null;
+  /** Free starts today / tomorrow / within the week (3.13). */
+  availability?: { today: boolean; tomorrow: boolean; thisWeek: boolean };
+}
+
+/** One row of a tag kind (GET /tags). Expertise rows carry the conditions they cover. */
+export interface TagOption {
+  value: string;
+  label: string;
+  sortOrder: number;
+  isActive: boolean;
+  conditions?: string[];
+}
+
+export interface TagOptions extends Open {
+  tags: Partial<Record<'condition' | 'language' | 'method' | 'type' | 'mode' | 'expertise', TagOption[]>>;
+  ready?: boolean;
+}
+
+/** A curated review (GET /public/reviews): initials only, the quote without quotation marks. */
+export interface CuratedReview {
+  id: string;
+  quote: string;
+  initials: string;
+  rating: number;
+  concern: string | null;
+  sessions: number | null;
+  /** 'YYYY-MM-DD' or null. */
+  reviewedOn: string | null;
+}
+
+export interface CuratedReviews extends Open {
+  reviews: CuratedReview[];
 }
 
 export interface TherapistOrder extends Open {

@@ -28,6 +28,8 @@ export function orderFromList(order) {
     nextAt: new Map(order.map((o) => [String(o.id), o.nextAvailableAt || null])),
     // How many free starts are left on that first free day ("+2 slots" on a card).
     slotsOnDay: new Map(order.map((o) => [String(o.id), o.slotsOnDay ?? null])),
+    // Free starts today / tomorrow / this week (3.13), for the Availability filter.
+    availability: new Map(order.map((o) => [String(o.id), o.availability || null])),
   };
 }
 

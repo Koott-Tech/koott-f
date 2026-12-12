@@ -11,6 +11,8 @@
 // ctx.raw(status, body[, headers]) for anything else (e.g. a login's Set-Cookie). Paths are matched without the /api prefix.
 
 import { blogList, siteConfig } from './fixtures/site.mjs';
+import { curatedReviews } from './fixtures/reviews.mjs';
+import { tagOptions } from './fixtures/tags.mjs';
 import {
   psychologistBySlug, psychologistCacheVersion, psychologistDetails, psychologistList, psychologistOrder,
   psychologistPackages, psychologistRange, psychologistSlots,
@@ -75,6 +77,8 @@ export const ROUTES = [
   ['GET', '/availability/public/psychologist/:id/slots', (ctx) => psychologistSlots(ctx.params.id, ctx.query)],
   ['GET', '/availability/psychologist/:id/range', () => psychologistRange()],
   ['GET', '/public/psychologists/cache-version', () => psychologistCacheVersion()],
+  ['GET', '/public/reviews', () => curatedReviews()],
+  ['GET', '/tags', () => tagOptions()],
 
   // Content.
   ['GET', '/blogs', (ctx) => blogList({ limit: ctx.query.limit })],

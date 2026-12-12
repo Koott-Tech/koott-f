@@ -19,7 +19,7 @@ import { read } from './read';
 import { request, type RequestOptions } from './request';
 import { TAG, type Tag } from './tags';
 import type {
-  BlogPost, Career, Envelope, EventPage, TherapistDetails, TherapistList, TherapistOrder, TherapistPackages,
+  BlogPost, Career, CuratedReviews, Envelope, EventPage, TagOptions, TherapistDetails, TherapistList, TherapistOrder, TherapistPackages,
 } from './types';
 
 /** How a server component wants a read cached (all optional; the browser passes nothing). */
@@ -116,6 +116,27 @@ export const therapists = {
 
   /** GET /public/psychologists/cache-version — the listing's local-cache key. */
   cacheVersion: () => request<Envelope<{ cache_version?: number }>>('/public/psychologists/cache-version'),
+};
+
+// ---- tag vocabulary and curated reviews (koott-b 3.13; read by Home, story 3.15) ----
+
+export const tags = {
+  /**
+   * GET /tags — every tag kind's rows (condition, language, method, type, mode,
+   * expertise); the Expertise rows carry `conditions`. Tagged `therapists`: a tag
+   * save in koott-b clears it.
+   */
+  options: read('public', '/tags', (o?: ReadOptions) =>
+    request<Envelope<TagOptions>>('/tags', readOptions(o, TAG.therapists))),
+};
+
+export const reviews = {
+  /**
+   * GET /public/reviews — the curated reviews (initials only), at most 20, in
+   * their order. Tagged `pages`: a review write in koott-b clears it.
+   */
+  list: read('public', '/public/reviews', (o?: ReadOptions) =>
+    request<Envelope<CuratedReviews>>('/public/reviews', readOptions(o, TAG.pages))),
 };
 
 // ---- blog ---------------------------------------------------------------------
@@ -319,5 +340,5 @@ export const newsletter = {
     }),
 };
 
-export const publicApi = { therapists, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
+export const publicApi = { therapists, tags, reviews, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
 export default publicApi;
