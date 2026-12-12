@@ -43,12 +43,12 @@ export const ms = {
   stagger: 45,
   // Loops and the curtain (story 1.6, the 12 Dec design)
   ringTurn: 8000, // profile ring: one turn per 8 s (P3)
-  sheen: 6000, // Book-button sheen: one sweep per period
+  sheen: 4000, // Book-button sheen: one sweep per period (Figma: 3 sweeps in 12 s, story 3.15)
   curtain: 1100, // the splash curtain's lift
 };
 
 /** The card concern marquee's speed, px per second (--km-marquee-speed). */
-export const marqueeSpeed = 28;
+export const marqueeSpeed = 30; // Figma: 361 px per 12 s (story 3.15)
 
 /** The same durations in seconds, for motion/react. */
 export const sec = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, v / 1000]));

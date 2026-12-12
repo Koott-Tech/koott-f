@@ -42,8 +42,8 @@ for something people see all day.
 | `--km-dur-page` | 220ms | Route fade |
 | `--km-stagger` | 45ms | Step between items in a group |
 | `--km-dur-ring-turn` | 8000ms | Profile ring: one turn per 8 s (`.km-loop-ring`) |
-| `--km-marquee-speed` | 28 (px per second, unitless) | Card concern marquee (`.km-loop-marquee`) |
-| `--km-dur-sheen` | 6000ms | Book-button sheen: one sweep per period (`.km-loop-sheen`) |
+| `--km-marquee-speed` | 30 (px per second, unitless; Figma 361 px / 12 s, story 3.15) | Card concern marquee (`.km-loop-marquee`; TherapistCard's drift reads `marqueeSpeed`) |
+| `--km-dur-sheen` | 4000ms | Book-button sheen: one sweep per period (`.km-loop-sheen`; Figma 3 sweeps / 12 s, story 3.15; TherapistCard's Book now) |
 | `--km-ease-curtain` | `cubic-bezier(0.76, 0, 0.18, 1)` | The splash curtain lift; reuse it for the Booked → Session details lift |
 | `--km-dur-curtain` | 1100ms | The splash curtain's lift |
 

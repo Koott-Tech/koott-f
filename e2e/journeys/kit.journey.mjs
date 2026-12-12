@@ -771,12 +771,12 @@ for (const width of [390, 1280]) {
       const ring = await loopStyle(page.getByTestId('loop-ring'));
       expect(ring).toMatchObject({ name: 'km-spin', duration: '8s' });
       const sheen = await loopStyle(page.getByTestId('loop-sheen'));
-      expect(sheen).toMatchObject({ name: 'km-sheen', duration: '6s' });
+      expect(sheen).toMatchObject({ name: 'km-sheen', duration: '4s' });
       const marquee = await loopStyle(page.getByTestId('loop-marquee'));
       expect(marquee.name).toBe('km-marquee');
       const distance = Number(marquee.distance);
       expect(distance).toBeGreaterThan(100);
-      expect(parseFloat(marquee.duration)).toBeCloseTo(distance / 28, 2);
+      expect(parseFloat(marquee.duration)).toBeCloseTo(distance / 30, 2);
       // It really moves.
       const at = () => page.getByTestId('loop-marquee').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
       const first = await at();

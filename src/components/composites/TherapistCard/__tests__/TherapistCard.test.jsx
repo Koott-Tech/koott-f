@@ -82,3 +82,42 @@ test('no hint on a card that is not the hinted one, or before the splash lifts',
   act(() => { document.body.classList.add('loaded'); });
   unmount();
 });
+
+// Story 3.15: the Language tile's tooltip (Figma 10255:22017).
+describe('language tooltip', () => {
+  const FIVE = { ...MEERA, languages: ['Malayalam', 'Hindi', 'Tamil', 'Telugu', 'English'] };
+
+  test('one language: a plain tile, no button', () => {
+    render(card({ therapist: { ...MEERA, languages: ['Malayalam'] } }));
+    expect(screen.queryByRole('button', { name: /Languages:/ })).toBeNull();
+    expect(screen.getByText('Malayalam')).toBeInTheDocument();
+  });
+
+  test('the tile opens the full list; the close button closes it and focus returns', async () => {
+    render(card({ therapist: FIVE }));
+    const tile = screen.getByRole('button', { name: 'Languages: Malayalam and 4 more' });
+    expect(tile).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(tile);
+    expect(tile).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('dialog', { name: 'Languages' })).toHaveTextContent('Malayalam, Hindi, Tamil, Telugu, English');
+    await userEvent.click(screen.getByRole('button', { name: 'Close the language list' }));
+    expect(screen.queryByRole('dialog', { name: 'Languages' })).toBeNull();
+    expect(tile).toHaveFocus();
+  });
+
+  test('Esc closes it (keyboard), and so does a tap outside', async () => {
+    render(<><button type="button">Elsewhere</button>{card({ therapist: FIVE })}</>);
+    const tile = screen.getByRole('button', { name: /Languages:/ });
+    tile.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('dialog', { name: 'Languages' })).toBeInTheDocument();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Close the language list' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Languages' })).toBeNull();
+    expect(tile).toHaveFocus();
+    await userEvent.click(tile);
+    await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(screen.queryByRole('dialog', { name: 'Languages' })).toBeNull();
+  });
+});

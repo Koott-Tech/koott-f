@@ -41,8 +41,8 @@
      these tokens through the .km-loop-* classes below, so the one reduced-motion
      rule at the end of this file stills all of them. */
   --km-dur-ring-turn: 8000ms;  /* profile ring: one turn per 8 s (P3) */
-  --km-marquee-speed: 28;      /* card concern marquee, px per second (unitless, for calc) */
-  --km-dur-sheen: 6000ms;      /* Book-button sheen: one sweep per period */
+  --km-marquee-speed: 30;      /* card concern marquee, px per second (unitless, for calc); Figma 361 px / 12 s (story 3.15) */
+  --km-dur-sheen: 4000ms;      /* Book-button sheen: one sweep per period; Figma 3 sweeps / 12 s (story 3.15) */
   --km-ease-curtain: cubic-bezier(0.76, 0, 0.18, 1); /* splash curtain lift (layout.js) */
   --km-dur-curtain: 1100ms;    /* the splash curtain's lift */
 }

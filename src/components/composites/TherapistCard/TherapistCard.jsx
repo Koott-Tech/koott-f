@@ -21,13 +21,20 @@
  * (AvailabilityLine), and its links to the profile and booking. The labels stay
  * "View Profile" and "Book now" (EX-4's "Book a session" / "View profile" is held,
  * story 3.1 Status). Styled by TherapistCard.module.css.
+ *
+ * Story 3.15 (Figma 10255:22017): with more than one language the Language tile
+ * is a button that opens a tooltip with the full list and a close button; it
+ * closes on close, a tap outside and Esc (focus back on the tile). The marquee
+ * and the Book now sheen run on 1.6's loop tokens (marqueeSpeed, .km-loop-sheen
+ * on --km-dur-sheen) at Figma's timings.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { VoiceRing, useIntroAudio } from '../VoiceRing';
 import { AvailabilityLine } from '../AvailabilityLine';
+import { marqueeSpeed } from '@/lib/motion';
 import styles from './TherapistCard.module.css';
 
 /** Koott has no recorded introductions yet: every card plays this short clip. */
@@ -35,8 +42,8 @@ export const VOICE_PLACEHOLDER = '/audio/voice-placeholder.m4a';
 /** Set once the visitor has played a voice note or closed the "tap to listen" hint;
     after that the hint never comes back in this browser. */
 export const HINT_KEY = 'koott_listen_hint_dismissed';
-/** Marquee speed for the concern pills, px per second. */
-const MARQUEE_PX_S = 28;
+/** Marquee speed for the concern pills, px per second: 1.6's --km-marquee-speed (lib/motion). */
+const MARQUEE_PX_S = marqueeSpeed;
 
 /* One observer for every card: a card off screen gets data-off, which pauses its
    looping animations (sheen, bolt glint, marquee, halo) in CSS and the marquee's
@@ -72,6 +79,78 @@ const rememberHintDismissed = () => {
  * row still drags).
  */
 const AUTO_SPEED = -MARQUEE_PX_S;
+/**
+ * The Language tile. One language: a plain tile. More: a button ("Malayalam +1")
+ * that opens the full list above it (Figma 10255:22017).
+ */
+function LanguageTile({ langs }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef(null);
+  const tile = useRef(null);
+  const id = useId();
+  const first = langs[0] || 'Malayalam';
+  const more = langs.length - 1;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      tile.current?.focus();
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const value = (
+    <>
+      <span className={styles.statL}>Language</span>
+      <span className={styles.statV}>
+        {first}
+        {more > 0 && <small>+{more}</small>}
+      </span>
+    </>
+  );
+  if (more < 1) return <div className={styles.stat}>{value}</div>;
+  return (
+    <div className={styles.langWrap} ref={wrap}>
+      <button
+        type="button"
+        ref={tile}
+        className={clsx(styles.stat, styles.langTile)}
+        aria-expanded={open}
+        aria-controls={id}
+        aria-label={`Languages: ${first} and ${more} more`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {value}
+      </button>
+      {open && (
+        <div className={styles.langTip} id={id} role="dialog" aria-label="Languages" data-lang-tooltip="">
+          <span className={styles.langIcon} aria-hidden="true">
+            <img src="/design/card2/translate.svg" alt="" width={18} height={18} style={{ width: 18, height: 18 }} />
+          </span>
+          <p className={styles.langList}>{langs.join(', ')}</p>
+          <button
+            type="button"
+            className={styles.langClose}
+            aria-label="Close the language list"
+            onClick={() => { setOpen(false); tile.current?.focus(); }}
+          >
+            <img src="/design/card2/tooltip-close.svg" alt="" width={18} height={18} style={{ width: 18, height: 18 }} />
+          </button>
+          <img className={styles.langPointer} src="/design/card2/tooltip-pointer.svg" alt="" width={24} height={9} style={{ width: 24, height: 9 }} aria-hidden="true" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ConcernMarquee({ tags }) {
   const box = useRef(null);
   const track = useRef(null);
@@ -336,13 +415,7 @@ export function TherapistCard({
             <span className={styles.statL}>Experience</span>
             <span className={styles.statV}>{t.years ? `${t.years}+ yrs` : '—'}</span>
           </div>
-          <div className={styles.stat}>
-            <span className={styles.statL}>Language</span>
-            <span className={styles.statV}>
-              {langs[0] || 'Malayalam'}
-              {langs.length > 1 && <small>+{langs.length - 1}</small>}
-            </span>
-          </div>
+          <LanguageTile langs={langs} />
           <div className={styles.stat}>
             <span className={styles.statL}>Per session</span>
             <span className={styles.statV}>{t.price ? `₹${t.price.toLocaleString('en-IN')}` : '—'}</span>
@@ -354,7 +427,11 @@ export function TherapistCard({
 
       <div className={styles.avail}>
         <AvailabilityLine nextAt={nextAt} slotsOnDay={slotsOnDay} />
-        <Link className={styles.book} href={bookHref}>Book now</Link>
+        <Link className={styles.book} href={bookHref}>
+          Book now
+          {/* The band of light (1.6's .km-loop-sheen on --km-dur-sheen; still with reduced motion). */}
+          <span className={clsx(styles.sheen, 'km-loop-sheen')} aria-hidden="true" />
+        </Link>
       </div>
     </article>
   );

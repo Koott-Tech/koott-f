@@ -48,8 +48,8 @@ describe('motion.css and lib/motion.js', () => {
 
   it('holds the 12 Dec loops and the curtain lift (story 1.6)', () => {
     expect(tokens['--km-dur-ring-turn']).toBe('8000ms');
-    expect(tokens['--km-marquee-speed']).toBe('28');
-    expect(tokens['--km-dur-sheen']).toBe('6000ms');
+    expect(tokens['--km-marquee-speed']).toBe('30');
+    expect(tokens['--km-dur-sheen']).toBe('4000ms');
     expect(tokens['--km-ease-curtain']).toBe('cubic-bezier(0.76, 0, 0.18, 1)');
     expect(tokens['--km-dur-curtain']).toBe('1100ms');
   });
