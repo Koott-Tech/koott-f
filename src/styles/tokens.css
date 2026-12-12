@@ -107,6 +107,8 @@
   --k-lime-250: #D9F27A; /* the good-fit list's tick circle */
   --k-violet-50: #F3F0FC; /* "Better in person if you" card */
   --k-olive-700: #487A06; /* the closing call-to-action card */
+  --k-amber-star: #F0A817; /* review and rating stars */
+  --k-whatsapp-green: #45C756; /* the help card's WhatsApp mark */
   /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */
   --k-mint-25: #F0FBED;
   --k-mint-75: #EAF3ED;

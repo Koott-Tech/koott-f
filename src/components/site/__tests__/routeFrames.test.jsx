@@ -53,7 +53,8 @@ describe('public routes (requirement 8)', () => {
 describe('Home and /lp draw their own top bar (requirements 9, 13)', () => {
   test('Home: no site header, the footer and WhatsApp', () => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/app/page.js'), 'utf8');
-    expect(source).toMatch(/<PageShell header="none">\s*<Home /);
+    // Story 3.15: the footer reaches up under Home's closing card.
+    expect(source).toMatch(/<PageShell header="none" footerOverlap=\{HOME_FOOTER_OVERLAP\}>\s*<Home /);
   });
 
   test('/lp: no site header, the footer and WhatsApp', () => {

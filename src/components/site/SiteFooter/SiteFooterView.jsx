@@ -79,10 +79,16 @@ function Column({ title, children, className }) {
  *   <SiteFooterView />                                    today's footer
  *   <SiteFooterView content={footerContent(stored)} />   the editor's content in its places
  */
-export function SiteFooterView({ content = DEFAULT_CONTENT, className }) {
+export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap = 0 }) {
   const { findHelp, koott, support, legal, socials, copyright, crisis, helpline, company, address } = content;
+  // `overlap` (px, story 3.15): the footer reaches up under the page's last block; 0: as before.
+  const lap = Number(overlap) > 0 ? Math.round(Number(overlap)) : 0;
   return (
-    <footer className={clsx(styles.footer, className)} data-site-footer="">
+    <footer
+      className={clsx(styles.footer, lap && styles.overlap, className)}
+      data-site-footer=""
+      style={lap ? { '--k-footer-overlap': `${lap}px` } : undefined}
+    >
       <div className={styles.inner}>
         <div className={styles.grid}>
           <div className={styles.brand}>

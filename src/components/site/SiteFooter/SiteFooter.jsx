@@ -67,9 +67,9 @@ export async function readFooterContent() {
   }
 }
 
-export async function SiteFooter({ className }) {
+export async function SiteFooter({ className, overlap = 0 }) {
   const content = await readFooterContent();
-  return <SiteFooterView content={content} className={className} />;
+  return <SiteFooterView content={content} className={className} overlap={overlap} />;
 }
 
 export default SiteFooter;

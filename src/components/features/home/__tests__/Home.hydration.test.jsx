@@ -43,6 +43,9 @@ const INITIAL = {
     { id: 't2', nextAvailableAt: new Date(BROWSER_NOW.getTime() + 30 * 60_000).toISOString(), slotsOnDay: 1 },
   ],
   at: SERVER_NOW.getTime(),
+  // Story 3.15: a curated review's "2 weeks ago" is read from the browser's clock.
+  expertise: [{ value: 'anxiety-disorders', label: 'Anxiety disorders', sortOrder: 10, isActive: true }],
+  reviews: [{ id: 'r1', quote: 'Simple and private.', initials: 'R.', rating: 5, concern: 'Anxiety', sessions: 6, reviewedOn: '2026-11-25' }],
 };
 
 const realResolved = Intl.DateTimeFormat.prototype.resolvedOptions;
@@ -72,6 +75,8 @@ it('hydrates the server HTML with no recoverable error when server and browser c
   expect(html).toContain('Meera Nair');
   expect(html).toContain('Arun Nair');
   expect(html).not.toMatch(/Today,|Tomorrow,|\d+ min</);
+  expect(html).toContain('Simple and private.');
+  expect(html).not.toMatch(/weeks? ago/);
 
   jest.setSystemTime(BROWSER_NOW);
   jest.restoreAllMocks();

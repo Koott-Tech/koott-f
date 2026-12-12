@@ -84,3 +84,19 @@ describe('SiteFooter', () => {
     expect(new Set(phones)).toEqual(new Set(['86060 40400']));
   });
 });
+
+// Story 3.15: `overlap` lets the footer reach up under a page's last block
+// (Home's closing card); without it the footer draws exactly as before.
+describe('SiteFooter overlap', () => {
+  test('none by default: no class, no style', () => {
+    const html = renderToStaticMarkup(<SiteFooter />);
+    expect(html).not.toContain('--k-footer-overlap');
+    expect(renderToStaticMarkup(<SiteFooter overlap={0} />)).toBe(html);
+  });
+
+  test('a number sets the overlap', () => {
+    render(<SiteFooter overlap={120} />);
+    const footer = screen.getByRole('contentinfo');
+    expect(footer.getAttribute('style')).toContain('--k-footer-overlap: 120px');
+  });
+});

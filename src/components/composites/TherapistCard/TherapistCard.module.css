@@ -167,6 +167,9 @@
    a button that looks like the other tiles, and its tooltip above it. */
 .langWrap{position:relative;flex:1;min-width:0;display:flex;}
 .langTile{flex:1;margin:0;text-align:left;cursor:pointer;}
+/* Two classes: /lp resets every button in a card ([data-therapist-card] button,
+   one attribute and one element), so the tile keeps the other tiles' fill there too. */
+.card .langTile{padding:8px;background:var(--k-neutral-25);}
 .langTile:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 .langTip{
   position:absolute;z-index:3;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);

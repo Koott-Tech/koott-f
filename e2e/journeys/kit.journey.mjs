@@ -37,6 +37,12 @@
 // Story 3.10 adds PlanCard there too, at 390 and 1280: its price, unit, three
 // included lines and its booking link, at most 362 wide.
 //
+// Story 3.15 adds FilterChipRow and FilterSheet there, inside the 12 Dec scope,
+// at 390 and 1280: the chips and their active state with a count; the sheet
+// opening on the chip's pane, portalled into the scope, Clear All clearing the
+// draft only, Apply applying, Filters reopening on the applied pane, and Esc
+// dropping a new tick.
+//
 // Runs with the journeys (npm run journeys): the same offline production build
 // and mock backend, no secrets. To scan a new part, put it on the kit page.
 
@@ -573,7 +579,7 @@ for (const width of [390, 1280]) {
   test.describe(`kit page reference composites at ${width}`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
 
-    test(`TherapistCard, VoiceRing, AvailabilityLine and PlanCard at ${width}`, async ({ page, baseURL }) => {
+    test(`TherapistCard, VoiceRing, AvailabilityLine, PlanCard, FilterChipRow and FilterSheet at ${width}`, async ({ page, baseURL }) => {
       const { api } = await startJourney(page, { baseURL });
       await page.goto('/kit');
       const ref = page.getByTestId('reference-kit');
@@ -643,6 +649,51 @@ for (const width of [390, 1280]) {
         const box = await plan.boundingBox();
         expect(box.width).toBeLessThanOrEqual(362);
         expect(box.width).toBeGreaterThan(300);
+      });
+
+      await test.step('FilterChipRow: Filters, the divider, four chips; one with a count is active', async () => {
+        const demo = page.getByTestId('filter-demo');
+        await demo.scrollIntoViewIfNeeded();
+        await expect(demo).toHaveAttribute('data-k-skin', 'dec12');
+        const row = demo.getByRole('group', { name: 'Filters', exact: true });
+        await expect(row.getByRole('button')).toHaveText(['Filters', 'Expertise', 'Language', 'Availability', 'Price']);
+        const example = demo.getByRole('group', { name: 'Filters, one applied (example)' });
+        await expect(example.getByRole('button', { name: 'Expertise · 2' })).toHaveAttribute('data-active', '');
+        await expect(example.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
+        // Chips are at least 32 tall; the row scrolls sideways with no scrollbar.
+        const chip = await row.getByRole('button', { name: 'Expertise' }).boundingBox();
+        expect(chip.height).toBeGreaterThanOrEqual(32);
+        const scroller = row.locator('> div').first();
+        expect(await scroller.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+      });
+
+      await test.step('FilterSheet: opens on the chip, stages ticks, Clear All, Apply, Esc drops the draft', async () => {
+        const demo = page.getByTestId('filter-demo');
+        const row = demo.getByRole('group', { name: 'Filters', exact: true });
+        await row.getByRole('button', { name: 'Price' }).click();
+        const sheet = page.getByRole('dialog', { name: 'Filters' });
+        await expect(sheet).toBeVisible();
+        // Portalled into the scope, so it takes the 12 Dec look.
+        expect(await sheet.evaluate((el) => Boolean(el.closest('[data-k-skin="dec12"]')))).toBe(true);
+        await expect(sheet.getByRole('tab', { name: 'Price' })).toHaveAttribute('aria-selected', 'true');
+        await expect(sheet.getByRole('button', { name: 'Apply Filter' })).toBeDisabled();
+        await sheet.locator('label', { hasText: 'Under ₹1,000' }).click();
+        await expect(sheet.getByRole('button', { name: 'Clear All' })).toBeEnabled();
+        await sheet.getByRole('button', { name: 'Clear All' }).click();
+        await expect(sheet).toBeVisible();
+        await expect(sheet.getByRole('button', { name: 'Clear All' })).toBeDisabled();
+        await sheet.locator('label', { hasText: 'Under ₹1,000' }).click();
+        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await expect(sheet).toBeHidden();
+        await expect(demo.getByTestId('filter-applied')).toHaveText('{"price":["under-1000"]}');
+        await expect(row.getByRole('button', { name: 'Price · 1' })).toHaveAttribute('data-active', '');
+        // Filters opens on the applied pane; Esc throws a new tick away.
+        await row.getByRole('button', { name: 'Filters' }).click();
+        await expect(sheet.getByRole('tab', { name: 'Price' })).toHaveAttribute('aria-selected', 'true');
+        await sheet.locator('label', { hasText: '₹2,000 and above' }).click();
+        await page.keyboard.press('Escape');
+        await expect(sheet).toBeHidden();
+        await expect(demo.getByTestId('filter-applied')).toHaveText('{"price":["under-1000"]}');
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);

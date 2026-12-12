@@ -1,7 +1,7 @@
 /**
- * Home — built from the design files "Home_Final.pdf" (laptop) and
- * "Home mobile Updated.pdf" (phone). Its copy is static, in
- * data/koottHomeContent.js; nothing is fetched for it.
+ * Home — the 12 Dec Figma (story 3.15; features/home/Home). The list, the card
+ * order, the Expertise vocabulary and the curated reviews are read on the server
+ * (lib/homeTherapists), the same for every visitor.
  *
  * Server component on purpose: `metadata` cannot be exported from a client
  * component. The UI lives in KoottHome, which is a client component because the
@@ -17,6 +17,9 @@ import { PageShell } from '@/components/site/PageShell';
 import { buildMetadata, PAGE_SEO, organizationJsonLd, JsonLd } from '@/lib/seo';
 import { getHomeTherapists } from '@/lib/homeTherapists';
 
+// The closing call-to-action card sits this far (px) over the footer (story 3.15, Figma 7858:79928).
+const HOME_FOOTER_OVERLAP = 120;
+
 export const metadata = buildMetadata(PAGE_SEO.home);
 
 // Rebuilt in the background at most once a minute (the card order's lifetime); the
@@ -31,11 +34,11 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
-      {/* Koott 2.0 home (Figma "Home (WIP)"). It carries its own header inside the hero
-          (its menu button opens SiteMenu), so its frame has no site header: only the
-          footer and the WhatsApp button (story 2.1). The previous home (KoottHome) is
-          still in the repository, unused, so the swap is easy to reverse. */}
-      <PageShell header="none">
+      {/* Koott 2.0 home (the 12 Dec Figma, story 3.15). It carries its own bar inside the
+          hero (its menu button opens SiteMenu), so its frame has no site header: only the
+          footer, which reaches up under the closing card, and the WhatsApp button. The
+          previous home (KoottHome) is still in the repository, unused. */}
+      <PageShell header="none" footerOverlap={HOME_FOOTER_OVERLAP}>
         <Home initial={initial} />
       </PageShell>
     </>

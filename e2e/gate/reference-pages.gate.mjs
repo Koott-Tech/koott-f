@@ -58,19 +58,41 @@ for (const pg of PAGES) {
   });
 }
 
-/* Home states the 84 shots above don't take (story 3.1, requirement 1). Recorded
-   from the code as it was before Home moved onto shared parts, so the move is
-   checked in these states too. Each opens Home as above, does one thing, puts
-   the page back at the top and lets the fake clock run, then captures.
-     FAQ        the second question open (the first is open on load, so it is
-                already in the Home shots): the toggle state
-     tab        "Clinical Psychology" picked: the filtered list and the tab's bar
-     follow-up  the signed-in client's follow-up sheet (FollowUpSheet), the sheet only
-   FAQ and tab mask the cards' portrait ring (ringMaskedOptions: a known flake,
-   fix held); the follow-up sheet has no ring in view, so it masks nothing more. */
+/* Home states the 84 shots above don't take (story 3.1, requirement 1; story 3.15
+   replaced the category tab with the 12 Dec states). Each opens Home as above,
+   does one thing, lets the fake clock run, then captures.
+     FAQ            the second question open (the first is open on load, so it is
+                    already in the Home shots): the toggle state
+     follow-up      the signed-in client's follow-up sheet (FollowUpSheet), the sheet only
+   Story 3.15 (Figma 7858:80302, 8036:30214, 10255:22017, 10214:11203, 10213:7218):
+     sticky         scrolled into the list, then a little back up: the fixed bar,
+                    the search and the chips (the screen)
+     compact        scrolled into the list: the fixed bar and the search with the
+                    round filter button (the screen)
+     tooltip        the first card's Language tile open (the card)
+     sheet empty    the Expertise chip's sheet, nothing ticked (the screen)
+     sheet picked   two Expertise rows ticked in the draft, not applied (the screen)
+     filtered       Anxiety disorders applied: the narrowed list and "Expertise · 1"
+   Every shot with a card in view masks the portrait ring (ringMaskedOptions: a
+   known flake, fix held); the follow-up sheet has none in view. */
 const toTop = async (page) => {
   await page.evaluate(() => window.scrollTo(0, 0));
   await advance(page);
+};
+/** Scroll to y and let the page's scroll handler (one frame) and the bar settle.
+    The browser sends its own scroll event on its next real frame, which can land
+    after the fake clock has moved; sending one now makes the frame run in advance(). */
+const scrollToY = async (page, y) => {
+  await page.evaluate((to) => { window.scrollTo(0, to); window.dispatchEvent(new Event('scroll')); }, y);
+  await advance(page, 500);
+};
+/** The finder's top, in page px (the fixed bar shows past it). */
+const finderTop = (page) => page.getByRole('searchbox', { name: 'Search for a therapist or a concern' }).first()
+  .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+const openExpertise = async (p) => {
+  await p.getByRole('group', { name: 'Filters' }).first().getByRole('button', { name: 'Expertise' }).click();
+  await p.getByRole('dialog', { name: 'Filters' }).waitFor({ state: 'visible' });
+  await advance(p);
 };
 const HOME_STATES = [
   {
@@ -83,11 +105,66 @@ const HOME_STATES = [
     },
   },
   {
-    id: 'home-tab-clinical',
-    name: 'Home · Clinical Psychology tab',
+    id: 'home-sticky-chips',
+    name: 'Home · sticky search and chips',
     maskRing: true,
     act: async (p) => {
-      await p.getByRole('button', { name: 'Clinical Psychology', exact: true }).click();
+      const top = await finderTop(p);
+      await scrollToY(p, top + 900);
+      await scrollToY(p, top + 700);
+    },
+    capture: (p) => p,
+  },
+  {
+    id: 'home-compact-bar',
+    name: 'Home · compact bar',
+    maskRing: true,
+    act: async (p) => {
+      const top = await finderTop(p);
+      await scrollToY(p, top + 700);
+    },
+    capture: (p) => p,
+  },
+  {
+    id: 'home-language-tooltip',
+    name: 'Home · language tooltip open',
+    maskRing: true,
+    act: async (p) => {
+      await p.getByRole('button', { name: /^Languages:/ }).first().click();
+      await advance(p);
+    },
+    capture: (p) => p.locator('[data-therapist-card]').first(),
+  },
+  {
+    id: 'home-filter-sheet-empty',
+    name: 'Home · filter sheet, nothing ticked',
+    maskRing: true,
+    act: openExpertise,
+    capture: (p) => p,
+  },
+  {
+    id: 'home-filter-sheet-selected',
+    name: 'Home · filter sheet, two ticked',
+    maskRing: true,
+    act: async (p) => {
+      await openExpertise(p);
+      const sheet = p.getByRole('dialog', { name: 'Filters' });
+      await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
+      await sheet.locator('label', { hasText: 'Depressive disorders' }).click();
+      await advance(p);
+    },
+    capture: (p) => p,
+  },
+  {
+    id: 'home-filter-applied',
+    name: 'Home · Expertise filter applied',
+    maskRing: true,
+    act: async (p) => {
+      await openExpertise(p);
+      const sheet = p.getByRole('dialog', { name: 'Filters' });
+      await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
+      await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+      await sheet.waitFor({ state: 'hidden' });
       await toTop(p);
     },
   },

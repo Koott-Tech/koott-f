@@ -1,39 +1,53 @@
 'use client';
 
 /**
- * Home — Koott 2.0 (features/home since story 3.1; was components/home2/Home2).
+ * Home — the 12 Dec Figma (story 3.15; features/home since story 3.1).
  *
- * Built to the Figma file "Koott 2.0" (EzLwBjoYNqTa9RMEmOfyQO), section Home (WIP),
- * screen "Home mobile · DS2 test" (7858:79928). The phone design is 402 px wide and
- * every size, space, weight and colour below is taken from it; the laptop layout is the
- * same page widened (see Home.module.css). The therapist cards are the shared
- * TherapistCard (components/composites).
+ * Built to Figma "Home mobile · DS2 test" (7858:79928) as it stood on 12 Dec,
+ * drawn at 402, with its states: the sticky search and chips (7858:80302), the
+ * compact bar (8036:30214), the language tooltip (10255:22017, inside the
+ * shared TherapistCard) and the filter sheet (10214:11203 / 10213:7218). The
+ * page's own root carries data-k-skin="dec12", so the 12 Dec values apply here
+ * only; the login sheet, the site menu and the follow-up sheet stay outside it.
  *
- * Six blocks, top to bottom:
- *   hero          green gradient, menu / logo / Log in, search, landscape, privacy strip
- *   tabs          All Conditions · Clinical Psychology · Sexual Wellness · Psychiatry
- *   therapists    a card per therapist, newest free time first
+ * Blocks, top to bottom:
+ *   hero          cream, the bar (menu · logo · Log In), "Find your calm with
+ *                 koott", three trust stats; the page's one h1 is the Malayalam
+ *                 line, visually hidden
+ *   finder        "Search for therapists" and the FilterChipRow; once scrolled
+ *                 past, a fixed copy of the bar and the search follows the page:
+ *                 with the chips while scrolling up, with a round filter button
+ *                 while scrolling down
+ *   therapists    a card per therapist, soonest free time first; View all therapists
+ *   help          WhatsApp
+ *   trust         cream panel, points, two numbers, curated reviews (koott-b 3.13)
  *   how it works  three steps
+ *   fit           "Is online therapy right for me?"
  *   FAQ           four questions
- *   CTA           "Take the first step today" (the site footer follows)
+ *   CTA           green card, half over the footer (PageShell footerOverlap)
  *
- * What it asks the server for: the therapist list (/public/psychologists) and the card
- * order with each one's next free start and how many starts are left that day
- * (/public/psychologists/order). Search and the tabs filter that list in the browser.
- * A signed-in client is also asked about (/clients/follow-up): someone who has had a
- * session and has nothing booked gets the follow-up sheet (FollowUpSheet) over the page.
+ * What it asks the server for (src/app/page.js, lib/homeTherapists): the list,
+ * the card order (next free start, slots that day, availability), the Expertise
+ * vocabulary and the curated reviews. Search and filters narrow the list in the
+ * browser; the URL stays `/`. Applied filters are kept in page state and shared
+ * through lib/filters/homeFilters (readHomeFilters) for "View all therapists" (4.1).
+ * A signed-in client is also asked about (/clients/follow-up).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { UNSAFE_PortalProvider } from 'react-aria';
 import { scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import clsx from 'clsx';
+import { track } from '@/analytics';
 import { clientApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
 import { useApi } from '@/lib/api/useApi';
 import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { clientTimeZone } from '@/lib/sessionSlots';
 import { useHydrated } from '@/lib/useHydrated';
+import { relativeDate } from '@/lib/relativeDate';
 import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
@@ -43,80 +57,86 @@ import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
 import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
 import { staffDestination } from '@/lib/staffRoles';
-import clsx from 'clsx';
 import { TherapistCard } from '@/components/composites/TherapistCard';
+import { FilterChipRow } from '@/components/composites/FilterChipRow';
+import { FilterSheet, countIn, isEmptySelection } from '@/components/composites/FilterSheet';
+import { Button } from '@/components/primitives/Button';
+import { PRICE_BANDS } from '@/lib/filters/priceBands';
+import { AVAILABILITY_OPTIONS, expertiseOptions, languageOptions, matchesFilters } from '@/lib/filters/therapistFilters';
+import { setHomeFilters } from '@/lib/filters/homeFilters';
 import { SiteMenu } from '@/components/site/SiteMenu';
-import FollowUpSheet from './FollowUpSheet';
-import { ctaNote, nextSlotToday } from './nextSlot';
-import s from './Home.module.css';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { CANCELLATION_RULE, REFUND_RULE } from '@/lib/policy';
+import FollowUpSheet from './FollowUpSheet';
+import s from './Home.module.css';
 
 const ART = '/design/home2';
+const FIT = '/design/home3';
 
-/* The inline icons' strokes and fills: tokens (styles/tokens.css) and the kept
-   values named in styles/reference-overrides.css, the same colours they had. */
-const PAINT = {
-  brand: 'var(--k-green-600)',
-  ink: 'var(--k-neutral-900)',
-  muted: 'var(--k-neutral-500)',
-  white: 'var(--k-neutral-0)',
-  moreIcon: 'var(--k-ref-more-icon)',
-  stars: 'var(--k-ref-stars)', // EX-4 "Stars on Home": Keep
-};
-
-/* The category row sticks to the top. Once it has been stuck this far (px), the
-   search bar joins it; below that it rests on its own, exactly where it was. */
+/* The page has been scrolled past the finder this far (px) before the fixed bar comes. */
 const BAR_FROM = 64;
 /* How far (px) the page has to move one way before the bar reacts, so a hand
    resting on a trackpad or a small bounce never flips it. */
 const DIR_SLACK = 12;
 
-/* The four tabs, and how each one picks therapists out of the list.
-   role  → matched against the therapist's title ("Clinical Psychologist")
-   need  → matched against what they help with (area_of_expertise) */
-const TABS = [
-  // `w` is the tab's width in Figma, so each label breaks onto the same two lines.
-  { key: 'all', label: 'All Conditions', icon: '/design/home2/tab-all.svg', w: 91 },
-  { key: 'clinical', label: 'Clinical Psychology', icon: '/design/home2/tab-clinical.svg', w: 94, kind: 'role', match: ['clinical'] },
-  { key: 'sexual', label: 'Sexual Wellness', icon: '/design/home2/tab-sexual.svg', w: 78, kind: 'need', match: ['sex', 'intimacy', 'vaginismus', 'erectile', 'ejaculation', 'libido'] },
-  { key: 'psychiatry', label: 'Psychiatry Department', icon: '/design/home2/tab-psychiatry.svg', w: 97, kind: 'role', match: ['psychiatr'] },
-];
-
 // The care team's WhatsApp, the same number the client dashboard uses.
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 
-// Figma "Trust" (8029:23898). Icons are drawn here rather than imported so the
-// section carries no extra request.
+/* The chips, in the Figma's order, and the sheet's rail labels. */
+const CHIPS = [
+  { id: 'expertise', label: 'Expertise', pane: 'Expertise' },
+  { id: 'language', label: 'Language', pane: 'Languages' },
+  { id: 'availability', label: 'Availability', pane: 'Availability' },
+  { id: 'price', label: 'Price', pane: 'Price' },
+];
+
+/* The hero's three trust stats (Figma 7858:79928). Icons drawn here, filled with
+   the khaki the frame uses. */
+const HERO_STATS = [
+  {
+    label: ['Expert', 'Clinicians only'],
+    icon: (
+      <>
+        <circle cx="10" cy="8" r="6" />
+        <path d="m6.2 12.6-2 4.4 2.6-.5 1.2 2.3 1.6-4.2M13.8 12.6l2 4.4-2.6-.5-1.2 2.3-1.6-4.2" />
+        <path className={s.statCut} d="m10 4.6 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3 1-2.1Z" />
+      </>
+    ),
+  },
+  {
+    label: ['Trusted by', '100k+ users'],
+    icon: <path d="M10 17.2c-.3 0-.6-.1-.8-.3C5.4 13.6 2.5 11 2.5 7.6 2.5 5.3 4.3 3.5 6.6 3.5c1.4 0 2.6.7 3.4 1.7.8-1 2-1.7 3.4-1.7 2.3 0 4.1 1.8 4.1 4.1 0 3.4-2.9 6-6.7 9.3-.2.2-.5.3-.8.3Z" />,
+  },
+  {
+    label: ['32k+ Sessions', 'completed'],
+    icon: (
+      <>
+        <path d="M4.5 2.5h7.2c.7 0 1.3.6 1.3 1.3v4.4a5 5 0 0 0-3.6 8.3H4.5c-.7 0-1.3-.6-1.3-1.3V3.8c0-.7.6-1.3 1.3-1.3Z" />
+        <circle cx="13.6" cy="13.4" r="4.1" />
+        <path className={s.statCut} d="M13.6 11.4v2.2l1.4.9" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+      </>
+    ),
+  },
+];
+
+// Figma "Trust" in 7858:79928. Words kept from 3.1 except the first point's title.
 const TRUST_POINTS = [
   {
-    title: 'Verified therapists',
+    title: 'Expert clinical care',
     body: 'Qualified and checked by our clinical team.',
-    icon: <path d="M10 2.2 3.8 4.6v4.8c0 3.4 2.4 6.1 6.2 8.4 3.8-2.3 6.2-5 6.2-8.4V4.6L10 2.2Zm-2.3 7.3 1.8 1.8 3.3-3.4" style={{ stroke: PAINT.brand }} strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
+    icon: <path d="M10 2.2 3.8 4.6v4.8c0 3.4 2.4 6.1 6.2 8.4 3.8-2.3 6.2-5 6.2-8.4V4.6L10 2.2Zm-2.3 7.3 1.8 1.8 3.3-3.4" />,
   },
   {
     title: 'Only you and your therapist',
     body: 'What you share stays between you two.',
-    icon: <path d="M6.3 8.6V6.4a3.7 3.7 0 1 1 7.4 0v2.2M5 8.6h10v8.1H5V8.6Z" style={{ stroke: PAINT.brand }} strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
+    icon: <path d="M6.3 8.6V6.4a3.7 3.7 0 1 1 7.4 0v2.2M5 8.6h10v8.1H5V8.6Z" />,
   },
   {
     title: 'In your language',
     body: 'Malayalam, English and more.',
-    icon: <path d="M2.5 4.6h7.1M6 3v1.6m2 0c0 3.1-2.4 5.7-5.5 5.7m5.5-5.7c0 1.7-.9 3.3-2.3 4.4M7.3 9.1 5 6.9m5.4 8.2h6.1m-7.3 2.3 4.2-9.1 4.1 9.1" style={{ stroke: PAINT.brand }} strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
+    icon: <path d="M2.5 4.6h7.1M6 3v1.6m2 0c0 3.1-2.4 5.7-5.5 5.7m5.5-5.7c0 1.7-.9 3.3-2.3 4.4M7.3 9.1 5 6.9m5.4 8.2h6.1m-7.3 2.3 4.2-9.1 4.1 9.1" />,
   },
-];
-
-const TRUST_STATS = [
-  { value: '30,000+', label: 'sessions so far' },
-  { value: '4.9 / 5', label: 'Google rating' },
-];
-
-// Marked "placeholder copy" in the Figma, so they are the design's words, not
-// quotes from real clients. Swap them here once the real ones are chosen.
-const REVIEWS = [
-  { text: '“Saying it in Malayalam made all the difference. I felt understood from the first session.”', name: 'Anjali', place: 'Dubai' },
-  { text: '“Booked at night and talked the same evening. Simple and private.”', name: 'Rahul', place: 'Kochi' },
 ];
 
 const FAQS = [
@@ -144,6 +164,31 @@ const STEPS = [
   { n: 'STEP 3', title: 'Start talking', body: 'Video, audio or chat. Your therapist checks in between sessions.', visual: 'video' },
 ];
 
+/* "Is online therapy right for me?" (new in 7858:79928). */
+const FIT_CARDS = [
+  {
+    key: 'good',
+    title: 'A good fit if you',
+    art: `${FIT}/fit-good.png`,
+    items: [
+      'Feel anxious, low or stuck most days',
+      'Are going through a breakup, a move or a job change',
+      'Are caring for parents or a child and running on empty',
+      'Want to talk to someone outside your circle, in your language',
+    ],
+  },
+  {
+    key: 'inPerson',
+    title: 'Better in person if you',
+    art: `${FIT}/fit-in-person.png`,
+    items: [
+      'Are thinking about ending your life',
+      'Need urgent medical care',
+      'Have symptoms that make daily life feel unsafe',
+    ],
+  },
+];
+
 /** Mon 16 · Tue 17 (picked) · Wed 18 · Thu 19 — the next four days, as step 2 draws them. */
 function nextDays() {
   const out = [];
@@ -157,48 +202,87 @@ function nextDays() {
 
 // Slugs ("bipolar-disorder") become "Bipolar Disorder"; labels already written out
 // ("Anxiety and stress", from the imported profiles) are kept as they are.
-const titleCase = (s) => (/[A-Z ]/.test(String(s || '')) ? String(s) : String(s || '')
+const titleCase = (v) => (/[A-Z ]/.test(String(v || '')) ? String(v) : String(v || '')
   .replace(/[-_]+/g, ' ')
   .replace(/\b\w/g, (c) => c.toUpperCase())
   .replace(/\bAdhd\b/i, 'ADHD')
   .replace(/\bOcd\b/i, 'OCD'));
 
-/** The four category tabs. */
-function CategoryTabs({ tab, onPick }) {
-  const ref = useRef(null);
-  const [atEnd, setAtEnd] = useState(false);
-  const onScroll = () => {
-    const el = ref.current;
-    if (el) setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
-  };
-  const more = () => {
-    const el = ref.current;
-    if (el) el.scrollBy({ left: atEnd ? -200 : 200, behavior: 'smooth' });
-  };
+function SearchGlyph() {
   return (
-    <nav className={s.tabs} aria-label="Kinds of therapy">
-      <div className={s.tabsScroll} ref={ref} onScroll={onScroll}>
-        {TABS.map((x) => (
-          <button
-            key={x.key}
-            type="button"
-            className={clsx(s.tab, tab === x.key && s.isOn)}
-            style={{ width: x.w }}
-            aria-pressed={tab === x.key}
-            onClick={() => onPick(x.key)}
-          >
-            <img src={x.icon} alt="" width={32} height={32} />
-            <span className={s.tabLabel}>{x.label}</span>
-            <i className={s.tabBar} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      <button type="button" className={s.tabsMore} onClick={more} aria-label="More kinds of therapy">
-        <svg viewBox="0 0 16 16" aria-hidden="true" className={atEnd ? s.isBack : undefined}>
-          <path d="m6 3 5 5-5 5" style={{ stroke: PAINT.moreIcon }} strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </svg>
+    <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
+      <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
+    </svg>
+  );
+}
+
+/** The search pill. Two on the page (in the finder and in the fixed bar), one query. */
+function Search({ query, onQuery }) {
+  return (
+    <label className={s.search}>
+      <SearchGlyph />
+      <input
+        type="search"
+        className="ph-no-capture"
+        value={query}
+        placeholder="Search for therapists"
+        aria-label="Search for a therapist or a concern"
+        onChange={(e) => onQuery(e.target.value)}
+      />
+    </label>
+  );
+}
+
+/** The bar: menu · logo · (laptop links) · Log In. Drawn in the hero and in the fixed bar. */
+function Bar({ onMenu, onLogIn, signedInClient }) {
+  return (
+    <div className={s.topbar}>
+      <button type="button" className={s.burger} onClick={onMenu} aria-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h18M3 15.5h18" /></svg>
       </button>
-    </nav>
+      <Link href="/" className={s.logo} aria-label="Koott home">
+        <img src="/design/home/logo-dark.svg" alt="Koott" width={94} height={29} style={{ width: 94, height: 29 }} />
+      </Link>
+      {/* The Figma is phone-only: on a laptop the menu's main links sit in the bar. */}
+      <nav className={s.nav} aria-label="Main">
+        <a href="#therapists">Find a therapist</a>
+        <a href="#how">How it works</a>
+        <Link href="/blog">Blog</Link>
+        <Link href="/about-us">About Koott</Link>
+      </nav>
+      {/* Figma writes "Log In"; the name stays "Log in" (the login journeys' and
+          the site header's), which a screen reader says the same way. */}
+      <button type="button" className={s.login} onClick={onLogIn} aria-label={signedInClient ? undefined : 'Log in'}>
+        {signedInClient ? 'My sessions' : 'Log In'}
+      </button>
+    </div>
+  );
+}
+
+function Stars({ rating }) {
+  const n = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+  if (!n) return null;
+  return (
+    <span className={s.stars} role="img" aria-label={`${n} out of 5 stars`}>
+      {Array.from({ length: n }, (_, i) => (
+        <svg key={i} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l1.8 3.7 4.1.6-3 2.9.7 4.1L7 10.4 3.4 12.3l.7-4.1-3-2.9 4.1-.6L7 1Z" /></svg>
+      ))}
+    </span>
+  );
+}
+
+/** "Anxiety · 6 sessions" — whatever the review has; nothing when it has neither. */
+const reviewMeta = (r) => [
+  r.concern || null,
+  Number.isFinite(r.sessions) && r.sessions > 0 ? `${r.sessions} ${r.sessions === 1 ? 'session' : 'sessions'}` : null,
+].filter(Boolean).join(' · ');
+
+function Ornament({ flip = false }) {
+  return (
+    <svg className={clsx(s.ornament, flip && s.isFlipped)} viewBox="0 0 120 16" aria-hidden="true">
+      <path d="M2 13.5h116" />
+      <path d="M58 8.5c-3.2 0-5-1.8-5-4 0-1.6 1.2-2.8 2.7-2.8 1.3 0 2.3 1 2.3 2.3 0 1.1-.8 1.9-1.8 1.9M58 8.5c-6 0-9-3.5-15-3.5-5 0-8 2.6-13 4.2M62 8.5c3.2 0 5-1.8 5-4 0-1.6-1.2-2.8-2.7-2.8-1.3 0-2.3 1-2.3 2.3 0 1.1.8 1.9 1.8 1.9M62 8.5c6 0 9-3.5 15-3.5 5 0 8 2.6 13 4.2M41 9.6c-2.4.4-4.4 1.6-6.4 3.1M79 9.6c2.4.4 4.4 1.6 6.4 3.1" />
+    </svg>
   );
 }
 
@@ -216,18 +300,17 @@ export default function Home({ initial = null }) {
   const listRead = useApi(initial?.list ? null : publicApi.therapists.all);
   const orderRead = useRef(null);
   const status = loadStatus === 'loading' && listRead.error ? 'error' : loadStatus;
-  const [tab, setTab] = useState('all');
   const [query, setQuery] = useState('');
+  const [applied, setApplied] = useState({});
+  const [sheet, setSheet] = useState({ open: false, on: null });
   const [openFaq, setOpenFaq] = useState(0);
-  const [slide] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const tabsRowRef = useRef(null);
-  const sentinelRef = useRef(null);
+  const skinRef = useRef(null);
+  const finderRef = useRef(null);
   const floatRef = useRef(null);
   // The sheet was opened by a pending "please log in" from /profile, so signing in goes there.
   const authFromProfile = useRef(false);
-  const listRef = useRef(null);
   const [followUp, setFollowUp] = useState(null);
 
   useEffect(() => {
@@ -355,19 +438,15 @@ export default function Home({ initial = null }) {
   }, []);
   const bookAnother = useCallback(() => {
     closeFollowUp();
-    // After the sheet unmounts, so the page can scroll again. Stop with the category
-    // row at the top of the screen, the list straight under it.
+    // After the sheet unmounts, so the page can scroll again. Stop with the search at
+    // the top of the screen, the list straight under it.
     requestAnimationFrame(() => {
-      const mark = sentinelRef.current;
+      const mark = finderRef.current;
       if (!mark) return;
       scrollToY(mark.getBoundingClientRect().top + window.scrollY);
     });
   }, [closeFollowUp]);
   const tz = useMemo(clientTimeZone, []);
-
-  /* The Figma draws three dots but ships one landscape, so the dots stay on the
-     first slide rather than animating over an image that never changes. Once the
-     other two artworks exist, give SLIDES their sources and turn the timer back on. */
 
   const cards = useMemo(() => rows.map((p) => {
     const tags = Array.isArray(p.area_of_expertise) ? p.area_of_expertise : [];
@@ -384,37 +463,66 @@ export default function Home({ initial = null }) {
       languages: Array.isArray(p.languages) && p.languages.length ? p.languages : ['Malayalam', 'English'],
       tags: tags.map(titleCase),
       rawTags: tags.map((x) => String(x).toLowerCase()),
+      expertise: Array.isArray(p.expertise) ? p.expertise.map(String) : [],
     };
   }), [rows]);
 
+  /* The filter sheet's panes: Expertise from koott-b's vocabulary (3.13), the
+     languages some listed therapist speaks, Availability, the fixed price bands. */
+  const panes = useMemo(() => {
+    const expertise = expertiseOptions(initial?.expertise, cards);
+    const panesBy = {
+      expertise,
+      language: languageOptions(cards),
+      availability: AVAILABILITY_OPTIONS,
+      price: PRICE_BANDS.map(({ value, label }) => ({ value, label })),
+    };
+    return CHIPS.map((c) => ({ id: c.id, label: c.pane, options: panesBy[c.id] }));
+  }, [cards, initial?.expertise]);
+  const expertiseLabel = useMemo(() => new Map(panes[0].options.map((o) => [o.value, o.label.toLowerCase()])), [panes]);
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const picked = TABS.find((x) => x.key === tab);
     return cards.filter((c) => {
-      if (picked?.kind === 'role' && !picked.match.some((m) => c.role.toLowerCase().includes(m))) return false;
-      if (picked?.kind === 'need' && !picked.match.some((m) => c.rawTags.some((x) => x.includes(m)))) return false;
+      const avail = order?.availability?.get(String(c.id)) || null;
+      if (!matchesFilters({ ...c, availability: avail }, applied)) return false;
       if (!q) return true;
-      // Search covers the name and what they help with ("anxiety", "sleep"…).
+      // Search covers the name, the role, what they help with ("anxiety", "sleep"…) and their Expertise.
       return c.name.toLowerCase().includes(q)
         || c.role.toLowerCase().includes(q)
-        || c.rawTags.some((x) => x.replace(/-/g, ' ').includes(q));
+        || c.rawTags.some((x) => x.replace(/-/g, ' ').includes(q))
+        || c.expertise.some((x) => (expertiseLabel.get(x) || x.replace(/-/g, ' ')).includes(q));
     });
-  }, [cards, tab, query]);
+  }, [cards, applied, query, order, expertiseLabel]);
 
-  /* The categories follow the list the way the design draws it (7858:80302 →
-     8036:30214). There is one category row, and it is sticky, so it never jumps or
-     appears twice. Once it is stuck:
-       scrolling down  the row slides away up and the search bar stays (64)
-       scrolling up    the row slides back in under the search bar (64 + 138)
-       near the top    the search bar leaves and the row rests where it was
-     Everything moves by transform and opacity only, and the state is written
-     straight onto the two elements (data-bar), so scrolling never re-renders the
-     page or the 30-odd cards under it. One read per frame at most. */
+  const chips = CHIPS.map((c) => ({ id: c.id, label: c.label, count: countIn(applied, c.id) }));
+  const filtered = !isEmptySelection(applied);
+  const openSheet = (on) => setSheet({ open: true, on });
+  const applyFilters = (next, changed) => {
+    setApplied(next);
+    setHomeFilters(next);
+    // One event per changed category (the same event the listing sends).
+    changed.forEach((id) => track('filter_applied', { filter: id, value: (next[id] || []).join(',') }));
+  };
+  const clearAll = () => {
+    setQuery('');
+    if (filtered) applyFilters({}, Object.keys(applied));
+  };
+
+  /* The fixed bar follows the list the way the design draws it (7858:80302 →
+     8036:30214). Once the finder has scrolled away:
+       scrolling up    the bar, the search and the chips
+       scrolling down  the bar and the search with a round filter button
+       near the top    nothing fixed: the finder rests where it is
+     Everything moves by transform and opacity, and the state is written straight
+     onto the element (data-bar), so scrolling never re-renders the cards. One
+     read per frame at most. */
   useEffect(() => {
-    const row = tabsRowRef.current;
     const bar = floatRef.current;
-    const mark = sentinelRef.current;
-    if (!row || !bar || !mark) return undefined;
+    const mark = finderRef.current;
+    if (!bar || !mark) return undefined;
+    const chipsRow = bar.querySelector('[data-float-chips]');
+    const filterBtn = bar.querySelector('[data-float-filter]');
     let frame = 0;
     let state = '';
     let lastY = window.scrollY;
@@ -423,12 +531,12 @@ export default function Home({ initial = null }) {
     const set = (next) => {
       if (next === state) return;
       state = next;
-      row.dataset.bar = next;
       bar.dataset.bar = next;
-      const barShown = next !== 'rest';
-      bar.toggleAttribute('inert', !barShown);
-      bar.setAttribute('aria-hidden', barShown ? 'false' : 'true');
-      row.toggleAttribute('inert', next === 'down');
+      const shown = next !== 'rest';
+      bar.toggleAttribute('inert', !shown);
+      bar.setAttribute('aria-hidden', shown ? 'false' : 'true');
+      chipsRow?.toggleAttribute('inert', next !== 'up');
+      filterBtn?.toggleAttribute('inert', next !== 'down');
     };
     const measure = () => {
       frame = 0;
@@ -443,7 +551,7 @@ export default function Home({ initial = null }) {
           if (travel >= DIR_SLACK) { dir = now; travel = 0; }
         }
       }
-      const past = -mark.getBoundingClientRect().top; // px the row has been stuck
+      const past = -mark.getBoundingClientRect().top; // px the finder's top is above the screen
       if (past < BAR_FROM) set('rest');
       else set(dir === 'up' ? 'up' : 'down');
     };
@@ -458,135 +566,110 @@ export default function Home({ initial = null }) {
     };
   }, []);
 
-  /* Step 2's four days come from the visitor's clock, so only once hydrated
-     (lib/useHydrated): the server's day is not the browser's (a UTC server, an ISR
-     page built before midnight). Until then four blank days of the same size. */
+  /* Step 2's four days and a review's "2 weeks ago" come from the visitor's clock,
+     so only once hydrated (lib/useHydrated): the server's day is not the browser's. */
   const hydrated = useHydrated();
   const days = useMemo(() => (hydrated ? nextDays() : null), [hydrated]);
-  /* "· Next slot today" only when it is true (UX-04): the earliest start still ahead
-     among the listed therapists is today in the visitor's zone. Read from the clock,
-     so only once hydrated; the server HTML says "From ₹749 per session". */
-  const slotToday = hydrated && nextSlotToday(order, rows.map((r) => r.id), { now: new Date(), tz });
+  const reviews = Array.isArray(initial?.reviews) ? initial.reviews : [];
   const bookHref = (c) => (c.slug ? `/book/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
   const profileHref = (c) => (c.slug ? `/service-page/${c.pageSlug || c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
 
   // This page hides the site header, so the menu and the Log In popup live here.
+  const signedInClient = Boolean(isAuthenticated?.() && user?.role === 'client');
   const logIn = () => {
-    if (isAuthenticated?.() && user?.role === 'client') router.push('/profile/sessions');
+    if (signedInClient) router.push('/profile/sessions');
     else { authFromProfile.current = false; setAuthOpen(true); }
   };
+  const bar = <Bar onMenu={() => setMenuOpen(true)} onLogIn={logIn} signedInClient={signedInClient} />;
 
   return (
     <div className={s.root}>
+      <div className={s.page} data-k-skin="dec12" ref={skinRef}>
 
-      {/* ───────────────── hero ───────────────── */}
-      <header className={s.hero}>
-        <div className={s.heroGlow} aria-hidden="true" />
-        <div className={s.topbar}>
-          <button type="button" className={s.burger} onClick={() => setMenuOpen(true)} aria-label="Menu">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h12M3 18h18" style={{ stroke: PAINT.white }} strokeWidth="2" strokeLinecap="round" /></svg>
-          </button>
-          <Link href="/" className={s.logo} aria-label="Koott home">
-            <img src="/design/home/logo-white.svg" alt="Koott" width={74} height={23} />
-          </Link>
-          {/* The Figma is phone-only, so the laptop header is built from the same menu
-              links: on a wide screen they read better across the bar than behind a
-              hamburger, which stays for phones and tablets. */}
-          <nav className={s.nav} aria-label="Main">
-            <a href="#therapists">Find a therapist</a>
-            <a href="#how">How it works</a>
-            <Link href="/blog">Blog</Link>
-            <Link href="/about-us">About Koott</Link>
-          </nav>
-          <button type="button" className={s.login} onClick={logIn}>
-            {isAuthenticated?.() && user?.role === 'client' ? 'My sessions' : 'Log in'}
-          </button>
-        </div>
-
-        <div className={s.searchbar}>
-          <label className={s.search}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" style={{ stroke: PAINT.white }} strokeWidth="2" fill="none" /><path d="m11 11 3 3" style={{ stroke: PAINT.white }} strokeWidth="2" strokeLinecap="round" /></svg>
-            <input
-              type="search"
-              className="ph-no-capture"
-              value={query}
-              placeholder="Search for therapist, concerns"
-              aria-label="Search for a therapist or a concern"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-        </div>
-
-        <div className={s.stage}>
-          <img className={s.stageImg} src={`${ART}/hero-landscape-2.webp`} alt="" width={402} height={270} />
-          {/* The design's headline is drawn artwork, so it is wrapped in the page's
-              one h1 and the alt carries the words. Without this the home page has
-              no h1 at all. */}
-          <h1 className={s.stageWord}>
-            <img src={`${ART}/malayalam-wordmark.svg`} alt="കൂടെയുണ്ടാവും കൂട്ടായി" width={202} height={89} />
-          </h1>
-          <div className={s.dots} role="presentation">
-            {[0, 1, 2].map((i) => <i key={i} className={i === slide ? s.isOn : undefined} />)}
-          </div>
-          <p className={s.strip}>Only you and your therapist. Always.</p>
-        </div>
-      </header>
-
-      {/* ───────────────── categories (sticky) + the search that joins them ───────────────── */}
-      <i className={s.tabsMark} ref={sentinelRef} aria-hidden="true" />
-      <div className={s.tabsRow} ref={tabsRowRef} data-bar="rest">
-        <CategoryTabs tab={tab} onPick={setTab} />
-      </div>
-      <div className={s.float} ref={floatRef} data-bar="rest" aria-hidden="true" inert>
-        <div className={s.floatSearch}>
-          <label className={clsx(s.search, s.isSlim)}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" style={{ stroke: PAINT.muted }} strokeWidth="2" fill="none" /><path d="m11 11 3 3" style={{ stroke: PAINT.muted }} strokeWidth="2" strokeLinecap="round" /></svg>
-            <input
-              type="search"
-              className="ph-no-capture"
-              value={query}
-              placeholder="Search for therapist, concerns"
-              aria-label="Search for a therapist or a concern"
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-        </div>
-      </div>
-
-      {/* ───────────────── therapists ───────────────── */}
-      <section className={s.list} id="therapists" aria-label="Therapists" ref={listRef}>
-        {status === 'loading' && <CardListSkeleton count={3} />}
-        {status === 'error' && <p className={s.note}>We couldn’t load the therapists just now. Please refresh to try again.</p>}
-        {status === 'ready' && visible.length === 0 && (
-          <p className={s.note}>
-            {query ? `No therapist matches “${query.trim()}” here.` : 'No therapist in this group yet.'}
-            {' '}
-            <button type="button" className={s.noteLink} onClick={() => { setQuery(''); setTab('all'); }}>Show everyone</button>
+        {/* ───────────────── hero ───────────────── */}
+        <header className={s.hero}>
+          {bar}
+          {/* The page's one h1 is today's line (kept for search engines), visually
+              hidden; the drawn headline is not a heading. */}
+          <h1 className={s.visuallyHidden}>കൂടെയുണ്ടാവും കൂട്ടായി</h1>
+          <p className={s.headline}>
+            Find your calm
+            <br />
+            with <span className={s.headlineBrand}>koott</span>
           </p>
-        )}
-        {visible.map((c, i) => (
-          <TherapistCard
-            key={c.id}
-            therapist={c}
-            className={s.listCard}
-            hint={i === 0}
-            nextAt={order?.nextAt?.get(String(c.id)) || null}
-            slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
-            profileHref={profileHref(c)}
-            bookHref={bookHref(c)}
-          />
-        ))}
+          <ul className={s.heroStats}>
+            {HERO_STATS.map((st) => (
+              <li className={s.heroStat} key={st.label.join(' ')}>
+                <svg className={s.heroStatIcon} viewBox="0 0 20 20" aria-hidden="true">{st.icon}</svg>
+                <span className={s.heroStatText}>{st.label[0]}<br />{st.label[1]}</span>
+              </li>
+            ))}
+          </ul>
+        </header>
+
+        {/* ───────────────── search and filters ───────────────── */}
+        <div className={s.finder} ref={finderRef}>
+          <div className={s.finderSearch}>
+            <Search query={query} onQuery={setQuery} />
+          </div>
+          <FilterChipRow chips={chips} onOpen={openSheet} className={s.chipRow} />
+        </div>
+
+        {/* The fixed bar once the finder has gone (7858:80302 / 8036:30214). */}
+        <div className={s.float} ref={floatRef} data-bar="rest" aria-hidden="true" inert>
+          <div className={s.floatTop}>
+            {bar}
+            <div className={s.floatSearch}>
+              <Search query={query} onQuery={setQuery} />
+              <button
+                type="button"
+                className={clsx(s.floatFilter, filtered && s.isActive)}
+                data-float-filter=""
+                aria-haspopup="dialog"
+                aria-label={filtered ? 'Filters (some applied)' : 'Filters'}
+                onClick={() => openSheet(null)}
+                inert
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.7h10m0 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0Zm-5 6.6h10m-10 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" /></svg>
+              </button>
+            </div>
+          </div>
+          <div className={s.floatChips} data-float-chips="" inert>
+            <FilterChipRow chips={chips} onOpen={openSheet} className={s.chipRow} />
+          </div>
+        </div>
+
+        {/* ───────────────── therapists ───────────────── */}
+        <section className={s.list} id="therapists" aria-label="Therapists">
+          {status === 'loading' && <CardListSkeleton count={3} />}
+          {status === 'error' && <p className={s.note}>We couldn’t load the therapists just now. Please refresh to try again.</p>}
+          {status === 'ready' && visible.length === 0 && (
+            <p className={s.note} data-home-empty="">
+              {query.trim() ? `No therapist matches “${query.trim()}” here.` : 'No therapist matches these filters yet.'}
+              {' '}
+              <button type="button" className={s.noteLink} onClick={clearAll}>Show everyone</button>
+            </p>
+          )}
+          {visible.map((c, i) => (
+            <TherapistCard
+              key={c.id}
+              therapist={c}
+              className={s.listCard}
+              hint={i === 0}
+              nextAt={order?.nextAt?.get(String(c.id)) || null}
+              slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
+              profileHref={profileHref(c)}
+              bookHref={bookHref(c)}
+            />
+          ))}
+          {status === 'ready' && visible.length > 0 && (
+            <Link className={s.viewall} href="/book-malayali-psychologists">View all therapists</Link>
+          )}
+        </section>
+
+        {/* Figma "Help": its own section, with a 16 gutter where the cards have 20. */}
         {status === 'ready' && visible.length > 0 && (
-          <Link className={s.viewall} href="/book-malayali-psychologists">View all therapists</Link>
-        )}
-
-      </section>
-
-
-      {/* Figma "Help" (8029:23975). Its own section, not part of the list, because
-          the Figma gives it a 16 gutter where the cards have 20. */}
-      {status === 'ready' && visible.length > 0 && (
-        <section className={s.helpwrap}>
+          <section className={s.helpwrap}>
             <a
               className={s.help}
               href={`https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent('Hi Koott, I am not sure which therapist to choose.')}`}
@@ -594,7 +677,10 @@ export default function Home({ initial = null }) {
               rel="noreferrer"
             >
               <span className={s.helpTile} aria-hidden="true">
-                <svg viewBox="0 0 22 22"><path d="M4 16.5 2.8 18.9c-.3.5.1 1.1.7 1.1H11a8 8 0 1 0-8-8c0 1.6.5 3.2 1.3 4.5Z" style={{ stroke: PAINT.brand }} strokeWidth="1.83" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+                <svg viewBox="0 0 24 24">
+                  <path className={s.waDisc} d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5Z" />
+                  <path className={s.waPhone} d="M8.6 7.3c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2.1.4 0 .6l-.6.8c-.1.2-.1.3 0 .5.6 1.1 1.5 2 2.6 2.6.2.1.4.1.5 0l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.2.1.3.2.3.4 0 .5-.2 1.4-1 1.8-.7.4-1.7.5-3.6-.3-2.2-.9-3.7-3.2-3.8-3.4-.1-.2-1-1.3-1-2.5 0-1.1.6-1.7.8-2Z" />
+                </svg>
               </span>
               <span className={s.helpText}>
                 <span className={s.helpTitle}>Not sure who to choose?</span>
@@ -602,139 +688,192 @@ export default function Home({ initial = null }) {
               </span>
               <span className={s.helpBtn}>Chat</span>
             </a>
+          </section>
+        )}
+
+        {/* ───────────────── why people trust Koott ───────────────── */}
+        <section className={s.trust}>
+          <div className={s.trustPanel}>
+            <div className={s.trustHead}>
+              <h2 className={s.trustHeading}>Why people trust Koott</h2>
+              <Ornament />
+            </div>
+            <div className={s.trustPoints}>
+              {TRUST_POINTS.map((t) => (
+                <div className={s.point} key={t.title}>
+                  <span className={s.pointTile} aria-hidden="true">
+                    <svg viewBox="0 0 20 20">{t.icon}</svg>
+                  </span>
+                  <span className={s.pointText}>
+                    <span className={s.pointTitle}>{t.title}</span>
+                    <span className={s.pointBody}>{t.body}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className={s.trustStats}>
+              <div className={s.trustStat}>
+                <span className={s.trustValue}>30,000+</span>
+                <span className={s.trustLabel}>sessions so far</span>
+              </div>
+              <div className={s.trustStat}>
+                <span className={s.trustValue}>
+                  <svg className={s.trustStar} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l1.8 3.7 4.1.6-3 2.9.7 4.1L7 10.4 3.4 12.3l.7-4.1-3-2.9 4.1-.6L7 1Z" /></svg>
+                  4.9 / 5
+                </span>
+                <span className={s.trustLabel}>Google rating</span>
+              </div>
+            </div>
+            {reviews.length > 0 && (
+              <>
+                <Ornament flip />
+                <div className={s.reviews} data-home-reviews="">
+                  {reviews.map((r) => {
+                    const when = hydrated ? relativeDate(r.reviewedOn) : null;
+                    const meta = reviewMeta(r);
+                    return (
+                      <article className={s.review} key={r.id}>
+                        <span className={s.reviewTop}>
+                          <Stars rating={r.rating} />
+                          {when && <span className={s.reviewWhen}>{when}</span>}
+                        </span>
+                        <p className={s.reviewText}>{`“${r.quote}”`}</p>
+                        {(r.initials || meta) && (
+                          <span className={s.reviewBy}>
+                            {r.initials && <span className={s.reviewAvatar} aria-hidden="true">{r.initials.replace(/[^A-Z]/g, '').slice(0, 2)}</span>}
+                            {r.initials && <span className={s.reviewName}>{r.initials}</span>}
+                            {meta && <span className={s.reviewMeta}>{meta}</span>}
+                          </span>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
         </section>
-      )}
 
-      {/* ───────────────── how it works ───────────────── */}
-      <section className={s.how} id="how">
-        <div className={s.howHead}>
-          <p className={s.eyebrow}>How it works</p>
-          <h2 className={s.heading}>Start in about five minutes</h2>
-        </div>
-        <div className={s.steps}>
-          {STEPS.map((step) => (
-            <article className={s.step} key={step.n}>
-              <div className={s.stepVisual}>
-                {step.visual === 'faces' && (
-                  <div className={s.faces}>
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <img key={i} className={clsx(s.face, s[`f${i}`])} src={`${ART}/face-${i}.webp`} alt="" width={67} height={67} loading="lazy" />
-                    ))}
-                    <img className={s.cursor} src={`${ART}/cursor.svg`} alt="" width={37} height={37} loading="lazy" />
-                  </div>
-                )}
-                {step.visual === 'days' && (
-                  <div className={s.days}>
-                    {!days && [0, 1, 2, 3].map((i) => (
-                      <div className={clsx(s.day, i === 1 && s.isOn)} key={i} aria-hidden="true">
-                        <span className={s.dayN}>{'\u00a0'}</span>
-                        <span className={s.dayD}>{'\u00a0'}</span>
-                      </div>
-                    ))}
-                    {days?.map((d, i) => (
-                      <div className={clsx(s.day, i === 1 && s.isOn)} key={d.day}>
-                        <span className={s.dayN}>{d.day}</span>
-                        <span className={s.dayD}>{d.date}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {step.visual === 'video' && (
-                  <>
-                    <img className={s.stepPhoto} src={`${ART}/step3-video.webp`} alt="" width={258} height={140} loading="lazy" />
-                    <span className={s.stepPlay} aria-hidden="true">
-                      <svg viewBox="0 0 24 24"><path d="M8 5.1v13.8c0 .6.6 1 1.1.7l10.5-6.9c.5-.3.5-1.1 0-1.4L9.1 4.4c-.5-.3-1.1 0-1.1.7Z" style={{ fill: PAINT.ink }} /></svg>
-                    </span>
-                  </>
-                )}
-              </div>
-              <div className={s.stepText}>
-                <span className={s.stepNo}>{step.n}</span>
-                <h3 className={s.stepTitle}>{step.title}</h3>
-                <p className={s.stepBody}>{step.body}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* ───────────────── why people trust Koott ─────────────────
-          Figma "Trust" (8029:23898). The Figma stages it beside the screen rather
-          than inside it, so it is placed here, after the steps and before the FAQ.
-          Its numbers and the two reviews are the design's own copy; the reviews are
-          marked "placeholder copy" there, so they are kept in one list to swap. */}
-      <section className={s.trust}>
-        <div className={s.trustPanel}>
-          <h2 className={s.heading}>Why people trust Koott</h2>
-          <div className={s.trustPoints}>
-            {TRUST_POINTS.map((t) => (
-              <div className={s.point} key={t.title}>
-                <span className={s.pointTile} aria-hidden="true">
-                  <svg viewBox="0 0 20 20">{t.icon}</svg>
-                </span>
-                <span className={s.pointText}>
-                  <span className={s.pointTitle}>{t.title}</span>
-                  <span className={s.pointBody}>{t.body}</span>
-                </span>
-              </div>
-            ))}
+        {/* ───────────────── how it works ───────────────── */}
+        <section className={s.how} id="how">
+          <div className={s.howHead}>
+            <p className={s.eyebrow}>How it works</p>
+            <h2 className={s.heading}>Start in about five minutes</h2>
           </div>
-          <div className={s.trustStats}>
-            {TRUST_STATS.map((s2) => (
-              <div className={s.trustStat} key={s2.label}>
-                <span className={s.trustValue}>{s2.value}</span>
-                <span className={s.trustLabel}>{s2.label}</span>
-              </div>
-            ))}
-          </div>
-          <div className={s.reviews}>
-            {REVIEWS.map((r) => (
-              <article className={s.review} key={r.name + r.place}>
-                <span className={s.stars} aria-label="Five out of five">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <svg key={i} viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l1.8 3.7 4.1.6-3 2.9.7 4.1L7 10.4 3.4 12.3l.7-4.1-3-2.9 4.1-.6L7 1Z" style={{ fill: PAINT.stars }} /></svg>
-                  ))}
-                </span>
-                <p className={s.reviewText}>{r.text}</p>
-                <span className={s.reviewBy}>
-                  <span className={s.reviewName}>{r.name}</span>
-                  <span className={s.reviewPlace}>· {r.place}</span>
-                </span>
+          <div className={s.steps}>
+            {STEPS.map((step) => (
+              <article className={s.step} key={step.n}>
+                <div className={s.stepVisual}>
+                  {step.visual === 'faces' && (
+                    <div className={s.faces}>
+                      {[1, 2, 3, 4, 5].map((i) => (
+                        <img key={i} className={clsx(s.face, s[`f${i}`])} src={`${ART}/face-${i}.webp`} alt="" width={67} height={67} loading="lazy" />
+                      ))}
+                      <img className={s.cursor} src={`${ART}/cursor.svg`} alt="" width={37} height={37} loading="lazy" />
+                    </div>
+                  )}
+                  {step.visual === 'days' && (
+                    <div className={s.days}>
+                      {!days && [0, 1, 2, 3].map((i) => (
+                        <div className={clsx(s.day, i === 1 && s.isOn)} key={i} aria-hidden="true">
+                          <span className={s.dayN}>{' '}</span>
+                          <span className={s.dayD}>{' '}</span>
+                        </div>
+                      ))}
+                      {days?.map((d, i) => (
+                        <div className={clsx(s.day, i === 1 && s.isOn)} key={d.day}>
+                          <span className={s.dayN}>{d.day}</span>
+                          <span className={s.dayD}>{d.date}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {step.visual === 'video' && (
+                    <>
+                      <img className={s.stepPhoto} src={`${ART}/step3-video.webp`} alt="" width={258} height={140} loading="lazy" />
+                      <span className={s.stepPlay} aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M8 5.1v13.8c0 .6.6 1 1.1.7l10.5-6.9c.5-.3.5-1.1 0-1.4L9.1 4.4c-.5-.3-1.1 0-1.1.7Z" /></svg>
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className={s.stepText}>
+                  <span className={s.stepNo}>{step.n}</span>
+                  <h3 className={s.stepTitle}>{step.title}</h3>
+                  <p className={s.stepBody}>{step.body}</p>
+                </div>
               </article>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ───────────────── FAQ ───────────────── */}
-      <section className={s.faq}>
-        <h2 className={s.heading}>Questions before you start</h2>
-        <div className={s.faqList}>
-          {FAQS.map((f, i) => (
-            <div className={clsx(s.q, openFaq === i && s.isOpen)} key={f.q}>
-              <button type="button" className={s.qRow} aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? -1 : i)}>
-                <span>{f.q}</span>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" style={{ stroke: PAINT.ink }} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
-              </button>
-              {openFaq === i && <p className={s.qA}>{f.a}</p>}
+        {/* ───────────────── is online therapy right for me? ───────────────── */}
+        <section className={s.fit} aria-labelledby="home-fit-title">
+          <div className={s.fitHead}>
+            <h2 className={s.fitHeading} id="home-fit-title">Is online therapy right for me?</h2>
+            <p className={s.fitSub}>For most everyday struggles, yes. Here’s an honest look at when it fits and when it doesn’t.</p>
+          </div>
+          <div className={s.fitCards}>
+            {FIT_CARDS.map((card) => (
+              <article className={clsx(s.fitCard, s[card.key])} key={card.key}>
+                <div className={s.fitTop}>
+                  <img className={s.fitArt} src={card.art} alt="" width={64} height={64} loading="lazy" style={{ width: 64, height: 64 }} />
+                  <h3 className={s.fitTitle}>{card.title}</h3>
+                </div>
+                <ul className={s.fitList}>
+                  {card.items.map((item) => (
+                    <li className={s.fitItem} key={item}>
+                      {card.key === 'good'
+                        ? <span className={s.fitTick} aria-hidden="true">✓</span>
+                        : <img className={s.fitDot} src={`${FIT}/fit-dot.svg`} alt="" width={24} height={24} style={{ width: 24, height: 24 }} aria-hidden="true" />}
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* ───────────────── FAQ ───────────────── */}
+        <section className={s.faq}>
+          <h2 className={s.heading}>Questions before you start</h2>
+          <div className={s.faqList}>
+            {FAQS.map((f, i) => (
+              <div className={clsx(s.q, openFaq === i && s.isOpen)} key={f.q}>
+                <button type="button" className={s.qRow} aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? -1 : i)}>
+                  <span>{f.q}</span>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>
+                </button>
+                {openFaq === i && <p className={s.qA}>{f.a}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ───────────────── next step: half over the footer ───────────────── */}
+        <section className={s.ctaWrap}>
+          <div className={s.cta}>
+            <div className={s.ctaText}>
+              <h2 className={s.ctaTitle}>Take the first step today</h2>
+              <p className={s.ctaBody}>Talk to a licensed Malayali therapist and start feeling calmer.</p>
             </div>
-          ))}
-        </div>
-      </section>
+            <Button kind="primary" size="lg" href="/book-malayali-psychologists" className={s.ctaBtn}>Book a session</Button>
+          </div>
+        </section>
 
-      {/* ───────────────── next step ───────────────── */}
-      <section className={s.ctaWrap}>
-        <div className={s.cta}>
-          <div className={s.ctaText}>
-            <h2 className={s.ctaTitle}>Take the first step today</h2>
-            <p className={s.ctaBody}>Talk to a licensed Malayali therapist and start feeling calmer.</p>
-          </div>
-          <div className={s.ctaButtons}>
-            <Link className={s.ctaBtn} href="/book-malayali-psychologists">Book a session</Link>
-            <p className={s.ctaNote}>{ctaNote(slotToday)}</p>
-          </div>
-        </div>
-      </section>
+        {/* Overlays portal into the scope, so they take its 12 Dec look (story 1.6). */}
+        <UNSAFE_PortalProvider getContainer={() => skinRef.current}>
+          <FilterSheet
+            isOpen={sheet.open}
+            onOpenChange={(open) => setSheet((v) => ({ ...v, open }))}
+            panes={panes}
+            applied={applied}
+            openOn={sheet.on}
+            onApply={applyFilters}
+          />
+        </UNSAFE_PortalProvider>
+      </div>
 
       {/* The site menu (story 2.1): its Log in opens Home's own login sheet below. */}
       <SiteMenu isOpen={menuOpen} onOpenChange={setMenuOpen} onLogIn={logIn} />

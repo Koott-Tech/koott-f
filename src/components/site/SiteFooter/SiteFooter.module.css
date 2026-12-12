@@ -11,6 +11,13 @@
   line-height: var(--text-k-body--line-height);
 }
 
+/* `overlap` (story 3.15): the footer starts --k-footer-overlap higher, under the
+   page's last block (which sits above it), and keeps its own layout below. */
+.overlap {
+  margin-top: calc(-1 * var(--k-footer-overlap));
+  padding-top: var(--k-footer-overlap);
+}
+
 .inner {
   box-sizing: border-box;
   max-width: calc(var(--container-k-marketing) + 2 * var(--spacing-k-page-margin-desktop));
