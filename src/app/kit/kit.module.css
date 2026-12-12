@@ -276,6 +276,20 @@
   max-width: 600px;
 }
 
+/* Story 3.15: the filter row and sheet, at most a phone wide. */
+.filterDemo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-8);
+  max-width: 402px;
+  background: var(--color-k-surface-page);
+}
+.filterApplied {
+  padding: 0 var(--spacing-k-16);
+  color: var(--color-k-text-tertiary);
+  font-size: 12px;
+}
+
 /* Story 1.6: the 12 Dec tokens, the two looks side by side, and the loops. */
 .swatchGrid {
   display: grid;

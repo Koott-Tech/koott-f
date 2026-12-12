@@ -46,6 +46,8 @@ export function SheetSurface({
   closeLabel = 'Close',
   headStart,
   hideTitle = false,
+  headEnd,
+  footer,
 }) {
   const panel = useRef(null);
   const drag = useRef(null);
@@ -109,11 +111,22 @@ export function SheetSurface({
               <IconButton icon="x-close" aria-label={closeLabel} size="sm" tone="glass" className={styles.close} onPress={onClose} />
             </>
           )}
-          <div className={clsx(styles.head, hideTitle && styles.visuallyHidden)}>
-            <Heading slot="title" className={styles.title}>{title}</Heading>
-            {description ? <p className={styles.description}>{description}</p> : null}
-          </div>
+          {headEnd ? (
+            <div className={styles.headRow}>
+              <div className={clsx(styles.head, hideTitle && styles.visuallyHidden)}>
+                <Heading slot="title" className={styles.title}>{title}</Heading>
+                {description ? <p className={styles.description}>{description}</p> : null}
+              </div>
+              {headEnd}
+            </div>
+          ) : (
+            <div className={clsx(styles.head, hideTitle && styles.visuallyHidden)}>
+              <Heading slot="title" className={styles.title}>{title}</Heading>
+              {description ? <p className={styles.description}>{description}</p> : null}
+            </div>
+          )}
           <div className={clsx(styles.body, bodyClassName)}>{children}</div>
+          {footer ? <div className={styles.foot}>{footer}</div> : null}
         </Dialog>
       </Modal>
     </ModalOverlay>
@@ -144,7 +157,10 @@ export function SheetSurface({
  * `{ close }`), `className`, `bodyClassName`; `variant` ('sheet' | 'menu'),
  * `closeLabel` (the close button's name, "Close" by default), `headStart`
  * (menu: what sits left of the close button) and `hideTitle` (the title still
- * names the dialog but is not drawn).
+ * names the dialog but is not drawn); `headEnd` (an action at the right of the
+ * title row, e.g. FilterSheet's "Clear All") and `footer` (a row under the
+ * scrolling body that stays put, e.g. FilterSheet's "Apply Filter"); story
+ * 3.15. Without them the sheet draws exactly as before.
  */
 export function Sheet({
   isOpen: isOpenProp,
@@ -158,6 +174,8 @@ export function Sheet({
   closeLabel,
   headStart,
   hideTitle,
+  headEnd,
+  footer,
 }) {
   const trigger = useContext(OverlayTriggerStateContext);
   const isOpen = isOpenProp ?? trigger?.isOpen ?? false;
@@ -191,6 +209,8 @@ export function Sheet({
       closeLabel={closeLabel}
       headStart={headStart}
       hideTitle={hideTitle}
+      headEnd={headEnd}
+      footer={footer}
     >
       {typeof children === 'function' ? children({ close }) : children}
     </SheetSurface>

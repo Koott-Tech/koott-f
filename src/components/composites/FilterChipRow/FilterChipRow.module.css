@@ -1,0 +1,90 @@
+/* FilterChipRow (composites, story 3.15). Figma chip row 10213:7186, drawn at
+   402: padding 12/16 on a white-to-clear wash, chips 8 apart; a chip is at
+   least 32 tall and 54 wide, padding 8/12, Figtree Medium 13/16, a 1px
+   border-default edge, a white fill and the chip shadow; pills (radius 59),
+   "Filters" squared (radius 8). Active: the brand border and the soft lime
+   fill (F4). Tokens only. */
+
+.row {
+  box-sizing: border-box;
+  padding: var(--spacing-k-12) 0;
+  background: linear-gradient(180deg, var(--k-neutral-0) 0%, transparent 100%);
+  font-family: var(--font-k-sans);
+}
+
+.scroll {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  /* The chips' shadows reach 14px down: room for them inside the scroller. */
+  margin: -4px 0 -16px;
+  padding: 4px var(--spacing-k-16) 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+}
+.scroll::-webkit-scrollbar { display: none; }
+
+.chip {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  min-width: 54px;
+  min-height: 32px;
+  margin: 0;
+  padding: var(--spacing-k-8) var(--spacing-k-12);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: 59px;
+  background: var(--k-neutral-0);
+  box-shadow: var(--shadow-k-chip);
+  color: var(--color-k-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--km-dur-hover) var(--km-ease-hover),
+    background var(--km-dur-hover) var(--km-ease-hover),
+    color var(--km-dur-hover) var(--km-ease-hover),
+    transform var(--km-dur-press) var(--km-ease-out);
+}
+.chip:active { transform: scale(0.97); }
+.chip:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+.filters { gap: var(--spacing-k-8); border-radius: var(--radius-k-8); }
+
+.icon,
+.chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.isActive {
+  border-color: var(--color-k-border-brand);
+  background: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--color-k-surface-lime-soft) 100%);
+}
+/* "Filters" turns green when anything is applied (F4). */
+.filters.isActive { color: var(--color-k-text-brand); }
+
+.divider {
+  flex: none;
+  display: block;
+  width: 1px;
+  height: 24px;
+  background: var(--color-k-border-default);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip { transition: none; }
+  .chip:active { transform: none; }
+}

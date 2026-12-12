@@ -96,6 +96,21 @@
   overscroll-behavior: contain;
 }
 
+/* `headEnd` (story 3.15): the title on the left, an action on the right. */
+.headRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+}
+
+/* `footer` (story 3.15): a row under the scrolling body that stays put. */
+.foot {
+  flex: none;
+  margin: calc(-1 * var(--spacing-k-20)) calc(-1 * var(--spacing-k-16)) 0;
+  padding: var(--spacing-k-16);
+}
+
 /* ── Motion ── */
 @keyframes veilIn { from { opacity: 0; } }
 @keyframes veilOut { to { opacity: 0; } }
@@ -128,6 +143,9 @@
     backdrop-filter: none;
   }
   .head { padding-right: var(--spacing-k-40); }
+  .headRow { padding-right: var(--spacing-k-40); }
+  .headRow .head { padding-right: 0; }
+  .foot { margin: calc(-1 * var(--spacing-k-20)) calc(-1 * var(--spacing-k-24)) 0; padding: var(--spacing-k-16) var(--spacing-k-24) 0; }
   .body {
     margin: 0 calc(-1 * var(--spacing-k-24));
     padding: 0 var(--spacing-k-24) 2px;

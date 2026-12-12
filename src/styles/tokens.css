@@ -100,6 +100,13 @@
   --k-red-ink: #A71726; /* Figma text/error (red-700 here is #A93534) */
   --k-amber-600-figma: #C18500; /* Figma color-amber-600; --k-amber-600 keeps #A77600 */
   --k-black-60: #00000099; /* Figma overlay-scrim */
+  /* Home on the 12 Dec Figma (story 3.15, frame 7858:79928); read from the frame, no Figma variable. */
+  --k-khaki-300: #CBC5A0; /* the hero's three trust-stat icons */
+  --k-ornament: #E9E0CE; /* Trust's ornamental dividers */
+  --k-lime-100: #F1F9E2; /* "A good fit if you" card; the CTA title's lime is lime-200 */
+  --k-lime-250: #D9F27A; /* the good-fit list's tick circle */
+  --k-violet-50: #F3F0FC; /* "Better in person if you" card */
+  --k-olive-700: #487A06; /* the closing call-to-action card */
   /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */
   --k-mint-25: #F0FBED;
   --k-mint-75: #EAF3ED;
@@ -310,6 +317,8 @@
   --shadow-k-edge-left: -1px 1px 2px #1C241F0A, -3px 2px 4px #1C241F08, -7px 5px 5px #1C241F05, -12px 9px 6px #1C241F03;
   --shadow-k-button-primary: inset 0 7px 7.2px #FFFFFF40, 0 1px 3px #0F483614, 0 11px 7px #0F48360A, 0 19px 8px #0F483605;
   --shadow-k-button-primary-pressed: 0 1px 2px #1C241F0A, 0 3px 3px #1C241F08;
+  --shadow-k-chip: 0 1px 1px #BFBFBF1A, 0 3px 1.5px #BFBFBF17, 0 8px 2.5px #BFBFBF0D, 0 14px 2.5px #BFBFBF03; /* FilterChipRow's chips (Figma 10213:7186) */
+  --shadow-k-tooltip: 0 14px 16px #1C242024, 0 1px 1.5px #1C24200F, 0 0 0.5px #1C24201A; /* the card's language tooltip (Figma 10255:22017) */
 
   /* ── Gradients ── */
   --k-gradient-action: linear-gradient(180deg, var(--color-k-action-primary-top) 0%, var(--color-k-action-primary-bottom) 100%);

@@ -1,0 +1,186 @@
+/* FilterSheet (composites, story 3.15). Figma 10213:7218 / 10214:11203, drawn
+   at 402: the Sheet primitive's panel; a full-bleed two-pane body with a 1px
+   border-default rule above and below; a 144 rail (Figtree SemiBold 13/19,
+   padding 16; text-tertiary, the open pane on surface-warm-neutral in
+   text-primary); the pane: a 36 pill search (padding 24/16), then rows with
+   padding 16 and a 14 gap (a 20 box, radius 6; ticked: the brand border's
+   colour as fill with a white tick) and Figtree Medium 13/19 text-secondary.
+   "Clear All" SemiBold 13/19 text-brand, grey when off. Tokens only. */
+
+/* Two classes, so these win over the Sheet's own one-class rules whichever
+   stylesheet loads first. */
+.sheet .panes {
+  flex-direction: row;
+  gap: 0;
+  margin: 0 calc(-1 * var(--spacing-k-16));
+  padding: 0;
+  height: min(517px, calc(92dvh - 230px));
+  min-height: 240px;
+  overflow: hidden;
+  border-top: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-bottom: var(--k-stroke-default) solid var(--color-k-border-default);
+}
+@media (min-width: 600px) {
+  .sheet .panes { margin: 0 calc(-1 * var(--spacing-k-24)); height: min(517px, calc(92dvh - 240px)); }
+}
+
+.rail {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 144px;
+  overflow-y: auto;
+  border-right: var(--k-stroke-default) solid var(--color-k-border-default);
+}
+.railItem {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-k-16);
+  border: 0;
+  background: var(--k-neutral-0);
+  color: var(--color-k-text-tertiary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.railItem.isOn {
+  background: var(--color-k-surface-warm-neutral);
+  color: var(--color-k-text-primary);
+}
+.railItem:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: -2px;
+}
+
+.pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.searchWrap { padding: var(--spacing-k-24) var(--spacing-k-16) var(--spacing-k-8); }
+.search {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-6);
+  height: 36px;
+  padding: 0 var(--spacing-k-12);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-control);
+  background: var(--color-k-surface-card);
+  color: var(--color-k-text-disabled);
+}
+.search:focus-within {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.searchIcon { flex: none; width: 16px; height: 16px; }
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-k-text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.search input::placeholder { color: var(--color-k-text-disabled); }
+
+.options {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-k-4) var(--spacing-k-8) var(--spacing-k-4) 0;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: var(--spacing-k-16);
+  color: var(--color-k-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 19px;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.option[data-focus-visible] {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: -2px;
+  border-radius: var(--radius-k-8);
+}
+.box {
+  box-sizing: border-box;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-6);
+  background: var(--k-neutral-0);
+  color: transparent;
+  transition:
+    background var(--km-dur-hover) var(--km-ease-hover),
+    border-color var(--km-dur-hover) var(--km-ease-hover),
+    transform var(--km-dur-press) var(--km-ease-out);
+}
+.option[data-selected] .box {
+  border-color: var(--color-k-border-brand);
+  background: var(--color-k-border-brand);
+  color: var(--k-neutral-0);
+}
+.option[data-pressed] .box { transform: scale(0.9); }
+.optionLabel { min-width: 0; }
+
+.none {
+  margin: 0;
+  padding: var(--spacing-k-16);
+  color: var(--color-k-text-tertiary);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.clear {
+  flex: none;
+  margin: 0;
+  padding: var(--spacing-k-4) 0;
+  border: 0;
+  background: none;
+  color: var(--color-k-text-brand);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19px;
+  cursor: pointer;
+  outline: none;
+}
+.clear[data-disabled] { color: var(--color-k-text-disabled); cursor: default; }
+.clear[data-focus-visible] {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+  border-radius: var(--radius-k-4);
+}
+
+.apply { height: 40px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box { transition: none; }
+  .option[data-pressed] .box { transform: none; }
+}

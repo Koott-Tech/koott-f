@@ -6,6 +6,7 @@ import { VoiceRing, TICKS } from '@/components/composites/VoiceRing';
 import { AvailabilityLine } from '@/components/composites/AvailabilityLine';
 import { PlanCard } from '@/components/composites/PlanCard';
 import { Labelled, Section } from './KitLayout';
+import { FilterKit } from './FilterKit';
 import styles from './kit.module.css';
 
 /* Story 3.1 (3.10 adds PlanCard): the composites Home and /lp draw (and the listing will, E04), shown
@@ -109,6 +110,8 @@ export function ReferenceKit() {
           />
         </div>
       </Section>
+
+      <FilterKit />
     </div>
   );
 }
