@@ -124,3 +124,20 @@ export function platformScreenshotOptions(page) {
   if (process.platform !== 'linux') return {};
   return { mask: [page.locator('[data-marquee]')], maskColor: '#FF00FF' };
 }
+
+/**
+ * Story 3.1's own state shots (FAQ toggle, Clinical tab) mask the cards' portrait
+ * ring. Its drawing is a known flake (two drawings, 83 px at most 3 levels, since
+ * d2cdb93) whose fix is held (H17); these shots test the states, not the ring.
+ * The selector is the ring's image, the same before and after Home moved. Every
+ * shot that existed before 3.1 keeps the ring. Mask colour as on Linux.
+ */
+export function ringMaskedOptions(page) {
+  const base = platformScreenshotOptions(page);
+  return {
+    ...base,
+    mask: [...(base.mask || []), page.locator('img[src="/design/card2/ring.svg"]')],
+    maskColor: '#FF00FF',
+  };
+}
+

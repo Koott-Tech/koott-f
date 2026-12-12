@@ -13,7 +13,7 @@
 import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { REFUND_ID, SESSION_ID, followUpSuggestion } from '../support/mock/fixtures/client.mjs';
-import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, settle } from './capture.mjs';
+import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
 const PAGES = [
   { id: 'home', name: 'Home', path: '/', ready: (p) => p.getByText('Meera Nair', { exact: true }) },
@@ -65,7 +65,9 @@ for (const pg of PAGES) {
      FAQ        the second question open (the first is open on load, so it is
                 already in the Home shots): the toggle state
      tab        "Clinical Psychology" picked: the filtered list and the tab's bar
-     follow-up  the signed-in client's follow-up sheet (FollowUpSheet), the sheet only */
+     follow-up  the signed-in client's follow-up sheet (FollowUpSheet), the sheet only
+   FAQ and tab mask the cards' portrait ring (ringMaskedOptions: a known flake,
+   fix held); the follow-up sheet has no ring in view, so it masks nothing more. */
 const toTop = async (page) => {
   await page.evaluate(() => window.scrollTo(0, 0));
   await advance(page);
@@ -74,6 +76,7 @@ const HOME_STATES = [
   {
     id: 'home-faq-second-open',
     name: 'Home · FAQ second question open',
+    maskRing: true,
     act: async (p) => {
       await p.getByRole('button', { name: 'Can I reschedule or cancel?' }).click();
       await toTop(p);
@@ -82,6 +85,7 @@ const HOME_STATES = [
   {
     id: 'home-tab-clinical',
     name: 'Home · Clinical Psychology tab',
+    maskRing: true,
     act: async (p) => {
       await p.getByRole('button', { name: 'Clinical Psychology', exact: true }).click();
       await toTop(p);
@@ -114,7 +118,7 @@ test.describe('Home states', () => {
         const target = st.capture ? st.capture(page) : root;
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
         expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
-        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, st.maskRing ? ringMaskedOptions(page) : platformScreenshotOptions(page));
       });
     }
   }
