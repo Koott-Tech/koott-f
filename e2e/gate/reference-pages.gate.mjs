@@ -123,3 +123,50 @@ test.describe('Home states', () => {
     }
   }
 });
+
+/* Ad landing states the 7 Ad landing shots don't take (story 3.10, requirement 1).
+   Recorded from the code as it was before /lp moved onto shared parts (Landing2
+   and its injected LANDING2_CSS), so the move is checked in these states too.
+     second slug  /lp/marital-counseling: another condition's copy, three plans
+                  (two "Also available" rows) and a higher starting price
+     FAQ          the first question open (every question is closed on load)
+     learn        "How therapy helps" open (the first item is open on load, so it
+                  is already in the Ad landing shots): the accordion's toggle state
+   Each masks the cards' portrait ring (ringMaskedOptions: a known flake, fix held). */
+const AD_LANDING_STATES = [
+  { id: 'ad-landing-second-slug', name: 'Ad landing · second condition', path: '/lp/marital-counseling' },
+  {
+    id: 'ad-landing-faq-open',
+    name: 'Ad landing · first FAQ question open',
+    act: async (p) => {
+      await p.getByRole('button', { name: 'How do I know if I need professional help for my anxiety?' }).click();
+      await toTop(p);
+    },
+  },
+  {
+    id: 'ad-landing-learn-second-open',
+    name: 'Ad landing · How therapy helps open',
+    act: async (p) => {
+      await p.getByRole('button', { name: 'How therapy helps' }).click();
+      await toTop(p);
+    },
+  },
+];
+
+test.describe('Ad landing states', () => {
+  for (const st of AD_LANDING_STATES) {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: st.path || '/lp/anxiety-treatment', width, appOrigin: baseURL });
+        const anchor = page.getByText('Meera Nair');
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        if (st.act) await st.act(page);
+        const root = await contentArea(page, anchor);
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(root).toHaveScreenshot(`${st.id}-${width}.png`, ringMaskedOptions(page));
+      });
+    }
+  }
+});
