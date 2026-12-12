@@ -80,9 +80,26 @@
   --k-blue-100: #E1F1FF;
   --k-blue-600: #2986CA;
   --k-blue-700: #1C689E;
-  --k-lime-200: #DDF89A; /* therapist-card Book button only (Figma 8043:32090) */
+  --k-lime-200: #DDF89A;
   --k-lime-300: #D1F46E;
   --k-lime-ink: #304500;
+  /* The 12 Dec Figma colours with no primitive before (story 1.6). Figma's name
+     where it has one and the name is free; otherwise a name of our own. */
+  --k-lime-50: #F2FFE3;
+  --k-lime-400: #B4E655; /* the profile ring's lime (Figma --color-lime-400; P3) */
+  --k-lime-500: #96CA2C;
+  --k-lime-600: #76A405;
+  --k-lime-olive: #5E8300; /* Figma text/brand; the ring's green stop (P3) */
+  --k-violet-100: #E9E9FF;
+  --k-violet-ink: #5937BC; /* Figma text/accent */
+  --k-forest: #032B22; /* Figma text/on-brand */
+  --k-warm-surface: #F8F7F1; /* Figma surface-warm */
+  --k-warm-neutral-100: #F4F2EC;
+  --k-cream-50: #FFFBF0;
+  --k-green-ink: #006D45; /* Figma status/success-text */
+  --k-red-ink: #A71726; /* Figma text/error (red-700 here is #A93534) */
+  --k-amber-600-figma: #C18500; /* Figma color-amber-600; --k-amber-600 keeps #A77600 */
+  --k-black-60: #00000099; /* Figma overlay-scrim */
   /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */
   --k-mint-25: #F0FBED;
   --k-mint-75: #EAF3ED;
@@ -149,6 +166,16 @@
   --color-k-status-info-text: var(--k-blue-700);
   --color-k-veil: var(--k-veil);
   --color-k-glass-on-dark: var(--k-white-20); /* with a 12px backdrop blur */
+  /* New roles from the 12 Dec design (story 1.6): the same value inside and
+     outside the dec12 scope below. */
+  --color-k-surface-warm: var(--k-warm-surface); /* notes block, note paper, IDs block */
+  --color-k-surface-warm-neutral: var(--k-warm-neutral-100); /* selected filter rail item */
+  --color-k-surface-avatar: var(--k-cream-50); /* avatar circle behind the photo */
+  --color-k-surface-lime-soft: var(--k-lime-50); /* lime selected / badge fill */
+  --color-k-surface-violet-soft: var(--k-violet-100); /* violet badge fill */
+  --color-k-ring-start: var(--k-lime-400); /* profile ring gradient (P3) */
+  --color-k-ring-end: var(--k-lime-olive);
+  --color-k-glass-hero: var(--k-white-20); /* glass button on heroes, with --k-blur-glass-hero */
 
   /* ── Type ── Figtree and Noto Sans Malayalam come from next/font (styles/fonts.js),
      which sets --font-figtree and --font-noto-sans-malayalam on <html>. */
@@ -293,4 +320,38 @@
   --k-gradient-panel-mint: linear-gradient(180deg, var(--k-mint-25) 0%, var(--k-mint-75) 55%, var(--k-neutral-0) 100%);
   --k-gradient-splash: linear-gradient(180deg, var(--k-green-950) 0%, var(--k-green-splash) 100%);
   --k-gradient-book-lime: linear-gradient(180deg, var(--k-lime-200) 0%, var(--k-lime-300) 100%);
+  --k-gradient-ring: conic-gradient(from 0deg, var(--color-k-ring-start), var(--color-k-ring-end), var(--color-k-ring-start));
+
+  /* ── Blur ── */
+  --k-blur-glass-hero: 7.45px; /* the 12 Dec glass button (backdrop-filter: blur()) */
+}
+
+/* ── The 12 Dec skin (story 1.6) ──────────────────────────────────────────
+   Opt-in: a page root (or the kit's sample column) with data-k-skin="dec12"
+   gives every part inside it the 12 Dec values of these roles. Outside it every
+   role keeps the value above (staff pages, and every page not yet re-scoped).
+   A custom property is resolved where it is declared, so each gradient that
+   reads a role is declared again here. Hover and pressed keep the lime
+   gradient: Figma draws no other colour for them (the press stays km-press).
+   Overlays portal to <body>, outside the page root: a scoped page gives its
+   sheets and popovers a scoped container (UNSAFE_PortalProvider, react-aria). */
+[data-k-skin="dec12"] {
+  --color-k-surface-page: var(--k-neutral-0);
+  --color-k-action-primary-top: var(--k-lime-200);
+  --color-k-action-primary-bottom: var(--k-lime-300);
+  --color-k-action-primary-hover-top: var(--k-lime-200);
+  --color-k-action-primary-hover-bottom: var(--k-lime-300);
+  --color-k-action-primary-pressed: var(--k-lime-300);
+  --color-k-text-on-brand: var(--k-forest);
+  --color-k-icon-on-brand: var(--k-forest);
+  --color-k-text-accent: var(--k-violet-ink);
+  --color-k-text-brand: var(--k-lime-olive);
+  --color-k-border-brand: var(--k-lime-500);
+  --color-k-focus-ring: var(--k-lime-300);
+  --color-k-status-success-text: var(--k-green-ink);
+  --color-k-text-error: var(--k-red-ink);
+  --color-k-veil: var(--k-black-60);
+  --k-gradient-action: linear-gradient(180deg, var(--color-k-action-primary-top) 0%, var(--color-k-action-primary-bottom) 100%);
+  --k-gradient-action-hover: linear-gradient(180deg, var(--color-k-action-primary-hover-top) 0%, var(--color-k-action-primary-hover-bottom) 100%);
+  --k-gradient-action-pressed: linear-gradient(180deg, var(--color-k-action-primary-top) 0%, var(--color-k-action-primary-bottom) 100%);
 }
