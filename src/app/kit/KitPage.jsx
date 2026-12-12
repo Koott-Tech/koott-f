@@ -17,6 +17,7 @@ import { StateBlock } from '@/components/composites/StateBlock';
 import { FormsKit } from './FormsKit';
 import { SiteFrameKit } from './SiteFrameKit';
 import { ReferenceKit } from './ReferenceKit';
+import { Dec12Kit } from './Dec12Kit';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -327,6 +328,8 @@ export default function KitPage() {
       <FormsKit />
 
       <SiteFrameKit />
+
+      <Dec12Kit />
 
       <ToastRegion />
     </main>

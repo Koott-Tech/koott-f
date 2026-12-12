@@ -650,3 +650,140 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+// Story 1.6 adds, at 390 and 1280, the "12 Dec tokens" section: a swatch with
+// its name for every new token; the same parts with no scope (today's green
+// primary, white label) and inside data-k-skin="dec12" (the lime primary, its
+// forest label, lime on hover and pressed, the 60 % black scrim, also on a real
+// Sheet portalled into the scope); axe on the section and the scoped sheet; and
+// the three loops on the motion tokens, still under reduced motion (the
+// journeys' default) and moving at the token speeds with it unset.
+const TODAY_TOP = 'rgb(93, 193, 137)'; // green-500
+const TODAY_BOTTOM = 'rgb(57, 172, 113)'; // green-600
+const LIME_TOP = 'rgb(221, 248, 154)'; // lime-200
+const LIME_BOTTOM = 'rgb(209, 244, 110)'; // lime-300
+const FOREST = 'rgb(3, 43, 34)';
+const WHITE = 'rgb(255, 255, 255)';
+const DEC12_TOKENS = [
+  '--k-lime-50', '--k-lime-400', '--k-lime-500', '--k-lime-600', '--k-lime-olive', '--k-violet-100', '--k-violet-ink',
+  '--k-forest', '--k-warm-surface', '--k-warm-neutral-100', '--k-cream-50', '--k-green-ink', '--k-red-ink',
+  '--k-amber-600-figma', '--k-black-60', '--color-k-surface-warm', '--color-k-surface-warm-neutral',
+  '--color-k-surface-avatar', '--color-k-surface-lime-soft', '--color-k-surface-violet-soft', '--color-k-ring-start',
+  '--color-k-ring-end', '--color-k-glass-hero', '--k-gradient-ring', '--k-blur-glass-hero',
+];
+const paint = (locator) => locator.evaluate((el) => {
+  const cs = getComputedStyle(el);
+  return { image: cs.backgroundImage, color: cs.color, background: cs.backgroundColor };
+});
+const loopStyle = (locator) => locator.evaluate((el) => {
+  const cs = getComputedStyle(el);
+  return { name: cs.animationName, duration: cs.animationDuration, distance: cs.getPropertyValue('--km-marquee-distance') };
+});
+
+for (const width of [390, 1280]) {
+  test.describe(`kit page 12 Dec tokens at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`swatches, both looks, the scrim and still loops at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const section = page.locator(sectionOf('dec12-tokens'));
+      await expect(section.getByRole('heading', { level: 2, name: '12 Dec tokens' })).toBeVisible();
+
+      await test.step('a swatch with its name for every new token', async () => {
+        for (const name of DEC12_TOKENS) {
+          const swatch = section.locator(`[data-token="${name}"]`).first();
+          await expect(swatch).toContainText(name);
+        }
+      });
+
+      await test.step('today: the green primary with its white label', async () => {
+        const today = page.getByTestId('skin-today');
+        await expect(today.getByRole('heading', { level: 3, name: 'Today' })).toBeVisible();
+        expect(await today.evaluate((el) => el.closest('[data-k-skin]'))).toBeNull();
+        const primary = await paint(page.getByTestId('skin-today-primary'));
+        expect(primary.image).toContain(TODAY_TOP);
+        expect(primary.image).toContain(TODAY_BOTTOM);
+        expect(primary.color).toBe(WHITE);
+        expect((await paint(page.getByTestId('skin-today-scrim'))).background).toBe('rgba(13, 20, 15, 0.7)');
+      });
+
+      await test.step('12 Dec: the lime primary with its forest label, lime on hover and pressed', async () => {
+        const dec12 = page.getByTestId('skin-dec12');
+        await expect(dec12).toHaveAttribute('data-k-skin', 'dec12');
+        await expect(dec12.getByRole('heading', { level: 3, name: '12 Dec (data-k-skin)' })).toBeVisible();
+        for (const id of ['skin-dec12-primary', 'skin-dec12-hover', 'skin-dec12-pressed']) {
+          const look = await paint(page.getByTestId(id));
+          expect(look.image, id).toContain(LIME_TOP);
+          expect(look.image, id).toContain(LIME_BOTTOM);
+          expect(look.color, id).toBe(FOREST);
+        }
+        expect((await paint(dec12)).background).toBe(WHITE);
+        expect((await paint(page.getByTestId('skin-dec12-scrim'))).background).toBe('rgba(0, 0, 0, 0.6)');
+      });
+
+      await test.step('axe: the section has no serious or critical violation', async () => {
+        const record = await scanScreen(page, `Kit · 12 Dec tokens @${width}`, { include: sectionOf('dec12-tokens') });
+        expect(record.violations.filter((v) => !v.exception), 'axe violations in the 12 Dec section').toEqual([]);
+      });
+
+      await test.step("a real Sheet: today's veil outside the scope, the 60 % black scrim inside it", async () => {
+        const veilOf = (title) => page.getByRole('dialog', { name: title }).evaluate((el) => getComputedStyle(el.closest('[data-k-sheet]').parentElement).backgroundColor);
+        await page.getByTestId('skin-today-open-sheet').click();
+        expect(await veilOf("A sheet in today's look")).toBe('rgba(13, 20, 15, 0.7)');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await page.getByTestId('skin-dec12-open-sheet').click();
+        const sheet = page.getByRole('dialog', { name: 'A sheet in the 12 Dec look' });
+        await expect(sheet).toBeVisible();
+        expect(await veilOf('A sheet in the 12 Dec look')).toBe('rgba(0, 0, 0, 0.6)');
+        const done = await paint(sheet.getByRole('button', { name: 'Done' }));
+        expect(done.image).toContain(LIME_TOP);
+        expect(done.color).toBe(FOREST);
+        const record = await scanScreen(page, `Kit · 12 Dec sheet @${width}`, { include: '[data-k-sheet]' });
+        expect(record.violations.filter((v) => !v.exception), 'axe violations in the scoped sheet').toEqual([]);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(page.getByTestId('skin-dec12-open-sheet')).toBeFocused();
+      });
+
+      await test.step('reduced motion: the ring, the row and the sheen stand still', async () => {
+        for (const id of ['loop-ring', 'loop-marquee', 'loop-sheen']) {
+          expect((await loopStyle(page.getByTestId(id))).name, id).toBe('none');
+        }
+        expect(await page.getByTestId('loop-sheen').evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+
+  test.describe(`kit page 12 Dec loops with motion at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 }, reducedMotion: 'no-preference' });
+
+    test(`the loops move at the token speeds at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      await expect(page.getByRole('heading', { level: 2, name: '12 Dec tokens' })).toBeVisible();
+
+      const ring = await loopStyle(page.getByTestId('loop-ring'));
+      expect(ring).toMatchObject({ name: 'km-spin', duration: '8s' });
+      const sheen = await loopStyle(page.getByTestId('loop-sheen'));
+      expect(sheen).toMatchObject({ name: 'km-sheen', duration: '6s' });
+      const marquee = await loopStyle(page.getByTestId('loop-marquee'));
+      expect(marquee.name).toBe('km-marquee');
+      const distance = Number(marquee.distance);
+      expect(distance).toBeGreaterThan(100);
+      expect(parseFloat(marquee.duration)).toBeCloseTo(distance / 28, 2);
+      // It really moves.
+      const at = () => page.getByTestId('loop-marquee').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+      const first = await at();
+      await expect.poll(at).toBeLessThan(first);
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}
