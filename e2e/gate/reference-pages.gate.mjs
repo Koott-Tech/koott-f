@@ -108,6 +108,7 @@ const HOME_STATES = [
     id: 'home-sticky-chips',
     name: 'Home · sticky search and chips',
     maskRing: true,
+    maskMarquee: true,
     act: async (p) => {
       const top = await finderTop(p);
       await scrollToY(p, top + 900);
@@ -119,6 +120,7 @@ const HOME_STATES = [
     id: 'home-compact-bar',
     name: 'Home · compact bar',
     maskRing: true,
+    maskMarquee: true,
     act: async (p) => {
       const top = await finderTop(p);
       await scrollToY(p, top + 700);
@@ -195,7 +197,12 @@ test.describe('Home states', () => {
         const target = st.capture ? st.capture(page) : root;
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
         expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
-        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, st.maskRing ? ringMaskedOptions(page) : platformScreenshotOptions(page));
+        const opts = st.maskRing ? ringMaskedOptions(page) : platformScreenshotOptions(page);
+        // The scrolled states mask the concern row on every platform: the cards
+        // come into view mid-scroll, and where the marquee stops depends on when
+        // the browser reports them visible, which the fake clock does not control.
+        if (st.maskMarquee) opts.mask = [...(opts.mask || []), page.locator('[data-marquee]')];
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, opts);
       });
     }
   }
