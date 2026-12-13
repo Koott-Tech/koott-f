@@ -21,11 +21,10 @@
 .root{
   --ink:var(--color-k-text-primary); --ink-2:var(--color-k-text-body); --ink-soft:var(--color-k-text-secondary); --ink-mute:var(--color-k-text-tertiary); --ink-faint:var(--color-k-text-disabled);
   --line:var(--color-k-border-default); --tile:var(--color-k-surface-quiet); --green:var(--color-k-text-brand); --bright:var(--color-k-border-brand);
-  /* Kept looks (EX-1), each with its EX-4 row in styles/reference-overrides.css,
-     held for the user's re-baseline (story 3.10, Status): the dark green, and
-     plain corners where the design system draws the squircle. PlanCard reads the
-     corner through --plan-card-corner. The shadows are not the token values either. */
-  --dark:var(--k-ref-landing-dark); --corner:var(--k-ref-landing-corner); --plan-card-corner:var(--k-ref-landing-corner);
+  /* The dark green and the squircle corners are the EX-4 Fix rows, applied in
+     story 3.10 after the 12 Dec re-scope (surface-brand-dark, --k-corner). PlanCard
+     reads the corner through --plan-card-corner. The shadows are not the token values. */
+  --dark:var(--color-k-surface-brand-dark); --corner:var(--k-corner); --plan-card-corner:var(--k-corner);
   --card-shadow:0 2px 5px rgba(28,36,31,var(--k-ref-alpha-02)),0 9px 9px rgba(28,36,31,var(--k-ref-alpha-02)),0 20px 12px rgba(28,36,31,var(--k-ref-alpha-02)),0 36px 14px rgba(28,36,31,var(--k-ref-alpha-01));
   --btn-shadow:inset 0 0 0 1px rgba(255,255,255,.40),0 1px 3px rgba(15,72,54,var(--k-ref-alpha-08)),0 11px 7px rgba(15,72,54,var(--k-ref-alpha-04)),0 19px 8px rgba(15,72,54,var(--k-ref-alpha-02)),inset 0 7px 7.2px rgba(255,255,255,var(--k-ref-alpha-25));
   --pill-shadow:inset 0 0 0 1px var(--line),0 1px 2px rgba(28,36,31,var(--k-ref-alpha-04)),0 3px 3px rgba(28,36,31,var(--k-ref-alpha-03)),0 8px 5px rgba(28,36,31,var(--k-ref-alpha-02)),0 14px 5px rgba(28,36,31,var(--k-ref-alpha-01));
@@ -39,14 +38,9 @@
 :where(.root) :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
 :where(.root) :where(a){text-decoration:none;color:inherit;}
 :where(.root) :where(img){display:block;}
-/* The same reset reached the therapist cards from LANDING2_CSS, injected after
-   their stylesheet, so it outranked every one-class card rule: on /lp the play
-   button has no fill or edge and the card's links take the page's ink (EX-1,
-   captured that way). One class and one element outranks those rules wherever
-   this file loads, and stays under the card's two-class ones (hover, :active). */
-:where(.root) [data-therapist-card] button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
-:where(.root) [data-therapist-card] a{text-decoration:none;color:inherit;}
-:where(.root) [data-therapist-card] img{display:block;}
+/* The therapist cards draw as they do on Home: the reset above has zero weight,
+   so the card's own rules (the play button's fill and edge, its link colours) win.
+   Until story 3.10's re-scope a stronger [data-therapist-card] reset kept LANDING2_CSS's look. */
 .root :is(p,h1,h2,h3,h4,h5,h6):not(#_){font-family:inherit;margin:0;}
 
 .wrap{width:100%;max-width:640px;margin:0 auto;}

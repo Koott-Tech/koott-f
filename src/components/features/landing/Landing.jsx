@@ -56,7 +56,7 @@ const PAINT = {
   whatsapp: 'var(--k-ref-whatsapp)',
   ink700: 'var(--k-neutral-700)',
   muted: 'var(--k-neutral-500)',
-  stars: 'var(--k-ref-landing-stars)', // EX-4 "Stars on landing": Fix to accent-rating, held (3.10)
+  stars: 'var(--color-k-accent-rating)', // EX-4 "Stars on landing": Fix (accent-rating), story 3.10
 };
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' };

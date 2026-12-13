@@ -32,10 +32,10 @@
 .includes{display:flex;flex-direction:column;gap:10px;}
 .include{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;line-height:20px;color:var(--color-k-text-body);}
 .include svg{flex:none;width:16px;height:16px;}
-/* flex:1 in the column draws the button at its text's height, not 48: that is
-   the captured look (EX-1), kept until a re-baseline takes it. */
+/* 48 tall, as Figma draws it (until story 3.10's re-scope a flex:1 here drew it
+   at its text's height, the captured look). */
 .cta{
-  flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;
+  min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;
   padding:0 28px;border-radius:9999px;background:linear-gradient(180deg,var(--k-green-500) 0%,var(--k-green-600) 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.40),0 1px 3px rgba(15,72,54,var(--k-ref-alpha-08)),0 11px 7px rgba(15,72,54,var(--k-ref-alpha-04)),0 19px 8px rgba(15,72,54,var(--k-ref-alpha-02)),inset 0 7px 7.2px rgba(255,255,255,var(--k-ref-alpha-25));
   color:var(--k-neutral-0);font-size:16px;font-weight:600;line-height:20px;white-space:nowrap;
