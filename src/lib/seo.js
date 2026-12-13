@@ -95,6 +95,12 @@ export const PAGE_SEO = {
       'Meet certified Malayali psychologists at Koott. Get private, online counselling in Malayalam with care and understanding.',
     canonical: '/book-malayali-psychologists',
   },
+  // The ad landing (story 3.10): koott.in's title, and no description, as live.
+  adLanding: {
+    title: 'AD - Landing Page | Koott',
+    description: undefined,
+    canonical: '/ad-malayalipsychologist',
+  },
 };
 
 /** Organization, LocalBusiness and WebSite JSON-LD for the home page. */

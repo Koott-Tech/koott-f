@@ -27,6 +27,7 @@ export const REFERENCE_PATHS = [
   /^\/profile\/payments\/?$/, // Payments
   /^\/profile\/refunds(\/[^/]+)?\/?$/, // Refunds, refund details
   /^\/lp\/[^/]+\/?$/, // Ad landing
+  /^\/ad-malayalipsychologist\/?$/, // Online therapy v2, the ad landing (story 3.10)
   /^\/conditions\/[^/]+\/?$/, // Concern pages
 ];
 

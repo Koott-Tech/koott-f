@@ -17,6 +17,7 @@ const REFERENCE = [
   '/profile/refunds/r-9',
   '/lp/anxiety-therapy',
   '/conditions/anxiety',
+  '/ad-malayalipsychologist', // story 3.10
 ];
 
 // A sample of the Wix-port and old-Figma screens, plus near-misses.
@@ -36,6 +37,7 @@ const LEGACY = [
   '/service-page',
   '/conditions',
   '/lp',
+  '/ad-malayalipsychologist/more',
 ];
 
 describe('legacyScope', () => {

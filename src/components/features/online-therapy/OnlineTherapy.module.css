@@ -1,0 +1,376 @@
+/* Online therapy v2 (features/online-therapy, story 3.10): the 12 Dec Figma
+   "Online therapy · v2" (10312:9165), drawn at 402. The phone rules come first and
+   follow that frame; the rules at the end widen the same page for tablets and
+   laptops (the Figma is phone-only).
+
+   Everything inside .page sits in data-k-skin="dec12". Colours are tokens
+   (styles/tokens.css) only; translucency is color-mix() of a token. The trust
+   panel, the step cards and the help card repeat Home's drawing (Home.module.css,
+   story 3.15), because the frame draws them the same way. */
+
+.root{
+  --ink:var(--color-k-text-primary); --ink-body:var(--color-k-text-body); --ink-soft:var(--color-k-text-secondary);
+  --ink-mute:var(--color-k-text-tertiary); --line:var(--color-k-border-default);
+  --pad:24px;
+  background:var(--k-neutral-0); color:var(--ink);
+  font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.root *,.root *::before,.root *::after{box-sizing:border-box;}
+/* Zero weight, so every component's own rule wins over it (the shared card's too). */
+:where(.root) :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
+:where(.root) :where(a){text-decoration:none;color:inherit;}
+:where(.root) :where(img){display:block;}
+/* The site's global heading and paragraph rules set their own font: the page's
+   type is Figtree throughout. One class and one element: above the globals, under
+   every class rule below (which never set a font family or margin on these). */
+.root :is(h1,h2,h3,p,figure,blockquote,figcaption){font-family:inherit;margin:0;}
+
+.page{background:var(--k-neutral-0);}
+
+:where(.page) :is(a,button,[tabindex="0"]):focus-visible{
+  outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;
+}
+
+/* ───────── hero ───────── */
+.hero{
+  position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;
+  background:var(--color-k-surface-warm);
+}
+/* The white curve the page rises into, behind the lower half of the round art. */
+.hero::after{
+  content:"";position:absolute;left:-62%;right:-62%;bottom:0;height:156px;
+  border-radius:50% 50% 0 0 / 34px 34px 0 0;background:var(--k-neutral-0);pointer-events:none;
+}
+.topbar{
+  position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
+  align-self:stretch;height:72px;padding:0 16px;
+}
+.burger{display:flex;width:24px;height:24px;color:var(--k-forest);}
+.burger svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;}
+.logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
+.login{
+  display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;
+  border-radius:9999px;background:var(--k-neutral-0);border:1px solid var(--line);
+  color:var(--k-forest);font-size:14px;font-weight:500;line-height:16px;white-space:nowrap;
+}
+.login:focus-visible{border-radius:9999px;}
+.heroInner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;}
+.heroCopy{display:flex;flex-direction:column;align-items:center;gap:32px;width:100%;padding:48px var(--pad) 51px;}
+.heroText{display:flex;flex-direction:column;gap:20px;text-align:center;color:var(--k-forest);}
+.h1{font-size:36px;font-weight:700;line-height:41px;letter-spacing:-.72px;}
+.heroBody{font-size:16px;font-weight:400;line-height:24px;}
+.heroActions{display:flex;flex-direction:column;align-items:center;gap:20px;width:100%;}
+/* The dark pill Figma draws for "Find my therapist" and the topic cards. */
+.pill{
+  display:inline-flex;align-items:center;justify-content:center;padding:15px 28px;border-radius:9999px;
+  background:var(--k-forest);color:var(--k-neutral-0);font-size:16px;font-weight:600;line-height:24px;white-space:nowrap;
+}
+.pill:hover{background:color-mix(in srgb,var(--k-forest) 88%,var(--k-neutral-0));}
+.ticks{display:flex;flex-direction:column;gap:10px;width:100%;margin:0;padding:8px 12px 0;list-style:none;}
+.tick{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500;line-height:24px;color:var(--k-forest);}
+.tickMark{
+  flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:9999px;background:var(--k-lime-200);
+}
+.tickMark.isFirst{background:var(--k-lime-300);}
+.tickMark svg{width:12px;height:12px;fill:none;stroke:var(--k-forest);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+.art{position:relative;z-index:1;padding:8px 0 24px;}
+.art img{width:300px;height:300px;border-radius:50%;background:var(--k-lime-300);object-fit:cover;}
+
+/* ───────── section heads ───────── */
+.sectionHead{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;padding:0 var(--pad);text-align:center;}
+.title{font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.42px;color:var(--ink);text-align:center;}
+.sub{font-size:16px;font-weight:400;line-height:24px;color:var(--ink-soft);}
+
+/* ───────── why people trust Koott (Home's drawing) ───────── */
+.trust{padding:24px 16px 0;}
+.trustPanel{
+  display:flex;flex-direction:column;align-items:stretch;gap:24px;padding:32px 20px 24px;
+  border-radius:32px;corner-shape:var(--k-corner);background:var(--color-k-surface-warm);overflow:hidden;
+}
+.trustHead{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.trustHeading{margin:0;text-align:center;font-size:24px;font-weight:600;line-height:32px;letter-spacing:-.24px;color:var(--k-neutral-700);}
+.ornament{
+  display:block;align-self:center;width:120px;height:16px;flex:none;
+  fill:none;stroke:var(--k-ornament);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+}
+.ornament.isFlipped{transform:scaleY(-1);}
+.trustPoints{display:flex;flex-direction:column;gap:20px;}
+.point{display:flex;align-items:center;gap:14px;}
+.pointTile{
+  flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
+  border-radius:9999px;background:var(--k-neutral-0);box-shadow:var(--shadow-k-xs);
+}
+.pointTile svg{width:20px;height:20px;fill:none;stroke:var(--k-lime-500);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.pointText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.pointTitle{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);}
+.pointBody{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+.trustStats{display:flex;gap:10px;}
+.trustStat{
+  flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:14px 16px;
+  border-radius:20px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.trustValue{display:flex;align-items:center;gap:4px;font-size:18px;font-weight:600;line-height:24px;color:var(--ink);}
+.trustStar{width:16px;height:16px;fill:var(--k-amber-star);}
+.trustLabel{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-soft);}
+.reviews{
+  display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;
+  margin:0 -20px;padding:0 20px;scroll-snap-type:x mandatory;
+}
+.reviews::-webkit-scrollbar{display:none;}
+.review{
+  flex:none;width:272px;display:flex;flex-direction:column;gap:12px;padding:16px;
+  border-radius:20px;corner-shape:var(--k-corner);background:var(--k-neutral-0);scroll-snap-align:start;
+}
+.reviewTop{display:flex;align-items:center;gap:8px;min-height:16px;}
+.stars{display:flex;gap:2px;}
+.stars svg{width:14px;height:14px;fill:var(--k-amber-star);}
+.reviewWhen{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);}
+.reviewText{font-size:14px;font-weight:400;line-height:20px;color:var(--k-neutral-700);}
+.reviewBy{display:flex;align-items:center;gap:8px;min-width:0;}
+.reviewAvatar{
+  flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9999px;
+  background:var(--color-k-surface-lime-soft);box-shadow:var(--shadow-k-xs);
+  font-size:12px;font-weight:600;line-height:16px;color:var(--color-k-text-brand);
+}
+.reviewName{font-size:14px;font-weight:600;line-height:20px;color:var(--ink);}
+.reviewMeta{min-width:0;font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ───────── therapists who get it ───────── */
+.therapists{display:flex;flex-direction:column;align-items:center;gap:28px;padding:72px 0 64px;}
+.therapists .sectionHead{padding:0 16px;}
+.chipRow{align-self:stretch;}
+.cards{display:flex;flex-direction:column;align-items:center;gap:28px;width:100%;padding:0 16px;}
+.card{width:100%;max-width:370px;}
+.note{margin:0;padding:0 var(--pad);text-align:center;font-size:14px;line-height:20px;color:var(--ink-soft);}
+.more{
+  display:inline-flex;align-items:center;gap:12px;padding:12px 16px 12px 12px;border-radius:9999px;
+  background:var(--k-neutral-100);color:var(--ink);font-size:16px;font-weight:600;line-height:24px;white-space:nowrap;
+}
+.more:hover{background:var(--k-neutral-150);}
+.moreFaces{display:flex;}
+.moreFaces img{width:28px;height:28px;border-radius:14px;border:2px solid var(--line);object-fit:cover;background:var(--k-neutral-100);}
+.moreFaces img + img{margin-left:-8px;}
+.moreChev{width:18px;height:18px;fill:none;stroke:var(--k-neutral-700);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ───────── therapy can help with ───────── */
+.topics{
+  display:flex;flex-direction:column;align-items:center;gap:28px;padding:72px 0;background:var(--color-k-surface-warm);
+}
+.topicChips{
+  display:flex;gap:8px;align-self:stretch;overflow-x:auto;scrollbar-width:none;padding:0 var(--pad);
+}
+.topicChips::-webkit-scrollbar{display:none;}
+.topicChip{
+  flex:none;padding:12px 18px;border-radius:9999px;background:var(--k-neutral-0);
+  color:var(--ink-body);font-size:14px;font-weight:600;line-height:21px;white-space:nowrap;
+  transition:background-color var(--km-dur-hover) var(--km-ease-hover),color var(--km-dur-hover) var(--km-ease-hover);
+}
+.topicChip.isOn{background:var(--k-forest);color:var(--k-neutral-0);}
+.topicChip:focus-visible{border-radius:9999px;}
+.topicRow{
+  display:flex;align-items:flex-start;gap:12px;align-self:stretch;overflow-x:auto;scrollbar-width:none;
+  padding:0 var(--pad);scroll-padding:0 var(--pad);scroll-snap-type:x mandatory;
+}
+.topicRow::-webkit-scrollbar{display:none;}
+.topicRow:focus-visible{outline-offset:-2px;}
+.topicCard{
+  flex:none;width:100%;display:flex;flex-direction:column;overflow:hidden;scroll-snap-align:start;
+  border:4px solid var(--k-neutral-0);border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.topicArt{height:260px;border-radius:16px;corner-shape:var(--k-corner);overflow:hidden;background:var(--k-lime-50);}
+.topicArt img{width:100%;height:100%;object-fit:cover;}
+.topicText{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:24px 24px 28px;}
+.topicTitle{font-size:24px;font-weight:600;line-height:30px;letter-spacing:-.24px;color:var(--ink);}
+.topicBody{font-size:16px;font-weight:400;line-height:24px;color:var(--ink-soft);}
+.dots{display:flex;justify-content:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--k-neutral-300);transition:background-color var(--km-dur-hover) var(--km-ease-hover);}
+.dot.isOn{background:var(--k-forest);}
+
+/* ───────── what people tell us ───────── */
+.outcomes{display:flex;flex-direction:column;align-items:center;gap:28px;padding:72px var(--pad);}
+.outcomes .sectionHead{padding:0;}
+.outcomeGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;}
+.outcome{
+  display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px;text-align:center;
+  border-radius:24px;corner-shape:var(--k-corner);
+}
+.outcome.lime{background:var(--k-lime-50);}
+.outcome.violet{background:var(--k-violet-25);}
+.outcomeValue{font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.42px;}
+.outcome.lime .outcomeValue{color:var(--k-lime-olive);}
+.outcome.violet .outcomeValue{color:var(--k-violet-500);}
+.outcomeLabel{font-size:13px;font-weight:400;line-height:19px;color:var(--ink-soft);}
+
+/* ───────── how it works (Home's step cards) ───────── */
+.how{display:flex;flex-direction:column;gap:24px;padding:40px 0;overflow:hidden;}
+.howTitle{padding:0 var(--pad);text-align:center;font-size:24px;font-weight:600;line-height:32px;letter-spacing:-.24px;color:var(--ink-body);}
+.steps{display:flex;gap:12px;padding:0 var(--pad);overflow-x:auto;scrollbar-width:none;}
+.steps::-webkit-scrollbar{display:none;}
+.step{
+  flex:none;width:272px;display:flex;flex-direction:column;gap:16px;padding:6px 6px 16px;
+  border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);border:1px solid var(--line);
+  box-shadow:var(--shadow-k-xs);
+}
+.stepVisual{
+  position:relative;height:140px;border-radius:16px;corner-shape:var(--k-corner);overflow:hidden;
+  background:linear-gradient(180deg,var(--k-neutral-25) 0%,var(--k-neutral-0) 100%);
+}
+.stepPhoto{width:100%;height:100%;object-fit:cover;}
+.stepPlay{
+  position:absolute;left:107px;top:48px;display:flex;align-items:center;justify-content:center;
+  width:44px;height:44px;border-radius:9999px;background:var(--k-neutral-0);
+}
+.stepPlay svg{width:22px;height:22px;fill:var(--k-neutral-900);}
+.faces{position:absolute;left:12px;top:37px;width:234px;height:67px;}
+.face{position:absolute;border-radius:50%;object-fit:cover;border:3.14px solid var(--k-neutral-0);}
+.face.f1{left:0;top:9px;width:48px;height:48px;opacity:.6;filter:blur(5.2px);}
+.face.f2{left:42px;top:6px;width:54px;height:54px;opacity:.8;filter:blur(2.8px);}
+.face.f3{left:84px;top:0;width:67px;height:67px;border-width:3.88px;z-index:2;}
+.face.f4{left:138px;top:6px;width:54px;height:54px;opacity:.8;filter:blur(2.8px);}
+.face.f5{left:180px;top:9px;width:48px;height:48px;opacity:.6;filter:blur(5.2px);}
+.cursor{position:absolute;left:129px;top:81px;width:37px;height:37px;z-index:3;}
+.days{position:absolute;left:16px;top:29px;display:flex;align-items:center;gap:8.44px;}
+.day{
+  display:flex;flex-direction:column;align-items:center;gap:2.1px;padding:10.5px 12.7px;
+  border-radius:8.44px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.dayN{font-size:12.65px;font-weight:500;line-height:16.9px;color:var(--ink-soft);}
+.dayD{font-size:18.98px;font-weight:600;line-height:25.3px;letter-spacing:-.09px;color:var(--ink);}
+.day.isOn{
+  gap:5.3px;padding:12px 14px;border-radius:12px;corner-shape:var(--k-corner);border:2px solid var(--color-k-border-brand);
+  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--color-k-surface-lime-soft) 100%);
+  box-shadow:var(--shadow-k-md);
+}
+.day.isOn .dayN{font-size:15.98px;line-height:21.3px;color:var(--ink);}
+.day.isOn .dayD{font-size:23.96px;line-height:32px;letter-spacing:-.12px;color:var(--color-k-text-brand);}
+.stepText{display:flex;flex-direction:column;gap:6px;padding:0 12px;}
+.stepNo{
+  align-self:flex-start;padding:3px 8px;border-radius:9999px;
+  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--color-k-surface-lime-soft) 100%);
+  box-shadow:inset 0 0 0 1px var(--k-lime-200);
+  font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--color-k-text-brand);
+}
+.stepTitle{font-size:18px;font-weight:600;line-height:24px;letter-spacing:-.09px;color:var(--ink);}
+.stepBody{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+
+/* ───────── in their words ───────── */
+.stories{display:flex;flex-direction:column;gap:24px;padding:42px 0 72px;}
+.storiesTitle{padding:0 var(--pad);}
+.storyRow{
+  display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:0 var(--pad);
+  scroll-padding:0 var(--pad);scroll-snap-type:x mandatory;
+}
+.storyRow::-webkit-scrollbar{display:none;}
+.storyRow:focus-visible{outline-offset:-2px;}
+.story{
+  flex:none;width:300px;display:flex;flex-direction:column;gap:16px;padding:28px 24px;margin:0;scroll-snap-align:start;
+  border-radius:24px;corner-shape:var(--k-corner);
+}
+.story.lime{background:var(--k-lime-50);}
+.story.violet{background:var(--k-violet-25);}
+.story.cream{background:var(--k-cream-100);}
+.storyMark{font-size:40px;font-weight:700;line-height:44px;letter-spacing:-1px;color:var(--k-lime-olive);}
+.storyQuote{font-size:20px;font-weight:500;line-height:26px;letter-spacing:-.1px;color:var(--ink);}
+.storyBy{font-size:14px;font-weight:400;line-height:21px;color:var(--ink-soft);}
+
+/* ───────── help card (Home's drawing) ───────── */
+.helpwrap{display:flex;justify-content:center;padding:23px 16px;}
+.help{
+  display:flex;align-items:center;gap:14px;width:100%;padding:16px;
+  border-radius:24px;corner-shape:var(--k-corner);background:var(--color-k-surface-warm);
+}
+.helpTile{
+  flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;
+  border-radius:14px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.helpTile svg{width:24px;height:24px;}
+.waDisc{fill:var(--k-whatsapp-green);}
+.waPhone{fill:var(--k-neutral-0);}
+.helpText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.helpTitle{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);}
+.helpBody{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+.helpBtn{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;height:32px;min-width:57px;padding:0 12px;
+  border-radius:9999px;background:var(--k-neutral-0);box-shadow:inset 0 0 0 1px var(--line),var(--shadow-k-xs);
+  font-size:14px;font-weight:600;line-height:18px;color:var(--ink);
+}
+
+/* ───────── questions, answered ───────── */
+.faq{display:flex;flex-direction:column;align-items:center;gap:24px;padding:72px var(--pad);}
+.faqTabs{display:flex;gap:8px;max-width:100%;overflow-x:auto;scrollbar-width:none;}
+.faqTabs::-webkit-scrollbar{display:none;}
+.faqTab{
+  flex:none;padding:12px 18px;border-radius:9999px;background:var(--k-neutral-50);
+  color:var(--ink-body);font-size:14px;font-weight:600;line-height:21px;white-space:nowrap;
+}
+.faqTab.isOn{background:var(--k-neutral-800);color:var(--k-neutral-0);}
+.faqTab:focus-visible{border-radius:9999px;}
+.faqList{width:100%;border-top:1px solid var(--line);}
+.q{display:flex;flex-direction:column;gap:10px;padding:22px 0;border-bottom:1px solid var(--line);}
+.qHead{font:inherit;}
+.qRow{display:flex;align-items:center;gap:16px;width:100%;text-align:left;color:var(--ink);font-weight:500;}
+.qText{flex:1;min-width:0;font-size:18px;line-height:24px;}
+.qSign{flex:none;font-size:24px;line-height:30px;letter-spacing:-.24px;}
+.qA{font-size:16px;font-weight:400;line-height:24px;color:var(--ink-soft);}
+
+@media (prefers-reduced-motion:reduce){
+  .topicChip,.dot{transition-duration:1ms;}
+}
+
+/* ───────── tablet and laptop ─────────
+   The 402 px phone frame above is the design. From 768 the page gets room: one
+   content width so the bands line up, the cards side by side, the carousels as
+   rows where they fit. */
+@media (min-width:768px){
+  .root{--pad:32px;--ot-content:744px;}
+  .topbar{padding:0 var(--pad);}
+  .heroCopy{max-width:calc(560px + 2 * var(--pad));}
+  .h1{font-size:44px;line-height:52px;letter-spacing:-.88px;}
+  .sectionHead{max-width:calc(var(--ot-content) + 2 * var(--pad));}
+  .chipRow{align-self:center;width:100%;max-width:var(--ot-content);}
+  .trust{padding:56px var(--pad) 0;display:flex;justify-content:center;}
+  .trustPanel{width:100%;max-width:var(--ot-content);padding:40px 32px 32px;}
+  .trustPoints{flex-direction:row;gap:24px;}
+  .point{flex:1;min-width:0;}
+  .reviews{margin:0;padding:0;overflow:visible;}
+  .review{flex:1;min-width:0;width:auto;}
+  .cards{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,370px));justify-content:center;
+    gap:24px;max-width:calc(3 * 370px + 2 * 24px + 2 * var(--pad));padding:0 var(--pad);
+  }
+  .topicChips{justify-content:center;}
+  .topicRow{width:100%;max-width:calc(var(--ot-content) + 2 * var(--pad));align-self:center;}
+  .topicCard{flex-direction:row;}
+  .topicArt{flex:none;width:46%;height:auto;min-height:300px;}
+  .topicText{justify-content:center;padding:32px;}
+  .outcomes{padding:72px var(--pad);}
+  .outcomeGrid{grid-template-columns:repeat(4,1fr);max-width:var(--ot-content);}
+  .how{padding:64px 0;}
+  .steps{flex-wrap:wrap;justify-content:center;overflow:visible;gap:16px;padding:0 var(--pad);}
+  .storyRow{justify-content:center;}
+  .helpwrap{padding:23px var(--pad);}
+  .help{max-width:var(--ot-content);}
+  .faq{padding:72px var(--pad);}
+  .faqList{max-width:var(--ot-content);}
+}
+
+@media (min-width:1100px){
+  .root{--pad:56px;--ot-content:1000px;}
+  /* Hero: the words beside the round art. */
+  .heroInner{flex-direction:row;justify-content:center;gap:48px;max-width:calc(1200px + 2 * var(--pad));padding:0 var(--pad);}
+  .heroCopy{align-items:flex-start;max-width:560px;padding:56px 0 112px;}
+  .heroText{text-align:left;}
+  .h1{font-size:52px;line-height:60px;letter-spacing:-1.04px;}
+  .heroActions{align-items:flex-start;}
+  .ticks{padding:8px 0 0;}
+  .art{padding:40px 0 64px;}
+  .hero::after{height:96px;border-radius:50% 50% 0 0 / 40px 40px 0 0;}
+  .art img{width:360px;height:360px;}
+  .title{font-size:32px;line-height:40px;letter-spacing:-.64px;}
+  .trustHeading,.howTitle{font-size:32px;line-height:40px;}
+  .trustPanel{max-width:var(--ot-content);}
+  .storyRow{overflow:visible;flex-wrap:nowrap;}
+  .story{width:auto;flex:1;max-width:360px;}
+  .storyRow + .dots{display:none;}
+}
