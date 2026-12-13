@@ -324,25 +324,21 @@ test.describe('Online therapy states', () => {
    7981:20859, 8012:21196). Each opens the profile as above, does one thing, lets
    the fake clock run, then captures. The ring's turn is still in the gate
    (reduced motion), so the ring is drawn as at rest.
-     story viewer     the photo opens the story viewer (the screen)
-     video viewer     the first "See how Meera works" tile opens the video viewer (the screen)
+     story viewer     the photo opens the story viewer (the screen; the clip masked)
+     video viewer     the first "See how Meera works" tile opens the video viewer
+                      (the screen; the clip masked)
      FAQ              the questions with the first one open, as it loads (the screen)
      later day        Availability with tomorrow picked (the section)
      concerns         all seven concern lines (the section)
      media videos     Media on Videos (the section) */
-/** A clip plays and decodes on the browser's own clock, frame by frame a little
-    differently each run: unload it so the viewer shows the clip's poster image. */
+/** A clip plays and decodes on the browser's own clock, a little differently each
+    run: pause it at its start (so the progress bar and the scrubber read 0) and
+    mask its picture in the shot (maskVideo). The page's timers are on the paused
+    fake clock, so the waiting is done here. */
 const stillVideo = async (p) => {
-  await p.locator('[data-story-viewer] video').evaluate((v) => new Promise((done) => {
-    v.pause();
-    v.removeAttribute('src');
-    v.load();
-    if (!v.poster) { done(); return; }
-    const img = new Image();
-    img.onload = () => done();
-    img.onerror = () => done();
-    img.src = v.poster;
-  }));
+  const video = p.locator('[data-story-viewer] video');
+  await video.evaluate((v) => { v.pause(); v.currentTime = 0; });
+  await expect.poll(() => video.evaluate((v) => !v.seeking && v.currentTime === 0)).toBe(true);
   await advance(p, 500);
 };
 const sectionTop = (p, loc) => loc.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
@@ -357,6 +353,7 @@ const PROFILE_STATES = [
       await stillVideo(p);
     },
     capture: (p) => p,
+    maskVideo: true,
   },
   {
     id: 'therapist-profile-video-viewer',
@@ -368,6 +365,7 @@ const PROFILE_STATES = [
       await stillVideo(p);
     },
     capture: (p) => p,
+    maskVideo: true,
   },
   {
     id: 'therapist-profile-faq-first-open',
@@ -427,7 +425,12 @@ test.describe('Therapist profile states', () => {
         const target = st.capture ? st.capture(page) : root;
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
         expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
-        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+        const opts = platformScreenshotOptions(page);
+        if (st.maskVideo) {
+          opts.mask = [...(opts.mask || []), page.locator('[data-story-viewer] video')];
+          opts.maskColor = '#FF00FF';
+        }
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, opts);
       });
     }
   }
