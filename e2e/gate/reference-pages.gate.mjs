@@ -13,7 +13,10 @@
 import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
-import { REFUND_ID, SESSION_ID, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion } from '../support/mock/fixtures/client.mjs';
+import {
+  CANCELLED_SESSION_ID, RATE_SESSION_ID, REFUND_ID, SESSION_ID, SINGLE_SESSION_ID,
+  clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionToRate,
+} from '../support/mock/fixtures/client.mjs';
 import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
 /**
@@ -724,6 +727,66 @@ for (const st of MY_SESSIONS_STATES) {
       test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
         const api = await openForCapture(page, { path: '/profile/sessions', width, client: true, appOrigin: baseURL, overrides: st.overrides });
         const anchor = page.getByText('Meera Nair');
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        await st.act(page);
+        await page.mouse.move(0, 0);
+        await advance(page);
+        const root = await contentArea(page, anchor);
+        const target = st.capture ? st.capture(page) : root;
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  });
+}
+
+/* Session details' other states (story 3.7; Figma 8063:4315, 10101:11911, 10229:16475).
+   The page itself (session-details) is the upcoming session from a pack; these are a
+   completed pack session to rate (with a coupon), a completed single session (Book a
+   follow-up in the info card), a cancelled one, and the upcoming one with ⋮ open. */
+const SESSION_DETAILS_STATES = [
+  {
+    id: 'session-details-rate',
+    name: 'Session details · completed from a pack, to rate',
+    path: `/profile/sessions/${RATE_SESSION_ID}`,
+    overrides: { [`GET /clients/sessions/${RATE_SESSION_ID}`]: sessionToRate },
+    act: async (p) => { await p.getByText('How was your session?').waitFor({ state: 'visible' }); },
+  },
+  {
+    id: 'session-details-single',
+    name: 'Session details · completed single session',
+    path: `/profile/sessions/${SINGLE_SESSION_ID}`,
+    anchor: 'Arjun Varma',
+    act: async (p) => { await p.getByRole('button', { name: 'Book a follow-up' }).waitFor({ state: 'visible' }); },
+  },
+  {
+    id: 'session-details-cancelled',
+    name: 'Session details · cancelled',
+    path: `/profile/sessions/${CANCELLED_SESSION_ID}`,
+    anchor: 'Arjun Varma',
+    act: async (p) => { await p.getByText('Session cancelled').waitFor({ state: 'visible' }); },
+  },
+  {
+    id: 'session-details-menu',
+    name: 'Session details · ⋮ menu open',
+    path: `/profile/sessions/${SESSION_ID}`,
+    capture: (p) => p, // the screen: the menu pops over the page
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Session options' }).click();
+      await p.getByRole('menu', { name: 'Session options' }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+  },
+];
+
+for (const st of SESSION_DETAILS_STATES) {
+  test.describe(`Session details states · ${st.name}`, () => {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: st.path, width, client: true, appOrigin: baseURL, overrides: st.overrides });
+        const anchor = page.getByText(st.anchor || 'Meera Nair');
         await anchor.first().waitFor({ state: 'visible' });
         await settle(page);
         await st.act(page);
