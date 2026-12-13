@@ -11,6 +11,7 @@ import { Award01 } from '@untitledui/icons/Award01';
 import { Bell01 } from '@untitledui/icons/Bell01';
 import { Briefcase01 } from '@untitledui/icons/Briefcase01';
 import { Calendar } from '@untitledui/icons/Calendar';
+import { CalendarPlus01 } from '@untitledui/icons/CalendarPlus01';
 import { Certificate01 } from '@untitledui/icons/Certificate01';
 import { Check } from '@untitledui/icons/Check';
 import { CheckCircle } from '@untitledui/icons/CheckCircle';
@@ -19,7 +20,10 @@ import { ChevronLeft } from '@untitledui/icons/ChevronLeft';
 import { ChevronRight } from '@untitledui/icons/ChevronRight';
 import { ChevronUp } from '@untitledui/icons/ChevronUp';
 import { Clock } from '@untitledui/icons/Clock';
+import { ClockRefresh } from '@untitledui/icons/ClockRefresh';
 import { CreditCard01 } from '@untitledui/icons/CreditCard01';
+import { CreditCardRefresh } from '@untitledui/icons/CreditCardRefresh';
+import { DotsVertical } from '@untitledui/icons/DotsVertical';
 import { Edit02 } from '@untitledui/icons/Edit02';
 import { FilterLines } from '@untitledui/icons/FilterLines';
 import { Globe01 } from '@untitledui/icons/Globe01';
@@ -54,6 +58,7 @@ export const ICONS = {
   'bell-01': Bell01,
   'briefcase-01': Briefcase01,
   calendar: Calendar,
+  'calendar-plus-01': CalendarPlus01,
   'certificate-01': Certificate01,
   check: Check,
   'check-circle': CheckCircle,
@@ -62,7 +67,10 @@ export const ICONS = {
   'chevron-right': ChevronRight,
   'chevron-up': ChevronUp,
   clock: Clock,
+  'clock-refresh': ClockRefresh,
   'credit-card-01': CreditCard01,
+  'credit-card-refresh': CreditCardRefresh,
+  'dots-vertical': DotsVertical,
   'edit-02': Edit02,
   'filter-lines': FilterLines,
   'globe-01': Globe01,

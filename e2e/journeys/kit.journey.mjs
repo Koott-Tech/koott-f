@@ -1000,6 +1000,26 @@ for (const width of [390, 1280]) {
         await expect(india.getByRole('link', { name: 'https://meet.google.com/kot-tegt-abc' })).toHaveCSS('border-bottom-style', 'dashed');
       });
 
+      await test.step('PackCard: Session Pack, Validity only when given, the pips and "n/N left", Book Follow-up only while any are left', async () => {
+        const packs = page.getByTestId('pack-card-demo').locator('[data-pack-card]');
+        await expect(packs).toHaveCount(3);
+        const withValidity = packs.nth(0);
+        await withValidity.scrollIntoViewIfNeeded();
+        for (const t of ['Session Pack', '3 Sessions', 'Validity', '3 Months', '2/3 left']) {
+          await expect(withValidity.getByText(t, { exact: true })).toBeVisible();
+        }
+        await expect(packs.nth(1).getByText('Validity', { exact: true })).toHaveCount(0);
+        await expect(packs.nth(1).getByText('3/6 left', { exact: true })).toBeVisible();
+        await expect(packs.nth(2).getByRole('button')).toHaveCount(0);
+        const book = withValidity.getByRole('button', { name: 'Book Follow-up' });
+        await expect(book).toHaveCSS('color', 'rgb(3, 43, 34)'); // the forest label on the lime primary
+        await expect(withValidity.getByText('2/3 left', { exact: true })).toHaveCSS('color', 'rgb(83, 94, 88)'); // neutral-600
+        const box = await withValidity.boundingBox();
+        expect(box.width).toBeLessThanOrEqual(370);
+        await book.click();
+        await expect(page.getByTestId('pack-card-booked')).toHaveText('Booked 1 times');
+      });
+
       await test.step('axe: no serious or critical violations in the section', async () => {
         const record = await scanScreen(page, `Kit · account composites @${width}`, { include: '#kit-account' });
         expect(record.violations.filter((v) => !v.exception), 'serious or critical axe violations').toEqual([]);

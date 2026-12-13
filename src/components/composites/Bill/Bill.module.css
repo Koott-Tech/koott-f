@@ -19,6 +19,11 @@
   padding: var(--spacing-k-16);
 }
 
+.lines.roomy {
+  gap: 14px;
+  padding: var(--spacing-k-20);
+}
+
 .row {
   display: flex;
   align-items: baseline;
@@ -59,6 +64,7 @@
 .default { color: var(--color-k-text-primary); }
 .discount { color: var(--k-ref-olive-700); }
 .muted { color: var(--color-k-text-tertiary); }
+.success { color: var(--color-k-status-success-text); }
 .strong { font-weight: 600; }
 
 .rule {
@@ -92,3 +98,11 @@
 }
 
 .sparkle { flex: none; display: block; }
+
+/* Session details' paid bill (story 3.7; Figma 10099:11787): green-700 on brand-soft,
+   the coupon illustration flush against the words. */
+.saved.savedGreen {
+  gap: 0;
+  background: var(--color-k-surface-brand-soft);
+  color: var(--k-green-700);
+}

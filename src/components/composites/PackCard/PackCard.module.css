@@ -1,0 +1,102 @@
+/* PackCard (story 3.7; Figma 10098:9572). A 24-radius card of 20 padding:
+   two cells split by a hairline, a rule, then the pips, the grey "n/N left" pill
+   and the lime Book Follow-up. Tokens only. The rule that restyles Button carries
+   two classes so it wins whatever order the modules load in. */
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+  width: 100%;
+  padding: var(--spacing-k-20);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-xs);
+  font-family: var(--font-k-sans);
+}
+.card *,
+.card *::before,
+.card *::after { box-sizing: border-box; }
+
+.cells {
+  display: flex;
+  align-items: stretch;
+  gap: var(--spacing-k-16);
+}
+.cell {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-2);
+}
+.label {
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  font-weight: 400;
+  color: var(--color-k-text-tertiary);
+}
+.value {
+  font-size: var(--text-k-body-lg);
+  line-height: var(--text-k-body-lg--line-height);
+  font-weight: 600;
+  color: var(--color-k-text-body);
+}
+.split {
+  flex: none;
+  width: 1px;
+  background: var(--color-k-border-default);
+}
+
+.rule {
+  height: 1px;
+  background: var(--color-k-border-default);
+}
+
+/* A big pack (six pips) on a phone has no room for all three in a row: Book
+   Follow-up then drops below, still at the right. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  min-width: 0;
+}
+.pips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+}
+.pip { display: flex; width: 18px; height: 18px; }
+.used { color: var(--k-lime-500); }
+.free { color: var(--color-k-border-default); }
+
+/* "2/3 left" (Figma 10098:9592, "Additional Slots"): white into neutral-150. */
+.left {
+  flex: none;
+  padding: var(--spacing-k-2) var(--spacing-k-6);
+  border: var(--k-stroke-default) solid var(--color-k-border-strong);
+  border-radius: var(--radius-k-full);
+  background: linear-gradient(90deg, var(--k-neutral-0) 57%, var(--k-neutral-150) 100%);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  font-weight: 500;
+  color: var(--color-k-text-secondary);
+  white-space: nowrap;
+}
+
+/* Book Follow-up: the lime primary at 32, 12 before the label and 8 after the chevron. */
+.foot .book {
+  margin-left: auto;
+  padding: 0 var(--spacing-k-8) 0 var(--spacing-k-12);
+  gap: var(--spacing-k-4);
+}
