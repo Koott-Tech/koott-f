@@ -413,9 +413,9 @@
   .ctaBody{max-width:none;font-size:16px;line-height:24px;}
 }
 
-/* ───────── the login sheet's tracking (kept look, EX-1) ─────────
-   AuthModal draws inside Home (outside the 12 Dec scope), and HOME2_CSS flattened
-   the letter-spacing of every p, span, li, a, button, input, div and small inside
-   the page. The login sheet was captured that way; this keeps it so on Home only
-   (its own look is story 3.2's). One id in :not() outranks login2's :not(#_) rules. */
-.root :is(:global(.lgn),:global(.legacy)) :is(p,span,li,a,button,input,div,small):not(#_){letter-spacing:normal;}
+/* ───────── the email sign-in form's tracking (kept look, EX-1) ─────────
+   AuthModal's email form draws inside Home (outside the 12 Dec scope), and HOME2_CSS
+   flattened the letter-spacing of every p, span, li, a, button, input, div and small
+   inside the page. The form was captured that way; this keeps it so on Home only.
+   (The login sheet itself has its own scope on <body> since story 3.4.) */
+.root :global(.legacy) :is(p,span,li,a,button,input,div,small):not(#_){letter-spacing:normal;}

@@ -35,8 +35,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
 import SlotUnavailablePopup from '@/components/SlotUnavailablePopup';
-import PhoneOtpFlow from '@/components/login2/PhoneOtpFlow';
-import AboutYouForm, { EMPTY_ABOUT, aboutProblem, aboutValid, ageFromYear, yearFromAge } from '@/components/login2/AboutYouForm';
+import PhoneOtpFlow from '@/components/features/login/PhoneOtpFlow';
+import AboutYouForm, { EMPTY_ABOUT, aboutProblem, aboutValid, ageFromYear, yearFromAge } from '@/components/features/login/AboutYouForm';
 import EditSheet from '@/components/booking/EditSheet';
 import {
   FX_TYPE_LABEL, K2_MODE_LABEL, K2_PLACE_LABEL, ModeStep, PlanStep, SlotStep, TypeStep,
@@ -1980,7 +1980,7 @@ export default function BookingFlow({ slug }) {
           Closing it leaves the booking, as Back did on the old full-page screen. */}
       <PhoneOtpFlow
         open={Boolean(therapist) && needsPhone && !authLoading && !paidDone && !booked && !packageParam}
-        title="Enter your phone number"
+        title="Enter your WhatsApp number"
         onClose={() => router.back()}
         verifyExtras={{ psychologistId: therapist?.id, analytics: analyticsContext() }}
         createExtras={{ psychologistId: therapist?.id }}

@@ -10,6 +10,7 @@ import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
 import { jsonLdString } from "@/lib/seo";
 import LegacyScope from "@/components/LegacyScope";
 import { LEGACY_CLASS, legacyScopeScript } from "@/lib/legacyScope";
+import { loginEntryScript } from "@/lib/loginEntry";
 import { fontVariables } from "@/styles/fonts";
 import { apiOrigin } from "@/lib/api/config";
 
@@ -96,6 +97,9 @@ export default async function RootLayout({ children }) {
             (src/lib/legacyScope.js; LegacyScope keeps it right on client-side
             moves). Every other page keeps the old type from styles/legacy.css. */}
         <script dangerouslySetInnerHTML={{ __html: legacyScopeScript() }} />
+        {/* A sign-in link (?login=1) opened as the first Koott page in the tab goes
+            to the full-page login before anything paints (story 3.4, lib/loginEntry). */}
+        <script dangerouslySetInnerHTML={{ __html: loginEntryScript() }} />
         {/* Favicon */}
         <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
         <link rel="apple-touch-icon" href="/favicon-180.png" sizes="180x180" />
@@ -129,7 +133,9 @@ export default async function RootLayout({ children }) {
                 /* Only the home page has a preloader. Every other page renders
                    straight away and shows skeletons while its data loads, so the
                    loader is switched off before anything paints (html.no-loader). */
-                var onHome = location.pathname === '/';
+                /* A sign-in link opened as the first Koott page is on its way to
+                   /login (lib/loginEntry, the script above): no preloader for it. */
+                var onHome = location.pathname === '/' && !window.__koottToLogin;
                 var firstVisit = onHome;
                 if (onHome) {
                   try { firstVisit = sessionStorage.getItem(SPLASH_KEY) !== '1'; } catch (e) { /* private mode */ }

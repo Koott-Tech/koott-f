@@ -12,16 +12,21 @@
  *
  * Email and password have not gone anywhere: "Try another way" on the SMS screen hands
  * back to the old form (onEmailMode), which is how staff sign in.
+ *
+ * Story 3.4: moved from login2/LoginSheet2; `variant="page"` (+ `onBack`) draws the
+ * same flow as the full-page /login (LoginPage).
  */
 
 import { useAuth } from '@/contexts/AuthContext';
 import PhoneOtpFlow from './PhoneOtpFlow';
 
-export default function LoginSheet2({ open, onClose, onSignedIn, onEmailMode, title, notice }) {
+export default function LoginSheet({ open, onClose, onSignedIn, onEmailMode, title, notice, variant, onBack }) {
   const { login } = useAuth();
   return (
     <PhoneOtpFlow
       open={open}
+      variant={variant}
+      onBack={onBack}
       onClose={onClose}
       onEmailMode={onEmailMode}
       title={title}

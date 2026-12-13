@@ -58,7 +58,10 @@
   padding: 0 var(--spacing-k-page-margin-mobile);
 }
 
-.menuButton { flex: none; }
+/* `.inner .menuButton`: heavier than IconButton's own rules, so the order of the
+   two style sheets never decides it (story 3.4: the build began loading
+   IconButton's sheet after this one, and the Menu button showed from 1024). */
+.inner .menuButton { flex: none; }
 
 .logo {
   position: absolute;
@@ -193,7 +196,7 @@
 /* From 1024: logo, links, then Log in or "My sessions" and the avatar. */
 @media (min-width: 1024px) {
   .inner { padding: 0 var(--spacing-k-page-margin-desktop); }
-  .menuButton { display: none; }
+  .inner .menuButton { display: none; }
   .logo { position: static; transform: none; }
   .nav { display: flex; }
   .slot { width: 160px; }

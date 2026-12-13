@@ -57,7 +57,10 @@
   background: var(--color-k-border-strong);
 }
 
-.close {
+/* `.sheet .close`, not `.close`: the same weight as IconButton's own rule would
+   leave the order of the two style sheets to decide it (story 3.4: a sheet built in
+   another chunk drew its close button in the flow, on the left). */
+.sheet .close {
   position: absolute;
   top: -46px;
   right: var(--spacing-k-16);

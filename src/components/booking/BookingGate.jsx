@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import PhoneOtpFlow from '@/components/login2/PhoneOtpFlow';
+import PhoneOtpFlow from '@/components/features/login/PhoneOtpFlow';
 import { analyticsContext, track } from '@/analytics';
 import { warmBooking } from '@/lib/bookingData';
 
@@ -162,7 +162,7 @@ export default function BookingGate() {
   return (
     <PhoneOtpFlow
       open={Boolean(target)}
-      title="Enter your phone number"
+      title="Enter your WhatsApp number"
       onClose={() => { leaving.current = false; setTarget(null); }}
       verifyExtras={{ psychologistId: therapistId || undefined, analytics: analyticsContext() }}
       createExtras={{ psychologistId: therapistId || undefined }}

@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { authApi } from "@/lib/api/client";
 import { validatePassword } from "@/lib/passwordValidation";
 import CustomSelect from "@/components/CustomSelect";
-import LoginSheet2 from "@/components/login2/LoginSheet2";
+import LoginSheet from "@/components/features/login/LoginSheet";
 import { useOverlayHold } from "@/lib/openOverlays";
 // import { isClientContactComplete } from "@/lib/contactValidation"; // Removed - contact details collected during signup
 // import GoogleSignIn from "@/components/GoogleSignIn"; // Commented out - users login with email/password only
@@ -20,7 +20,8 @@ export default function AuthModal({
   onAuthSuccess,
   preventReload = false, // Prevent page reload when true (e.g., for booking flow)
   signupButtonText = "Create account", // Custom text for signup button (default: "Create account")
-  loginButtonText = "Sign in" // Custom text for login button (default: "Sign in")
+  loginButtonText = "Sign in", // Custom text for login button (default: "Sign in")
+  startInEmail = false, // Open on the email form (the full-page /login's "Try another way", story 3.4)
   // onRequireContactInfo // Removed - contact details collected during signup
 }) {
   const { login, isRemembered } = useAuth();
@@ -31,7 +32,7 @@ export default function AuthModal({
   const [activeTab, setActiveTab] = useState(defaultTab); // 'login' | 'signup'
   // The sheet from the Koott 2.0 design signs in with a phone code; "Try another way"
   // opens this email and password form, which is how staff sign in.
-  const [emailMode, setEmailMode] = useState(false);
+  const [emailMode, setEmailMode] = useState(startInEmail);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -119,9 +120,9 @@ export default function AuthModal({
   useEffect(() => {
     if (open) {
       setActiveTab(defaultTab);
-      setEmailMode(defaultTab === 'signup');
+      setEmailMode(defaultTab === 'signup' || startInEmail);
     }
-  }, [open, defaultTab]);
+  }, [open, defaultTab, startInEmail]);
 
   useEffect(() => {
     if (open) {
@@ -139,7 +140,7 @@ export default function AuthModal({
 
   /**
    * Everything that follows a successful sign-in, whichever way it was made: the
-   * email form here, or the phone code in LoginSheet2. Kept in one place so the two
+   * email form here, or the phone code in LoginSheet. Kept in one place so the two
    * behave the same — the callback, a booking waiting to resume, and where to go next.
    */
   const completeSignIn = useCallback(async (loggedInUser, how) => {
@@ -433,7 +434,7 @@ export default function AuthModal({
   // The Koott 2.0 sign-in sheet: a phone number and a 6-digit code on WhatsApp.
   if (open && !emailMode) {
     return (
-      <LoginSheet2
+      <LoginSheet
         open
         notice={error}
         onClose={closeAndReset}
@@ -596,7 +597,7 @@ export default function AuthModal({
                   <button type="submit" disabled={isLoading} className="w-full rounded-md bg-[#025545] px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">{isLoading ? 'Signing in…' : loginButtonText}</button>
                   <button
                     type="button"
-                    onClick={()=>{ setError(""); setEmailMode(false); }}
+                    onClick={()=>{ setError(""); if (startInEmail) closeAndReset(); else setEmailMode(false); /* /login: its own page is the phone form */ }}
                     className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-semibold text-[#025545] hover:bg-gray-50"
                   >
                     Sign in with your phone instead

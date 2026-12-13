@@ -29,6 +29,7 @@ export const REFERENCE_PATHS = [
   /^\/lp\/[^/]+\/?$/, // Ad landing
   /^\/ad-malayalipsychologist\/?$/, // Online therapy v2, the ad landing (story 3.10)
   /^\/conditions\/[^/]+\/?$/, // Concern pages
+  /^\/login\/?$/, // The full-page login (story 3.4)
 ];
 
 export const isReferencePath = (pathname) => REFERENCE_PATHS.some((re) => re.test(pathname || ''));

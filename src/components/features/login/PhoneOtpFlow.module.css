@@ -1,0 +1,270 @@
+/* The login (story 3.4): the 12 Dec Figma section "Login" (7858:83253), drawn at
+   402. The sheet is the shared Sheet (veil, grip, glass close, 440 centred dialog
+   from 600); these rules are what sits inside it, and the full page (10280:31284,
+   10280:31541). Tokens only; the 12 Dec roles come from data-k-skin="dec12". */
+
+/* ── The sheet ── */
+
+/* The glass close keeps its white X over the 12 Dec veil, as the frames draw it
+   (inside dec12 the on-brand icon role is forest). */
+.sheet {
+  --color-k-icon-on-brand: var(--k-neutral-0);
+}
+
+/* Under the grip: the OTP mark (code step), then the content, then the buttons.
+   Figma: 20 between the parts, the content 12 above and below. */
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-20);
+}
+
+.mark {
+  display: block;
+  flex: none;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-24);
+  padding: var(--spacing-k-12) 0;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-8);
+}
+
+/* 24/32 600, -0.24px (heading). */
+.title {
+  margin: 0;
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-heading);
+  line-height: var(--text-k-heading--line-height);
+  font-weight: var(--text-k-heading--font-weight);
+  letter-spacing: var(--text-k-heading--letter-spacing);
+}
+
+/* 16/24 tertiary. */
+.sub {
+  margin: 0;
+  color: var(--color-k-text-tertiary);
+  font-size: var(--text-k-body-lg);
+  line-height: var(--text-k-body-lg--line-height);
+  font-weight: var(--text-k-body-lg--font-weight);
+}
+
+/* The number in "We've sent a 6-digit code to …": SemiBold, secondary, no underline. */
+.to {
+  color: var(--color-k-text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+
+/* An error that is not about the code's boxes (sending, the about form). */
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-k-6);
+  margin: 0;
+  color: var(--color-k-text-error);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  font-weight: 500;
+}
+.problem > :first-child { flex: none; }
+
+/* ── Phone row: country picker (flag, ISO, chevron) and the number ── */
+.phone {
+  display: flex;
+  gap: var(--spacing-k-6);
+}
+
+.country {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-k-6);
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 14px;
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-16);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  cursor: pointer;
+}
+.country b {
+  padding-right: var(--spacing-k-2);
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body-lg);
+  line-height: 16px;
+  font-weight: 500;
+}
+.flag {
+  font-size: 20px;
+  line-height: 22px;
+}
+/* The native picker covers the box: the phone's own list opens. */
+.country select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: var(--text-k-body-lg);
+}
+.country:focus-within {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+.number {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.number input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  padding: 0 var(--spacing-k-16);
+  border: 2px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-16);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  color: var(--color-k-text-primary);
+  font-family: var(--font-k-sans);
+  font-size: var(--text-k-title);
+  line-height: var(--text-k-title--line-height);
+  font-weight: 600;
+  letter-spacing: var(--text-k-title--letter-spacing);
+  outline: none;
+  appearance: none;
+}
+.number input::placeholder {
+  color: var(--color-k-text-disabled);
+  font-weight: 500;
+}
+.number input:focus-visible {
+  border-color: var(--color-k-border-strong);
+}
+
+/* ── Code step: six white boxes, radius 16, the focused one with a thick grey ring ── */
+.otp :global(input) {
+  border-radius: var(--radius-k-16);
+  background: var(--color-k-surface-card);
+}
+.otp :global(input[data-focused]:not([data-invalid])) {
+  border: 3px solid var(--color-k-border-default);
+  outline: none;
+  box-shadow: none;
+}
+/* A wrong code: every box red, as drawn (7858:84877); the focused one keeps a
+   thicker red border as its focus mark. */
+.otp :global(input[data-focused][data-invalid]) {
+  border: 2px solid var(--color-k-border-error);
+  outline: none;
+  box-shadow: none;
+}
+
+.resend {
+  margin: 0;
+  color: var(--color-k-text-tertiary);
+  font-size: var(--text-k-body-lg);
+  line-height: var(--text-k-body-lg--line-height);
+}
+.resend b {
+  margin-left: var(--spacing-k-4);
+  color: var(--color-k-text-secondary);
+  font-weight: 600;
+}
+
+/* "Resend the code on" and the SMS / WhatsApp chips (10280:30363). */
+.chooser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+}
+.chips {
+  display: flex;
+  gap: var(--spacing-k-12);
+}
+.chips .chip {
+  box-shadow: var(--shadow-k-xs);
+  color: var(--color-k-text-on-brand);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+  font-weight: 600;
+}
+
+/* ── The buttons ── */
+.foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  padding-top: var(--spacing-k-12);
+}
+
+/* "Change number": small and tertiary (L4). */
+.foot .change {
+  color: var(--color-k-text-tertiary);
+}
+
+/* ── The full page (/login) ── */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--color-k-surface-page);
+  color: var(--color-k-text-body);
+  font-family: var(--font-k-sans);
+}
+
+.pageBar {
+  padding: var(--spacing-k-4) var(--spacing-k-16) var(--spacing-k-12);
+}
+
+/* The round Back: white, 1px border, xs shadow, chevron-left 20. */
+.pageBar .back {
+  background: var(--color-k-action-secondary);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  box-shadow: var(--shadow-k-xs);
+  color: var(--color-k-icon-default);
+}
+
+.pageBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-24);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--spacing-k-24) var(--spacing-k-16) var(--spacing-k-16);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6.189px;
+}
+
+/* From 600 the page centres a 440 column, the back button stays at the corner. */
+@media (min-width: 600px) {
+  .pageBar { padding: var(--spacing-k-16) var(--spacing-k-24); }
+  .pageBody { padding-top: var(--spacing-k-40); }
+}
