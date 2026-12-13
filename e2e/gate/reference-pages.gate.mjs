@@ -478,7 +478,20 @@ const LOGIN_STATES = [
       await advance(p, 500);
     },
   },
-  { id: 'login-sheet-code', name: 'Login sheet · code', act: (p) => toCode(p) },
+  {
+    id: 'login-sheet-code',
+    name: 'Login sheet · code',
+    // Shot before the countdown's first tick (1000 ms after the send): when the tick
+    // repaints "00:29" just before the capture, the third box (under the countdown)
+    // draws its corners 1 px differently now and then. 200 + 500 ms: still 00:30.
+    act: async (p) => {
+      const sheet = loginSheet(p);
+      await sheet.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
+      await sheet.getByRole('button', { name: 'Continue' }).click();
+      await sheet.getByRole('heading', { name: 'Enter verification code' }).waitFor({ state: 'visible' });
+      await advance(p, 200);
+    },
+  },
   { id: 'login-sheet-wrong-code', name: 'Login sheet · wrong code', act: wrongCode },
   {
     id: 'login-sheet-resend-chooser',
