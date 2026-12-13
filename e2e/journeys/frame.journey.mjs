@@ -67,6 +67,8 @@ const ROUTES = [
   ...['/dashboard', '/payment/success', '/payment/failure', '/auth/callback'].map((path) => ({ path, client: true, ...APP })),
   // Requirement 13.
   { path: '/lp/anxiety-treatment', header: 'none', footer: true, whatsapp: true },
+  // Story 3.10: Online therapy v2 draws its own bar, like /lp.
+  { path: '/ad-malayalipsychologist', header: 'none', footer: true, whatsapp: true },
 ];
 
 /**

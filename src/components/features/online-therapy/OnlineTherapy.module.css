@@ -206,6 +206,7 @@
 .how{display:flex;flex-direction:column;gap:24px;padding:40px 0;overflow:hidden;}
 .howTitle{padding:0 var(--pad);text-align:center;font-size:24px;font-weight:600;line-height:32px;letter-spacing:-.24px;color:var(--ink-body);}
 .steps{display:flex;gap:12px;padding:0 var(--pad);overflow-x:auto;scrollbar-width:none;}
+.reviews:focus-visible,.steps:focus-visible{outline-offset:-2px;}
 .steps::-webkit-scrollbar{display:none;}
 .step{
   flex:none;width:272px;display:flex;flex-direction:column;gap:16px;padding:6px 6px 16px;

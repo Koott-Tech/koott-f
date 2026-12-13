@@ -306,7 +306,7 @@ export default function OnlineTherapy({ initial = null }) {
             {reviews.length > 0 && (
               <>
                 <Ornament flip />
-                <div className={s.reviews} data-ot-reviews="">
+                <div className={s.reviews} data-ot-reviews="" role="region" aria-label="Reviews" tabIndex={0}>
                   {reviews.map((r) => {
                     const when = hydrated ? relativeDate(r.reviewedOn) : null;
                     const meta = reviewMeta(r);
@@ -428,7 +428,7 @@ export default function OnlineTherapy({ initial = null }) {
         {/* ───────────────── how it works ───────────────── */}
         <section className={s.how} id="how" aria-labelledby="ot-how">
           <h2 className={s.howTitle} id="ot-how">{HOW_TITLE}</h2>
-          <div className={s.steps}>
+          <div className={s.steps} role="region" aria-label="Steps" tabIndex={0}>
             {STEPS.map((step) => (
               <article className={s.step} key={step.n}>
                 <div className={s.stepVisual}>
