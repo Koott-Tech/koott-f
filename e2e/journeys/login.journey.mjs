@@ -51,6 +51,11 @@ test('log in with phone and code', async ({ page, baseURL }) => {
     expect(verify.at(-1)?.body).toMatchObject({ phone: '+919876543210', code: LOGIN_CODE });
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('userData') || 'null'));
     expect(stored).toMatchObject({ role: 'client', email: 'asha.menon@e2e.test' });
+    // Story 3.4: the sheet's buttons are the shared Button, whose busy state react-aria
+    // announces through its live region (an empty role="img" node labelled by the
+    // button). The node stays 7 s after the sheet has gone, pointing at a button no
+    // longer there; scan Home once react-aria has removed it.
+    await expect(page.locator('[data-live-announcer] [role="img"]')).toHaveCount(0, { timeout: 10_000 });
     await scanScreen(page, 'Home · signed in');
   });
 
