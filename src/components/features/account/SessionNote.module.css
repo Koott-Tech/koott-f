@@ -1,0 +1,217 @@
+/* SessionNote (story 3.6; moved from the injected SHEET_CSS in account2/SessionNote.jsx).
+   Today's look by default, so Account and Session details do not move; `.dec12` is the
+   12 Dec look (Figma 8074:13727, 8080:31729; 03-account N1–N3, A10). Inside a
+   data-k-skin="dec12" root the roles give the lime Send, its forest label and the
+   black-60 scrim; `.dec12` adds the warm paper and NOTES block and the amber-600 label.
+
+   Two classes per rule on the card's line: Account's injected stylesheet draws the same
+   elements by their global names (a2-ses-note…) at one class, after this file. */
+
+/* ── the card's line: "Send a note..." or the saved NOTES block ── */
+.trigger {
+  box-sizing: border-box;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+.trigger.note {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 79px;
+  padding: 16px;
+  width: 100%;
+  text-align: left;
+  cursor: text;
+}
+.trigger .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.trigger .ph {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--k-neutral-400);
+}
+.trigger.noted {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  background: var(--k-amber-50);
+  text-align: left;
+  cursor: pointer;
+}
+.trigger .notedLabel {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: .55px;
+  text-transform: uppercase;
+  color: var(--k-amber-600);
+  opacity: .6;
+}
+.trigger .notedText {
+  display: block;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--k-neutral-500);
+  opacity: .8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 12 Dec (A10): surface-warm, the label in Figma's amber-600 at 60%. */
+.trigger.noted.dec12 { background: var(--color-k-surface-warm); }
+.trigger.dec12 .notedLabel { color: var(--k-amber-600-figma); }
+.trigger.dec12 .ph { color: var(--color-k-text-disabled); }
+
+/* ── the sheet (Figma 8074:14082 "Notes to Irene") ── */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  background: var(--color-k-veil);
+  animation: fade var(--km-dur-modal) var(--km-ease-out) both;
+}
+.wrap {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-k-full);
+  background: var(--k-white-20);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--color-k-text-on-dark);
+  cursor: pointer;
+}
+.close svg { width: 16px; height: 16px; }
+.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--color-k-surface-sheet);
+  border-radius: 24px 24px 0 0;
+  animation: up var(--km-dur-sheet) var(--km-ease-drawer) both;
+  font-family: inherit;
+}
+.handle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-border-strong);
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 12px 0;
+}
+.title {
+  margin: 0;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -.24px;
+  color: var(--color-k-text-primary);
+}
+.paper {
+  display: flex;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--k-amber-50);
+}
+.dec12 .paper { background: var(--color-k-surface-warm); }
+.textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 108px;
+  max-height: 40vh;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: none;
+  font-size: 16px;
+  line-height: 27px;
+  color: var(--color-k-text-tertiary);
+}
+.textarea::placeholder { color: var(--color-k-text-tertiary); opacity: .55; }
+.error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--color-k-text-error);
+}
+.foot { padding: 12px 0; }
+.send {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-k-full);
+  border: 1px solid var(--color-k-border-on-brand);
+  color: var(--color-k-text-on-brand);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  background: var(--k-gradient-action);
+  box-shadow: var(--shadow-k-button-primary);
+  cursor: pointer;
+}
+.send:disabled { opacity: .55; cursor: default; }
+.spin {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--k-white-40);
+  border-top-color: currentColor;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim, .sheet, .spin { animation: none; }
+}

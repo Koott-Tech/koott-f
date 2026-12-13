@@ -26,11 +26,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api/client';
-import SessionNote from '@/components/account2/SessionNote';
+import SessionNote from '@/components/features/account/SessionNote';
 import { SESSIONS2_CSS } from './sessions2.css';
 import {
   CopyButton, Icon, Stars, initials, kindOf, nameOf, photoOf, placeOf, refOf, startOf, statusOf,
-} from './shared';
+} from '@/components/features/account/shared';
 import { money, nearWhen, offsetOf, timeIn, whenOf, zoneLabel } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';

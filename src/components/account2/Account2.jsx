@@ -19,7 +19,7 @@
  *
  * It asks the server for the signed-in client (/clients/profile), their sessions
  * (/clients/sessions) and their packs (/clients/packages). Add to calendar uses the server's
- * own .ics file and Google link (CalendarMenu in sessions2/shared). The three change actions open
+ * own .ics file and Google link (CalendarMenu in features/account/shared). The three change actions open
  * My sessions, where the 24-hour rules and their popups already live — this screen does
  * not duplicate that logic.
  */
@@ -32,8 +32,8 @@ import { ACCOUNT2_CSS } from './account2.css';
 import { hasInAppHistory, joinLabel, packLeftToBook } from '@/lib/clientJourney';
 import { countryOfZone, flagEmoji } from '@/lib/timeZoneCountry';
 import { useJoinWindow } from '@/lib/useJoinWindow';
-import SessionNote from './SessionNote';
-import { CalendarMenu, placeOf } from '@/components/sessions2/shared';
+import SessionNote from '@/components/features/account/SessionNote';
+import { CalendarMenu, placeOf } from '@/components/features/account/shared';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
 
@@ -43,7 +43,7 @@ const careLink = (text) => `https://wa.me/${CARE_WHATSAPP}?text=${encodeURICompo
 
 // The note box lives in SessionNote (shared with Session details); its error text is
 // re-exported here for the existing test.
-export { NOTE_RETRY, noteErrorText } from './SessionNote';
+export { NOTE_RETRY, noteErrorText } from '@/components/features/account/SessionNote';
 
 /* ── reading the server's shapes ─────────────────────────────────────────── */
 

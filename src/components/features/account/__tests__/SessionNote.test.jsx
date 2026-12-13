@@ -4,10 +4,10 @@ import '@testing-library/jest-dom';
 
 jest.mock('next/font/google', () => ({ Gochi_Hand: () => ({ className: 'hand' }) }));
 const mockSave = jest.fn();
-jest.mock('../../../lib/api/client', () => ({ clientApi: { saveSessionNote: (...a) => mockSave(...a) } }));
+jest.mock('../../../../lib/api/client', () => ({ clientApi: { saveSessionNote: (...a) => mockSave(...a) } }));
 
 // eslint-disable-next-line import/first
-import SessionNote, { NOTE_RETRY } from '@/components/account2/SessionNote';
+import SessionNote, { NOTE_RETRY } from '@/components/features/account/SessionNote';
 
 const session = { id: 's1', client_note: null };
 

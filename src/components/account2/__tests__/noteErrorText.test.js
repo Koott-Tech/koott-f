@@ -2,7 +2,7 @@ jest.mock('next/font/google', () => ({ Gochi_Hand: () => ({ className: 'hand' })
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('../../../lib/api/client', () => ({ clientApi: {} }));
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({}) }));
-jest.mock('../../sessions2/shared', () => ({ CalendarMenu: () => null, placeOf: () => ({}) }));
+jest.mock('../../features/account/shared', () => ({ CalendarMenu: () => null, placeOf: () => ({}) }));
 
 import { noteErrorText, NOTE_RETRY } from '../Account2';
 

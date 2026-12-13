@@ -30,14 +30,14 @@ import { clientApi } from '@/lib/api/client';
 import { SESSIONS2_CSS } from './sessions2.css';
 import { joinLabel, packLeftToBook, therapistProfileHref as profileHrefOf } from '@/lib/clientJourney';
 import { useJoinWindow } from '@/lib/useJoinWindow';
-import SessionNote from '@/components/account2/SessionNote';
+import SessionNote from '@/components/features/account/SessionNote';
 // The Join card is the account page's own card — same design, same numbers — so
 // it is drawn with that stylesheet under a nested `.a2` rather than copied here.
 import { ACCOUNT2_CSS } from '@/components/account2/account2.css';
 import {
   CalendarMenu, CopyButton, Icon, Stars, initials, kindOf, minutesOf, nameOf, photoOf, placeOf, refOf, startOf,
   statusOf,
-} from './shared';
+} from '@/components/features/account/shared';
 import { dayOf, money, stampOf, whenOf } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
