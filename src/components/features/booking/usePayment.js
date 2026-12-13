@@ -168,7 +168,9 @@ export function usePayment({
           setPaidDone({
             startsAt: slot.startsAt, sessionId: done.sessionId, orderId: resp.razorpay_order_id,
             amount: plan?.price, kind,
-            saved: !pkgMode && sessions > 1 ? Math.max(Math.round(unitPrice * sessions - Number(plan?.price || 0)), 0) : 0,
+            // What Review's "You saved" said: the pack's saving plus the coupon (Figma 7858:85923).
+            saved: (!pkgMode && sessions > 1 ? Math.max(Math.round(unitPrice * sessions - Number(plan?.price || 0)), 0) : 0)
+              + (Number(coupon?.discountAmount) || 0),
           });
           try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (_) { /* old browsers */ }
         },
@@ -198,7 +200,7 @@ export function usePayment({
       if (/verify your mobile/i.test(e?.message || '')) forgetVerified();
     }
   }, [isAuthenticated, user, therapist, slot, plan, about, name, browserTz, verified, accountPhone, kind, // eslint-disable-line react-hooks/exhaustive-deps
-    sessionMode, sessionPlace, who, someone, coupon?.code, pkgMode, unitPrice]);
+    sessionMode, sessionPlace, who, someone, coupon?.code, coupon?.discountAmount, pkgMode, unitPrice]);
 
   // Package mode: type and plan come from the client's package; nothing to pay.
   useEffect(() => {
