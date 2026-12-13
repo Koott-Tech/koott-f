@@ -15,9 +15,25 @@ import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { REFUND_ID, SESSION_ID, followUpSuggestion } from '../support/mock/fixtures/client.mjs';
 import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
+/**
+ * Wait for the page's `ready` element. React reveals a streamed page (one with a
+ * loading.js, as the therapist profile has) on a short timer; under the paused
+ * fake clock a slow server answer under load leaves the fallback ("Loading
+ * profile") up until the clock moves, so the clock moves in 500 ms steps until
+ * the page is in. Only the profile's shots use it (`streamed`): every other
+ * page waits as before, so their timing is unchanged.
+ */
+async function waitForPage(page, anchor) {
+  await expect.poll(async () => {
+    if (await anchor.first().isVisible()) return true;
+    await advance(page, 500);
+    return anchor.first().isVisible();
+  }, { timeout: 60_000 }).toBe(true);
+}
+
 const PAGES = [
   { id: 'home', name: 'Home', path: '/', ready: (p) => p.getByText('Meera Nair', { exact: true }) },
-  { id: 'therapist-profile', name: 'Therapist profile', path: `/service-page/${THERAPIST_SLUG}`, ready: (p) => p.getByRole('heading', { name: 'Meera Nair' }) },
+  { id: 'therapist-profile', name: 'Therapist profile', path: `/service-page/${THERAPIST_SLUG}`, streamed: true, ready: (p) => p.getByRole('heading', { name: 'Meera Nair' }) },
   { id: 'booking', name: 'Booking', path: `/book/${THERAPIST_SLUG}`, client: true, ready: (p) => p.getByText('Meera Nair') },
   {
     id: 'login-sheet',
@@ -44,7 +60,8 @@ for (const pg of PAGES) {
       test(`${pg.name} @ ${width}px`, async ({ page, baseURL }) => {
         const api = await openForCapture(page, { path: pg.path, width, client: pg.client, appOrigin: baseURL });
         const anchor = pg.ready(page);
-        await anchor.first().waitFor({ state: 'visible' });
+        if (pg.streamed) await waitForPage(page, anchor);
+        else await anchor.first().waitFor({ state: 'visible' });
         await settle(page);
         const root = await contentArea(page, anchor);
         const target = pg.capture ? pg.capture(page) : root;
@@ -411,14 +428,7 @@ test.describe('Therapist profile states', () => {
       test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
         const api = await openForCapture(page, { path: `/service-page/${THERAPIST_SLUG}`, width, appOrigin: baseURL });
         const anchor = page.getByRole('heading', { name: 'Meera Nair' });
-        // React reveals a streamed page on a short timer; under the paused fake
-        // clock a slow server answer can leave "Loading profile" up until the
-        // clock moves, so move it until the page is in.
-        await expect.poll(async () => {
-          if (await anchor.first().isVisible()) return true;
-          await advance(page, 500);
-          return anchor.first().isVisible();
-        }, { timeout: 60_000 }).toBe(true);
+        await waitForPage(page, anchor);
         await settle(page);
         await st.act(page);
         const root = await contentArea(page, anchor);
