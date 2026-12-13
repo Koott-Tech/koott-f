@@ -33,7 +33,8 @@ import { openFile, proxyToFiles } from './fixtures/files.mjs';
 import {
   adminCoupons, allSessions, leads, navCounts, openRefunds, savedViews, taskNotifications, tasks,
 } from './fixtures/staff.mjs';
-import { bookingStatus, createOrder, paymentFailure, paymentSuccess } from './fixtures/payments.mjs';
+import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
+import { validateCoupon } from './fixtures/coupons.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 import {
   seoAuthor, seoAuthors, seoBlogList, seoCareer, seoCareers, seoCategories, seoCategory, seoEventPage, seoEventPages,
@@ -149,6 +150,8 @@ export const ROUTES = [
   ['POST', '/payment/success', (ctx) => paymentSuccess(ctx)],
   ['POST', '/payment/failure', (ctx) => paymentFailure(ctx)],
   ['GET', '/payment/booking-status/:orderId', (ctx) => bookingStatus(ctx)],
+  ['GET', '/public/tax', (ctx) => taxSetting(ctx)],
+  ['POST', '/coupons/validate', (ctx) => validateCoupon(ctx)],
 
   // Koott's own analytics (the browser batches events here): accepted and dropped.
   ['POST', '/analytics/events', () => ({})],

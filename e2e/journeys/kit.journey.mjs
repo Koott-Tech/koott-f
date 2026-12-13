@@ -933,7 +933,7 @@ for (const width of [390, 1280]) {
           await expect(full.getByText(t, { exact: true })).toBeVisible();
         }
         await expect(full.getByText('You saved ₹498 on this booking')).toBeVisible();
-        await expect(full.getByText('− ₹298')).toHaveCSS('color', 'rgb(94, 131, 0)'); // text/brand in the 12 Dec scope
+        await expect(full.getByText('− ₹298')).toHaveCSS('color', 'rgb(82, 115, 0)'); // olive-700: text/brand darkened to AA (3.3)
         await expect(bills.nth(1).getByText(/You saved/)).toHaveCount(0);
         const box = await full.boundingBox();
         expect(box.width).toBeLessThanOrEqual(370);

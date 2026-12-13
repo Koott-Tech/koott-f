@@ -6,7 +6,9 @@
 // (epic Decision 2026-12-09).
 import fs from 'node:fs';
 import path from 'node:path';
-import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, REFUND_RULE } from '@/lib/policy';
+import {
+  CANCELLATION_RULE, CANCEL_REFUND_LINE, CANCEL_WINDOW_HOURS, REFUND_RULE, RESCHEDULE_LINE, packValidityLine,
+} from '@/lib/policy';
 import {
   SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DIGITS, SUPPORT_PHONE_INTL, SUPPORT_TEL, SUPPORT_WHATSAPP, whatsappUrl,
 } from '@/lib/contact';
@@ -52,7 +54,6 @@ const NOT_SUPPORT = {
   '+919876543210': ['components/admin/clients/ClientForm.jsx'],
   '98470 12345': ['components/account2/Account2.jsx'],
   '+919847012345': ['components/account2/Account2.jsx'],
-  '+91 994 578 5625': ['components/BookingFlow.jsx'],
 };
 
 describe('lib/policy', () => {
@@ -60,6 +61,15 @@ describe('lib/policy', () => {
     expect(CANCELLATION_RULE).toBe('Free cancellation up to 24 hours before.');
     expect(REFUND_RULE).toBe('If money left your account, it comes back in 5–7 working days.');
     expect(CANCEL_WINDOW_HOURS).toBe(24);
+  });
+
+  test("Booking's Good to know: Figma's words, the hours from CANCEL_WINDOW_HOURS (story 3.3, B3)", () => {
+    expect(RESCHEDULE_LINE).toBe('Reschedule free up to 24 hours before your session.');
+    expect(CANCEL_REFUND_LINE).toBe('Cancel up to 24 hours before for a full refund.');
+    expect(packValidityLine(90)).toBe('Unused sessions in your pack stay valid for 90 days.');
+    const copies = FILES.filter(({ file, text }) => file !== 'lib/policy.ts'
+      && (/Reschedule free up to \d+ hours/.test(text) || /hours before for a full refund/.test(text)));
+    expect(copies.map((f) => f.file)).toEqual([]);
   });
 
   test('no other copy of either sentence in src/, and no "48 hours"', () => {

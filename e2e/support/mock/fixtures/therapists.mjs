@@ -208,6 +208,8 @@ export function psychologistPackages(id) {
       psychologist_id: t.id,
       name: r.session_count > 1 ? `${r.session_count} sessions` : 'Single session',
       is_active: true,
+      // koott-b 3.14: a pack's validity in days (null: no limit); singles have none.
+      validity_days: r.session_count > 1 ? 90 : null,
       ...r,
     })),
   };

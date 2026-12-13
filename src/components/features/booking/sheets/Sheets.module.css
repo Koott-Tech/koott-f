@@ -1,0 +1,76 @@
+/* Booking's sheets and dialogs (story 3.3): edit, coupons (Figma 7999:3426), time
+   zone, leave and welcome. They portal into the page's 12 Dec scope. Tokens only. */
+
+.body { display: flex; flex-direction: column; gap: var(--spacing-k-16); }
+.p { margin: 0; color: var(--color-k-text-secondary); font-size: var(--text-k-body); line-height: var(--text-k-body--line-height); }
+.error { margin: 0; color: var(--color-k-text-error); font-size: var(--text-k-body); line-height: var(--text-k-body--line-height); }
+.actions { display: flex; flex-direction: column; gap: var(--spacing-k-12); }
+@media (min-width: 600px) { .actions { flex-direction: row-reverse; } .actions > * { flex: 1; } }
+
+/* The coupon field with Apply inside it. */
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  height: 52px;
+  padding: 0 var(--spacing-k-8) 0 var(--spacing-k-16);
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-input);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+}
+.field:focus-within { border-color: var(--color-k-border-brand); box-shadow: 0 0 0 3px var(--color-k-focus-ring); }
+.field.isInvalid { border-color: var(--color-k-border-error); }
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--color-k-text-primary);
+  font: inherit;
+  font-size: var(--text-k-body-lg);
+  text-transform: uppercase;
+}
+.input::placeholder { color: var(--color-k-text-tertiary); text-transform: none; }
+.apply {
+  margin: 0;
+  padding: var(--spacing-k-8) var(--spacing-k-12);
+  border: 0;
+  border-radius: var(--radius-k-full);
+  background: none;
+  color: var(--k-ref-olive-700);
+  font: inherit;
+  font-size: var(--text-k-label-lg);
+  font-weight: 600;
+  cursor: pointer;
+}
+.apply:disabled { color: var(--color-k-text-disabled); cursor: default; }
+
+/* The zone list. */
+.zones { display: flex; flex-direction: column; gap: var(--spacing-k-8); }
+.zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+  min-height: 52px;
+  margin: 0;
+  padding: var(--spacing-k-12) var(--spacing-k-16);
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-16);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  color: var(--color-k-text-primary);
+  font: inherit;
+  font-size: var(--text-k-body-medium);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.zone[aria-pressed='true'] {
+  border: 1.2px solid var(--color-k-border-brand);
+  background: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--k-lime-50) 100%);
+}
+.offset { color: var(--color-k-text-tertiary); font-size: var(--text-k-caption); white-space: nowrap; }

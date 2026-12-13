@@ -32,7 +32,7 @@ import clsx from 'clsx';
 
 import { StoryViewer } from '@/components/composites/StoryViewer';
 import { VOICE_PLACEHOLDER } from '@/components/composites/TherapistCard';
-import { openBooking } from '@/components/booking/BookingGate';
+import { openBooking } from '@/components/features/booking/BookingGate';
 import { therapistSlug } from '@/lib/therapistSlug';
 import { scrollToY } from '@/lib/smoothScroll';
 import { IST, addDays, dayKey, fetchSlots, isPsychiatristRecord } from '@/lib/sessionSlots';

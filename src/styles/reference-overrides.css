@@ -54,6 +54,17 @@
   --k-ref-avatar-shadow: 0 4px 10px rgba(156, 156, 156, .1), 0 17px 17px rgba(156, 156, 156, .09), 0 39px 23px rgba(156, 156, 156, .05), 0 69px 28px rgba(156, 156, 156, .01);
   --k-ref-pill-shadow: 0 0 1px rgba(148, 148, 148, .1), 0 1px 1px rgba(148, 148, 148, .09), 0 3px 2px rgba(148, 148, 148, .05), 0 6px 2px rgba(148, 148, 148, .01);
   --k-ref-concern-veil: rgba(13, 20, 15, .55); /* the concern sheet's veil (today's look, kept) */
+
+  /* ── Booking (features/booking, story 3.3), Figma "Booking Flow" 7858:85648 ── */
+  --k-ref-warm-strong: #F2F1E9; /* the plan badge's top half (Figma surface-warm-strong) */
+  --k-ref-error-600: #CC322B; /* the day card's "Full" pill */
+  --k-ref-blue-100: #DEEDFE; /* a plan's "Save ₹" pill */
+  --k-ref-blue-600: #1476CD; /* its words */
+  --k-ref-paybar-veil: rgba(255, 255, 255, .5); /* the sticky bar behind Continue and Pay (blur 20) */
+  /* Figma's #8A8474 and text/brand #5E8300 read below 4.5:1 as small text on these fills
+     (axe); these two keep the hue and reach AA. Each is listed in the story's Status. */
+  --k-ref-warm-neutral-600: #6E6858; /* the weekday band and the badge's length (4.9:1 on warm-strong) */
+  --k-ref-olive-700: #527300; /* small olive words: discounts, You saved, Today, Popular (5.3:1 on lime-50) */
 }
 
 /* Alphas for the reference pages' translucent colours (rgba(r,g,b,var(--k-ref-alpha-NN))).

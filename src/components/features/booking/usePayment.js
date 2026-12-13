@@ -1,0 +1,282 @@
+'use client';
+
+/**
+ * Booking's money path (story 3.3), moved from BookingFlow.jsx without a change to
+ * what is sent or opened: create-order (one round trip that checks the price and
+ * holds the slot), the Razorpay options, confirm, the /payment/success hand-off,
+ * the failed-payment screen and its hold countdown, the coupon check, and booking
+ * a session from a package already held. New only: the order carries 3.14's
+ * bookingFor for Someone else; in-person sends no call mode (koott-b stores '').
+ */
+
+import { useCallback, useEffect, useState } from 'react';
+import { analyticsContext, track } from '@/analytics';
+import { checkoutApi, clientApi, paymentApi } from '@/lib/api/client';
+import { clearDraft } from '@/lib/bookingDraft';
+import { istBookingValues } from '@/lib/bookingZones';
+import { SESSION_LENGTH_LABEL, clientTimeZone } from '@/lib/sessionSlots';
+import { RAZORPAY_THEME_COLOUR } from '@/styles/paymentTheme';
+import { ageFromYear } from '@/components/features/login/AboutYouForm';
+import { TYPE_LABEL, bookingForBody, itemKindOf, readType } from './constants';
+import { confirmPayment, loadRazorpay } from './payment';
+
+export function usePayment({
+  therapist, name, unitPrice, slot, plan, kind, about, verified, accountPhone, sessionMode, sessionPlace, who, someone,
+  packageParam, authLoading, signedIn, isAuthenticated, user, setKind, setPlan, setStep, setAuthFor, setAuthOpen,
+  forgetVerified, step, onSlotTaken,
+}) {
+  // The order says which zone the confirmation email and WhatsApp use: the browser's,
+  // as before (the zone picker only changes what this page shows).
+  const [browserTz] = useState(() => clientTimeZone());
+  const [pendingPay, setPendingPay] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payErr, setPayErr] = useState('');
+  const [payFailed, setPayFailed] = useState(null);
+  const [heldUntil, setHeldUntil] = useState(null);
+  const [heldLeft, setHeldLeft] = useState('');
+  const [payStage, setPayStage] = useState(null); // 'order' | 'opening' | 'confirming'
+  const [pkgMode, setPkgMode] = useState(null);
+  const [pkgErr, setPkgErr] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [booked, setBooked] = useState(null);
+  const [paidDone, setPaidDone] = useState(null);
+  const [bookedSettled, setBookedSettled] = useState(false);
+  /* The coupon. The code is all the client ever sends: the server re-checks it when
+     the order is created and decides the amount. */
+  const [couponText, setCouponText] = useState('');
+  const [coupon, setCoupon] = useState(null);
+  const [couponState, setCouponState] = useState('');
+  const [couponErr, setCouponErr] = useState('');
+
+  /* In development ?payfail=1 draws the failed-payment screen and ?preview=confirming /
+     ?preview=booked the two screens that need a real payment. Compiled out of a
+     production build. */
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' || typeof window === 'undefined') return;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('payfail') === '1') {
+      setPayFailed({ reason: 'preview' });
+      setHeldUntil(new Date(Date.now() + 9 * 60000 + 42000).toISOString());
+    }
+    if (q.get('preview') === 'confirming') setPayStage('confirming');
+    if (q.get('preview') === 'booked') {
+      setPaidDone({
+        startsAt: new Date(Date.now() + 864e5).toISOString(), sessionId: null,
+        orderId: 'preview', amount: 3500, kind: 'individual', saved: 498,
+      });
+    }
+  }, []);
+
+  // The hold's countdown on the payment-failed screen, to the real expiry of the lock.
+  useEffect(() => {
+    if (!payFailed || !heldUntil) return undefined;
+    const tick = () => {
+      const left = new Date(heldUntil).getTime() - Date.now();
+      if (left <= 0) { setHeldLeft(''); return; }
+      const m = Math.floor(left / 60000);
+      const sec = Math.floor((left % 60000) / 1000);
+      setHeldLeft(`${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [payFailed, heldUntil]);
+
+  const applyCoupon = useCallback(async (amount) => {
+    const code = couponText.trim().toUpperCase();
+    if (!code || couponState === 'checking') return false;
+    setCouponState('checking'); setCouponErr('');
+    try {
+      const res = await checkoutApi.checkCoupon({ code, amount });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) {
+        setCoupon(null); setCouponState('bad');
+        setCouponErr(json.message || 'That code did not work.');
+        return false;
+      }
+      setCoupon(json.data || null);
+      setCouponState('');
+      setCouponText('');
+      track('coupon_applied', { code });
+      return true;
+    } catch (_) {
+      setCouponState('bad');
+      setCouponErr('We could not check that code just now.');
+      return false;
+    }
+  }, [couponText, couponState]);
+  const removeCoupon = useCallback(() => {
+    setCoupon(null); setCouponState(''); setCouponErr(''); setCouponText('');
+  }, []);
+
+  const pay = useCallback(async () => {
+    if (!isAuthenticated()) { setAuthFor('pay'); setAuthOpen(true); return; }
+    if (user?.role && user.role !== 'client') {
+      setPayErr('Sessions are booked from a client account. Please log out and sign in as a client.');
+      return;
+    }
+    setPaying(true); setPayErr(''); setPayStage('order');
+    try {
+      const razorpayReady = loadRazorpay();
+      const { scheduledDate, scheduledTime } = istBookingValues(slot); // always IST (B5)
+      const order = await paymentApi.createPaymentOrder({
+        scheduledDate,
+        scheduledTime,
+        psychologistId: therapist.id,
+        amount: plan.price,
+        packageId: plan.id,
+        sessionType: readType(plan).sessions > 1 ? 'Package Session' : 'Individual Session',
+        clientName: about.name,
+        clientEmail: about.email,
+        clientPhone: verified?.phone || accountPhone,
+        phoneVerificationToken: verified?.token,
+        clientAge: ageFromYear(about.year) || null,
+        emergencyContact: about.emergency || null,
+        clientTimeZone: browserTz,
+        sessionMode,
+        sessionPlace,
+        // Who the session is for, in 3.14's shape; left out for Myself.
+        bookingFor: bookingForBody(who, someone),
+        analytics: analyticsContext(),
+        couponCode: coupon?.code || undefined,
+      });
+      if (order && order.success === false) throw new Error(order.message);
+      const o = order?.data ?? order;
+      if (o?.slotHeldUntil) setHeldUntil(o.slotHeldUntil);
+
+      setPayStage('opening');
+      await razorpayReady;
+      const sessions = readType(plan || {}).sessions || 1;
+      const rz = new window.Razorpay({
+        key: o.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        order_id: o.orderId,
+        amount: o.amountInPaise,
+        currency: o.currency || 'INR',
+        name: 'Koott',
+        image: `${window.location.origin}/favicon-512.png`,
+        description: `${plan.name || TYPE_LABEL[kind]} with ${name}`,
+        prefill: { name: about.name, email: about.email, contact: verified?.phone || accountPhone || '' },
+        remember_customer: false,
+        notes: o.notes || {},
+        theme: { color: RAZORPAY_THEME_COLOUR }, // Razorpay's own window, as before
+        handler: async (resp) => {
+          clearDraft(); setPayStage('confirming');
+          const done = await confirmPayment(resp);
+          if (!done) return; // handed over to the success page
+          setPaying(false); setPayStage(null);
+          if (done.taken) { setPayErr(done.message); return; }
+          setPaidDone({
+            startsAt: slot.startsAt, sessionId: done.sessionId, orderId: resp.razorpay_order_id,
+            amount: plan?.price, kind,
+            saved: !pkgMode && sessions > 1 ? Math.max(Math.round(unitPrice * sessions - Number(plan?.price || 0)), 0) : 0,
+          });
+          try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (_) { /* old browsers */ }
+        },
+        modal: { ondismiss: () => { setPaying(false); track('payment_dismissed'); } },
+      });
+      rz.on('payment.failed', (resp) => {
+        const reason = String(resp?.error?.reason || resp?.error?.code || 'unknown').toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 60);
+        track('payment_attempt_failed', { code: /^[a-z]/.test(reason) ? reason : 'unknown' });
+        setPayErr('');
+        setPayFailed({ reason: resp?.error?.description || '' });
+        setPaying(false);
+        setPayStage(null);
+        checkoutApi.reportFailure({ razorpay_order_id: resp?.error?.metadata?.order_id || o.orderId, error: resp?.error }).catch(() => {});
+      });
+      rz.open();
+      track('payment_opened', { item_kind: itemKindOf(plan) }, { psychologistId: therapist.id, value: Number(plan.price) || 0 });
+      setPayStage(null);
+    } catch (e) {
+      track('booking_step_error', { step: 'review', code: /slot/i.test(e?.message || '') ? 'slot_taken' : 'order_failed' });
+      setPaying(false);
+      setPayStage(null);
+      if (/no longer available|already booked|just booked/i.test(e?.message || '') && slot) {
+        onSlotTaken(slot);
+        return;
+      }
+      setPayErr(e?.message || 'We could not start the payment. Please try again.');
+      if (/verify your mobile/i.test(e?.message || '')) forgetVerified();
+    }
+  }, [isAuthenticated, user, therapist, slot, plan, about, name, browserTz, verified, accountPhone, kind, // eslint-disable-line react-hooks/exhaustive-deps
+    sessionMode, sessionPlace, who, someone, coupon?.code, pkgMode, unitPrice]);
+
+  // Package mode: type and plan come from the client's package; nothing to pay.
+  useEffect(() => {
+    if (!packageParam || authLoading || !therapist) return undefined;
+    if (!isAuthenticated()) {
+      setPkgErr('Please log in to book a session from your package.');
+      setAuthFor('package');
+      setAuthOpen(true);
+      return undefined;
+    }
+    let off = false;
+    setPkgErr('');
+    clientApi.getClientPackages()
+      .then((res) => {
+        if (off) return;
+        const row = (res?.data?.clientPackages || []).find((x) => String(x.id) === String(packageParam));
+        if (!row) { setPkgErr('We could not find that package on your account.'); return; }
+        const withTherapist = row.psychologist?.id || row.psychologist_id;
+        if (withTherapist && String(withTherapist) !== String(therapist.id)) { setPkgErr('This package is with another therapist.'); return; }
+        if (!(Number(row.remaining_sessions_for_booking) > 0)) { setPkgErr('All sessions in this package are already booked.'); return; }
+        const k = readType(row.package || {}).kind;
+        if (k && SESSION_LENGTH_LABEL[k]) setKind(k);
+        setPlan(row.package);
+        setPkgMode(row);
+        setStep(1);
+      })
+      .catch(() => { if (!off) setPkgErr('We could not load your package just now. Please try again.'); });
+    return () => { off = true; };
+  }, [packageParam, authLoading, signedIn, therapist]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pkgTotal = pkgMode ? (Number(pkgMode.total_sessions) || readType(pkgMode.package || {}).sessions || 1) : 0;
+  const pkgLeft = pkgMode ? Number(pkgMode.remaining_sessions_for_booking) || 0 : 0;
+  const pkgSessionNo = pkgMode ? Math.min(pkgTotal - pkgLeft + 1, pkgTotal) : 0;
+
+  const confirmPackageSession = async () => {
+    if (!pkgMode || !slot) return;
+    setConfirming(true); setPayErr('');
+    try {
+      const { scheduledDate, scheduledTime } = istBookingValues(slot);
+      const res = await clientApi.bookRemainingSession({
+        package_id: pkgMode.id,
+        scheduled_date: scheduledDate,
+        scheduled_time: scheduledTime,
+      });
+      if (res && res.success === false) throw new Error(res.message || res.error);
+      setBooked({ startsAt: slot.startsAt, left: Math.max(pkgLeft - 1, 0) });
+    } catch (e) {
+      const msg = e?.message || 'We could not book this session. Please try again.';
+      if (/just booked|not available|no longer available/i.test(msg)) onSlotTaken(slot);
+      else setPayErr(msg);
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  // Razorpay's script loads while the client reads Review.
+  useEffect(() => { if (step === 4) loadRazorpay().catch(() => {}); }, [step]);
+
+  // Logging in from the modal continues straight to payment.
+  useEffect(() => {
+    if (pendingPay && user) { setPendingPay(false); pay(); }
+  }, [pendingPay, user, pay]);
+
+  /* Booked plays in two beats (sparkle, then the check); 4.4 owns the motion. */
+  useEffect(() => {
+    if (!paidDone) { setBookedSettled(false); return undefined; }
+    const t = setTimeout(() => setBookedSettled(true), 700);
+    return () => clearTimeout(t);
+  }, [paidDone]);
+
+  const retryPayment = () => { setPayFailed(null); pay(); };
+
+  return {
+    pay, paying, payErr, payFailed, heldLeft, payStage, retryPayment,
+    pkgMode, pkgErr, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession,
+    paidDone, bookedSettled, setPendingPay,
+    coupon, couponText, setCouponText, couponState, couponErr, setCouponErr, applyCoupon, removeCoupon,
+  };
+}
+
+export default usePayment;

@@ -12,6 +12,7 @@
 import { THERAPISTS, byId } from './therapists.mjs';
 import { CLIENT_PROFILE } from './client.mjs';
 import { FIXED_NOW_MS } from '../clock.mjs';
+import { couponFor } from './coupons.mjs';
 
 export const ORDER_ID = 'order_E2eTestMode0001';
 export const PAYMENT_ID = 'pay_E2eTestMode0001';
@@ -25,22 +26,66 @@ const who = (t) => ({
   cover_image_url: t.cover_image_url, area_of_expertise: t.area_of_expertise,
 });
 
+/**
+ * koott-b's parseBookingFor (utils/bookingFor.js, story 3.14): absent is null (Myself);
+ * else name 1–80, relationship 1–40, age a whole number 0–120; anything else is a 400.
+ */
+const BOOKING_FOR_MESSAGE = 'Check the name, relationship and age, then try again.';
+function parseBookingFor(v) {
+  if (v === undefined || v === null) return { value: null };
+  if (typeof v !== 'object' || Array.isArray(v)) return { error: true };
+  const text = (x, max) => (typeof x === 'string' && [...x.trim()].length >= 1 && [...x.trim()].length <= max ? x.trim() : null);
+  const age = typeof v.age === 'number' ? v.age : (typeof v.age === 'string' && /^\s*\d{1,3}\s*$/.test(v.age) ? Number(v.age) : null);
+  const name = text(v.name, 80);
+  const relationship = text(v.relationship, 40);
+  if (!name || !relationship || !Number.isInteger(age) || age < 0 || age > 120) return { error: true };
+  return { value: { name, relationship, age } };
+}
+
+/** The GST setting the mock charges by: off unless a test sets ctx.state.tax (GET /public/tax). */
+export function taxSetting(ctx) {
+  return ctx?.state?.tax || { mode: 'off', ratePercent: 0 };
+}
+
+/** koott-b's taxFor (utils/tax.js): whole paise, half up. */
+function taxFor(subtotal, { mode, ratePercent }) {
+  const paise = Math.round(subtotal * 100);
+  if (mode === 'added') {
+    const tax = Math.round((paise * ratePercent) / 100);
+    return { amount: (paise + tax) / 100, taxAmount: tax / 100 };
+  }
+  if (mode === 'included') {
+    const tax = paise - Math.round((paise * 100) / (100 + ratePercent));
+    return { amount: subtotal, taxAmount: tax / 100 };
+  }
+  return { amount: subtotal, taxAmount: 0 };
+}
+
 /** POST /payment/create-order → data */
 export function createOrder(ctx) {
   const b = ctx.body || {};
   const t = byId(b.psychologistId);
   if (!t || !b.scheduledDate || !b.scheduledTime) return ctx.raw(400, { success: false, message: 'Missing booking details.' });
-  const amount = Number(b.amount) || Number(t.price);
-  ctx.state.order = { ...b, orderId: ORDER_ID, amount, status: 'pending' };
+  const bookingFor = parseBookingFor(b.bookingFor);
+  if (bookingFor.error) return ctx.raw(400, { success: false, message: BOOKING_FOR_MESSAGE, code: 'BOOKING_FOR_INVALID' });
+  const coupon = b.couponCode ? couponFor(b.couponCode, Number(b.amount) || Number(t.price)) : null;
+  const subtotal = coupon ? coupon.finalAmount : (Number(b.amount) || Number(t.price));
+  const setting = taxSetting(ctx);
+  const { amount, taxAmount } = taxFor(subtotal, setting);
+  ctx.state.order = { ...b, bookingFor: bookingFor.value, orderId: ORDER_ID, amount, status: 'pending' };
   return {
     paymentId: 'e2e-payment-0001',
     transactionId: 'TXN_E2E_0001',
     orderId: ORDER_ID,
     amount,
-    amountInPaise: amount * 100,
-    originalAmount: amount,
-    discountAmount: 0,
-    couponCode: null,
+    amountInPaise: Math.round(amount * 100),
+    originalAmount: coupon ? coupon.originalAmount : (Number(b.amount) || Number(t.price)),
+    discountAmount: coupon ? coupon.discountAmount : 0,
+    couponCode: coupon ? coupon.code : null,
+    subtotal,
+    taxAmount,
+    taxRatePercent: setting.mode === 'off' ? 0 : setting.ratePercent,
+    taxMode: setting.mode,
     currency: 'INR',
     keyId: TEST_KEY_ID,
     name: 'Koott',

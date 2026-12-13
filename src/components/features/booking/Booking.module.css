@@ -1,0 +1,180 @@
+/* Booking's frame (story 3.3; Figma "Booking Flow" 7858:85648, drawn at 402).
+   One column, 370 of content inside a 16 px gutter on a phone and centred from
+   768; from 1024 the summary stands beside the step. The primary action sits in
+   a sticky blurred bar at the foot. Tokens only (1.6; reference-overrides.css
+   names the few Figma values no token carries). */
+
+.page {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding-top: 63px; /* the fixed site header from 768 (app/book/layout.js) */
+  background: var(--color-k-surface-page);
+  color: var(--color-k-text-primary);
+  font-family: var(--font-k-sans);
+}
+.page.isReview { background: var(--k-ref-warm-light); }
+
+@media (max-width: 767px) {
+  .page { padding-top: 0; }
+}
+
+.column {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 402px;
+  min-height: calc(100dvh - 63px); /* the bar sits at the foot of a short step */
+  margin: 0 auto;
+  padding: 0 var(--spacing-k-16);
+}
+@media (max-width: 767px) {
+  .column { min-height: 100dvh; }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-24);
+  padding: var(--spacing-k-48) 0 var(--spacing-k-32);
+}
+.content.isReview { gap: var(--spacing-k-16); padding-top: var(--spacing-k-48); }
+
+.title {
+  margin: 0;
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-heading);
+  line-height: var(--text-k-heading--line-height);
+  font-weight: var(--text-k-heading--font-weight);
+  letter-spacing: -0.24px;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.error {
+  margin: 0;
+  color: var(--color-k-text-error);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+
+/* The sticky bar under Continue and Pay (Figma: blur 20, white 50%, a top rule). */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  margin: auto calc(var(--spacing-k-16) * -1) 0;
+  padding: var(--spacing-k-16) var(--spacing-k-20) calc(var(--spacing-k-20) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-k-border-default);
+  background: var(--k-ref-paybar-veil);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+/* The Pay button's sheen: the TherapistCard band (.km-loop-sheen) on a 2 s loop. */
+.payButton { position: relative; overflow: hidden; }
+.sheen {
+  position: absolute;
+  top: -20px;
+  bottom: -20px;
+  left: -60px;
+  width: 42px;
+  pointer-events: none;
+  background: var(--k-white-20);
+  --km-dur-sheen: var(--km-dur-sheen-pay);
+  --km-sheen-distance: 460px;
+}
+@media (prefers-reduced-motion: reduce) { .sheen { display: none; } }
+
+.loading { padding: var(--spacing-k-48) 0; }
+
+/* ── From 1024: the step and, beside it, what has been chosen so far ── */
+.layout { display: block; }
+.aside { display: none; }
+
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 402px) 340px;
+    justify-content: center;
+    column-gap: var(--spacing-k-48);
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 var(--spacing-k-24);
+  }
+  .layout .column { margin: 0; }
+  .layout.isSingle { grid-template-columns: minmax(0, 402px); }
+  .aside {
+    display: block;
+    position: sticky;
+    top: 96px;
+    align-self: start;
+    margin-top: calc(56px + var(--spacing-k-48));
+  }
+}
+
+.asideCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+  padding: var(--spacing-k-20);
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-24);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-sm);
+}
+.asideWho { display: flex; align-items: center; gap: var(--spacing-k-12); }
+.asidePhoto {
+  flex: none;
+  border-radius: var(--radius-k-full);
+  object-fit: cover;
+  background: var(--color-k-surface-avatar);
+}
+.asideName {
+  display: block;
+  font-size: var(--text-k-body-lg);
+  line-height: var(--text-k-body-lg--line-height);
+  font-weight: 600;
+}
+.asideRole {
+  display: block;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-overline);
+  line-height: var(--text-k-overline--line-height);
+  font-weight: 600;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+}
+.asideRule { height: 1px; background: var(--color-k-border-default); }
+.asideRows { display: flex; flex-direction: column; gap: var(--spacing-k-12); margin: 0; }
+.asideRow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--spacing-k-12); }
+.asideRow dt {
+  margin: 0;
+  color: var(--color-k-text-tertiary);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+}
+.asideRow dd {
+  margin: 0;
+  text-align: right;
+  font-size: var(--text-k-body-medium);
+  line-height: var(--text-k-body-medium--line-height);
+  font-weight: 500;
+}
+.asideRow dd i { font-style: normal; color: var(--color-k-text-disabled); font-weight: 400; }
+.asideTotal { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.asideTotal strong { font-size: var(--text-k-title); line-height: var(--text-k-title--line-height); }
+.asideNote {
+  margin: var(--spacing-k-12) var(--spacing-k-4) 0;
+  color: var(--color-k-text-tertiary);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+}
+
+.planHead { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-k-12); }

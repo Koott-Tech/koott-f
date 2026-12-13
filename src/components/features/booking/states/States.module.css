@@ -1,0 +1,164 @@
+/* Booking's states (story 3.3): Confirming (Figma 7858:85895), Booked (7858:85911,
+   7858:85923), the payment-failed screen (today's copy; 4.3 owns it), a session
+   booked from a package, and the paying veil. Tokens only. */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-k-24) var(--spacing-k-16) calc(var(--spacing-k-32) + env(safe-area-inset-bottom));
+  background: var(--color-k-surface-page);
+  font-family: var(--font-k-sans);
+  text-align: center;
+}
+
+.mid { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-k-24); }
+.h {
+  margin: 0;
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-heading);
+  line-height: var(--text-k-heading--line-height);
+  font-weight: 600;
+  letter-spacing: -0.24px;
+}
+.p {
+  max-width: 260px;
+  margin: var(--spacing-k-8) auto 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+
+/* Confirming: the lime arc turning on a pale track. */
+.ring {
+  box-sizing: border-box;
+  width: 92px;
+  height: 92px;
+  border: 6px solid var(--k-ref-warm-strong);
+  border-top-color: var(--k-lime-500);
+  border-right-color: var(--k-lime-500);
+  border-radius: var(--radius-k-full);
+  /* turned by motion.css's .km-spin (slowed under reduced motion there) */
+}
+.feet { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-k-8); }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  height: 38px;
+  padding: 0 var(--spacing-k-12) 0 var(--spacing-k-8);
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-card);
+  box-shadow: inset 0 0 0 1px var(--color-k-border-default), var(--shadow-k-xs);
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-label-medium);
+  font-weight: 500;
+}
+.pill.isText { padding: 0 var(--spacing-k-12); }
+.pillPhoto { border-radius: var(--radius-k-full); object-fit: cover; }
+
+/* Booked: the pale-lime band, the solid lime badge on its edge. */
+.booked { justify-content: flex-start; padding-top: 0; }
+.band {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 260px;
+  background: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--k-lime-50) 100%);
+}
+.bookedMid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-k-24);
+  margin-top: 216px;
+}
+.bookedMid .text { margin-top: var(--spacing-k-16); }
+.halo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 120px;
+  border-radius: var(--radius-k-full);
+  background: linear-gradient(180deg, var(--k-ref-warm-light) 0%, var(--k-neutral-0) 60%);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-k-full);
+  background: linear-gradient(180deg, var(--k-lime-400) 0%, var(--k-lime-500) 100%);
+  box-shadow: var(--shadow-k-md);
+  color: var(--k-neutral-0);
+}
+.text { opacity: 0.5; transition: opacity var(--km-dur-enter) var(--km-ease-out); }
+.settled .text { opacity: 1; }
+.saved { margin: var(--spacing-k-8) 0 0; color: var(--k-ref-olive-700); font-size: var(--text-k-body-lg); line-height: var(--text-k-body-lg--line-height); font-weight: 500; }
+.go { width: 100%; max-width: 370px; margin-top: auto; }
+
+/* Payment failed (today's copy). */
+.failed { display: flex; flex-direction: column; gap: var(--spacing-k-16); padding: var(--spacing-k-48) 0 var(--spacing-k-32); }
+.failIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-red-50);
+  color: var(--k-red-600);
+}
+.failH { margin: 0; font-size: var(--text-k-heading); line-height: var(--text-k-heading--line-height); font-weight: 600; }
+.failP { margin: 0; color: var(--color-k-text-secondary); font-size: var(--text-k-body); line-height: var(--text-k-body--line-height); }
+.box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-16);
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-16);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+}
+.boxText { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.boxT { font-size: var(--text-k-label); line-height: var(--text-k-body--line-height); font-weight: 600; }
+.boxS { color: var(--color-k-text-tertiary); font-size: var(--text-k-caption); line-height: var(--text-k-caption--line-height); }
+.count { font-size: var(--text-k-title); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k-ref-olive-700); }
+.actions { display: flex; flex-direction: column; gap: var(--spacing-k-12); }
+
+/* A session booked from a package. */
+.done { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-k-16); padding: var(--spacing-k-48) 0; }
+.failIcon.doneIcon { background: var(--k-lime-50); color: var(--k-ref-olive-700); }
+
+/* The veil while the order is made and Razorpay opens. */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-k-16);
+  background: var(--color-k-veil);
+}
+.veilCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  width: 100%;
+  max-width: 320px;
+  padding: var(--spacing-k-24);
+  border-radius: var(--radius-k-24);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  text-align: center;
+}

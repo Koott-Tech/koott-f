@@ -5,7 +5,7 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { SocketProvider } from '@/contexts/SocketContext';
 import { NotificationProvider } from '@/contexts/NotificationContext';
 import { memo } from 'react';
-import BookingGate from '@/components/booking/BookingGate';
+import BookingGate from '@/components/features/booking/BookingGate';
 
 const ConditionalProviders = memo(({ children }) => {
   const pathname = usePathname();

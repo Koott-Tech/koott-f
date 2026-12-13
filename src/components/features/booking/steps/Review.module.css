@@ -1,0 +1,142 @@
+/* Review and pay (story 3.3; Figma 7858:85934): the summary card, the coupon card,
+   the bill (composites/Bill) and Good to know, on the warm-light page. Tokens only. */
+
+.card {
+  overflow: hidden;
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-24);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-sm);
+}
+
+.row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-k-16);
+  border: 0;
+  border-top: 1px solid var(--color-k-border-default);
+  background: none;
+  color: var(--color-k-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:first-child { border-top: 0; }
+.row:disabled { cursor: default; }
+.row:focus-visible { outline: var(--k-stroke-focus) solid var(--color-k-focus-outline); outline-offset: -2px; }
+.chev { display: inline-flex; flex: none; align-self: flex-start; color: var(--color-k-icon-default); }
+
+.photo { flex: none; border-radius: var(--radius-k-full); object-fit: cover; background: var(--color-k-surface-avatar); }
+.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  color: var(--k-ref-olive-700);
+  font-size: var(--text-k-body-lg);
+  font-weight: 600;
+}
+.grow { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.name {
+  font-size: var(--text-k-title);
+  line-height: var(--text-k-title--line-height);
+  font-weight: 600;
+}
+.role,
+.sub {
+  color: var(--color-k-text-tertiary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.sub { font-size: var(--text-k-caption); line-height: var(--text-k-caption--line-height); }
+.strong {
+  font-size: var(--text-k-label);
+  line-height: var(--text-k-body--line-height);
+  font-weight: 600;
+}
+.price { flex: none; align-self: flex-start; font-size: var(--text-k-label); line-height: var(--text-k-body--line-height); font-weight: 600; }
+.label { color: var(--color-k-text-tertiary); font-size: var(--text-k-caption); line-height: var(--text-k-caption--line-height); }
+.iconLine { display: inline-flex; align-items: center; gap: var(--spacing-k-6); }
+.icon { display: inline-flex; color: var(--color-k-icon-default); }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; flex: 1; min-width: 0; }
+.half { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.half + .half { padding-left: var(--spacing-k-16); border-left: 1px solid var(--color-k-border-default); }
+.zoneChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--spacing-k-6);
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-full);
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-overline);
+  line-height: var(--text-k-overline--line-height);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.flag { display: block; }
+
+/* The coupon card. */
+.coupon {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-k-12) var(--spacing-k-16);
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-24);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  color: var(--color-k-text-primary);
+  font: inherit;
+  text-align: left;
+}
+button.coupon { cursor: pointer; }
+.couponIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-lime-50);
+}
+.couponText { flex: 1; font-size: var(--text-k-body-medium); line-height: var(--text-k-body-medium--line-height); font-weight: 500; }
+.couponText b { font-weight: 700; }
+.remove {
+  margin: 0;
+  padding: var(--spacing-k-8) 0 var(--spacing-k-8) var(--spacing-k-8);
+  border: 0;
+  background: none;
+  color: var(--color-k-text-tertiary);
+  font: inherit;
+  font-size: var(--text-k-body-medium);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Good to know (Figma: text-disabled, 4×12 marks). */
+.gtk { display: flex; flex-direction: column; gap: var(--spacing-k-8); padding: var(--spacing-k-8) var(--spacing-k-4) 0; }
+.gtkHead { margin: 0; color: var(--color-k-text-tertiary); font-size: var(--text-k-label); line-height: var(--text-k-body--line-height); font-weight: 600; }
+.gtkLine {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  margin: 0;
+  color: var(--color-k-text-tertiary);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+}
+.gtkLine::before { content: ''; flex: none; width: 4px; height: 12px; border-radius: var(--radius-k-full); background: var(--color-k-border-strong); }
+.terms { margin: var(--spacing-k-4) 0 0; color: var(--color-k-text-tertiary); font-size: var(--text-k-caption); line-height: var(--text-k-caption--line-height); }
+.terms a { color: var(--k-green-700); text-decoration: underline; text-underline-offset: 2px; }

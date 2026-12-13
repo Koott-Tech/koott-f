@@ -23,7 +23,7 @@ export function StepHeader({ onBack, backLabel = 'Back', name, photo, step, step
   const label = step && steps ? `Step ${step} of ${steps}` : '';
   return (
     <div className={clsx(styles.header, className)} data-step-header="">
-      <IconButton icon="arrow-left" aria-label={backLabel} onPress={onBack} className={styles.back} />
+      <IconButton icon="chevron-left" aria-label={backLabel} onPress={onBack} className={styles.back} />
       {name ? (
         <span className={styles.pill}>
           {photo

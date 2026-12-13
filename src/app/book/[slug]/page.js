@@ -5,7 +5,7 @@
  */
 
 import { notFound } from 'next/navigation';
-import BookPageClient from '@/components/BookPageClient';
+import BookPageClient from '@/components/features/booking/BookPageClient';
 import { therapistSlugExists } from '@/lib/therapistLookup';
 
 // Built once per therapist and kept for 5 minutes (it was rebuilt on every visit).

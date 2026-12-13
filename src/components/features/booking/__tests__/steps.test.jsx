@@ -1,0 +1,136 @@
+/** @jest-environment jsdom */
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { ModeStep, mapsUrl } from '../steps/ModeStep';
+import { SlotStep } from '../steps/SlotStep';
+import { ReviewStep, reviewDate, reviewTimes } from '../steps/ReviewStep';
+import { BookingForStep } from '../steps/BookingForStep';
+import { zoneById } from '@/lib/bookingZones';
+import { bookingBill } from '@/lib/bookingPrice';
+import { CANCEL_REFUND_LINE, RESCHEDULE_LINE } from '@/lib/policy';
+
+// 3:00 PM IST on Tue 8 Dec 2026 (the gate's day).
+const AT = '2026-12-08T09:30:00.000Z';
+
+describe('Review dates and times are the chosen zone\'s', () => {
+  it('in IST', () => {
+    expect(reviewDate(AT, 'Asia/Kolkata')).toBe('8 Dec, 2026');
+    expect(reviewTimes(AT, 50, 'Asia/Kolkata')).toBe('3:00 PM - 3:50 PM');
+  });
+  it('in Los Angeles the day moves back', () => {
+    expect(reviewDate('2026-12-08T03:30:00.000Z', 'America/Los_Angeles')).toBe('7 Dec, 2026');
+    expect(reviewTimes('2026-12-08T03:30:00.000Z', 80, 'America/Los_Angeles')).toBe('7:30 PM - 8:50 PM');
+  });
+});
+
+describe('ModeStep', () => {
+  const props = { onPlace: jest.fn(), onMode: jest.fn(), onInPerson: jest.fn() };
+
+  it('online: a tap on a call mode is the answer', () => {
+    render(<ModeStep {...props} place="online" mode={null} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Video call' }));
+    expect(props.onMode).toHaveBeenCalledWith('video');
+  });
+
+  it('in person: no call rows; the clinic address and a maps link in a new tab', () => {
+    render(<ModeStep {...props} place="in_person" mode={null} address="12 MG Road, Kochi" />);
+    expect(screen.queryByRole('button', { name: 'Video call' })).toBeNull();
+    expect(screen.getByText('12 MG Road, Kochi')).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Open in Maps' });
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link.getAttribute('href')).toBe('https://www.google.com/maps/search/?api=1&query=12%20MG%20Road%2C%20Kochi');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(props.onInPerson).toHaveBeenCalled();
+  });
+
+  it('a stored maps link wins', () => {
+    expect(mapsUrl('x', 'https://maps.app.goo.gl/abc')).toBe('https://maps.app.goo.gl/abc');
+  });
+});
+
+describe('SlotStep', () => {
+  const base = {
+    todayKey: '2026-12-08', stripDays: ['2026-12-08', '2026-12-09', '2026-12-10'], stripBusy: false,
+    day: '2026-12-08', onDay: jest.fn(), collapsed: false, onClearPicked: jest.fn(),
+    monthOpen: false, onToggleMonth: jest.fn(), month: new Date(2026, 11, 1), onMonth: jest.fn(),
+    openDays: {}, daysBusy: false, daysErr: '', onMonthDay: jest.fn(), soonErr: '', onRetry: jest.fn(),
+    slot: null, onPick: jest.fn(), zone: zoneById('IST'), onZone: jest.fn(),
+  };
+  const slots = { '2026-12-08': [{ startsAt: AT, label: '3:00 PM' }], '2026-12-09': [] };
+  const freeOn = (k) => slots[k] || [{ startsAt: 'x', label: '9:00 AM' }];
+
+  it('draws Today, a Full day, and the free starts; a time is the answer', () => {
+    render(<SlotStep {...base} freeOn={freeOn} />);
+    expect(screen.getByRole('button', { name: /Today\s*8 December/ }).getAttribute('aria-pressed')).toBe('true');
+    const full = screen.getByRole('button', { name: /9 December\s*Full/ });
+    expect(full.disabled).toBe(true);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Free start times' })).getByRole('button', { name: '3:00 PM' }));
+    expect(base.onPick).toHaveBeenCalledWith(slots['2026-12-08'][0]);
+    expect(screen.getByRole('button', { name: /Time zone\s*IST/ })).toBeTruthy();
+  });
+
+  it('a date from the month collapses the strip to one card with a clear', () => {
+    render(<SlotStep {...base} collapsed day="2026-12-30" freeOn={freeOn} />);
+    expect(screen.queryByRole('button', { name: /Today/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the date' }));
+    expect(base.onClearPicked).toHaveBeenCalled();
+  });
+});
+
+describe('ReviewStep', () => {
+  const plan = { id: 'p3', package_type: 'package_3', session_count: 3, price: 4200, validity_days: 90 };
+  const props = {
+    name: 'Meera Nair', photo: '', role: 'Clinical Psychologist', initials: 'MN', onTherapist: jest.fn(),
+    kind: 'individual', plan, planName: '3 session pack', pkgMode: null,
+    slot: { startsAt: AT }, tz: 'Asia/Kolkata', zone: zoneById('IST'),
+    sessionPlace: 'online', sessionMode: 'video', clinicAddress: '',
+    onCoupon: jest.fn(), onRemoveCoupon: jest.fn(), onEdit: jest.fn(),
+  };
+
+  it('bills Plan Total, pack discount, coupon and Total; Good to know reads lib/policy', () => {
+    const coupon = { code: 'FIRSTSTEP', originalAmount: 4200, discountAmount: 200, finalAmount: 4000 };
+    const bill = bookingBill({ price: 4200, unit: 1500, sessions: 3, coupon, tax: { mode: 'off', ratePercent: 0 } });
+    render(<ReviewStep {...props} bill={bill} coupon={coupon} />);
+    expect(screen.getByText('Plan Total')).toBeTruthy();
+    expect(screen.getByText('− ₹300')).toBeTruthy();
+    expect(screen.getByText('− ₹200')).toBeTruthy();
+    expect(screen.queryByText('Govt. Taxes')).toBeNull();
+    expect(screen.getByText('You saved ₹500 on this booking')).toBeTruthy();
+    expect(screen.getByText(RESCHEDULE_LINE)).toBeTruthy();
+    expect(screen.getByText(CANCEL_REFUND_LINE)).toBeTruthy();
+    expect(screen.getByText('Unused sessions in your pack stay valid for 90 days.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(props.onRemoveCoupon).toHaveBeenCalled();
+  });
+
+  it('shows Govt. Taxes only when koott-b charges GST', () => {
+    const bill = bookingBill({ price: 1500, unit: 1500, sessions: 1, coupon: null, tax: { mode: 'added', ratePercent: 18 } });
+    render(<ReviewStep {...props} plan={{ ...plan, session_count: 1, price: 1500 }} bill={bill} coupon={null} />);
+    expect(screen.getByText('Govt. Taxes')).toBeTruthy();
+    expect(screen.getByText('₹270')).toBeTruthy();
+    expect(screen.getByText('₹1,770')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Have a coupon\?/ }));
+    expect(props.onCoupon).toHaveBeenCalled();
+  });
+
+  it('in person: the Mode row carries the clinic address', () => {
+    const bill = bookingBill({ price: 1500, unit: 1500, sessions: 1, coupon: null, tax: null });
+    render(<ReviewStep {...props} sessionPlace="in_person" sessionMode={null} clinicAddress="12 MG Road, Kochi" bill={bill} coupon={null} />);
+    expect(screen.getByRole('button', { name: /Mode\s*In-person · 50 min\s*12 MG Road, Kochi/ })).toBeTruthy();
+  });
+});
+
+describe('BookingForStep', () => {
+  it('Myself first; "Add details" switches to someone else', () => {
+    const onWho = jest.fn();
+    render(
+      <BookingForStep
+        about={{ name: 'Asha', year: '1994', gender: 'female', email: 'a@b.c' }} onAbout={jest.fn()}
+        emailLocked askEmail={false} who="myself" onWho={onWho} someone={{ name: '', relationship: '', age: '' }} onSomeone={jest.fn()}
+      />,
+    );
+    expect(screen.queryByRole('textbox', { name: /Email/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add details' }));
+    expect(onWho).toHaveBeenCalledWith('someone');
+  });
+});
