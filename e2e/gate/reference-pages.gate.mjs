@@ -34,6 +34,8 @@ const PAGES = [
   { id: 'refund-details', name: 'Refund details', path: `/profile/refunds/${REFUND_ID}`, client: true, ready: (p) => p.getByRole('heading', { name: 'Refund completed' }) },
   { id: 'ad-landing', name: 'Ad landing', path: '/lp/anxiety-treatment', ready: (p) => p.getByText('Meera Nair') },
   { id: 'concern-page', name: 'Concern page', path: '/conditions/anxiety', ready: (p) => p.getByRole('heading', { level: 1 }) },
+  // Story 3.10: Online therapy v2 (Figma 10312:9165), new at this URL.
+  { id: 'online-therapy', name: 'Online therapy', path: '/ad-malayalipsychologist', ready: (p) => p.getByText('Meera Nair', { exact: true }) },
 ];
 
 for (const pg of PAGES) {
@@ -250,6 +252,63 @@ test.describe('Ad landing states', () => {
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
         expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
         await expect(root).toHaveScreenshot(`${st.id}-${width}.png`, ringMaskedOptions(page));
+      });
+    }
+  }
+});
+
+/* Online therapy v2 states the 7 Online therapy shots don't take (story 3.10,
+   requirement 1; Figma 10312:9165). The page opens on the Anxiety topic and the
+   "Getting started" questions with the first one open.
+     topic   the "Low mood" chip picked: the row brings its card into view, the
+             chip and the dots follow
+     FAQ     the "Your therapist" and "Cost" tabs, each with its first question open
+   Every shot masks the cards' portrait ring (ringMaskedOptions), as Home's states do. */
+const ONLINE_THERAPY_STATES = [
+  {
+    id: 'online-therapy-topic-low-mood',
+    name: 'Online therapy · Low mood topic',
+    act: async (p) => {
+      await p.getByRole('group', { name: 'Topics' }).getByRole('button', { name: 'Low mood' }).click();
+      await toTop(p);
+    },
+  },
+  {
+    id: 'online-therapy-faq-therapist',
+    name: 'Online therapy · Your therapist questions',
+    act: async (p) => {
+      await p.getByRole('tab', { name: 'Your therapist' }).click();
+      await toTop(p);
+    },
+  },
+  {
+    id: 'online-therapy-faq-cost',
+    name: 'Online therapy · Cost questions',
+    act: async (p) => {
+      await p.getByRole('tab', { name: 'Cost' }).click();
+      await toTop(p);
+    },
+  },
+];
+
+test.describe('Online therapy states', () => {
+  for (const st of ONLINE_THERAPY_STATES) {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: '/ad-malayalipsychologist', width, appOrigin: baseURL });
+        const anchor = page.getByText('Meera Nair', { exact: true });
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        await st.act(page);
+        const root = await contentArea(page, anchor);
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        // Each state clicks below the cards, so the page scrolls past them and the
+        // concern marquee stops where the browser's visibility report lands (as in
+        // Home's scrolled states): masked on every platform, like those.
+        const opts = ringMaskedOptions(page);
+        opts.mask = [...(opts.mask || []), page.locator('[data-marquee]')];
+        await expect(root).toHaveScreenshot(`${st.id}-${width}.png`, opts);
       });
     }
   }
