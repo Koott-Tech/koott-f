@@ -612,10 +612,10 @@ export default function TherapistProfile({ therapist, bookHref }) {
                       return (
                         <button type="button" key={k} disabled={!n}
                           className={clsx(styles.day, full && styles.isFull, k === openDay && styles.isOn)}
-                          onClick={() => setDay(k)} aria-pressed={k === openDay}
-                          aria-label={`${word} ${date}: ${n ? `${n} free` : 'no times free'}`}>
-                          <b>{word}</b>
+                          onClick={() => setDay(k)} aria-pressed={k === openDay}>
+                          <b>{word}</b>{' '}
                           <span>{date}</span>
+                          <span className={styles.sr}>{n ? `: ${n} free` : ': no times free'}</span>
                           {n > 0 && <i><em style={{ transform: `scaleX(${Math.min(1, n / FULL_DAY)})` }} /></i>}
                           {full && <small className={styles.fullPill}>Full</small>}
                         </button>

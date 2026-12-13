@@ -68,6 +68,10 @@ for (const width of [390, 1280]) {
         const sheet = page.getByRole('dialog', { name: 'Relationships' });
         await expect(sheet).toBeVisible();
         expect(await sheet.evaluate((el) => Boolean(el.closest('[data-k-skin="dec12"]')))).toBe(true);
+        // Scan once the sheet has finished sliding and fading in (mid-fade text
+        // reads as low contrast).
+        await page.locator('[data-concern-sheet]').evaluate((el) =>
+          Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
         await scanScreen(page, `Therapist profile · concern sheet @${width}`, { include: '[data-concern-sheet]' });
         await page.keyboard.press('Escape');
         await expect(sheet).toBeHidden();
@@ -97,7 +101,7 @@ for (const width of [390, 1280]) {
 
       await test.step('a time under Availability opens booking with it filled in', async () => {
         await page.getByRole('navigation', { name: 'Profile sections' }).getByRole('button', { name: 'Availability' }).click();
-        await page.getByRole('button', { name: /^Wed 9: / }).click();
+        await page.getByRole('button', { name: /^Wed 9\b/ }).click();
         await page.locator('[data-sec="availability"]').getByRole('button', { name: '12:00 PM' }).click();
         await page.waitForURL(`**/book/${THERAPIST_SLUG}?**`);
         const url = new URL(page.url());

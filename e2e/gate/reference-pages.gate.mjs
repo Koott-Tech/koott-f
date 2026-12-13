@@ -397,7 +397,7 @@ const PROFILE_STATES = [
     id: 'therapist-profile-later-day',
     name: 'Therapist profile · a later day picked',
     act: async (p) => {
-      await p.getByRole('button', { name: /^Wed 9: / }).click();
+      await p.getByRole('button', { name: /^Wed 9\b/ }).click();
       await advance(p);
     },
     capture: (p) => p.locator('[data-sec="availability"]'),
