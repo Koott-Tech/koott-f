@@ -319,3 +319,116 @@ test.describe('Online therapy states', () => {
     }
   }
 });
+
+/* Therapist profile states (story 3.2, requirement 1; Figma 7858:80652, 7858:82733,
+   7981:20859, 8012:21196). Each opens the profile as above, does one thing, lets
+   the fake clock run, then captures. The ring's turn is still in the gate
+   (reduced motion), so the ring is drawn as at rest.
+     story viewer     the photo opens the story viewer (the screen)
+     video viewer     the first "See how Meera works" tile opens the video viewer (the screen)
+     FAQ              the questions with the first one open, as it loads (the screen)
+     later day        Availability with tomorrow picked (the section)
+     concerns         all seven concern lines (the section)
+     media videos     Media on Videos (the section) */
+/** A clip plays and decodes on the browser's own clock, frame by frame a little
+    differently each run: unload it so the viewer shows the clip's poster image. */
+const stillVideo = async (p) => {
+  await p.locator('[data-story-viewer] video').evaluate((v) => new Promise((done) => {
+    v.pause();
+    v.removeAttribute('src');
+    v.load();
+    if (!v.poster) { done(); return; }
+    const img = new Image();
+    img.onload = () => done();
+    img.onerror = () => done();
+    img.src = v.poster;
+  }));
+  await advance(p, 500);
+};
+const sectionTop = (p, loc) => loc.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+const PROFILE_STATES = [
+  {
+    id: 'therapist-profile-story-viewer',
+    name: 'Therapist profile · story viewer',
+    act: async (p) => {
+      await p.getByRole('button', { name: "Watch Meera's story" }).click();
+      await p.getByRole('dialog', { name: 'Meera Nair — story' }).waitFor({ state: 'visible' });
+      await advance(p);
+      await stillVideo(p);
+    },
+    capture: (p) => p,
+  },
+  {
+    id: 'therapist-profile-video-viewer',
+    name: 'Therapist profile · video viewer',
+    act: async (p) => {
+      await p.getByRole('button', { name: 'A short hello' }).click();
+      await p.getByRole('dialog', { name: 'Meera Nair — video' }).waitFor({ state: 'visible' });
+      await advance(p);
+      await stillVideo(p);
+    },
+    capture: (p) => p,
+  },
+  {
+    id: 'therapist-profile-faq-first-open',
+    name: 'Therapist profile · first FAQ open',
+    act: async (p) => {
+      const top = await sectionTop(p, p.getByRole('heading', { name: 'You might be wondering' }));
+      await scrollToY(p, top - 140);
+    },
+    capture: (p) => p,
+  },
+  {
+    id: 'therapist-profile-later-day',
+    name: 'Therapist profile · a later day picked',
+    act: async (p) => {
+      await p.getByRole('button', { name: /^Wed 9: / }).click();
+      await advance(p);
+    },
+    capture: (p) => p.locator('[data-sec="availability"]'),
+  },
+  {
+    id: 'therapist-profile-concerns-all',
+    name: 'Therapist profile · all concerns',
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Show all concerns' }).click();
+      await advance(p);
+    },
+    capture: (p) => p.locator('[data-concern-lines]'),
+  },
+  {
+    id: 'therapist-profile-media-videos',
+    name: 'Therapist profile · Media on Videos',
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Videos (4)' }).click();
+      await advance(p);
+    },
+    capture: (p) => p.locator('[data-sec="media"]'),
+  },
+];
+
+test.describe('Therapist profile states', () => {
+  for (const st of PROFILE_STATES) {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: `/service-page/${THERAPIST_SLUG}`, width, appOrigin: baseURL });
+        const anchor = page.getByRole('heading', { name: 'Meera Nair' });
+        // React reveals a streamed page on a short timer; under the paused fake
+        // clock a slow server answer can leave "Loading profile" up until the
+        // clock moves, so move it until the page is in.
+        await expect.poll(async () => {
+          if (await anchor.first().isVisible()) return true;
+          await advance(page, 500);
+          return anchor.first().isVisible();
+        }, { timeout: 60_000 }).toBe(true);
+        await settle(page);
+        await st.act(page);
+        const root = await contentArea(page, anchor);
+        const target = st.capture ? st.capture(page) : root;
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  }
+});
