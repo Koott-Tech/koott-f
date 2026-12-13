@@ -975,7 +975,8 @@ for (const width of [390, 1280]) {
         for (const t of ['Meera Nair', 'Video call · 50 min', 'Completed', 'Thu 26 Nov · 6:00 PM', 'C81F2A90', 'Rate session']) {
           await expect(rate.getByText(t, { exact: true })).toBeVisible();
         }
-        await rate.getByRole('radio', { name: '4 stars' }).check({ force: true });
+        // A tap on the fourth star's glyph (its label: the input itself is visually hidden).
+        await rate.locator('label').filter({ has: page.getByRole('radio', { name: '4 stars' }) }).click();
         await expect(rate.getByText('Your rating', { exact: true })).toBeVisible();
         await expect(rate.getByRole('radio', { name: '4 stars' })).toBeChecked();
         await expect(cards.nth(1).getByText('₹1,200 refunded')).toBeVisible();
