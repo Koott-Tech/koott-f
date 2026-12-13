@@ -174,6 +174,35 @@ export const clientSessions = (state, { status } = {}, now = FIXED_NOW_MS) => {
   return { sessions, pagination: { page: 1, limit: 100, total: sessions.length } };
 };
 
+/* Story 3.6's gate states (My sessions on the 12 Dec design). Overrides only, so every
+   other screen and the default My sessions shots read the list above unchanged. */
+
+/** A session the client missed: koott-b's status 'no_show' (0025's no_show_by says whose). */
+export const NO_SHOW_SESSION = session({
+  id: '17e8f95b-3333-4c2d-9e03-000000000007',
+  status: 'no_show',
+  no_show_by: 'client',
+  scheduled_date: '2026-11-12',
+  scheduled_time: '17:00:00',
+  psychologist_id: ARJUN.id,
+  psychologist: who(ARJUN),
+  price: 1200,
+  amount: 1200,
+  created_at: '2026-11-05T10:00:00.000Z',
+});
+
+/** GET /clients/sessions with the no-show among the past ones (the Past tab state). */
+export const clientSessionsWithNoShow = (ctx) => clientSessions({ ...ctx.state, addedSessions: [...(ctx.state.addedSessions || []), NO_SHOW_SESSION] }, ctx.query);
+
+/** The client's note on the next session, as koott-b stores it (sessions.client_note). */
+export const NEXT_SESSION_NOTE = 'Running a little late from work, I will join by 6:05.';
+
+/** GET /clients/sessions with a note on the next session (the abroad state's NOTES block). */
+export const clientSessionsWithNote = (ctx) => clientSessions({
+  ...ctx.state,
+  sessionChanges: { ...(ctx.state.sessionChanges || {}), [SESSION_ID]: { client_note: NEXT_SESSION_NOTE } },
+}, ctx.query);
+
 /** GET /clients/profile → data */
 export const clientProfile = () => ({ client: CLIENT_PROFILE });
 

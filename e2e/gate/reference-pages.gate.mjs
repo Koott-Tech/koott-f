@@ -13,7 +13,7 @@
 import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
-import { REFUND_ID, SESSION_ID, followUpSuggestion } from '../support/mock/fixtures/client.mjs';
+import { REFUND_ID, SESSION_ID, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion } from '../support/mock/fixtures/client.mjs';
 import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
 /**
@@ -671,3 +671,70 @@ test.describe('Booking states', () => {
     }
   }
 });
+
+/* My sessions states the 7 My sessions shots (Upcoming, the next card, the refunds
+   banner) don't take (story 3.6; Figma 8063:4171, 8064:26300, 8074:13727). Each opens
+   /profile/sessions signed in, as those shots do:
+     past          the Past tab: a rated and an unrated completed session, a cancelled
+                   one with its refund, and a no-show (the fixture's no-show is added
+                   here only, so no other shot moves)
+     next abroad   a client in London: IST first, then "or" the London time and GMT;
+                   the next session carries a saved note (the NOTES block)
+     note sheet    "Send a note..." on the next card, a line typed: the sheet portals
+                   inside the page's 12 Dec scope (the screen) */
+const MY_SESSIONS_STATES = [
+  {
+    id: 'my-sessions-past',
+    name: 'My sessions · Past tab',
+    overrides: { 'GET /clients/sessions': clientSessionsWithNoShow },
+    act: async (p) => {
+      await p.getByRole('tab', { name: 'Past' }).click();
+      await p.getByText('No Show', { exact: true }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+  },
+  {
+    id: 'my-sessions-next-abroad',
+    name: 'My sessions · next session abroad',
+    timezoneId: 'Europe/London',
+    overrides: { 'GET /clients/sessions': clientSessionsWithNote },
+    act: async (p) => {
+      await p.getByText('GMT', { exact: true }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+  },
+  {
+    id: 'my-sessions-note-sheet',
+    name: 'My sessions · note sheet',
+    capture: (p) => p, // the screen: the sheet is fixed to it
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Send a note...' }).click();
+      const sheet = p.getByRole('dialog', { name: 'Notes to Meera' });
+      await sheet.waitFor({ state: 'visible' });
+      await sheet.getByRole('textbox').fill('I have been feeling overwhelmed lately, and I find it hard to focus.');
+      await advance(p);
+    },
+  },
+];
+
+for (const st of MY_SESSIONS_STATES) {
+  test.describe(`My sessions states · ${st.name}`, () => {
+    if (st.timezoneId) test.use({ timezoneId: st.timezoneId });
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: '/profile/sessions', width, client: true, appOrigin: baseURL, overrides: st.overrides });
+        const anchor = page.getByText('Meera Nair');
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        await st.act(page);
+        await page.mouse.move(0, 0);
+        await advance(page);
+        const root = await contentArea(page, anchor);
+        const target = st.capture ? st.capture(page) : root;
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  });
+}
