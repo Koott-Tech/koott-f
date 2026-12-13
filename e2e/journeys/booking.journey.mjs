@@ -11,6 +11,8 @@
 // Asia/Kolkata (the journeys' timezoneId); the order always carries IST values.
 
 import { expect, test } from '@playwright/test';
+import { SESSION_COOKIE, sessionToken } from '../support/mock/session.mjs';
+import { USERS } from '../support/mockBackend.mjs';
 import { THERAPIST, THERAPIST_SLUG, psychologistList } from '../support/mock/fixtures/therapists.mjs';
 import { BOOKED_SESSION_ID, ORDER_ID, PAYMENT_ID, TEST_KEY_ID, TEST_SIGNATURE } from '../support/mock/fixtures/payments.mjs';
 import { scanScreen } from './support/axe.mjs';
@@ -77,8 +79,20 @@ async function chooseUpToReview(page) {
   });
 }
 
-test('book and pay from a profile to "You\'re booked"', async ({ page, baseURL }) => {
+test('book and pay from a profile to "You\'re booked"', async ({ page, baseURL, request }) => {
   const { api, checkout } = await startJourney(page, { baseURL, signedIn: true });
+
+  await test.step('/book/<slug>: the server HTML is the same with and without the session cookie; an unknown slug is a 404', async () => {
+    const html = (headers) => request.get(`/book/${THERAPIST_SLUG}`, { headers })
+      .then((r) => { expect(r.status()).toBe(200); return r.text(); })
+      .then((h) => h.replace(/nonce="[^"]*"/g, 'nonce=""'));
+    const signedOut = await html({});
+    const signedIn = await html({ cookie: `${SESSION_COOKIE}=${sessionToken(USERS.client)}` });
+    expect(signedOut).toContain('data-booking-flow');
+    expect(signedOut).not.toContain('Asha');
+    expect(signedOut === signedIn, 'the server HTML differs for a signed-in visitor').toBe(true);
+    expect((await request.get('/book/no-such-therapist')).status()).toBe(404);
+  });
   await chooseUpToReview(page);
 
   await test.step('Pay: an order, then Razorpay checkout (test mode)', async () => {
