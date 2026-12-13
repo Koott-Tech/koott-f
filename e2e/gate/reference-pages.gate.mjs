@@ -553,3 +553,121 @@ test.describe('Login page', () => {
     });
   }
 });
+
+/* Booking states the 7 Booking shots (the type step) don't take (story 3.3; Figma
+   "Booking Flow" 7858:85648). Each opens /book/<slug> signed in, as the Booking shots
+   do, and walks forward with the paused clock:
+     plan          Individual therapy picked: Packages / Single (7858:85805)
+     slot          a 3-session pack picked: today in the strip, its free starts (7858:85753)
+     month         "View more dates" open: the month under the strip
+     mode          3:00 PM picked: Online / In-person, the call rows (7858:85858)
+     booking for   Video call picked: Myself from the account (10283:32545)
+     review        Continue: Review and pay with the pack bill (7858:85934)
+     coupon sheet  "Have a coupon?" on Review: Coupons & Offers (7999:3426)
+     edit sheet    the Mode row on Review: the mode step in a sheet
+     leave         a header link from Review (from 1024, where the header shows its links):
+                   "Leaving already?" with the slot still reserved
+   The sheets portal inside the page's 12 Dec scope, so the content area holds them. */
+const tick = (p, ms = 1000) => advance(p, ms);
+const bookingTo = {
+  plan: async (p) => {
+    await p.getByRole('button', { name: 'Individual therapy' }).click();
+    await p.getByRole('heading', { name: 'Select session plan' }).waitFor({ state: 'visible' });
+    await tick(p);
+  },
+  slot: async (p) => {
+    await bookingTo.plan(p);
+    await p.getByRole('button', { name: /^3 sessions/ }).click();
+    await p.getByRole('heading', { name: 'Select slot' }).waitFor({ state: 'visible' });
+    await settle(p);
+  },
+  mode: async (p) => {
+    await bookingTo.slot(p);
+    await p.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
+    await p.getByRole('heading', { name: 'How would you like to talk?' }).waitFor({ state: 'visible' });
+    await tick(p);
+  },
+  about: async (p) => {
+    await bookingTo.mode(p);
+    await p.getByRole('button', { name: 'Video call' }).click();
+    await p.getByRole('heading', { name: 'Booking for' }).waitFor({ state: 'visible' });
+    await tick(p);
+  },
+  review: async (p) => {
+    await bookingTo.about(p);
+    await p.getByRole('button', { name: 'Continue' }).click();
+    await p.getByRole('heading', { name: 'Review and pay' }).waitFor({ state: 'visible' });
+    await settle(p);
+  },
+};
+const BOOKING_STATES = [
+  { id: 'booking-plan', name: 'Booking · plan', act: bookingTo.plan },
+  { id: 'booking-slot', name: 'Booking · slot', act: bookingTo.slot },
+  {
+    id: 'booking-month',
+    name: 'Booking · month',
+    act: async (p) => {
+      await bookingTo.slot(p);
+      await p.getByRole('button', { name: 'View more dates' }).click();
+      await settle(p);
+    },
+  },
+  { id: 'booking-mode', name: 'Booking · mode', act: bookingTo.mode },
+  { id: 'booking-for', name: 'Booking · booking for', act: bookingTo.about },
+  { id: 'booking-review', name: 'Booking · review', act: bookingTo.review },
+  {
+    id: 'booking-coupon-sheet',
+    capture: (p) => p, // the screen: a sheet is fixed to it, the review runs past it
+    name: 'Booking · coupon sheet',
+    act: async (p) => {
+      await bookingTo.review(p);
+      await p.getByRole('button', { name: 'Have a coupon?' }).click();
+      await p.getByRole('dialog', { name: 'Coupons & Offers' }).waitFor({ state: 'visible' });
+      await tick(p);
+    },
+  },
+  {
+    id: 'booking-edit-sheet',
+    capture: (p) => p, // the screen: a sheet is fixed to it, the review runs past it
+    name: 'Booking · edit sheet',
+    act: async (p) => {
+      await bookingTo.review(p);
+      await p.getByRole('button', { name: /^Mode/ }).click();
+      await p.getByRole('dialog', { name: 'How would you like to talk?' }).waitFor({ state: 'visible' });
+      await tick(p);
+    },
+  },
+  {
+    id: 'booking-leave',
+    capture: (p) => p, // the screen: a sheet is fixed to it, the review runs past it
+    name: 'Booking · leave',
+    fromWidth: 1024,
+    act: async (p) => {
+      await bookingTo.review(p);
+      await p.getByRole('link', { name: 'Find a therapist' }).first().click();
+      await p.getByRole('dialog', { name: 'Leaving already?' }).waitFor({ state: 'visible' });
+      await tick(p);
+    },
+  },
+];
+
+test.describe('Booking states', () => {
+  for (const st of BOOKING_STATES) {
+    for (const width of WIDTHS.filter((w) => w >= (st.fromWidth || 0))) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: `/book/${THERAPIST_SLUG}`, width, client: true, appOrigin: baseURL });
+        const anchor = page.getByText('Meera Nair');
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        await st.act(page);
+        await page.mouse.move(0, 0);
+        await tick(page);
+        const root = await contentArea(page, anchor);
+        const target = st.capture ? st.capture(page) : root;
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  }
+});

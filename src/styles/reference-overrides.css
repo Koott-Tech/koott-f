@@ -46,7 +46,7 @@
         Figma 7858:80652 (the 12 Dec full page) ── */
   --k-ref-warm-light: #FAFAF6; /* Figma color/warm-light: the page, the section breaks, the concern card, the mode chips */
   --k-ref-warm-neutral-200: #E9E6DD; /* the photo ring once every story is watched, or with none */
-  --k-ref-warm-neutral-600: #6B6659; /* the "Hear {first}" tab label */
+  --k-ref-warm-neutral-600: #6B6659; /* the "Hear {first}" tab label; Booking's weekday band and plan badge length (3.3) */
   --k-ref-warm-neutral-700: #4F4B41; /* a concern line */
   --k-ref-wave-played: #191301; /* the intro waveform, played bars */
   --k-ref-wave-rest: #D9D9D9; /* the intro waveform, bars still to play */
@@ -62,8 +62,7 @@
   --k-ref-blue-600: #1476CD; /* its words */
   --k-ref-paybar-veil: rgba(255, 255, 255, .5); /* the sticky bar behind Continue and Pay (blur 20) */
   /* Figma's #8A8474 and text/brand #5E8300 read below 4.5:1 as small text on these fills
-     (axe); these two keep the hue and reach AA. Each is listed in the story's Status. */
-  --k-ref-warm-neutral-600: #6E6858; /* the weekday band and the badge's length (4.9:1 on warm-strong) */
+X
   --k-ref-olive-700: #527300; /* small olive words: discounts, You saved, Today, Popular (5.3:1 on lime-50) */
 }
 
