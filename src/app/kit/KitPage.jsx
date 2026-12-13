@@ -19,6 +19,7 @@ import { SiteFrameKit } from './SiteFrameKit';
 import { ReferenceKit } from './ReferenceKit';
 import { Dec12Kit } from './Dec12Kit';
 import { BookingKit } from './BookingKit';
+import { AccountKit } from './AccountKit';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -336,6 +337,7 @@ export default function KitPage() {
     </main>
     <ReferenceKit />
     <BookingKit />
+    <AccountKit />
     </>
   );
 }

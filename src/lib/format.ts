@@ -43,10 +43,12 @@ export function offsetOf(tz, at = new Date()) {
 }
 
 /** The badge on a time. Intl calls India "GMT+5:30"; the design (and everyone) says IST. */
-export function zoneLabel(tz) {
-  if (offsetOf(tz) === 330) return 'IST';
+export function zoneLabel(tz, at = new Date()) {
+  if (offsetOf(tz, at) === 330) return 'IST';
   const name = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' })
-    .formatToParts(new Date()).find((p) => p.type === 'timeZoneName')?.value || '';
+    .formatToParts(at).find((p) => p.type === 'timeZoneName')?.value || '';
+  // Some ICU builds call London in winter "GMT+0": that is plain GMT (story 3.6).
+  if (name === 'GMT+0') return 'GMT';
   return name.replace('GMT', 'GMT ').trim();
 }
 

@@ -1,0 +1,278 @@
+/* SessionCard (story 3.6; Figma 8063:4171 compact cards, 8064:26300 the next one).
+   Tokens only. The chassis, the ID row, the meta and the View Details rail keep the
+   look My sessions had (03-account M6); the 12 Dec changes are the roles (inside a
+   dec12 root), the stars in accent-rating, the grey receipt, the lime time-zone badge
+   and the dashed meeting link. Rules that restyle a primitive (Button, StatusPill,
+   Stars) carry two classes so they win whatever order the modules load in. */
+
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  box-shadow: var(--shadow-k-xs);
+  color: var(--color-k-text-primary);
+  font-family: var(--font-k-sans);
+}
+.card *,
+.card *::before,
+.card *::after { box-sizing: border-box; }
+.next { box-shadow: var(--shadow-k-md); }
+
+.rule { height: 1px; background: var(--color-k-border-default); }
+
+/* ── compact: head and meta ── */
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+  padding: var(--spacing-k-16);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+}
+.whoText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-k-text-primary);
+}
+.kind {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-k-text-tertiary);
+}
+.card .status {
+  flex: none;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 0;
+  margin-top: 2px;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-k-text-primary);
+}
+.card .status svg { flex: none; width: 18px; height: 18px; }
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+  flex-wrap: wrap;
+}
+.when {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
+.when svg { flex: none; width: 16px; height: 16px; color: var(--color-k-text-disabled); }
+.id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.idK {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
+.idV {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--color-k-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the 16 px copy button (ID and meeting link) */
+.copy {
+  flex: none;
+  display: flex;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-k-text-tertiary);
+  cursor: pointer;
+}
+.copy svg { width: 16px; height: 16px; }
+.copied { color: var(--color-k-text-brand); }
+
+/* ── compact: the footer (rate, your rating, refunded) ── */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+  min-height: 54px;
+  padding: 0 var(--spacing-k-16);
+}
+.footLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
+/* Each star keeps its 44 hit area; the boxes overlap so the glyphs sit 26 apart, as drawn. */
+.foot .stars { gap: 0; margin: -11px -11px -11px 0; }
+.foot .stars > * { margin-left: -18px; }
+.foot .stars > *:first-child { margin-left: 0; }
+.refunded {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-k-text-body);
+}
+.refunded svg { flex: none; width: 18px; height: 18px; color: var(--color-k-text-disabled); }
+
+/* ── the View Details rail and the primary bar (Join Session, Directions) ── */
+.card .rail,
+.card .bar {
+  height: 36px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  corner-shape: initial;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.card .rail {
+  background: var(--color-k-action-quiet);
+  box-shadow: none;
+  color: var(--color-k-text-secondary);
+}
+.card .bar { box-shadow: none; }
+
+/* ── next: the session drawn in full ── */
+.nextHead {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-16);
+}
+.nextName {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -.09px;
+  color: var(--color-k-text-primary);
+}
+.role {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: .55px;
+  text-transform: uppercase;
+  color: var(--color-k-text-secondary);
+}
+.nextHead .whoText { gap: var(--spacing-k-4); }
+.menu { flex: none; align-self: flex-start; }
+
+.whenBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-16);
+}
+.whenRow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  min-width: 0;
+}
+.tile {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 26px;
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-8);
+  corner-shape: var(--k-corner);
+  color: var(--color-k-text-tertiary);
+}
+.tile svg { width: 14px; height: 14px; }
+.clock {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px var(--spacing-k-8);
+  min-width: 0;
+}
+.time {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+  white-space: nowrap;
+}
+/* The time-zone badge (Figma 10229:16247): lime-50, a 1 px lime-300 edge, tertiary words. */
+.zone {
+  flex: none;
+  padding: 0 3px;
+  border: var(--k-stroke-default) solid var(--k-lime-300);
+  border-radius: var(--radius-k-4);
+  background: var(--color-k-surface-lime-soft);
+  color: var(--color-k-text-tertiary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: .55px;
+  text-transform: uppercase;
+}
+/* The meeting link (A8): secondary words over a dashed rule. */
+.meet {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+  text-decoration: none;
+  border-bottom: var(--k-stroke-default) dashed var(--color-k-text-disabled);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

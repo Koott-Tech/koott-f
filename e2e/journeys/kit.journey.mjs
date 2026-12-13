@@ -48,6 +48,12 @@
 // answers, the centred pill and the "Step n of N" label shown only on the second;
 // the bill's rows, total and "You saved", the discounts in the brand colour.
 //
+// Story 3.6 adds SessionCard after them, inside the 12 Dec scope, at 390 and 1280:
+// axe on the section; the compact card's words, India day and reference, one tap
+// rating ("Your rating" after), the refunded and empty footers, View Details; the
+// next card's clock with IST first and the client's zone after it only abroad, the
+// lime Join's forest label, the lime-50 badge and the dashed meeting link.
+//
 // Runs with the journeys (npm run journeys): the same offline production build
 // and mock backend, no secrets. To scan a new part, put it on the kit page.
 
@@ -941,6 +947,60 @@ for (const width of [390, 1280]) {
 
       await test.step('axe: no serious or critical violations in the section', async () => {
         const record = await scanScreen(page, `Kit · booking composites @${width}`, { include: '#kit-booking' });
+        expect(record.violations.filter((v) => !v.exception), 'serious or critical axe violations').toEqual([]);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+    });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`kit page account composites at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`SessionCard at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const kit = page.getByTestId('account-kit');
+      await expect(kit).toHaveAttribute('data-k-skin', 'dec12');
+      await kit.scrollIntoViewIfNeeded();
+      await expect(kit.getByRole('heading', { level: 2, name: 'SessionCard' })).toBeVisible();
+      const cards = page.getByTestId('session-card-demo').locator('[data-session-card]');
+      await expect(cards).toHaveCount(5);
+
+      await test.step('compact: status in words, the India day, the reference; the footers', async () => {
+        const rate = cards.nth(0);
+        await rate.scrollIntoViewIfNeeded();
+        for (const t of ['Meera Nair', 'Video call · 50 min', 'Completed', 'Thu 26 Nov · 6:00 PM', 'C81F2A90', 'Rate session']) {
+          await expect(rate.getByText(t, { exact: true })).toBeVisible();
+        }
+        await rate.getByRole('radio', { name: '4 stars' }).check({ force: true });
+        await expect(rate.getByText('Your rating', { exact: true })).toBeVisible();
+        await expect(rate.getByRole('radio', { name: '4 stars' })).toBeChecked();
+        await expect(cards.nth(1).getByText('₹1,200 refunded')).toBeVisible();
+        await expect(cards.nth(2).getByText('No Show', { exact: true })).toBeVisible();
+        await expect(cards.nth(2).getByText(/Rate session|refunded/)).toHaveCount(0);
+        const box = await rate.boundingBox();
+        expect(box.width).toBeLessThanOrEqual(370);
+        await rate.getByRole('button', { name: 'View Details' }).click();
+        await expect(page.getByTestId('session-card-opened')).toHaveText('Opened 1 times');
+      });
+
+      await test.step('next: IST first; the client zone after it only abroad; the lime Join', async () => {
+        const india = cards.nth(3);
+        const abroad = cards.nth(4);
+        await india.scrollIntoViewIfNeeded();
+        await expect(india.locator('[data-session-clock]')).toHaveText(/^Thu 10 Dec, 6:00 PM\s*IST$/);
+        await expect(abroad.locator('[data-session-clock]')).toHaveText(/^Thu 10 Dec, 6:00 PM\s*IST\s*or 12:30 PM\s*GMT$/);
+        const join = india.getByRole('button', { name: 'Join Session' });
+        await expect(join).toHaveCSS('color', 'rgb(3, 43, 34)'); // text-on-brand in the 12 Dec scope (forest)
+        await expect(india.getByText('IST', { exact: true })).toHaveCSS('background-color', 'rgb(242, 255, 227)'); // lime-50
+        await expect(india.getByRole('link', { name: 'https://meet.google.com/kot-tegt-abc' })).toHaveCSS('border-bottom-style', 'dashed');
+      });
+
+      await test.step('axe: no serious or critical violations in the section', async () => {
+        const record = await scanScreen(page, `Kit · account composites @${width}`, { include: '#kit-account' });
         expect(record.violations.filter((v) => !v.exception), 'serious or critical axe violations').toEqual([]);
       });
 
