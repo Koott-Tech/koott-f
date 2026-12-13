@@ -167,7 +167,7 @@
   line-height: var(--text-k-body-medium--line-height);
   font-weight: 500;
 }
-.asideRow dd i { font-style: normal; color: var(--color-k-text-disabled); font-weight: 400; }
+.asideRow dd i { font-style: normal; color: var(--color-k-text-tertiary); font-weight: 400; }
 .asideTotal { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
 .asideTotal strong { font-size: var(--text-k-title); line-height: var(--text-k-title--line-height); }
 .asideNote {
