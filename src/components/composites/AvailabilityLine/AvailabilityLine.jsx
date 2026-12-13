@@ -12,9 +12,10 @@
  *
  * `nextAt` and `slotsOnDay` come from /api/public/psychologists/order (lib/therapistOrder:
  * order.nextAt / order.slotsOnDay), so the line needs no request of its own. The time
- * is read from the visitor's clock and zone, so only once hydrated (lib/useHydrated):
- * the server's differ, and different text would not hydrate. Until then it says
- * "Next available" over a blank value of the same height.
+ * and the day ("Today", "Tomorrow") are India's (Asia/Kolkata, lib/nextAvailable), never
+ * the machine's zone. It is read against the visitor's clock, so only once hydrated
+ * (lib/useHydrated): the server's clock differs, and different text would not hydrate.
+ * Until then it says "Next available" over a blank value of the same height.
  */
 
 import clsx from 'clsx';
@@ -33,8 +34,8 @@ const minutesTo = (iso, now) => {
 
 /**
  * What the line says: { label, value, bolt, slots } (`slots` is the "+N" count, 0 for
- * none). Pure apart from the clock (`now`, ms) and whenLabel's zone, so it is unit-tested
- * on its own. Before hydration (`hydrated` false) a set `nextAt` gives a blank value.
+ * none). Pure apart from the clock (`now`, ms); the zone is always IST, so it is
+ * unit-tested on its own under any TZ. Before hydration (`hydrated` false) a set `nextAt` gives a blank value.
  */
 export function availabilityText({ nextAt, slotsOnDay, hydrated = true, now = Date.now() }) {
   const mins = hydrated ? minutesTo(nextAt, now) : null;
@@ -45,7 +46,7 @@ export function availabilityText({ nextAt, slotsOnDay, hydrated = true, now = Da
   const extra = Number(slotsOnDay) > 1 ? Number(slotsOnDay) - 1 : 0;
   return {
     label: 'Next available',
-    value: nextAt && !hydrated ? ' ' : whenLabel(nextAt) || 'Ask for a time',
+    value: nextAt && !hydrated ? ' ' : whenLabel(nextAt, undefined, now) || 'Ask for a time',
     bolt: false,
     slots: extra,
   };

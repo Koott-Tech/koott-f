@@ -48,6 +48,7 @@ import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/t
 import { clientTimeZone } from '@/lib/sessionSlots';
 import { useHydrated } from '@/lib/useHydrated';
 import { relativeDate } from '@/lib/relativeDate';
+import { nextIstDays } from '@/lib/nextAvailable';
 import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
@@ -188,17 +189,6 @@ const FIT_CARDS = [
     ],
   },
 ];
-
-/** Mon 16 · Tue 17 (picked) · Wed 18 · Thu 19 — the next four days, as step 2 draws them. */
-function nextDays() {
-  const out = [];
-  for (let i = 0; i < 4; i += 1) {
-    const d = new Date();
-    d.setDate(d.getDate() + i + 1);
-    out.push({ day: d.toLocaleDateString('en-GB', { weekday: 'short' }), date: d.getDate() });
-  }
-  return out;
-}
 
 // Slugs ("bipolar-disorder") become "Bipolar Disorder"; labels already written out
 // ("Anxiety and stress", from the imported profiles) are kept as they are.
@@ -569,7 +559,8 @@ export default function Home({ initial = null }) {
   /* Step 2's four days and a review's "2 weeks ago" come from the visitor's clock,
      so only once hydrated (lib/useHydrated): the server's day is not the browser's. */
   const hydrated = useHydrated();
-  const days = useMemo(() => (hydrated ? nextDays() : null), [hydrated]);
+  // Mon 16 · Tue 17 (picked) · Wed 18 · Thu 19: the next four days in IST (lib/nextAvailable).
+  const days = useMemo(() => (hydrated ? nextIstDays(4) : null), [hydrated]);
   const reviews = Array.isArray(initial?.reviews) ? initial.reviews : [];
   const bookHref = (c) => (c.slug ? `/book/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
   const profileHref = (c) => (c.slug ? `/service-page/${c.pageSlug || c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
