@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * /profile/sessions — the client's sessions, the Koott 2.0 "My sessions" screen
- * (components/sessions2/Sessions2.jsx).
+ * /profile/sessions — the client's sessions, the "My sessions" screen
+ * (components/features/account/MySessions.jsx, story 3.6: shared parts and the
+ * 12 Dec design; it replaced sessions2/Sessions2.jsx).
  *
  * This used to render ClientDashboard, the page built to
  * "koott-client-dashboard (2).html". That page is still served at /dashboard, and
@@ -17,7 +18,7 @@
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ClientDashboard from '@/components/ClientDashboard';
-import Sessions2 from '@/components/sessions2/Sessions2';
+import MySessions from '@/components/features/account/MySessions';
 import { previewFromParams } from '@/lib/dashboardPreview';
 
 function SessionsBody() {
@@ -25,7 +26,7 @@ function SessionsBody() {
   // design, so it keeps working here.
   const preview = previewFromParams(useSearchParams());
   if (preview) return <ClientDashboard previewState={preview} />;
-  return <Sessions2 />;
+  return <MySessions />;
 }
 
 export default function SessionsPage() {

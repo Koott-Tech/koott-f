@@ -1,5 +1,7 @@
 /**
- * My sessions, Session details, Refunds and Refund details (Koott 2.0).
+ * Session details, Payments, Refunds and Refund details (Koott 2.0). My sessions
+ * moved to features/account on CSS Modules (story 3.6); the rules only it used are
+ * gone, and the rest leave as each screen moves (3.7, 3.8, 3.9).
  *
  * Every size, space, weight and colour is read from the Figma file "Koott 2.0",
  * section Home (WIP), screens "My sessions" (8063:4171), "Session details"
@@ -88,14 +90,6 @@ export const SESSIONS2_CSS = `
 .s2-banner-all{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;line-height:20px;color:var(--green);}
 .s2-banner-all svg{width:18px;height:18px;}
 
-/* ───────── tabs (370x48, pad 4, pill 40) ───────── */
-.s2-tabs{display:flex;gap:4px;padding:4px;border-radius:9999px;background:var(--tile);}
-.s2-tab{
-  flex:1;min-width:0;height:40px;display:flex;align-items:center;justify-content:center;
-  border-radius:9999px;font-size:14px;font-weight:500;line-height:20px;color:var(--ink-soft);
-}
-.s2-tab.is-on{background:#fff;box-shadow:var(--card-shadow);font-weight:600;color:var(--ink);}
-
 /* ───────── the card chassis, shared by sessions and refunds ───────── */
 .s2-list{display:flex;flex-direction:column;gap:16px;}
 .s2-card{
@@ -116,8 +110,6 @@ export const SESSIONS2_CSS = `
 .s2-status{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;line-height:20px;color:var(--ink);}
 .s2-status svg{flex:none;width:18px;height:18px;}
 .s2-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
-.s2-when{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:20px;color:var(--ink-soft);}
-.s2-when svg{flex:none;width:16px;height:16px;}
 .s2-id{display:inline-flex;align-items:center;gap:6px;min-width:0;}
 .s2-id-k{font-size:14px;font-weight:700;line-height:20px;color:var(--ink-soft);}
 .s2-id-v{font-size:14px;font-weight:400;line-height:18px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -125,49 +117,8 @@ export const SESSIONS2_CSS = `
 .s2-id svg{width:16px;height:16px;}
 .s2-div{height:1px;background:var(--line);}
 
-/* ───────── the next session, drawn in full (Figma 8064:26300 · 370x295) ─────────
-   Who it is with, when it is in both zones, the meeting link, a note to send, and
-   the way in. Every other card on the list stays in its compact form. */
-.s2-card.is-next{box-shadow:0 4px 12px rgba(28,36,31,.04),0 16px 24px rgba(28,36,31,.04),0 32px 40px rgba(28,36,31,.02);}
-.s2-next-head{display:flex;align-items:center;gap:12px;padding:16px;}
-.s2-next-head .s2-photo{width:48px;height:48px;}
-.s2-next-who{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;}
-.s2-next-name{font-size:18px;font-weight:600;line-height:24px;letter-spacing:-.09px;color:var(--ink);}
-.s2-next-role{font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--ink-soft);}
-.s2-when-block{display:flex;flex-direction:column;gap:12px;padding:16px;}
-.s2-when-row{display:flex;align-items:center;gap:8px;min-width:0;}
-.s2-tile{
-  display:flex;align-items:center;justify-content:center;flex:none;width:25px;height:26px;
-  border:1px solid var(--line);border-radius:8px;corner-shape:var(--k-corner);
-}
-.s2-tile svg{width:14px;height:14px;color:var(--ink-mute);}
-.s2-time{font-size:14px;font-weight:500;line-height:20px;color:var(--ink-soft);white-space:nowrap;}
-.s2-zone{
-  flex:none;padding:0 4px;border-radius:4px;background:var(--ink-faint);color:#fff;
-  font-size:11px;font-weight:700;line-height:16px;letter-spacing:.55px;text-transform:uppercase;
-}
-.s2-meet{
-  flex:1;min-width:0;font-size:14px;font-weight:500;line-height:20px;color:var(--ink-soft);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.s2-place{
-  flex:1;min-width:0;font-size:14px;font-weight:600;line-height:20px;color:var(--ink-soft);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.s2-note-row{display:flex;align-items:center;gap:8px;padding:16px;}
-.s2-note-row input{
-  flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;
-  font-size:14px;font-weight:500;line-height:20px;color:var(--ink);
-}
-.s2-note-row input::placeholder{color:var(--ink-faint);}
-.s2-note-send{flex:none;font-size:14px;font-weight:600;line-height:20px;color:var(--green);}
-.s2-note-send[disabled]{color:var(--ink-faint);cursor:default;}
-.s2-note-said{font-size:12px;font-weight:500;line-height:16px;color:var(--green);}
 .s2-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;}
-.s2-foot-label{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:20px;color:var(--ink-soft);}
 .s2-foot-note{flex:1;min-width:0;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-2);}
-.s2-refunded{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:20px;color:var(--ink-2);}
-.s2-refunded svg{flex:none;width:18px;height:18px;}
 .s2-card-cta{
   display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:8px 16px;
   background:var(--rail);font-size:14px;font-weight:600;line-height:20px;color:var(--ink-soft);
@@ -292,7 +243,7 @@ export const SESSIONS2_CSS = `
     display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));
     gap:20px;align-items:start;
   }
-  .s2-banner,.s2-tabs{max-width:560px;}
+  .s2-banner{max-width:560px;}
   /* The detail screens: main column and a side column of the same 370 the design
      gives these cards. */
   .s2-body.is-detail{

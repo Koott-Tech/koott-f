@@ -1,0 +1,135 @@
+/* The account screens' shared chassis (story 3.6; EXPERIENCE › Folder structure):
+   the page, the top bar (Back and Help), the title, the body column, the refunds
+   banner, the tabs' width, the card list and its grid, the skeleton and the plain
+   note for empty and error. My sessions uses it first; Session details, Payments,
+   Refunds and Account move onto it in 3.7, 3.8, 3.9 and 3.5.
+
+   Read from Figma 8063:4171 at 402 (content 370): the phone rules first, then the
+   same page widened for tablets and laptops as sessions2.css.js did. Tokens only. */
+
+.page {
+  min-height: 100vh;
+  background: var(--color-k-surface-page);
+  color: var(--color-k-text-primary);
+  font-family: var(--font-k-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.page *,
+.page *::before,
+.page *::after { box-sizing: border-box; }
+
+/* 402 is where the design is drawn, not a ceiling: the column grows to 640. */
+.shell { width: 100%; max-width: 640px; margin: 0 auto; }
+
+/* ── top bar (402x56, pad 8/16): Back, and Help on WhatsApp ── */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+  height: 56px;
+  padding: var(--spacing-k-8) var(--spacing-k-16);
+}
+.top .help { min-width: 72px; padding: 0 12px 0 8px; }
+
+/* ── title (pad 16/16/0) ── */
+.title { padding: var(--spacing-k-16) var(--spacing-k-16) 0; }
+.h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--text-k-heading);
+  font-weight: var(--text-k-heading--font-weight);
+  line-height: var(--text-k-heading--line-height);
+  letter-spacing: -.24px;
+  color: var(--color-k-text-primary);
+}
+
+/* ── body (col gap 24, pad 20/16/40) ── */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-24);
+  padding: var(--spacing-k-20) var(--spacing-k-16) var(--spacing-k-40);
+}
+
+/* ── the active refunds banner (370x66; Figma 10101:11901) ── */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  width: 100%;
+  padding: var(--spacing-k-16);
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  background: var(--color-k-surface-card);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.banner:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.bannerIcon { flex: none; display: flex; width: 32px; height: 32px; }
+.bannerText {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-k-text-primary);
+}
+.bannerAll {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-4);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-k-text-tertiary);
+}
+
+/* ── tabs and their panels: the list sits 24 under the tabs ── */
+.tabs.tabs { gap: var(--spacing-k-24); }
+
+/* ── the card list ── */
+.list { display: flex; flex-direction: column; gap: var(--spacing-k-16); }
+.skeleton.skeleton { height: 207px; }
+
+/* ── empty and error (their look is 5.1's StateBlock; plain until then) ── */
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  align-items: flex-start;
+  padding: var(--spacing-k-20);
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-quiet);
+}
+.noteText {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
+
+/* ── tablet (768 to 899): two cards across ── */
+@media (min-width: 768px) and (max-width: 899px) {
+  .shell { max-width: 720px; }
+  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-k-16); align-items: start; }
+}
+
+/* ── laptop and desktop (from 900): the same design laid out wide ── */
+@media (min-width: 900px) {
+  .shell { max-width: 1100px; padding: 0 var(--spacing-k-32); }
+  .top { height: 72px; padding: var(--spacing-k-16) 0; }
+  .title { padding: var(--spacing-k-16) 0 0; }
+  .body { padding: var(--spacing-k-24) 0 72px; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--spacing-k-20); align-items: start; }
+  .banner, .tabList.tabList { max-width: 560px; }
+}

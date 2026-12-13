@@ -38,7 +38,7 @@ describe('openHttps', () => {
 
 describe('the client screens open links only through it', () => {
   const SCREENS = [
-    'components/sessions2/Sessions2.jsx',
+    'components/features/account/MySessions.jsx',
     'components/sessions2/SessionDetails2.jsx',
     'components/account2/Account2.jsx',
     'components/ClientDashboard.jsx',
