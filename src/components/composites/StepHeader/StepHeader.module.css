@@ -1,0 +1,81 @@
+/* StepHeader (story 3.3; Figma 7858:85649 "Header"). 56 tall: 4 above, 12 below,
+   the back button at the start, the pill in the middle, a spacer or the step
+   label at the end. Tokens only. */
+
+.header {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--spacing-k-control-md) 1fr var(--spacing-k-control-md);
+  align-items: center;
+  justify-items: center;
+  gap: var(--spacing-k-12);
+  height: 56px;
+  padding: var(--spacing-k-4) 0 var(--spacing-k-12);
+  font-family: var(--font-k-sans);
+}
+
+/* The round white back button with its hairline and shadow (two classes: the
+   primitive's own background loads after this module). */
+.header .back {
+  background: var(--color-k-action-secondary);
+  box-shadow: inset 0 0 0 1px var(--color-k-border-default), var(--shadow-k-xs);
+  color: var(--color-k-icon-default);
+  justify-self: start;
+}
+
+.pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  max-width: 100%;
+  height: 38px;
+  padding: 0 var(--spacing-k-12) 0 var(--spacing-k-8);
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-action-secondary);
+  box-shadow: inset 0 0 0 1px var(--color-k-border-default), var(--shadow-k-xs);
+}
+
+.photo {
+  display: block;
+  flex: none;
+  border-radius: var(--radius-k-full);
+  object-fit: cover;
+}
+
+.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--color-k-surface-avatar);
+  color: var(--color-k-text-brand);
+  font-size: var(--text-k-overline);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-label-medium);
+  line-height: var(--text-k-label-medium--line-height);
+  font-weight: var(--text-k-label-medium--font-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spacer {
+  width: 34px;
+  height: 34px;
+  justify-self: end;
+}
+
+.step {
+  justify-self: end;
+  color: var(--color-k-text-tertiary);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  white-space: nowrap;
+}

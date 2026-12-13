@@ -1,0 +1,94 @@
+/* Bill and PriceRow (story 3.3; Figma Review 7858:85934 "Bill"). A card of
+   24 radius: the lines at 16 padding, dashed rules between groups, a hairline
+   above the total, and the "You saved" strip at the foot. Tokens only. */
+
+.bill {
+  overflow: hidden;
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-24);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-sm);
+  font-family: var(--font-k-sans);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-16);
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+}
+
+.label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-k-4) var(--spacing-k-8);
+  min-width: 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+
+.tag {
+  text-decoration: underline dashed var(--color-k-border-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.detail {
+  color: var(--color-k-text-tertiary);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+}
+
+.value {
+  flex: none;
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.default { color: var(--color-k-text-primary); }
+.discount { color: var(--color-k-text-brand); }
+.muted { color: var(--color-k-text-tertiary); }
+.strong { font-weight: 600; }
+
+.rule {
+  display: block;
+  height: 0;
+  border-top: 1px solid var(--color-k-border-default);
+}
+.dashed { border-top-style: dashed; }
+
+.totalRow { align-items: center; }
+
+.totalLabel,
+.totalValue {
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-label-lg);
+  line-height: var(--text-k-body-lg--line-height);
+  font-weight: 600;
+}
+
+.saved {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  margin: 0;
+  padding: var(--spacing-k-12) var(--spacing-k-16);
+  background: var(--color-k-surface-lime-soft);
+  color: var(--color-k-text-brand);
+  font-size: var(--text-k-label);
+  line-height: var(--text-k-body--line-height);
+  font-weight: 600;
+}
+
+.sparkle { flex: none; display: block; }

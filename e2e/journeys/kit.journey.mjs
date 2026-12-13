@@ -43,6 +43,11 @@
 // draft only, Apply applying, Filters reopening on the applied pane, and Esc
 // dropping a new tick.
 //
+// Story 3.3 adds StepHeader and Bill (with PriceRow) after them, inside the 12 Dec
+// scope, at 390 and 1280: axe on the section; StepHeader's 56 bar, 40 px Back that
+// answers, the centred pill and the "Step n of N" label shown only on the second;
+// the bill's rows, total and "You saved", the discounts in the brand colour.
+//
 // Runs with the journeys (npm run journeys): the same offline production build
 // and mock backend, no secrets. To scan a new part, put it on the kit page.
 
@@ -883,6 +888,63 @@ for (const width of [390, 1280]) {
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
       expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`kit page booking composites at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`StepHeader, Bill and PriceRow at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const kit = page.getByTestId('booking-kit');
+      await expect(kit).toHaveAttribute('data-k-skin', 'dec12');
+      await kit.scrollIntoViewIfNeeded();
+      await expect(kit.getByRole('heading', { level: 2, name: 'StepHeader' })).toBeVisible();
+
+      await test.step('StepHeader: 56 tall, a 40 px Back, the pill centred, the label only when asked', async () => {
+        const headers = page.getByTestId('step-header-demo').locator('[data-step-header]');
+        await expect(headers).toHaveCount(2);
+        const first = headers.first();
+        expect((await first.boundingBox()).height).toBe(56);
+        const backBtn = first.getByRole('button', { name: 'Back' });
+        const b = await backBtn.boundingBox();
+        expect([b.width, b.height]).toEqual([40, 40]);
+        await backBtn.click();
+        await expect(page.getByTestId('step-header-backs')).toHaveText('Back pressed 1 times');
+        const bar = await first.boundingBox();
+        const pill = await first.getByText('Meera Nair').locator('..').boundingBox();
+        expect(Math.abs((pill.x + pill.width / 2) - (bar.x + bar.width / 2))).toBeLessThan(2);
+        expect(pill.height).toBe(38);
+        await expect(first.getByText(/^Step /)).toHaveCount(0);
+        await expect(headers.nth(1).getByText('Step 2 of 5')).toBeVisible();
+        await expect(headers.nth(1).getByText('MN')).toBeVisible();
+      });
+
+      await test.step('Bill: its rows, the total, "You saved"; discounts in the brand colour', async () => {
+        const bills = page.getByTestId('bill-demo').locator('[data-bill]');
+        await expect(bills).toHaveCount(2);
+        const full = bills.first();
+        await full.scrollIntoViewIfNeeded();
+        await expect(full.locator('[data-price-row]')).toHaveCount(4);
+        for (const t of ['Plan Total', '(3 session x ₹1,299)', '₹3,897', 'Pack discount', 'Coupon', 'Govt. Taxes', 'Total', '₹3,417']) {
+          await expect(full.getByText(t, { exact: true })).toBeVisible();
+        }
+        await expect(full.getByText('You saved ₹498 on this booking')).toBeVisible();
+        await expect(full.getByText('− ₹298')).toHaveCSS('color', 'rgb(94, 131, 0)'); // text/brand in the 12 Dec scope
+        await expect(bills.nth(1).getByText(/You saved/)).toHaveCount(0);
+        const box = await full.boundingBox();
+        expect(box.width).toBeLessThanOrEqual(370);
+      });
+
+      await test.step('axe: no serious or critical violations in the section', async () => {
+        const record = await scanScreen(page, `Kit · booking composites @${width}`, { include: '#kit-booking' });
+        expect(record.violations.filter((v) => !v.exception), 'serious or critical axe violations').toEqual([]);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
     });
   });
 }

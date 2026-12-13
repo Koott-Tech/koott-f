@@ -44,6 +44,7 @@ export const ms = {
   // Loops and the curtain (story 1.6, the 12 Dec design)
   ringTurn: 8000, // profile ring: one turn per 8 s (P3)
   sheen: 4000, // Book-button sheen: one sweep per period (Figma: 3 sweeps in 12 s, story 3.15)
+  sheenPay: 2000, // Booking's Pay button: the same sheen on a 2 s loop (Figma 7858:85934, story 3.3)
   curtain: 1100, // the splash curtain's lift
 };
 

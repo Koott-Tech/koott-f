@@ -446,3 +446,6 @@
   background: var(--color-k-glass-hero);
   filter: blur(4px);
 }
+
+/* Story 3.3: a column the width Booking draws its steps at (370). */
+.bookingCol { width: 100%; max-width: 370px; }

@@ -139,6 +139,26 @@ export const reviews = {
     request<Envelope<CuratedReviews>>('/public/reviews', readOptions(o, TAG.pages))),
 };
 
+// ---- GST on a booking (koott-b 3.14; read by Booking's Review, story 3.3) ----------
+
+/** What GET /public/tax answers: the GST setting every order is charged under. */
+export interface TaxSetting {
+  /** 'off' (no GST line), 'included' (in the price) or 'added' (on top). */
+  mode: 'off' | 'included' | 'added';
+  /** Percent, 0 when the mode is off. */
+  ratePercent: number;
+}
+
+export const tax = {
+  /**
+   * GET /public/tax — { mode, ratePercent }, the same setting create-order charges
+   * under (koott-b utils/tax.js). Booking shows the line from it and adds nothing of
+   * its own; the order's amount is still decided by koott-b.
+   */
+  setting: read('public', '/public/tax', () =>
+    request<Envelope<TaxSetting>>('/public/tax', APP_PUBLIC)),
+};
+
 // ---- blog ---------------------------------------------------------------------
 
 const blogRows = (json: any): BlogPost[] => {
@@ -340,5 +360,5 @@ export const newsletter = {
     }),
 };
 
-export const publicApi = { therapists, tags, reviews, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
+export const publicApi = { therapists, tags, reviews, tax, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
 export default publicApi;
