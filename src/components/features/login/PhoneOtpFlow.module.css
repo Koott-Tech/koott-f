@@ -162,13 +162,14 @@
   border-color: var(--color-k-border-strong);
 }
 
-/* ── Code step: six white boxes, radius 16, the focused one with a thick grey ring ── */
+/* ── Code step: six boxes, radius 16 (OtpField: empty boxes quiet, filled white);
+   the focused one white with a thick grey ring ── */
 .otp :global(input) {
   border-radius: var(--radius-k-16);
-  background: var(--color-k-surface-card);
 }
 .otp :global(input[data-focused]:not([data-invalid])) {
   border: 3px solid var(--color-k-border-default);
+  background: var(--color-k-surface-card);
   outline: none;
   box-shadow: none;
 }
@@ -187,7 +188,7 @@
   line-height: var(--text-k-body-lg--line-height);
 }
 .resend b {
-  margin-left: var(--spacing-k-4);
+  margin-left: var(--spacing-k-8);
   color: var(--color-k-text-secondary);
   font-weight: 600;
 }

@@ -393,7 +393,7 @@ export default function PhoneOtpFlow({
   }
 
   const mark = step === 'code'
-    ? <img className={styles.mark} src="/design/login2/otp.svg" alt="" width={48} height={48} style={{ width: 48, height: 48 }} />
+    ? <img className={styles.mark} src="/design/login3/otp.svg" alt="" width={48} height={48} style={{ width: 48, height: 48 }} />
     : null;
 
   if (isPage) {
