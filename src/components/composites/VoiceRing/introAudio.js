@@ -41,8 +41,16 @@ const sameOrigin = (src) => {
   try { return new URL(src, window.location.href).origin === window.location.origin; } catch (_) { return false; }
 };
 
-export function useIntroAudio(src, onEnded) {
+/**
+ * `options.onDuration(seconds)` (story 3.2, the profile's intro player): the clip's
+ * length once the browser has read it. Asking for it loads the file's metadata
+ * up front (preload "metadata"); without it nothing loads until play, as before.
+ */
+export function useIntroAudio(src, onEnded, options = {}) {
   const audioRef = useRef(null);
+  const durationRef = useRef(options.onDuration);
+  useEffect(() => { durationRef.current = options.onDuration; });
+  const wantsDuration = typeof options.onDuration === 'function';
   const graph = useRef(null);
   const pauseTimer = useRef(0);
   const endedRef = useRef(onEnded);
@@ -54,19 +62,24 @@ export function useIntroAudio(src, onEnded) {
 
   useEffect(() => {
     const audio = new Audio();
-    audio.preload = 'none';
-    audio.src = src;
+    audio.preload = wantsDuration ? 'metadata' : 'none';
     if (sameOrigin(src)) audio.crossOrigin = 'anonymous';
+    audio.src = src;
     const handleEnded = () => {
       audio.currentTime = 0;
       if (stopActive === stopSelf.current) stopActive = null;
       endedRef.current();
     };
+    const handleMeta = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) durationRef.current?.(audio.duration);
+    };
     audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('loadedmetadata', handleMeta);
     audioRef.current = audio;
     return () => {
       window.clearTimeout(pauseTimer.current);
       audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('loadedmetadata', handleMeta);
       audio.pause();
       if (stopActive === stopSelf.current) stopActive = null;
       if (graph.current) {
@@ -80,7 +93,7 @@ export function useIntroAudio(src, onEnded) {
       buffers.current = null;
       audioRef.current = null;
     };
-  }, [src]);
+  }, [src, wantsDuration]);
 
   const ensureGraph = () => {
     const audio = audioRef.current;

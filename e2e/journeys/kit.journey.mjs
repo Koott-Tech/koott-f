@@ -579,7 +579,7 @@ for (const width of [390, 1280]) {
   test.describe(`kit page reference composites at ${width}`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
 
-    test(`TherapistCard, VoiceRing, AvailabilityLine, PlanCard, FilterChipRow and FilterSheet at ${width}`, async ({ page, baseURL }) => {
+    test(`TherapistCard, VoiceRing, AvailabilityLine, PlanCard, StoryViewer, FilterChipRow and FilterSheet at ${width}`, async ({ page, baseURL }) => {
       const { api } = await startJourney(page, { baseURL });
       await page.goto('/kit');
       const ref = page.getByTestId('reference-kit');
@@ -649,6 +649,35 @@ for (const width of [390, 1280]) {
         const box = await plan.boundingBox();
         expect(box.width).toBeLessThanOrEqual(362);
         expect(box.width).toBeGreaterThan(300);
+      });
+
+      await test.step('StoryViewer: segments, Back, mute and close, the 52 px photo on its lime ring, Book a session; the video viewer', async () => {
+        const demo = page.getByTestId('story-viewer-demo');
+        await demo.scrollIntoViewIfNeeded();
+        await demo.getByRole('button', { name: 'Open the story viewer' }).click();
+        const story = page.getByRole('dialog', { name: 'Meera Nair — story' });
+        await expect(story).toBeVisible();
+        await expect(story.locator('em')).toHaveCount(2);
+        for (const name of ['Back', 'Close', 'Unmute']) await expect(story.getByRole('button', { name })).toBeVisible();
+        const avatar = story.locator('img[src="/avatars/maria-lubin.webp"]');
+        const box = await avatar.boundingBox();
+        expect(Math.round(box.width)).toBe(52);
+        expect(await avatar.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px');
+        await expect(story.getByText('A short hello')).toBeVisible();
+        await story.getByRole('button', { name: 'Book a session' }).click();
+        await expect(story).toBeHidden();
+        await expect(demo.getByTestId('story-viewer-booked')).toBeVisible();
+
+        await demo.getByRole('button', { name: 'Open the video viewer' }).click();
+        const video = page.getByRole('dialog', { name: 'Meera Nair — video' });
+        await expect(video).toBeVisible();
+        await expect(video.getByRole('slider', { name: 'Seek' })).toBeVisible();
+        await expect(video.getByText('Swipe up for the next video')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(video).toBeHidden();
+        await demo.getByRole('button', { name: 'Open the story viewer' }).click();
+        await page.getByRole('dialog', { name: 'Meera Nair — story' }).getByRole('button', { name: 'Back' }).click();
+        await expect(page.getByRole('dialog', { name: 'Meera Nair — story' })).toBeHidden();
       });
 
       await test.step('FilterChipRow: Filters, the divider, four chips; one with a count is active', async () => {

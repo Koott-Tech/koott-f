@@ -1,0 +1,211 @@
+/* StoryViewer (story 3.2): Figma 7981:20859 (story) and 8012:21196 (video), drawn
+   at 402. A card on the near-black page with the header inside it, the person and
+   "Book a session" underneath. Colours and motion come from the tokens only. */
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--color-k-surface-media-dark);
+  color: var(--color-k-text-on-dark);
+  font-family: var(--font-k-sans);
+  -webkit-font-smoothing: antialiased;
+  /* No long-press callout, text selection or image drag: a held story only pauses. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity var(--km-dur-modal) var(--km-ease-out);
+}
+.isIn { opacity: 1; }
+.viewer *,
+.viewer *::before,
+.viewer *::after { box-sizing: border-box; }
+.viewer :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.viewer :where(p) { margin: 0; }
+
+/* The card settles in from a touch smaller. */
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--spacing-k-16) var(--spacing-k-16);
+  transform: scale(.96) translate3d(0, 12px, 0);
+  transition: transform var(--km-dur-sheet) var(--km-ease-out);
+}
+.isIn .stage { transform: none; }
+
+/* ── the card the media plays in (370x678, r24) ── */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: var(--spacing-k-8);
+  background: rgba(255, 255, 255, var(--k-ref-alpha-10));
+  border-radius: var(--radius-k-24);
+  corner-shape: var(--k-corner);
+  overflow: hidden;
+}
+.media {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-k-surface-media-dark);
+  animation: media-in var(--km-dur-enter) var(--km-ease-out) both;
+}
+@keyframes media-in { from { opacity: 0; transform: scale(1.015); } to { opacity: 1; transform: none; } }
+.media video,
+.media iframe,
+.media img { display: block; width: 100%; height: 100%; border: 0; object-fit: contain; }
+/* A story video is a picture to tap, never the browser's own video surface. */
+.isStory .media video,
+.isStory .media img { object-fit: cover; pointer-events: none; -webkit-touch-callout: none; }
+.fallback { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-k-12); padding: var(--spacing-k-24); text-align: center; }
+.fallback p { font-size: var(--text-k-body); line-height: var(--text-k-body--line-height); color: rgba(255, 255, 255, var(--k-ref-alpha-72)); }
+
+/* The tap surface: thirds for back / pause / next, and press-and-hold anywhere. */
+.taps { position: absolute; top: 64px; left: 0; right: 0; bottom: 0; z-index: 2; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+/* The pause mark a centre tap leaves in the middle of the picture. */
+.paused {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: var(--radius-k-full);
+  pointer-events: none;
+  background: var(--color-k-glass-on-dark);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transform: scale(.8);
+  transition: opacity var(--km-dur-swap) var(--km-ease-out), transform var(--km-dur-modal) var(--km-ease-out);
+}
+.paused svg { width: 26px; height: 26px; }
+.paused.isOn { opacity: 1; transform: scale(1); }
+/* While a finger holds the story, the chrome steps aside so the picture shows clean. */
+.head,
+.book { transition: opacity var(--km-dur-page) var(--km-ease-out); }
+.isHeld .head,
+.isHeld .book { opacity: 0; }
+
+/* ── header inside the card (370x64, pad 12/16): glass back, segments, glass mute, ✕ ── */
+.head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-8);
+  padding: var(--spacing-k-12) var(--spacing-k-16);
+}
+.viewer .round {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-glass-on-dark);
+  backdrop-filter: blur(14.9px);
+}
+.viewer .round svg { width: 20px; height: 20px; }
+.spacer { flex: 1; }
+.bars { display: flex; flex: 1; gap: var(--spacing-k-4); padding: 0 var(--spacing-k-8); }
+.bar { flex: 1; height: 3px; border-radius: var(--radius-k-2); background: rgba(255, 255, 255, var(--k-ref-alpha-35)); overflow: hidden; }
+.bar em { display: block; width: 100%; height: 3px; border-radius: var(--radius-k-2); background: var(--color-k-text-on-dark); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
+
+/* ── the video viewer's transport (370x72, pad 24/16): glass play + scrubber ── */
+.transport {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-16);
+  padding: var(--spacing-k-24) var(--spacing-k-16);
+}
+.transport .viewer .round svg { width: 22px; height: 22px; }
+.track { position: relative; flex: 1; height: 11px; display: flex; align-items: center; cursor: pointer; }
+.track i { display: block; width: 100%; height: 3px; border-radius: var(--radius-k-2); background: rgba(255, 255, 255, .3); }
+.track em { position: absolute; left: 0; width: 100%; height: 3px; border-radius: var(--radius-k-2); background: var(--color-k-text-on-dark); transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
+.track b { position: absolute; width: 10px; height: 10px; border-radius: var(--radius-k-full); background: var(--color-k-text-on-dark); transform: translateX(-5px); }
+
+/* ── who it is, and the way in (370x92): 52 px photo on a 2 px lime ring ── */
+.book { display: flex; align-items: center; gap: var(--spacing-k-16); width: 100%; padding: var(--spacing-k-20) 0; }
+.who { display: flex; align-items: center; gap: var(--spacing-k-12); flex: 1; min-width: 0; }
+.whoText { display: flex; flex-direction: column; min-width: 0; }
+.avatar {
+  display: block;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: var(--radius-k-full);
+  border: 2px solid var(--color-k-ring-start);
+  object-fit: cover;
+  background: var(--color-k-surface-inverse);
+}
+.name { display: flex; align-items: center; gap: var(--spacing-k-4); min-width: 0; }
+.name span { font-size: var(--text-k-label-lg); font-weight: 600; line-height: 20px; color: var(--color-k-text-on-dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name svg { width: 14px; height: 14px; flex: none; color: var(--color-k-ring-start); }
+.cap { font-size: var(--text-k-caption); font-weight: 400; line-height: 16px; color: rgba(255, 255, 255, var(--k-ref-alpha-72)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer .go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  flex: none;
+  padding: 0 var(--spacing-k-24);
+  border-radius: var(--radius-k-full);
+  background: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--color-k-surface-lime-soft) 100%);
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-label);
+  font-weight: 600;
+  line-height: 18px;
+  text-decoration: none;
+  box-shadow: var(--shadow-k-brand);
+}
+
+/* ── the hint under the video viewer ── */
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: var(--spacing-k-8);
+  font-size: var(--text-k-caption);
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--color-k-text-on-dark);
+}
+.hint svg { width: 20px; height: 20px; opacity: .3; }
+
+/* ── tablet and laptop: the card keeps a portrait shape in the middle ── */
+@media (min-width: 768px) {
+  .stage { max-width: 470px; padding: var(--spacing-k-16) var(--spacing-k-16) var(--spacing-k-24); }
+  .card { max-height: min(78vh, 760px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer,
+  .stage,
+  .paused,
+  .head,
+  .book { transition: none; }
+  .stage { transform: none; }
+  .media { animation: none; }
+}

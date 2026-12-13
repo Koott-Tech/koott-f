@@ -5,6 +5,8 @@ import { TherapistCard } from '@/components/composites/TherapistCard';
 import { VoiceRing, TICKS } from '@/components/composites/VoiceRing';
 import { AvailabilityLine } from '@/components/composites/AvailabilityLine';
 import { PlanCard } from '@/components/composites/PlanCard';
+import { StoryViewer } from '@/components/composites/StoryViewer';
+import { Button } from '@/components/primitives/Button';
 import { Labelled, Section } from './KitLayout';
 import { FilterKit } from './FilterKit';
 import styles from './kit.module.css';
@@ -39,6 +41,12 @@ const ARJUN = {
   tags: ['Career', 'Anger'],
 };
 
+/** The story viewer's demo clips (the profile's demo set, data/demoProfileMedia). */
+const STORIES = [
+  { title: 'A short hello', url: '/demo/story-1.mp4', poster: '/demo/story-1.webp' },
+  { title: 'What a first session is like', url: '/demo/story-2.mp4', poster: '/demo/story-2.webp' },
+];
+
 /** Two starts on the visitor's clock: in 16 minutes, and 11 AM tomorrow. */
 function startsFromNow() {
   const now = new Date();
@@ -67,6 +75,8 @@ export function ReferenceKit() {
   const [at] = useState(startsFromNow);
   const voice = useFakeVoice();
   const portrait = useRef(null);
+  const [viewer, setViewer] = useState(null); // 'story' | 'video' while one is open
+  const [booked, setBooked] = useState(false);
 
   return (
     <div className={styles.kit} id="kit-reference" data-testid="reference-kit">
@@ -109,6 +119,25 @@ export function ReferenceKit() {
             cta={{ label: 'Book a session', href: '#plan-card' }}
           />
         </div>
+      </Section>
+
+      <Section id="story-viewer" title="StoryViewer" note="The therapist profile's story and video viewer (story 3.2): Back, a segment per story, mute and close; the photo on its 2 px lime ring with Book a session; the video viewer's play button and scrubber, Swipe up for the next video. Escape, Back and ✕ close it.">
+        <div className={styles.availDemo} data-testid="story-viewer-demo">
+          <Button kind="secondary" size="md" onPress={() => setViewer('story')}>Open the story viewer</Button>
+          <Button kind="secondary" size="md" onPress={() => setViewer('video')}>Open the video viewer</Button>
+          {booked && <p data-testid="story-viewer-booked">Book a session was pressed</p>}
+        </div>
+        {viewer && (
+          <StoryViewer
+            items={STORIES}
+            mode={viewer}
+            name={MEERA.name}
+            photo={MEERA.photo}
+            verified
+            onClose={() => setViewer(null)}
+            onBook={() => { setViewer(null); setBooked(true); }}
+          />
+        )}
       </Section>
 
       <FilterKit />
