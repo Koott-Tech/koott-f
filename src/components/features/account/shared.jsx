@@ -51,17 +51,6 @@ export const Icon = {
   // a refund on its way (Payments, Figma 8074:13442): an amber clock
   waiting: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" {...paint('--k-peach-500')} /><path d="M9 5.2V9l2.4 1.6" fill="none" {...ink(WHITE)} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   booked: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" {...paint(GREEN)} /><path d="M9 5.2V9l2.4 1.6" fill="none" {...ink(WHITE)} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
-  star: (on) => (
-    <svg viewBox="0 0 22 22" aria-hidden="true">
-      <path
-        d="M11 2.4l2.65 5.37 5.93.86-4.29 4.18 1.01 5.9L11 15.93l-5.3 2.79 1.01-5.9L2.42 8.63l5.93-.86L11 2.4Z"
-        fill={on ? 'var(--k-ref-session-star)' : 'none'}
-        stroke={on ? 'var(--k-ref-session-star)' : 'var(--k-neutral-300)'}
-        strokeWidth="1.83"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ),
 };
 
 /**
@@ -161,33 +150,15 @@ export function CopyButton({ value, label }) {
   );
 }
 
-/* ── the five stars, readable or clickable ────────────────────────────────── */
-
-export function Stars({ value = 0, onRate, big = false }) {
-  return (
-    <span className={`s2-stars${big ? ' is-big' : ''}`}>
-      {[1, 2, 3, 4, 5].map((n) => (onRate ? (
-        <button type="button" key={n} onClick={() => onRate(n)} aria-label={`${n} out of 5`}>
-          {Icon.star(n <= value)}
-        </button>
-      ) : (
-        <span key={n} style={{ display: 'flex', width: big ? 32 : 22, height: big ? 32 : 22 }}>{Icon.star(n <= value)}</span>
-      )))}
-    </span>
-  );
-}
-
 /* ── add to calendar: the server's .ics, or the server's Google link ──────── */
 
 /**
- * The two "Add to calendar" rows Account's "..." menu and Session details both use:
- * "Apple / Outlook (.ics)" downloads the server-built file, "Google Calendar" opens the
- * server-built link. Each row says when it is working and an error shows under them.
- *
- * `rowClassName` lets each screen draw the rows in its own style; `onDone` runs after a
- * row has done its job (Account closes its menu then).
+ * The two calendar actions behind every "Add to calendar" (story 3.7 split them out of
+ * CalendarMenu so Session details' ⋮ menu runs the same calls): `ics()` downloads the
+ * server-built file, `google()` opens the server-built link. `busy` is '' | 'ics' |
+ * 'google'; `error` says what failed. `onDone` runs after an action has done its job.
  */
-export function CalendarMenu({ sessionId, rowClassName = 's2-rowlist-row', role, icon, chevron, onDone }) {
+export function useCalendarActions(sessionId, onDone) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
@@ -221,6 +192,20 @@ export function CalendarMenu({ sessionId, rowClassName = 's2-rowlist-row', role,
       setError(err?.message || 'Could not open Google Calendar. Try again.');
     } finally { setBusy(''); }
   }, [sessionId, busy, onDone]);
+
+  return { ics, google, busy, error };
+}
+
+/**
+ * The two "Add to calendar" rows Account's "..." menu uses:
+ * "Apple / Outlook (.ics)" downloads the server-built file, "Google Calendar" opens the
+ * server-built link. Each row says when it is working and an error shows under them.
+ *
+ * `rowClassName` lets each screen draw the rows in its own style; `onDone` runs after a
+ * row has done its job (Account closes its menu then).
+ */
+export function CalendarMenu({ sessionId, rowClassName, role, icon, chevron, onDone }) {
+  const { ics, google, busy, error } = useCalendarActions(sessionId, onDone);
 
   return (
     <>

@@ -356,11 +356,24 @@ export const clientPackages = () => ({
       total_sessions: 6,
       remaining_sessions: 3,
       remaining_sessions_for_booking: 3,
+      // koott-b 0045 (story 3.14): how long the pack lasts, and when it runs out.
+      validity_days: 90,
+      valid_until: '2027-02-18T11:04:00.000Z',
       purchased_at: '2026-11-20T11:04:00.000Z',
       package: { id: 'a3f1c2d4-pkg-3', session_count: 6, package_type: 'package_6', name: '6 sessions', price: 8100 },
     },
   ],
 });
+
+/** Session details states (story 3.7): the completed session from the pack, before
+ *  it was rated, paid with a coupon (Figma 8063:4315). GET /clients/sessions/:id → data. */
+export const RATE_SESSION_ID = 'd93a4b17-3333-4c2d-9e03-000000000003';
+export const sessionToRate = (ctx) => ({
+  session: { ...sessionById(RATE_SESSION_ID, ctx?.state), rating: null, price: 1300, discount_amount: 200, amount: 1100, coupon_code: 'FIRSTSTEP' },
+});
+/** A completed single session (no pack) and a cancelled one, as they stand. */
+export const SINGLE_SESSION_ID = 'f5c6d739-3333-4c2d-9e03-000000000005';
+export const CANCELLED_SESSION_ID = 'e4b5c628-3333-4c2d-9e03-000000000004';
 
 /**
  * GET /clients/receipts → data: an array, one row per receipt of a paid session,

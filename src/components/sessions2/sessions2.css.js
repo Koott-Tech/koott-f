@@ -1,7 +1,7 @@
 /**
- * Session details, Payments, Refunds and Refund details (Koott 2.0). My sessions
- * moved to features/account on CSS Modules (story 3.6); the rules only it used are
- * gone, and the rest leave as each screen moves (3.7, 3.8, 3.9).
+ * Payments, Refunds and Refund details (Koott 2.0). My sessions and Session details
+ * moved to features/account on CSS Modules (stories 3.6 and 3.7); the rules only
+ * they used are gone, and the rest leave as each screen moves (3.8, 3.9).
  *
  * Every size, space, weight and colour is read from the Figma file "Koott 2.0",
  * section Home (WIP), screens "My sessions" (8063:4171), "Session details"
@@ -31,9 +31,6 @@ export const SESSIONS2_CSS = `
 .s2 :where(a){text-decoration:none;color:inherit;}
 .s2 :where(img){display:block;}
 .s2 :is(p,h1,h2,h3,h4,h5,h6):not(#_){font-family:inherit!important;margin:0!important;}
-/* The Join card is drawn with the account page's stylesheet (see
-   SessionDetails2); nested here it must not claim a screen of its own. */
-.s2 .a2{min-height:0;background:transparent;}
 /* Every chevron in these screens is 18; without this an svg with no size rule of
    its own fills whatever box it lands in. */
 .s2 .s2-chev{flex:none;width:18px;height:18px;}
@@ -123,15 +120,7 @@ export const SESSIONS2_CSS = `
   display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:8px 16px;
   background:var(--rail);font-size:14px;font-weight:600;line-height:20px;color:var(--ink-soft);
 }
-.s2-card-cta.is-join{background:linear-gradient(180deg,#5DC189 0%,#39AC71 100%);color:#fff;}
 .s2-card-cta[disabled]{opacity:.55;cursor:default;}
-
-/* ───────── stars ───────── */
-.s2-stars{flex:none;display:inline-flex;align-items:center;gap:4px;}
-.s2-stars button{display:flex;width:22px;height:22px;}
-.s2-stars svg{width:22px;height:22px;}
-.s2-stars.is-big{gap:8px;}
-.s2-stars.is-big button,.s2-stars.is-big svg{width:32px;height:32px;}
 
 /* ───────── group headings on Refunds ───────── */
 .s2-group{font-size:14px!important;font-weight:600!important;line-height:20px!important;color:var(--ink-soft)!important;letter-spacing:-.65px;/* the old global heading tracking these headings were captured with (story 1.1) */}
@@ -157,19 +146,6 @@ export const SESSIONS2_CSS = `
   display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;background:#EFFCF2;
   font-size:14px;font-weight:600;line-height:20px;color:var(--green);
 }
-
-/* the one-row list used for View Invoice */
-.s2-rowlist{padding:0 16px;border-radius:24px;corner-shape:var(--k-corner);border:1px solid var(--line);}
-.s2-rowlist-row{
-  display:flex;align-items:center;gap:14px;width:100%;padding:16px 0;
-  font-size:16px;font-weight:500;line-height:24px;color:var(--ink);text-align:left;
-}
-.s2-rowlist-row + .s2-rowlist-row{border-top:1px solid var(--line);}
-.s2-rowlist-row > svg{flex:none;width:20px;height:20px;}
-.s2-rowlist-row span{flex:1;min-width:0;}
-.s2-rowlist-row .s2-chev{flex:none;width:18px;height:18px;}
-/* a row that cannot be used yet (an invoice not ready, a calendar file on its way) */
-.s2-rowlist-row:disabled{color:var(--ink-faint);cursor:default;}
 
 /* an inline error under a control (a rating that did not save, a failed download) */
 .s2-error{display:block;padding:8px 0;font-size:13px;font-weight:500;line-height:18px;color:var(--danger);}

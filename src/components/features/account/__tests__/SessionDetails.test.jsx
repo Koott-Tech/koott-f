@@ -1,0 +1,187 @@
+/** @jest-environment jsdom */
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+// Story 3.7: Session details on shared parts. The clock is pinned (Tue 8 Dec 2026,
+// 10:00 IST) and the times are India's, so it reads the same under TZ=UTC and
+// TZ=America/Los_Angeles.
+
+jest.mock('next/font/google', () => ({ Gochi_Hand: () => ({ className: 'hand' }) }));
+const mockPush = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+const api = {
+  getSession: jest.fn(),
+  getClientPackages: jest.fn(),
+  getReceipts: jest.fn(),
+  submitSessionFeedback: jest.fn(),
+  downloadReceipt: jest.fn(),
+  downloadSessionIcs: jest.fn(),
+  getSessionCalendarLink: jest.fn(),
+  saveSessionNote: jest.fn(),
+};
+jest.mock('../../../../lib/api/client', () => ({ clientApi: new Proxy({}, { get: (_, k) => (...a) => api[k](...a) }) }));
+
+import SessionDetails from '@/components/features/account/SessionDetails';
+
+const ARJUN = { id: 'p2', first_name: 'Arjun', last_name: 'Menon', designation: 'Psychologist' };
+const MEERA = { id: 'p1', first_name: 'Meera', last_name: 'Nair', designation: 'Clinical Psychologist' };
+
+const single = {
+  id: 'f5c6d739-0000-4000-8000-000000000005',
+  status: 'completed',
+  scheduled_date: '2026-12-01',
+  scheduled_time: '18:00:00',
+  session_type: 'Individual',
+  price: 1300,
+  amount: 1300,
+  discount_amount: 0,
+  rating: null,
+  psychologist: ARJUN,
+  created_at: '2026-11-20T05:30:00.000Z',
+};
+
+const fromPack = {
+  ...single,
+  id: 'd93a4b17-0000-4000-8000-000000000003',
+  package_id: 'pk1',
+  psychologist: MEERA,
+  price: 1300,
+  discount_amount: 200,
+  amount: 1100,
+  coupon_code: 'FIRSTSTEP',
+};
+
+const PACK = { id: 'pk1', package_id: 'pk1', total_sessions: 3, remaining_sessions: 2, validity_days: 90, valid_until: null };
+
+async function open(session, { packs = [], receipts = [] } = {}) {
+  api.getSession.mockResolvedValue({ data: { session } });
+  api.getClientPackages.mockResolvedValue({ data: { clientPackages: packs } });
+  api.getReceipts.mockResolvedValue({ data: { receipts } });
+  await act(async () => { render(<SessionDetails sessionId={session.id} />); });
+}
+
+beforeAll(() => {
+  jest.useFakeTimers({ now: new Date('2026-12-08T04:30:00.000Z'), doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate'] });
+});
+afterAll(() => jest.useRealTimers());
+beforeEach(() => { Object.values(api).forEach((f) => f.mockReset()); mockPush.mockReset(); });
+
+describe('a completed single session', () => {
+  test('no Plan row and no pack card; Book a follow-up goes to the therapist', async () => {
+    await open(single);
+    expect(screen.getByRole('heading', { level: 1, name: 'Session completed' })).toBeInTheDocument();
+    const info = screen.getByRole('region', { name: 'Session' });
+    expect(within(info).getByText('Date')).toBeInTheDocument();
+    expect(within(info).getByText('Session')).toBeInTheDocument();
+    expect(within(info).queryByText('Plan')).not.toBeInTheDocument();
+    expect(within(info).queryByText('Status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Session Pack')).not.toBeInTheDocument();
+    fireEvent.click(within(info).getByRole('button', { name: 'Book a follow-up' }));
+    expect(mockPush).toHaveBeenCalledWith('/service-page/arjun-menon');
+    expect(mockPush).not.toHaveBeenCalledWith('/profile/packages');
+  });
+
+  test('the date reads in India', async () => {
+    await open(single);
+    expect(screen.getByText(/^Tue,? 01 Dec 2026 · 6:00 PM$/)).toBeInTheDocument();
+  });
+
+  test('no follow-up for a cancelled session, and Back goes to My sessions', async () => {
+    await open({ ...single, status: 'cancelled' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Session cancelled' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Book a follow-up' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reschedule or cancel' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/sessions');
+  });
+});
+
+describe('a completed session from a pack', () => {
+  test('Plan row, the pack card with validity and Book Follow-up, and the coupon', async () => {
+    await open(fromPack, { packs: [PACK] });
+    const info = screen.getByRole('region', { name: 'Session' });
+    expect(within(info).getByText('3 session pack · 2 left')).toBeInTheDocument();
+    expect(within(info).queryByRole('button', { name: 'Book a follow-up' })).not.toBeInTheDocument();
+    expect(screen.getByText('3 Months')).toBeInTheDocument();
+    expect(screen.getByText('2/3 left')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Book Follow-up' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/packages');
+    expect(screen.getByText('Coupon FIRSTSTEP')).toBeInTheDocument();
+    expect(screen.getByText('Total paid')).toBeInTheDocument();
+    expect(screen.getByText(/You saved .*200 on this booking/)).toBeInTheDocument();
+  });
+
+  test('a pack with nothing left: no Book Follow-up', async () => {
+    await open(fromPack, { packs: [{ ...PACK, remaining_sessions: 0 }] });
+    expect(screen.getByText('0/3 left')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Book Follow-up' })).not.toBeInTheDocument();
+  });
+
+  test('a later pack session points the invoice row at the receipts list', async () => {
+    await open(fromPack, { packs: [PACK] });
+    fireEvent.click(screen.getByRole('button', { name: 'Invoice is with your pack’s first booking' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/receipts');
+  });
+});
+
+describe('rating', () => {
+  test('one tap saves it, once', async () => {
+    api.submitSessionFeedback.mockResolvedValue({ success: true });
+    await open(single);
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: /4/ })); });
+    expect(api.submitSessionFeedback).toHaveBeenCalledWith(single.id, { rating: 4 });
+    expect(screen.getByText('Thanks — your rating is saved.')).toBeInTheDocument();
+  });
+
+  test('a failed save says so', async () => {
+    api.submitSessionFeedback.mockRejectedValue(new Error(''));
+    await open(single);
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: /3/ })); });
+    expect(screen.getByRole('alert')).toHaveTextContent('Your rating didn’t save. Try again.');
+  });
+});
+
+describe('an upcoming session', () => {
+  const booked = { ...fromPack, status: 'booked', scheduled_date: '2026-12-10', scheduled_time: '18:00:00', rating: null, google_meet_link: 'https://meet.google.com/abc-defg-hij' };
+
+  test('✕ closes to My sessions; no rate block; Reschedule or cancel stays', async () => {
+    await open(booked, { packs: [PACK] });
+    expect(screen.getByRole('heading', { level: 1, name: 'Session Booked' })).toBeInTheDocument();
+    expect(screen.queryByText('How was your session?')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reschedule or cancel' }));
+    expect(mockPush).toHaveBeenCalledWith('/dashboard');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(mockPush).toHaveBeenCalledWith('/profile/sessions');
+  });
+
+  test('the ⋮ menu lists the four actions, and Cancel Booking goes to /dashboard', async () => {
+    await open(booked, { packs: [PACK] });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Session options' })); });
+    const menu = screen.getByRole('menu', { name: 'Session options' });
+    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Change therapist', 'Cancel Booking']);
+    await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Cancel Booking' })); });
+    expect(mockPush).toHaveBeenCalledWith('/dashboard');
+  });
+
+  test('no follow-up and no private notes on an upcoming session', async () => {
+    await open({ ...booked, notes: 'private therapist note', private_notes: 'private' }, { packs: [PACK] });
+    expect(screen.queryByRole('button', { name: 'Book a follow-up' })).not.toBeInTheDocument();
+    expect(screen.queryByText('private therapist note')).not.toBeInTheDocument();
+    expect(screen.queryByText('private')).not.toBeInTheDocument();
+  });
+});
+
+describe('what goes wrong', () => {
+  test('an unknown id keeps today’s words', async () => {
+    api.getSession.mockResolvedValue({ data: null });
+    api.getReceipts.mockResolvedValue({ data: { receipts: [] } });
+    await act(async () => { render(<SessionDetails sessionId="nope" />); });
+    expect(screen.getByText('We couldn’t find that session.')).toBeInTheDocument();
+  });
+  test('a failed load keeps today’s words', async () => {
+    api.getSession.mockRejectedValue(new Error('down'));
+    api.getReceipts.mockResolvedValue({ data: { receipts: [] } });
+    await act(async () => { render(<SessionDetails sessionId="x" />); });
+    expect(screen.getByText('We couldn’t load that session just now.')).toBeInTheDocument();
+  });
+});
