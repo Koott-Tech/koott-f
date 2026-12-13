@@ -268,10 +268,15 @@ const ONLINE_THERAPY_STATES = [
   {
     id: 'online-therapy-topic-low-mood',
     name: 'Online therapy · Low mood topic',
+    // The viewport only, with the topics at its top: a full-element capture lets
+    // Chromium move the topic row's scroll while it draws beyond the viewport.
     act: async (p) => {
       await p.getByRole('group', { name: 'Topics' }).getByRole('button', { name: 'Low mood' }).click();
-      await toTop(p);
+      const top = await p.getByRole('heading', { name: 'Therapy can help with' })
+        .evaluate((h) => h.getBoundingClientRect().top + window.scrollY - 24);
+      await scrollToY(p, top);
     },
+    capture: (p) => p,
   },
   {
     id: 'online-therapy-faq-therapist',
@@ -301,6 +306,7 @@ test.describe('Online therapy states', () => {
         await settle(page);
         await st.act(page);
         const root = await contentArea(page, anchor);
+        const target = st.capture ? st.capture(page) : root;
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
         expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
         // Each state clicks below the cards, so the page scrolls past them and the
@@ -308,7 +314,7 @@ test.describe('Online therapy states', () => {
         // Home's scrolled states): masked on every platform, like those.
         const opts = ringMaskedOptions(page);
         opts.mask = [...(opts.mask || []), page.locator('[data-marquee]')];
-        await expect(root).toHaveScreenshot(`${st.id}-${width}.png`, opts);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, opts);
       });
     }
   }
