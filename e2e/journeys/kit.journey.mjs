@@ -852,15 +852,34 @@ for (const width of [390, 1280]) {
       expect(ring).toMatchObject({ name: 'km-spin', duration: '8s' });
       const sheen = await loopStyle(page.getByTestId('loop-sheen'));
       expect(sheen).toMatchObject({ name: 'km-sheen', duration: '4s' });
-      const marquee = await loopStyle(page.getByTestId('loop-marquee'));
+      // The heading is in the server HTML; --km-marquee-distance is set by the
+      // sample's layout effect once React hydrates. Wait for it rather than read
+      // it at first paint (on a slow runner, linux CI, it was still unset: 0).
+      const track = page.getByTestId('loop-marquee');
+      await expect.poll(async () => Number((await loopStyle(track)).distance)).toBeGreaterThan(100);
+      const marquee = await loopStyle(track);
       expect(marquee.name).toBe('km-marquee');
       const distance = Number(marquee.distance);
-      expect(distance).toBeGreaterThan(100);
       expect(parseFloat(marquee.duration)).toBeCloseTo(distance / 30, 2);
-      // It really moves.
-      const at = () => page.getByTestId('loop-marquee').evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
-      const first = await at();
-      await expect.poll(at).toBeLessThan(first);
+      // It really moves, at 30 px/s: each sample reads the offset and the
+      // animation's own clock in the same frame (a slow runner's stalls do not
+      // count), and the offset is 30 px per second of that clock, wrapping
+      // every set. Two samples over a second apart show the clock runs.
+      const sample = () => track.evaluate((el) => {
+        const anim = el.getAnimations().find((a) => a.animationName === 'km-marquee');
+        return { x: new DOMMatrix(getComputedStyle(el).transform).m41, t: Number(anim?.currentTime ?? NaN), playing: anim?.playState === 'running' };
+      });
+      const offBy = ({ x, t }) => {
+        const d = Math.abs(-x - ((t / 1000) * 30) % distance);
+        return Math.min(d, distance - d); // across the wrap
+      };
+      const first = await sample();
+      expect(first.playing).toBe(true);
+      await expect.poll(async () => (await sample()).t - first.t).toBeGreaterThan(1000);
+      const second = await sample();
+      expect(Math.abs(second.x - first.x)).toBeGreaterThan(1);
+      expect(offBy(first)).toBeLessThan(1);
+      expect(offBy(second)).toBeLessThan(1);
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
       expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
