@@ -4,7 +4,7 @@
 // `bookable` (every list record) is bookable, as before.
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import TherapistProfile2 from '@/components/profile2/TherapistProfile2';
+import TherapistProfile from '@/components/features/profile';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), prefetch: jest.fn() }) }));
 
@@ -38,25 +38,28 @@ beforeAll(() => {
   if (!window.matchMedia) window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
 
-describe('TherapistProfile2 and bookable', () => {
+describe('TherapistProfile and bookable', () => {
   it('offers booking when `bookable` is missing', async () => {
     global.fetch = fakeFetch();
-    const { container } = render(<TherapistProfile2 therapist={RECORD} bookHref="/book/neeraja-s-mahesh" />);
-    expect(screen.getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
+    const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/neeraja-s-mahesh" />);
+    expect(screen.getByRole('button', { name: 'Book session' })).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector('a[href^="/book/"]')).not.toBeNull());
+    expect(screen.getByRole('button', { name: 'Availability' })).toBeInTheDocument();
     expect(screen.queryByText('Not taking new bookings')).toBeNull();
   });
 
   it('offers no booking, times, plans or price when `bookable: false`', async () => {
     global.fetch = fakeFetch();
-    const { container } = render(<TherapistProfile2 therapist={{ ...RECORD, bookable: false }} bookHref="/book/neeraja-s-mahesh" />);
+    const { container } = render(<TherapistProfile therapist={{ ...RECORD, bookable: false }} bookHref="/book/neeraja-s-mahesh" />);
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     await new Promise((r) => { setTimeout(r, 20); });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neeraja S Mahesh');
-    expect(screen.queryByRole('button', { name: 'Book a session' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Book session' })).toBeNull();
     expect(container.querySelector('a[href^="/book"]')).toBeNull();
     expect(screen.queryByText(/₹/)).toBeNull();
     expect(screen.getByText('Not taking new bookings')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Availability' })).toBeNull();
+    expect(screen.queryByText('Starts from')).toBeNull();
     const asked = global.fetch.mock.calls.map(([u]) => String(u));
     expect(asked.some((u) => /\/order|\/packages|\/slots/.test(u))).toBe(false);
   });

@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="79.7242" height="79.7242" viewBox="0 0 79.7242 79.7242" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 1686552688">
+<g id="Group 1686552682">
+<path id="Vector" d="M55.9243 58.4316C52.9311 60.7617 49.7039 61.3071 46.0289 60.8532C45.0013 60.5904 44.1224 60.3004 43.1256 59.9311C41.9762 59.3139 40.8512 58.652 39.7532 57.947C39.6651 58.0019 39.5525 58.0731 39.4213 58.156L39.4207 58.1564C38.4499 58.77 36.4836 59.9421 35.8235 60.0758C35.2349 60.399 33.4566 60.8381 32.8901 60.8995C32.6186 61.0188 31.7548 61.0371 31.4367 61.0389C28.9753 61.0535 26.63 60.4272 24.5434 59.1048C21.7428 57.336 19.7604 54.5259 19.0329 51.2939C17.9597 46.4682 19.5366 43.6255 21.9758 39.773C21.6399 39.1325 21.3167 38.6007 21.0121 38.0996L21.0121 38.0996C20.2978 36.9247 19.6861 35.9184 19.2545 34.0734C18.4914 30.8264 19.0593 27.4091 20.8316 24.5837C22.5924 21.7699 25.401 19.7733 28.6367 19.035C33.246 17.9736 36.218 19.4519 39.9472 21.794C41.9135 20.5892 43.473 19.5577 45.741 19.0301C48.9504 18.2991 52.3185 18.8658 55.1121 20.6069C57.9215 22.3547 59.922 25.1471 60.6738 28.3699C61.7845 33.2258 60.1715 36.1196 57.7385 40.0017C59.8579 43.4591 61.2136 45.8175 60.6915 50.0886C60.2878 53.3974 58.5696 56.4044 55.9243 58.4316Z" fill="#DAF78F"/>
+</g>
+<g id="Ellipse 5814" filter="url(#filter0_f_0_296)">
+<circle cx="39.8621" cy="39.8621" r="24.4454" fill="url(#paint0_radial_0_296)"/>
+</g>
+<path id="Vector 5" d="M34.8729 37.2821C37.0215 38.5131 42.222 40.2988 45.8354 37.5934" stroke-width="0.991226" stroke-linecap="round" stroke="#5E8300"/>
+<path id="Vector 3" d="M32.237 33.204C33.5382 32.4684 36.4983 31.4993 37.9284 33.508" stroke-width="0.991226" stroke-linecap="round" stroke="#5E8300"/>
+<path id="Vector 4" d="M48.1952 34.0567C46.9797 33.1866 44.1398 31.9077 42.5037 33.7526" stroke-width="0.991226" stroke-linecap="round" stroke="#5E8300"/>
+</g>
+<defs>
+<filter id="filter0_f_0_296" x="0" y="0" width="79.7242" height="79.7242" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="7.70836" result="effect1_foregroundBlur_0_296"/>
+</filter>
+<radialGradient id="paint0_radial_0_296" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(39.8621 39.8621) rotate(90) scale(24.4454)">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#E4FFC1" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

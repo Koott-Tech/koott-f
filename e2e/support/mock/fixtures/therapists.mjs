@@ -134,6 +134,23 @@ export function psychologistBySlug(slug) {
   return t ? { psychologist: { ...t, slug: slugOf(t), seo_title: null, seo_description: null, bookable: true } } : null;
 }
 
+/**
+ * Meera's short line per concern (koott-b `concern_lines`, story 3.13: only lines
+ * naming an active condition, as { condition, line }). Seven, so the profile shows
+ * six and the round button for the rest (story 3.2); the other five have none.
+ */
+const CONCERN_LINES = {
+  [THERAPIST.id]: [
+    ['anxiety', 'I feel constant anxiety, excessive worry, or overwhelmed by my daily tasks.'],
+    ['depression', 'My mood is persistently low, empty, and I struggle to find joy in things I used to love.'],
+    ['relationships', 'I am facing relationship conflicts, marital strain, or differences within my family.'],
+    ['stress-burnout', 'I struggle with job stress, lack of job satisfaction, or workplace burnout.'],
+    ['overthinking', 'I replay conversations and decisions long after they are over.'],
+    ['self-esteem', 'I am hard on myself and rarely feel good enough.'],
+    ['sleep', 'My mind races at night and I wake up tired.'],
+  ].map(([condition, line]) => ({ condition, line })),
+};
+
 /** GET /public/psychologists/:id/details → data (the full record the profile reads). */
 export function psychologistDetails(id) {
   const t = byId(id);
@@ -162,6 +179,7 @@ export function psychologistDetails(id) {
       intro_video_url: null,
       profile_videos: [],
       profile_media: [],
+      concern_lines: CONCERN_LINES[t.id] || [],
     },
   };
 }

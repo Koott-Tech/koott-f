@@ -51,7 +51,7 @@ export function CardListSkeleton({ count = 3 }) {
   );
 }
 
-/** A therapist profile (TherapistProfile2): header, avatar, name, tabs, sections. */
+/** A therapist profile (features/profile): header, avatar, name, tabs, sections. */
 export function ProfileSkeleton() {
   return (
     <Busy label="Loading profile" style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px 120px', background: '#fff' }}>

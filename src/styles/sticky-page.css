@@ -1,0 +1,17 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Pages with a sticky bar inside the page (the therapist profile, story 3.2).
+
+   globals.css sets `overflow-x: hidden !important` on <body> below 769 px
+   (the Android swipe fix). That makes <body> a scroll container, and
+   position: sticky inside it then sticks to a box that never scrolls, so it
+   never sticks. `clip` hides the same overflow without making a scroll
+   container. !important only to beat the globals rule (which this story may
+   not edit); it applies only while such a page is on screen. Was the injected
+   `body:has(.tpf)` rule in profile2.css.js.
+
+   Loaded by app/service-page/layout.js.
+   ───────────────────────────────────────────────────────────────────────── */
+
+body:has([data-therapist-profile]) {
+  overflow-x: clip !important;
+}

@@ -1,4 +1,5 @@
 import { PageShell } from '@/components/site/PageShell';
+import '@/styles/sticky-page.css';
 
 // The therapist profile's frame (story 2.1, requirement 11): below 768 its hero
 // carries back and share, so the solid header shows from 768 only. The footer

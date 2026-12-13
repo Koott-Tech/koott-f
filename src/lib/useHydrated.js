@@ -8,7 +8,7 @@
  * that differs between the server HTML and the first browser render does not
  * hydrate (React error #418). Render a same-size placeholder while this is
  * false, the clock-dependent text once it is true. The same pattern as the
- * profile's day strip (TherapistProfile2, readClock).
+ * profile's day strip (features/profile TherapistProfile, readClock).
  */
 
 import { useSyncExternalStore } from 'react';

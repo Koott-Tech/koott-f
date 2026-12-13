@@ -6,25 +6,24 @@
 // during render (the Sessions day strip) would differ, and React reports that
 // through onRecoverableError / console.error. The h1 and bio stay in the HTML.
 //
-// The clock moves with Jest's fake system time. The zone is clientTimeZone()
-// (lib/sessionSlots), mocked per phase: Node fixes TZ for the process, and
-// Jest's sandboxed process.env cannot switch it mid-test.
+// The clock moves with Jest's fake system time. Since story 3.2 every day and
+// time on the profile is Asia/Kolkata, whatever the machine's zone (the suite
+// runs under TZ=UTC and TZ=America/Los_Angeles).
 import { act } from 'react';
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
-import TherapistProfile2 from '@/components/profile2/TherapistProfile2';
-import { clientTimeZone, ymd } from '@/lib/sessionSlots';
+import TherapistProfile from '@/components/features/profile';
+import { IST, dayKey } from '@/lib/sessionSlots';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), prefetch: jest.fn() }) }));
-jest.mock('../../../lib/sessionSlots', () => ({ ...jest.requireActual('../../../lib/sessionSlots'), clientTimeZone: jest.fn() }));
 
 const RECORD = {
   id: 't1', name: 'Meera Nair', first_name: 'Meera', last_name: 'Nair',
   designation: 'Psychologist', price: 1500, session_modes: ['online'], languages: ['English', 'Malayalam'],
   description: 'Calm, practical sessions.', area_of_expertise: ['anxiety'],
 };
-const SERVER_NOW = new Date(2026, 11, 9, 12, 0); // local noon, 9 Dec
-const BROWSER_NOW = new Date(2026, 11, 10, 12, 0); // local noon, 10 Dec
+const SERVER_NOW = new Date('2026-12-09T12:00:00+05:30'); // noon IST, 9 Dec
+const BROWSER_NOW = new Date('2026-12-10T12:00:00+05:30'); // noon IST, 10 Dec
 const FAKE = { doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'MessageChannel'] };
 
 beforeAll(() => {
@@ -39,16 +38,14 @@ it('hydrates the server HTML with no recoverable error when server and browser d
   global.fetch = jest.fn(() => new Promise(() => {}));
 
   jest.useFakeTimers({ ...FAKE, now: SERVER_NOW });
-  clientTimeZone.mockReturnValue('UTC');
-  const element = <TherapistProfile2 therapist={RECORD} bookHref="/book/meera-nair" />;
+  const element = <TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" />;
   const html = renderToString(element);
   expect(html).toMatch(/<h1[^>]*>[^<]*Meera Nair/);
   expect(html).toContain('Calm, practical sessions.');
-  expect(ymd(new Date())).toBe('2026-12-09');
+  expect(dayKey(Date.now(), IST)).toBe('2026-12-09');
 
   jest.setSystemTime(BROWSER_NOW);
-  clientTimeZone.mockReturnValue('Asia/Kolkata');
-  expect(ymd(new Date())).toBe('2026-12-10');
+  expect(dayKey(Date.now(), IST)).toBe('2026-12-10');
   const container = document.createElement('div');
   container.innerHTML = html;
   document.body.appendChild(container);
@@ -61,10 +58,11 @@ it('hydrates the server HTML with no recoverable error when server and browser d
   spy.mockRestore();
   expect(errors).toEqual([]);
 
-  // After mount the strip shows the browser's days, and the slots are asked for.
-  const labels = [...container.querySelectorAll('.tpf-day')].map((b) => b.getAttribute('aria-label'));
+  // After mount the strip shows the IST days from the browser's clock, and the slots are asked for.
+  const labels = [...container.querySelectorAll('[data-sec="availability"] button[aria-pressed]')].map((b) => b.getAttribute('aria-label'));
   expect(labels).toHaveLength(3);
   expect(labels[0]).toMatch(/^Today 10:/);
+  expect(labels[1]).toMatch(/^Fri 11:/);
   const slotCall = global.fetch.mock.calls.map(([u]) => String(u)).find((u) => u.includes('/slots'));
   expect(slotCall).toBeTruthy();
   act(() => root.unmount());

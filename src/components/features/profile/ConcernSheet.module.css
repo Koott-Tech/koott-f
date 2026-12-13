@@ -1,0 +1,43 @@
+/* The concern sheet (story 3.2, requirement 9): today's look, on tokens. The .55
+   veil is named once in src/styles/reference-overrides.css (--k-ref-concern-veil). */
+
+.root { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; font-family: var(--font-k-sans); }
+.veil { position: absolute; inset: 0; border: 0; padding: 0; background: var(--k-ref-concern-veil); cursor: pointer; }
+.sheet {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-8) var(--spacing-k-20) calc(28px + env(safe-area-inset-bottom, 0px));
+  background: var(--color-k-surface-card);
+  border-radius: var(--radius-k-24) var(--radius-k-24) 0 0;
+  corner-shape: var(--k-corner);
+}
+.grip { width: 44px; height: 4px; border-radius: var(--radius-k-2); background: var(--color-k-border-default); align-self: center; margin-bottom: var(--spacing-k-8); }
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-k-12); }
+.title { margin: 0; font-size: 18px; font-weight: 600; line-height: 24px; color: var(--color-k-text-primary); }
+.x {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-quiet);
+  color: var(--color-k-text-secondary);
+  cursor: pointer;
+  transition: transform var(--km-dur-press) var(--km-ease-out);
+}
+.x:active { transform: scale(.92); }
+.text { margin: 0; font-size: 15px; font-weight: 400; line-height: 22px; color: var(--color-k-text-secondary); }
+
+@media (min-width: 600px) {
+  .root { align-items: center; padding: var(--spacing-k-24); }
+  .sheet { max-width: 440px; border-radius: var(--radius-k-24); padding: var(--spacing-k-20) var(--spacing-k-24) var(--spacing-k-24); box-shadow: 0 24px 60px rgba(13, 20, 15, .25); }
+  .grip { display: none; }
+}

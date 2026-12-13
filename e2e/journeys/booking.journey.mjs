@@ -13,7 +13,7 @@ import { BOOKED_SESSION_ID, ORDER_ID, PAYMENT_ID, TEST_KEY_ID, TEST_SIGNATURE } 
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
-/** Profile → Book a session → type, plan, time, mode → Review and pay. */
+/** Profile → Book session → type, plan, time, mode → Review and pay. */
 async function chooseUpToReview(page) {
   await test.step('Therapist profile loads', async () => {
     await page.goto(`/service-page/${THERAPIST_SLUG}`);
@@ -21,8 +21,8 @@ async function chooseUpToReview(page) {
     await scanScreen(page, 'Therapist profile');
   });
 
-  await test.step('Book a session opens the booking flow', async () => {
-    await page.getByRole('button', { name: 'Book a session' }).click();
+  await test.step('Book session opens the booking flow', async () => {
+    await page.getByRole('button', { name: 'Book session' }).click();
     await expect(page).toHaveURL(new RegExp(`/book/${THERAPIST_SLUG}`));
     await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
     await scanScreen(page, 'Booking · session type');
