@@ -1,10 +1,11 @@
 {
   "source": "https://www.koott.in (published pages; GET only)",
   "captured": "2026-12-08",
-  "count": 414,
+  "count": 415,
   "sitemapDiff": {
     "added": [],
     "removed": [
+      "/ad-malayalipsychologist",
       "/plans-pricing"
     ]
   },
@@ -12,6 +13,7 @@
     {"url":"/","kind":"page","status":200,"chain":[],"title":"Online Counselling in Malayalam | Koott","description":"Struggling with stress, anxiety, relationship issues, or low mood? Talk to experienced Malayali psychologists at Koott. Private online counselling in Malayalam.","canonical":"https://www.koott.in","robots":null,"h1Count":1,"h1":["We got the #1 Malayali Psychologists for you!"],"ldTypes":["LocalBusiness","WebSite"]},
     {"url":"/about-us","kind":"page","status":200,"chain":[],"title":"About Us | Mental Health Kerala","description":"Meet Koott's Passionate Team! Discover the stories of our passion project and our mission for the Mental health of Kerala. Like to join us?","canonical":"https://www.koott.in/about-us","robots":null,"h1Count":5,"h1":["Our mission is to make mental health care feel closer, calmer, and more human","'Story of a Passion Project'","Trusted by Malayalees","Guided by Our Advisory Board","Leadership Team"],"ldTypes":[]},
     {"url":"/abuse-counselling","kind":"page","status":200,"chain":[],"title":"Best Malayali Psychologist for Abuse Counselling | Koott","description":"Get help for Abuse Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!","canonical":"https://www.koott.in/abuse-counselling","robots":null,"h1Count":1,"h1":["Best online counselling for Abuse in Malayalam"],"ldTypes":[]},
+    {"url":"/ad-malayalipsychologist","kind":"page","status":200,"chain":[],"title":"AD - Landing Page | Koott","description":null,"canonical":"https://www.koott.in/ad-malayalipsychologist","robots":"noindex","h1Count":2,"h1":["You don't have to figure it out alone.","Talk to experts who understands what you’re going through."],"ldTypes":[]},
     {"url":"/addiction-treatment","kind":"page","status":200,"chain":[],"title":"Best Malayali Psychologist for Addictions Treatment | Koott","description":"Get help from a Malayali Psychologist for Addictions Treatment. They provide support that understands your culture. Start feeling better today!","canonical":"https://www.koott.in/addiction-treatment","robots":null,"h1Count":1,"h1":["Best online counselling for Addictions Treatment in Malayalam"],"ldTypes":[]},
     {"url":"/adhd-treatment","kind":"page","status":200,"chain":[],"title":"Best Malayali Psychologist for ADHD Treatment | Koott","description":"Get help from a Malayali Psychologist for ADHD Treatment. They provide support that understands your culture. Start feeling better today!","canonical":"https://www.koott.in/adhd-treatment","robots":null,"h1Count":1,"h1":["Best online counselling for ADHD Treatment in Malayalam"],"ldTypes":[]},
     {"url":"/agreement","kind":"page","status":200,"chain":[],"title":"Therapy Agreement | Koott Wellness PVT. LTD.","description":"Understand our therapy agreement before booking your appointment with a Koott therapist. Learn about session fees, cancellation policies, and patient confidentiality","canonical":"https://www.koott.in/agreement","robots":null,"h1Count":0,"h1":[],"ldTypes":[]},

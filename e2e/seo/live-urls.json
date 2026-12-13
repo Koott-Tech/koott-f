@@ -1,10 +1,11 @@
 {
-  "source": "koott.in sitemap as published on 2026-12-08 (epic-seo-parity C1)",
-  "count": 414,
+  "source": "koott.in sitemap as published on 2026-12-08 (epic-seo-parity C1), plus /ad-malayalipsychologist (not in the sitemap; added by story 3.10, decision W1, 2026-12-13)",
+  "count": 415,
   "urls": [
     {"url":"/","kind":"page"},
     {"url":"/about-us","kind":"page"},
     {"url":"/abuse-counselling","kind":"page"},
+    {"url":"/ad-malayalipsychologist","kind":"page"},
     {"url":"/addiction-treatment","kind":"page"},
     {"url":"/adhd-treatment","kind":"page"},
     {"url":"/agreement","kind":"page"},
