@@ -83,7 +83,7 @@ const SCREENS = [
     go: async (page) => {
       await page.goto('/');
       await page.getByRole('button', { name: 'Log in', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Enter your phone number' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Enter your WhatsApp number' })).toBeVisible();
     },
   },
   {
@@ -93,7 +93,7 @@ const SCREENS = [
       await page.goto('/');
       await page.getByRole('button', { name: 'Log in', exact: true }).click();
       await page.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
-      await page.getByRole('button', { name: 'Get code' }).click();
+      await page.getByRole('button', { name: 'Continue' }).click();
       await expect(page.getByRole('heading', { name: 'Enter verification code' })).toBeVisible();
     },
   },
@@ -105,8 +105,8 @@ const SCREENS = [
       await page.goto('/');
       await page.getByRole('button', { name: 'Log in', exact: true }).click();
       await page.getByRole('textbox', { name: /WhatsApp number/ }).fill('9000000001');
-      await page.getByRole('button', { name: 'Get code' }).click();
-      await page.getByRole('textbox', { name: 'Digit 1' }).pressSequentially(LOGIN_CODE);
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
       await expect(page.locator(dialog).getByLabel('Email')).toBeVisible();
     },
   },

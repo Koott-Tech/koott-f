@@ -8,17 +8,17 @@
     "input[tel] WhatsApp number (+91)": 18
   },
   "login-code": {
-    "input[text] Digit 1": 24,
-    "input[text] Digit 2": 24,
-    "input[text] Digit 3": 24,
-    "input[text] Digit 4": 24,
-    "input[text] Digit 5": 24,
-    "input[text] Digit 6": 24
+    "input[text] Digit 1 of 6": 24,
+    "input[text] Digit 2 of 6": 24,
+    "input[text] Digit 3 of 6": 24,
+    "input[text] Digit 4 of 6": 24,
+    "input[text] Digit 5 of 6": 24,
+    "input[text] Digit 6 of 6": 24
   },
   "login-about-you": {
     "input[text] Ananya": 16,
-    "select Year of birth": 16,
-    "select Gender": 16,
+    "select 2010200920082007200620052004200320022001": 16,
+    "select FemaleMaleOtherPrefer not to say": 16,
     "input[email] you@example.com": 16,
     "input[text] Contact number": 16
   },

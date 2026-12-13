@@ -7,11 +7,12 @@
 // Each page lists its route, whether it needs the signed-in fixture client, and
 // `ready`: an element only the loaded page draws (fixture data, not a skeleton).
 // That element also says which branch of <body> is the content area
-// (capture.mjs). `capture` narrows the shot further (the login sheet is a dialog
-// over Home, so only the sheet is captured).
+// (capture.mjs). `capture` narrows the shot further. The login sheet has its own
+// block below (story 3.4: it opens from Home's Log in, in its own scope on <body>).
 
 import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
+import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
 import { REFUND_ID, SESSION_ID, followUpSuggestion } from '../support/mock/fixtures/client.mjs';
 import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
@@ -35,13 +36,6 @@ const PAGES = [
   { id: 'home', name: 'Home', path: '/', ready: (p) => p.getByText('Meera Nair', { exact: true }) },
   { id: 'therapist-profile', name: 'Therapist profile', path: `/service-page/${THERAPIST_SLUG}`, streamed: true, ready: (p) => p.getByRole('heading', { name: 'Meera Nair' }) },
   { id: 'booking', name: 'Booking', path: `/book/${THERAPIST_SLUG}`, client: true, ready: (p) => p.getByText('Meera Nair') },
-  {
-    id: 'login-sheet',
-    name: 'Login sheet',
-    path: '/?login=1',
-    ready: (p) => p.getByRole('dialog'),
-    capture: (p) => p.getByRole('dialog').locator('.lgn-wrap'),
-  },
   { id: 'account', name: 'Account', path: '/profile', client: true, ready: (p) => p.getByRole('heading', { level: 1, name: 'Asha Menon' }) },
   { id: 'my-sessions', name: 'My sessions', path: '/profile/sessions', client: true, ready: (p) => p.getByText('Meera Nair') },
   { id: 'session-details', name: 'Session details', path: `/profile/sessions/${SESSION_ID}`, client: true, ready: (p) => p.getByText('Meera Nair') },
@@ -443,5 +437,106 @@ test.describe('Therapist profile states', () => {
         await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, opts);
       });
     }
+  }
+});
+
+/* The login (story 3.4; Figma section "Login" 7858:83253). The sheet opens from
+   Home's Log in, as it does inside the site (a sign-in link opened as the first
+   Koott page shows the full page /login instead, lib/loginEntry). It portals into
+   its own data-k-skin="dec12" scope on <body>, so the content area is that scope
+   and Home under the veil is hidden: these shots do not move with Home. The shot
+   is the screen (the veil, the sheet and its floating close button).
+     Login sheet          the phone step, WhatsApp (7858:83254)
+     SMS                  after "Try another way"
+     code                 after Continue: the countdown (7858:84100)
+     wrong code           red boxes, the message and Resend (7858:84877)
+     resend chooser       Resend after a wrong code: SMS / WhatsApp (10280:30363)
+     about you            a number with no account (7858:85266)
+     /login               the full page on its phone step (10280:31284) */
+const NEW_NUMBER = '9000000001';
+const loginSheet = (p) => p.locator('[data-login-scope]').getByRole('dialog');
+const toCode = async (p, phone = LOGIN_PHONE) => {
+  const sheet = loginSheet(p);
+  await sheet.getByRole('textbox', { name: /WhatsApp number/ }).fill(phone);
+  await sheet.getByRole('button', { name: 'Continue' }).click();
+  await sheet.getByRole('heading', { name: 'Enter verification code' }).waitFor({ state: 'visible' });
+  await advance(p, 500);
+};
+const wrongCode = async (p) => {
+  await toCode(p);
+  await loginSheet(p).getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially('111111');
+  await loginSheet(p).getByRole('alert').waitFor({ state: 'visible' });
+  await advance(p, 500);
+};
+const LOGIN_STATES = [
+  { id: 'login-sheet', name: 'Login sheet', act: async () => {} },
+  {
+    id: 'login-sheet-sms',
+    name: 'Login sheet · SMS',
+    act: async (p) => {
+      await loginSheet(p).getByRole('button', { name: 'Try another way' }).click();
+      await advance(p, 500);
+    },
+  },
+  { id: 'login-sheet-code', name: 'Login sheet · code', act: (p) => toCode(p) },
+  { id: 'login-sheet-wrong-code', name: 'Login sheet · wrong code', act: wrongCode },
+  {
+    id: 'login-sheet-resend-chooser',
+    name: 'Login sheet · resend chooser',
+    act: async (p) => {
+      await wrongCode(p);
+      await loginSheet(p).getByRole('button', { name: 'Resend' }).click();
+      await loginSheet(p).getByText('Resend the code on').waitFor({ state: 'visible' });
+      await advance(p, 500);
+    },
+  },
+  {
+    id: 'login-sheet-about-you',
+    name: 'Login sheet · a little about you',
+    act: async (p) => {
+      await toCode(p, NEW_NUMBER);
+      await loginSheet(p).getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
+      await loginSheet(p).getByRole('heading', { name: 'A little about you' }).waitFor({ state: 'visible' });
+      await advance(p, 500);
+    },
+  },
+];
+
+test.describe('Login sheet', () => {
+  for (const st of LOGIN_STATES) {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: '/', width, appOrigin: baseURL });
+        await page.getByText('Meera Nair', { exact: true }).first().waitFor({ state: 'visible' });
+        await settle(page);
+        await page.getByRole('button', { name: 'Log in', exact: true }).first().click();
+        const sheet = loginSheet(page);
+        await sheet.getByRole('heading', { name: 'Enter your WhatsApp number' }).waitFor({ state: 'visible' });
+        await advance(page, 500);
+        await st.act(page);
+        // The pointer off the sheet (over the veil), so no button is drawn hovered.
+        await page.mouse.move(0, 0);
+        await advance(page, 500);
+        await contentArea(page, sheet);
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(page).toHaveScreenshot(`${st.id}-${width}.png`);
+      });
+    }
+  }
+});
+
+test.describe('Login page', () => {
+  for (const width of WIDTHS) {
+    test(`Login page @ ${width}px`, async ({ page, baseURL }) => {
+      const api = await openForCapture(page, { path: '/login', width, appOrigin: baseURL });
+      const anchor = page.locator('[data-login-page]');
+      await page.getByRole('heading', { name: 'Enter your WhatsApp number' }).waitFor({ state: 'visible' });
+      await settle(page);
+      const root = await contentArea(page, anchor);
+      expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+      await expect(root).toHaveScreenshot(`login-page-${width}.png`);
+    });
   }
 });

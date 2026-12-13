@@ -58,8 +58,8 @@ test('a client signs in by phone: the session is an httpOnly cookie; Log out end
   await test.step('Phone and code sign the client in', async () => {
     await page.getByRole('button', { name: 'Log in', exact: true }).click();
     await sheet.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
-    await sheet.getByRole('button', { name: 'Get code' }).click();
-    await sheet.getByRole('textbox', { name: 'Digit 1' }).pressSequentially(LOGIN_CODE);
+    await sheet.getByRole('button', { name: 'Continue' }).click();
+    await sheet.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
     await expect(sheet).toBeHidden();
     await expect(page.getByRole('button', { name: 'My sessions', exact: true })).toBeVisible();
   });

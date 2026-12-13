@@ -52,11 +52,13 @@ test.describe('the server checks staff pages', () => {
       expect(await res.text()).not.toContain('admin-main');
     });
 
-    await test.step('in the browser it ends on the Log In popup, keeping the page for after', async () => {
+    // Story 3.4: a fresh tab lands on the full-page login (/staff-login still sends
+    // people to /?login=1; as the first Koott page in the tab that shows /login).
+    await test.step('in the browser it ends on the full-page login, keeping the page for after', async () => {
       await page.goto('/admin/bookings');
-      await expect(page.getByRole('dialog', { name: 'Sign in to Koott' })).toBeVisible();
-      await expect(page).toHaveURL(`${baseURL}/`);
-      expect(await page.evaluate(() => sessionStorage.getItem('koott_signin_next'))).toBe('/admin/bookings');
+      await expect(page).toHaveURL(`${baseURL}/login?next=${encodeURIComponent('/admin/bookings')}`);
+      await expect(page.getByRole('heading', { name: 'Enter your WhatsApp number' })).toBeVisible();
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('koott_signin_next'))).toBe('/admin/bookings');
     });
 
     await test.step('every portal is checked; the public pages and /staff-login are not', async () => {

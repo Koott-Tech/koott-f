@@ -50,8 +50,8 @@ test('the testing-phase code on a number with an account: koott-b\'s message, no
   const sheet = page.getByRole('dialog', { name: 'Sign in to Koott' });
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await sheet.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
-  await sheet.getByRole('button', { name: 'Get code' }).click();
-  await sheet.getByRole('textbox', { name: 'Digit 1' }).pressSequentially(LOGIN_CODE);
+  await sheet.getByRole('button', { name: 'Continue' }).click();
+  await sheet.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
   await expect(sheet.getByRole('alert')).toHaveText(NEEDS_REAL_CODE);
   await expect(sheet).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('userData') || sessionStorage.getItem('userData'))).toBeNull();
