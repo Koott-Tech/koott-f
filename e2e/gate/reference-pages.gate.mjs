@@ -15,7 +15,7 @@ import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
 import {
   CANCELLED_SESSION_ID, RATE_SESSION_ID, REFUND_ID, SESSION_ID, SINGLE_SESSION_ID,
-  clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionToRate,
+  clientPaymentsEveryBadge, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionToRate,
 } from '../support/mock/fixtures/client.mjs';
 import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
@@ -797,6 +797,39 @@ for (const st of SESSION_DETAILS_STATES) {
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
         expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
         await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  });
+}
+
+/* Payments' other state (story 3.8; Figma 8074:13442). The page's own shots already
+   take the Active refunds banner and the Refund in progress, Refunded and Paid cards;
+   this one adds a Partly refunded pack with no session linked (no View Details), so
+   every badge is in one shot. */
+const PAYMENTS_STATES = [
+  {
+    id: 'payments-every-badge',
+    name: 'Payments · every badge',
+    overrides: { 'GET /clients/payments': clientPaymentsEveryBadge },
+    act: async (p) => { await p.getByText('Partly refunded', { exact: true }).waitFor({ state: 'visible' }); },
+  },
+];
+
+for (const st of PAYMENTS_STATES) {
+  test.describe(`Payments states · ${st.name}`, () => {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: '/profile/payments', width, client: true, appOrigin: baseURL, overrides: st.overrides });
+        const anchor = page.getByText('₹8,100');
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        await st.act(page);
+        await page.mouse.move(0, 0);
+        await advance(page);
+        const root = await contentArea(page, anchor);
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(root).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
       });
     }
   });

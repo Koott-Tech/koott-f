@@ -306,43 +306,83 @@ export function rescheduleSession(ctx) {
   return ctx.raw(200, { success: true, message: 'Session rescheduled successfully', data: { ...s, ...patch } });
 }
 
-/** GET /clients/payments → data (money actually taken, newest first) */
-export const clientPayments = () => ({
-  payments: [
-    {
-      id: 'd4c3b2a1-6666-4f50-b006-000000000003',
-      order_id: 'order_Pq7XkE2mT9aZ1c',
-      amount: 1500,
-      currency: 'INR',
-      state: 'refund_pending',
-      at: '2026-12-02T07:00:00.000Z',
-      plan_label: 'Single session',
-      therapist_name: 'Meera Nair',
-      session_id: 'a6d7e84a-3333-4c2d-9e03-000000000006',
-    },
-    {
-      id: 'd4c3b2a1-6666-4f50-b006-000000000002',
-      order_id: 'order_Pm3QwR8sV4bY7d',
-      amount: 1200,
-      currency: 'INR',
-      state: 'refunded',
-      at: '2026-11-25T08:40:00.000Z',
-      plan_label: 'Single session',
-      therapist_name: 'Arjun Varma',
-      session_id: 'e4b5c628-3333-4c2d-9e03-000000000004',
-    },
-    {
-      id: 'd4c3b2a1-6666-4f50-b006-000000000001',
-      order_id: 'order_Pk1HnJ5cX2eW8f',
-      amount: 8100,
-      currency: 'INR',
-      state: 'paid',
-      at: '2026-11-20T11:04:00.000Z',
-      plan_label: '6 sessions',
-      therapist_name: 'Meera Nair',
-      session_id: 'd93a4b17-3333-4c2d-9e03-000000000003',
-    },
-  ],
+/**
+ * GET /clients/payments → data (money actually taken, newest first), shaped as koott-b's
+ * clientExtrasController.shapePayment answers: `plan_label` in its planLabelOf words
+ * ("1 session", "6 session pack"), `method` in its METHOD_LABEL words, `refunded` the
+ * rupees back, `refund_pending` and the `state` badge it derives from them.
+ */
+const PAYMENTS = [
+  {
+    id: 'd4c3b2a1-6666-4f50-b006-000000000003',
+    at: '2026-12-02T07:00:00.000Z',
+    amount: 1500,
+    currency: 'INR',
+    method: 'UPI',
+    status: 'success',
+    order_id: 'order_Pq7XkE2mT9aZ1c',
+    session_id: 'a6d7e84a-3333-4c2d-9e03-000000000006',
+    refunded: 0,
+    refund_pending: true,
+    therapist_name: 'Meera Nair',
+    plan_label: '1 session',
+    state: 'refund_pending',
+  },
+  {
+    id: 'd4c3b2a1-6666-4f50-b006-000000000002',
+    at: '2026-11-25T08:40:00.000Z',
+    amount: 1200,
+    currency: 'INR',
+    method: 'Card',
+    status: 'success',
+    order_id: 'order_Pm3QwR8sV4bY7d',
+    session_id: 'e4b5c628-3333-4c2d-9e03-000000000004',
+    refunded: 1200,
+    refund_pending: false,
+    therapist_name: 'Arjun Varma',
+    plan_label: '1 session',
+    state: 'refunded',
+  },
+  {
+    id: 'd4c3b2a1-6666-4f50-b006-000000000001',
+    at: '2026-11-20T11:04:00.000Z',
+    amount: 8100,
+    currency: 'INR',
+    method: 'UPI',
+    status: 'success',
+    order_id: 'order_Pk1HnJ5cX2eW8f',
+    session_id: 'd93a4b17-3333-4c2d-9e03-000000000003',
+    refunded: 0,
+    refund_pending: false,
+    therapist_name: 'Meera Nair',
+    plan_label: '6 session pack',
+    state: 'paid',
+  },
+];
+export const clientPayments = () => ({ payments: PAYMENTS });
+
+/**
+ * Story 3.8's gate state: a card of every badge. Adds a pack bought on 28 Nov that came
+ * partly back (₹1,300 of ₹3,600) and has no session linked (koott-b sends `session_id`
+ * null then, so the card has no View Details).
+ */
+export const PART_REFUNDED_PAYMENT = {
+  id: 'd4c3b2a1-6666-4f50-b006-000000000004',
+  at: '2026-11-28T04:15:00.000Z',
+  amount: 3600,
+  currency: 'INR',
+  method: 'Net banking',
+  status: 'success',
+  order_id: 'order_Pn5TgH2kL8qM3r',
+  session_id: null,
+  refunded: 1300,
+  refund_pending: false,
+  therapist_name: 'Arjun Varma',
+  plan_label: '3 session pack',
+  state: 'part_refunded',
+};
+export const clientPaymentsEveryBadge = () => ({
+  payments: [...PAYMENTS.slice(0, 1), PART_REFUNDED_PAYMENT, ...PAYMENTS.slice(1)],
 });
 
 /** GET /clients/packages → data */

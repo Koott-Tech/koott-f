@@ -1,7 +1,7 @@
 /**
- * Payments, Refunds and Refund details (Koott 2.0). My sessions and Session details
- * moved to features/account on CSS Modules (stories 3.6 and 3.7); the rules only
- * they used are gone, and the rest leave as each screen moves (3.8, 3.9).
+ * Refunds and Refund details (Koott 2.0). My sessions, Session details and Payments
+ * moved to features/account on CSS Modules (stories 3.6, 3.7 and 3.8); the rules only
+ * they used are gone, and the rest leave when Refunds moves (3.9).
  *
  * Every size, space, weight and colour is read from the Figma file "Koott 2.0",
  * section Home (WIP), screens "My sessions" (8063:4171), "Session details"
@@ -75,17 +75,6 @@ export const SESSIONS2_CSS = `
 
 /* ───────── body (col gap 24, pad 20/16/40) ───────── */
 .s2-body{display:flex;flex-direction:column;gap:24px;padding:20px 16px 40px;}
-
-/* ───────── active refunds banner (370x66) ───────── */
-.s2-banner{
-  display:flex;align-items:center;gap:12px;width:100%;padding:16px;border-radius:24px;corner-shape:var(--k-corner);
-  background:#fff;border:1px solid var(--line);text-align:left;
-}
-.s2-banner-icon{flex:none;display:flex;width:32px;height:32px;}
-.s2-banner-icon svg{width:32px;height:32px;}
-.s2-banner-text{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:24px;color:var(--ink);}
-.s2-banner-all{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;line-height:20px;color:var(--green);}
-.s2-banner-all svg{width:18px;height:18px;}
 
 /* ───────── the card chassis, shared by sessions and refunds ───────── */
 .s2-list{display:flex;flex-direction:column;gap:16px;}
@@ -219,7 +208,6 @@ export const SESSIONS2_CSS = `
     display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));
     gap:20px;align-items:start;
   }
-  .s2-banner{max-width:560px;}
   /* The detail screens: main column and a side column of the same 370 the design
      gives these cards. */
   .s2-body.is-detail{

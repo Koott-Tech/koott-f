@@ -78,3 +78,41 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });
+
+// Story 3.8: Payments on shared parts. What was paid, with its badge; a refund on its
+// way shows the Active refunds banner, which opens Refunds; View Details opens the
+// session the payment bought. Reached from Account's Payments row.
+test('Payments lists what was paid; the banner opens Refunds and View Details the session', async ({ page, baseURL }) => {
+  const { api } = await startJourney(page, { baseURL, signedIn: true });
+  const card = (text) => page.locator('[data-money-card]').filter({ hasText: text });
+
+  await test.step('Account → Payments: three payments, newest first, each with its badge', async () => {
+    await page.goto('/profile');
+    await page.getByRole('button', { name: 'Payments' }).click();
+    await expect(page).toHaveURL(/\/profile\/payments$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Payments' })).toBeVisible();
+    await expect(page.locator('[data-money-card]')).toHaveCount(3);
+    await expect(page.locator('[data-money-card]').first()).toContainText('₹1,500');
+    await expect(card('₹1,500')).toContainText('Refund in progress');
+    await expect(card('₹1,200')).toContainText('Refunded');
+    await expect(card('₹8,100')).toContainText('Paid');
+    await expect(card('₹8,100')).toContainText('6 session pack · Meera Nair');
+    await expect(card('₹8,100')).toContainText('20 Nov 2026, 4:34 PM'); // India time
+    expect(api.requests.filter((r) => r.path === '/clients/payments')).toHaveLength(1);
+    await scanScreen(page, 'Payments');
+  });
+
+  await test.step('The banner opens Refunds', async () => {
+    await page.getByRole('button', { name: /Active refunds: 1/ }).click();
+    await expect(page).toHaveURL(/\/profile\/refunds$/);
+  });
+
+  await test.step('View Details opens the session it paid for', async () => {
+    await page.goto('/profile/payments');
+    await card('₹8,100').getByRole('button', { name: 'View Details' }).click();
+    await expect(page).toHaveURL(/\/profile\/sessions\/d93a4b17-3333-4c2d-9e03-000000000003$/);
+  });
+
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+});
