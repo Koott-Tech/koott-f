@@ -20,8 +20,8 @@ const RECEIPT = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.17 2.5v1
 /** The booking reference a card shows: the id's first block, upper case (support copies the whole id). */
 export const shortRef = (id) => (id ? String(id).split('-')[0].toUpperCase() : '');
 
-/** A 16 px copy button that shows a tick for a moment. */
-function Copy({ value, label }) {
+/** A 16 px copy button that shows a tick for a moment (MoneyCard, story 3.8, uses it too). */
+export function Copy({ value, label }) {
   const [done, setDone] = useState(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);

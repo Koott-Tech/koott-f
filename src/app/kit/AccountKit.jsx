@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { MoneyCard } from '@/components/composites/MoneyCard';
 import { PackCard } from '@/components/composites/PackCard';
 import { SessionCard } from '@/components/composites/SessionCard';
 import { Icon12 } from '@/components/features/account/shared';
@@ -12,6 +13,8 @@ import styles from './kit.module.css';
    sessions puts it on its root). Account (3.5) reuses it.
    Story 3.7 adds PackCard (Figma 10098:9572), the session pack card Session details
    draws and Account (3.5) adopts, with and without the pack's validity.
+   Story 3.8 adds MoneyCard (Figma 8074:13442), the Payments card the Refunds list
+   (3.9) takes too.
    e2e/journeys/kit.journey.mjs checks them at 390 and 1280. */
 
 const AT = new Date('2026-12-10T18:00:00+05:30');
@@ -24,6 +27,7 @@ export function AccountKit() {
   const [stars, setStars] = useState(0);
   const [opened, setOpened] = useState(0);
   const [booked, setBooked] = useState(0);
+  const [money, setMoney] = useState(0);
   const open = () => setOpened((n) => n + 1);
   return (
     <div className={styles.kit} id="kit-account" data-testid="account-kit" data-k-skin="dec12">
@@ -80,6 +84,29 @@ export function AccountKit() {
           </Labelled>
         </div>
         <p data-testid="pack-card-booked">Booked {booked} times</p>
+      </Section>
+      <Section id="money-card" title="MoneyCard" note="Money on the account screens: the amount and its status in words with its mark, the reference with copy and when, a line under a rule, and View Details when there is something to open.">
+        <div className={styles.cards} data-testid="money-card-demo">
+          <Labelled label="Paid, with details">
+            <div className={styles.bookingCol}>
+              <MoneyCard amount="₹3,399" status={{ label: 'Paid', icon: Icon12.done }} reference="order_Pk1HnJ5cX2eW8f" copyLabel="Copy the payment id"
+                when="16 Nov 2026, 6:12 PM" note="3 session pack · Meera Nair" onViewDetails={() => setMoney((n) => n + 1)} />
+            </div>
+          </Labelled>
+          <Labelled label="Refund in progress">
+            <div className={styles.bookingCol}>
+              <MoneyCard amount="₹999" status={{ label: 'Refund in progress', icon: Icon12.waiting }} reference="order_Pq7XkE2mT9aZ1c" copyLabel="Copy the payment id"
+                when="16 Nov 2026, 6:12 PM" note="1 session · Arjun Varma" onViewDetails={() => setMoney((n) => n + 1)} />
+            </div>
+          </Labelled>
+          <Labelled label="Partly refunded, nothing to open">
+            <div className={styles.bookingCol}>
+              <MoneyCard amount="₹3,600" status={{ label: 'Partly refunded', icon: Icon12.done }} reference="D4C3B2A1" copyValue={ID} copyLabel="Copy the payment id"
+                when="28 Nov 2026, 9:45 AM" note="3 session pack · Arjun Varma" />
+            </div>
+          </Labelled>
+        </div>
+        <p data-testid="money-card-opened">Opened {money} times</p>
       </Section>
     </div>
   );

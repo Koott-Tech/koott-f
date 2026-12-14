@@ -1,1 +1,1 @@
-export { SessionCard, SessionTime, shortRef, default } from './SessionCard';
+export { SessionCard, SessionTime, Copy, shortRef, default } from './SessionCard';

@@ -30,7 +30,6 @@ import { UNSAFE_PortalProvider } from 'react-aria';
 import { clientApi } from '@/lib/api/client';
 import { SessionCard } from '@/components/composites/SessionCard';
 import { Button } from '@/components/primitives/Button';
-import { Icon as KIcon } from '@/components/primitives/Icon';
 import { IconButton } from '@/components/primitives/IconButton';
 import { Segment, Segmented, SegmentedList } from '@/components/primitives/Segmented';
 import { Skeleton } from '@/components/primitives/Skeleton';
@@ -40,6 +39,7 @@ import { IST } from '@/lib/sessionClock';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import SessionNote from './SessionNote';
+import { RefundsBanner } from './RefundsBanner';
 import { kindOf, nameOf, photoOf, placeOf, startOf, statusOf } from './shared';
 import styles from './account.module.css';
 
@@ -223,13 +223,7 @@ export default function MySessions() {
 
           <div className={styles.body}>
             {openRefunds.length > 0 && (
-              <button type="button" className={styles.banner} onClick={() => router.push('/profile/refunds')}>
-                <span className={styles.bannerIcon} aria-hidden="true">
-                  <img src="/design/account/refunds.svg" alt="" width={32} height={32} style={{ width: 32, height: 32 }} />
-                </span>
-                <span className={styles.bannerText}>Active refunds: {openRefunds.length}</span>
-                <span className={styles.bannerAll}>View all <KIcon name="chevron-right" size={16} tone="current" /></span>
-              </button>
+              <RefundsBanner count={openRefunds.length} onOpen={() => router.push('/profile/refunds')} />
             )}
 
             <Segmented selectedKey={tab} onSelectionChange={setTab} className={styles.tabs}>

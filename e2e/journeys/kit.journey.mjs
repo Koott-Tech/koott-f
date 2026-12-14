@@ -1020,6 +1020,22 @@ for (const width of [390, 1280]) {
         await expect(page.getByTestId('pack-card-booked')).toHaveText('Booked 1 times');
       });
 
+      await test.step('MoneyCard: amount in primary text, the badge in words, the reference, View Details only when given', async () => {
+        const cards = page.getByTestId('money-card-demo').locator('[data-money-card]');
+        await expect(cards).toHaveCount(3);
+        const paid = cards.nth(0);
+        await paid.scrollIntoViewIfNeeded();
+        for (const t of ['₹3,399', 'Paid', 'ID:', 'order_Pk1HnJ5cX2eW8f', '16 Nov 2026, 6:12 PM', '3 session pack · Meera Nair']) {
+          await expect(paid.getByText(t, { exact: true })).toBeVisible();
+        }
+        await expect(paid.getByText('₹3,399', { exact: true })).toHaveCSS('color', 'rgb(28, 36, 31)'); // text-primary (03-account L1)
+        await expect(cards.nth(2).getByRole('button', { name: 'View Details' })).toHaveCount(0);
+        const box = await paid.boundingBox();
+        expect(box.width).toBeLessThanOrEqual(370);
+        await paid.getByRole('button', { name: 'View Details' }).click();
+        await expect(page.getByTestId('money-card-opened')).toHaveText('Opened 1 times');
+      });
+
       await test.step('axe: no serious or critical violations in the section', async () => {
         const record = await scanScreen(page, `Kit · account composites @${width}`, { include: '#kit-account' });
         expect(record.violations.filter((v) => !v.exception), 'serious or critical axe violations').toEqual([]);

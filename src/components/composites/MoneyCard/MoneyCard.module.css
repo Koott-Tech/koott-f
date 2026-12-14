@@ -1,0 +1,103 @@
+/* MoneyCard (story 3.8; Figma 8074:13442's card, 370 wide at 402). Tokens only.
+   The chassis, the ID row and the View Details rail are SessionCard's (My sessions);
+   the amount is primary text as the Refunds list draws it (8059:25521, 03-account L1).
+   Rules that restyle a primitive (Button, StatusPill) carry two classes so they win
+   whatever order the modules load in. */
+
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  box-shadow: var(--shadow-k-xs);
+  color: var(--color-k-text-primary);
+  font-family: var(--font-k-sans);
+}
+.card *,
+.card *::before,
+.card *::after { box-sizing: border-box; }
+
+/* ── the amount and status, then the reference and when (pad 16, gap 16) ── */
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+  padding: var(--spacing-k-16);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-12);
+  flex-wrap: wrap;
+}
+.amount {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -.09px;
+  color: var(--color-k-text-primary);
+}
+.card .status {
+  flex: none;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-k-text-primary);
+}
+.card .status svg { flex: none; width: 18px; height: 18px; }
+.id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.idK {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
+.idV,
+.when {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--color-k-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rule { height: 1px; background: var(--color-k-border-default); }
+
+/* ── the line under the rule (pad 16; body text) ── */
+.note {
+  margin: 0;
+  padding: var(--spacing-k-16);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-k-text-body);
+}
+
+/* ── the View Details rail (as SessionCard's) ── */
+.card .rail {
+  height: 36px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  corner-shape: initial;
+  background: var(--color-k-action-quiet);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
