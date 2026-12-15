@@ -14,8 +14,8 @@ import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
 import {
-  CANCELLED_SESSION_ID, RATE_SESSION_ID, REFUND_ID, SESSION_ID, SINGLE_SESSION_ID,
-  clientPaymentsEveryBadge, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionToRate,
+  CANCELLED_SESSION_ID, OPEN_REFUND_ID, RATE_SESSION_ID, REFUND_ID, SESSION_ID, SINGLE_SESSION_ID,
+  clientPaymentsEveryBadge, clientRefundsCouponNoMethod, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionToRate,
 } from '../support/mock/fixtures/client.mjs';
 import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
@@ -844,6 +844,47 @@ for (const st of PAYMENTS_STATES) {
         await anchor.first().waitFor({ state: 'visible' });
         await settle(page);
         await st.act(page);
+        await page.mouse.move(0, 0);
+        await advance(page);
+        const root = await contentArea(page, anchor);
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(root).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  });
+}
+
+/* Refund details' other states (story 3.9; Figma 8063:4596). The page's own shots are
+   the Refunds list (one refund in progress, one completed) and the completed refund's
+   details (paid by card); these are the refund still on its way (the orange clock, the
+   timeline's last step to come, paid by UPI) and the completed one as if booked with a
+   coupon and with no method or paid-at stored (the saved strip, "the account you paid
+   from", no "Paid on"). The estimate on the list comes from the gate's fixed clock. */
+const REFUND_DETAILS_STATES = [
+  {
+    id: 'refund-details-open',
+    name: 'Refund details · in progress',
+    path: `/profile/refunds/${OPEN_REFUND_ID}`,
+    heading: 'Refund on its way',
+  },
+  {
+    id: 'refund-details-coupon',
+    name: 'Refund details · coupon, no method stored',
+    path: `/profile/refunds/${REFUND_ID}`,
+    heading: 'Refund completed',
+    overrides: { 'GET /clients/refunds': clientRefundsCouponNoMethod },
+  },
+];
+
+for (const st of REFUND_DETAILS_STATES) {
+  test.describe(`Refund details states · ${st.name}`, () => {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: st.path, width, client: true, appOrigin: baseURL, overrides: st.overrides });
+        const anchor = page.getByRole('heading', { name: st.heading });
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
         await page.mouse.move(0, 0);
         await advance(page);
         const root = await contentArea(page, anchor);

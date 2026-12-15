@@ -1,15 +1,14 @@
 'use client';
 
 /**
- * /profile/refunds/[id] — the Koott 2.0 "Refund details" screen.
- *
- * On Next 14 route params are a plain object, so they are read with useParams.
+ * /profile/refunds/[id] — Refund details on shared parts and the 12 Dec design
+ * (story 3.9; Figma 8063:4596). The id is read with useParams.
  */
 
 import { useParams } from 'next/navigation';
-import { RefundDetails2 } from '@/components/sessions2/Refunds2';
+import { RefundDetails } from '@/components/features/account/Refunds';
 
 export default function RefundDetailsPage() {
   const { id } = useParams();
-  return <RefundDetails2 refundId={String(id || '')} />;
+  return <RefundDetails refundId={String(id || '')} />;
 }

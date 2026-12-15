@@ -1,9 +1,9 @@
 'use client';
 
-/** /profile/refunds — the Koott 2.0 "Refunds" screen. */
+/** /profile/refunds — Refunds on shared parts and the 12 Dec design (story 3.9; Figma 8063:4520). */
 
-import { Refunds2 } from '@/components/sessions2/Refunds2';
+import Refunds from '@/components/features/account/Refunds';
 
 export default function RefundsPage() {
-  return <Refunds2 />;
+  return <Refunds />;
 }

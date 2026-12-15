@@ -208,6 +208,12 @@ export const clientProfile = () => ({ client: CLIENT_PROFILE });
 
 /** The refund the refund details page opens: /profile/refunds/<REFUND_ID>. */
 export const REFUND_ID = 'f2b8c1d3-5555-4e4f-a005-000000000001';
+/** The refund still on its way (story 3.9's gate state refund-details-open). */
+export const OPEN_REFUND_ID = '0c9e8d7b-5555-4e4f-a005-000000000002';
+
+/* Each refund carries its payment's method and paid-at as koott-b answers them since
+   3.14 (`payment_method` Razorpay's word in lower case or null, `paid_at` ISO or null):
+   the same payments /clients/payments lists (Card on 25 Nov, UPI on 2 Dec). */
 
 export const REFUNDS = [
   {
@@ -223,9 +229,11 @@ export const REFUNDS = [
     refunded_at: '2026-12-03T09:00:00.000Z',
     updated_at: '2026-12-03T09:00:00.000Z',
     session: sessionById('e4b5c628-3333-4c2d-9e03-000000000004'),
+    payment_method: 'card',
+    paid_at: '2026-11-25T08:40:00.000Z',
   },
   {
-    id: '0c9e8d7b-5555-4e4f-a005-000000000002',
+    id: OPEN_REFUND_ID,
     session_id: 'a6d7e84a-3333-4c2d-9e03-000000000006',
     status: 'approved',
     currency: 'INR',
@@ -245,11 +253,31 @@ export const REFUNDS = [
       psychologist: who(MEERA),
       created_at: '2026-12-02T07:00:00.000Z',
     }),
+    payment_method: 'upi',
+    paid_at: '2026-12-02T07:00:00.000Z',
   },
 ];
 
 /** GET /clients/refunds → data (newest first, as koott-b orders them) */
 export const clientRefunds = (state = {}) => ({ refunds: [...(state.addedRefunds || []), ...REFUNDS] });
+
+/**
+ * Story 3.9's gate state refund-details-coupon: the completed refund as if its session
+ * had been booked with FIRSTSTEP (₹200 off ₹1,200, so ₹1,000 paid and refunded), and an
+ * older payment with no method or paid-at stored (koott-b answers null for both): the
+ * words fall back to "the account you paid from" and the IDs block has no "Paid on".
+ */
+export const clientRefundsCouponNoMethod = (ctx) => ({
+  refunds: clientRefunds(ctx.state).refunds.map((r) => (r.id !== REFUND_ID ? r : {
+    ...r,
+    amount_paid: 1000,
+    amount_suggested: 1000,
+    amount_refunded: 1000,
+    payment_method: null,
+    paid_at: null,
+    session: { ...r.session, price: 1200, discount_amount: 200, amount: 1000, coupon_code: 'FIRSTSTEP' },
+  })),
+});
 
 // koott-b utils/sessionCancel.js: the statuses a client can still cancel.
 const LIVE = ['booked', 'rescheduled', 'confirmed', 'scheduled', 'upcoming'];
@@ -287,6 +315,9 @@ export function cancelSession(ctx, now = FIXED_NOW_MS) {
     refunded_at: null,
     updated_at: at,
     session: { ...s, status: 'canceled' },
+    // The pack's payment (UPI, 20 Nov), as koott-b reads it through the session (3.14).
+    payment_method: 'upi',
+    paid_at: '2026-11-20T11:04:00.000Z',
   }, ...added];
   return ctx.raw(200, {
     success: true,

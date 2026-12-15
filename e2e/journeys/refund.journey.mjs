@@ -72,7 +72,24 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
     await newRefund.getByRole('button', { name: 'View Details' }).click();
     await expect(page).toHaveURL(/\/profile\/refunds\/f2b8c1d3-5555-4e4f-a005-000000000101/);
     await expect(page.getByText('₹1,100').first()).toBeVisible();
+    // Story 3.9: the pack's payment method (3.14) named, the estimate as an estimate, the IDs block.
+    await expect(page.getByRole('heading', { level: 1, name: 'Refund on its way' })).toBeVisible();
+    await expect(page.getByText('₹1,100 will reach your UPI account in 5 to 7 working days.')).toBeVisible();
+    await expect(page.getByText('To your UPI account')).toBeVisible();
+    await expect(page.getByText('Usually 5 to 7 working days')).toBeVisible();
+    await expect(page.getByText('20 Nov 2026, 4:34 PM · UPI')).toBeVisible();
     await scanScreen(page, 'Refund details · new refund');
+  });
+
+  await test.step('Back returns to Refunds; the completed refund names its card', async () => {
+    await page.getByRole('button', { name: 'Go back' }).click();
+    await expect(page).toHaveURL(/\/profile\/refunds$/);
+    await card('E4B5C628').getByRole('button', { name: 'View Details' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Refund completed' })).toBeVisible();
+    await expect(page.getByText('₹1,200 was sent back to your card account on 03 Dec 2026.')).toBeVisible();
+    await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+    expect(api.requests.some((r) => r.path === '/clients/refunds')).toBe(true);
+    await scanScreen(page, 'Refund details · completed');
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
