@@ -90,6 +90,26 @@ export function addWorkingDays(iso, days) {
   return d;
 }
 
+/**
+ * addWorkingDays on India's calendar (story 3.9): the weekdays are IST's, whatever the
+ * machine's zone, so a refund's "Expected by" is the same day for every visitor and on
+ * every test runner. For a visitor in India it is exactly addWorkingDays. IST has no
+ * summer time, so the day steps are a fixed +5:30 shift.
+ */
+const IST_SHIFT_MS = 330 * 60_000;
+export function addWorkingDaysIST(iso, days) {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return null;
+  const d = new Date(t + IST_SHIFT_MS); // read with UTC getters: IST wall-clock
+  let left = days;
+  while (left > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) left -= 1;
+  }
+  return new Date(d.getTime() - IST_SHIFT_MS);
+}
+
 /** "INR 200", "$200": the currency code or symbol, then the whole amount; '' when not a number. */
 export const formatCurrency = (amount, currencyCode = 'INR') => {
   if (amount === null || amount === undefined || isNaN(Number(amount))) return '';

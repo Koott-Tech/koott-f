@@ -27,7 +27,7 @@ const KIND_LABEL = { primary: 'Primary', secondary: 'Secondary', quiet: 'Quiet',
 const KIND_TEXT = { primary: 'Book a session', secondary: 'Log in', quiet: 'View all', ghost: 'See all', danger: 'Cancel booking', book: 'Book' };
 const SIZE_LABEL = { lg: 'lg 48', md: 'md 40', sm: 'sm 32' };
 const STATE_ROWS = ['default', 'hover', 'pressed', 'focus', 'disabled', 'loading'];
-const PILL_TEXT = { success: 'Paid', error: 'Cancelled', warning: 'Payment pending', info: 'Upcoming', offer: '20% off' };
+const PILL_TEXT = { success: 'Paid', error: 'Cancelled', warning: 'Payment pending', info: 'Upcoming', offer: '20% off', quiet: 'Cancelled' };
 const SESSIONS = [
   { id: 's1', who: 'Irene Cherian', when: 'Thu 10 Dec, 7:30 pm', status: 'Upcoming' },
   { id: 's2', who: 'Anu Joseph', when: 'Mon 7 Dec, 6:00 pm', status: 'Done' },

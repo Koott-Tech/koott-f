@@ -369,7 +369,7 @@ export default function SessionDetails({ sessionId }) {
                   saved={off > 0 ? `You saved ${money(off, 'INR')} on this booking` : null}
                   savedTone="green"
                   savedArt={(
-                    <span className={styles.couponArt} aria-hidden="true">
+                    <span className={shell.couponArt} aria-hidden="true">
                       <img src="/design/account/coupon-saved.svg" alt="" width={58} height={51} style={{ width: 58, height: 51 }} />
                     </span>
                   )}

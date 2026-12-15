@@ -162,6 +162,21 @@
 }
 .heroLine strong { font-weight: 700; }
 
+/* ── the coupon illustration in a paid bill's saved strip (story 3.7, 10101:11832;
+   shared with Refund details in 3.9): a 36×26 place; its glow spills past it. ── */
+.couponArt {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 26px;
+}
+.couponArt img {
+  position: absolute;
+  top: -12px;
+  left: -10.74px;
+  max-width: none;
+}
+
 /* ── tablet (768 to 899): two cards across ── */
 @media (min-width: 768px) and (max-width: 899px) {
   .shell { max-width: 720px; }

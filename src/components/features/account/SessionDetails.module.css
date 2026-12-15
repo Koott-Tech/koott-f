@@ -117,19 +117,7 @@
   gap: var(--spacing-k-16);
 }
 .section .bill { box-shadow: none; }
-/* The coupon illustration's 36×26 place (10101:11832); its glow spills past it. */
-.couponArt {
-  position: relative;
-  flex: none;
-  width: 36px;
-  height: 26px;
-}
-.couponArt img {
-  position: absolute;
-  top: -12px;
-  left: -10.74px;
-  max-width: none;
-}
+/* The coupon illustration's place is account.module.css's .couponArt (3.9 shares it). */
 
 /* ── View Invoice (8064:26072) ── */
 .rowlist {

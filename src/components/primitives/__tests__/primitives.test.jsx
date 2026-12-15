@@ -213,7 +213,7 @@ describe('display parts', () => {
     );
     expect(screen.getByRole('img', { name: 'Asha Menon' })).toHaveTextContent('AM');
     expect(screen.getByAltText('Irene Cherian')).toBeInTheDocument();
-    expect(() => render(<Avatar name="x" size={40} />)).toThrow(/size 40/);
+    expect(() => render(<Avatar name="x" size={36} />)).toThrow(/size 36/);
   });
 });
 

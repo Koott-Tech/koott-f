@@ -31,3 +31,22 @@ export const CANCEL_REFUND_LINE = `Cancel up to ${CANCEL_WINDOW_HOURS} hours bef
 
 /** "Unused sessions in your pack stay valid for 90 days." — the days come from the package. */
 export const packValidityLine = (days: number): string => `Unused sessions in your pack stay valid for ${days} days.`;
+
+/*
+ * Refunds and Refund details (story 3.9; Figma 8063:4596, 10098:11665, 10098:11767).
+ * Figma's words (X3), on the go-live copy review beside REFUND_RULE: the screens say
+ * "5 to 7 working days" in words, the rule says "5–7". `account` is where the money
+ * goes: "your UPI account", or REFUND_ACCOUNT_FALLBACK when the method is not known (A4).
+ */
+
+/** "the account you paid from" — when the payment method is missing or not in the label map. */
+export const REFUND_ACCOUNT_FALLBACK = 'the account you paid from';
+
+/** "Usually 5 to 7 working days" — the timeline's last step until the money is back. */
+export const REFUND_USUAL_DAYS = 'Usually 5 to 7 working days';
+
+/** "₹999 will reach your UPI account in 5 to 7 working days." */
+export const refundOnItsWayLine = (amount: string, account: string): string => `${amount} will reach ${account} in 5 to 7 working days.`;
+
+/** "₹1,200 was sent back to your UPI account on 03 Dec 2026." */
+export const refundSentLine = (amount: string, account: string, day: string): string => `${amount} was sent back to ${account} on ${day}.`;

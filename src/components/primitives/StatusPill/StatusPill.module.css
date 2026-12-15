@@ -17,3 +17,13 @@
 .warning { background: var(--color-k-status-warning-bg); color: var(--color-k-status-warning-text); }
 .info { background: var(--color-k-status-info-bg); color: var(--color-k-status-info-text); }
 .offer { background: var(--color-k-accent-badge-bg); color: var(--color-k-text-accent); }
+
+/* Quiet (story 3.9; Figma 8063:4686, Refund details' "Cancelled" chip): a grey chip,
+   surface-quiet with secondary text, 12 semibold, padding 4/10, full radius. */
+.quiet {
+  padding: var(--spacing-k-4) 10px;
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-quiet);
+  color: var(--color-k-text-secondary);
+  font-weight: 600;
+}

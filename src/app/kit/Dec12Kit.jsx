@@ -77,6 +77,7 @@ function Parts({ skin, title }) {
         <Chip defaultSelected>Anxiety</Chip>
         <StatusPill tone="success">Paid</StatusPill>
         <StatusPill tone="error">Cancelled</StatusPill>
+        <StatusPill tone="quiet">Cancelled</StatusPill>
       </Labelled>
       <Labelled label="Roles">
         <div className={styles.swatchGrid}>
