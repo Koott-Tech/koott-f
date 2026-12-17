@@ -24,6 +24,7 @@ import {
   isPsychiatristRecord, istToInstant, toTimeOfDay, ymd,
 } from '@/lib/sessionSlots';
 import { whatsappUrl } from '@/lib/contact';
+import { goBack, therapistProfileHref } from '@/lib/clientJourney';
 import {
   VERIFIED_FOR_MS, VERIFIED_KEY, clearBookingHandoff, readBookingHandoff,
 } from './BookingGate';
@@ -515,10 +516,13 @@ export function useBookingFlow(slug) {
   const leaveTo = () => { const to = leaveAsk.href; clearDraft(); setLeaveAsk(null); setLeaveAsked(true); router.push(to); };
   useEffect(() => { if (step === 4) setLeaveAsked(false); }, [step]);
 
+  /* Leaving booking (story 3.12): back through in-app history, else this therapist's
+     profile (never off Koott). The first step's Back and closing the number check. */
+  const leave = () => goBack(router, therapist ? therapistProfileHref(therapist) : `/service-page/${slug}`);
   const back = () => {
     if (modeOpen) { setModeOpen(false); return; }
-    if (pkgMode) { if (step <= 1) router.back(); else setStep(1); return; }
-    if (needsPhone || step === 0) router.back();
+    if (pkgMode) { if (step <= 1) leave(); else setStep(1); return; }
+    if (needsPhone || step === 0) leave();
     else if (step === 1) setStep(2);
     else if (step === 2) setStep(0);
     else if (step === 4) setStep(3);       // review → Booking for (every booking)
@@ -592,7 +596,7 @@ export function useBookingFlow(slug) {
   useEffect(() => { if (slotNotice) trackPopup('slot_unavailable', 'shown'); }, [slotNotice]);
 
   return {
-    slug, router, user, authLoading, isAuthenticated, logout, signedIn,
+    slug, router, leave, user, authLoading, isAuthenticated, logout, signedIn,
     zoneId, tz, todayKey, chooseZone, zoneOpen, setZoneOpen,
     step, setStep, therapist, packages, loadErr, tax, name,
     kind, typeChoices, chooseKind, isPsychiatrist,

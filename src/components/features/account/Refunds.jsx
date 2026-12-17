@@ -26,6 +26,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { goBack } from '@/lib/clientJourney';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api/client';
 import { Bill, PriceRow } from '@/components/composites/Bill';
@@ -118,7 +119,7 @@ export default function Refunds() {
     <div className={shell.page} data-k-skin="dec12" data-refunds="">
       <div className={shell.shell}>
         <div className={shell.top}>
-          <IconButton icon="chevron-left" aria-label="Go back" onPress={() => router.push('/profile/sessions')} />
+          <IconButton icon="chevron-left" aria-label="Go back" onPress={() => goBack(router, '/profile/sessions')} />
           <HelpButton />
         </div>
 
@@ -175,7 +176,8 @@ export function RefundDetails({ refundId }) {
   const { rows, status: readStatus } = useRefunds();
   const r = readStatus === 'ready' ? rows.find((x) => String(x.id) === String(refundId)) || null : null;
   const status = readStatus === 'ready' && !r ? 'missing' : readStatus;
-  const toRefunds = () => router.push('/profile/refunds');
+  // Story 3.12: back through in-app history, else Refunds.
+  const toRefunds = () => goBack(router, '/profile/refunds');
 
   if (status !== 'ready') {
     return (

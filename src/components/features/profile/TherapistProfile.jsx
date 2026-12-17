@@ -34,6 +34,7 @@ import { StoryViewer } from '@/components/composites/StoryViewer';
 import { VOICE_PLACEHOLDER } from '@/components/composites/TherapistCard';
 import { openBooking } from '@/components/features/booking/BookingGate';
 import { therapistSlug } from '@/lib/therapistSlug';
+import { goBack } from '@/lib/clientJourney';
 import { scrollToY } from '@/lib/smoothScroll';
 import { IST, addDays, dayKey, fetchSlots, isPsychiatristRecord } from '@/lib/sessionSlots';
 import { whenLabel } from '@/lib/nextAvailable';
@@ -311,7 +312,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
         <div className={styles.wrap}>
           {/* ── back, the name pill once the name has scrolled away, share ── */}
           <div className={clsx(styles.bar, pinned && styles.isPinned)} ref={(el) => { secs.current.bar = el; }}>
-            <button type="button" className={styles.round} onClick={() => router.back()} aria-label="Go back">{I.back}</button>
+            <button type="button" className={styles.round} onClick={() => goBack(router, '/book-malayali-psychologists')} aria-label="Go back">{I.back}</button>
             <button type="button" className={styles.pill} onClick={() => scrollToY(0)} aria-hidden={!pinned} tabIndex={pinned ? 0 : -1}>
               {photo ? <img src={photo} alt="" style={{ width: 26, height: 26 }} /> : <span className={styles.pillInitials}>{initials(name)}</span>}
               <span>{name}</span>

@@ -25,6 +25,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { goBack } from '@/lib/clientJourney';
 import { useRouter } from 'next/navigation';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { clientApi } from '@/lib/api/client';
@@ -205,7 +206,7 @@ export default function MySessions() {
       <div className={styles.page} data-k-skin="dec12" data-my-sessions="" ref={rootRef}>
         <div className={styles.shell}>
           <div className={styles.top}>
-            <IconButton icon="chevron-left" aria-label="Go back" onPress={() => router.push('/profile')} />
+            <IconButton icon="chevron-left" aria-label="Go back" onPress={() => goBack(router, '/profile')} />
             <Button
               kind="secondary"
               size="sm"

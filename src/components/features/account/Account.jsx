@@ -40,7 +40,7 @@ import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { IconButton } from '@/components/primitives/IconButton';
 import { Skeleton } from '@/components/primitives/Skeleton';
-import { hasInAppHistory, joinLabel, packLeftToBook } from '@/lib/clientJourney';
+import { goBack, joinLabel, packLeftToBook } from '@/lib/clientJourney';
 import { countryOfZone, flagEmoji } from '@/lib/timeZoneCountry';
 import { useJoinWindow } from '@/lib/useJoinWindow';
 import { IST } from '@/lib/sessionClock';
@@ -201,11 +201,8 @@ export default function Account() {
   const goToSession = useCallback(() => {
     router.push(session?.id ? `/profile/sessions/${session.id}` : '/profile/sessions');
   }, [router, session?.id]);
-  // Opened straight from a link there is no in-app page to go back to, so Home.
-  const goBack = useCallback(() => {
-    if (hasInAppHistory(typeof window === 'undefined' ? null : window)) router.back();
-    else router.push('/');
-  }, [router]);
+  // Opened straight from a link there is no in-app page to go back to, so Home (story 3.12's rule).
+  const toBack = useCallback(() => goBack(router, '/'), [router]);
 
   const primary = !session ? null : place.inPerson
     /* Never disabled: directions are useful well before the session. With no address
@@ -218,7 +215,7 @@ export default function Account() {
       <div className={shell.page} data-k-skin="dec12" data-account="" ref={rootRef}>
         <div className={shell.shell}>
           <div className={shell.top}>
-            <IconButton icon="chevron-left" aria-label="Go back" onPress={goBack} />
+            <IconButton icon="chevron-left" aria-label="Go back" onPress={toBack} />
           </div>
 
           <div className={styles.body}>

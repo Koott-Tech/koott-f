@@ -8,7 +8,8 @@ import '@testing-library/jest-dom';
 jest.mock('next/font/google', () => ({ Gochi_Hand: () => ({ className: 'hand' }) }));
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush, back: mockBack }) }));
+const mockReplace = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }) }));
 const mockLogout = jest.fn();
 jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: null, logout: mockLogout }) }));
 const api = {
@@ -59,6 +60,7 @@ beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
   mockPush.mockReset();
   mockBack.mockReset();
+  mockReplace.mockReset();
   mockLogout.mockReset();
 });
 
@@ -118,7 +120,9 @@ describe('the five blocks, from the same three reads', () => {
   test('Back goes Home when there is no in-app history', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-    expect(mockPush).toHaveBeenCalledWith('/');
+    // Story 3.12: with a replace, so a second Back does not come back here.
+    expect(mockReplace).toHaveBeenCalledWith('/');
+    expect(mockPush).not.toHaveBeenCalled();
     expect(mockBack).not.toHaveBeenCalled();
   });
 });

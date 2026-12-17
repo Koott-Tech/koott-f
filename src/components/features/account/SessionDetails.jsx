@@ -45,7 +45,7 @@ import { Icon as KIcon } from '@/components/primitives/Icon';
 import { IconButton } from '@/components/primitives/IconButton';
 import { Skeleton } from '@/components/primitives/Skeleton';
 import { Stars } from '@/components/primitives/Stars';
-import { joinLabel, packLeftToBook, therapistProfileHref } from '@/lib/clientJourney';
+import { goBack, joinLabel, packLeftToBook, therapistProfileHref } from '@/lib/clientJourney';
 import { useJoinWindow } from '@/lib/useJoinWindow';
 import { IST } from '@/lib/sessionClock';
 import { dayOf, money, stampOf, whenOf } from '@/lib/format';
@@ -218,7 +218,8 @@ export default function SessionDetails({ sessionId }) {
     }
   }, [sessionId, stars, rated, rateBusy]);
 
-  const toSessions = useCallback(() => router.push('/profile/sessions'), [router]);
+  // Story 3.12: back through in-app history, else My sessions.
+  const toSessions = useCallback(() => goBack(router, '/profile/sessions'), [router]);
   /* Reschedule, Change therapist and Cancel Booking go where their 24-hour rules and
      popups live today (/dashboard), as "Reschedule or cancel" does; 5.2 brings a sheet. */
   const menuChange = useCallback(() => router.push('/dashboard'), [router]);

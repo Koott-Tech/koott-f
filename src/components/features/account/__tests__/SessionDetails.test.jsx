@@ -8,7 +8,9 @@ import '@testing-library/jest-dom';
 
 jest.mock('next/font/google', () => ({ Gochi_Hand: () => ({ className: 'hand' }) }));
 const mockPush = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+// Story 3.12: Back with no in-app history (jsdom) replaces the page with its fallback.
+const mockReplace = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }));
 const api = {
   getSession: jest.fn(),
   getClientPackages: jest.fn(),
@@ -64,7 +66,7 @@ beforeAll(() => {
   jest.useFakeTimers({ now: new Date('2026-12-08T04:30:00.000Z'), doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate'] });
 });
 afterAll(() => jest.useRealTimers());
-beforeEach(() => { Object.values(api).forEach((f) => f.mockReset()); mockPush.mockReset(); });
+beforeEach(() => { Object.values(api).forEach((f) => f.mockReset()); mockPush.mockReset(); mockReplace.mockReset(); });
 
 describe('a completed single session', () => {
   test('no Plan row and no pack card; Book a follow-up goes to the therapist', async () => {
@@ -92,7 +94,7 @@ describe('a completed single session', () => {
     expect(screen.queryByRole('button', { name: 'Book a follow-up' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reschedule or cancel' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-    expect(mockPush).toHaveBeenCalledWith('/profile/sessions');
+    expect(mockReplace).toHaveBeenCalledWith('/profile/sessions');
   });
 });
 
@@ -151,7 +153,7 @@ describe('an upcoming session', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reschedule or cancel' }));
     expect(mockPush).toHaveBeenCalledWith('/dashboard');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(mockPush).toHaveBeenCalledWith('/profile/sessions');
+    expect(mockReplace).toHaveBeenCalledWith('/profile/sessions');
   });
 
   test('the ⋮ menu lists the four actions, and Cancel Booking goes to /dashboard', async () => {

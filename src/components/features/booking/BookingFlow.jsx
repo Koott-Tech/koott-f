@@ -310,11 +310,11 @@ export default function BookingFlow({ slug }) {
       </EditSheet>
 
       {/* The number check, as a bottom sheet over the first step. Closing it leaves the
-          booking (router.back(); 3.12 owns Back). */}
+          booking: back through in-app history, else the therapist's profile (3.12). */}
       <PhoneOtpFlow
         open={Boolean(therapist) && f.needsPhone && !f.authLoading && !f.paidDone && !f.booked && !f.packageParam}
         title="Enter your WhatsApp number"
-        onClose={() => f.router.back()}
+        onClose={f.leave}
         verifyExtras={{ psychologistId: therapist?.id, analytics: analyticsContext() }}
         createExtras={{ psychologistId: therapist?.id }}
         onCodeVerified={() => track('phone_verified', {}, { psychologistId: therapist?.id })}

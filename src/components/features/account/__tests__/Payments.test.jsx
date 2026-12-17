@@ -6,7 +6,9 @@ import '@testing-library/jest-dom';
 // Payments2; times are India's, so it reads the same under TZ=UTC and TZ=America/Los_Angeles.
 
 const mockPush = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+// Story 3.12: Back with no in-app history (jsdom) replaces the page with its fallback.
+const mockReplace = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }));
 const api = { getPayments: jest.fn() };
 jest.mock('../../../../lib/api/client', () => ({ clientApi: new Proxy({}, { get: (_, k) => (...a) => api[k](...a) }) }));
 
@@ -29,7 +31,7 @@ async function open() {
   await act(async () => { render(<Payments />); });
 }
 
-beforeEach(() => { api.getPayments.mockReset(); mockPush.mockReset(); });
+beforeEach(() => { api.getPayments.mockReset(); mockPush.mockReset(); mockReplace.mockReset(); });
 
 test('one card per payment, newest first as sent: amount, badge, order id, IST time, plan · therapist', async () => {
   api.getPayments.mockResolvedValue({ data: { payments: [
@@ -90,7 +92,7 @@ test('Back goes to /profile; Help opens WhatsApp with the payment question', asy
   api.getPayments.mockResolvedValue({ data: { payments: [] } });
   await open();
   fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-  expect(mockPush).toHaveBeenCalledWith('/profile');
+  expect(mockReplace).toHaveBeenCalledWith('/profile');
   const help = screen.getByRole('link', { name: /Help/ });
   expect(help.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=Hi%20Koott%2C%20I%20have%20a%20question%20about%20a%20payment\.$/);
   expect(help).toHaveAttribute('target', '_blank');

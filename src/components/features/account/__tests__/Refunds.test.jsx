@@ -8,7 +8,9 @@ import '@testing-library/jest-dom';
 // Times are India's, so this reads the same under TZ=UTC and TZ=America/Los_Angeles.
 
 const mockPush = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+// Story 3.12: Back with no in-app history (jsdom) replaces the page with its fallback.
+const mockReplace = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }));
 const api = { getRefunds: jest.fn() };
 jest.mock('../../../../lib/api/client', () => ({ clientApi: new Proxy({}, { get: (_, k) => (...a) => api[k](...a) }) }));
 
@@ -63,7 +65,7 @@ const OPEN = {
   paid_at: '2026-12-02T07:00:00.000Z',
 };
 
-beforeEach(() => { api.getRefunds.mockReset(); mockPush.mockReset(); });
+beforeEach(() => { api.getRefunds.mockReset(); mockPush.mockReset(); mockReplace.mockReset(); });
 
 describe('Refunds', () => {
   const open = async () => { await act(async () => { render(<Refunds />); }); };
@@ -102,7 +104,7 @@ describe('Refunds', () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [] } });
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-    expect(mockPush).toHaveBeenCalledWith('/profile/sessions');
+    expect(mockReplace).toHaveBeenCalledWith('/profile/sessions');
     const help = screen.getByRole('link', { name: /Help/ });
     expect(help.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=Hi%20Koott%2C%20I%20have%20a%20question%20about%20a%20refund\.$/);
     expect(help).toHaveAttribute('target', '_blank');
@@ -188,7 +190,7 @@ describe('Refund details', () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [OPEN] } });
     await open(OPEN_ID);
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-    expect(mockPush).toHaveBeenCalledWith('/profile/refunds');
+    expect(mockReplace).toHaveBeenCalledWith('/profile/refunds');
     expect(screen.getByRole('link', { name: /Help/ }).getAttribute('href')).toContain('Hi%20Koott%2C%20I%20have%20a%20question%20about%20a%20refund.');
   });
 

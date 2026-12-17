@@ -22,6 +22,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { goBack } from '@/lib/clientJourney';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api/client';
 import { MoneyCard } from '@/components/composites/MoneyCard';
@@ -81,7 +82,7 @@ export default function Payments() {
     <div className={styles.page} data-k-skin="dec12" data-payments="">
       <div className={styles.shell}>
         <div className={styles.top}>
-          <IconButton icon="chevron-left" aria-label="Go back" onPress={() => router.push('/profile')} />
+          <IconButton icon="chevron-left" aria-label="Go back" onPress={() => goBack(router, '/profile')} />
           <Button
             kind="secondary"
             size="sm"
