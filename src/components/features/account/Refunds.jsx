@@ -299,7 +299,7 @@ export function RefundDetails({ refundId }) {
                 </section>
               )}
 
-              <Button kind="secondary" size="lg" fullWidth onPress={() => router.push('/profile/receipts')}>
+              <Button kind="secondary" size="lg" fullWidth className={styles.invoice} onPress={() => router.push('/profile/receipts')}>
                 View invoice
               </Button>
 

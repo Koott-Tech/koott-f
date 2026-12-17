@@ -18,10 +18,9 @@
 .later { padding-top: var(--spacing-k-8); }
 
 /* ── Refund details: the flat peach hero and "Refund" between the glass Back and Help
-   (10098:11660: 18 semibold, white). Figma 10098:11656 fills it peach-500, where white
-   text measures 2.78:1 (AA needs 4.5:1); until that is logged as an exception or
-   redrawn (H60) the hero keeps today's peach-700 (6.2:1), the colour it had before. ── */
-.hero.hero { background: var(--k-peach-700); }
+   (10098:11660: 18 semibold, white). Figma 10098:11656 fills it peach-500, as drawn
+   (17 Dec fidelity; white on it measures 2.78:1, a Figma-drawn contrast miss, H60). ── */
+.hero.hero { background: var(--k-peach-500); }
 .top.top { gap: var(--spacing-k-12); }
 .topTitle {
   flex: 1;
@@ -212,6 +211,8 @@
   color: var(--color-k-text-secondary);
 }
 .section .bill { box-shadow: none; }
+/* View invoice (8063:4706): a flat secondary button, a hairline and no shadow (17 Dec fidelity). */
+.invoice.invoice { box-shadow: none; }
 
 /* ── the IDs block (8063:4714: surface-warm, radius 20, pad 16, 14 between) ── */
 .ids {
