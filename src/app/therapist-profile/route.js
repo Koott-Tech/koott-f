@@ -1,0 +1,30 @@
+/**
+ * /therapist-profile?doctor=<id or slug> (story 4.2, requirement 1; D2): the old
+ * MyKoott-era profile is gone. One 308 to the therapist's profile, or to the
+ * listing when no one matches, through lib/legacyTherapistRedirect. A route
+ * handler, not a page, so a backend that cannot be asked answers 503 with
+ * Retry-After instead of a wrong redirect (a page can only redirect or 404).
+ */
+
+import { RETRY_AFTER_SECONDS, legacyTherapistTarget } from '@/lib/legacyTherapistRedirect';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request) {
+  const doctor = new URL(request.url).searchParams.get('doctor');
+  const target = await legacyTherapistTarget(doctor);
+  if (target.status === 503) {
+    return new Response('Koott is busy for a moment. Please try again shortly.', {
+      status: 503,
+      headers: {
+        'Retry-After': String(RETRY_AFTER_SECONDS),
+        'Cache-Control': 'no-store',
+        'Content-Type': 'text/plain; charset=utf-8',
+      },
+    });
+  }
+  // A relative Location: the browser resolves it against this host (RFC 9110).
+  return new Response(null, { status: 308, headers: { Location: target.location } });
+}
+
+export const HEAD = GET;

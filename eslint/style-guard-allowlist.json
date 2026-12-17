@@ -1,9 +1,9 @@
 {
   "about": "Style guard allow-list (story 1.1): per file, how many raw hex colours, !important and <style dangerouslySetInnerHTML> it may still hold. It may only shrink: lower it with `node scripts/lint/style-guard.mjs --prune` when code gets cleaner; never raise a number or add a file. src/lib/__tests__/styleGuard.test.js fails if the totals grow.",
   "totals": {
-    "no-raw-colour": 2167,
-    "no-important": 3056,
-    "no-injected-style": 50
+    "no-raw-colour": 2049,
+    "no-important": 3035,
+    "no-injected-style": 46
   },
   "files": {
     "src/app/ads/page.js": {
@@ -85,11 +85,6 @@
     },
     "src/app/tasks/open/page.js": {
       "no-raw-colour": 1
-    },
-    "src/app/therapist-profile/page.js": {
-      "no-raw-colour": 102,
-      "no-important": 21,
-      "no-injected-style": 2
     },
     "src/app/therapy-agreement/therapy-agreement.module.css": {
       "no-important": 17
@@ -177,10 +172,6 @@
       "no-raw-colour": 25,
       "no-important": 64,
       "no-injected-style": 1
-    },
-    "src/components/CouponField.jsx": {
-      "no-raw-colour": 16,
-      "no-injected-style": 2
     },
     "src/components/CustomSelect.jsx": {
       "no-raw-colour": 15,

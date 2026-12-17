@@ -28,7 +28,7 @@ const frameOf = (Layout) => {
 const PUBLIC = [
   'about-us', 'plans-pricing', 'faq', 'get-in-touch', 'blog', 'jobs', 'career', 'events', 'event-list',
   'counselling', 'assessments', 'better-parenting', '[conditionSlug]',
-  'online-child-psychologist', 'therapist-profile', 'members-area', 'privacy-policy', 'refund-policy',
+  'online-child-psychologist', 'members-area', 'privacy-policy', 'refund-policy',
   'terms-and-conditions', 'therapy-agreement', 'ads', 'kit', 'conditions',
 ];
 
