@@ -63,9 +63,10 @@
   --k-ref-blue-600: #1476CD; /* its words */
   --k-ref-paybar-veil: rgba(255, 255, 255, .5); /* the sticky bar behind Continue and Pay (blur 20) */
   --k-ref-warm-neutral-500: #8A8474; /* the weekday band and the plan badge's length (Figma, 17 Dec fidelity) */
-  /* The darker olive the Bill's other pages still read (Refunds, Session details); Booking
-     reads Figma's text/brand (--k-lime-olive, #5E8300) since the 17 Dec fidelity rework. */
-  --k-ref-olive-700: #527300; /* small olive words outside Booking: discounts, You saved */
+  /* The darker olive StepHeader's initials still read (no Figma drawing for them). The
+     Bill reads Figma's text/brand (--k-lime-olive, #5E8300) on every page since the
+     17 Dec fidelity rework. */
+  --k-ref-olive-700: #527300; /* StepHeader's initials */
 
   /* ── Account (features/account, story 3.5), Figma "Account · A · One page" 8055:4157 ── */
   --k-ref-zone-label: #9CA3AF; /* the Time zone row's value (Figma Typography/Disabled, as before) */
