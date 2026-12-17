@@ -25,7 +25,8 @@ afterEach(() => jest.useRealTimers());
 
 test('a session id: the tick at 700 ms, then replace with /profile/sessions/<id> 1.4 s later, once', () => {
   const router = { replace: jest.fn() };
-  const { result } = renderHook(() => useBookedMoveOn({ booked: { at: 1 }, sessionId: 's-1', router }));
+  const booked = { at: 1 }; // the flow's paidDone: one object while it is set
+  const { result } = renderHook(() => useBookedMoveOn({ booked, sessionId: 's-1', router }));
   expect(result.current).toEqual({ settled: false, leaving: false, transition: true });
   act(() => { jest.advanceTimersByTime(BOOKED_TICK_MS - 1); });
   expect(result.current.settled).toBe(false);
@@ -48,6 +49,20 @@ test('no session id (a package with no session, still confirming): the tick, but
   expect(result.current.settled).toBe(true);
   expect(result.current.leaving).toBe(false);
   expect(router.replace).not.toHaveBeenCalled();
+});
+
+test('a new booking starts the beats over', () => {
+  const router = { replace: jest.fn() };
+  let booked = { at: 1 };
+  const { result, rerender } = renderHook(() => useBookedMoveOn({ booked, sessionId: null, router }));
+  act(() => { jest.advanceTimersByTime(BOOKED_TICK_MS); });
+  expect(result.current.settled).toBe(true);
+  booked = { at: 2 };
+  rerender();
+  expect(result.current.settled).toBe(false);
+  booked = null;
+  rerender();
+  expect(result.current.settled).toBe(false);
 });
 
 test('not booked: nothing happens', () => {

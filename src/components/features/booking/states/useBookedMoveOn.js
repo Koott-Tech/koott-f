@@ -38,24 +38,27 @@ export const bookedSessionPath = (sessionId) => `/profile/sessions/${sessionId}`
  *   booked: any truthy value once the booking is confirmed (the beat restarts when it changes)
  */
 export function useBookedMoveOn({ booked, sessionId, router }) {
-  const [settled, setSettled] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  // Each beat remembers which booking it belongs to, so a new (or no) booking starts over.
+  const [settledFor, setSettledFor] = useState(null);
+  const [leftFor, setLeftFor] = useState(null);
   const [transition] = useState(() => !prefersReducedMotion());
+  const settled = Boolean(booked) && settledFor === booked;
+  const leaving = Boolean(booked) && leftFor === booked;
 
   useEffect(() => {
-    if (!booked) { setSettled(false); setLeaving(false); return undefined; }
-    const t = setTimeout(() => setSettled(true), BOOKED_TICK_MS);
+    if (!booked) return undefined;
+    const t = setTimeout(() => setSettledFor(booked), BOOKED_TICK_MS);
     return () => clearTimeout(t);
   }, [booked]);
 
   useEffect(() => {
     if (!settled || !sessionId) return undefined;
     const t = setTimeout(() => {
-      setLeaving(true);
+      setLeftFor(booked);
       router.replace(bookedSessionPath(sessionId));
     }, BOOKED_HOLD_MS);
     return () => clearTimeout(t);
-  }, [settled, sessionId, router]);
+  }, [settled, sessionId, router, booked]);
 
   return { settled, leaving, transition };
 }
