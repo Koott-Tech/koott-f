@@ -138,7 +138,7 @@ async function answers(url) {
   try { const r = await fetch(url, { redirect: 'manual' }); await r.arrayBuffer(); return true; } catch { return false; }
 }
 
-async function startServers({ reuse, backend }) {
+export async function startServers({ reuse, backend }) {
   const no0041 = backend === 'no-0041';
   const dist = no0041 ? DIST_NO_0041 : DIST;
   const mockOrigin = `http://127.0.0.1:${MOCK_PORT}`;

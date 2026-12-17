@@ -1,0 +1,2269 @@
+{
+  "about": "Story 7.1 parity fixture: what search engines and link previews read on the 66 app/[conditionSlug] pages and /assessments, /better-parenting. Title, description, canonical and h1 are live koott.in values (e2e/seo/baseline.json) where live has them; og, twitter, ldTypes, faqCount and ldPhones are the render at capture time. Written by e2e/seo/capture-service-parity.mjs --write; read by e2e/journeys/service-pages.journey.mjs.",
+  "pages": [
+    {
+      "url": "/anxiety-treatment",
+      "live": true,
+      "title": "Malayali Psychologist for Anxiety Treatment | Koott",
+      "description": "Get help from a Malayali Psychologist for Anxiety Treatment. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/anxiety-treatment",
+      "h1": "Best online counselling for Anxiety Treatment in Malayalam",
+      "og": {
+        "title": "Malayali Psychologist for Anxiety Treatment | Koott",
+        "description": "Get help from a Malayali Psychologist for Anxiety Treatment. They provide support that understands your culture. Start feeling better today!",
+        "url": "/anxiety-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_b646fe011a2e48acb419a1e7dfa51bd0~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayali Psychologist for Anxiety Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayali Psychologist for Anxiety Treatment | Koott",
+        "description": "Get help from a Malayali Psychologist for Anxiety Treatment. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_b646fe011a2e48acb419a1e7dfa51bd0~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/depression-treatment",
+      "live": true,
+      "title": "Online Counseling in Malayalam for Depression Treatment | Koott",
+      "description": "Feeling low, hopeless, or emotionally drained? Talk to experienced Malayali psychologists at Koott. Private online depression counselling in Malayalam.",
+      "canonical": "/depression-treatment",
+      "h1": "Best online counselling for Depression Treatment in Malayalam",
+      "og": {
+        "title": "Online Counseling in Malayalam for Depression Treatment | Koott",
+        "description": "Feeling low, hopeless, or emotionally drained? Talk to experienced Malayali psychologists at Koott. Private online depression counselling in Malayalam.",
+        "url": "/depression-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Online Counseling in Malayalam for Depression Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Online Counseling in Malayalam for Depression Treatment | Koott",
+        "description": "Feeling low, hopeless, or emotionally drained? Talk to experienced Malayali psychologists at Koott. Private online depression counselling in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 10,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/counselling-for-trauma",
+      "live": true,
+      "title": "Best Malayali Psychologist for Trauma Counselling | Koott",
+      "description": "Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/counselling-for-trauma",
+      "h1": "Best online counselling for Trauma Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Trauma Counselling | Koott",
+        "description": "Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/counselling-for-trauma",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_70c078cabd234e1694965440a4148a15~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Trauma Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Trauma Counselling | Koott",
+        "description": "Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_70c078cabd234e1694965440a4148a15~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 11,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/panic-attack-treatment",
+      "live": true,
+      "title": "Online Cousnelling for Panic Attack Treatment | Koott",
+      "description": "Struggling with sudden fear, racing heart, or panic attacks? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+      "canonical": "/panic-attack-treatment",
+      "h1": "Best online counselling for Panic Attacks Treatment in Malayalam",
+      "og": {
+        "title": "Online Cousnelling for Panic Attack Treatment | Koott",
+        "description": "Struggling with sudden fear, racing heart, or panic attacks? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "url": "/panic-attack-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_080d4857aa3343da80f40f62f7c6a2ad~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Online Cousnelling for Panic Attack Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Online Cousnelling for Panic Attack Treatment | Koott",
+        "description": "Struggling with sudden fear, racing heart, or panic attacks? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_080d4857aa3343da80f40f62f7c6a2ad~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/burnout-recovery",
+      "live": true,
+      "title": "Best Malayali Psychologist for Burnout Recovery | Koott",
+      "description": "Get help for Burnout Recovery with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/burnout-recovery",
+      "h1": "Best online counselling for Burnout Recovery Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Burnout Recovery | Koott",
+        "description": "Get help for Burnout Recovery with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/burnout-recovery",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_2806701b779040a187b56aa539ea9bc4~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Burnout Recovery | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Burnout Recovery | Koott",
+        "description": "Get help for Burnout Recovery with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_2806701b779040a187b56aa539ea9bc4~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/grief-counselling",
+      "live": true,
+      "title": "Malayali Psychologist for Grief Counselling Kerala | Koott",
+      "description": "Get help for Counselling for Loss & Grief Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/grief-counselling",
+      "h1": "Best online counselling for Loss & Grief in Malayalam",
+      "og": {
+        "title": "Malayali Psychologist for Grief Counselling Kerala | Koott",
+        "description": "Get help for Counselling for Loss & Grief Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/grief-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_08b66d278154408aae868335693f821e~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayali Psychologist for Grief Counselling Kerala | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayali Psychologist for Grief Counselling Kerala | Koott",
+        "description": "Get help for Counselling for Loss & Grief Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_08b66d278154408aae868335693f821e~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/addiction-treatment",
+      "live": true,
+      "title": "Best Malayali Psychologist for Addictions Treatment | Koott",
+      "description": "Get help from a Malayali Psychologist for Addictions Treatment. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/addiction-treatment",
+      "h1": "Best online counselling for Addictions Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Addictions Treatment | Koott",
+        "description": "Get help from a Malayali Psychologist for Addictions Treatment. They provide support that understands your culture. Start feeling better today!",
+        "url": "/addiction-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_2da9849541fe4672bf9e78d3f85c90c2~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Addictions Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Addictions Treatment | Koott",
+        "description": "Get help from a Malayali Psychologist for Addictions Treatment. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_2da9849541fe4672bf9e78d3f85c90c2~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/sleep-disorder-treatment",
+      "live": true,
+      "title": "Malayali Psychologist for Sleep Disorder Treatment | Koott",
+      "description": "Get help for Sleep Disorder Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/sleep-disorder-treatment",
+      "h1": "Best online counselling for Sleep Disorder Treatment in Malayalam",
+      "og": {
+        "title": "Malayali Psychologist for Sleep Disorder Treatment | Koott",
+        "description": "Get help for Sleep Disorder Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/sleep-disorder-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_a2a45c0f7e1c4d5183ee016c008f1d0d~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayali Psychologist for Sleep Disorder Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayali Psychologist for Sleep Disorder Treatment | Koott",
+        "description": "Get help for Sleep Disorder Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_a2a45c0f7e1c4d5183ee016c008f1d0d~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/ocd-treatment",
+      "live": true,
+      "title": "Best Malayali Psychologist for OCD Treatment | Koott",
+      "description": "Struggling with unwanted thoughts, compulsions, or repeated rituals? Talk to experienced Malayali psychologists at Koott. Private online OCD support in Malayalam.",
+      "canonical": "/ocd-treatment",
+      "h1": "Best online counselling for OCD Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for OCD Treatment | Koott",
+        "description": "Struggling with unwanted thoughts, compulsions, or repeated rituals? Talk to experienced Malayali psychologists at Koott. Private online OCD support in Malayalam.",
+        "url": "/ocd-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_3aec3cca35024bc39ba3ad270c5f64e8~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for OCD Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for OCD Treatment | Koott",
+        "description": "Struggling with unwanted thoughts, compulsions, or repeated rituals? Talk to experienced Malayali psychologists at Koott. Private online OCD support in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_3aec3cca35024bc39ba3ad270c5f64e8~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/adhd-treatment",
+      "live": true,
+      "title": "Best Malayali Psychologist for ADHD Treatment | Koott",
+      "description": "Get help from a Malayali Psychologist for ADHD Treatment. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/adhd-treatment",
+      "h1": "Best online counselling for ADHD Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for ADHD Treatment | Koott",
+        "description": "Get help from a Malayali Psychologist for ADHD Treatment. They provide support that understands your culture. Start feeling better today!",
+        "url": "/adhd-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_4cc4d2293bd246308fb6c3a5bad37204~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for ADHD Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for ADHD Treatment | Koott",
+        "description": "Get help from a Malayali Psychologist for ADHD Treatment. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_4cc4d2293bd246308fb6c3a5bad37204~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/abuse-counselling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Abuse Counselling | Koott",
+      "description": "Get help for Abuse Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/abuse-counselling",
+      "h1": "Best online counselling for Abuse in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Abuse Counselling | Koott",
+        "description": "Get help for Abuse Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/abuse-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_087e900a3adc450c8ef5fdb032d52e30~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Abuse Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Abuse Counselling | Koott",
+        "description": "Get help for Abuse Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_087e900a3adc450c8ef5fdb032d52e30~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/personality-disorder-management",
+      "live": true,
+      "title": "Online Counseling for Personality Disorder Management | Koott",
+      "description": "Struggling with unstable emotions, relationships, or behavior patterns? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+      "canonical": "/personality-disorder-management",
+      "h1": "Best online counselling for Personality Disorder Management in Malayalam",
+      "og": {
+        "title": "Online Counseling for Personality Disorder Management | Koott",
+        "description": "Struggling with unstable emotions, relationships, or behavior patterns? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "url": "/personality-disorder-management",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_f7610fe7f92a4636bbe4f3d7713a55ca~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Online Counseling for Personality Disorder Management | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Online Counseling for Personality Disorder Management | Koott",
+        "description": "Struggling with unstable emotions, relationships, or behavior patterns? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_f7610fe7f92a4636bbe4f3d7713a55ca~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/ptsd-treatment",
+      "live": true,
+      "title": "Best Malayali Psychologist for PTSD Treatment | Koott",
+      "description": "Get help for PTSD Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/ptsd-treatment",
+      "h1": "Best online counselling for PTSD Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for PTSD Treatment | Koott",
+        "description": "Get help for PTSD Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/ptsd-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_bc87c97c5fa94e11b8f6626def5155e9~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for PTSD Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for PTSD Treatment | Koott",
+        "description": "Get help for PTSD Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_bc87c97c5fa94e11b8f6626def5155e9~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/mood-disorder-treatment",
+      "live": true,
+      "title": "Malayali Psychologist for Mood Disorder Treatment | Koott",
+      "description": "Struggling with mood swings, emotional highs, or low phases? Talk to an experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+      "canonical": "/mood-disorder-treatment",
+      "h1": "Best online counselling for Mood Disorder Treatment in Malayalam",
+      "og": {
+        "title": "Malayali Psychologist for Mood Disorder Treatment | Koott",
+        "description": "Struggling with mood swings, emotional highs, or low phases? Talk to an experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "url": "/mood-disorder-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_b14fa203f87a42a29421f48732065cf6~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayali Psychologist for Mood Disorder Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayali Psychologist for Mood Disorder Treatment | Koott",
+        "description": "Struggling with mood swings, emotional highs, or low phases? Talk to an experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_b14fa203f87a42a29421f48732065cf6~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 11,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/schizophrenia-treatment",
+      "live": true,
+      "title": "Best Malayali Psychologist for Schizophrenia Treatment | Koott",
+      "description": "Get help for Schizophrenia Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/schizophrenia-treatment",
+      "h1": "Online Counselling for Schizophrenia Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Schizophrenia Treatment | Koott",
+        "description": "Get help for Schizophrenia Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/schizophrenia-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_96b46c3f539a4d94a7341a5ae6c5e346~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Schizophrenia Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Schizophrenia Treatment | Koott",
+        "description": "Get help for Schizophrenia Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_96b46c3f539a4d94a7341a5ae6c5e346~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/autistic-spectrum-treatment",
+      "live": true,
+      "title": "Best Malayali Psychologist for Autistic Spectrum | Koott",
+      "description": "Get help from a Malayali Psychologist for Autistic Spectrum. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/autistic-spectrum-treatment",
+      "h1": "Best online counselling for Autism Spectrum Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Autistic Spectrum | Koott",
+        "description": "Get help from a Malayali Psychologist for Autistic Spectrum. They provide support that understands your culture. Start feeling better today!",
+        "url": "/autistic-spectrum-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ef9331d8692842b4844b51c060eca8cd~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Autistic Spectrum | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Autistic Spectrum | Koott",
+        "description": "Get help from a Malayali Psychologist for Autistic Spectrum. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_ef9331d8692842b4844b51c060eca8cd~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 10,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/boost-productivity-counselling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Boosting Productivity | Koott",
+      "description": "Get help for Boosting Productivity with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/boost-productivity-counselling",
+      "h1": "Best online counselling for Boosting Productivity in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Boosting Productivity | Koott",
+        "description": "Get help for Boosting Productivity with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/boost-productivity-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_434d3ad448a54e5fbb486bb87e38e236~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Boosting Productivity | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Boosting Productivity | Koott",
+        "description": "Get help for Boosting Productivity with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_434d3ad448a54e5fbb486bb87e38e236~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/eating-disorder-treatment",
+      "live": true,
+      "title": "Best Malayali Psychologist for Eating Disorder Treatment | Koott",
+      "description": "Struggling with binge eating, body image, or unhealthy food habits? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+      "canonical": "/eating-disorder-treatment",
+      "h1": "Best online counselling for Eating Disorder Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Eating Disorder Treatment | Koott",
+        "description": "Struggling with binge eating, body image, or unhealthy food habits? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "url": "/eating-disorder-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_d195dac51c794458803e022b2e1f43e0~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Eating Disorder Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Eating Disorder Treatment | Koott",
+        "description": "Struggling with binge eating, body image, or unhealthy food habits? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_d195dac51c794458803e022b2e1f43e0~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 12,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/career-coaching-in-kerala",
+      "live": true,
+      "title": "Malayali Psychologist for Career Coaching | Koott",
+      "description": "Feeling Lost in Your Career? Reach your career goals with a Malayali psychologist who understands your background. Grow in your career with Koott",
+      "canonical": "/career-coaching-in-kerala",
+      "h1": "Best online counselling for Career Coaching in Malayalam",
+      "og": {
+        "title": "Malayali Psychologist for Career Coaching | Koott",
+        "description": "Feeling Lost in Your Career? Reach your career goals with a Malayali psychologist who understands your background. Grow in your career with Koott",
+        "url": "/career-coaching-in-kerala",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayali Psychologist for Career Coaching | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayali Psychologist for Career Coaching | Koott",
+        "description": "Feeling Lost in Your Career? Reach your career goals with a Malayali psychologist who understands your background. Grow in your career with Koott",
+        "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 7,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/counselling-for-suicidal-tendencies",
+      "live": true,
+      "title": "Best Malayali Psychologist for Counseling Suicidal Tendencies | Koott",
+      "description": "Get help for Counseling Suicidal Tendencies with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/counselling-for-suicidal-tendencies",
+      "h1": "Best online counselling for Suicidal Tendencies Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Counseling Suicidal Tendencies | Koott",
+        "description": "Get help for Counseling Suicidal Tendencies with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/counselling-for-suicidal-tendencies",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_0f19011b17ab4674abfe9c8cafdf7f4b~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Counseling Suicidal Tendencies | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Counseling Suicidal Tendencies | Koott",
+        "description": "Get help for Counseling Suicidal Tendencies with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_0f19011b17ab4674abfe9c8cafdf7f4b~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/crisis-intervention-counselling",
+      "live": true,
+      "title": "Malayali Psychologist for Crisis Intervention Counselling | Koott",
+      "description": "Get help for Crisis Intervention Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/crisis-intervention-counselling",
+      "h1": "Best online counselling for Crisis Intervention in Malayalam",
+      "og": {
+        "title": "Malayali Psychologist for Crisis Intervention Counselling | Koott",
+        "description": "Get help for Crisis Intervention Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/crisis-intervention-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_42cc74cebd2c41ad894b27a797d52f5d~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayali Psychologist for Crisis Intervention Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayali Psychologist for Crisis Intervention Counselling | Koott",
+        "description": "Get help for Crisis Intervention Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_42cc74cebd2c41ad894b27a797d52f5d~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/counselling-for-existential-crisis",
+      "live": true,
+      "title": "Psychologist for Counselling for Existential Crisis | Koott",
+      "description": "Get help for Counselling for Existential Crisis with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/counselling-for-existential-crisis",
+      "h1": "Best online counselling for Existential Crisis Treatment in Malayalam",
+      "og": {
+        "title": "Psychologist for Counselling for Existential Crisis | Koott",
+        "description": "Get help for Counselling for Existential Crisis with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/counselling-for-existential-crisis",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_672f346346894a6ba7a3de06e97a1ae9~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Psychologist for Counselling for Existential Crisis | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Psychologist for Counselling for Existential Crisis | Koott",
+        "description": "Get help for Counselling for Existential Crisis with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_672f346346894a6ba7a3de06e97a1ae9~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/chronic-illness-counseling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Chronic Illness Counseling | Koott",
+      "description": "Get help for Chronic Illness Counseling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/chronic-illness-counseling",
+      "h1": "Best online counselling for Chronic Illness Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Chronic Illness Counseling | Koott",
+        "description": "Get help for Chronic Illness Counseling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/chronic-illness-counseling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_8734b108e27d4d399551248472f53b4f~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Chronic Illness Counseling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Chronic Illness Counseling | Koott",
+        "description": "Get help for Chronic Illness Counseling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_8734b108e27d4d399551248472f53b4f~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/behavioral-health-therapist",
+      "live": true,
+      "title": "Online Psychologist for Behavioral Health Counseling | Koott",
+      "description": "Get help for Behavioral Health Counseling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/behavioral-health-therapist",
+      "h1": "Best online counselling for Behavioral Health Treatment in Malayalam",
+      "og": {
+        "title": "Online Psychologist for Behavioral Health Counseling | Koott",
+        "description": "Get help for Behavioral Health Counseling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/behavioral-health-therapist",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_6755321ead624cdf80975371b3f31b4c~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Online Psychologist for Behavioral Health Counseling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Online Psychologist for Behavioral Health Counseling | Koott",
+        "description": "Get help for Behavioral Health Counseling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_6755321ead624cdf80975371b3f31b4c~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 10,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/emotional-self-regulation",
+      "live": true,
+      "title": "EMOTIONAL SELF-REGULATION | Koott",
+      "description": "Get help from a Malayali Psychologist for Emotional Self-regulation. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/emotional-self-regulation",
+      "h1": "Best online counselling for Emotional Self-regulation in Malayalam",
+      "og": {
+        "title": "EMOTIONAL SELF-REGULATION | Koott",
+        "description": "Get help from a Malayali Psychologist for Emotional Self-regulation. They provide support that understands your culture. Start feeling better today!",
+        "url": "/emotional-self-regulation",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_834f9997ecb34bdbb676a811cd477927~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "EMOTIONAL SELF-REGULATION | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "EMOTIONAL SELF-REGULATION | Koott",
+        "description": "Get help from a Malayali Psychologist for Emotional Self-regulation. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_834f9997ecb34bdbb676a811cd477927~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 10,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/phobias-counselling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Phobias Counselling | Koott",
+      "description": "Struggling with intense fear, anxiety, or avoidance due to phobias? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+      "canonical": "/phobias-counselling",
+      "h1": "Best online counselling for Phobia Treatment in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Phobias Counselling | Koott",
+        "description": "Struggling with intense fear, anxiety, or avoidance due to phobias? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "url": "/phobias-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_dc5ab1e871434caeb62b6038db506129~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Phobias Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Phobias Counselling | Koott",
+        "description": "Struggling with intense fear, anxiety, or avoidance due to phobias? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_dc5ab1e871434caeb62b6038db506129~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/improve-communication-skills",
+      "live": true,
+      "title": "Malayali Psychologist to Improve Communication Skill | Koott",
+      "description": "Get help for improve communication skills with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/improve-communication-skills",
+      "h1": "Best online counselling in Malayalam for Improving Communication Skills",
+      "og": {
+        "title": "Malayali Psychologist to Improve Communication Skill | Koott",
+        "description": "Get help for improve communication skills with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/improve-communication-skills",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayali Psychologist to Improve Communication Skill | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayali Psychologist to Improve Communication Skill | Koott",
+        "description": "Get help for improve communication skills with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/pre-marital-counselling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Pre-marital Counselling | Koott",
+      "description": "Get help from a Malayali Psychologist for Pre-marital Counselling. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/pre-marital-counselling",
+      "h1": "Best Malayali Psychologist for Pre-Marital Counselling Online",
+      "og": {
+        "title": "Best Malayali Psychologist for Pre-marital Counselling | Koott",
+        "description": "Get help from a Malayali Psychologist for Pre-marital Counselling. They provide support that understands your culture. Start feeling better today!",
+        "url": "/pre-marital-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_bf180970c2c54dd6b759d6b2595c1592~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Pre-marital Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Pre-marital Counselling | Koott",
+        "description": "Get help from a Malayali Psychologist for Pre-marital Counselling. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_bf180970c2c54dd6b759d6b2595c1592~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/marital-counseling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Marital Counselling | Koott",
+      "description": "Struggling in your marriage? Get expert marital counselling in Kerala to resolve conflicts, improve communication, and rebuild connection. Book a session today.",
+      "canonical": "/marital-counseling",
+      "h1": "Best Malayali Psychologist for Online Marital Counselling in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Marital Counselling | Koott",
+        "description": "Struggling in your marriage? Get expert marital counselling in Kerala to resolve conflicts, improve communication, and rebuild connection. Book a session today.",
+        "url": "/marital-counseling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_055654b904ca4b7d92f4188e12a65bc3~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Marital Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Marital Counselling | Koott",
+        "description": "Struggling in your marriage? Get expert marital counselling in Kerala to resolve conflicts, improve communication, and rebuild connection. Book a session today.",
+        "image": "https://static.wixstatic.com/media/624142_055654b904ca4b7d92f4188e12a65bc3~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 10,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/online-couples-therapy",
+      "live": true,
+      "title": "Online Couples Therapy in Kerala | Trusted Relationship Support",
+      "description": "Struggling with relationship challenges? Get expert online couples therapy in Kerala to improve communication, rebuild trust, and strengthen your relationship.",
+      "canonical": "/online-couples-therapy",
+      "h1": "When Relationships Feel Difficult, Online Couples Therapy Can Help",
+      "og": {
+        "title": "Online Couples Therapy in Kerala | Trusted Relationship Support",
+        "description": "Struggling with relationship challenges? Get expert online couples therapy in Kerala to improve communication, rebuild trust, and strengthen your relationship.",
+        "url": "/online-couples-therapy",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_777ca0e69a074e55b716cab74feee08c~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Online Couples Therapy in Kerala | Trusted Relationship Support",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Online Couples Therapy in Kerala | Trusted Relationship Support",
+        "description": "Struggling with relationship challenges? Get expert online couples therapy in Kerala to improve communication, rebuild trust, and strengthen your relationship.",
+        "image": "https://static.wixstatic.com/media/624142_777ca0e69a074e55b716cab74feee08c~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 11,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/divorce-counselling",
+      "live": true,
+      "title": "Best Malayali Counsellor for Divorce Counselling | Koott",
+      "description": "Get help from a Malayali counsellor for Divorce Counselling. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/divorce-counselling",
+      "h1": "Best Malayali Psychologist for Divorce Counselling Online",
+      "og": {
+        "title": "Best Malayali Counsellor for Divorce Counselling | Koott",
+        "description": "Get help from a Malayali counsellor for Divorce Counselling. They provide support that understands your culture. Start feeling better today!",
+        "url": "/divorce-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_e8056a273de041b8afdf39a74715f897~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Counsellor for Divorce Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Counsellor for Divorce Counselling | Koott",
+        "description": "Get help from a Malayali counsellor for Divorce Counselling. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_e8056a273de041b8afdf39a74715f897~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 10,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/family-counselling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Family Counselling Online | Koott",
+      "description": "Get help from a Malayali Psychologist for Family Counselling. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/family-counselling",
+      "h1": "Best Malayali Psychologist for Family Counselling Online",
+      "og": {
+        "title": "Best Malayali Psychologist for Family Counselling Online | Koott",
+        "description": "Get help from a Malayali Psychologist for Family Counselling. They provide support that understands your culture. Start feeling better today!",
+        "url": "/family-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_cb1dcfdc0d294e81a7bbb33ec51a339e~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Family Counselling Online | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Family Counselling Online | Koott",
+        "description": "Get help from a Malayali Psychologist for Family Counselling. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_cb1dcfdc0d294e81a7bbb33ec51a339e~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 10,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/improve-communication-in-relationship",
+      "live": true,
+      "title": "Psychologist for Improving Communication in Relationships | Koott",
+      "description": "Struggling to connect? Talk to a Malayali psychologist! Koott offers therapy to improve communication in relationships. Feel heard, feel understood.",
+      "canonical": "/improve-communication-in-relationship",
+      "h1": "Best online counselling for Improving Communication in Relationships in Malayalam",
+      "og": {
+        "title": "Psychologist for Improving Communication in Relationships | Koott",
+        "description": "Struggling to connect? Talk to a Malayali psychologist! Koott offers therapy to improve communication in relationships. Feel heard, feel understood.",
+        "url": "/improve-communication-in-relationship",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_70c078cabd234e1694965440a4148a15~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Psychologist for Improving Communication in Relationships | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Psychologist for Improving Communication in Relationships | Koott",
+        "description": "Struggling to connect? Talk to a Malayali psychologist! Koott offers therapy to improve communication in relationships. Feel heard, feel understood.",
+        "image": "https://static.wixstatic.com/media/624142_70c078cabd234e1694965440a4148a15~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/postpartum-depression-treatment",
+      "live": true,
+      "title": "Best Psychologist for Postpartum Depression Treatment | Koott",
+      "description": "Feeling sad, overwhelmed, or disconnected after childbirth? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+      "canonical": "/postpartum-depression-treatment",
+      "h1": "Best online counselling for Postpartum Depression Treatment in Malayalam",
+      "og": {
+        "title": "Best Psychologist for Postpartum Depression Treatment | Koott",
+        "description": "Feeling sad, overwhelmed, or disconnected after childbirth? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "url": "/postpartum-depression-treatment",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_458fd524d1ac4c7c9519bfb6a5af1c2e~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Psychologist for Postpartum Depression Treatment | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Psychologist for Postpartum Depression Treatment | Koott",
+        "description": "Feeling sad, overwhelmed, or disconnected after childbirth? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_458fd524d1ac4c7c9519bfb6a5af1c2e~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/parental-counselling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Parental Counselling | Koott",
+      "description": "Get help from a Malayali Psychologist for Parental Counselling. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/parental-counselling",
+      "h1": "Best Malayali Psychologist for Parental Counselling Online",
+      "og": {
+        "title": "Best Malayali Psychologist for Parental Counselling | Koott",
+        "description": "Get help from a Malayali Psychologist for Parental Counselling. They provide support that understands your culture. Start feeling better today!",
+        "url": "/parental-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_bf2f98af53c04640aafefd5be97e6256~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Parental Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Parental Counselling | Koott",
+        "description": "Get help from a Malayali Psychologist for Parental Counselling. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_bf2f98af53c04640aafefd5be97e6256~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/infertility-counselling",
+      "live": true,
+      "title": "Best Malayali Psychologist for Infertility Counselling | Koott",
+      "description": "Get help from a Malayali Psychologist for Infertility Counselling. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/infertility-counselling",
+      "h1": "Best Malayali Psychologist for Infertility Counselling in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Infertility Counselling | Koott",
+        "description": "Get help from a Malayali Psychologist for Infertility Counselling. They provide support that understands your culture. Start feeling better today!",
+        "url": "/infertility-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_7ba639a4b7e04201a4dfd3fdf21aea85~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Infertility Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Infertility Counselling | Koott",
+        "description": "Get help from a Malayali Psychologist for Infertility Counselling. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_7ba639a4b7e04201a4dfd3fdf21aea85~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/female-sexual-concerns",
+      "live": true,
+      "title": "Female Sexual Concerns Counselling in Kerala | Improve Comfort & Confidence",
+      "description": "Struggling with female sexual concerns? Get expert counselling in Kerala to improve comfort, confidence, and intimacy. Book your session today.",
+      "canonical": "/female-sexual-concerns",
+      "h1": "Best Online Counseling for Female Sexual Concerns in Malayalam",
+      "og": {
+        "title": "Female Sexual Concerns Counselling in Kerala | Improve Comfort & Confidence",
+        "description": "Struggling with female sexual concerns? Get expert counselling in Kerala to improve comfort, confidence, and intimacy. Book your session today.",
+        "url": "/female-sexual-concerns",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_34ce385f92ed48479e21fd5c4c216b8f~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Female Sexual Concerns Counselling in Kerala | Improve Comfort & Confidence",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Female Sexual Concerns Counselling in Kerala | Improve Comfort & Confidence",
+        "description": "Struggling with female sexual concerns? Get expert counselling in Kerala to improve comfort, confidence, and intimacy. Book your session today.",
+        "image": "https://static.wixstatic.com/media/624142_34ce385f92ed48479e21fd5c4c216b8f~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 11,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/male-sexual-concerns",
+      "live": true,
+      "title": "Men’s Sexual Concerns Counselling in Kerala | Build Confidence",
+      "description": "Struggling with men’s sexual concerns? Get expert counselling in Kerala to improve confidence, performance, and intimacy. Book your session today.",
+      "canonical": "/male-sexual-concerns",
+      "h1": "Best Online Counseling for Men’s Sexual Concerns in Malayalam",
+      "og": {
+        "title": "Men’s Sexual Concerns Counselling in Kerala | Build Confidence",
+        "description": "Struggling with men’s sexual concerns? Get expert counselling in Kerala to improve confidence, performance, and intimacy. Book your session today.",
+        "url": "/male-sexual-concerns",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_00fc96a99c304480890cde419d112fad~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Men’s Sexual Concerns Counselling in Kerala | Build Confidence",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Men’s Sexual Concerns Counselling in Kerala | Build Confidence",
+        "description": "Struggling with men’s sexual concerns? Get expert counselling in Kerala to improve confidence, performance, and intimacy. Book your session today.",
+        "image": "https://static.wixstatic.com/media/624142_00fc96a99c304480890cde419d112fad~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/intimacy-counselling",
+      "live": true,
+      "title": "Intimacy Counselling in Kerala | Improve Connection & Confidence",
+      "description": "Struggling with intimacy? Get expert intimacy counselling in Kerala to improve connection, communication, and confidence. Book a session today.",
+      "canonical": "/intimacy-counselling",
+      "h1": "Best Online Intimacy Counselling in Malayalam",
+      "og": {
+        "title": "Intimacy Counselling in Kerala | Improve Connection & Confidence",
+        "description": "Struggling with intimacy? Get expert intimacy counselling in Kerala to improve connection, communication, and confidence. Book a session today.",
+        "url": "/intimacy-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_f27f43847cab4e39973f81adbf35f4ba~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Intimacy Counselling in Kerala | Improve Connection & Confidence",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Intimacy Counselling in Kerala | Improve Connection & Confidence",
+        "description": "Struggling with intimacy? Get expert intimacy counselling in Kerala to improve connection, communication, and confidence. Book a session today.",
+        "image": "https://static.wixstatic.com/media/624142_f27f43847cab4e39973f81adbf35f4ba~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/newlywed-counseling",
+      "live": true,
+      "title": "Newlywed Counselling in Kerala | Build a Strong Marriage Start",
+      "description": "Struggling in early marriage? Get expert online newlywed counselling in Kerala to improve communication, adjust better, and build a strong relationship. Start today.",
+      "canonical": "/newlywed-counseling",
+      "h1": "Best Online Newlywed Counseling in Malayalam",
+      "og": {
+        "title": "Newlywed Counselling in Kerala | Build a Strong Marriage Start",
+        "description": "Struggling in early marriage? Get expert online newlywed counselling in Kerala to improve communication, adjust better, and build a strong relationship. Start today.",
+        "url": "/newlywed-counseling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_bff7314c23f8410da6c6cafaf8925d01~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Newlywed Counselling in Kerala | Build a Strong Marriage Start",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Newlywed Counselling in Kerala | Build a Strong Marriage Start",
+        "description": "Struggling in early marriage? Get expert online newlywed counselling in Kerala to improve communication, adjust better, and build a strong relationship. Start today.",
+        "image": "https://static.wixstatic.com/media/624142_bff7314c23f8410da6c6cafaf8925d01~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 10,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/sexual-trauma",
+      "live": true,
+      "title": "Sexual Trauma Counselling Kerala | Safe & Private Support",
+      "description": "Struggling after sexual trauma or abuse? Talk to experienced Malayali psychologists at Koott. Private, supportive online counselling in Malayalam.",
+      "canonical": "/sexual-trauma",
+      "h1": "Best Online Sexual Trauma & Healing Counseling in Malayalam",
+      "og": {
+        "title": "Sexual Trauma Counselling Kerala | Safe & Private Support",
+        "description": "Struggling after sexual trauma or abuse? Talk to experienced Malayali psychologists at Koott. Private, supportive online counselling in Malayalam.",
+        "url": "/sexual-trauma",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_d1ab38e97c65431c9dc08e03cce704aa~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Sexual Trauma Counselling Kerala | Safe & Private Support",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Sexual Trauma Counselling Kerala | Safe & Private Support",
+        "description": "Struggling after sexual trauma or abuse? Talk to experienced Malayali psychologists at Koott. Private, supportive online counselling in Malayalam.",
+        "image": "https://static.wixstatic.com/media/624142_d1ab38e97c65431c9dc08e03cce704aa~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 9,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/emotional-connection",
+      "live": true,
+      "title": "Emotional Connection Therapy in Kerala | Improve Relationship Bond",
+      "description": "Struggling with emotional connection? Get expert online therapy in Kerala to improve communication, build closeness, and strengthen your relationship. Start today.",
+      "canonical": "/emotional-connection",
+      "h1": "Best Online Counselling for Emotional connection in Malayalam",
+      "og": {
+        "title": "Emotional Connection Therapy in Kerala | Improve Relationship Bond",
+        "description": "Struggling with emotional connection? Get expert online therapy in Kerala to improve communication, build closeness, and strengthen your relationship. Start today.",
+        "url": "/emotional-connection",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_d195dac51c794458803e022b2e1f43e0~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Emotional Connection Therapy in Kerala | Improve Relationship Bond",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Emotional Connection Therapy in Kerala | Improve Relationship Bond",
+        "description": "Struggling with emotional connection? Get expert online therapy in Kerala to improve communication, build closeness, and strengthen your relationship. Start today.",
+        "image": "https://static.wixstatic.com/media/624142_d195dac51c794458803e022b2e1f43e0~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 11,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/vaginismus",
+      "live": true,
+      "title": "Vaginismus Treatment Online in Kerala | Safe & Confidential Therapy",
+      "description": "Struggling with vaginismus? Get safe, confidential online therapy in Kerala. Reduce pain, ease anxiety, and feel comfortable with intimacy again.",
+      "canonical": "/vaginismus",
+      "h1": "Best Online Counseling for Vaginismus Treatment in Malayalam",
+      "og": {
+        "title": "Vaginismus Treatment Online in Kerala | Safe & Confidential Therapy",
+        "description": "Struggling with vaginismus? Get safe, confidential online therapy in Kerala. Reduce pain, ease anxiety, and feel comfortable with intimacy again.",
+        "url": "/vaginismus",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_cb1d499b25a14570847538dbd043acc7~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Vaginismus Treatment Online in Kerala | Safe & Confidential Therapy",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Vaginismus Treatment Online in Kerala | Safe & Confidential Therapy",
+        "description": "Struggling with vaginismus? Get safe, confidential online therapy in Kerala. Reduce pain, ease anxiety, and feel comfortable with intimacy again.",
+        "image": "https://static.wixstatic.com/media/624142_cb1d499b25a14570847538dbd043acc7~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 11,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/lgbtq-counselling",
+      "live": true,
+      "title": "Best Malayali Psychologist for LGBTQ+ Counselling | Koott",
+      "description": "Get help for LGBTQ+ Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/lgbtq-counselling",
+      "h1": "Best online counselling for LGBTQIA+ in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for LGBTQ+ Counselling | Koott",
+        "description": "Get help for LGBTQ+ Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/lgbtq-counselling",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_c70c50329bdd413f92ca09c3001b0be8~mv2.webp",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for LGBTQ+ Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for LGBTQ+ Counselling | Koott",
+        "description": "Get help for LGBTQ+ Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_c70c50329bdd413f92ca09c3001b0be8~mv2.webp"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 8,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/sexual-intimacy-issues",
+      "live": true,
+      "title": "Best Malayali Psychologist for Sexual Intimacy Issues | Koott",
+      "description": "Get help for Sexual Intimacy Issues with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/sexual-intimacy-issues",
+      "h1": "Best online counselling for Sexual Intimacy Issues in Malayalam",
+      "og": {
+        "title": "Best Malayali Psychologist for Sexual Intimacy Issues | Koott",
+        "description": "Get help for Sexual Intimacy Issues with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/sexual-intimacy-issues",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Sexual Intimacy Issues | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Sexual Intimacy Issues | Koott",
+        "description": "Get help for Sexual Intimacy Issues with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png"
+      },
+      "ldTypes": [
+        "FAQPage",
+        "MedicalBusiness",
+        "MedicalWebPage"
+      ],
+      "faqCount": 13,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/selfhelp",
+      "live": true,
+      "title": "Self-Help | Get Help from the Best Malayali Counsellors | Koott",
+      "description": "Find SELF-HELP and expert support with our therapy guide. Connect with top Malayali counsellors for better mental health today!",
+      "canonical": "/selfhelp",
+      "h1": "Selfguide to Therapy Get help from Malayali Counsellor",
+      "og": {
+        "title": "Self-Help | Get Help from the Best Malayali Counsellors | Koott",
+        "description": "Find SELF-HELP and expert support with our therapy guide. Connect with top Malayali counsellors for better mental health today!",
+        "url": "/selfhelp",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Self-Help | Get Help from the Best Malayali Counsellors | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Self-Help | Get Help from the Best Malayali Counsellors | Koott",
+        "description": "Find SELF-HELP and expert support with our therapy guide. Connect with top Malayali counsellors for better mental health today!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/business",
+      "live": true,
+      "title": "Koott for Business | Therapy for Employees | Psychometric Assessments",
+      "description": "Improve the potential of your business with Koott's range of services. We offer customized therapy for employees and insightful psychometric assessments to enhance well-being and productivity in the workplace",
+      "canonical": "/business",
+      "h1": "Koott for Business",
+      "og": {
+        "title": "Koott for Business | Therapy for Employees | Psychometric Assessments",
+        "description": "Improve the potential of your business with Koott's range of services. We offer customized therapy for employees and insightful psychometric assessments to enhance well-being and productivity in the workplace",
+        "url": "/business",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Koott for Business | Therapy for Employees | Psychometric Assessments",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Koott for Business | Therapy for Employees | Psychometric Assessments",
+        "description": "Improve the potential of your business with Koott's range of services. We offer customized therapy for employees and insightful psychometric assessments to enhance well-being and productivity in the workplace",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/partnership-clinic",
+      "live": true,
+      "title": "Koott for Business | Therapy for Mother | Psychometric Assessments",
+      "description": "Partner with Koott to offer holistic maternal care. We provide specialized mental health support during pregnancy and postpartum, helping clinics upgrade services and empower mothers with expert counseling, workshops, and personality assessments.",
+      "canonical": "/partnership-clinic",
+      "h1": "Koott for Business",
+      "og": {
+        "title": "Koott for Business | Therapy for Mother | Psychometric Assessments",
+        "description": "Partner with Koott to offer holistic maternal care. We provide specialized mental health support during pregnancy and postpartum, helping clinics upgrade services and empower mothers with expert counseling, workshops, and personality assessments.",
+        "url": "/partnership-clinic",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Koott for Business | Therapy for Mother | Psychometric Assessments",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Koott for Business | Therapy for Mother | Psychometric Assessments",
+        "description": "Partner with Koott to offer holistic maternal care. We provide specialized mental health support during pregnancy and postpartum, helping clinics upgrade services and empower mothers with expert counseling, workshops, and personality assessments.",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/psychology-internships",
+      "live": true,
+      "title": "Psychology Internship in Kerala | Koott Mental Health",
+      "description": "Join Koott’s hands-on psychology internship. Learn real therapy skills, explore case studies, and grow with expert guidance. Apply now to begin your journey.",
+      "canonical": "/psychology-internships",
+      "h1": "Join Koott Psychology Internship Batch 2025",
+      "og": {
+        "title": "Psychology Internship in Kerala | Koott Mental Health",
+        "description": "Join Koott’s hands-on psychology internship. Learn real therapy skills, explore case studies, and grow with expert guidance. Apply now to begin your journey.",
+        "url": "/psychology-internships",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_47a89649c9cc46af90f9ca2937120e89~mv2.jpg",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Psychology Internship in Kerala | Koott Mental Health",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Psychology Internship in Kerala | Koott Mental Health",
+        "description": "Join Koott’s hands-on psychology internship. Learn real therapy skills, explore case studies, and grow with expert guidance. Apply now to begin your journey.",
+        "image": "https://static.wixstatic.com/media/624142_47a89649c9cc46af90f9ca2937120e89~mv2.jpg"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/sex-education",
+      "live": true,
+      "title": "Best Malayali Psychologist for SEX-ED | Koott",
+      "description": "Learn about sex education at Koott. Gain valuable insights and guidance to promote healthy relationships and well-being.",
+      "canonical": "/sex-education",
+      "h1": "Best Malayali Psychologist for SEX-ED",
+      "og": {
+        "title": "Best Malayali Psychologist for SEX-ED | Koott",
+        "description": "Learn about sex education at Koott. Gain valuable insights and guidance to promote healthy relationships and well-being.",
+        "url": "/sex-education",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for SEX-ED | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for SEX-ED | Koott",
+        "description": "Learn about sex education at Koott. Gain valuable insights and guidance to promote healthy relationships and well-being.",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/student-counselling-discount",
+      "live": true,
+      "title": "Student Counselling in Malayalam | Special Student Discount | Koott",
+      "description": "Affordable online counselling for students. Get support for exam stress, anxiety, academic pressure, career confusion, and student life challenges. Special student discount available at Koott.",
+      "canonical": "/student-counselling-discount",
+      "h1": "Student Counselling with Special Student Discount",
+      "og": {
+        "title": "Student Counselling in Malayalam | Special Student Discount | Koott",
+        "description": "Affordable online counselling for students. Get support for exam stress, anxiety, academic pressure, career confusion, and student life challenges. Special student discount available at Koott.",
+        "url": "/student-counselling-discount",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_8e86ef0b23ff4aada4621f329dd60453~mv2.jpg",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Student Counselling in Malayalam | Special Student Discount | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Student Counselling in Malayalam | Special Student Discount | Koott",
+        "description": "Affordable online counselling for students. Get support for exam stress, anxiety, academic pressure, career confusion, and student life challenges. Special student discount available at Koott.",
+        "image": "https://static.wixstatic.com/media/624142_8e86ef0b23ff4aada4621f329dd60453~mv2.jpg"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/womens-mental-health",
+      "live": true,
+      "title": "Best Malayali Psychologist for Trauma Counselling | Koott",
+      "description": "Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+      "canonical": "/womens-mental-health",
+      "h1": "Personalized Mental Health Care for Women through Online Counseling",
+      "og": {
+        "title": "Best Malayali Psychologist for Trauma Counselling | Koott",
+        "description": "Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "url": "/womens-mental-health",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_a98de533038445ef8167c165ac13f62e~mv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Malayali Psychologist for Trauma Counselling | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Malayali Psychologist for Trauma Counselling | Koott",
+        "description": "Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
+        "image": "https://static.wixstatic.com/media/624142_a98de533038445ef8167c165ac13f62e~mv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/brampton",
+      "live": true,
+      "title": "No1 Malayali Psychologists for Online Counselling Brampton! Koott",
+      "description": "Connect with a India's top rated malayali psychologist for online counselling in Brampton. Get the best personilized metal health support from Koott's psychologist!",
+      "canonical": "/brampton",
+      "h1": "#1 Trusted Online Counseling with Expert Malayali Psychologists in Brampton",
+      "og": {
+        "title": "No1 Malayali Psychologists for Online Counselling Brampton! Koott",
+        "description": "Connect with a India's top rated malayali psychologist for online counselling in Brampton. Get the best personilized metal health support from Koott's psychologist!",
+        "url": "/brampton",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "No1 Malayali Psychologists for Online Counselling Brampton! Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "No1 Malayali Psychologists for Online Counselling Brampton! Koott",
+        "description": "Connect with a India's top rated malayali psychologist for online counselling in Brampton. Get the best personilized metal health support from Koott's psychologist!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/malayalam-online-counselling-in-dubai",
+      "live": true,
+      "title": "Malayalam Online Counselling in Dubai, UAE | Koott",
+      "description": "Get affordable Malayalam Online Counseling with Certified Malayali psychologists in Dubai, UAE. Get Personalized mental health support in Malayalam with Koott.",
+      "canonical": "/malayalam-online-counselling-in-dubai",
+      "h1": "Malayalam Online Counselling in Dubai – Connect with a Verified Psychologist",
+      "og": {
+        "title": "Malayalam Online Counselling in Dubai, UAE | Koott",
+        "description": "Get affordable Malayalam Online Counseling with Certified Malayali psychologists in Dubai, UAE. Get Personalized mental health support in Malayalam with Koott.",
+        "url": "/malayalam-online-counselling-in-dubai",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayalam Online Counselling in Dubai, UAE | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayalam Online Counselling in Dubai, UAE | Koott",
+        "description": "Get affordable Malayalam Online Counseling with Certified Malayali psychologists in Dubai, UAE. Get Personalized mental health support in Malayalam with Koott.",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/malayali-psychologist-in-canada",
+      "live": true,
+      "title": "No1 Malayali Psychologists for Online Counselling Canada | Koott",
+      "description": "Connect with a India's best malayali psychologist for online counselling in Canada. Get the affordable personilized metal health support from Koott's psychologist!",
+      "canonical": "/malayali-psychologist-in-canada",
+      "h1": "India's Trusted #1 Online Malayali Psychologist in Canada",
+      "og": {
+        "title": "No1 Malayali Psychologists for Online Counselling Canada | Koott",
+        "description": "Connect with a India's best malayali psychologist for online counselling in Canada. Get the affordable personilized metal health support from Koott's psychologist!",
+        "url": "/malayali-psychologist-in-canada",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "No1 Malayali Psychologists for Online Counselling Canada | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "No1 Malayali Psychologists for Online Counselling Canada | Koott",
+        "description": "Connect with a India's best malayali psychologist for online counselling in Canada. Get the affordable personilized metal health support from Koott's psychologist!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/malayali-psychologist-abudhabi",
+      "live": true,
+      "title": "Malayalam Online Counselling in Abu Dhabi | Koott",
+      "description": "Connect with a trusted malayali psychologist for malayalam online counselling. Get the affordable personilized metal health support from Koott!",
+      "canonical": "/malayali-psychologist-abudhabi",
+      "h1": "India's Trusted #1 Online Malayali Psychologist in Abu Dhabi",
+      "og": {
+        "title": "Malayalam Online Counselling in Abu Dhabi | Koott",
+        "description": "Connect with a trusted malayali psychologist for malayalam online counselling. Get the affordable personilized metal health support from Koott!",
+        "url": "/malayali-psychologist-abudhabi",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayalam Online Counselling in Abu Dhabi | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayalam Online Counselling in Abu Dhabi | Koott",
+        "description": "Connect with a trusted malayali psychologist for malayalam online counselling. Get the affordable personilized metal health support from Koott!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/malayali-psychologist-sharjah",
+      "live": true,
+      "title": "No1 Malayalam Online Counselling in Sharjah, UAE | Koott",
+      "description": "Find the best malayali psychologist for malayalam online counselling in Sharjah, UAE. Get the affordable personilized metal health support from Koott!",
+      "canonical": "/malayali-psychologist-sharjah",
+      "h1": "India's Trusted #1 Online Malayali Psychologist in Sharjah",
+      "og": {
+        "title": "No1 Malayalam Online Counselling in Sharjah, UAE | Koott",
+        "description": "Find the best malayali psychologist for malayalam online counselling in Sharjah, UAE. Get the affordable personilized metal health support from Koott!",
+        "url": "/malayali-psychologist-sharjah",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "No1 Malayalam Online Counselling in Sharjah, UAE | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "No1 Malayalam Online Counselling in Sharjah, UAE | Koott",
+        "description": "Find the best malayali psychologist for malayalam online counselling in Sharjah, UAE. Get the affordable personilized metal health support from Koott!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/best-online-psychologist-in-kozhikode",
+      "live": true,
+      "title": "Best Online Psychologist in Kochi | Koott",
+      "description": "Find top online psychologists in Kozhikode with Koott! Affordable, expert Malayali therapy for your mental health. Begin your path to well-being today!",
+      "canonical": "/best-online-psychologist-in-kozhikode",
+      "h1": "Finding a Trusted Online Psychologist in Kozhikode",
+      "og": {
+        "title": "Best Online Psychologist in Kochi | Koott",
+        "description": "Find top online psychologists in Kozhikode with Koott! Affordable, expert Malayali therapy for your mental health. Begin your path to well-being today!",
+        "url": "/best-online-psychologist-in-kozhikode",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Online Psychologist in Kochi | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Online Psychologist in Kochi | Koott",
+        "description": "Find top online psychologists in Kozhikode with Koott! Affordable, expert Malayali therapy for your mental health. Begin your path to well-being today!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/malayali-psychologist-in-uk",
+      "live": true,
+      "title": "No1 Malayali Psychologists for Online Counselling in UK! Koott",
+      "description": "Connect with a experienced malayali psychologist for online counselling in Uk. Get the affordable personilized metal health support from Koott's experienced psychologist!",
+      "canonical": "/malayali-psychologist-in-uk",
+      "h1": "India's Trusted #1 Online Malayali Psychologist in United Kindom",
+      "og": {
+        "title": "No1 Malayali Psychologists for Online Counselling in UK! Koott",
+        "description": "Connect with a experienced malayali psychologist for online counselling in Uk. Get the affordable personilized metal health support from Koott's experienced psychologist!",
+        "url": "/malayali-psychologist-in-uk",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "No1 Malayali Psychologists for Online Counselling in UK! Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "No1 Malayali Psychologists for Online Counselling in UK! Koott",
+        "description": "Connect with a experienced malayali psychologist for online counselling in Uk. Get the affordable personilized metal health support from Koott's experienced psychologist!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/online-counseling-in-kerala",
+      "live": true,
+      "title": "No 1 Online Counselling in Kerala | Malayali Psychologist",
+      "description": "Koott is trusted online counseling platform in kerala, offering expert support from Malayali Psychologists from kerala with 80% client satisfaction and proven results.",
+      "canonical": "/online-counseling-in-kerala",
+      "h1": "We got the #1 Malayali Online Counselling for you!",
+      "og": {
+        "title": "No 1 Online Counselling in Kerala | Malayali Psychologist",
+        "description": "Koott is trusted online counseling platform in kerala, offering expert support from Malayali Psychologists from kerala with 80% client satisfaction and proven results.",
+        "url": "/online-counseling-in-kerala",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "No 1 Online Counselling in Kerala | Malayali Psychologist",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "No 1 Online Counselling in Kerala | Malayali Psychologist",
+        "description": "Koott is trusted online counseling platform in kerala, offering expert support from Malayali Psychologists from kerala with 80% client satisfaction and proven results.",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/online-malayali-psychologist-bangalore",
+      "live": true,
+      "title": "Top Malayali Psychologists for Online Counseling in Bangalore | Koott",
+      "description": "Get affordable online therapy with expert Malayali psychologists in Bangalore. Personalized counseling in Malayalam. Start your mental health journey today with Koott.",
+      "canonical": "/online-malayali-psychologist-bangalore",
+      "h1": "Finding a Trusted Online Malayali Psychologist in Bangalore",
+      "og": {
+        "title": "Top Malayali Psychologists for Online Counseling in Bangalore | Koott",
+        "description": "Get affordable online therapy with expert Malayali psychologists in Bangalore. Personalized counseling in Malayalam. Start your mental health journey today with Koott.",
+        "url": "/online-malayali-psychologist-bangalore",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Top Malayali Psychologists for Online Counseling in Bangalore | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Top Malayali Psychologists for Online Counseling in Bangalore | Koott",
+        "description": "Get affordable online therapy with expert Malayali psychologists in Bangalore. Personalized counseling in Malayalam. Start your mental health journey today with Koott.",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/best-psychologist-in-kochi",
+      "live": true,
+      "title": "Kerala's Top Online Psychologist in Kochi | Koott",
+      "description": "Find top online psychologists in Kochi with Koott! Affordable, expert Malayali therapy for your mental health and well-being. Get started today!",
+      "canonical": "/best-psychologist-in-kochi",
+      "h1": "Online Psychologist in Kochi: Find The Right Therapist For Your Needs",
+      "og": {
+        "title": "Kerala's Top Online Psychologist in Kochi | Koott",
+        "description": "Find top online psychologists in Kochi with Koott! Affordable, expert Malayali therapy for your mental health and well-being. Get started today!",
+        "url": "/best-psychologist-in-kochi",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Kerala's Top Online Psychologist in Kochi | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Kerala's Top Online Psychologist in Kochi | Koott",
+        "description": "Find top online psychologists in Kochi with Koott! Affordable, expert Malayali therapy for your mental health and well-being. Get started today!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/malayali-psychologist-in-chennai",
+      "live": true,
+      "title": "Top Malayali Psychologists for Online Counseling in Chennai | Koott",
+      "description": "Get afforable online therapy with expert Malayali psychologists in Chennai Personalized counseling in Malayalam. Start your mental health journey today with Koott.",
+      "canonical": "/malayali-psychologist-in-chennai",
+      "h1": "Finding a Trusted Online Malayali Psychologist in Chennai",
+      "og": {
+        "title": "Top Malayali Psychologists for Online Counseling in Chennai | Koott",
+        "description": "Get afforable online therapy with expert Malayali psychologists in Chennai Personalized counseling in Malayalam. Start your mental health journey today with Koott.",
+        "url": "/malayali-psychologist-in-chennai",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Top Malayali Psychologists for Online Counseling in Chennai | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Top Malayali Psychologists for Online Counseling in Chennai | Koott",
+        "description": "Get afforable online therapy with expert Malayali psychologists in Chennai Personalized counseling in Malayalam. Start your mental health journey today with Koott.",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/malayali-psychologist-in-us",
+      "live": true,
+      "title": "Malayali Psychologists for Online Counselling in US | Koott",
+      "description": "Connect with a India's best malayali psychologist for online counselling in US. Get personilized metal health support from Koott's experienced psychologist!",
+      "canonical": "/malayali-psychologist-in-us",
+      "h1": "India's Trusted #1 Online Malayali Psychologist in United States",
+      "og": {
+        "title": "Malayali Psychologists for Online Counselling in US | Koott",
+        "description": "Connect with a India's best malayali psychologist for online counselling in US. Get personilized metal health support from Koott's experienced psychologist!",
+        "url": "/malayali-psychologist-in-us",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Malayali Psychologists for Online Counselling in US | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Malayali Psychologists for Online Counselling in US | Koott",
+        "description": "Connect with a India's best malayali psychologist for online counselling in US. Get personilized metal health support from Koott's experienced psychologist!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/best-psychologist-in-thiruvananthapuram",
+      "live": true,
+      "title": "Best Online Psychologist in Trivandrum | Koott",
+      "description": "Best online psychologists in Thiruvanandhapuram with Koott! Affordable Malayali therapy from certified professionals for your mental health and wellness counselling.",
+      "canonical": "/best-psychologist-in-thiruvananthapuram",
+      "h1": "Finding a Trusted Online Psychologist in Trivandrum",
+      "og": {
+        "title": "Best Online Psychologist in Trivandrum | Koott",
+        "description": "Best online psychologists in Thiruvanandhapuram with Koott! Affordable Malayali therapy from certified professionals for your mental health and wellness counselling.",
+        "url": "/best-psychologist-in-thiruvananthapuram",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Best Online Psychologist in Trivandrum | Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Best Online Psychologist in Trivandrum | Koott",
+        "description": "Best online psychologists in Thiruvanandhapuram with Koott! Affordable Malayali therapy from certified professionals for your mental health and wellness counselling.",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/malayali-psychologist-in-toronto",
+      "live": true,
+      "title": "No1 Malayali Psychologists for Online Counselling Toronto! Koott",
+      "description": "Connect with a India's best malayali psychologist for online counselling in Toronto. Get the affordable personilized metal health support from Koott's psychologist!",
+      "canonical": "/malayali-psychologist-in-toronto",
+      "h1": "#1 Trusted Online Counseling with Experienced Malayali Psychologists in Toronto",
+      "og": {
+        "title": "No1 Malayali Psychologists for Online Counselling Toronto! Koott",
+        "description": "Connect with a India's best malayali psychologist for online counselling in Toronto. Get the affordable personilized metal health support from Koott's psychologist!",
+        "url": "/malayali-psychologist-in-toronto",
+        "site_name": "Koott",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "No1 Malayali Psychologists for Online Counselling Toronto! Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "No1 Malayali Psychologists for Online Counselling Toronto! Koott",
+        "description": "Connect with a India's best malayali psychologist for online counselling in Toronto. Get the affordable personilized metal health support from Koott's psychologist!",
+        "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/assessments",
+      "live": false,
+      "title": "Psychometric Assessments | Koott",
+      "description": "Structured psychological assessments with Malayali psychologists, online, with the results explained to you.",
+      "canonical": "/assessments",
+      "h1": "Psychological assessments that point somewhere",
+      "og": {
+        "title": "Online Counselling in Malayalam | Koott",
+        "description": "Struggling with stress, anxiety, relationship issues, or low mood? Talk to experienced Malayali psychologists at Koott. Private online counselling in Malayalam.",
+        "site_name": "Koott",
+        "image": "/logo.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Online Counselling in Malayalam | Koott",
+        "description": "Struggling with stress, anxiety, relationship issues, or low mood? Talk to experienced Malayali psychologists at Koott. Private online counselling in Malayalam.",
+        "image": "/logo.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    },
+    {
+      "url": "/better-parenting",
+      "live": false,
+      "title": "Better Parenting | Koott",
+      "description": "Online parenting support from Malayali child psychologists — behaviour, boundaries, routines and connection.",
+      "canonical": "/better-parenting",
+      "h1": "Support for the part of parenting nobody hands you a manual for",
+      "og": {
+        "title": "Online Counselling in Malayalam | Koott",
+        "description": "Struggling with stress, anxiety, relationship issues, or low mood? Talk to experienced Malayali psychologists at Koott. Private online counselling in Malayalam.",
+        "site_name": "Koott",
+        "image": "/logo.png",
+        "image:width": "1200",
+        "image:height": "630",
+        "image:alt": "Koott",
+        "type": "website"
+      },
+      "twitter": {
+        "card": "summary_large_image",
+        "title": "Online Counselling in Malayalam | Koott",
+        "description": "Struggling with stress, anxiety, relationship issues, or low mood? Talk to experienced Malayali psychologists at Koott. Private online counselling in Malayalam.",
+        "image": "/logo.png"
+      },
+      "ldTypes": [
+        "MedicalBusiness"
+      ],
+      "faqCount": 0,
+      "ldPhones": [
+        "+91 95390 07766"
+      ]
+    }
+  ]
+}
