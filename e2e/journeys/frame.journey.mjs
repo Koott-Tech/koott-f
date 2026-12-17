@@ -112,7 +112,9 @@ async function publishEditedFooter(request, on) {
   expect(sw.ok()).toBe(true);
   const r = await request.post('/api/revalidate', { headers: { 'x-revalidate-secret': E2E_REVALIDATE_SECRET }, data: { tags: ['pages'] } });
   expect(r.status()).toBe(200);
-  await expect.poll(async () => (await serverFooter(request)).includes(FOOTER_EDITS.copyright), { timeout: 30_000 }).toBe(on);
+  // The footer draws the © in its own span, so the words are read with the tags left out.
+  const words = (html) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+  await expect.poll(async () => words(await serverFooter(request)).includes(FOOTER_EDITS.copyright), { timeout: 30_000 }).toBe(on);
 }
 
 /** Open a route and wait until it has drawn and stopped fetching. */

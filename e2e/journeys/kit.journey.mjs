@@ -550,11 +550,11 @@ for (const width of [390, 1280]) {
         await expect.poll(() => demo.getByRole('tooltip').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
       });
 
-      await test.step('SiteFooter: four headings, the live links, phone and email', async () => {
+      await test.step('SiteFooter: four headings, the live links, WhatsApp and email', async () => {
         const footer = page.getByTestId('footer-demo').locator('footer');
-        await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Find help', 'Koott', 'Support', 'Legal']);
+        await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Experts', 'Conditions', 'Services', 'About Koott']);
         expect(await footer.getByRole('link').count()).toBeGreaterThan(45);
-        await expect(footer.getByRole('link', { name: '86060 40400' })).toHaveAttribute('href', 'tel:+918606040400');
+        await expect(footer.getByRole('link', { name: 'WhatsApp +91 86060 40400' })).toBeVisible();
         await expect(footer.getByRole('link', { name: 'care@koott.in' })).toBeVisible();
         await expect(footer.locator('h1')).toHaveCount(0);
       });
