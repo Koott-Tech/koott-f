@@ -7,10 +7,78 @@
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const CARD_INTRO_MAX = 220;
 
-/** Edit / link: prefilled from the summary row, as before. */
-export function profileFormValues(summaryRow) {
+/* The fields koott-b 3.13 / 3.14 added (stories 3.13 and 3.14, requirement 7). Limits and
+   wording are koott-b's own (utils/voiceIntro.js, routes/admin.js, utils/packageValidity.js),
+   so the form refuses what koott-b would, in the same words. */
+export const VOICE_TYPES = ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/ogg', 'audio/webm'];
+export const VOICE_ACCEPT = ['.mp3', '.m4a', '.aac', '.ogg', '.webm', ...VOICE_TYPES].join(',');
+export const VOICE_MAX_BYTES = 10 * 1024 * 1024;
+export const VOICE_TYPE_MESSAGE = 'Upload an MP3, M4A, AAC, OGG or WebM audio file.';
+export const VOICE_SIZE_MESSAGE = 'Audio files can be up to 10 MB.';
+export const CONCERN_LINES_MAX = 5000;
+export const VALIDITY_MAX_DAYS = 730;
+export const VALIDITY_MESSAGE = 'Validity must be a whole number of days from 1 to 730, or empty.';
+
+/** The form key of one package's validity field. */
+export const validityKey = (pkg) => `validity_${pkg.id}`;
+
+/**
+ * The packages whose validity this form can set: active, more than one session, and of
+ * the type koott-b's PUT /admin/psychologists/:id writes back (`package_<n>`). That PUT
+ * rewrites a sent package's type from its session count, so a couple or psychiatry
+ * package sent through it would become a plain one: those are listed apart, not sent.
+ */
+export function validityPackages(packages) {
+  const active = (Array.isArray(packages) ? packages : []).filter((p) => p && p.id && p.is_active !== false);
+  const settable = [];
+  const other = [];
+  active.forEach((p) => {
+    const sessions = Number(p.session_count);
+    if (sessions > 1 && p.package_type === `package_${sessions}` && p.name && Number(p.price) > 0) {
+      const days = p.validity_days;
+      settable.push({
+        id: String(p.id),
+        name: String(p.name),
+        sessions,
+        price: Number(p.price),
+        saved: days === null || days === undefined || days === '' ? '' : String(days),
+      });
+    } else if (sessions > 1) {
+      other.push(p);
+    }
+  });
+  settable.sort((a, b) => a.sessions - b.sessions);
+  return { settable, otherCount: other.length };
+}
+
+/** A stored audio link's file name, for the field ("<uuid>.m4a"). */
+const fileNameOf = (url) => {
+  try {
+    return decodeURIComponent(new URL(url).pathname.split('/').pop() || '') || 'Voice intro';
+  } catch {
+    return 'Voice intro';
+  }
+};
+
+/**
+ * Edit / link: prefilled from the summary row, as before. For a linked therapist,
+ * `extras` ({ raw, packages } from loadProfileExtras) adds the voice intro, the concern
+ * lines and each package's validity. `extras.raw` is the psychologist's stored row
+ * (GET /admin/psychologists): null when it didn't load, or a database without
+ * migration 0048 (no voice_intro_url column); `extras.packages` null when they didn't
+ * load. A part that isn't there is neither shown nor sent.
+ */
+export function profileFormValues(summaryRow, extras = null) {
   const p = summaryRow?.psychologist || {};
   const name = String(summaryRow?.name || '');
+  const raw = extras?.raw && Object.prototype.hasOwnProperty.call(extras.raw, 'voice_intro_url') ? extras.raw : null;
+  const pkgs = extras && Array.isArray(extras.packages) ? validityPackages(extras.packages) : null;
+  const voiceUrl = raw?.voice_intro_url ? String(raw.voice_intro_url) : '';
+  const concern = raw?.concern_lines ? String(raw.concern_lines) : '';
+  const validity = {};
+  (pkgs?.settable || []).forEach((pkg) => {
+    validity[validityKey(pkg)] = pkg.saved;
+  });
   return {
     firstName: p.firstName || name.split(' ')[0] || '',
     lastName: p.lastName || name.split(' ').slice(1).join(' ') || '',
@@ -23,22 +91,79 @@ export function profileFormValues(summaryRow) {
     card_intro: p.card_intro || '',
     resetPassword: false,
     newPassword: '',
+    // Read-only context for the form and the body (never edited, so never dirty).
+    extras: { profile: Boolean(raw), packages: Boolean(pkgs) },
+    voice_saved: voiceUrl,
+    concern_saved: concern,
+    packageRows: pkgs?.settable || [],
+    otherPackages: pkgs?.otherCount || 0,
+    // The fields.
+    voice_intro: voiceUrl ? { url: voiceUrl, name: fileNameOf(voiceUrl) } : null,
+    concern_lines: concern,
+    ...validity,
   };
+}
+
+/** A validity as typed: '' (none) or a whole number from 1 to 730; undefined when it is neither. */
+export function parseValidity(value) {
+  const t = String(value ?? '').trim();
+  if (!t) return null;
+  if (!/^\d+$/.test(t)) return undefined;
+  const n = Number(t);
+  return n >= 1 && n <= VALIDITY_MAX_DAYS ? n : undefined;
 }
 
 export function validateProfile(v) {
   const email = String(v.email || '').trim();
-  return {
+  const errors = {
     firstName: String(v.firstName || '').trim() ? null : 'Enter a first name.',
     email: !email ? 'Enter an email.' : EMAIL_RE.test(email) ? null : 'Enter a valid email.',
     designation: String(v.designation || '').trim() ? null : 'Enter a designation.',
     card_intro: String(v.card_intro || '').length > CARD_INTRO_MAX ? `Keep it to ${CARD_INTRO_MAX} characters.` : null,
   };
+  if (v.extras?.profile && String(v.concern_lines || '').trim().length > CONCERN_LINES_MAX) {
+    errors.concern_lines = `Concern lines can be up to ${CONCERN_LINES_MAX} characters.`;
+  }
+  (v.packageRows || []).forEach((pkg) => {
+    if (parseValidity(v[validityKey(pkg)]) === undefined) errors[validityKey(pkg)] = VALIDITY_MESSAGE;
+  });
+  return errors;
+}
+
+/** The packages whose validity changed, as koott-b's PUT takes them (their stored name, price and size). */
+function changedPackages(v) {
+  return (v.packageRows || [])
+    .filter((pkg) => String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved)
+    .map((pkg) => ({
+      id: pkg.id,
+      name: pkg.name,
+      price: pkg.price,
+      sessions: pkg.sessions,
+      validity_days: parseValidity(v[validityKey(pkg)]) ?? null,
+    }));
+}
+
+/**
+ * koott-b's 400 INVALID_THERAPIST_FIELD { field } → the error on this form's field
+ * (the voice intro, the concern lines, or the first package whose validity changed).
+ */
+export function fieldErrorOf(error, v) {
+  const field = error?.body?.field;
+  if (error?.code !== 'INVALID_THERAPIST_FIELD' || !field) return null;
+  if (field === 'voice_intro_url') return 'voice_intro';
+  if (field === 'concern_lines') return 'concern_lines';
+  if (field === 'validity_days') {
+    const first = (v.packageRows || []).find((pkg) => String(v[validityKey(pkg)] ?? '').trim() !== pkg.saved);
+    return first ? validityKey(first) : null;
+  }
+  return null;
 }
 
 /**
  * The PUT (linked) or POST (link) body, as the old modal sent it. A new
- * password goes only with an edit, and only when one was typed.
+ * password goes only with an edit, and only when one was typed. The voice
+ * intro, the concern lines and the packages' validity go only when they
+ * loaded and changed ('' removes the voice intro / the lines).
  */
 export function profileBody(v, { linked }) {
   const body = {
@@ -53,6 +178,15 @@ export function profileBody(v, { linked }) {
     card_intro: String(v.card_intro || '').trim() || null,
   };
   if (linked && v.resetPassword && String(v.newPassword || '').trim()) body.password = String(v.newPassword).trim();
+  if (linked && v.extras?.profile) {
+    const url = v.voice_intro?.url || '';
+    if (url !== v.voice_saved) body.voice_intro_url = url;
+    if (String(v.concern_lines || '') !== v.concern_saved) body.concern_lines = String(v.concern_lines || '');
+  }
+  if (linked && v.extras?.packages) {
+    const packages = changedPackages(v);
+    if (packages.length) body.packages = packages;
+  }
   return body;
 }
 

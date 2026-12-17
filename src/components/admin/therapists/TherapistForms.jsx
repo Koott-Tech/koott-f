@@ -12,7 +12,7 @@ import { Select, SelectItem } from '@/components/board/base/select/select';
 import { Skeleton, SkeletonText } from '@/components/board/base/skeleton/skeleton';
 import { Switch } from '@/components/board/base/switch/switch';
 import { Textarea } from '@/components/board/base/textarea/textarea';
-import { FormDrawer } from '@/components/admin/kit';
+import { FieldErrorText, FormDrawer } from '@/components/admin/kit';
 import { DateField, ErrorText, FormSection, Hint, Notice, UploadField } from '@/components/admin/bookings/forms/fields';
 import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
@@ -29,18 +29,25 @@ import {
   prettyDate,
   validateBlock,
 } from './blocking';
-import { bundleNote, nextBundle, pricingBody } from './pricing';
+import { bundleNote, inr, nextBundle, pricingBody } from './pricing';
 import {
   CARD_INTRO_MAX,
+  VOICE_ACCEPT,
+  VOICE_MAX_BYTES,
+  VOICE_SIZE_MESSAGE,
+  VOICE_TYPES,
+  VOICE_TYPE_MESSAGE,
   addBody,
   addFormValues,
+  fieldErrorOf,
   phoneDigits,
   profileBody,
   profileFormValues,
   validateAdd,
   validateProfile,
+  validityKey,
 } from './profileForm';
-import { loadBlocks, loadPricing, loadWorkingHours, useLoader } from './therapistsData';
+import { loadBlocks, loadPricing, loadProfileExtras, loadWorkingHours, useLoader } from './therapistsData';
 import { istToday, therapistName } from './therapistFormat';
 import {
   DAYS,
@@ -99,7 +106,12 @@ export function ToggleChip({ selected, onPress, children, label }) {
  */
 export function TherapistProfileForm({ isOpen, onClose, row, onSaved }) {
   const linked = Boolean(row?.linked);
-  const initialValues = useMemo(() => profileFormValues(row?.summary), [row]);
+  // A linked therapist's voice intro, concern lines and package validity (3.13 / 3.14):
+  // the form waits for them, so nothing is typed into values that a late load would skip.
+  const extras = useLoader(loadProfileExtras, isOpen && linked && row?.id ? row.id : null);
+  const waiting = linked && extras.isLoading;
+  const [uploading, setUploading] = useState(false);
+  const initialValues = useMemo(() => profileFormValues(row?.summary, linked ? extras.data : null), [row, linked, extras.data]);
   return (
     <FormDrawer
       isOpen={isOpen}
@@ -110,15 +122,23 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved }) {
       validate={validateProfile}
       onSubmit={async (v) => {
         const body = profileBody(v, { linked });
-        const res = linked
-          ? await adminApi.updatePsychologist(row.id, body)
-          : await adminApi.createPsychologist(body);
-        return ok(res, 'Failed to save profile');
+        try {
+          const res = linked
+            ? await adminApi.updatePsychologist(row.id, body)
+            : await adminApi.createPsychologist(body);
+          return ok(res, 'Failed to save profile');
+        } catch (error) {
+          const key = fieldErrorOf(error, v);
+          if (key) error.errors = { [key]: error.message };
+          throw error;
+        }
       }}
       onSaved={onSaved}
       submitLabel={linked ? 'Update profile' : 'Link profile'}
+      isSubmitDisabled={waiting || uploading}
+      submitDisabledLabel={uploading ? 'Uploading…' : 'Loading…'}
     >
-      {(form) => (
+      {(form) => waiting ? <LoadingFields /> : (
         <>
           <FormSection title="Contact">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -145,6 +165,7 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved }) {
             />
             <Textarea label="About (profile page)" rows={4} {...form.field('description')} />
           </FormSection>
+          {linked ? <ProfileExtras form={form} failed={!extras.data} onUploadingChange={setUploading} /> : null}
           <FormSection title="Account password">
             {linked ? (
               <>
@@ -168,6 +189,102 @@ export function TherapistProfileForm({ isOpen, onClose, row, onSaved }) {
         </>
       )}
     </FormDrawer>
+  );
+}
+
+/**
+ * The voice intro (upload, player, Remove) and its saved link, for the edit form
+ * (3.13, requirement 7). koott-b's types, 10 MB limit and words; a refused upload
+ * keeps the intro that was there.
+ */
+function VoiceIntroField({ form, onUploadingChange }) {
+  const value = form.values.voice_intro;
+  return (
+    <div className="flex flex-col gap-2">
+      <UploadField
+        label="Voice intro"
+        accept={VOICE_ACCEPT}
+        types={VOICE_TYPES}
+        typesMessage={VOICE_TYPE_MESSAGE}
+        upload={(file) => adminApi.uploadAudio(file)}
+        maxBytes={VOICE_MAX_BYTES}
+        sizeMessage={VOICE_SIZE_MESSAGE}
+        showFiles={false}
+        value={value}
+        onChange={(file) => file && form.setValue('voice_intro', file)}
+        onUploadingChange={onUploadingChange}
+        buttonLabel={value?.url ? 'Replace audio' : 'Choose audio'}
+        hint="MP3, M4A, AAC, OGG or WebM, up to 10 MB. Plays on the therapist’s card and profile."
+        error={form.errors.voice_intro}
+      />
+      {value?.url ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <audio controls preload="none" src={value.url} aria-label="Voice intro" className="h-10 max-w-full" />
+          <Button type="button" variant="secondary" size="small" onClick={() => form.setValue('voice_intro', null)}>
+            Remove
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The edit form's 3.13 / 3.14 parts: voice intro, concern lines, package validity. */
+function ProfileExtras({ form, failed, onUploadingChange }) {
+  const v = form.values;
+  return (
+    <>
+      <FormSection title="Profile page">
+        {v.extras?.profile ? (
+          <>
+            <VoiceIntroField form={form} onUploadingChange={onUploadingChange} />
+            <div>
+              <Textarea
+                label="Concern lines"
+                rows={4}
+                placeholder="anxiety | Calmer days, one step at a time"
+                hint="One a line: condition | short line. The condition is its tag value (e.g. anxiety); a line for a condition that isn’t on the list isn’t shown."
+                fieldClassName="font-mono"
+                {...form.field('concern_lines')}
+              />
+              <FieldErrorText name="concern_lines" />
+            </div>
+          </>
+        ) : (
+          <Notice>Couldn’t load the voice intro and concern lines. Close and open the form to try again.</Notice>
+        )}
+      </FormSection>
+      <FormSection title="Package validity" description="Days a bought package stays valid, shown to the client. Leave empty for no limit.">
+        {failed || !v.extras?.packages ? (
+          <Notice>Couldn’t load the packages. Close and open the form to try again.</Notice>
+        ) : (
+          <>
+            {v.packageRows.length ? (
+              v.packageRows.map((pkg) => (
+                <div key={pkg.id} className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+                  <p className="pb-2 text-body-2-regular text-text-primary">
+                    {pkg.name} · {pkg.sessions} sessions · {inr(pkg.price)}
+                  </p>
+                  <Input
+                    label={
+                      <>
+                        Validity (days)<span className="sr-only">, {pkg.name}</span>
+                      </>
+                    }
+                    inputMode="numeric"
+                    autoComplete="off"
+                    {...form.field(validityKey(pkg))}
+                  />
+                </div>
+              ))
+            ) : (
+              <Hint>No session packages to set a validity on.</Hint>
+            )}
+            {v.otherPackages ? <Hint>Couple and psychiatry packages can’t take a validity here yet.</Hint> : null}
+          </>
+        )}
+      </FormSection>
+    </>
   );
 }
 

@@ -91,6 +91,30 @@ export function loadPricing(id, opts) {
 }
 
 /**
+ * The edit form's extra parts for one therapist (stories 3.13 / 3.14, requirement 7):
+ * { raw, packages }. `raw` is the stored psychologist row from GET /admin/psychologists
+ * (voice_intro_url, concern_lines; the summary doesn't carry them), null when that read
+ * failed or has no such row; `packages` the GET /public/psychologists/:id/packages list
+ * (with validity_days), null when it failed. Never throws: a part that failed is left out
+ * of the form. Cached 30 s; Save clears it (clearTherapistCaches('extras', id) and
+ * ('psychologists')).
+ */
+export function loadProfileExtras(id, opts) {
+  return cached('extras', String(id), async () => {
+    const [list, pkgs] = await Promise.allSettled([
+      cached('psychologists', 'all', async () => {
+        const res = ok(await adminApi.getPsychologists(), 'Couldn’t load the profile.');
+        return Array.isArray(res?.data) ? res.data : res?.data?.psychologists || [];
+      }, opts),
+      adminApi.getPsychologistPackages(id).then((res) => ok(res, 'Couldn’t load the packages.')),
+    ]);
+    const raw = list.status === 'fulfilled' ? list.value.find((p) => String(p?.id) === String(id)) || null : null;
+    const packages = pkgs.status === 'fulfilled' && Array.isArray(pkgs.value?.data?.packages) ? pkgs.value.data.packages : null;
+    return { raw, packages };
+  }, opts);
+}
+
+/**
  * useLoader(load, key, { enabled }): one cached load, as { data, error,
  * isLoading, reload }. reload() asks the server again (past the cache).
  * An answer for a key that has since changed is dropped.

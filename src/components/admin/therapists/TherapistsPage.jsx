@@ -410,6 +410,9 @@ function TherapistsBody() {
           toast.success(editFor?.linked ? 'Profile updated.' : 'Profile created and linked.');
           showPassword(res, values?.email);
           if (editFor?.id) clearHistoryCache(editFor.id);
+          // The voice intro, concern lines and package validity read back on the next open.
+          if (editFor?.id) clearTherapistCaches('extras', editFor.id);
+          clearTherapistCaches('psychologists');
           reloadAll();
         }}
       />
