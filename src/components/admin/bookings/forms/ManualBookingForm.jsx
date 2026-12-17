@@ -26,9 +26,11 @@ import {
   SESSION_TYPE_OPTIONS,
   generatePassword,
   isCustomPackage,
+  manualBookingBody,
   manualInitialValues,
   manualPath,
   newClientBody,
+  newRequestKey,
   normalizeCountryCode,
   packageCountFor,
   packageUpfrontBody,
@@ -411,6 +413,27 @@ export default function ManualBookingForm({ isOpen, recordOnly = false, onClose,
   const initialValues = useMemo(() => manualInitialValues(), []);
   // A client made by an earlier try whose booking then failed: reuse it.
   const createdClients = useRef(new Map()); // email → client id
+  /* One request_key per opened form (story 12.1): every submit and retry of this
+     form sends the same one, so koott-b books it once; a new one when the form
+     opens again and after a success. */
+  const [requestKey, setRequestKey] = useState(newRequestKey);
+  const [wasOpen, setWasOpen] = useState(Boolean(isOpen));
+  if (wasOpen !== Boolean(isOpen)) {
+    setWasOpen(Boolean(isOpen));
+    if (isOpen) setRequestKey(newRequestKey());
+  }
+
+  // Only /bookings/manual takes the key (the package and record-only endpoints have no guard yet, H70).
+  const createManual = async (v, clientId) => {
+    try {
+      return await adminApi.createManualBooking(manualBookingBody(v, clientId, requestKey));
+    } catch (error) {
+      // A key koott-b can't read: a fresh one for the next try. REQUEST_ALREADY_USED and
+      // REQUEST_IN_PROGRESS keep it (their message says what to do).
+      if (error?.code === 'REQUEST_KEY_INVALID') setRequestKey(newRequestKey());
+      throw error;
+    }
+  };
 
   const submit = async (v) => {
     const path = manualPath(v, { recordOnly });
@@ -439,8 +462,10 @@ export default function ManualBookingForm({ isOpen, recordOnly = false, onClose,
         ? await adminApi.createManualPackageBooking(packageUpfrontBody(v, clientId))
         : recordOnly
           ? await adminApi.createRecordOnlyBooking(singleBookingBody(v, clientId, { recordOnly }))
-          : await adminApi.createManualBooking(singleBookingBody(v, clientId, { recordOnly }));
+          : await createManual(v, clientId);
     if (!res?.success) throw new Error(res?.message || res?.error || 'Couldn’t create the booking.');
+    // A repeat of this form's key answers 201 with the first booking and
+    // duplicate_submission: true: nothing new was made, and it is booked.
     return res.data;
   };
 
@@ -459,6 +484,7 @@ export default function ManualBookingForm({ isOpen, recordOnly = false, onClose,
       validate={(v) => validateManual(v, { recordOnly })}
       onSubmit={submit}
       onSaved={() => {
+        setRequestKey(newRequestKey());
         createdClients.current.clear();
         clearFreeTimesCache();
         actions.created(recordOnly ? 'addRecord' : 'newBooking');

@@ -56,11 +56,17 @@ test('book → reschedule → mark complete → Undo; no-show → Undo', async (
   await form.getByRole('button', { name: '10:00 AM' }).click();
   await form.locator('input[type="file"]').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: PNG });
   await expect(form.getByText('receipt.png')).toBeVisible();
+  // The first try fails; the retry is the same submit (story 12.1: one request_key).
+  api.state.failNextManual = true;
+  await form.getByRole('button', { name: 'Create booking' }).click();
+  await expect(form.getByRole('alert').filter({ hasText: 'Something went wrong. Please try again.' })).toBeVisible();
   await form.getByRole('button', { name: 'Create booking' }).click();
 
   await expect(form).toBeHidden();
   await expect(page.getByText('Booking created.')).toBeVisible();
-  const [created] = api.find('POST', '/admin/bookings/manual');
+  const [failed, created] = api.find('POST', '/admin/bookings/manual');
+  expect(created.body.request_key).toMatch(/^[A-Za-z0-9._:-]{8,128}$/);
+  expect(failed.body.request_key).toBe(created.body.request_key);
   expect(created.body).toMatchObject({
     client_id: 'c1',
     psychologist_id: 'p1',

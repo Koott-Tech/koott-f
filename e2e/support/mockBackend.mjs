@@ -96,6 +96,8 @@ export async function mockBackend(page, { today = new Date() } = {}) {
       }),
     ],
     changes: [], // { id, field, from, to } for revert
+    manualKeys: {}, // request_key → the booking it made (POST /admin/bookings/manual)
+    failNextManual: false,
   };
   const requests = [];
 
@@ -142,8 +144,20 @@ export async function mockBackend(page, { today = new Date() } = {}) {
       return json(200, { success: true, url: '/api/files/manual-bookings/0b7e1a00-0005-4c1d-9a00-000000000005.png', bucket: 'manual-bookings', filename: 'receipt.png' });
     }
     if (method === 'POST' && path === '/admin/bookings/manual') {
+      // koott-b 6cf7e86 (story 12.1): a repeat of a request_key answers the first
+      // booking with duplicate_submission: true and books nothing. `state.failNextManual`
+      // makes the next attempt fail first (a failed attempt releases its key).
+      const key = body?.request_key;
+      if (key && state.manualKeys[key]) {
+        return json(201, { success: true, message: 'Manual booking created successfully', data: state.manualKeys[key], duplicate_submission: true });
+      }
+      if (state.failNextManual) {
+        state.failNextManual = false;
+        return json(500, { success: false, message: 'Something went wrong. Please try again.' });
+      }
       const s = sessionRow({ id: 's-new', date: body.scheduled_date, time: `${body.scheduled_time}:00` });
       state.sessions.push(s);
+      if (key) state.manualKeys[key] = { session: s };
       return ok({ session: s });
     }
     if ((m = path.match(/^\/admin\/sessions\/([^/]+)$/))) {
