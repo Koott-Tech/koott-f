@@ -145,7 +145,9 @@ async function iconControls(page, scope = 'body') {
       if (!owns(el, top)) {
         // Something lies over its centre: another control's enlarged hit area?
         const other = top?.closest?.(CONTROL);
-        if (other && other !== el) {
+        // A control in an open dialog over one on the page behind its veil is not a clash.
+        const behindDialog = other?.closest('[role="dialog"], [role="alertdialog"]') && !el.closest('[role="dialog"], [role="alertdialog"]');
+        if (other && other !== el && !behindDialog) {
           const o = other.getBoundingClientRect();
           const inOwnBox = cx >= o.left && cx <= o.right && cy >= o.top && cy <= o.bottom;
           if (!inOwnBox) out.covering.push(`${nameOf(other)} covers ${nameOf(el)}`);
