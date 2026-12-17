@@ -226,7 +226,8 @@ const SHARED_API = {
  * function may return { status, body } through `ctx.raw(status, body)`.
  * Anything unlisted gets { success: true, data: {} }, which the shell's
  * calls (nav counts, inbox, refunds count) take as "nothing". Every request
- * is recorded in `requests`.
+ * is recorded in `requests` ({ method, path, query, body? }: body is the
+ * JSON a POST/PATCH/PUT sent, when it sent one).
  */
 export async function routeApi(target, getApi) {
   const requests = [];
@@ -237,7 +238,9 @@ export async function routeApi(target, getApi) {
     const path = url.pathname.replace(/^\/api/, '');
     const method = req.method();
     if (method === 'OPTIONS') return route.fulfill({ status: 204 });
-    requests.push({ method, path, query: Object.fromEntries(url.searchParams) });
+    let body;
+    try { body = req.postDataJSON() ?? undefined; } catch { body = undefined; }
+    requests.push({ method, path, query: Object.fromEntries(url.searchParams), ...(body !== undefined ? { body } : {}) });
     const api = { ...SHARED_API, ...(getApi() || {}) };
     let answer = api[`${method} ${path}`];
     const raw = (status, body) => ({ __raw: true, status, body });
