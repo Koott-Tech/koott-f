@@ -13,6 +13,8 @@
 //   serverError()       a 500 for any read a test breaks on purpose (story 5.1's error states)
 //   cancelSession()     PUT /clients/sessions/:id/cancel      (journeys: changes `state`)
 //   rescheduleSession() PUT /clients/sessions/:id/reschedule  (journeys: changes `state`)
+//   requestChange()     POST /clients/sessions/:id/change-request    (story 5.2: changes `state`)
+//   switchTherapist()   POST /clients/sessions/:id/switch-therapist  (story 5.2: changes `state`)
 // All dates are literals around clock.mjs's FIXED_NOW (Tue 8 Dec 2026, 10:00 IST).
 //
 // The reads take the mock's per-instance `state` (api.mjs): a journey that books,
@@ -330,9 +332,7 @@ export function cancelSession(ctx, now = FIXED_NOW_MS) {
   if (!s) return ctx.raw(404, { success: false, message: 'Session not found' });
   if (!LIVE.includes(s.status)) return ctx.raw(400, { success: false, message: 'This session cannot be cancelled.' });
   const hoursLeft = (startMs(s) - now) / 3_600_000;
-  if (hoursLeft < 24) {
-    return ctx.raw(409, { success: false, code: 'WITHIN_24H', message: 'Your session is less than 24 hours away.' });
-  }
+  if (hoursLeft < CHANGE_HOURS) return within24h(ctx, 'cancel', hoursLeft);
   const at = new Date(now).toISOString();
   ctx.state.sessionChanges = { ...(ctx.state.sessionChanges || {}), [s.id]: { status: 'canceled', updated_at: at } }; // cancelSessionCore writes 'canceled'
   const added = ctx.state.addedRefunds || [];
@@ -361,16 +361,124 @@ export function cancelSession(ctx, now = FIXED_NOW_MS) {
   });
 }
 
-/** PUT /clients/sessions/:id/reschedule — moved at once (24 h or more before). */
-export function rescheduleSession(ctx) {
+/*
+ * Story 5.2: the change endpoints as koott-b answers them (clientController: within24h,
+ * rescheduleSession, requestSessionChange, switchTherapist; koott-b e3f7332 for the
+ * SLOT_TAKEN code). `now` is the journeys' fixed clock. Every body is in the request log.
+ */
+const CHANGE_HOURS = 24; // koott-b CLIENT_CHANGE_HOURS
+const CHANGEABLE = ['booked', 'scheduled', 'rescheduled', 'reschedule_requested', 'pending'];
+const patchSession = (ctx, id, patch) => {
+  ctx.state.sessionChanges = { ...(ctx.state.sessionChanges || {}), [id]: { ...(ctx.state.sessionChanges?.[id] || {}), ...patch } };
+};
+
+/** koott-b's 409 WITHIN_24H, word for word. */
+function within24h(ctx, kind, hours) {
+  return ctx.raw(409, {
+    success: false,
+    code: 'WITHIN_24H',
+    kind,
+    hoursLeft: Math.max(0, Math.round(hours * 10) / 10),
+    message: kind === 'cancel'
+      ? `Your session is less than ${CHANGE_HOURS} hours away, so it can't be cancelled here and isn't refunded. You can send a request to our team or talk to us on WhatsApp.`
+      : `Your session is less than ${CHANGE_HOURS} hours away, so it can't be changed here. You can send a request to our team or talk to us on WhatsApp.`,
+  });
+}
+
+/** koott-b's taken-slot 409 (with SLOT_TAKEN since e3f7332; switches.slotTakenNoCode: an older koott-b). */
+function slotTaken(ctx) {
+  const body = { success: false, message: 'That time is no longer available for this session. Please pick another slot.', error: null, statusCode: 400 };
+  if (!ctx.state.switches?.slotTakenNoCode) body.code = 'SLOT_TAKEN';
+  return ctx.raw(409, body);
+}
+/** A journey marks a time taken (state.takenSlots: ['2026-12-11 19:30:00']). */
+const isTaken = (ctx, date, time) => (ctx.state.takenSlots || []).includes(`${date} ${time}`);
+
+/**
+ * PUT /clients/sessions/:id/reschedule — closer than 24 hours: 409 WITHIN_24H; a taken
+ * time: 409 SLOT_TAKEN; at 24 hours exactly or from the second reschedule: a request to
+ * the admin ("Reschedule request sent to admin for approval"); otherwise moved at once.
+ */
+export function rescheduleSession(ctx, now = FIXED_NOW_MS) {
   const s = sessionById(ctx.params.id, ctx.state);
   const { new_date: date, new_time: time } = ctx.body || {};
   if (!s) return ctx.raw(404, { success: false, message: 'Session not found' });
   if (!date || !time) return ctx.raw(400, { success: false, message: 'New date and time are required' });
-  const patch = { status: 'rescheduled', scheduled_date: date, scheduled_time: time.length === 5 ? `${time}:00` : time };
-  ctx.state.sessionChanges = { ...(ctx.state.sessionChanges || {}), [s.id]: { ...(ctx.state.sessionChanges?.[s.id] || {}), ...patch } };
+  const at = time.length === 5 ? `${time}:00` : time;
+  if (isTaken(ctx, date, at)) return slotTaken(ctx);
+  const hours = (startMs(s) - now) / 3_600_000;
+  if (hours < CHANGE_HOURS) return within24h(ctx, 'reschedule', hours);
+  if (hours <= CHANGE_HOURS || (Number(s.reschedule_count) || 0) >= 1) {
+    patchSession(ctx, s.id, { status: 'reschedule_requested' });
+    return ctx.raw(200, { success: true, message: 'Reschedule request sent to admin for approval', data: { ...s, status: 'reschedule_requested' } });
+  }
+  const patch = { status: 'rescheduled', scheduled_date: date, scheduled_time: at, reschedule_count: (Number(s.reschedule_count) || 0) + 1 };
+  patchSession(ctx, s.id, patch);
   return ctx.raw(200, { success: true, message: 'Session rescheduled successfully', data: { ...s, ...patch } });
 }
+
+/** POST /clients/sessions/:id/change-request { kind, note? } — one open request per session and kind. */
+export function requestChange(ctx, now = FIXED_NOW_MS) {
+  const kind = String(ctx.body?.kind || '');
+  if (!['cancel', 'reschedule', 'switch'].includes(kind)) return ctx.raw(400, { success: false, message: 'Choose what you want to change.' });
+  const s = sessionById(ctx.params.id, ctx.state);
+  if (!s) return ctx.raw(404, { success: false, message: 'Session not found' });
+  if (!CHANGEABLE.includes(String(s.status || '').toLowerCase())) return ctx.raw(400, { success: false, message: 'This session can no longer be changed.' });
+  const existing = s.change_request?.kind === kind;
+  const requestedAt = existing ? s.change_request.requested_at : new Date(now).toISOString();
+  if (!existing) patchSession(ctx, s.id, { change_request: { kind, requested_at: requestedAt } });
+  return ctx.raw(existing ? 200 : 201, {
+    success: true,
+    message: existing ? 'Your request is already with our team. We will contact you soon.' : 'Your request has been sent to our team. We will contact you soon.',
+    data: { requested: true, existing, kind, requested_at: requestedAt },
+  });
+}
+
+/**
+ * POST /clients/sessions/:id/switch-therapist { psychologist_id, new_date, new_time } —
+ * 24 hours or more before a single session, to a therapist who costs no more than was
+ * paid, at a free time; a package session or a pricier therapist: 409 NEEDS_TEAM.
+ */
+export function switchTherapist(ctx, now = FIXED_NOW_MS) {
+  const { psychologist_id: to, new_date: date, new_time: time } = ctx.body || {};
+  if (!to || !date || !time) return ctx.raw(400, { success: false, message: 'Choose a therapist and a time.' });
+  const s = sessionById(ctx.params.id, ctx.state);
+  if (!s) return ctx.raw(404, { success: false, message: 'Session not found' });
+  if (!CHANGEABLE.includes(String(s.status || '').toLowerCase())) return ctx.raw(400, { success: false, message: 'This session can no longer be changed.' });
+  if (String(to) === String(s.psychologist_id)) return ctx.raw(400, { success: false, message: 'That is already your therapist. To change the time, use Change date & time.' });
+  const hours = (startMs(s) - now) / 3_600_000;
+  if (hours < CHANGE_HOURS) return within24h(ctx, 'switch', hours);
+  if (s.package_group_id || Number(s.session_count) > 1 || String(s.session_type || '').toLowerCase().includes('package')) {
+    return ctx.raw(409, { success: false, code: 'NEEDS_TEAM', kind: 'switch', message: 'This session is part of a package with your therapist, so our team needs to arrange the switch. Send a request or talk to us on WhatsApp.' });
+  }
+  const t = THERAPISTS.find((x) => x.id === to);
+  if (!t) return ctx.raw(404, { success: false, message: 'That therapist is not available.' });
+  if (Number(t.price) > (Number(s.price) || 0)) {
+    return ctx.raw(409, { success: false, code: 'NEEDS_TEAM', kind: 'switch', message: `${t.first_name} ${t.last_name}'s sessions cost more than you paid, so our team needs to arrange this switch. Send a request or talk to us on WhatsApp.` });
+  }
+  const at = time.length === 5 ? `${time}:00` : time;
+  if (isTaken(ctx, date, at)) return ctx.raw(409, { success: false, message: 'That time is no longer available for this session. Please pick another slot.' });
+  patchSession(ctx, s.id, { psychologist_id: t.id, psychologist: who(t), scheduled_date: date, scheduled_time: at });
+  return ctx.raw(200, { success: true, message: `Your session is now with ${t.first_name}. You'll get the new joining link on WhatsApp and email.`, data: { sessionId: s.id } });
+}
+
+/**
+ * Story 5.2's fixtures (journeys and the gate, by state or override only): a single
+ * session (no pack) with Arjun Varma on Sat 12 Dec, 6:00 PM, which can be switched
+ * (₹1,200 paid; Joseph Kurian costs ₹1,000, Meera Nair ₹1,500).
+ */
+export const SINGLE_UPCOMING = session({
+  id: '1a2b3c4d-3333-4c2d-9e03-000000000008',
+  status: 'booked',
+  scheduled_date: '2026-12-12',
+  scheduled_time: '18:00:00',
+  psychologist_id: ARJUN.id,
+  psychologist: who(ARJUN),
+  google_meet_link: 'https://meet.google.com/kot-tegt-ghi',
+  price: 1200,
+  amount: 1200,
+  created_at: '2026-12-01T09:00:00.000Z',
+});
 
 /**
  * GET /clients/payments → data (money actually taken, newest first), shaped as koott-b's
