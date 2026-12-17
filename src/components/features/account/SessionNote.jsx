@@ -10,15 +10,15 @@
  * open with the text and says why underneath.
  * Kept on the session: PUT /clients/sessions/:id/note.
  *
- * Story 3.6 moved it here (from account2/) onto SessionNote.module.css. Two looks:
- *   <SessionNote session={s} onSaved={…} />                today's (Account, Session details)
- *   <SessionNote session={s} onSaved={…} look="dec12" />   the 12 Dec one (Figma 8074:13727 and
- *        8080:31729): warm paper and NOTES block, the amber-600 label; inside a dec12 root the
- *        lime Send and the black-60 scrim come from the scope's roles. My sessions uses it;
- *        Account (3.5) and Session details (3.7) switch it on in their own stories.
- * The card's line keeps its old global class names too (a2-ses-note, a2-ses-noted…), which
- * Account's stylesheet still draws, so those screens do not move. The sheet portals to the
- * nearest react-aria UNSAFE_PortalProvider container (a dec12 page root), else to <body>.
+ * Story 3.6 moved it here (from account2/) onto SessionNote.module.css, in the 12 Dec look
+ * (Figma 8074:13727 and 8080:31729): warm paper and NOTES block, the amber-600 label; inside a
+ * dec12 root the lime Send and the black-60 scrim come from the scope's roles. Since Account
+ * moved (story 3.5) it is the only look: My sessions, Session details and Account use it.
+ *
+ *   <SessionNote session={s} onSaved={…} />
+ *
+ * The sheet portals to the nearest react-aria UNSAFE_PortalProvider container (a dec12 page
+ * root), else to <body>.
  */
 
 import clsx from 'clsx';
@@ -50,10 +50,8 @@ const firstNameOf = (s) => {
   return (p.first_name || String(p.name || '').split(/\s+/)[0] || '').trim();
 };
 
-/** `session` needs `id` and `client_note`; `onSaved(value)` gets the stored note (or null);
-    `look` is 'dec12' for the 12 Dec design, anything else for today's. */
-export default function SessionNote({ session, onSaved, look }) {
-  const dec12 = look === 'dec12';
+/** `session` needs `id` and `client_note`; `onSaved(value)` gets the stored note (or null). */
+export default function SessionNote({ session, onSaved }) {
   const { getContainer } = useUNSAFE_PortalContext();
   const savedNote = session?.client_note || '';
   const [note, setNote] = useState(savedNote);
@@ -122,18 +120,18 @@ export default function SessionNote({ session, onSaved, look }) {
 
   const trigger = savedNote ? (
     /* Figma 8080:31500: the saved note, one line. Tapping it opens the sheet to edit it. */
-    <button type="button" className={clsx(styles.trigger, styles.noted, dec12 && styles.dec12, 'a2-ses-noted')} onClick={start} aria-label={`Your note to your therapist: ${savedNote}. Tap to edit.`}>
-      <span className={clsx(styles.notedLabel, 'a2-ses-noted-label')}>Notes</span>
-      <span className={clsx(styles.notedText, 'a2-ses-noted-text', handFont.className)}>{savedNote}</span>
+    <button type="button" className={clsx(styles.trigger, styles.noted)} onClick={start} aria-label={`Your note to your therapist: ${savedNote}. Tap to edit.`}>
+      <span className={styles.notedLabel}>Notes</span>
+      <span className={clsx(styles.notedText, handFont.className)}>{savedNote}</span>
     </button>
   ) : (
-    <button type="button" className={clsx(styles.trigger, styles.note, dec12 && styles.dec12, 'a2-ses-note a2-ses-note-open')} onClick={start}>
-      <span className={clsx(styles.row, 'a2-ses-note-row')}><span className={clsx(styles.ph, 'a2-ses-note-ph')}>Send a note...</span></span>
+    <button type="button" className={clsx(styles.trigger, styles.note)} onClick={start}>
+      <span className={styles.row}><span className={styles.ph}>Send a note...</span></span>
     </button>
   );
 
   const sheet = open && typeof document !== 'undefined' ? createPortal(
-    <div className={clsx(styles.scrim, dec12 && styles.dec12)} data-session-note-sheet="" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div className={styles.scrim} data-session-note-sheet="" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className={styles.wrap}>
         <button type="button" className={styles.close} onClick={close} aria-label="Close">{CLOSE}</button>
         <form className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={save} aria-busy={saving}>

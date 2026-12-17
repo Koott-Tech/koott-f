@@ -309,7 +309,7 @@ export default function SessionDetails({ sessionId }) {
                     clientTimeZone={tz}
                     meetUrl={place.inPerson ? '' : meet}
                     place={place}
-                    note={session.type !== 'assessment' ? <SessionNote session={session} onSaved={noteSaved} look="dec12" /> : null}
+                    note={session.type !== 'assessment' ? <SessionNote session={session} onSaved={noteSaved} /> : null}
                     primary={primary}
                     menu={<SessionMenu calendar={calendar} onChange={menuChange} />}
                   />

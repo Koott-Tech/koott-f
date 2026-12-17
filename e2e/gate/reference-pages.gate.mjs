@@ -15,7 +15,7 @@ import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
 import {
   CANCELLED_SESSION_ID, OPEN_REFUND_ID, RATE_SESSION_ID, REFUND_ID, SESSION_ID, SINGLE_SESSION_ID,
-  clientPaymentsEveryBadge, clientRefundsCouponNoMethod, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionToRate,
+  clientPaymentsEveryBadge, clientProfileAbroad, clientRefundsCouponNoMethod, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionToRate,
 } from '../support/mock/fixtures/client.mjs';
 import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
@@ -891,6 +891,70 @@ for (const st of REFUND_DETAILS_STATES) {
         expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
         expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
         await expect(root).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  });
+}
+
+/* Account's other states (story 3.5; Figma 8055:4157, 8080:31500). The page's own shots
+   already take the pack (Validity, the pips, Book Follow-up) and the next session in
+   India; these are the ⋮ menu open, its "Add to calendar" choices open, a saved note
+   (the NOTES block), and a client in London (IST first, then her own clock). */
+const ACCOUNT_STATES = [
+  {
+    id: 'account-menu',
+    name: 'Account · ⋮ menu open',
+    capture: (p) => p, // the screen: the menu pops over the page
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Session options' }).click();
+      await p.getByRole('menu', { name: 'Session options' }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+  },
+  {
+    id: 'account-calendar',
+    name: 'Account · Add to calendar choices',
+    capture: (p) => p,
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Session options' }).click();
+      await p.getByRole('menuitem', { name: 'Add to calendar' }).click();
+      await p.getByRole('menu', { name: 'Add to calendar' }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+  },
+  {
+    id: 'account-note',
+    name: 'Account · saved note',
+    overrides: { 'GET /clients/sessions': clientSessionsWithNote },
+    act: async (p) => { await p.getByText('Notes', { exact: true }).waitFor({ state: 'visible' }); },
+  },
+  {
+    id: 'account-abroad',
+    name: 'Account · client in London',
+    timezoneId: 'Europe/London',
+    overrides: { 'GET /clients/profile': clientProfileAbroad },
+    act: async (p) => { await p.getByText('GMT', { exact: true }).waitFor({ state: 'visible' }); },
+  },
+];
+
+for (const st of ACCOUNT_STATES) {
+  test.describe(`Account states · ${st.name}`, () => {
+    if (st.timezoneId) test.use({ timezoneId: st.timezoneId });
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: '/profile', width, client: true, appOrigin: baseURL, overrides: st.overrides });
+        const anchor = page.getByRole('heading', { level: 1, name: 'Asha Menon' });
+        await anchor.first().waitFor({ state: 'visible' });
+        await page.getByText('Meera Nair').first().waitFor({ state: 'visible' });
+        await settle(page);
+        await st.act(page);
+        await page.mouse.move(0, 0);
+        await advance(page);
+        const root = await contentArea(page, anchor);
+        const target = st.capture ? st.capture(page) : root;
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, platformScreenshotOptions(page));
       });
     }
   });

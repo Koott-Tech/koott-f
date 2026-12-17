@@ -1,0 +1,239 @@
+/* Account (story 3.5; Figma "Account · A · One page" 8055:4157, drawn at 402, content
+   370). The page, the shell and the top bar are the shared chassis (account.module.css);
+   these are Account's own blocks. The phone rules come first and follow the frame; the
+   rules at the end widen the same page for tablets and laptops as before (the Figma has
+   no wide frame). Tokens only. Rules that restyle a primitive carry two classes, so they
+   win whatever order the modules load in. */
+
+/* ── body (col gap 24, pad 8/16/64) ── */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-24);
+  padding: var(--spacing-k-8) var(--spacing-k-16) var(--spacing-k-64);
+}
+.main,
+.side { display: contents; }
+
+/* ── 1 who you are (row 370x60, gap 12) ── */
+.id {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+}
+.photo { flex: none; display: flex; }
+/* Figma draws no ring; behind the photo, cream-50 (A14) shows if it fails to load. */
+.photo .avatar {
+  background: var(--color-k-surface-avatar);
+  box-shadow: none;
+}
+.idText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-4);
+}
+.name {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--text-k-heading);
+  font-weight: var(--text-k-heading--font-weight);
+  line-height: var(--text-k-heading--line-height);
+  letter-spacing: -.24px;
+  color: var(--color-k-text-primary);
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.phone,
+.since {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.phone { color: var(--color-k-text-secondary); }
+.since { color: var(--color-k-text-disabled); }
+.dot {
+  flex: none;
+  width: 5.56px;
+  height: 5.56px;
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-border-strong);
+}
+
+/* ── 2 three shortcuts (row gap 12, tile 115x112) ── */
+.shortcuts {
+  display: flex;
+  gap: var(--spacing-k-12);
+}
+.shortcut {
+  flex: 1;
+  min-width: 0;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: var(--spacing-k-16) var(--spacing-k-12);
+  border: 0;
+  border-radius: var(--radius-k-16);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-quiet);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.shortcut:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.shortcutIcon { display: flex; justify-content: flex-end; }
+/* 16 px at 402 (Figma), easing to 11 px at 320, where "Prescription" still fits whole. */
+.shortcutLabel {
+  font-size: clamp(11px, calc(11px + (100vw - 320px) * .061), 16px);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-k-text-secondary);
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+/* ── 3, 4 the pack, the next session, their skeletons ── */
+.skeleton.skeleton {
+  height: 149px;
+  border-radius: var(--radius-k-card-lg);
+}
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-8);
+  min-width: 0;
+}
+.status,
+.error {
+  padding: 0 var(--spacing-k-4);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.status { color: var(--color-k-text-secondary); }
+.error { color: var(--color-k-text-error); }
+
+/* ── 5 the rest (rows 56, pad 0/16), and Log out in its own card ── */
+.list {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--spacing-k-16);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: var(--spacing-k-16) 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--color-k-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.row + .row { border-top: var(--k-stroke-default) solid var(--color-k-border-default); }
+.row:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.static { cursor: default; }
+.rowIcon { flex: none; }
+.rowLabel { flex: 1; min-width: 0; }
+.chev { flex: none; color: var(--color-k-text-tertiary); }
+.zone {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-4);
+}
+.flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: var(--radius-k-full);
+  font-size: 26px;
+  line-height: 1;
+}
+.zoneLabel {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--k-ref-zone-label);
+  text-align: center;
+}
+/* Log out (10383:31965): grey words and icon, no chevron. */
+.logout { color: var(--color-k-text-tertiary); }
+
+/* ── tablet (768 to 899): the settings list beside the cards, at 300 ── */
+@media (min-width: 768px) and (max-width: 899px) {
+  .body {
+    display: grid;
+    gap: var(--spacing-k-20);
+    padding: var(--spacing-k-8) var(--spacing-k-16) 56px;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas:
+      "who       who"
+      "shortcuts side"
+      "main      side";
+    align-items: start;
+  }
+  .id { grid-area: who; gap: 14px; }
+  .shortcuts { grid-area: shortcuts; }
+  .main { grid-area: main; display: flex; flex-direction: column; gap: var(--spacing-k-20); min-width: 0; }
+  .side { grid-area: side; display: flex; flex-direction: column; gap: var(--spacing-k-20); min-width: 0; }
+  .photo { zoom: calc(64 / 60); }
+  .name { font-size: 26px; line-height: 34px; letter-spacing: -.26px; }
+}
+
+/* ── laptop and desktop (from 900): who you are across the top; the shortcuts and
+   the cards on the left, the settings list down the right at the design's 370 ── */
+@media (min-width: 900px) {
+  .body {
+    display: grid;
+    gap: var(--spacing-k-24);
+    padding: var(--spacing-k-8) 0 72px;
+    grid-template-columns: minmax(0, 1fr) 370px;
+    grid-template-areas:
+      "who       who"
+      "shortcuts side"
+      "main      side";
+    align-items: start;
+  }
+  .id { grid-area: who; gap: var(--spacing-k-16); }
+  .shortcuts { grid-area: shortcuts; }
+  .main { grid-area: main; display: flex; flex-direction: column; gap: var(--spacing-k-24); min-width: 0; }
+  .side { grid-area: side; display: flex; flex-direction: column; gap: var(--spacing-k-24); min-width: 0; }
+  .photo { zoom: 1.2; }
+  .name {
+    font-size: var(--text-k-display);
+    line-height: var(--text-k-display--line-height);
+    letter-spacing: -.32px;
+  }
+}
+
+/* Past 1400 the extra width goes to the left column. */
+@media (min-width: 1400px) {
+  .body { gap: var(--spacing-k-32); }
+  .main { gap: var(--spacing-k-32); }
+}

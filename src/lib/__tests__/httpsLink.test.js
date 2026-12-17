@@ -40,7 +40,7 @@ describe('the client screens open links only through it', () => {
   const SCREENS = [
     'components/features/account/MySessions.jsx',
     'components/features/account/SessionDetails.jsx',
-    'components/account2/Account2.jsx',
+    'components/features/account/Account.jsx',
     'components/ClientDashboard.jsx',
     'app/profile/receipts/page.js',
   ];

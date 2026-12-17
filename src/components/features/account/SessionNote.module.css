@@ -1,11 +1,8 @@
 /* SessionNote (story 3.6; moved from the injected SHEET_CSS in account2/SessionNote.jsx).
-   Today's look by default, so Account and Session details do not move; `.dec12` is the
-   12 Dec look (Figma 8074:13727, 8080:31729; 03-account N1–N3, A10). Inside a
-   data-k-skin="dec12" root the roles give the lime Send, its forest label and the
-   black-60 scrim; `.dec12` adds the warm paper and NOTES block and the amber-600 label.
-
-   Two classes per rule on the card's line: Account's injected stylesheet draws the same
-   elements by their global names (a2-ses-note…) at one class, after this file. */
+   The 12 Dec look (Figma 8074:13727, 8080:31729; 03-account N1–N3, A10), the only one
+   since Account moved (story 3.5): the warm paper and NOTES block and the amber-600
+   label; inside a data-k-skin="dec12" root the roles give the lime Send, its forest
+   label and the black-60 scrim. */
 
 /* ── the card's line: "Send a note..." or the saved NOTES block ── */
 .trigger {
@@ -36,7 +33,7 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  color: var(--k-neutral-400);
+  color: var(--color-k-text-disabled);
 }
 .trigger.noted {
   display: flex;
@@ -46,7 +43,7 @@
   width: 100%;
   min-width: 0;
   padding: 16px;
-  background: var(--k-amber-50);
+  background: var(--color-k-surface-warm);
   text-align: left;
   cursor: pointer;
 }
@@ -56,7 +53,7 @@
   line-height: 16px;
   letter-spacing: .55px;
   text-transform: uppercase;
-  color: var(--k-amber-600);
+  color: var(--k-amber-600-figma);
   opacity: .6;
 }
 .trigger .notedText {
@@ -71,10 +68,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 12 Dec (A10): surface-warm, the label in Figma's amber-600 at 60%. */
-.trigger.noted.dec12 { background: var(--color-k-surface-warm); }
-.trigger.dec12 .notedLabel { color: var(--k-amber-600-figma); }
-.trigger.dec12 .ph { color: var(--color-k-text-disabled); }
 
 /* ── the sheet (Figma 8074:14082 "Notes to Irene") ── */
 .scrim {
@@ -152,9 +145,8 @@
   display: flex;
   padding: 16px;
   border-radius: 12px;
-  background: var(--k-amber-50);
+  background: var(--color-k-surface-warm);
 }
-.dec12 .paper { background: var(--color-k-surface-warm); }
 .textarea {
   flex: 1;
   min-width: 0;

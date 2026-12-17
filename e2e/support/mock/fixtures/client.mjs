@@ -206,6 +206,10 @@ export const clientSessionsWithNote = (ctx) => clientSessions({
 /** GET /clients/profile → data */
 export const clientProfile = () => ({ client: CLIENT_PROFILE });
 
+/** Story 3.5's gate state: the same client living in London (the zone she set on
+ *  Personal details, koott-b's clients.time_zone). An override only. */
+export const clientProfileAbroad = () => ({ client: { ...CLIENT_PROFILE, time_zone: 'Europe/London' } });
+
 /** The refund the refund details page opens: /profile/refunds/<REFUND_ID>. */
 export const REFUND_ID = 'f2b8c1d3-5555-4e4f-a005-000000000001';
 /** The refund still on its way (story 3.9's gate state refund-details-open). */

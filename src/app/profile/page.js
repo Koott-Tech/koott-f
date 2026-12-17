@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * The client's account page — the Koott 2.0 "Account · A · One page" screen.
+ * The client's account page — the "Account · A · One page" screen (features/account,
+ * story 3.5).
  *
  * It used to redirect straight to /profile/sessions. The ?tab= links that other pages
  * still send (tab=receipts, tab=contact…) keep working and redirect as before; only the
@@ -10,7 +11,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Account2 from "@/components/account2/Account2";
+import Account from "@/components/features/account/Account";
 import AccountFrame from "./AccountFrame";
 
 import { profileTabPath } from "@/lib/clientJourney";
@@ -30,7 +31,7 @@ function ProfileHome() {
 
   // While a ?tab= link redirects, the profile shell's loader is already on screen.
   if (redirecting) return null;
-  return <Account2 />;
+  return <Account />;
 }
 
 // The area's own page, so it wears its frame here rather than in a layout (story

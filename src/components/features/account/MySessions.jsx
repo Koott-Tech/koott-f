@@ -152,7 +152,7 @@ export default function MySessions() {
           clientTimeZone={tz}
           meetUrl={meet}
           place={place}
-          note={<SessionNote session={s} onSaved={(v) => noteSaved(s.id, v)} look="dec12" />}
+          note={<SessionNote session={s} onSaved={(v) => noteSaved(s.id, v)} />}
           primary={primary}
           onViewDetails={() => open(s.id)}
         />
@@ -166,7 +166,7 @@ export default function MySessions() {
         key={s.id}
         therapist={therapist}
         kind={kindOf(s)}
-        status={statusOf(s, { look: 'dec12' })}
+        status={statusOf(s)}
         startsAt={s._at}
         bookingId={s.id}
         rating={canRate ? { value: stars, onRate: (n) => rate(s.id, n) } : undefined}
