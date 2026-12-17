@@ -60,7 +60,7 @@
 .badgeTop {
   padding: var(--spacing-k-4) var(--spacing-k-12);
   background: var(--k-ref-warm-strong);
-  color: var(--k-ref-warm-neutral-600);
+  color: var(--k-ref-warm-neutral-500);
   font-size: var(--text-k-label);
   line-height: var(--text-k-label--line-height);
   font-weight: 600;
@@ -74,6 +74,8 @@
 }
 
 /* The Packages / Single and Online / In-person tracks (Segmented, Figma's 32 tall). */
+/* Figma draws 24 between the track and the rows under it (7858:85805, 7858:85858). */
+.segments.segments { gap: var(--spacing-k-24); }
 .segments .segTrack { background: var(--color-k-surface-input); }
 .segments .seg { min-width: 100px; height: 32px; padding: 0 var(--spacing-k-12); font-weight: 600; }
 
@@ -96,7 +98,7 @@
 }
 .save { background: var(--k-ref-blue-100); color: var(--k-ref-blue-600); }
 /* "Popular" (B7) as the hidden Figma layer 7858:85836 draws it: lime-50 and olive. */
-.popular { background: var(--color-k-surface-lime-soft); color: var(--k-ref-olive-700); }
+.popular { background: var(--color-k-surface-lime-soft); color: var(--k-lime-olive); }
 .planUnit,
 .planWas {
   color: var(--color-k-text-disabled);
@@ -112,7 +114,10 @@
 }
 
 /* ── session mode ── */
-.mode { min-height: 64px; padding: var(--spacing-k-16) var(--spacing-k-20); gap: var(--spacing-k-16); }
+/* Figma 7858:85858: 66 tall, 16 in, the icon centred in a 32 box, 12 to the words, 12 between rows. */
+.mode { min-height: 66px; padding: var(--spacing-k-16); gap: var(--spacing-k-12); }
+.mode .modeIcon { width: 32px; height: 32px; align-items: center; justify-content: center; }
+.modeList { gap: var(--spacing-k-12); }
 .modeIcon { display: inline-flex; flex: none; color: var(--k-lime-500); }
 .modeLabel {
   font-size: var(--text-k-body-lg-medium);
@@ -160,6 +165,7 @@
   gap: var(--spacing-k-16);
   margin: 0 calc(var(--spacing-k-16) * -1);
   padding: 2px var(--spacing-k-16) 14px;
+  margin-bottom: -14px; /* the room under the cards is for the Full pill; Figma's 24 is from the cards (7858:85753) */
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -189,7 +195,7 @@
   padding: 6px 0;
   border-radius: 14.5px 14.5px 0 0;
   background: var(--k-warm-surface);
-  color: var(--k-ref-warm-neutral-600);
+  color: var(--k-ref-warm-neutral-500);
   font-size: var(--text-k-overline);
   line-height: var(--text-k-overline--line-height);
   font-weight: 700;
@@ -210,7 +216,7 @@
   border-color: var(--color-k-border-brand);
 }
 .day[aria-pressed='true'] .dayBand,
-.day.isToday .dayBand { background: var(--k-lime-50); color: var(--k-ref-olive-700); }
+.day.isToday .dayBand { background: var(--k-lime-50); color: var(--k-lime-olive); }
 .day.isPicked { background: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--k-lime-50) 100%); }
 .day.isPicked .dayBand { background: none; }
 .day:disabled {
@@ -263,7 +269,7 @@
   align-items: center;
   gap: var(--spacing-k-6);
   margin: 0;
-  padding: var(--spacing-k-8) var(--spacing-k-12);
+  padding: 9px var(--spacing-k-12); /* Figma's 38 tall */
   border: 0;
   border-radius: var(--radius-k-full);
   background: var(--color-k-surface-card);
@@ -278,7 +284,7 @@
 .more[aria-expanded='true'] .moreIcon { transform: rotate(90deg); }
 .moreIcon { display: inline-flex; transition: transform var(--km-dur-swap) var(--km-ease-out); }
 
-.rule { display: block; height: 0; border-top: 1px dashed var(--color-k-border-strong); }
+.rule { display: block; height: 0; margin-top: var(--spacing-k-8); border-top: 1px dashed var(--color-k-border-strong); } /* Figma: 8 above the line */
 
 .month {
   display: flex;
@@ -340,7 +346,7 @@
   align-items: center;
   gap: var(--spacing-k-6);
   min-height: 32px;
-  margin: 0;
+  margin: -5px 0; /* the row stays Figma's 22 tall; the button keeps its 32 hit height */
   padding: 0 2px;
   border: 0;
   background: none;

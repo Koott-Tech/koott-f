@@ -100,7 +100,7 @@
 }
 .text { opacity: 0.5; transition: opacity var(--km-dur-enter) var(--km-ease-out); }
 .settled .text { opacity: 1; }
-.saved { margin: var(--spacing-k-8) 0 0; color: var(--k-ref-olive-700); font-size: var(--text-k-body-lg); line-height: var(--text-k-body-lg--line-height); font-weight: 500; }
+.saved { margin: var(--spacing-k-8) 0 0; color: var(--k-lime-olive); font-size: var(--text-k-body-lg); line-height: var(--text-k-body-lg--line-height); font-weight: 500; }
 .go { width: 100%; max-width: 370px; margin-top: auto; }
 
 /* Payment failed (today's copy). */
@@ -131,12 +131,12 @@
 .boxText { display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .boxT { font-size: var(--text-k-label); line-height: var(--text-k-body--line-height); font-weight: 600; }
 .boxS { color: var(--color-k-text-tertiary); font-size: var(--text-k-caption); line-height: var(--text-k-caption--line-height); }
-.count { font-size: var(--text-k-title); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k-ref-olive-700); }
+.count { font-size: var(--text-k-title); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k-lime-olive); }
 .actions { display: flex; flex-direction: column; gap: var(--spacing-k-12); }
 
 /* A session booked from a package. */
 .done { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-k-16); padding: var(--spacing-k-48) 0; }
-.failIcon.doneIcon { background: var(--k-lime-50); color: var(--k-ref-olive-700); }
+.failIcon.doneIcon { background: var(--k-lime-50); color: var(--k-lime-olive); }
 
 /* The veil while the order is made and Razorpay opens. */
 .veil {

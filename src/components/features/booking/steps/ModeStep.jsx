@@ -48,7 +48,7 @@ export function ModeStep({ place, mode, onPlace, onMode, onInPerson, address, ma
         {PLACES.map(([k, label]) => <Segment key={k} id={k} className={s.seg}>{label}</Segment>)}
       </SegmentedList>
       <TabPanel id="online">
-        <div className={s.list} role="group" aria-label="How">
+        <div className={`${s.list} ${s.modeList}`} role="group" aria-label="How">
           {MODES.map(([k, label]) => (
             <button
               key={k} type="button" aria-pressed={place === 'online' && mode === k}

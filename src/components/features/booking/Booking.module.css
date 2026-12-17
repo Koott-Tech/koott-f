@@ -11,6 +11,9 @@
   background: var(--color-k-surface-page);
   color: var(--color-k-text-primary);
   font-family: var(--font-k-sans);
+  /* Figma fidelity (17 Dec): the Bill's olive words in Figma's text/brand #5E8300 here
+     (the Bill's other pages keep theirs until their own rework). */
+  --bill-olive: var(--k-lime-olive);
 }
 .page.isReview { background: var(--k-ref-warm-light); }
 

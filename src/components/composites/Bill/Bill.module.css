@@ -62,7 +62,7 @@
   white-space: nowrap;
 }
 .default { color: var(--color-k-text-primary); }
-.discount { color: var(--k-ref-olive-700); }
+.discount { color: var(--bill-olive, var(--k-ref-olive-700)); }
 .muted { color: var(--color-k-text-tertiary); }
 .success { color: var(--color-k-status-success-text); }
 .strong { font-weight: 600; }
@@ -91,7 +91,7 @@
   margin: 0;
   padding: var(--spacing-k-12) var(--spacing-k-16);
   background: var(--color-k-surface-lime-soft);
-  color: var(--k-ref-olive-700);
+  color: var(--bill-olive, var(--k-ref-olive-700));
   font-size: var(--text-k-label);
   line-height: var(--text-k-body--line-height);
   font-weight: 600;
