@@ -45,6 +45,7 @@ import { FilterSheet } from '@/components/composites/FilterSheet';
 import { therapistSlug } from '@/components/TherapistProfile';
 import { applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { profileSlug } from '@/lib/therapistSlug';
+import { bookHref, profileHref } from '@/lib/therapistCards';
 import { useHydrated } from '@/lib/useHydrated';
 import { relativeDate } from '@/lib/relativeDate';
 import { nextIstDays } from '@/lib/nextAvailable';
@@ -197,8 +198,6 @@ export default function OnlineTherapy({ initial = null }) {
   const reviews = Array.isArray(initial?.reviews) ? initial.reviews : [];
   // The next four days in IST, after hydration only (the visitor's clock, not the server's).
   const days = useMemo(() => (hydrated ? nextIstDays(4) : null), [hydrated]);
-  const bookHref = (c) => (c.slug ? `/book/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
-  const profileHref = (c) => (c.slug ? `/service-page/${c.pageSlug || c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
 
   /* The filter sheet's panes, as Home builds them. Applying opens the listing with
      the choice in its URL (Q4); nothing is applied on this page. */

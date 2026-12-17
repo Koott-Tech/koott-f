@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import TherapistCard, { THERAPIST_CARD_CSS, designCardCss } from './TherapistCard';
-import { toCard } from '@/lib/therapistCards';
+import { bookHref, profileHref, toCard } from '@/lib/therapistCards';
 import { ResumeBooking } from './ResumeBookingCard';
 
 import { publicApi } from '@/lib/api/public';
@@ -488,8 +488,8 @@ export default function ConditionPageTemplate({ data }) {
               key={t.id || i}
               t={t}
               design
-              profileHref={t.slug ? `/service-page/${t.pageSlug || t.slug}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`}
-              bookHref={t.slug ? `/book/${t.slug}` : `/therapist-profile?doctor=${encodeURIComponent(t.id)}`}
+              profileHref={profileHref(t)}
+              bookHref={bookHref(t)}
             />
           ))}
         </div>

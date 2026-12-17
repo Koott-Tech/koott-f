@@ -83,6 +83,16 @@ export function toListCard(p) {
   };
 }
 
-/** A card's links: the profile and booking by slug, else the old page by id. */
-export const bookHref = (c) => (c.slug ? `/book/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
-export const profileHref = (c) => (c.slug ? `/service-page/${c.pageSlug || c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
+/**
+ * The old profile link by id (story 4.2): one 308 to the profile, worked out on the
+ * server (app/therapist-profile/route.js). Only for a card with no slug of any kind.
+ */
+export const legacyProfileHref = (id) => `/therapist-profile?doctor=${encodeURIComponent(id)}`;
+
+/**
+ * A card's links (story 4.2, requirement 2): the profile at its /service-page slug
+ * (stored first, worked out on the server with the card), booking by the name's slug;
+ * the old link by id only when the card has neither, which now lands in one hop.
+ */
+export const bookHref = (c) => (c.slug ? `/book/${c.slug}` : legacyProfileHref(c.id));
+export const profileHref = (c) => (c.pageSlug || c.slug ? `/service-page/${c.pageSlug || c.slug}` : legacyProfileHref(c.id));

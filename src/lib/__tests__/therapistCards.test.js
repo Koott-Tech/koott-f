@@ -46,4 +46,9 @@ describe('toListCard (the shared card, Home and the listing)', () => {
     expect(profileHref({ slug: 'meera-nair', pageSlug: 'irene-mariam' })).toBe('/service-page/irene-mariam');
     expect(profileHref({ id: 'x y' })).toBe('/therapist-profile?doctor=x%20y');
   });
+
+  test('story 4.2: a stored profile slug with no name slug links the profile straight, not the old page', () => {
+    expect(profileHref({ id: 'a1', slug: '', pageSlug: 'meera-nair-psychologist' })).toBe('/service-page/meera-nair-psychologist');
+    expect(bookHref({ id: 'a1', slug: '' })).toBe('/therapist-profile?doctor=a1');
+  });
 });
