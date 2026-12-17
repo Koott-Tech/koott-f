@@ -40,6 +40,7 @@ import { IST, addDays, dayKey, fetchSlots, isPsychiatristRecord } from '@/lib/se
 import { whenLabel } from '@/lib/nextAvailable';
 import { DEMO_MEDIA_ON, demoMediaFor, orderedForDemo } from '@/data/demoProfileMedia';
 import { publicApi } from '@/lib/api/public';
+import { track } from '@/analytics';
 import ConcernSheet from './ConcernSheet';
 import IntroPlayer from './IntroPlayer';
 import {
@@ -128,6 +129,10 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const kind = psychiatrist ? 'psychiatry_30' : 'individual';
   const clock = useSyncExternalStore(noSubscribe, readClock, serverClock);
   const days = useMemo(() => clock?.days || [], [clock]);
+
+  /* The funnel's profile step (story 4.2, requirement 10): once per therapist shown,
+     as the profile before 3.4 sent it (lib analytics; consent decides whether it leaves). */
+  useEffect(() => { if (t.id) track('counsellor_profile_view', {}, { psychologistId: t.id }); }, [t.id]);
 
   useEffect(() => {
     if (!t?.id) return undefined;
