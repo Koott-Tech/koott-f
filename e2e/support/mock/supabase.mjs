@@ -10,7 +10,16 @@
 //        reads it to build the session)
 //   POST /auth/v1/logout                                   → 204 (the callback signs out
 //        once koott-b's session is stored; log out does too)
+//   GET  /storage/v1/object/public/therapist-voice/<file>   → the placeholder clip (a voice
+//        intro staff uploaded through the mocked POST /admin/upload/audio, 3.13)
 // The exchange at koott-b (POST /auth/google-login) is fixtures/auth.mjs googleLogin.
+
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/** Any file in the public `therapist-voice` bucket (a voice intro staff uploaded, 3.13): the placeholder clip. */
+const VOICE_FILE = fileURLToPath(new URL('../../../public/audio/voice-placeholder.m4a', import.meta.url));
+const VOICE_PREFIX = '/storage/v1/object/public/therapist-voice/';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
@@ -79,6 +88,15 @@ export function answerSupabase(route, log) {
 
   if (method === 'POST' && url.pathname === '/auth/v1/logout') {
     return route.fulfill({ status: 204, headers: cors(req) });
+  }
+
+  if (method === 'GET' && url.pathname.startsWith(VOICE_PREFIX)) {
+    return route.fulfill({
+      status: 200,
+      contentType: 'audio/mp4',
+      headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=3600' },
+      body: fs.readFileSync(VOICE_FILE),
+    });
   }
 
   return route.fulfill({ status: 404, contentType: 'application/json', headers: cors(req), body: '{"msg":"not mocked"}' });

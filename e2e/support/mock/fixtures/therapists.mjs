@@ -119,8 +119,18 @@ export const THERAPIST_SLUG = slugOf(THERAPIST);
 
 export const byId = (id) => THERAPISTS.find((t) => t.id === id) || null;
 
+/**
+ * A therapist as staff left them in this mock (fixtures/staffTherapists.mjs: PUT
+ * /admin/psychologists/:id keeps `state.therapistEdits[id]`): the voice intro staff
+ * uploaded. Without edits (the gate, every read before a save) the record as it is.
+ */
+export const withStaffEdits = (t, state) => {
+  const edit = state?.therapistEdits?.[t.id];
+  return edit && 'voice_intro_url' in edit ? { ...t, voice_intro_url: edit.voice_intro_url || null } : t;
+};
+
 /** GET /public/psychologists → data */
-export const psychologistList = () => ({ psychologists: THERAPISTS, cache_version: 1 });
+export const psychologistList = (state) => ({ psychologists: THERAPISTS.map((t) => withStaffEdits(t, state)), cache_version: 1 });
 
 /**
  * GET /public/psychologists/by-slug/:slug → data, or null (404). As koott-b after
@@ -185,7 +195,7 @@ export function psychologistDetails(id) {
 }
 
 /** GET /public/psychologists/:id/packages → data */
-export function psychologistPackages(id) {
+export function psychologistPackages(id, state) {
   const t = byId(id);
   if (!t) return { packages: [] };
   const p = Number(t.price);
@@ -202,16 +212,21 @@ export function psychologistPackages(id) {
         { package_type: 'couple', session_count: 1, price: p + 1000 },
         { package_type: 'couple_package_3', session_count: 3, price: (p + 1000) * 3 - 500 },
       ];
+  // A validity staff saved (PUT /admin/psychologists/:id, fixtures/staffTherapists.mjs).
+  const saved = state?.packageValidity || {};
   return {
-    packages: rows.map((r, i) => ({
-      id: `${t.id.slice(0, 8)}-pkg-${i + 1}`,
-      psychologist_id: t.id,
-      name: r.session_count > 1 ? `${r.session_count} sessions` : 'Single session',
-      is_active: true,
-      // koott-b 3.14: a pack's validity in days (null: no limit); singles have none.
-      validity_days: r.session_count > 1 ? 90 : null,
-      ...r,
-    })),
+    packages: rows.map((r, i) => {
+      const pkgId = `${t.id.slice(0, 8)}-pkg-${i + 1}`;
+      return {
+        id: pkgId,
+        psychologist_id: t.id,
+        name: r.session_count > 1 ? `${r.session_count} sessions` : 'Single session',
+        is_active: true,
+        // koott-b 3.14: a pack's validity in days (null: no limit); singles have none.
+        validity_days: pkgId in saved ? saved[pkgId] : r.session_count > 1 ? 90 : null,
+        ...r,
+      };
+    }),
   };
 }
 

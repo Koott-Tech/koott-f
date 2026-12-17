@@ -33,6 +33,9 @@ import { openFile, proxyToFiles } from './fixtures/files.mjs';
 import {
   adminCoupons, allSessions, leads, navCounts, openRefunds, savedViews, taskNotifications, tasks,
 } from './fixtures/staff.mjs';
+import {
+  storedPsychologists, therapistGroups, therapistsSummary, updatePsychologist, uploadAudio,
+} from './fixtures/staffTherapists.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
 import { validateCoupon } from './fixtures/coupons.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
@@ -70,11 +73,11 @@ function therapistBySlug(ctx) {
 /** [method, path pattern, handler(ctx)] — ctx: { method, path, params, query, body, headers, raw, state } */
 export const ROUTES = [
   // Public therapist data (Home, profile, booking, ad landing; also the server's 404 check).
-  ['GET', '/public/psychologists', () => psychologistList()],
+  ['GET', '/public/psychologists', (ctx) => psychologistList(ctx.state)],
   ['GET', '/public/psychologists/order', () => psychologistOrder()],
   ['GET', '/public/psychologists/by-slug/:slug', (ctx) => therapistBySlug(ctx)],
   ['GET', '/public/psychologists/:id/details', (ctx) => psychologistDetails(ctx.params.id) || notFound(ctx)],
-  ['GET', '/public/psychologists/:id/packages', (ctx) => psychologistPackages(ctx.params.id)],
+  ['GET', '/public/psychologists/:id/packages', (ctx) => psychologistPackages(ctx.params.id, ctx.state)],
   ['GET', '/availability/public/psychologist/:id/slots', (ctx) => psychologistSlots(ctx.params.id, ctx.query)],
   ['GET', '/availability/psychologist/:id/range', () => psychologistRange()],
   ['GET', '/public/psychologists/cache-version', () => psychologistCacheVersion()],
@@ -128,6 +131,14 @@ export const ROUTES = [
   ['GET', '/leads', () => leads()],
   ['GET', '/tasks', () => tasks()],
   ['GET', '/tasks/notifications', () => taskNotifications()],
+
+  // The staff Therapists page's Edit profile: voice intro, concern lines, package validity
+  // (stories 3.13 / 3.14, requirement 7). A save is kept in state; the public reads answer from it.
+  ['GET', '/admin/therapists/summary', () => therapistsSummary()],
+  ['GET', '/admin/therapist-groups', () => therapistGroups()],
+  ['GET', '/admin/psychologists', (ctx) => storedPsychologists(ctx.state)],
+  ['POST', '/admin/upload/audio', (ctx) => uploadAudio(ctx)],
+  ['PUT', '/admin/psychologists/:id', (ctx) => updatePsychologist(ctx)],
 
   // A therapist's Google Calendar link (the state koott-b signs, story 10.1).
   ['GET', '/psychologists/google-calendar/auth-url', (ctx) => calendarAuthUrl(ctx)],
