@@ -71,6 +71,7 @@ import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { CANCELLATION_RULE, REFUND_RULE } from '@/lib/policy';
 import FollowUpSheet from './FollowUpSheet';
 import s from './Home.module.css';
+import { Logo } from '@/components/primitives/Logo';
 
 const ART = '/design/home2';
 const FIT = '/design/home3';
@@ -231,7 +232,7 @@ function Bar({ onMenu, onLogIn, signedInClient }) {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h18M3 15.5h18" /></svg>
       </button>
       <Link href="/" className={s.logo} aria-label="Koott home">
-        <img src="/design/home/logo-dark.svg" alt="Koott" width={94} height={29} style={{ width: 94, height: 29 }} />
+        <Logo size="bar" label="" />
       </Link>
       {/* The Figma is phone-only: on a laptop the menu's main links sit in the bar. */}
       <nav className={s.nav} aria-label="Main">

@@ -70,7 +70,7 @@ describe('SiteHeader: labels and links', () => {
   test('transparent variant', () => {
     render(<SiteHeader variant="transparent" />);
     expect(screen.getByRole('banner')).toHaveAttribute('data-site-header', 'transparent');
-    expect(screen.getByRole('link', { name: 'Koott home' }).querySelector('img')).toHaveAttribute('src', '/design/home/logo-white.svg');
+    expect(screen.getByRole('link', { name: 'Koott home' }).querySelectorAll('img')[1]).toHaveAttribute('src', '/design/logo/wordmark-light.svg');
   });
 });
 

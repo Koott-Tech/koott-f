@@ -15,13 +15,10 @@ import { CLIENT_LINKS, DASHBOARD, HEADER_LINKS, LOG_IN, LOG_OUT, isCurrent } fro
 import { SiteMenu } from '../SiteMenu';
 import { useFrameLogout, useFrameSession } from '../useFrameSession';
 import styles from './SiteHeader.module.css';
+import { Logo } from '@/components/primitives/Logo';
 
 export const HEADER_VARIANTS = ['solid', 'transparent'];
 
-const LOGO = {
-  solid: '/design/home/logo-dark.svg',
-  transparent: '/design/home/logo-white.svg',
-};
 
 /** Always shown this near the top; moves under this many px are jitter (KoottHeader's values). */
 const TOP_SAFE = 90;
@@ -180,7 +177,7 @@ export function SiteHeader({ variant = 'solid', position = 'fixed', preview, cla
           />
 
           <Link href="/" className={styles.logo} aria-label="Koott home">
-            <img src={LOGO[variant] || LOGO.solid} alt="" width={92} height={28} style={{ width: 92, height: 28 }} />
+            <Logo variant={transparent ? 'light' : 'full'} size="bar" label="" />
           </Link>
 
           <nav className={styles.nav} aria-label="Main">

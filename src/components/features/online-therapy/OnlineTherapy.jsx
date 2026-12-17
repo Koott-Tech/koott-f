@@ -58,6 +58,7 @@ import {
   THERAPISTS, TOPICS, TOPICS_HEAD, TRUST_POINTS, TRUST_STATS,
 } from './content';
 import s from './OnlineTherapy.module.css';
+import { Logo } from '@/components/primitives/Logo';
 
 const ART = '/design/home2';
 const OWN = '/design/online-therapy';
@@ -243,7 +244,7 @@ export default function OnlineTherapy({ initial = null }) {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h18M3 15.5h18" /></svg>
             </button>
             <Link href="/" className={s.logo} aria-label="Koott home">
-              <img src="/design/home/logo-dark.svg" alt="Koott" width={94} height={29} style={{ width: 94, height: 29 }} />
+              <Logo size="bar" label="" />
             </Link>
             {/* Figma writes "Log In"; the name stays "Log in", as on Home. */}
             <button type="button" className={s.login} onClick={logIn} aria-label="Log in">Log In</button>

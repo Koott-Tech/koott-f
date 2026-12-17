@@ -21,6 +21,7 @@ import { signInUrl } from '@/lib/staffRoles';
 // the admin kit (admin redesign Phase 5) and each wraps itself in its own
 // BoardRoot. Safe for the rest of this layout; see src/styles/board/koott-theme.css.
 import '@/styles/board/admin.css';
+import { Logo } from '@/components/primitives/Logo';
 
 export default function PsychologistLayout({ children }) {
   // Desktop (>= 1024px): open by default, Mobile: closed by default
@@ -134,13 +135,7 @@ export default function PsychologistLayout({ children }) {
                 }
               }}
             >
-              <img 
-                src="/logo-sidebar.png"
-                alt="Koott"
-                width={110}
-                height={36}
-                className="object-contain" style={{ height: 36, width: 'auto' }}
-              />
+              <Logo size="bar" label="" />
             </Link>
           </div>
 
@@ -200,13 +195,7 @@ export default function PsychologistLayout({ children }) {
               className="hover:opacity-80 transition-opacity cursor-pointer"
               aria-label="Koott - Go to psychologist dashboard"
             >
-              <img 
-                src="/logo-sidebar.png"
-                alt="Koott"
-                width={110}
-                height={36}
-                className="object-contain" style={{ height: 36, width: 'auto' }}
-              />
+              <Logo size="bar" label="" />
             </Link>
           </div>
 

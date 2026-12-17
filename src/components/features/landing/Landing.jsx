@@ -45,6 +45,7 @@ import { PlanCard } from '@/components/composites/PlanCard';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { inr as money } from '@/lib/format';
 import css from './Landing.module.css';
+import { Logo } from '@/components/primitives/Logo';
 
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
 const ART = '/design/home2';
@@ -165,7 +166,7 @@ export default function Landing({ page }) {
       <div className={css.wrap}>
         <header className={css.head}>
           <Link href="/" className={css.logo} aria-label="Koott home">
-            <img src="/design/home/logo-dark.svg" alt="Koott" width={74} height={23} />
+            <Logo size="hero" label="" />
           </Link>
           <div className={css.headRight}>
             <button type="button" className={css.login} onClick={logIn}>Log In</button>

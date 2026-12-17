@@ -48,6 +48,7 @@ import { ADMIN, navFor, matchNav, mobileTabsFor, homeFor } from '@/lib/admin/nav
 import { shellAccess, isCmsEditorPath, pageTitleFor } from '@/lib/admin/shell';
 import { NavCountsContext, useNavCounts } from '@/lib/admin/useNavCounts';
 import { cx } from '@/lib/board/cx';
+import { Logo } from '@/components/primitives/Logo';
 
 /** The page area's id: the skip link's target, and where focus goes when a drawer closes with nothing to return to. */
 export const MAIN_ID = 'admin-main';
@@ -279,10 +280,9 @@ function BrandLink({ collapsed = false, home = '/admin' }) {
   return (
     <Link href={home} aria-label={home === '/marketing' ? 'Koott marketing home' : 'Koott admin home'} className="flex items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
       {collapsed ? (
-        <img src="/favicon-32.png" alt="" width={28} height={28} style={{ width: 28, height: 28 }} />
+        <Logo variant="mark" size={28} label="" />
       ) : (
-        // Sized inline: the site's unlayered `img { height: auto }` (globals.css) beats Tailwind's h-9.
-        <img src="/logo-sidebar.png" alt="" width={110} height={36} style={{ height: 36, width: 'auto' }} className="object-contain" />
+        <Logo size="bar" label="" />
       )}
     </Link>
   );

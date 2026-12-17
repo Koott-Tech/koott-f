@@ -12,12 +12,13 @@ import { useFrameLogout, useFrameSession } from '../useFrameSession';
 import { trackWhatsApp } from '../WhatsAppButton/WhatsAppButton';
 import { WhatsAppGlyph, whatsappChatUrl } from '../whatsapp';
 import styles from './SiteMenu.module.css';
+import { Logo } from '@/components/primitives/Logo';
 
-/** The logo row's mark (Menu2's dark wordmark), sized inline (the site's img rule). */
-function Logo({ onNavigate }) {
+/** The logo row: the clover logo at Figma's menu size (10214:11878), linking home. */
+function HomeLink({ onNavigate }) {
   return (
     <Link href="/" className={styles.logo} aria-label="Koott home" onClick={onNavigate}>
-      <img src="/design/home/logo-dark.svg" alt="" width={92} height={28} style={{ width: 92, height: 28 }} />
+      <Logo size="menu" label="" />
     </Link>
   );
 }
@@ -60,7 +61,7 @@ export function SiteMenu({ isOpen, onOpenChange, onLogIn, preview }) {
         title="Menu"
         hideTitle
         closeLabel="Close menu"
-        headStart={<Logo onNavigate={close} />}
+        headStart={<HomeLink onNavigate={close} />}
         isOpen={Boolean(isOpen)}
         onOpenChange={onOpenChange}
         bodyClassName={styles.body}

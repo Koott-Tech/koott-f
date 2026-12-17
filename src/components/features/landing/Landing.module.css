@@ -48,7 +48,6 @@
 /* ───────── header (402x72) ───────── */
 /* Figma fixes the header at 72, taller than its contents need. */
 .head{display:flex;align-items:center;justify-content:space-between;height:72px;padding:16px;background:var(--k-neutral-0);}
-.logo img{width:74px;height:23px;}
 .headRight{display:flex;align-items:center;gap:16px;}
 .login{
   display:inline-flex;align-items:center;justify-content:center;height:34px;padding:8px 12px;
