@@ -21,6 +21,10 @@ beforeAll(() => {
   window.HTMLMediaElement.prototype.load = () => {};
 });
 
+// Each test renders the whole kit (every shared part), about 1-2 s alone; in a full
+// parallel run it passed Jest's 5 s default now and then. A slow render, not a hang.
+jest.setTimeout(30000);
+
 describe('kit page', () => {
   test('is noindex and has no canonical', () => {
     expect(metadata.robots).toMatchObject({ index: false, follow: false });

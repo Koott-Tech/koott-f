@@ -4,9 +4,20 @@ import { KEY, resetSheetHistoryForTests, sheetHistory } from '@/lib/sheetHistory
 // Story 3.12, requirement 3: Back closes an open sheet first, and a sheet closed
 // another way leaves no extra Back step behind.
 
-// jsdom traverses on a timer; our listener may stop the event, so wait it out.
-const settle = () => new Promise((resolve) => { setTimeout(resolve, 30); });
-const back = async () => { window.history.back(); await settle(); };
+// jsdom traverses on a timer, later under a loaded full run, so a fixed wait flaked.
+// Count every pop: this capture listener is added at load, before sheetHistory installs
+// its own on the first open, so it hears even a pop sheetHistory stops.
+let pops = 0;
+window.addEventListener('popstate', () => { pops += 1; }, true);
+const tick = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+// Wait for the pop, then until no further pop follows (a listener may go back again).
+const popped = async (since) => {
+  const until = Date.now() + 5000;
+  while (pops === since && Date.now() < until) await tick(5);
+  let seen;
+  do { seen = pops; await tick(30); } while (pops !== seen);
+};
+const back = async () => { const since = pops; window.history.back(); await popped(since); };
 
 let pageListener;
 beforeEach(() => {
@@ -95,8 +106,9 @@ describe('sheetHistory', () => {
     const close = jest.fn();
     sheetHistory.open('a', close);
     const then = jest.fn();
+    const since = pops;
     expect(sheetHistory.stepOff(then)).toBe(true);
-    await settle();
+    await popped(since);
     expect(then).toHaveBeenCalledTimes(1);
     expect(close).not.toHaveBeenCalled();
     expect(window.history.state).toEqual({ page: 'base' });
