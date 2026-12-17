@@ -191,7 +191,8 @@ test('Users: pages, add, edit, delete and bookings history send what they did', 
   await page.getByRole('menuitem', { name: 'View Details' }).click();
   await expect(page.getByText('Basic Information')).toBeVisible();
   await expect(page.getByText('7 years old')).toBeVisible();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  // The footer's Close (since 16.2 the modal's ✕ is named "Close" too).
+  await page.getByRole('button', { name: 'Close', exact: true }).last().click();
   await expect(page.getByText('Basic Information')).toHaveCount(0);
 
   // Bookings history.

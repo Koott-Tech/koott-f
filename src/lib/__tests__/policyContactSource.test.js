@@ -49,7 +49,7 @@ const NOT_SUPPORT = {
   // Input placeholders, demo records and a format example in a comment.
   '+91 98765 43210': ['components/admin/events/eventsData.js'],
   '98765 43210': ['components/features/login/PhoneOtpFlow.jsx', 'components/primitives/PhoneField/PhoneField.jsx'],
-  '9876543210': ['app/kit/FormsKit.jsx', 'components/UserModal.jsx', 'components/admin/bookings/forms/ManualBookingForm.jsx', 'components/admin/clients/ClientForm.jsx'],
+  '9876543210': ['app/kit/FormsKit.jsx', 'components/finance/UserModal.jsx', 'components/admin/bookings/forms/ManualBookingForm.jsx', 'components/admin/clients/ClientForm.jsx'],
   '+919876543210': ['components/admin/clients/ClientForm.jsx'],
 };
 

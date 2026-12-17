@@ -3,11 +3,15 @@
 /**
  * Finance → Salaries: everyone on HR's list of people (therapists and other staff, with
  * their email), the monthly salary Finance records for each, and the totals.
+ * On BoardUI kit parts since story 16.2 (same calls, totals, CSV and words).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { peopleApi } from '@/lib/api/staff';
 import { inr } from '@/lib/format';
-
+import { Button } from '@/components/board/base/buttons/button';
+import { PillTab, PillTabList } from '@/components/board/base/tabs/pill-tab';
+import { CARD, FIELD, KitPage } from '@/components/admin/kit/pageUi';
+import { cx } from '@/lib/board/cx';
 
 export default function SalariesPage() {
   const [data, setData] = useState(null);
@@ -42,40 +46,39 @@ export default function SalariesPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:py-8">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="text-2xl font-semibold text-slate-900" role="heading" aria-level={1}>Salaries</div>
-          <div className="mt-0.5 text-sm text-slate-500">Monthly total: <strong className="text-slate-800">{inr(total)}</strong></div>
-        </div>
-        <button type="button" onClick={exportCsv} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Download CSV</button>
-      </div>
-      <div className="mb-4 flex rounded-lg bg-slate-100 p-0.5 sm:inline-flex">
+    <KitPage
+      title="Salaries"
+      maxWidth="max-w-6xl"
+      description={<>Monthly total: <strong className="text-text-primary">{inr(total)}</strong></>}
+      actions={<Button variant="secondary" onClick={exportCsv}>Download CSV</Button>}
+    >
+      <PillTabList aria-label="Who" className="w-max max-w-full flex-wrap">
         {[['all', 'Everyone'], ['therapists', 'Therapists'], ['staff', 'Other staff']].map(([v, l]) => (
-          <button key={v} type="button" onClick={() => setKind(v)} className={`flex-1 rounded-md px-3 py-1.5 text-sm ${kind === v ? 'bg-white font-semibold shadow-sm' : 'text-slate-500'}`}>{l}</button>
+          <PillTab key={v} isSelected={kind === v} onSelect={() => setKind(v)}>{l}</PillTab>
         ))}
-      </div>
-      {err && <div className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{err}</div>}
-      {!data ? <div className="text-sm text-slate-500">Loading…</div> : (
-        <div className="divide-y divide-slate-100 rounded-2xl bg-white ring-1 ring-slate-200">
+      </PillTabList>
+      {err && <div role="alert" className="rounded-lg bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">{err}</div>}
+      {!data ? <div className="text-body-regular text-text-secondary">Loading…</div> : (
+        <div className={cx(CARD, 'divide-y divide-separator-border')}>
           {people.map((p) => (
             <div key={p.key} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1 basis-56">
-                <div className="truncate text-sm font-medium text-slate-900">{p.name}</div>
-                <div className="truncate text-xs text-slate-500">{p.roleLabel}{p.jobTitle ? ` · ${p.jobTitle}` : ''} · {p.email}</div>
+                <div className="truncate text-body-medium text-text-primary">{p.name}</div>
+                <div className="truncate text-caption-1-regular text-text-secondary">{p.roleLabel}{p.jobTitle ? ` · ${p.jobTitle}` : ''} · {p.email}</div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-400">₹</span>
+                <span className="text-body-regular text-text-tertiary">₹</span>
                 <input type="number" min="0" step="500" value={drafts[p.key] ?? p.salaryMonthly ?? ''} placeholder="per month"
+                  aria-label={`${p.name}'s monthly salary`}
                   onChange={(e) => setDrafts({ ...drafts, [p.key]: e.target.value })}
-                  className="w-32 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm" />
-                <button type="button" disabled={drafts[p.key] === undefined} onClick={() => save(p)} className="rounded-lg bg-accent-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-30">{saved[p.key] ? 'Saved ✓' : 'Save'}</button>
+                  className={cx(FIELD, 'w-32')} />
+                <Button size="small" disabled={drafts[p.key] === undefined} onClick={() => save(p)}>{saved[p.key] ? 'Saved ✓' : 'Save'}</Button>
               </div>
             </div>
           ))}
-          {!people.length && <div className="p-6 text-center text-sm text-slate-500">Nobody here yet — HR adds people in People.</div>}
+          {!people.length && <div className="p-6 text-center text-body-regular text-text-secondary">Nobody here yet — HR adds people in People.</div>}
         </div>
       )}
-    </div>
+    </KitPage>
   );
 }

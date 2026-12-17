@@ -1,11 +1,24 @@
 'use client';
 
+/**
+ * Finance → a therapist's finance page: the sessions in a range (IST), the
+ * summary the server computes, the CSV and Excel exports and a row's
+ * commission edit. On BoardUI kit parts since story 16.2: same calls, bodies,
+ * amounts, dates and words (e2e/finance-daily-calls.spec.mjs).
+ */
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Wallet, TrendingUp, Calendar, User, Download, Loader2, CheckCircle2, Clock, XCircle, Pencil, Save, X, Search } from 'lucide-react';
+import { RiArrowLeftLine, RiCloseLine, RiDownloadLine, RiPencilLine, RiSaveLine, RiSearchLine } from '@remixicon/react';
 import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
-import DateRangePicker from '@/components/ui/date-range-picker';
+import RangePresetPicker from '@/components/admin/kit/RangePresetPicker';
+import { StatCard } from '@/components/admin/kit';
+import { CARD, FIELD, FIELD_SM, KitPage, PageSpinner, TABLE, TableScroll } from '@/components/admin/kit/pageUi';
+import { Button } from '@/components/board/base/buttons/button';
+import { Chip } from '@/components/board/base/badges/chip';
+import { Spinner } from '@/components/board/base/spinner/spinner';
+import { toast } from '@/components/board/base/toast/toast';
+import { cx } from '@/lib/board/cx';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
 import { exportFinanceRowsToExcel } from '@/lib/financeExcelExport';
@@ -52,28 +65,29 @@ const parseYmdToLocalDate = (ymd) => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
-const STATUS_STYLES = {
-  completed: 'bg-green-100 text-green-800',
-  booked: 'bg-emerald-100 text-emerald-800',
-  rescheduled: 'bg-slate-100 text-slate-700',
-  no_show: 'bg-amber-100 text-amber-900',
-  cancelled: 'bg-red-100 text-red-800',
-  refunded: 'bg-red-50 text-red-700',
+const STATUS_COLORS = {
+  completed: 'lime',
+  booked: 'lime',
+  rescheduled: 'gray',
+  no_show: 'yellow',
+  cancelled: 'rose',
+  refunded: 'rose',
 };
 
+// Keys and labels as before (the Excel export reads the labels).
 const PAYOUT_STYLES = {
-  paid: { cls: 'bg-green-100 text-green-800', label: 'Paid' },
-  pending: { cls: 'bg-amber-100 text-amber-900', label: 'Pending' },
-  not_due: { cls: 'bg-slate-100 text-slate-600', label: 'Not due' },
-  void: { cls: 'bg-red-50 text-red-700', label: 'Void' },
+  paid: { color: 'lime', label: 'Paid' },
+  pending: { color: 'yellow', label: 'Pending' },
+  not_due: { color: 'gray', label: 'Not due' },
+  void: { color: 'rose', label: 'Void' },
 };
 
 const SOURCE_STYLES = {
-  admin: { cls: 'bg-sky-100 text-sky-800', label: 'Admin' },
-  admin_manual: { cls: 'bg-sky-100 text-sky-800', label: 'Admin' },
-  razorpay: { cls: 'bg-accent-100 text-accent-800', label: 'Razorpay' },
-  platform: { cls: 'bg-accent-100 text-accent-800', label: 'Razorpay' },
-  koott: { cls: 'bg-accent-100 text-accent-800', label: 'Razorpay' },
+  admin: { color: 'cyan', label: 'Admin' },
+  admin_manual: { color: 'cyan', label: 'Admin' },
+  razorpay: { color: 'soft', label: 'Razorpay' },
+  platform: { color: 'soft', label: 'Razorpay' },
+  koott: { color: 'soft', label: 'Razorpay' },
 };
 
 const EDITABLE_SESSION_STATUSES = [
@@ -89,42 +103,10 @@ const EDITABLE_SESSION_STATUSES = [
 const sourceStyleFor = (source) => {
   const key = String(source || 'razorpay').toLowerCase();
   return SOURCE_STYLES[key] || {
-    cls: key.includes('admin') ? SOURCE_STYLES.admin.cls : SOURCE_STYLES.razorpay.cls,
+    color: key.includes('admin') ? SOURCE_STYLES.admin.color : SOURCE_STYLES.razorpay.color,
     label: key.includes('admin') ? 'Admin' : 'Razorpay',
   };
 };
-
-function StatCard({ icon: Icon, label, value, sub, tone = 'default' }) {
-  const tones = {
-    default: 'border-slate-200 bg-white',
-    doctor: 'border-emerald-200 bg-emerald-50/50',
-    company: 'border-accent-200 bg-accent-50/50',
-    pending: 'border-amber-200 bg-amber-50/50',
-  };
-  return (
-    <div className={`rounded-xl border p-4 ${tones[tone] || tones.default}`}>
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
-        {label}
-      </div>
-      <div className="mt-1.5 text-xl font-bold text-slate-900">{value}</div>
-      {sub ? <div className="mt-0.5 text-xs text-slate-500">{sub}</div> : null}
-    </div>
-  );
-}
-
-function FinanceToast({ message, onClose }) {
-  if (!message) return null;
-  return (
-    <div className="fixed right-4 top-4 z-[70] flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-medium text-emerald-800 shadow-lg shadow-emerald-900/10">
-      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-      <span>{message}</span>
-      <button onClick={onClose} className="ml-1 rounded p-0.5 text-emerald-600 hover:bg-emerald-50" aria-label="Close notification">
-        <X className="h-3.5 w-3.5" />
-      </button>
-    </div>
-  );
-}
 
 export default function DoctorFinanceProfilePage() {
   const { psychologistId } = useParams();
@@ -152,7 +134,6 @@ export default function DoctorFinanceProfilePage() {
   const [editingRowId, setEditingRowId] = useState(null);
   const [editValues, setEditValues] = useState({ session_amount: '', doctor_amount: '', company_amount: '', status: '' });
   const [savingRowId, setSavingRowId] = useState(null);
-  const [financeToast, setFinanceToast] = useState('');
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!psychologistId) return;
@@ -175,12 +156,6 @@ export default function DoctorFinanceProfilePage() {
   }, [psychologistId, dateRange, dateBasis, showError]);
 
   useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    if (!financeToast) return undefined;
-    const timeout = setTimeout(() => setFinanceToast(''), 1800);
-    return () => clearTimeout(timeout);
-  }, [financeToast]);
 
   const startEditRow = (row) => {
     setEditingRowId(row.session_id);
@@ -223,7 +198,7 @@ export default function DoctorFinanceProfilePage() {
       if (editValues.status && editValues.status !== String(row.status || '').toLowerCase()) {
         await financeApi.updateSession(row.session_id, { status: editValues.status });
       }
-      setFinanceToast('Session finance values updated');
+      toast.success('Session finance values updated', { duration: 1800 });
       cancelEditRow();
       load({ silent: true }).catch((err) => console.error('Background doctor profile reload failed:', err));
     } catch (error) {
@@ -296,88 +271,74 @@ export default function DoctorFinanceProfilePage() {
   };
 
   const s = data?.summary;
+  const NUM = cx(FIELD_SM, 'w-24 text-right');
 
   return (
-    <div className="p-4 sm:p-6 space-y-5">
-      <FinanceToast message={financeToast} onClose={() => setFinanceToast('')} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <button onClick={() => router.back()} className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50">
-            <ArrowLeft className="h-4 w-4 text-slate-600" />
-          </button>
-          <div>
-            {/* Not an <h1>: globals.css forces h1 to 60px !important, which blew this up. */}
-            <div className="text-xl font-bold text-slate-900 leading-tight">{data?.doctor?.name || 'Therapist'}</div>
-            <p className="text-xs text-slate-500">
+    <KitPage>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button variant="secondary" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back" onClick={() => router.back()} />
+          <div className="min-w-0">
+            <h1 className="truncate text-title-1-semibold text-text-primary">{data?.doctor?.name || 'Therapist'}</h1>
+            <p className="text-caption-1-regular text-text-secondary">
               {data?.doctor?.email || '—'}
               {data?.doctor?.area_of_expertise ? ` · ${data.doctor.area_of_expertise}` : ''}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={dateBasis} onChange={(e) => setDateBasis(e.target.value)}
-            className="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <select value={dateBasis} onChange={(e) => setDateBasis(e.target.value)} aria-label="Date basis" className={FIELD}>
             <option value="scheduled">By session date</option>
             <option value="booked">By booking date</option>
           </select>
-          <DateRangePicker selectedRange={dateRange} onSelect={setDateRange} />
-          <button onClick={exportCsv} disabled={!filtered.length}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
-            <Download className="h-4 w-4" /> CSV
-          </button>
-          <button onClick={exportExcel} disabled={!filtered.length}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
-            <Download className="h-4 w-4" /> Excel
-          </button>
+          <RangePresetPicker selectedRange={dateRange} onSelect={setDateRange} />
+          <Button variant="secondary" leadingIcon={RiDownloadLine} onClick={exportCsv} disabled={!filtered.length}>CSV</Button>
+          <Button variant="secondary" leadingIcon={RiDownloadLine} onClick={exportExcel} disabled={!filtered.length}>Excel</Button>
         </div>
-      </div>
-
+      </header>
       {loading ? (
-        <div className="py-20 text-center text-slate-400">
-          <Loader2 className="h-5 w-5 animate-spin inline mr-2" /> Loading…
-        </div>
+        <PageSpinner label="Loading…" />
       ) : !data ? (
-        <div className="py-20 text-center text-slate-400">No data.</div>
+        <div className="py-20 text-center text-body-regular text-text-secondary">No data.</div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatCard icon={Calendar} label="Total sessions" value={s.total_sessions} sub="All profile rows" />
-            <StatCard icon={CheckCircle2} label="Completed" value={s.completed_sessions} tone="doctor" sub="Finished sessions" />
-            <StatCard icon={Clock} label="Upcoming" value={s.upcoming_sessions} tone="pending" sub="Not completed yet" />
-            <StatCard icon={XCircle} label="Void / cancelled" value={s.cancelled_sessions || 0} sub="No payout counted" />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard label="Total sessions" value={s.total_sessions} hint="All profile rows" />
+            <StatCard label="Completed" value={s.completed_sessions} hint="Finished sessions" />
+            <StatCard label="Upcoming" value={s.upcoming_sessions} hint="Not completed yet" />
+            <StatCard label="Void / cancelled" value={s.cancelled_sessions || 0} hint="No payout counted" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <StatCard icon={TrendingUp} label="Gross revenue" value={inr(s.gross_revenue)} sub="Client payments" />
-            <StatCard icon={Wallet} label="Therapist earnings" value={inr(s.doctor_earnings)} tone="doctor" sub="Therapist share" />
-            <StatCard icon={User} label="Company earnings" value={inr(s.company_earnings)} tone="company" sub="After therapist share" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatCard label="Gross revenue" value={inr(s.gross_revenue)} hint="Client payments" />
+            <StatCard label="Therapist earnings" value={inr(s.doctor_earnings)} hint="Therapist share" />
+            <StatCard label="Company earnings" value={inr(s.company_earnings)} hint="After therapist share" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <StatCard icon={CheckCircle2} label="Payout paid" value={inr(s.payout_paid)} sub="Already settled" />
-            <StatCard icon={Clock} label="Payout pending" value={inr(s.payout_pending)} tone="pending" sub="Completed, awaiting payout" />
-            <StatCard icon={XCircle} label="Not yet due" value={inr(s.payout_not_due)} sub="Upcoming sessions" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatCard label="Payout paid" value={inr(s.payout_paid)} hint="Already settled" />
+            <StatCard label="Payout pending" value={inr(s.payout_pending)} hint="Completed, awaiting payout" />
+            <StatCard label="Not yet due" value={inr(s.payout_not_due)} hint="Upcoming sessions" />
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-              {/* Not an <h2>: globals.css forces h2 to 48px !important. */}
-              <div className="text-sm font-semibold text-slate-900">
-                Session breakdown <span className="text-slate-400 font-normal">({filtered.length})</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
+          <section className={CARD} aria-labelledby="doctor-sessions-title">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-separator-border px-4 py-3">
+              <h2 id="doctor-sessions-title" className="text-body-semibold text-text-primary">
+                Session breakdown <span className="text-body-regular text-text-tertiary">({filtered.length})</span>
+              </h2>
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                 <div className="relative w-full sm:w-72">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <RiSearchLine className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-foreground-icon-tertiary" aria-hidden />
                   <input
                     type="search"
                     value={clientSearch}
                     onChange={(e) => setClientSearch(e.target.value)}
                     placeholder="Search client name or email"
-                    className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-900 outline-none transition focus:border-accent-700 focus:ring-2 focus:ring-accent-700/20"
+                    aria-label="Search client name or email"
+                    className={cx(FIELD_SM, 'w-full pl-8')}
                   />
                 </div>
-                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white">
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Status" className={FIELD_SM}>
                   <option value="all">All statuses</option>
                   <option value="completed">Completed</option>
                   <option value="booked">Booked</option>
@@ -385,8 +346,7 @@ export default function DoctorFinanceProfilePage() {
                   <option value="no_show">No show</option>
                   <option value="cancelled">Cancelled</option>
                 </select>
-                <select value={payoutFilter} onChange={(e) => setPayoutFilter(e.target.value)}
-                  className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white">
+                <select value={payoutFilter} onChange={(e) => setPayoutFilter(e.target.value)} aria-label="Payout" className={FIELD_SM}>
                   <option value="all">All payouts</option>
                   <option value="paid">Paid</option>
                   <option value="pending">Pending</option>
@@ -396,103 +356,88 @@ export default function DoctorFinanceProfilePage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
-                <thead className="bg-slate-50">
+            <TableScroll>
+              <table className={cx(TABLE, 'min-w-full')}>
+                <thead>
                   <tr>
                     {['Date', 'Client', 'Type', 'First / Follow-up', 'Source', 'Proof', 'Status', 'Session ₹', 'Therapist ₹', 'Company ₹', 'Booked Date', 'Payout', 'Edit'].map((h, i) => (
-                      <th key={h} className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 ${i >= 7 && i <= 9 ? 'text-right' : i === 12 ? 'text-center' : 'text-left'}`}>{h}</th>
+                      <th key={h} className={i >= 7 && i <= 9 ? 'text-right' : i === 12 ? 'text-center' : 'text-left'}>{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody>
                   {filtered.length === 0 ? (
-                    <tr><td colSpan={13} className="px-4 py-12 text-center text-slate-400">No sessions for these filters.</td></tr>
-                  ) : filtered.map((r, idx) => {
+                    <tr><td colSpan={13} className="px-4 py-12 text-center text-text-secondary">No sessions for these filters.</td></tr>
+                  ) : filtered.map((r) => {
                     const po = PAYOUT_STYLES[r.payout_status] || PAYOUT_STYLES.not_due;
                     const source = sourceStyleFor(r.source);
                     const isEditing = editingRowId === r.session_id;
                     const isSaving = savingRowId === r.session_id;
-                    const rowTone = idx % 2 === 0 ? 'bg-white' : 'bg-slate-100/70';
                     return (
-                      <tr key={r.session_id} className={`${rowTone} transition-colors hover:bg-sky-50/80`}>
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <div className="text-slate-900">{fmtDate(r.session_date)}</div>
-                          <div className="text-xs text-slate-400">{fmtTime(r.session_time)}</div>
+                      <tr key={r.session_id}>
+                        <td className="whitespace-nowrap">
+                          <div className="text-text-primary">{fmtDate(r.session_date)}</div>
+                          <div className="text-caption-1-regular text-text-tertiary">{fmtTime(r.session_time)}</div>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-700 max-w-[210px]" title={`${r.client_name || ''} ${r.client_email || ''}`.trim()}>
-                          <div className="truncate">{r.client_name || '—'}</div>
-                          <div className="mt-0.5 truncate text-xs text-slate-400">{r.client_email || '—'}</div>
+                        <td className="max-w-[210px]" title={`${r.client_name || ''} ${r.client_email || ''}`.trim()}>
+                          <div className="truncate text-text-primary">{r.client_name || '—'}</div>
+                          <div className="mt-0.5 truncate text-caption-1-regular text-text-tertiary">{r.client_email || '—'}</div>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-600 capitalize">{r.package_label}</td>
-                        <td className="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">
+                        <td className="capitalize text-text-secondary">{r.package_label}</td>
+                        <td className="whitespace-nowrap text-caption-1-regular text-text-secondary">
                           {r.session_sequence_label || (r.is_first_session || r.is_package_first_for_client ? 'First' : 'Follow-up')}
                         </td>
-                        <td className="px-4 py-2.5">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${source.cls}`}>{source.label}</span>
-                        </td>
-                        <td className="px-4 py-2.5">
+                        <td><Chip variant="caption" color={source.color}>{source.label}</Chip></td>
+                        <td>
                           {r.payment_proof_url ? (
-                            <a href={r.payment_proof_url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-sky-700 hover:text-sky-900 underline">
+                            <a href={r.payment_proof_url} target="_blank" rel="noopener noreferrer" className="text-caption-1-medium text-text-primary underline hover:text-accent-700">
                               View
                             </a>
                           ) : (
-                            <span className="text-xs text-slate-400">—</span>
+                            <span className="text-caption-1-regular text-text-tertiary">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td>
                           {isEditing ? (
                             <select
                               value={editValues.status}
                               onChange={(e) => setEditValues(prev => ({ ...prev, status: e.target.value }))}
-                              className="w-36 rounded border border-slate-200 px-2 py-1 text-xs bg-white"
+                              aria-label="Status"
+                              className={cx(FIELD_SM, 'w-36')}
                             >
                               {EDITABLE_SESSION_STATUSES.map(option => (
                                 <option key={option.value} value={option.value}>{option.label}</option>
                               ))}
                             </select>
                           ) : (
-                            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[String(r.status).toLowerCase()] || 'bg-slate-100 text-slate-700'}`}>
-                              {r.status}
-                            </span>
+                            <Chip variant="caption" color={STATUS_COLORS[String(r.status).toLowerCase()] || 'gray'}>{r.status}</Chip>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-slate-700">
+                        <td className="text-right text-text-secondary">
                           {isEditing ? (
-                            <input type="number" value={editValues.session_amount} onChange={(e) => updateEditValue('session_amount', e.target.value)}
-                              className="w-24 rounded border border-slate-200 px-2 py-1 text-right text-xs" />
+                            <input type="number" aria-label="Session amount" value={editValues.session_amount} onChange={(e) => updateEditValue('session_amount', e.target.value)} className={NUM} />
                           ) : inr(r.session_amount)}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-semibold text-emerald-700">
+                        <td className="text-right font-semibold text-status-lime-text">
                           {isEditing ? (
-                            <input type="number" value={editValues.doctor_amount} onChange={(e) => updateEditValue('doctor_amount', e.target.value)}
-                              className="w-24 rounded border border-slate-200 px-2 py-1 text-right text-xs" />
+                            <input type="number" aria-label="Therapist amount" value={editValues.doctor_amount} onChange={(e) => updateEditValue('doctor_amount', e.target.value)} className={NUM} />
                           ) : inr(r.doctor_amount)}
                         </td>
-                        <td className={`px-4 py-2.5 text-right ${Number(r.company_amount) < 0 ? 'text-slate-400' : 'text-accent-700'}`}>
+                        <td className={cx('text-right', Number(r.company_amount) < 0 ? 'text-text-tertiary' : 'text-accent-700')}>
                           {isEditing ? (
-                            <input type="number" value={editValues.company_amount} onChange={(e) => updateEditValue('company_amount', e.target.value)}
-                              className="w-24 rounded border border-slate-200 px-2 py-1 text-right text-xs" />
+                            <input type="number" aria-label="Company amount" value={editValues.company_amount} onChange={(e) => updateEditValue('company_amount', e.target.value)} className={NUM} />
                           ) : inr(r.company_amount)}
                         </td>
-                        <td className="px-4 py-2.5 whitespace-nowrap text-xs text-slate-500">{fmtBookedDate(r.booked_at)}</td>
-                        <td className="px-4 py-2.5">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${po.cls}`}>{po.label}</span>
-                        </td>
-                        <td className="px-4 py-2.5 text-center">
+                        <td className="whitespace-nowrap text-caption-1-regular text-text-secondary">{fmtBookedDate(r.booked_at)}</td>
+                        <td><Chip variant="caption" color={po.color}>{po.label}</Chip></td>
+                        <td className="text-center">
                           {isEditing ? (
                             <div className="flex justify-center gap-1">
-                              <button onClick={() => saveEditRow(r)} disabled={isSaving} className="rounded p-1 text-emerald-700 hover:bg-emerald-50 disabled:opacity-50" title="Save">
-                                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                              </button>
-                              <button onClick={cancelEditRow} disabled={isSaving} className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-50" title="Cancel">
-                                <X className="h-4 w-4" />
-                              </button>
+                              <Button variant="ghost" size="small" iconOnly leadingIcon={isSaving ? Spinner : RiSaveLine} onClick={() => saveEditRow(r)} disabled={isSaving} title="Save" aria-label="Save" />
+                              <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} onClick={cancelEditRow} disabled={isSaving} title="Cancel" aria-label="Cancel" />
                             </div>
                           ) : (
-                            <button onClick={() => startEditRow(r)} className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800" title="Edit finance values">
-                              <Pencil className="h-4 w-4" />
-                            </button>
+                            <Button variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} onClick={() => startEditRow(r)} title="Edit finance values" aria-label="Edit finance values" />
                           )}
                         </td>
                       </tr>
@@ -500,26 +445,26 @@ export default function DoctorFinanceProfilePage() {
                   })}
                 </tbody>
                 {filtered.length > 0 && (
-                  <tfoot className="bg-slate-50 font-semibold">
-                    <tr>
-                      <td colSpan={7} className="px-4 py-2.5 text-right text-slate-600">Totals shown</td>
-                      <td className="px-4 py-2.5 text-right text-slate-900">{inr(shown.amount)}</td>
-                      <td className="px-4 py-2.5 text-right text-emerald-700">{inr(shown.doctor)}</td>
-                      <td className="px-4 py-2.5 text-right text-accent-700">{inr(shown.company)}</td>
+                  <tfoot>
+                    <tr className="font-semibold">
+                      <td colSpan={7} className="text-right text-text-secondary">Totals shown</td>
+                      <td className="text-right text-text-primary">{inr(shown.amount)}</td>
+                      <td className="text-right text-status-lime-text">{inr(shown.doctor)}</td>
+                      <td className="text-right text-accent-700">{inr(shown.company)}</td>
                       <td colSpan={3} />
                     </tr>
                   </tfoot>
                 )}
               </table>
-            </div>
-            <p className="border-t border-slate-100 px-4 py-2.5 text-xs text-slate-400">
+            </TableScroll>
+            <p className="border-t border-separator-border px-4 py-2.5 text-caption-1-regular text-text-tertiary">
               A package is paid on its first session while the therapist&apos;s commission is split across all its
               sessions — so follow-ups show ₹0 received with a negative company figure that offsets the first
               session. Therapist + Company always reconciles to Gross revenue.
             </p>
-          </div>
+          </section>
         </>
       )}
-    </div>
+    </KitPage>
   );
 }

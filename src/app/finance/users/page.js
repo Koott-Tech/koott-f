@@ -1,33 +1,57 @@
 'use client';
 
+/**
+ * Finance → Users: client accounts, a page of ten at a time, with add, edit,
+ * delete, details and bookings history. On BoardUI kit parts since story 16.2:
+ * same calls, bodies, page size and words (e2e/finance-daily-calls.spec.mjs).
+ */
 import { useState, useEffect, useRef } from 'react';
 import {
-  Users,
-  Plus,
-  Edit,
-  Trash2,
-  Eye,
-  Search,
-  User,
-  MoreVertical,
-  Loader2,
-  History
-} from 'lucide-react';
+  RiAddLine, RiDeleteBinLine, RiEditLine, RiEyeLine, RiHistoryLine, RiMore2Fill, RiSearchLine, RiUserLine, RiGroupLine,
+} from '@remixicon/react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/admin/kit/RowMenu';
 import { adminApi } from '@/lib/api/staff';
-import UserModal from '@/components/UserModal';
-import ConfirmModal from '@/components/ConfirmModal';
+import UserModal from '@/components/finance/UserModal';
+import ClientBookingsHistory from '@/components/finance/ClientBookingsHistory';
 import { useNotification } from '@/contexts/NotificationContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
-import WheelPagination from '@/components/ui/wheel-pagination';
-import ClientBookingsHistoryModal from '@/components/ClientBookingsHistoryModal';
+import { EmptyState } from '@/components/admin/kit';
+import { CARD, FIELD, KitPage, PageSpinner, TABLE, TableScroll } from '@/components/admin/kit/pageUi';
+import { Button } from '@/components/board/base/buttons/button';
+import { Chip } from '@/components/board/base/badges/chip';
+import { AlertDialog, Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/board/base/modal/modal';
+import { Pagination } from '@/components/board/base/pagination/pagination';
+import { Spinner } from '@/components/board/base/spinner/spinner';
+import { cx } from '@/lib/board/cx';
+
+/** A read-only field in the details modal. */
+function Field({ label, children, mono = false }) {
+  return (
+    <div>
+      <div className="mb-1.5 text-caption-1-medium text-text-secondary">{label}</div>
+      <div className={cx('rounded-lg border border-separator-border bg-background-full px-3 py-2 text-body-regular text-text-primary', mono && 'font-mono')}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A titled group of fields in the details modal. */
+function FieldGroup({ title, children }) {
+  return (
+    <div className="rounded-xl border border-separator-border bg-background-secondary-default p-4">
+      <div className="mb-3 text-caption-1-semibold uppercase text-text-secondary">{title}</div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
+    </div>
+  );
+}
 
 export default function FinanceUsersPage() {
   const { showError, showSuccess } = useNotification();
@@ -145,9 +169,11 @@ export default function FinanceUsersPage() {
       setIsConfirmModalOpen(false);
       setUserToDelete(null);
       await loadUsers();
+      return true;
     } catch (error) {
       console.error('Error deleting user:', error);
       showError('Failed to delete user', 'Delete Error');
+      return false;
     } finally {
       setDeletingUserId(null);
     }
@@ -183,8 +209,8 @@ export default function FinanceUsersPage() {
            email.includes(searchTerm.toLowerCase());
   });
 
-  const handlePageChange = (newPage) => {
-    setCurrentPage(newPage + 1);
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -198,383 +224,236 @@ export default function FinanceUsersPage() {
         'No Name');
 
   if (authLoading || isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-accent-700"></div>
-      </div>
-    );
+    return <PageSpinner />;
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6">
-      <div className="space-y-6">
+    <KitPage
+      title="Users"
+      description={totalUsers > 0 ? (
+        <Chip variant="caption" color="soft">
+          {totalUsers} {totalUsers === 1 ? 'User' : 'Users'}
+        </Chip>
+      ) : null}
+      actions={<Button leadingIcon={RiAddLine} onClick={handleAddUser}>Add User</Button>}
+    >
+      {/* Search */}
+      <div className={cx(CARD, 'p-4')}>
+        <div className="relative w-full">
+          <RiSearchLine className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-foreground-icon-tertiary" aria-hidden />
+          <input
+            type="text"
+            placeholder="Search by name or email..."
+            aria-label="Search by name or email"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={cx(FIELD, 'w-full pl-9 pr-9')}
+          />
+          {isFetching && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-icon-tertiary">
+              <Spinner size="sm" aria-label="Loading" />
+            </span>
+          )}
+        </div>
+      </div>
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-3">
-              <h6>Users</h6>
-              {totalUsers > 0 && (
-                <span className="px-3 py-1 bg-accent-700/10 text-accent-700 rounded-full text-sm font-medium">
-                  {totalUsers} {totalUsers === 1 ? 'User' : 'Users'}
-                </span>
+      {/* Table */}
+      <div className={cx(CARD, 'overflow-hidden')}>
+        <TableScroll>
+          <table className={cx(TABLE, 'min-w-full')}>
+            <thead>
+              <tr>
+                <th className="text-left">Name</th>
+                <th className="text-left">Email</th>
+                <th className="text-left">Phone Number</th>
+                <th className="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.length > 0 ? filteredUsers.map((u) => (
+                <tr key={u.id}>
+                  <td className="text-body-medium text-text-primary">{getUserDisplayName(u)}</td>
+                  <td className="text-text-secondary">{u.email}</td>
+                  <td className="text-text-secondary">{u.profile?.phone_number || 'Not provided'}</td>
+                  <td className="text-right">
+                    <div className="flex items-center justify-end gap-2">
+                      {deletingUserId === u.id ? (
+                        <div className="flex items-center gap-2 text-text-secondary">
+                          <Spinner size="sm" aria-hidden />
+                          <span className="text-caption-1-regular">Deleting...</span>
+                        </div>
+                      ) : (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="small" iconOnly leadingIcon={RiMore2Fill} aria-label="More actions" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem onClick={() => openFullProfile(u)}>
+                              <RiEyeLine className="size-4 text-foreground-icon-secondary" aria-hidden />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openBookingsHistory(u)}>
+                              <RiHistoryLine className="size-4 text-foreground-icon-secondary" aria-hidden />
+                              Bookings history
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handleEditUser(u)} disabled={deletingUserId === u.id}>
+                              <RiEditLine className="size-4 text-foreground-icon-secondary" aria-hidden />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => handleDeleteUser(u)} disabled={deletingUserId === u.id} className="text-text-destructive">
+                              <RiDeleteBinLine className="size-4" aria-hidden />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )) : (
+                <tr>
+                  <td colSpan="4" className="py-8 text-center text-text-secondary">
+                    No users found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </TableScroll>
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center border-t border-separator-border pt-6">
+          <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
+        </div>
+      )}
+
+      {/* Empty state */}
+      {filteredUsers.length === 0 && (
+        <EmptyState
+          icon={RiGroupLine}
+          message={(
+            <>
+              <span className="block text-body-semibold text-text-primary">No users found</span>
+              <span className="mt-1 block">
+                {searchTerm
+                  ? 'Try adjusting your search criteria.'
+                  : 'Get started by adding your first user.'}
+              </span>
+            </>
+          )}
+          actionLabel={searchTerm ? undefined : 'Add User'}
+          onAction={searchTerm ? undefined : handleAddUser}
+        />
+      )}
+
+      {/* User Modal (Add / Edit) */}
+      {isUserModalOpen && (
+        <UserModal
+          isOpen={isUserModalOpen}
+          onClose={handleUserModalClose}
+          onSave={async (userData) => {
+            if (editingUser && editingUser.id) {
+              await adminApi.updateUser(editingUser.id, userData);
+            } else {
+              await adminApi.createUser(userData);
+            }
+            handleUserModalSuccess();
+          }}
+          user={editingUser}
+          mode={editingUser ? 'edit' : 'add'}
+        />
+      )}
+
+      {/* Confirm Delete */}
+      <AlertDialog
+        isOpen={isConfirmModalOpen}
+        onOpenChange={(open) => {
+          if (!open && !deletingUserId) {
+            setIsConfirmModalOpen(false);
+            setUserToDelete(null);
+          }
+        }}
+        title="Delete User"
+        description={`Are you sure you want to delete ${userToDelete?.name || userToDelete?.email || 'this user'}? This action cannot be undone.`}
+        confirmLabel="Delete"
+        pendingLabel="Deleting..."
+        cancelLabel="Cancel"
+        onConfirm={async () => {
+          // A failed delete keeps the dialog open (the error shows as a notification).
+          if (!(await confirmDeleteUser())) throw new Error('not deleted');
+        }}
+      />
+
+      {/* Bookings History */}
+      <ClientBookingsHistory
+        isOpen={bookingsHistoryOpen}
+        onClose={() => {
+          setBookingsHistoryOpen(false);
+          setBookingsHistoryUser(null);
+        }}
+        clientId={bookingsHistoryUser?.client_id || bookingsHistoryUser?.profile?.client_id || null}
+        displayName={
+          bookingsHistoryUser?.name ||
+          (bookingsHistoryUser?.profile?.first_name && bookingsHistoryUser?.profile?.last_name
+            ? `${bookingsHistoryUser.profile.first_name} ${bookingsHistoryUser.profile.last_name}`.trim()
+            : bookingsHistoryUser?.email || '')
+        }
+      />
+
+      {/* Full Profile */}
+      {isFullProfileOpen && selectedUser && (
+        <Modal isOpen onOpenChange={(open) => { if (!open) setIsFullProfileOpen(false); }} size="xl">
+          <ModalHeader
+            icon={RiUserLine}
+            title={getUserDisplayName(selectedUser)}
+            description={<span className="capitalize">{selectedUser.role || 'User'}</span>}
+          />
+          <ModalBody>
+            <div className="flex flex-col gap-5 pt-2">
+              <FieldGroup title="Basic Information">
+                <Field label="ID" mono>{selectedUser.id || '—'}</Field>
+                <Field label="Email">{selectedUser.email || 'Not provided'}</Field>
+                <Field label="Phone Number">{selectedUser.profile?.phone_number || 'Not provided'}</Field>
+              </FieldGroup>
+
+              {selectedUser.role === 'client' && (selectedUser.profile?.child_name || selectedUser.profile?.child_age) && (
+                <FieldGroup title="Child Information">
+                  <Field label="Child Name">{selectedUser.profile?.child_name || 'Not provided'}</Field>
+                  <Field label="Child Age">{selectedUser.profile?.child_age ? `${selectedUser.profile.child_age} years old` : 'Not provided'}</Field>
+                </FieldGroup>
+              )}
+
+              {selectedUser.created_at && (
+                <FieldGroup title="Account Information">
+                  <Field label="Member Since">
+                    {new Date(selectedUser.created_at).toLocaleDateString('en-US', {
+                      year: 'numeric', month: 'long', day: 'numeric'
+                    })}
+                  </Field>
+                  <Field label="Account Status">
+                    <Chip variant="caption" color="lime">Active</Chip>
+                  </Field>
+                </FieldGroup>
               )}
             </div>
-          </div>
-          <button
-            onClick={handleAddUser}
-            className="mt-4 sm:mt-0 inline-flex items-center px-4 py-2 bg-accent-700 text-white rounded-lg hover:bg-accent-800 transition-colors"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Add User
-          </button>
-        </div>
-
-        {/* Search */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-          <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by name or email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent-700 focus:border-transparent"
-            />
-            {isFetching && (
-              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 animate-spin" />
-            )}
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Name
-                  </th>
-                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Email
-                  </th>
-                  <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Phone Number
-                  </th>
-                  <th className="px-4 sm:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredUsers.length > 0 ? filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 sm:px-6 py-4">
-                      <div className="text-sm font-medium text-gray-900">
-                        {getUserDisplayName(u)}
-                      </div>
-                    </td>
-                    <td className="px-4 sm:px-6 py-4">
-                      <div className="text-sm text-gray-600">{u.email}</div>
-                    </td>
-                    <td className="px-4 sm:px-6 py-4">
-                      <div className="text-sm text-gray-600">{u.profile?.phone_number || 'Not provided'}</div>
-                    </td>
-                    <td className="px-4 sm:px-6 py-4 text-right text-sm font-medium">
-                      <div className="flex items-center justify-end gap-2">
-                        {deletingUserId === u.id ? (
-                          <div className="flex items-center text-gray-500">
-                            <Loader2 className="h-4 w-4 animate-spin mr-2 text-red-600" />
-                            <span className="text-xs">Deleting...</span>
-                          </div>
-                        ) : (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <button
-                                onClick={(e) => e.stopPropagation()}
-                                disabled={deletingUserId === u.id}
-                                className="text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                <MoreVertical className="h-4 w-4 sm:h-5 sm:w-5" />
-                              </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48">
-                              <DropdownMenuItem
-                                onClick={(e) => { e.stopPropagation(); openFullProfile(u); }}
-                                className="cursor-pointer"
-                              >
-                                <Eye className="h-4 w-4 mr-2" />
-                                View Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={(e) => { e.stopPropagation(); openBookingsHistory(u); }}
-                                className="cursor-pointer"
-                              >
-                                <History className="h-4 w-4 mr-2" />
-                                Bookings history
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                onClick={(e) => { e.stopPropagation(); handleEditUser(u); }}
-                                disabled={deletingUserId === u.id}
-                                className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                <Edit className="h-4 w-4 mr-2" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                onClick={(e) => { e.stopPropagation(); handleDeleteUser(u); }}
-                                disabled={deletingUserId === u.id}
-                                className="cursor-pointer text-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )) : (
-                  <tr>
-                    <td colSpan="4" className="px-4 sm:px-6 py-8 text-center text-gray-500">
-                      No users found
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center mt-8 pt-6 border-t border-gray-200">
-            <WheelPagination
-              totalPages={totalPages}
-              visibleCount={7}
-              currentPage={currentPage - 1}
-              onPageChange={handlePageChange}
-              className="bg-white"
-            />
-          </div>
-        )}
-
-        {/* Empty state */}
-        {filteredUsers.length === 0 && (
-          <div className="text-center py-12">
-            <Users className="mx-auto h-12 w-12 text-gray-400" />
-            <h6>No users found</h6>
-            <p className="mt-1 text-sm text-gray-500">
-              {searchTerm
-                ? 'Try adjusting your search criteria.'
-                : 'Get started by adding your first user.'}
-            </p>
-            {!searchTerm && (
-              <div className="mt-6">
-                <button
-                  onClick={handleAddUser}
-                  className="inline-flex items-center px-4 py-2 bg-accent-700 text-white rounded-lg hover:bg-accent-800 transition-colors"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add User
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* User Modal (Add / Edit) */}
-        {isUserModalOpen && (
-          <UserModal
-            isOpen={isUserModalOpen}
-            onClose={handleUserModalClose}
-            onSave={async (userData) => {
-              if (editingUser && editingUser.id) {
-                await adminApi.updateUser(editingUser.id, userData);
-              } else {
-                await adminApi.createUser(userData);
-              }
-              handleUserModalSuccess();
-            }}
-            user={editingUser}
-            mode={editingUser ? 'edit' : 'add'}
-          />
-        )}
-
-        {/* Confirm Delete */}
-        <ConfirmModal
-          isOpen={isConfirmModalOpen}
-          onClose={() => {
-            if (!deletingUserId) {
-              setIsConfirmModalOpen(false);
-              setUserToDelete(null);
-            }
-          }}
-          onConfirm={confirmDeleteUser}
-          title="Delete User"
-          message={`Are you sure you want to delete ${userToDelete?.name || userToDelete?.email || 'this user'}? This action cannot be undone.`}
-          confirmText={deletingUserId ? (
-            <span className="flex items-center">
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Deleting...
-            </span>
-          ) : 'Delete'}
-          cancelText="Cancel"
-          variant="danger"
-          isLoading={!!deletingUserId}
-          disabled={!!deletingUserId}
-        />
-
-        {/* Bookings History Modal */}
-        <ClientBookingsHistoryModal
-          isOpen={bookingsHistoryOpen}
-          onClose={() => {
-            setBookingsHistoryOpen(false);
-            setBookingsHistoryUser(null);
-          }}
-          clientId={bookingsHistoryUser?.client_id || bookingsHistoryUser?.profile?.client_id || null}
-          displayName={
-            bookingsHistoryUser?.name ||
-            (bookingsHistoryUser?.profile?.first_name && bookingsHistoryUser?.profile?.last_name
-              ? `${bookingsHistoryUser.profile.first_name} ${bookingsHistoryUser.profile.last_name}`.trim()
-              : bookingsHistoryUser?.email || '')
-          }
-        />
-
-        {/* Full Profile Modal */}
-        {isFullProfileOpen && selectedUser && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-              {/* Header */}
-              <div className="sticky top-0 bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between rounded-t-2xl">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-accent-700/10 flex items-center justify-center">
-                    <User className="w-5 h-5 text-accent-700" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-slate-800 tracking-tight">
-                      {getUserDisplayName(selectedUser)}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-0.5 capitalize">{selectedUser.role || 'User'}</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setIsFullProfileOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-lg hover:bg-slate-200/80"
-                >
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* Content */}
-              <div className="p-6 space-y-5">
-                {/* Basic Information */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3">
-                    Basic Information
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">ID</label>
-                      <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 font-mono">
-                        {selectedUser.id || '—'}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Email</label>
-                      <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800">
-                        {selectedUser.email || 'Not provided'}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Phone Number</label>
-                      <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800">
-                        {selectedUser.profile?.phone_number || 'Not provided'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Child Information */}
-                {selectedUser.role === 'client' && (selectedUser.profile?.child_name || selectedUser.profile?.child_age) && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3">
-                      Child Information
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Child Name</label>
-                        <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800">
-                          {selectedUser.profile?.child_name || 'Not provided'}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Child Age</label>
-                        <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800">
-                          {selectedUser.profile?.child_age ? `${selectedUser.profile.child_age} years old` : 'Not provided'}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Account Information */}
-                {selectedUser.created_at && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                    <div className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-3">
-                      Account Information
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Member Since</label>
-                        <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800">
-                          {new Date(selectedUser.created_at).toLocaleDateString('en-US', {
-                            year: 'numeric', month: 'long', day: 'numeric'
-                          })}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Account Status</label>
-                        <div className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                            Active
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-200">
-                  <button
-                    onClick={() => setIsFullProfileOpen(false)}
-                    className="px-4 py-2 text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium"
-                  >
-                    Close
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsFullProfileOpen(false);
-                      handleEditUser(selectedUser);
-                    }}
-                    className="px-4 py-2 bg-accent-700 text-white rounded-lg hover:bg-accent-800 transition-colors text-sm font-medium"
-                  >
-                    Edit Profile
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-      </div>
-    </div>
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="secondary" onClick={() => setIsFullProfileOpen(false)}>Close</Button>
+            <Button
+              onClick={() => {
+                setIsFullProfileOpen(false);
+                handleEditUser(selectedUser);
+              }}
+            >
+              Edit Profile
+            </Button>
+          </ModalFooter>
+        </Modal>
+      )}
+    </KitPage>
   );
 }
