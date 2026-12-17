@@ -38,7 +38,8 @@ export function usePaymentResult() {
   const fetchAbortControllerRef = useRef(null);
   const hasCalledPaymentSuccessRef = useRef(false); // Track if we've already called /payment/success (only for retries)
 
-  const pollBookingStatus = createBookingStatusPoller({
+  // The poller is made when the effect starts a poll (it reads the refs then, not while rendering).
+  const pollBookingStatus = (...args) => createBookingStatusPoller({
     isFetchingSessionRef,
     fetchAbortControllerRef,
     setLoadingSessionDetails,
@@ -46,7 +47,7 @@ export function usePaymentResult() {
     setError,
     setPaymentData,
     onBooked: setBookedSessionId,
-  });
+  })(...args);
 
   // Keep page at top; do NOT show celebration until booking is verified (avoids "success" then failure UX)
   useEffect(() => {
@@ -173,7 +174,6 @@ export function usePaymentResult() {
       // Note: Don't reset hasCalledPaymentSuccessRef on unmount
       // It should persist for the component lifecycle to prevent duplicate calls
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- as on the old page: once per address and sign-in
   }, [searchParams, isAuthenticated]);
 
   return { paymentData, sessionDetails, loading, loadingSessionDetails, error, bookedSessionId };
