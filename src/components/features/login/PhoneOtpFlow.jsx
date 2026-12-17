@@ -34,6 +34,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { UNSAFE_PortalProvider } from 'react-aria';
+import { Logo } from '@/components/primitives/Logo';
 import { Button } from '@/components/primitives/Button';
 import { Chip } from '@/components/primitives/Chip';
 import { Icon } from '@/components/primitives/Icon';
@@ -404,10 +405,7 @@ export default function PhoneOtpFlow({
         </div>
         <div className={styles.pageBody}>
           {step === 'phone' ? (
-            <span className={styles.logo} role="img" aria-label="Koott">
-              <img src="/design/login3/logo-clover.svg" alt="" width={23} height={23} style={{ width: 23.35, height: 23.35 }} />
-              <img src="/design/login3/logo-wordmark.svg" alt="" width={55} height={16} style={{ width: 55.17, height: 16.06 }} />
-            </span>
+            <Logo className={styles.logo} />
           ) : mark}
           {body}
         </div>

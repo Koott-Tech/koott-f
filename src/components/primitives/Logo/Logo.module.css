@@ -1,0 +1,8 @@
+/* Logo: the mark and the wordmark side by side, centred on one line (gap inline, per size). */
+.logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.logo > img { display: block; flex: none; }
