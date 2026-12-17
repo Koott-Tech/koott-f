@@ -89,3 +89,18 @@ function toParams(search) {
   }
   return params;
 }
+
+/** The words a condition page's slug ends with that are not the concern ("anxiety-treatment" → "anxiety"). */
+const CONCERN_SUFFIX = /-(treatment|therapy|therapists?|counsel+ing|counsel+ors?|recovery)$/;
+const CONCERN_PREFIX = /^(counsel+ing|therapy|treatment)-for-/;
+
+/**
+ * The listing with a condition page's concern (/lp/<slug>'s Book links, story
+ * 4.1 requirement 10): /book-malayali-psychologists?concern=anxiety. The
+ * listing applies it under Conditions when it names one, else ignores it.
+ */
+export function concernHref(slug) {
+  const concern = String(slug || '').trim().toLowerCase().replace(CONCERN_PREFIX, '').replace(CONCERN_SUFFIX, '');
+  if (!concern) return LISTING_PATH;
+  return `${LISTING_PATH}?${new URLSearchParams({ [CONCERN_PARAM]: concern })}`;
+}

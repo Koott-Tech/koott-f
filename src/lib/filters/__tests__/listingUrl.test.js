@@ -56,3 +56,16 @@ describe('parseListingSearch', () => {
     expect(parseListingSearch({ q: 'x'.repeat(200) }).query).toHaveLength(80);
   });
 });
+
+describe('concernHref (/lp Book links)', () => {
+  const { concernHref } = require('../listingUrl');
+  test('the slug without its "-treatment" / "-therapy" / "-counselling" ending', () => {
+    expect(concernHref('anxiety-treatment')).toBe('/book-malayali-psychologists?concern=anxiety');
+    expect(concernHref('depression-therapy')).toBe('/book-malayali-psychologists?concern=depression');
+    expect(concernHref('relationship-counselling')).toBe('/book-malayali-psychologists?concern=relationship');
+    expect(concernHref('counselling-for-trauma')).toBe('/book-malayali-psychologists?concern=trauma');
+    expect(concernHref('burnout-recovery')).toBe('/book-malayali-psychologists?concern=burnout');
+    expect(concernHref('ocd')).toBe('/book-malayali-psychologists?concern=ocd');
+    expect(concernHref('')).toBe('/book-malayali-psychologists');
+  });
+});

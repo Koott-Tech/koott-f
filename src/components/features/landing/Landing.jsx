@@ -32,6 +32,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { concernHref } from '@/lib/filters/listingUrl';
 import AuthModal from '@/components/AuthModal';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { useFrameSession } from '@/components/site/useFrameSession';
@@ -157,7 +158,8 @@ export default function Landing({ page }) {
     { title: 'How therapy helps', tags: helps },
   ].filter((x) => x.tags.length);
 
-  const bookHref = '/book-malayali-psychologists';
+  // The listing with this page's concern applied (story 4.1, requirement 10).
+  const bookHref = concernHref(page?.slug);
 
   return (
     <>

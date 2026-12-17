@@ -64,6 +64,7 @@ import { Button } from '@/components/primitives/Button';
 import { PRICE_BANDS } from '@/lib/filters/priceBands';
 import { AVAILABILITY_OPTIONS, expertiseOptions, languageOptions, matchesFilters } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
+import { listingHref } from '@/lib/filters/listingUrl';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
 import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { SiteMenu } from '@/components/site/SiteMenu';
@@ -600,7 +601,7 @@ export default function Home({ initial = null }) {
             />
           ))}
           {status === 'ready' && visible.length > 0 && (
-            <Link className={s.viewall} href="/book-malayali-psychologists">View all therapists</Link>
+            <Link className={s.viewall} href={listingHref(applied)}>View all therapists</Link>
           )}
         </section>
 
