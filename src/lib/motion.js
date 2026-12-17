@@ -46,6 +46,11 @@ export const ms = {
   sheen: 4000, // Book-button sheen: one sweep per period (Figma: 3 sweeps in 12 s, story 3.15)
   sheenPay: 2000, // Booking's Pay button: the same sheen on a 2 s loop (Figma 7858:85934, story 3.3)
   curtain: 1100, // the splash curtain's lift
+  curtainDelay: 180, // the splash panel's wait before it lifts
+  curtainFade: 320, // the splash wordmark's fade as the panel goes
+  curtainSettle: 420, // the splash wordmark's small lift as the panel goes
+  bookedTurn: 700, // Booked: the sparkle's turn (story 4.4; = BOOKED_TICK_MS)
+  bookedMorph: 400, // Booked: the sparkle turning into the tick (story 4.4)
 };
 
 /** The card concern marquee's speed, px per second (--km-marquee-speed). */

@@ -46,6 +46,13 @@
   --km-dur-sheen-pay: 2000ms;  /* Booking's Pay button: the same sheen on a 2 s loop (Figma 7858:85934, story 3.3) */
   --km-ease-curtain: cubic-bezier(0.76, 0, 0.18, 1); /* splash curtain lift (layout.js) */
   --km-dur-curtain: 1100ms;    /* the splash curtain's lift */
+  --km-dur-curtain-delay: 180ms;  /* the splash panel waits this long before it lifts (layout.js) */
+  --km-dur-curtain-fade: 320ms;   /* the splash wordmark's fade as the panel goes (layout.js) */
+  --km-dur-curtain-settle: 420ms; /* the splash wordmark's small lift as the panel goes (layout.js) */
+  /* Booked (story 4.4, X6): the sparkle's turn (= useBookedMoveOn's BOOKED_TICK_MS),
+     then the sparkle-into-tick cross-turn. */
+  --km-dur-booked-turn: 700ms;
+  --km-dur-booked-morph: 400ms;
 }
 
 /* ── Feedback ───────────────────────────────────────────────────────────── */
