@@ -52,8 +52,6 @@ import { nextIstDays } from '@/lib/nextAvailable';
 import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
-import { therapistSlug } from '@/components/TherapistProfile';
-import { profileSlug } from '@/lib/therapistSlug';
 import { useAuth } from '@/contexts/AuthContext';
 import AuthModal from '@/components/AuthModal';
 import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
@@ -65,6 +63,8 @@ import { Button } from '@/components/primitives/Button';
 import { PRICE_BANDS } from '@/lib/filters/priceBands';
 import { AVAILABILITY_OPTIONS, expertiseOptions, languageOptions, matchesFilters } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
+import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
+import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
@@ -191,14 +191,6 @@ const FIT_CARDS = [
     ],
   },
 ];
-
-// Slugs ("bipolar-disorder") become "Bipolar Disorder"; labels already written out
-// ("Anxiety and stress", from the imported profiles) are kept as they are.
-const titleCase = (v) => (/[A-Z ]/.test(String(v || '')) ? String(v) : String(v || '')
-  .replace(/[-_]+/g, ' ')
-  .replace(/\b\w/g, (c) => c.toUpperCase())
-  .replace(/\bAdhd\b/i, 'ADHD')
-  .replace(/\bOcd\b/i, 'OCD'));
 
 function SearchGlyph() {
   return (
@@ -442,24 +434,7 @@ export default function Home({ initial = null }) {
   }, [closeFollowUp]);
   const tz = useMemo(clientTimeZone, []);
 
-  const cards = useMemo(() => rows.map((p) => {
-    const tags = Array.isArray(p.area_of_expertise) ? p.area_of_expertise : [];
-    return {
-      id: p.id,
-      slug: therapistSlug(p),
-      pageSlug: profileSlug(p), // its /service-page URL (the live slug where it has one)
-      name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
-      role: p.designation || p.specialist_category || '',
-      photo: p.cover_image_url || p.profile_picture_url || null,
-      voice: p.voice_intro_url || null,
-      years: Number(p.experience_years) || 0,
-      price: Number(p.individual_session_price || p.price) || 0,
-      languages: Array.isArray(p.languages) && p.languages.length ? p.languages : ['Malayalam', 'English'],
-      tags: tags.map(titleCase),
-      rawTags: tags.map((x) => String(x).toLowerCase()),
-      expertise: Array.isArray(p.expertise) ? p.expertise.map(String) : [],
-    };
-  }), [rows]);
+  const cards = useMemo(() => rows.map(toListCard), [rows]);
 
   /* The filter sheet's panes: Expertise from koott-b's vocabulary (3.13), the
      languages some listed therapist speaks, Availability, the fixed price bands. */
@@ -473,21 +448,15 @@ export default function Home({ initial = null }) {
     };
     return CHIPS.map((c) => ({ id: c.id, label: c.pane, options: panesBy[c.id] }));
   }, [cards, initial?.expertise]);
-  const expertiseLabel = useMemo(() => new Map(panes[0].options.map((o) => [o.value, o.label.toLowerCase()])), [panes]);
+  const expertiseLabel = useMemo(() => labelsOf(panes[0].options), [panes]);
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return cards.filter((c) => {
-      const avail = order?.availability?.get(String(c.id)) || null;
-      if (!matchesFilters({ ...c, availability: avail }, applied)) return false;
-      if (!q) return true;
-      // Search covers the name, the role, what they help with ("anxiety", "sleep"…) and their Expertise.
-      return c.name.toLowerCase().includes(q)
-        || c.role.toLowerCase().includes(q)
-        || c.rawTags.some((x) => x.replace(/-/g, ' ').includes(q))
-        || c.expertise.some((x) => (expertiseLabel.get(x) || x.replace(/-/g, ' ')).includes(q));
-    });
-  }, [cards, applied, query, order, expertiseLabel]);
+  const visible = useMemo(() => cards.filter((c) => {
+    const avail = order?.availability?.get(String(c.id)) || null;
+    if (!matchesFilters({ ...c, availability: avail }, applied)) return false;
+    // Search covers the name, the role, what they help with ("anxiety", "sleep"…) and
+    // their Expertise (lib/filters/searchMatch, shared with the listing).
+    return matchesSearch(c, query, expertiseLabel);
+  }), [cards, applied, query, order, expertiseLabel]);
 
   const chips = CHIPS.map((c) => ({ id: c.id, label: c.label, count: countIn(applied, c.id) }));
   const filtered = !isEmptySelection(applied);
@@ -566,8 +535,6 @@ export default function Home({ initial = null }) {
   // Mon 16 · Tue 17 (picked) · Wed 18 · Thu 19: the next four days in IST (lib/nextAvailable).
   const days = useMemo(() => (hydrated ? nextIstDays(4) : null), [hydrated]);
   const reviews = Array.isArray(initial?.reviews) ? initial.reviews : [];
-  const bookHref = (c) => (c.slug ? `/book/${c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
-  const profileHref = (c) => (c.slug ? `/service-page/${c.pageSlug || c.slug}` : `/therapist-profile?doctor=${encodeURIComponent(c.id)}`);
 
   // This page hides the site header, so the menu and the Log In popup live here.
   const signedInClient = Boolean(isAuthenticated?.() && user?.role === 'client');

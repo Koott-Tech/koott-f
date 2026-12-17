@@ -4,12 +4,15 @@
  * the search combine as all-must-match.
  *
  * A card here: { expertise: string[] (Expertise values, 3.13), languages:
- * string[], price: number, availability: { today, tomorrow, thisWeek } | null }.
+ * string[], price: number, availability: { today, tomorrow, thisWeek } | null }
+ * and, for the listing's panes (4.1), rawTags, methods, modes and childTeen
+ * (lib/therapistCards toListCard).
  * A selection: { expertise?: string[], language?: string[], availability?:
  * string[], price?: string[] } (FilterSheet's draft shape).
  */
 
 import { inPriceBands } from './priceBands';
+import { CHILD_TEEN } from './childTeen';
 
 /** Availability pane (F2): from /public/psychologists/order's `availability` (3.13). */
 export const AVAILABILITY_OPTIONS = [
@@ -46,17 +49,18 @@ const labelOfSlug = (v) => {
 };
 
 /**
- * The Expertise pane: every active row of /api/tags `expertise` (3.13) in its
- * sort order, then any value a card carries that the vocabulary lacks.
+ * A vocabulary pane's options: every active row of a /api/tags kind (3.13) in
+ * its sort order, then any value a card carries that the vocabulary lacks.
+ * `valuesOf(card)` gives a card's values for this pane.
  */
-export function expertiseOptions(vocabulary, cards) {
+export function vocabOptions(vocabulary, cards, valuesOf) {
   const rows = (Array.isArray(vocabulary) ? vocabulary : [])
     .filter((r) => r && r.value && r.isActive !== false)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const out = rows.map((r) => ({ value: String(r.value), label: String(r.label || labelOfSlug(r.value)) }));
   const known = new Set(out.map((o) => o.value));
   for (const c of cards || []) {
-    for (const v of c.expertise || []) {
+    for (const v of valuesOf(c) || []) {
       if (!known.has(String(v))) {
         known.add(String(v));
         out.push({ value: String(v), label: labelOfSlug(v) });
@@ -66,19 +70,61 @@ export function expertiseOptions(vocabulary, cards) {
   return out;
 }
 
+/** The Expertise pane: /api/tags `expertise` (3.13), then the cards' own values. */
+export function expertiseOptions(vocabulary, cards) {
+  return vocabOptions(vocabulary, cards, (c) => c.expertise);
+}
+
+/** The listing's Conditions pane (4.1): /api/tags `condition`, then the cards' `area_of_expertise` values. */
+export function conditionOptions(vocabulary, cards) {
+  return vocabOptions(vocabulary, cards, (c) => c.rawTags);
+}
+
+/** The listing's Approaches pane (4.1): /api/tags `method`, then the cards' `therapy_methods`. */
+export function approachOptions(vocabulary, cards) {
+  return vocabOptions(vocabulary, cards, (c) => c.methods);
+}
+
+/** The Mode pane (4.1, F5): how therapists meet, from `session_modes`. */
+export const MODE_OPTIONS = [
+  { value: 'online', label: 'Online' },
+  { value: 'in_person', label: 'In person' },
+];
+
+/** The Mode options at least one card offers, in MODE_OPTIONS' order (both when none say). */
+export function modeOptions(cards) {
+  const seen = new Set((cards || []).flatMap((c) => c.modes || []).map(String));
+  const out = MODE_OPTIONS.filter((m) => seen.has(m.value));
+  return out.length ? out : MODE_OPTIONS;
+}
+
 const anyIn = (have, want) => {
   const set = new Set((have || []).map((x) => String(x).toLowerCase()));
   return want.some((w) => set.has(String(w).toLowerCase()));
 };
 
-/** True when the card passes every pane of the selection. */
+/**
+ * The Expertise values a card matches: its own, plus "Child & teen" when the
+ * card is child and teen work (lib/filters/childTeen, 4.1).
+ */
+const expertiseOf = (card) => (card.childTeen ? [...(card.expertise || []), CHILD_TEEN] : card.expertise);
+
+/**
+ * True when the card passes every pane of the selection. Story 4.1 adds the
+ * listing's panes: `condition` (the card's `rawTags`; a value the Conditions
+ * vocabulary lacks, as a landing's `?concern=`, is matched the same way),
+ * `approach` (`methods`) and `mode` (`modes`).
+ */
 export function matchesFilters(card, sel = {}) {
-  if (sel.expertise?.length && !anyIn(card.expertise, sel.expertise)) return false;
+  if (sel.condition?.length && !anyIn(card.rawTags, sel.condition)) return false;
+  if (sel.expertise?.length && !anyIn(expertiseOf(card), sel.expertise)) return false;
+  if (sel.approach?.length && !anyIn(card.methods, sel.approach)) return false;
   if (sel.language?.length && !anyIn(card.languages, sel.language)) return false;
   if (sel.availability?.length) {
     const a = card.availability || {};
     if (!sel.availability.some((w) => a[w] === true)) return false;
   }
   if (sel.price?.length && !inPriceBands(card.price, sel.price)) return false;
+  if (sel.mode?.length && !anyIn(card.modes, sel.mode)) return false;
   return true;
 }

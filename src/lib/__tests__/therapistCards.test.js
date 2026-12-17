@@ -1,0 +1,49 @@
+import { bookHref, profileHref, titleCase, toCard, toListCard } from '../therapistCards';
+
+// Story 4.1, requirement 2: one card mapping, shared by the listing, Home and the condition pages.
+const P = {
+  id: 't1', first_name: 'Meera', last_name: 'Nair', designation: 'Clinical Psychologist', experience_years: 9,
+  price: 1500, languages: ['Malayalam', 'English'], cover_image_url: '/a.webp', area_of_expertise: ['anxiety', 'stress-burnout', 'adhd'],
+  expertise: ['anxiety-disorders'], therapy_methods: ['cbt'], session_modes: ['online', 'in_person'], description: 'Calm sessions.',
+};
+
+describe('toCard (the old card, condition pages)', () => {
+  test('keeps the shape BookMalayaliPsychologists gave', () => {
+    expect(toCard(P)).toEqual({
+      id: 't1', slug: 'meera-nair', pageSlug: 'meera-nair', name: 'Meera Nair', role: 'Clinical Psychologist', years: 9, price: 1500,
+      languages: ['Malayalam', 'English'], experience: '9+ years of experience', priceFrom: 'Starting from INR1500', bio: 'Calm sessions.',
+      modes: ['audio', 'video'], photo: '/a.webp', specialist: null, concerns: ['anxiety', 'stress-burnout', 'adhd'],
+    });
+    expect(toCard({ id: 2, first_name: 'A', last_name: 'B' }).languages).toEqual(['Malayalam', 'English']);
+  });
+});
+
+describe('toListCard (the shared card, Home and the listing)', () => {
+  test('Home’s fields, plus what the listing’s panes read', () => {
+    const c = toListCard({ ...P, individual_session_price: 1300 });
+    expect(c).toMatchObject({
+      id: 't1', slug: 'meera-nair', name: 'Meera Nair', role: 'Clinical Psychologist', photo: '/a.webp', voice: null, years: 9,
+      price: 1300, tags: ['Anxiety', 'Stress Burnout', 'ADHD'], rawTags: ['anxiety', 'stress-burnout', 'adhd'],
+      expertise: ['anxiety-disorders'], methods: ['cbt'], modes: ['online', 'in_person'], childTeen: false,
+    });
+  });
+
+  test('defaults: online when no modes, the two languages, child work found', () => {
+    const c = toListCard({ id: 3, first_name: 'Anjali', last_name: 'Thomas', designation: 'Child Psychologist' });
+    expect(c.modes).toEqual(['online']);
+    expect(c.languages).toEqual(['Malayalam', 'English']);
+    expect(c.childTeen).toBe(true);
+    expect(c.price).toBe(0);
+  });
+
+  test('titleCase keeps written-out labels', () => {
+    expect(titleCase('Anxiety and stress')).toBe('Anxiety and stress');
+    expect(titleCase('ocd')).toBe('OCD');
+  });
+
+  test('links by slug, else by id', () => {
+    expect(bookHref({ slug: 'meera-nair' })).toBe('/book/meera-nair');
+    expect(profileHref({ slug: 'meera-nair', pageSlug: 'irene-mariam' })).toBe('/service-page/irene-mariam');
+    expect(profileHref({ id: 'x y' })).toBe('/therapist-profile?doctor=x%20y');
+  });
+});

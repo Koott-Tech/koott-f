@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import TherapistCard, { THERAPIST_CARD_CSS, designCardCss } from './TherapistCard';
-import { toCard } from './BookMalayaliPsychologists';
+import { toCard } from '@/lib/therapistCards';
 import { ResumeBooking } from './ResumeBookingCard';
 
 import { publicApi } from '@/lib/api/public';
