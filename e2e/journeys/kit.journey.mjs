@@ -1127,3 +1127,62 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+// Story 7.1 adds, at 390 and 1280, the service pages' sections, drawn through the
+// ServicePage template (its own data-k-skin="dec12" root): every section kind and
+// text block kind, the checklist and accordions by keyboard, the reviews' dots.
+for (const width of [390, 1280]) {
+  test.describe(`kit page service page parts at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`ServicePage sections at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const kit = page.getByTestId('service-page-kit');
+      await kit.scrollIntoViewIfNeeded();
+      const root = kit.locator('[data-k-skin="dec12"]');
+      await expect(root).toHaveCount(1);
+
+      await test.step('every section kind, in order, with one h1 per hero', async () => {
+        const kinds = await root.locator('[data-section]').evaluateAll((els) => els.map((e) => e.dataset.section));
+        expect(kinds).toEqual(['hero', 'stats', 'therapists', 'steps', 'shapeCards', 'plans', 'reviews', 'band', 'checklist', 'band', 'text', 'teasers', 'faq', 'band', 'hero']);
+        await expect(root.getByRole('heading', { level: 1 })).toHaveText(['Service page hero (example)', 'City hero (example)']);
+        await expect(root.getByText('Starting from').first()).toBeVisible();
+        await expect(root.getByText('₹749')).toBeVisible();
+      });
+
+      await test.step('the checklist ticks by keyboard and shows the result', async () => {
+        const box = root.getByRole('checkbox', { name: /Worry/ });
+        await box.focus();
+        await page.keyboard.press('Space');
+        await expect(box).toBeChecked();
+        await expect(root.getByText('You ticked 1 of 3. Recognising a sign or two is common and not a diagnosis.')).toBeVisible();
+      });
+
+      await test.step('accordions open by keyboard; a hospital opens to its maps link', async () => {
+        const faq = root.getByRole('button', { name: 'A question?' });
+        await faq.focus();
+        await page.keyboard.press('Enter');
+        await expect(faq).toHaveAttribute('aria-expanded', 'true');
+        const hospital = root.getByRole('button', { name: 'Rashid Hospital' });
+        await hospital.focus();
+        await page.keyboard.press('Enter');
+        await expect(root.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute('href', /query=Rashid%20Hospital/);
+      });
+
+      await test.step('the reviews\' dots move the row', async () => {
+        const dot = root.getByRole('button', { name: 'Show review 3 of 3' });
+        await dot.click();
+        await expect(dot).toHaveAttribute('aria-current', 'true');
+      });
+
+      await test.step('axe: the service page parts', async () => {
+        const record = await scanScreen(page, `Kit · service page parts @${width}`, { include: '[data-testid="service-page-kit"]' });
+        expect(record.violations.filter((v) => !v.exception && v.impact === 'critical'), 'critical axe violations').toEqual([]);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}
