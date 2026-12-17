@@ -13,19 +13,26 @@
 import { expect, test } from '@playwright/test';
 import { SESSION_COOKIE, sessionToken } from '../support/mock/session.mjs';
 import { USERS } from '../support/mockBackend.mjs';
-import { THERAPIST, THERAPIST_SLUG, psychologistList } from '../support/mock/fixtures/therapists.mjs';
+import { THERAPIST, THERAPIST_SLUG, psychologistList, psychologistPackages } from '../support/mock/fixtures/therapists.mjs';
+import { TEST_COUPON } from '../support/mock/fixtures/coupons.mjs';
 import {
   BOOKED_SESSION_ID, ORDER_ID, PAYMENT_ID, PRICE_NOT_SET_MESSAGE, TEST_KEY_ID, TEST_SIGNATURE,
 } from '../support/mock/fixtures/payments.mjs';
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
+/** The plans a journey can choose: the single session, or the 6-session pack (story 4.3). */
+const PLANS = {
+  single: { tab: 'Single', button: /^1 session\b.*₹1,500/, row: /^Individual Therapy\s*Single session\s*₹1,500$/ },
+  six: { tab: 'Packages', button: /^6 sessions\b.*₹8,100/, row: /^Individual Therapy\s*6 session pack\s*₹9,000$/ },
+};
+
 /**
  * Profile → Book a session → type, plan, today 3:00 PM (the strip), then the mode step.
  * `scan` is axe's scanScreen; a journey that walks the same screens again passes a
  * no-op, so each screen is counted once in the axe baseline.
  */
-async function chooseUpToMode(page, { scan = scanScreen } = {}) {
+async function chooseUpToMode(page, { scan = scanScreen, plan = 'single' } = {}) {
   await test.step('Therapist profile loads', async () => {
     await page.goto(`/service-page/${THERAPIST_SLUG}`);
     await expect(page.getByRole('heading', { name: 'Meera Nair' }).first()).toBeVisible();
@@ -39,12 +46,12 @@ async function chooseUpToMode(page, { scan = scanScreen } = {}) {
     await scan(page, 'Booking · session type');
   });
 
-  await test.step('Choose Individual therapy, then a single session', async () => {
+  await test.step(`Choose Individual therapy, then the ${plan === 'six' ? '6-session pack' : 'single session'}`, async () => {
     await page.getByRole('button', { name: 'Individual therapy' }).click();
     await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Single' }).click();
+    await page.getByRole('tab', { name: PLANS[plan].tab }).click();
     await scan(page, 'Booking · plan');
-    await page.getByRole('button', { name: /^1 session\b.*₹1,500/ }).click();
+    await page.getByRole('button', { name: PLANS[plan].button }).click();
   });
 
   await test.step('Choose today, 3:00 PM from the strip', async () => {
@@ -60,8 +67,8 @@ async function chooseUpToMode(page, { scan = scanScreen } = {}) {
 }
 
 /** Online by video, Booking for Myself, then Review and pay. */
-async function chooseUpToReview(page, { scan = scanScreen } = {}) {
-  await chooseUpToMode(page, { scan });
+async function chooseUpToReview(page, { scan = scanScreen, plan = 'single' } = {}) {
+  await chooseUpToMode(page, { scan, plan });
 
   await test.step('Choose online, by video', async () => {
     await scan(page, 'Booking · mode');
@@ -78,7 +85,7 @@ async function chooseUpToReview(page, { scan = scanScreen } = {}) {
 
   await test.step('Review shows what was chosen', async () => {
     await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Individual Therapy\s*Single session\s*₹1,500$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: PLANS[plan].row })).toBeVisible();
     await expect(page.getByRole('button', { name: /Mode Video call · 50 min/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Date 8 Dec, 2026 Time IST 3:00 PM - 3:50 PM/ })).toBeVisible();
     await scan(page, 'Booking · review and pay');
@@ -137,24 +144,126 @@ test('book and pay from a profile to "Session booked"', async ({ page, baseURL, 
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });
 
+/** The Failed state (story 4.3): Figma's heading, one button, the slot card and the hold strip. */
+async function expectFailed(page, { when, plan, paid, was }) {
+  const failed = page.locator('[data-booking-state="failed"]');
+  await expect(page.getByRole('heading', { name: 'Payment didn’t go through' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Payment didn’t go through' })).toBeFocused();
+  // Exactly one action, Try again (B9): no second method, no "Change time or plan".
+  await expect(failed.getByRole('button')).toHaveCount(1);
+  await expect(failed.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByText(/another payment method/i)).toHaveCount(0);
+  await expect(page.getByText(/change time or plan/i)).toHaveCount(0);
+  // Nothing of the steps under it (never a step hidden under the Failed state).
+  await expect(page.getByRole('heading', { name: 'Review and pay' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Booking for' })).toHaveCount(0);
+  const card = failed.locator('[data-failed-slot]');
+  await expect(card).toContainText(when);
+  await expect(card).toContainText(plan);
+  await expect(card).toContainText(paid);
+  if (was) await expect(card.locator('s')).toHaveText(was);
+  else await expect(card.locator('s')).toHaveCount(0);
+  // The hold, counted to the order's slotHeldUntil (the mock holds 10 minutes).
+  await expect(failed.locator('[data-hold-strip]')).toHaveText(/^No worries! We are holding your slot for\s*(09:\d\d|10:00)$/);
+}
+
+/** Review again, every choice as it was. */
+async function expectReview(page, { plan, pay }) {
+  await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeFocused();
+  await expect(page.locator('[data-booking-state="failed"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: PLANS[plan].row })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Mode Video call · 50 min/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Date 8 Dec, 2026 Time IST 3:00 PM - 3:50 PM/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: pay })).toBeVisible();
+}
+
+test('a declined card, then Back to Review: a new time, the 6-session pack and a coupon kept, paid → Session booked (4.3)', async ({ page, baseURL }) => {
+  const { api, checkout } = await startJourney(page, { baseURL, signedIn: true, payment: 'fail' });
+  const six = psychologistPackages(THERAPIST.id).packages.find((p) => p.package_type === 'package_6');
+  const orders = () => api.requests.filter((r) => r.path === '/payment/create-order');
+  // The steps up to Review are scanned by the journeys above; only the Failed state is scanned here.
+  await chooseUpToReview(page, { scan: async () => {}, plan: 'six' });
+
+  await test.step(`Review: the coupon ${TEST_COUPON} (₹200 off the pack)`, async () => {
+    await page.getByRole('button', { name: 'Have a coupon?' }).click();
+    await page.getByRole('textbox', { name: 'Coupon code' }).fill(TEST_COUPON);
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.getByText(`${TEST_COUPON} applied`)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pay ₹7,900' })).toBeVisible();
+  });
+
+  await test.step('Declined: the Failed state as drawn, one button, the slot card and the hold strip', async () => {
+    await page.getByRole('button', { name: 'Pay ₹7,900' }).click();
+    await expectFailed(page, { when: 'Tue 8 Dec · 3:00 PM', plan: '6 session pack', paid: '₹7,900', was: '₹9,000' });
+    await expect.poll(() => api.requests.filter((r) => r.path === '/payment/failure').length).toBe(1);
+    await scanScreen(page, 'Booking · payment failed · pack and coupon');
+  });
+
+  await test.step('Esc closes the Failed state onto Review, every choice kept', async () => {
+    await page.keyboard.press('Escape');
+    await expectReview(page, { plan: 'six', pay: 'Pay ₹7,900' });
+    await expect(page.getByText(`${TEST_COUPON} applied`)).toBeVisible();
+  });
+
+  await test.step('Declined again; the header\'s Back closes it onto Review', async () => {
+    await page.getByRole('button', { name: 'Pay ₹7,900' }).click();
+    await expectFailed(page, { when: 'Tue 8 Dec · 3:00 PM', plan: '6 session pack', paid: '₹7,900', was: '₹9,000' });
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expectReview(page, { plan: 'six', pay: 'Pay ₹7,900' });
+    expect(orders()).toHaveLength(2);
+  });
+
+  await test.step('Review\'s Date row: another free time, 4:30 PM', async () => {
+    await page.getByRole('button', { name: /Date 8 Dec, 2026 Time IST 3:00 PM - 3:50 PM/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Date and time' });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '4:30 PM' }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Date 8 Dec, 2026 Time IST 4:30 PM - 5:20 PM/ })).toBeVisible();
+    await expect(page.getByText(`${TEST_COUPON} applied`)).toBeVisible();
+  });
+
+  await test.step('Pay: a new order with the new time, the pack and the coupon; Session booked', async () => {
+    await checkout.setOutcome('success');
+    await page.getByRole('button', { name: 'Pay ₹7,900' }).click();
+    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    expect(orders()).toHaveLength(3);
+    expect(orders()[0].body).toMatchObject({ scheduledDate: '2026-12-08', scheduledTime: '15:00:00' });
+    expect(orders()[2].body).toMatchObject({
+      psychologistId: THERAPIST.id, scheduledDate: '2026-12-08', scheduledTime: '16:30:00',
+      amount: 8100, packageId: six.id, sessionType: 'Package Session', couponCode: TEST_COUPON,
+      sessionMode: 'video', sessionPlace: 'online',
+    });
+    const opened = await checkout.opened();
+    expect(opened).toHaveLength(3);
+    expect(opened[2]).toMatchObject({ amount: 790000 });
+  });
+
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+});
+
 test('a failed payment offers Try again, then books', async ({ page, baseURL }) => {
   const { api, checkout } = await startJourney(page, { baseURL, signedIn: true, payment: 'fail' });
   await chooseUpToReview(page);
 
   await test.step('The card is declined: Payment didn\'t go through', async () => {
     await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
-    await expect(page.getByRole('heading', { name: 'Payment didn’t go through' })).toBeVisible();
-    await expect(page.getByText('We are holding your slot')).toBeVisible();
+    await expectFailed(page, { when: 'Tue 8 Dec · 3:00 PM', plan: 'Single session', paid: '₹1,500', was: null });
     await expect.poll(() => api.requests.filter((r) => r.path === '/payment/failure').length).toBe(1);
     expect(api.requests.find((r) => r.path === '/payment/failure')?.body).toMatchObject({ razorpay_order_id: ORDER_ID });
     await scanScreen(page, 'Booking · payment failed');
   });
 
-  await test.step('Try again pays, and the session is booked', async () => {
+  await test.step('Try again: a new order opens checkout, and the session is booked', async () => {
     await checkout.setOutcome('success');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
     expect(await checkout.opened()).toHaveLength(2);
+    const orders = api.requests.filter((r) => r.path === '/payment/create-order');
+    expect(orders).toHaveLength(2);
+    expect(orders[1].body).toMatchObject({ scheduledDate: '2026-12-08', scheduledTime: '15:00:00', amount: 1500 });
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
