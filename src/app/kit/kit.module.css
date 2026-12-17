@@ -463,3 +463,6 @@
   flex-wrap: wrap;
   gap: var(--spacing-k-8);
 }
+
+/* Story 7.1: the service page parts, drawn by ServicePage itself (its own root). */
+.servicePageKit { border-top: 1px solid var(--color-k-border-subtle); }

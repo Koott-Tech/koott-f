@@ -21,6 +21,7 @@ import { ListingKit } from './ListingKit';
 import { Dec12Kit } from './Dec12Kit';
 import { BookingKit } from './BookingKit';
 import { AccountKit } from './AccountKit';
+import { ServicePageKit } from './ServicePageKit';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -340,6 +341,7 @@ export default function KitPage() {
     <ListingKit />
     <BookingKit />
     <AccountKit />
+    <ServicePageKit />
     </>
   );
 }
