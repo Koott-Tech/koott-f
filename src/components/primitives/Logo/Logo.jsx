@@ -6,6 +6,8 @@
  *
  *   <Logo />                                   full, dark wordmark, Figma's menu size, "Koott"
  *   <Logo variant="light" size="footer" />     full, white wordmark (on forest or a photo)
+ *   <Logo variant="footer" />                  Figma's footer logo (8077:30768): the white
+ *                                              "koott" wordmark alone, lime dots, no clover, 108 x 32
  *   <Logo variant="mark" size={28} />          the clover alone, 28 px square
  *   <Logo label="" />                          decorative (inside a link that has its own name)
  *   <Logo loading="lazy" />                    below the fold (no preload; the footer)
@@ -25,7 +27,7 @@
 import clsx from 'clsx';
 import styles from './Logo.module.css';
 
-export const LOGO_VARIANTS = ['full', 'mark', 'light'];
+export const LOGO_VARIANTS = ['full', 'mark', 'light', 'footer'];
 
 /** Figma's base drawing (the menu's): mark, wordmark width and height, gap. */
 const BASE = { mark: 23.346, wordW: 55.168, wordH: 16.064, gap: 6.189 };
@@ -42,7 +44,11 @@ export const LOGO_SRC = {
   mark: '/design/logo/clover.svg',
   wordmark: '/design/logo/wordmark.svg',
   wordmarkLight: '/design/logo/wordmark-light.svg',
+  footer: '/design/logo/wordmark-footer.svg',
 };
+
+/** Figma's footer logo: a 108 x 32 frame holding the 108 x 34 drawing at y -1 (8077:30767). */
+const FOOTER = { w: 108, h: 32, drawH: 34 };
 
 const round = (n) => Math.round(n * 100) / 100;
 const round3 = (n) => Math.round(n * 1000) / 1000;
@@ -67,6 +73,13 @@ export function Logo({ variant = 'full', size = 'menu', label = 'Koott', loading
   const mark = (
     <img src={LOGO_SRC.mark} alt="" loading={loading} width={Math.round(g.mark)} height={Math.round(g.mark)} style={{ width: g.mark, height: g.mark }} />
   );
+  if (variant === 'footer') {
+    return (
+      <span className={clsx(styles.logo, className)} style={{ height: FOOTER.h, ...style }} data-logo="footer" {...a11y}>
+        <img src={LOGO_SRC.footer} alt="" loading={loading} width={FOOTER.w} height={FOOTER.drawH} style={{ width: FOOTER.w, height: FOOTER.drawH, margin: '-1px 0' }} />
+      </span>
+    );
+  }
   if (variant === 'mark') {
     return <span className={clsx(styles.logo, className)} style={style} data-logo="mark" {...a11y}>{mark}</span>;
   }

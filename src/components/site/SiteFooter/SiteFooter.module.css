@@ -94,7 +94,7 @@
   .legalLink:hover { text-decoration: underline; }
 }
 
-/* ── Brand: the white clover logo, centred ── */
+/* ── Brand: Figma's white footer wordmark (no clover), centred ── */
 .brand {
   display: flex;
   justify-content: center;

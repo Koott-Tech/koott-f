@@ -15,12 +15,14 @@ import { SiteFooterView as SiteFooter } from '../SiteFooter';
 const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 describe('SiteFooter', () => {
-  test('a <footer> landmark with the white clover logo linking home', () => {
+  test("a <footer> landmark with Figma's white footer wordmark linking home", () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
     const home = within(footer).getByRole('link', { name: 'Koott home' });
     expect(home).toHaveAttribute('href', '/');
-    expect(home.querySelectorAll('img')[1]).toHaveAttribute('src', '/design/logo/wordmark-light.svg');
+    const imgs = home.querySelectorAll('img');
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]).toHaveAttribute('src', '/design/logo/wordmark-footer.svg');
     expect(within(footer).queryByText('Private online counselling in Malayalam.')).not.toBeInTheDocument();
   });
 

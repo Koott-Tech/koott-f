@@ -26,6 +26,17 @@ describe('Logo', () => {
     expect(imgs[0].style.width).toBe('28px');
   });
 
+  it("footer draws Figma's footer wordmark alone (no clover), 108 x 32", () => {
+    const { container } = render(<Logo variant="footer" label="" />);
+    const logo = container.querySelector('[data-logo="footer"]');
+    expect(logo).toHaveAttribute('aria-hidden', 'true');
+    expect(logo.style.height).toBe('32px');
+    const imgs = logo.querySelectorAll('img');
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]).toHaveAttribute('src', LOGO_SRC.footer);
+    expect(imgs[0].style.width).toBe('108px');
+  });
+
   it('sizes follow Figma per place, and a number scales the whole logo', () => {
     expect(logoGeometry('bar')).toEqual({ mark: 25.7, wordW: 60.73, wordH: 17.68, gap: 6.813 });
     expect(logoGeometry('hero')).toMatchObject({ mark: 31.58, wordW: 55.17 });

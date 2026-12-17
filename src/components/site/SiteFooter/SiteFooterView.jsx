@@ -102,7 +102,7 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
 
         <div className={styles.brand}>
           <Link href="/" className={styles.logo} aria-label="Koott home">
-            <Logo variant="light" size="footer" label="" loading="lazy" />
+            <Logo variant="footer" label="" loading="lazy" />
           </Link>
         </div>
 
