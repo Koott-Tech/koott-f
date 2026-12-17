@@ -40,6 +40,8 @@ for (const { path, role, home, title } of [
     await page.setViewportSize({ width: 1280, height: 900 });
     await startJourney(page, { baseURL });
     await signIn(page, role);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((v) => localStorage.setItem('koott.admin.whatsNew.intro', v), WHATS_NEW_VERSION);
     const res = await page.goto(path);
     expect(res.status(), path).toBe(404);
@@ -54,6 +56,7 @@ for (const { path, role, home, title } of [
     await expectNoPublicFrame(page);
     await block.getByRole('link', { name: 'Back to dashboard' }).click();
     await expect(page).toHaveURL(`${baseURL}${home}`);
+    expect(errors, 'no uncaught page errors').toEqual([]);
   });
 }
 

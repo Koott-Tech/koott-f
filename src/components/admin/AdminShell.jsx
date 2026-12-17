@@ -71,11 +71,24 @@ const SIDEBAR_ID = 'admin-sidebar';
  * showed next to the task dock, for whoever may open that portal.
  * - /operations: the refund requests button (it was in DashboardShell's bars);
  * - /psychologist: "Urgent safety concern", straight to the clinical lead
- *   (it was at the foot of the therapist's sidebar).
+ *   (it was at the foot of the therapist's sidebar). It has words, so below
+ *   640px the top bar has no room for it: there it sits at the foot of the
+ *   More drawer, as it sat at the foot of the old phone menu (AREA_MENU_FOOT).
  */
 const AREA_ACTIONS = {
   operations: () => <RefundRequestsButton />,
-  psychologist: () => <SafetyAlertButton compact />,
+  psychologist: () => (
+    <span className="hidden sm:contents">
+      <SafetyAlertButton compact />
+    </span>
+  ),
+};
+const AREA_MENU_FOOT = {
+  psychologist: () => (
+    <div className="shrink-0 px-3 pb-4 sm:hidden" data-area-menu-foot="">
+      <SafetyAlertButton />
+    </div>
+  ),
 };
 
 /**
@@ -297,6 +310,7 @@ export default function AdminShell({ area = 'admin', children }) {
               <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
                 {nav(false, close)}
               </div>
+              {ready ? AREA_MENU_FOOT[area]?.() ?? null : null}
             </div>
           )}
         </Drawer>

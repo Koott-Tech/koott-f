@@ -375,7 +375,15 @@ describe('AdminShell for the other portals (16.1)', () => {
     mockAuth = authAs('psychologist');
     mockPath = '/psychologist';
     render(<AdminShell area="psychologist"><p>x</p></AdminShell>);
-    expect(screen.getByRole('button', { name: 'Urgent safety concern' })).toHaveAttribute('data-compact', 'true');
+    const inBar = within(screen.getByRole('banner')).getByRole('button', { name: 'Urgent safety concern' });
+    expect(inBar).toHaveAttribute('data-compact', 'true');
+    // From 640px up; below that it sits at the foot of the More drawer (full size).
+    expect(inBar.parentElement).toHaveClass('hidden', 'sm:contents');
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Tabs' })).getByRole('button', { name: 'More' }));
+    const drawer = within(screen.getByRole('dialog', { name: 'Menu' }));
+    const inMenu = drawer.getByRole('button', { name: 'Urgent safety concern' });
+    expect(inMenu).toHaveAttribute('data-compact', 'false');
+    expect(inMenu.closest('[data-area-menu-foot]')).toHaveClass('sm:hidden');
   });
 
   it('admins in /operations keep their own menu, the page\'s title, the bell and the portal\'s controls, with no nav-counts poll', async () => {
