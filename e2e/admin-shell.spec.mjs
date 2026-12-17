@@ -220,13 +220,57 @@ test('S7.3: Assessment pages and Better Parenting fit a 375px screen as superadm
     const { page } = tab;
     tab.setApi({ ...ASSESSMENT_PAGES_API, ...BETTER_PARENTING_API });
     for (const [path, heading, shows] of [
-      ['/superadmin/assessments', 'Assessment pages', 'ADHD assessment'],
-      ['/superadmin/better-parenting', 'Better Parenting', 'Parenting toddlers'],
+      ['/admin/assessments', 'Assessment pages', 'ADHD assessment'],
+      ['/admin/better-parenting', 'Better Parenting', 'Parenting toddlers'],
     ]) {
       await page.goto(path);
       await expect(page.locator('main').getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
       await expect(page.locator('main').getByText(shows).first()).toBeVisible();
       expect(await fits(page), `${path} is no wider than the screen`).toBeLessThanOrEqual(0);
+    }
+    expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+// Story 9.2 (Phase 0 merges U4, U5): the superadmin copies of the Assessment
+// pages and Better Parenting lists are one 307 each to their /admin page,
+// query kept (next.config.mjs, beside the S1.2 superadmin moves).
+test('9.2: /superadmin/assessments and /superadmin/better-parenting are one 307 to /admin, query kept', async ({ browser }, testInfo) => {
+  const tab = await openAs(browser, testInfo, 'superadmin');
+  try {
+    const { page } = tab;
+    tab.setApi({ ...ASSESSMENT_PAGES_API, ...BETTER_PARENTING_API });
+    const pathOf = (u) => {
+      const url = new URL(u, 'http://app.invalid');
+      return `${url.pathname}${url.search}`;
+    };
+    for (const [from, to, heading, shows] of [
+      ['/superadmin/assessments?status=draft', '/admin/assessments?status=draft', 'Assessment pages', 'Assessment pages'],
+      ['/superadmin/better-parenting?parentingPage=p1', '/admin/better-parenting?parentingPage=p1', 'Better Parenting', 'Better Parenting'],
+      ['/superadmin/assessments', '/admin/assessments', 'Assessment pages', 'ADHD assessment'],
+      ['/superadmin/better-parenting', '/admin/better-parenting', 'Better Parenting', 'Parenting toddlers'],
+    ]) {
+      const first = await page.request.get(from, { maxRedirects: 0 });
+      expect(first.status(), from).toBe(307);
+      expect(pathOf(first.headers().location), from).toBe(to);
+      // The target answers the page itself: exactly one hop.
+      const second = await page.request.get(to, { maxRedirects: 0 });
+      expect(second.status(), to).toBe(200);
+
+      const res = await page.goto(from);
+      let req = res.request();
+      let hops = 0;
+      while (req.redirectedFrom()) {
+        req = req.redirectedFrom();
+        hops += 1;
+      }
+      expect(hops, `${from} takes one redirect`).toBe(1);
+      await expect(page).toHaveURL((url) => `${url.pathname}${url.search}` === to);
+      await expect(page.locator('main').getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+      await expect(topBarTitle(page)).toHaveText(heading);
+      await expect(page.locator('main').getByText(shows).first()).toBeVisible();
     }
     expect(tab.errors, 'no uncaught or console errors').toEqual([]);
   } finally {

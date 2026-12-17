@@ -222,8 +222,11 @@ export const NAV_GROUPS = [
       { label: 'Blogs', href: '/admin/blogs', icon: RiArticleLine },
       { label: 'Careers', href: '/admin/careers', icon: RiUserSearchLine },
       { label: 'Event pages', href: '/admin/events-cms', icon: RiPagesLine },
-      { label: 'Assessment pages', href: '/superadmin/assessments', icon: RiQuestionnaireLine, roles: SUPERADMIN },
-      { label: 'Better Parenting', href: '/superadmin/better-parenting', icon: RiParentLine, roles: SUPERADMIN },
+      // Superadmins only in the menu; admins who open the page still get its
+      // title (story 9.2: /superadmin/assessments and /superadmin/better-parenting
+      // are 307s to these pages in next.config.mjs).
+      { label: 'Assessment pages', href: '/admin/assessments', icon: RiQuestionnaireLine, roles: SUPERADMIN, titleRoles: ADMIN },
+      { label: 'Better Parenting', href: '/admin/better-parenting', icon: RiParentLine, roles: SUPERADMIN, titleRoles: ADMIN },
     ],
   },
   {
@@ -279,10 +282,6 @@ export const HIDDEN_ROUTES = [
   { label: 'What’s new', href: '/admin/whats-new', roles: ADMIN },
   { label: 'BoardUI kit', href: '/admin/kit', roles: ADMIN },
   { label: 'Table demo', href: '/admin/kit/table', roles: ADMIN, group: 'BoardUI kit' },
-  // S7.3: the Assessment pages and Better Parenting lists (and their
-  // builders) also answer at /admin; the nav items are under /superadmin.
-  { label: 'Assessment pages', href: '/admin/assessments', roles: ADMIN, group: 'Content' },
-  { label: 'Better Parenting', href: '/admin/better-parenting', roles: ADMIN, group: 'Content' },
 ];
 
 /**

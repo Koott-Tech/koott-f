@@ -16,9 +16,9 @@ import { muted } from '../cms/cmsParts';
 export const ASSESSMENT_PAGE_DRAWER_KEY = 'assessmentPage';
 
 /**
- * The builder lives under /admin and /marketing only. /superadmin (and
- * anything else) uses /admin's: superadmins may open /admin, and the old
- * list's /superadmin/assessments/create link went nowhere.
+ * The builder lives under /admin and /marketing only. Anything else uses
+ * /admin's: superadmins use /admin/assessments (/superadmin/assessments is a
+ * 307 to it since story 9.2; its old /create link went nowhere).
  */
 export const assessmentEditorBase = (dashBase) => (dashBase === '/marketing' ? '/marketing' : '/admin');
 

@@ -83,7 +83,7 @@ beforeEach(() => {
 });
 
 test('Assessment pages: one request for 200, the status filter, search in the browser', async () => {
-  go('/superadmin/assessments?status=draft');
+  go('/admin/assessments?status=draft');
   render(<AssessmentPagesPage />);
   const table = await screen.findByRole('table', { name: 'Assessment pages' });
   expect(await within(table).findByText('BASC-3')).toBeInTheDocument();
@@ -92,8 +92,8 @@ test('Assessment pages: one request for 200, the status filter, search in the br
   expect(screen.getByRole('heading', { level: 1, name: 'Assessment pages' })).toBeInTheDocument();
 });
 
-test('Assessment pages: New and Edit open the builder under /admin from /superadmin, under /marketing from /marketing', async () => {
-  go('/superadmin/assessments');
+test('Assessment pages: New and Edit open the builder under /admin from /admin, under /marketing from /marketing', async () => {
+  go('/admin/assessments');
   const { unmount } = render(<AssessmentPagesPage />);
   const table = await screen.findByRole('table', { name: 'Assessment pages' });
   await within(table).findByText('ADHD assessment');
@@ -134,7 +134,7 @@ test('Assessment pages: ?open= opens the drawer, and Delete needs the title type
 });
 
 test('Better Parenting: the list, the drawer from ?parentingPage=, the builder under /admin', async () => {
-  go('/superadmin/better-parenting?parentingPage=p1');
+  go('/admin/better-parenting?parentingPage=p1');
   render(<BetterParentingPage />);
   const drawer = await screen.findByRole('dialog', { name: 'Parenting toddlers' });
   expect(within(drawer).getByText('Calm mornings')).toBeInTheDocument();

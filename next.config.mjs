@@ -218,6 +218,11 @@ const nextConfig = {
       { source: '/superadmin/admin/:path*', destination: '/admin/:path*', permanent: false },
       { source: '/superadmin/blogs/:path*', destination: '/admin/blogs/:path*', permanent: false },
       { source: '/superadmin/tasks', destination: '/admin/tasks', permanent: false },
+      // Story 9.2 (Phase 0 merges U4, U5): the superadmin copies of the
+      // Assessment pages and Better Parenting lists. Exact paths; the query
+      // (?status=, ?open=, ?parentingPage=) passes through.
+      { source: '/superadmin/assessments', destination: '/admin/assessments', permanent: false },
+      { source: '/superadmin/better-parenting', destination: '/admin/better-parenting', permanent: false },
 
       // ----- admin redesign: pages that moved (Phases 3 and 6). The query is
       // passed through, so old links keep their filters and drawer ids.

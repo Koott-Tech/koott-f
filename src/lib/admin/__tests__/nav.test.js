@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { RiParentLine, RiQuestionnaireLine } from '@remixicon/react';
 import {
   NAV_GROUPS, MOBILE_TABS, MARKETING_MOBILE_TABS, COUNT_KEYS, HIDDEN_ROUTES,
   navFor, flatNavFor, matchNav, matchNavTitle, matchHiddenRoute, mobileTabsFor, homeFor,
@@ -178,11 +179,24 @@ describe('marketing nav (S7.1)', () => {
     expect(flatNavFor('marketing').filter((i) => i.href === '/marketing/event-results')).toHaveLength(1);
   });
 
-  test('the Assessment pages and Better Parenting lists have titles at /admin too (S7.3)', () => {
-    expect(matchHiddenRoute('/admin/assessments', 'admin').label).toBe('Assessment pages');
-    expect(matchHiddenRoute('/admin/assessments/edit/3', 'superadmin').label).toBe('Assessment pages');
-    expect(matchHiddenRoute('/admin/better-parenting/create', 'admin').label).toBe('Better Parenting');
-    expect(matchNavTitle('/superadmin/assessments', 'superadmin').item.label).toBe('Assessment pages');
+  test('Assessment pages and Better Parenting: superadmin items at /admin, titles for admins too (S7.3, 9.2)', () => {
+    const content = (role) => navFor(role).find((g) => g.id === 'content').items;
+    const superItems = content('superadmin').filter((i) => ['Assessment pages', 'Better Parenting'].includes(i.label));
+    expect(superItems.map(({ label, href, icon }) => ({ label, href, icon }))).toEqual([
+      { label: 'Assessment pages', href: '/admin/assessments', icon: RiQuestionnaireLine },
+      { label: 'Better Parenting', href: '/admin/better-parenting', icon: RiParentLine },
+    ]);
+    expect(superItems.every((i) => i.roles.join() === 'superadmin')).toBe(true);
+    // No admin sees a new menu item.
+    expect(content('admin').map((i) => i.label)).toEqual(['Blogs', 'Careers', 'Event pages']);
+    expect(matchNavTitle('/admin/assessments', 'admin')).toMatchObject({ group: 'Content', item: { label: 'Assessment pages' } });
+    expect(matchNavTitle('/admin/assessments/edit/3', 'superadmin').item.label).toBe('Assessment pages');
+    expect(matchNavTitle('/admin/better-parenting/create', 'admin').item.label).toBe('Better Parenting');
+    expect(matchNav('/admin/better-parenting', 'superadmin')).toMatchObject({ group: 'Content', item: { label: 'Better Parenting' } });
+    // The /superadmin copies are 307s (next.config.mjs); no hidden route is left for them.
+    expect(HIDDEN_ROUTES.map((r) => r.href)).not.toEqual(expect.arrayContaining(['/admin/assessments']));
+    expect(HIDDEN_ROUTES.map((r) => r.href)).not.toEqual(expect.arrayContaining(['/admin/better-parenting']));
+    expect(flatNavFor('superadmin').some((i) => /^\/superadmin\/(assessments|better-parenting)/.test(i.href))).toBe(false);
     expect(matchNavTitle('/marketing/assessments', 'admin').item.label).toBe('Assessments');
   });
 

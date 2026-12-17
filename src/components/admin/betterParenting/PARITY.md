@@ -2,8 +2,9 @@
 
 Admin redesign S7.3. The old list was the inline
 `src/app/admin/better-parenting/page.js` (152 lines);
-`/superadmin/better-parenting` re-exported it. Both routes now render
-`BetterParentingPage` from this folder, which is the shared
+`/superadmin/better-parenting` re-exported it. Story 9.2 made
+`/superadmin/better-parenting` one 307 to `/admin/better-parenting` (query
+kept; `next.config.mjs`), so one route now renders `BetterParentingPage` from this folder, which is the shared
 `../cms/HeroPagesList.jsx` over `BETTER_PARENTING` (`betterParentingData.js`,
 built with `../cms/heroPages.js`; Assessment pages uses the same list). The
 old code was replaced, not kept. The builder routes

@@ -2,7 +2,9 @@
 
 Admin redesign S7.3. The old list was the inline
 `src/app/admin/assessments/page.js` (176 lines); `/superadmin/assessments`
-and `/marketing/assessments` re-exported it. All three routes now render
+and `/marketing/assessments` re-exported it. Story 9.2 made
+`/superadmin/assessments` one 307 to `/admin/assessments` (query kept;
+`next.config.mjs`), so two routes now render
 `AssessmentPagesPage` from this folder, which is the shared
 `../cms/HeroPagesList.jsx` over `ASSESSMENT_PAGES` (`assessmentPagesData.js`,
 built with `../cms/heroPages.js`; Better Parenting uses the same list). The

@@ -855,8 +855,10 @@ export const ADMIN_PAGES = [
   },
   // S7.3: kit lists; shapes from koott-b assessmentsController /
   // betterParentingController (select('*'), { assessments | pages, pagination }).
+  // Story 9.2: the superadmin's menu links these /admin pages (the old
+  // /superadmin copies are 307s), so superadmin opens them here.
   {
-    path: '/superadmin/assessments',
+    path: '/admin/assessments',
     role: 'superadmin',
     title: 'Assessment pages',
     heading: 'Assessment pages',
@@ -866,7 +868,7 @@ export const ADMIN_PAGES = [
     api: ASSESSMENT_PAGES_API,
   },
   {
-    path: '/superadmin/better-parenting',
+    path: '/admin/better-parenting',
     role: 'superadmin',
     title: 'Better Parenting',
     heading: 'Better Parenting',
