@@ -22,5 +22,5 @@ change on the stat cards. Refresh asks again. No polling.
 
 **Marketing:** the same page, same features. Marketing may call
 `/leads/sources` (and its CSV) and `/admin/views` (the "Saved views" rule
-in koott-b `utils/staffRoles.js`), so nothing is hidden for them. The route
-loads BoardUI's sheet itself (`@/styles/board/admin.css`).
+in koott-b `utils/staffRoles.js`), so nothing is hidden for them. The portal's
+layout loads BoardUI's sheet (`@/styles/board/admin.css`, once: story 16.1, CM-21).

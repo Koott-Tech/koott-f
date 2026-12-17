@@ -3,7 +3,8 @@
 Admin redesign Phase 5. The old list was `src/app/admin/careers/page.js`
 (318 lines). The route now renders `CareersPage` from this folder; the old
 code was replaced, not kept. `/hr/careers` re-exported the old page and now
-renders the same `CareersPage` (it loads `@/styles/board/admin.css` itself).
+renders the same `CareersPage` (the HR layout loads `@/styles/board/admin.css`,
+once: story 16.1, CM-21).
 The editors (`careers/new`, `careers/[id]/edit`) are unchanged full pages.
 
 **Data:** `GET /api/careers/admin?status=all&limit=500` (every column,

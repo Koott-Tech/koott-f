@@ -1,6 +1,9 @@
-/* The admin stylesheet: BoardUI with the Koott theme. Import it only from the
- * admin and superadmin layouts, never from src/app/layout.js. The public site
- * keeps src/app/globals.css alone. */
+/* The staff stylesheet: BoardUI with the Koott theme. Import it only from the
+ * staff portal layouts (admin, superadmin, marketing/(shell), finance, hr,
+ * operations, staff, psychologist, tasks/(shell)) and the development-only
+ * /board-kit page, never from a page or src/app/layout.js (story 16.1, CM-21;
+ * src/__tests__/staffStylesheetOnce.test.js). The public site keeps
+ * src/app/globals.css alone. */
 @import "./globals.css";
 @import "./koott-theme.css";
 

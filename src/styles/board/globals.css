@@ -1,4 +1,11 @@
-@import "tailwindcss";
+/* Tailwind without its base layer (preflight): story 16.1, CM-21. Every page
+ * already has the reset from the site's src/app/globals.css (the root layout),
+ * so a staff page drew it twice, and this second copy came after the site's own
+ * base rules (it put back html's font-family). Same layers as `@import
+ * "tailwindcss"`, minus preflight.css. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 @import "./theme.css";
 @import "./typography.css";
 

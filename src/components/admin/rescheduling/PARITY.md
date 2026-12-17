@@ -5,8 +5,8 @@ Admin redesign S3.6. `/admin/rescheduling` was a 625-line client page
 from this folder (kit, BoardUI, own BoardRoot).
 
 **`/operations/rescheduling`** re-exported the admin page. It now renders the
-same `ReschedulingPage` (and loads `@/styles/board/admin.css`, like
-`/operations/bookings`). Booking links follow the area: `/operations/bookings`
+same `ReschedulingPage` (the Operations layout loads `@/styles/board/admin.css`,
+once: story 16.1, CM-21). Booking links follow the area: `/operations/bookings`
 there.
 
 URL keys:

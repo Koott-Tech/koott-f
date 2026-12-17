@@ -3,8 +3,8 @@
 Admin redesign Phase 5. The old list was inline in
 `src/app/admin/blogs/page.js` (464 lines). The route now renders `BlogsPage`
 from this folder; the old code was replaced, not kept. `/marketing/blogs`
-re-exported the old page and now renders the same `BlogsPage` (it loads
-`@/styles/board/admin.css` itself). The editors (`blogs/new`,
+re-exported the old page and now renders the same `BlogsPage` (the portal's
+layout loads `@/styles/board/admin.css`, once: story 16.1, CM-21). The editors (`blogs/new`,
 `blogs/[id]/edit`) are unchanged full pages; see the editor notes in the
 plan.
 

@@ -1,8 +1,5 @@
 import { Suspense } from 'react';
 import DocumentsPage from '@/components/admin/documents/DocumentsPage';
-// The staff layout doesn't load BoardUI's sheet, so this route does. It is
-// safe on the rest of the site; see src/styles/board/koott-theme.css.
-import '@/styles/board/admin.css';
 
 // "My documents" for staff (developers, designers…): the same page as
 // /admin/documents in self-service mode (`mine`): only your own documents

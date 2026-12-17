@@ -3,8 +3,8 @@
 Admin redesign Phase 5. The old list was `src/app/admin/events-cms/page.js`
 (267 lines). The route now renders `EventPagesPage` from this folder; the
 old code was replaced, not kept. `/marketing/events-cms` re-exported the
-old page and now renders the same `EventPagesPage` (it loads
-`@/styles/board/admin.css` itself). The create page (`events-cms/create`,
+old page and now renders the same `EventPagesPage` (the portal's layout
+loads `@/styles/board/admin.css`, once: story 16.1, CM-21). The create page (`events-cms/create`,
 slug only) and the builder (`events-cms/[id]/edit`, form + live preview)
 are full pages; the builder now sits inside the admin shell (see the plan).
 
