@@ -108,7 +108,7 @@ export const RECEIPTS = {
 export const USERS = {
   'GET /admin/users': {
     users: [
-      { id: 'u-c1', email: 'asha@e2e.test', role: 'client', created_at: CREATED, profile: { first_name: 'Asha', last_name: 'Menon', phone_number: '+919999999999', child_name: 'Anu', child_age: 7, client_id: 'c1' } },
+      { id: 'u-c1', name: 'Asha Menon', email: 'asha@e2e.test', role: 'client', created_at: CREATED, profile: { first_name: 'Asha', last_name: 'Menon', phone_number: '+919999999999', child_name: 'Anu', child_age: 7, client_id: 'c1' } },
       { id: 'u-c2', email: 'joseph@e2e.test', role: 'client', created_at: CREATED, profile: { first_name: 'Joseph', last_name: 'K' } },
     ],
     pagination: { total: 23 },
