@@ -4,6 +4,7 @@
 // S7.2: every analytics section is its own page, fits 375px, and the old
 // /marketing/sections?section= links land on them. S7.3: the content and
 // work pages fit 375px too.
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { openAs, topBarTitle } from './support/smoke.mjs';
 import {
@@ -19,10 +20,18 @@ import {
   TASK,
 } from './support/smokePages.mjs';
 
+// The admin's "What's new" intro opens on a first visit and holds focus and the
+// pointer (a modal). These tests are about the shell, so the intro is marked seen,
+// as admin-bookings.spec and the staff journeys do.
+const WHATS_NEW_VERSION = fs.readFileSync(new URL('../src/components/admin/tour/tours.js', import.meta.url), 'utf8')
+  .match(/WHATS_NEW_VERSION = '([^']+)'/)[1];
+const introSeen = (page) => page.addInitScript((v) => localStorage.setItem('koott.admin.whatsNew.intro', v), WHATS_NEW_VERSION);
+
 test.describe('admin shell', () => {
   let tab;
   test.beforeAll(async ({ browser }, testInfo) => {
     tab = await openAs(browser, testInfo, 'admin');
+    await introSeen(tab.page);
   });
   test.afterAll(async () => {
     await tab?.close();
@@ -65,6 +74,7 @@ test('phone (375px): tab bar shows and nothing overflows the page', async ({ bro
   const tab = await openAs(browser, testInfo, 'admin', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   try {
     const { page } = tab;
+    await introSeen(page);
     await page.goto('/admin');
     const tabs = page.getByRole('navigation', { name: 'Tabs' });
     await expect(tabs).toBeVisible();
