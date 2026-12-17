@@ -17,6 +17,7 @@ import { splitTitled } from '@/lib/servicePage/adapters';
 
 const p = (text) => (text ? { kind: 'p', text } : null);
 const h3 = (text) => (text ? { kind: 'h3', text } : null);
+const h2 = (text) => (text ? { kind: 'h2', text } : null);
 const list = (items) => items.filter(Boolean);
 const text = (props) => ({ kind: 'text', props: { ...props, blocks: list(props.blocks || []) } });
 const titled = (lines) => lines.filter(Boolean).map((l) => splitTitled(l) || { body: l });
@@ -51,13 +52,13 @@ export const LOCATION_LAYOUTS = {
           blocks: [
             p(at('S2.p0')),
             at('S2.p1') && { kind: 'quote', text: at('S2.p1') },
-            h3(FRAME_HEADINGS.kochiTypes),
+            h2(FRAME_HEADINGS.kochiTypes),
             p(at('S2.p2')),
             { kind: 'darkList', items: titled(at('S2.p3-4')) },
             p(at('S2.p5')),
             { kind: 'numbered', items: titled(at('S2.p6-10')) },
             p(at('S2.p11')),
-            h3(FRAME_HEADINGS.kochiBenefits),
+            h2(FRAME_HEADINGS.kochiBenefits),
             p(at('S2.p12')),
             { kind: 'darkList', items: titled(at('S2.p13-18')) },
             p(at('S2.p19')),
@@ -73,7 +74,7 @@ export const LOCATION_LAYOUTS = {
             at('S2.c1.body') && { kind: 'quote', text: at('S2.c1.body') },
             p(at('S2.p20')),
             p(at('S2.p21')),
-            h3(at('S2.c2.title')),
+            h2(at('S2.c2.title')),
             p(at('S2.c2.body')),
             p(at('S2.p22')),
           ],
@@ -88,13 +89,13 @@ export const LOCATION_LAYOUTS = {
             h3(at('S4.c0.title')),
             p(at('S4.c0.body')),
             p(at('S4.p3')),
-            h3(FRAME_HEADINGS.kochiHospitals),
+            h2(FRAME_HEADINGS.kochiHospitals),
             p(at('S4.p4')),
             { kind: 'numbered', items: titled(at('S4.c0.items')) },
             p(at('S4.p5')),
-            h3(at('S4.c1.title')),
+            h2(at('S4.c1.title')),
             { kind: 'darkList', items: titled([at('S4.c1.body'), at('S4.p6')]) },
-            conclusion && h3(FRAME_HEADINGS.kochiConclusion),
+            conclusion && h2(FRAME_HEADINGS.kochiConclusion),
             p(conclusion),
           ],
         }),
@@ -104,6 +105,7 @@ export const LOCATION_LAYOUTS = {
 
   'malayalam-online-counselling-in-dubai': {
     photo: '/design/service/dubai.webp',
+    verifier: null, // the frame draws no Verified by pill
     // The hero line is the first section's paragraph (its heading is the title); the intro follows it.
     subtitle: (at) => list([at('S0.p0'), at('intro')]),
     dropped: ['S2, S5, S12, S14 (repeats)', 'S6.c0.body and S7 (the video player hint)'],

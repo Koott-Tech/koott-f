@@ -54,7 +54,7 @@ describe('helpers', () => {
   });
 
   test('splitTitled reads "Title: body" and "Title- body" only', () => {
-    expect(splitTitled('Individual Counseling: Ideal for growth.')).toEqual({ title: 'Individual Counseling', body: 'Ideal for growth.' });
+    expect(splitTitled('Individual Counseling: Ideal for growth.')).toEqual({ title: 'Individual Counseling:', body: 'Ideal for growth.' });
     expect(splitTitled('Privacy & Confidentiality- Your talks stay private.')).toEqual({ title: 'Privacy & Confidentiality', body: 'Your talks stay private.' });
     expect(splitTitled('Call 0471-2552056 now.')).toBeNull();
     expect(splitTitled('Self-esteem matters. Really: yes')).toBeNull();
@@ -63,7 +63,7 @@ describe('helpers', () => {
 
   test('a lone "Title: body" stays a paragraph; a run becomes a list', () => {
     expect(paraBlocks(['A: b', 'Plain'])).toEqual([{ kind: 'p', text: 'A: b' }, { kind: 'p', text: 'Plain' }]);
-    expect(paraBlocks(['One: a', 'Two: b'])[0]).toEqual({ kind: 'numbered', items: [{ title: 'One', body: 'a' }, { title: 'Two', body: 'b' }] });
+    expect(paraBlocks(['One: a', 'Two: b'])[0]).toEqual({ kind: 'numbered', items: [{ title: 'One:', body: 'a' }, { title: 'Two:', body: 'b' }] });
   });
 
   test('junk is the player hint and slot lines', () => {

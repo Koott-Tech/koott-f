@@ -9,7 +9,8 @@
  *   <ServicePage sections={[{ kind: 'hero', props }, { kind: 'text', props: { title, blocks } }, …]} />
  *
  * Section kinds: SECTION_KINDS. A "text" section's blocks: p, h3, numbered,
- * darkList, quote, bio, hospitals, helpline, tiles, link (BLOCK_KINDS). An
+ * h2 (a heading that starts a new part of the section), darkList, quote, bio,
+ * hospitals, helpline, tiles, link (BLOCK_KINDS). An
  * unknown kind is skipped.
  */
 import { ContentTeasers } from '@/components/sections/ContentTeasers';
@@ -61,6 +62,7 @@ const SECTIONS = {
 
 const BLOCKS = {
   p: ({ text }) => <p className={styles.para}>{text}</p>,
+  h2: ({ text }) => <h2 className={styles.subSection}>{text}</h2>,
   h3: ({ text }) => <h3 className={styles.sub}>{text}</h3>,
   numbered: ({ items }) => <NumberedList items={items} />,
   darkList: ({ title, intro, items }) => <DarkList title={title} intro={intro} items={items} />,

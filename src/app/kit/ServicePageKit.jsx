@@ -47,6 +47,7 @@ export const KIT_SERVICE_SECTIONS = [
       title: 'Text section (example)',
       blocks: [
         { kind: 'p', text: 'A paragraph.' },
+        { kind: 'h2', text: 'A new part (example)' },
         { kind: 'h3', text: 'A sub-heading' },
         { kind: 'numbered', items: [{ title: 'One', body: 'a' }, { title: 'Two', body: 'b' }] },
         { kind: 'darkList', title: 'Dark list', intro: 'A lead line.', items: [{ title: 'Titled', body: 'a' }, { body: 'Plain' }] },

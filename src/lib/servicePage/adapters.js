@@ -198,12 +198,14 @@ export const JUNK = [
 export const isJunk = (s) => JUNK.some((re) => re.test(String(s || '').trim()));
 
 /**
- * "Title: body" or "Title- body" (the Dubai benefits) → { title, body }, else null.
+ * "Title: body" or "Title- body" (the Dubai benefits) → { title, body }, else null
+ * (the title keeps its colon, as the frames draw it).
  * The title is short, starts in capitals and does not end a sentence.
  */
 export function splitTitled(s) {
-  const m = String(s || '').match(/^([A-Z0-9][^:.!?]{1,70}?)(?::|(?<=\S)-)\s+(\S[\s\S]*)$/);
-  return m ? { title: m[1].trim(), body: m[2].trim() } : null;
+  const m = String(s || '').match(/^([A-Z0-9][^:.!?]{1,70}?)(:|(?<=\S)-)\s+(\S[\s\S]*)$/);
+  // The frames keep a colon on the title ("Individual Counseling:") and drop a dash.
+  return m ? { title: `${m[1].trim()}${m[2] === ':' ? ':' : ''}`, body: m[3].trim() } : null;
 }
 
 /** Paragraphs → blocks: runs of two or more "Title: body" lines become a numbered list. */
@@ -308,7 +310,12 @@ export function locationPageOf(page, layout, { therapists = null } = {}) {
   });
   return {
     sections: compact([
-      cityHero(page, { photo: layout.photo, subtitle: layout.subtitle ? layout.subtitle(at) : undefined }),
+      cityHero(page, {
+        photo: layout.photo,
+        subtitle: layout.subtitle ? layout.subtitle(at) : undefined,
+        // Dubai's frame draws no pill.
+        verifier: layout.verifier === undefined ? CITY_VERIFIER : layout.verifier,
+      }),
       ...body,
       cityClosing(),
     ]),

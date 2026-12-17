@@ -9,7 +9,7 @@
 .curve{position:absolute;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;max-width:none;}
 
 /* Concern · Anxiety: white page, the video under the copy, the curve over its foot. */
-.condition{padding:12px var(--sp-pad) 28px;gap:16px;}
+.condition{padding:12px var(--sp-pad) 28px;gap:16px;background:var(--k-warm-25);}
 .condition .media{width:calc(100% + 2 * var(--sp-pad));margin:0 calc(-1 * var(--sp-pad));}
 .condition .copy{padding-bottom:42px;}
 .condition .curve{bottom:-168px;}
