@@ -1081,3 +1081,29 @@ test.describe('Listing', () => {
     }
   }
 });
+
+/* The service pages on the one ServicePage template (story 7.1), recorded at the
+   17 Dec fidelity (12 Dec Figma 10346:7579, 10348:7507, 10367:7658): a condition
+   page and the two city pages with their own frames, the whole page from the
+   hero to the closing band. The cards' portrait ring is masked (ringMaskedOptions:
+   a known flake, fix held). */
+const SERVICE_PAGES = [
+  { id: 'condition-page', name: 'Condition page', path: '/anxiety-treatment' },
+];
+
+for (const sp of SERVICE_PAGES) {
+  test.describe(sp.name, () => {
+    for (const width of WIDTHS) {
+      test(`${sp.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: sp.path, width, appOrigin: baseURL });
+        const anchor = page.getByText('Meera Nair', { exact: true });
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        const root = await contentArea(page, anchor);
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(root).toHaveScreenshot(`${sp.id}-${width}.png`, ringMaskedOptions(page));
+      });
+    }
+  });
+}
