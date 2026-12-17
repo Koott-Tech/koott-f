@@ -1,18 +1,30 @@
 'use client';
 
-import clsx from 'clsx';
+import { useEffect, useRef } from 'react';
+import { carryBookedCurtain } from './bookedCurtain';
 import s from './States.module.css';
 
 /**
- * The plain transition as Booked moves on to the session's page (story 4.2,
- * requirement 7): the screen fades out on 1.6's exit motion (--km-dur-exit,
- * --km-ease-out) while the next page loads. Under reduced motion (`transition`
- * false) nothing fades; the screen stays until the next page replaces it.
- * useBookedMoveOn owns when; 4.4 swaps this for the curtain lift.
+ * Booked moving on to the session's page (story 4.2, requirement 7; story 4.4, X6).
+ * useBookedMoveOn owns when (`leaving`) and whether there is motion (`transition`,
+ * false under reduced motion). As the move starts, the panel is carried over the
+ * window (bookedCurtain) and, once the session page is there, lifts off the top
+ * like the splash curtain, or fades under reduced motion. This screen itself stays
+ * as it is until the next page replaces it (the carried copy covers it).
  */
 export function BookedExit({ leaving = false, transition = true, children }) {
+  const ref = useRef(null);
+  const carried = useRef(false);
+  useEffect(() => {
+    if (!leaving) { carried.current = false; return; }
+    if (carried.current) return;
+    carried.current = true; // once per move (Strict Mode runs effects twice)
+    carryBookedCurtain(ref.current, { lift: transition });
+    // No cleanup: the copy outlives this screen on purpose and removes itself.
+  }, [leaving, transition]);
+
   return (
-    <div className={clsx(s.exit, leaving && transition && s.leaving)} data-booked-exit={leaving ? 'leaving' : 'staying'}>
+    <div ref={ref} className={s.exit} data-booked-exit={leaving ? 'leaving' : 'staying'}>
       {children}
     </div>
   );

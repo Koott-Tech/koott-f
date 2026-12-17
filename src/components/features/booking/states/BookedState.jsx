@@ -3,10 +3,10 @@
 import { inr } from '@/lib/format';
 import s from './States.module.css';
 
+/* The four-point sparkle (the kind used for "AI"), centred so it turns on the spot (Figma 7981:20827). */
 const SPARKLE = (
-  <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-    <path d="M22 6.5c1.1 6.4 3.6 9 10 10.1-6.4 1.1-8.9 3.7-10 10.1-1.1-6.4-3.6-9-10-10.1 6.4-1.1 8.9-3.7 10-10.1Z" fill="currentColor" />
-    <path d="M32.6 27.4c.6 3.2 1.8 4.5 5 5.1-3.2.6-4.4 1.9-5 5.1-.6-3.2-1.8-4.5-5-5.1 3.2-.6 4.4-1.9 5-5.1Z" fill="currentColor" />
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+    <path d="M12 0c.9 6.6 5.4 11.1 12 12-6.6.9-11.1 5.4-12 12-.9-6.6-5.4-11.1-12-12C6.6 11.1 11.1 6.6 12 0Z" fill="currentColor" />
   </svg>
 );
 const TICK = (
@@ -17,9 +17,12 @@ const TICK = (
 
 /**
  * Session booked (Figma 7858:85911 then 7858:85923): the pale-lime band, the solid
- * lime badge on its edge with the white sparkle and then the white tick, and Figma's
- * text colours. No button (Figma draws none; story 4.2): the page moves on by itself
- * (useBookedMoveOn, BookedExit). The two beats stay as today's until 4.4.
+ * lime badge on its edge, and Figma's text colours. No button (Figma draws none;
+ * story 4.2): the page moves on by itself (useBookedMoveOn, BookedExit).
+ * Story 4.4 (X6): both glyphs are drawn and CSS moves between them. The sparkle turns
+ * in as Booked appears; at `settled` it turns on and fades as the tick turns in to its
+ * place (transform and opacity only). Under reduced motion the tick shows from the
+ * start, still, and the sparkle is not drawn.
  * `paidDone.saved` (optional): "You saved ₹…" under the heading when above 0.
  */
 export function BookedState({ paidDone, settled }) {
@@ -28,7 +31,10 @@ export function BookedState({ paidDone, settled }) {
       <span className={s.band} aria-hidden="true" />
       <div className={s.bookedMid}>
         <span className={s.halo} aria-hidden="true">
-          <span className={s.badge}>{settled ? TICK : SPARKLE}</span>
+          <span className={s.badge}>
+            <span className={`${s.glyph} ${s.spark}`} data-booked-glyph="sparkle"><span className={s.sparkTurn}>{SPARKLE}</span></span>
+            <span className={`${s.glyph} ${s.tick}`} data-booked-glyph="tick">{TICK}</span>
+          </span>
         </span>
         <div className={s.text}>
           <p className={s.h}>Session booked</p>

@@ -103,15 +103,69 @@
 .settled .text { opacity: 1; }
 .saved { margin: var(--spacing-k-8) 0 0; color: var(--k-lime-olive); font-size: var(--text-k-body-lg); line-height: var(--text-k-body-lg--line-height); font-weight: 500; }
 
-/* Booked moving on (BookedExit, story 4.2): a fade on 1.6's exit motion. Opacity only,
-   so the fixed screen inside keeps the window as its box. */
-.exit { opacity: 1; }
-.exit.leaving {
+/* Story 4.4 (X6): the sparkle turns in, then turns on into the tick. Both glyphs sit on
+   the badge's centre; transform and opacity only. The turn-in is a keyframe on the
+   inner span (it stays put); the settle is a transition on the outer one, so the two
+   add up and the turn carries on without a jump. */
+.badge { position: relative; }
+.glyph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sparkTurn {
+  display: flex;
+  animation: booked-spark-in var(--km-dur-booked-turn) var(--km-ease-in-out) both;
+}
+.spark { opacity: 1; transform: none; }
+.tick { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+.settled .spark {
   opacity: 0;
-  transition: opacity var(--km-dur-exit) var(--km-ease-out);
+  transform: rotate(90deg) scale(0.4);
+  transition: opacity var(--km-dur-enter) var(--km-ease-out), transform var(--km-dur-booked-morph) var(--km-ease-out);
+}
+.settled .tick {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--km-dur-enter) var(--km-ease-out), transform var(--km-dur-booked-morph) var(--km-ease-out);
+}
+@keyframes booked-spark-in {
+  from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+  to { opacity: 1; transform: rotate(90deg) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .exit.leaving { opacity: 1; transition: none; }
+  .spark, .settled .spark { display: none; }
+  .sparkTurn { animation: none; }
+  .tick, .settled .tick { opacity: 1; transform: none; transition: none; }
+}
+
+/* Booked moving on (BookedExit, story 4.2; the curtain since 4.4). The screen stays put;
+   a copy of it (bookedCurtain.js) is laid over the window and goes once the session
+   page is there: the splash's outro (layout.js ~452), its badge and words settling out,
+   then the panel lifting off the top. Under reduced motion it fades. Never a tap. */
+.exit { opacity: 1; }
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  pointer-events: none;
+}
+.curtain .bookedMid {
+  transition: opacity var(--km-dur-curtain-fade) var(--km-ease-out), transform var(--km-dur-curtain-settle) var(--km-ease-out);
+}
+.curtain.lifting .bookedMid { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.97); }
+.curtain.lifting {
+  transform: translate3d(0, -100%, 0);
+  transition: transform var(--km-dur-curtain) var(--km-ease-curtain) var(--km-dur-curtain-delay);
+}
+.curtain.fading {
+  opacity: 0;
+  transition: opacity var(--km-dur-page) var(--km-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .curtain.lifting, .curtain.lifting .bookedMid { transform: none; }
 }
 
 /* Payment failed, Figma 10280:31873. The head (story 4.2): a warm band from the top

@@ -16,17 +16,17 @@
  * no session id (a package bought with no session, the assessment branch, still
  * confirming) nothing moves: the page keeps its own exits.
  *
- * `leaving` turns on as the move starts; BookedExit draws the transition from it.
- * `transition` is false under reduced motion: the move happens after the same
- * wait, with no transition. 4.4 replaces BookedExit (the curtain) and leaves this
- * hook's timing and move as they are.
+ * `leaving` turns on as the move starts; BookedExit draws the transition from it
+ * (story 4.4: the curtain lift). `transition` is false under reduced motion: the move
+ * happens after the same wait, and BookedExit fades instead of lifting. 4.4 kept these
+ * timings: the sparkle's turn is BOOKED_TICK_MS (= --km-dur-booked-turn).
  */
 
 import { useEffect, useState } from 'react';
-import { prefersReducedMotion } from '@/lib/motion';
+import { ms, prefersReducedMotion } from '@/lib/motion';
 
-/** The sparkle turns into the tick. */
-export const BOOKED_TICK_MS = 700;
+/** The sparkle turns into the tick (700 ms; the sparkle's turn, --km-dur-booked-turn). */
+export const BOOKED_TICK_MS = ms.bookedTurn;
 /** The tick holds, then the page moves on. */
 export const BOOKED_HOLD_MS = 1400;
 

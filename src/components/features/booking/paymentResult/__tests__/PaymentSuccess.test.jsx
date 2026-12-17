@@ -49,6 +49,7 @@ beforeEach(() => {
   query = `razorpay_order_id=${ORDER}&razorpay_payment_id=pay_1&razorpay_signature=sig`;
 });
 afterEach(() => {
+  document.querySelectorAll('[data-booked-curtain]').forEach((n) => n.remove()); // 4.4's carried panel
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -73,6 +74,12 @@ test('a confirmed session: Confirming, then "Session booked", then on to the ses
   expect(replace).not.toHaveBeenCalled();
   await flush(1);
   expect(replace).toHaveBeenCalledWith('/profile/sessions/s-9');
+  // Story 4.4: the panel is carried over the window, then lifts and goes by itself
+  // (here no session page comes, so at the cap).
+  expect(document.querySelectorAll('[data-booked-curtain]')).toHaveLength(1);
+  await flush(1500);
+  await flush(180 + 1100);
+  expect(document.querySelectorAll('[data-booked-curtain]')).toHaveLength(0);
 });
 
 test('still processing: it keeps polling every 600 ms and shows Confirming, never Booked', async () => {

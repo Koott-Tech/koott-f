@@ -228,7 +228,7 @@ export default function SessionDetails({ sessionId }) {
 
   if (status === 'loading' || status === 'error' || status === 'missing') {
     return (
-      <div className={shell.page} data-k-skin="dec12" data-session-details="">
+      <div className={shell.page} data-k-skin="dec12" data-session-details="" data-loading={status === 'loading' ? '' : undefined}>
         <div className={shell.shell}>
           <div className={shell.top}>
             <IconButton icon="chevron-left" aria-label="Go back" onPress={toSessions} />

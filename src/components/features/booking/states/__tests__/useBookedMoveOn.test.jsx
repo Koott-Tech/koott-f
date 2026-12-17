@@ -85,15 +85,16 @@ test('reduced motion: the same wait, then the move with no transition', () => {
   expect(router.replace).toHaveBeenCalledWith('/profile/sessions/s-2');
 });
 
-test('BookedExit fades only while leaving with a transition', () => {
+test('BookedExit no longer fades the screen itself: the carried curtain goes instead (4.4)', () => {
   const { container, rerender } = render(<BookedExit leaving={false}><p>x</p></BookedExit>);
   const el = () => container.firstChild;
-  expect(el().className).not.toMatch(/leaving/);
+  expect(el()).toHaveAttribute('data-booked-exit', 'staying');
+  expect(document.querySelector('[data-booked-curtain]')).toBeNull();
   rerender(<BookedExit leaving transition><p>x</p></BookedExit>);
-  expect(el().className).toMatch(/leaving/);
   expect(el()).toHaveAttribute('data-booked-exit', 'leaving');
-  rerender(<BookedExit leaving transition={false}><p>x</p></BookedExit>);
   expect(el().className).not.toMatch(/leaving/);
+  expect(document.querySelectorAll('[data-booked-curtain]')).toHaveLength(1);
+  document.querySelectorAll('[data-booked-curtain]').forEach((n) => n.remove());
 });
 
 test('Booked says "Session booked" and offers no "View my booking"', () => {
