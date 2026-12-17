@@ -1,19 +1,27 @@
 'use client';
 
 /**
- * The admin shell (admin redesign S1.2): one frame for /admin, /superadmin
- * and /marketing (S7.1).
+ * The staff shell (admin redesign S1.2; story 16.1, PG-07): one frame for every
+ * staff portal. /admin, /superadmin and /marketing (S7.1) used it first; since
+ * 16.1 /finance, /hr, /operations, /staff and /psychologist do too, each layout
+ * passing its area (`<AdminShell area="finance">`).
  *
- * - Sign-in and role check: see shellAccess in src/lib/admin/shell.js. Pages
- *   inside the shell do not need their own.
+ * - Sign-in and role check: see shellAccess in src/lib/admin/shell.js, which
+ *   reads PORTAL_ROLES (lib/staffRoles), the list src/proxy.js checks on the
+ *   server. Pages inside the shell do not need their own.
  * - A grouped left sidebar from navFor(role) (src/lib/admin/nav.js), folding to
  *   an icon rail on laptops. The top bar toggles it; CMS editor routes
  *   (isCmsEditorPath) fold it on the way in and restore it on the way out.
- * - Below 1024px a bottom tab bar (AdminTabBar, S1.7) shows Home, Bookings,
- *   Leads, Search and More; More opens the full nav in a left drawer.
+ * - Below 1024px a bottom tab bar (AdminTabBar, S1.7) shows the role's tabs
+ *   (mobileTabsFor: admins Home, Bookings, Leads; the other roles their
+ *   dashboard home and Tasks page), Search and More; More opens the full nav in
+ *   a left drawer.
  * - The top bar is AdminTopBar (S1.3): breadcrumb, ⌘K search, bell, account.
  *   The bell opens AdminInbox (S1.5); search and ⌘K / Ctrl+K open
- *   AdminCommandPalette (S1.6).
+ *   AdminCommandPalette (S1.6). Its actions hold the task dock for everyone,
+ *   What's new for admins, and the portal's own controls: the refund requests
+ *   button in /operations and the urgent safety button in /psychologist
+ *   (AREA_ACTIONS), for whoever may open that portal, as the old layouts did.
  * - Pages that are not migrated yet render in .board-legacy, which keeps the
  *   site's type for them.
  *
@@ -21,16 +29,19 @@
  * the bell; pages read them through NavCountsContext (useShellNavCounts).
  * While auth loads the shell shows skeletons, never a spinner (S1.8).
  *
- * Nav counts, the inbox and record search are admin-only endpoints, so for
- * anyone else (the marketing role) the shell makes none of those calls: no
- * counts, no bell, and ⌘K lists only "Go to" pages. The phone tabs and the
- * logo's target follow the role (mobileTabsFor, homeFor).
+ * Nav counts, the inbox and record search are admin-only endpoints (/api/admin,
+ * 100 requests per 15 minutes per person), so for anyone else (marketing,
+ * finance, HR, operations, staff, psychologists) the shell makes none of those
+ * calls: no counts, no bell, and ⌘K lists only "Go to" pages. The phone tabs
+ * and the logo's target follow the role (mobileTabsFor, homeFor).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import TaskDock from '@/components/tasks/TaskDock';
+import RefundRequestsButton from '@/components/ops/RefundRequestsButton';
+import SafetyAlertButton from '@/components/safety/SafetyAlertButton';
 import BoardRoot from '@/components/admin/BoardRoot';
 import AdminNav from '@/components/admin/AdminNav';
 import AdminTopBar, { isSearchShortcut } from '@/components/admin/AdminTopBar';
@@ -53,6 +64,29 @@ import { Logo } from '@/components/primitives/Logo';
 /** The page area's id: the skip link's target, and where focus goes when a drawer closes with nothing to return to. */
 export const MAIN_ID = 'admin-main';
 const SIDEBAR_ID = 'admin-sidebar';
+
+/**
+ * A portal's own controls in the top bar (story 16.1): what its old layout
+ * showed next to the task dock, for whoever may open that portal.
+ * - /operations: the refund requests button (it was in DashboardShell's bars);
+ * - /psychologist: "Urgent safety concern", straight to the clinical lead
+ *   (it was at the foot of the therapist's sidebar).
+ */
+const AREA_ACTIONS = {
+  operations: () => <RefundRequestsButton />,
+  psychologist: () => <SafetyAlertButton compact />,
+};
+
+/** The logo link's name, per home (the role's dashboard). */
+const HOME_NAMES = {
+  '/admin': 'admin',
+  '/marketing': 'marketing',
+  '/finance': 'finance',
+  '/hr': 'HR',
+  '/operations': 'operations',
+  '/staff': 'staff',
+  '/psychologist': 'psychologist',
+};
 
 export default function AdminShell({ area = 'admin', children }) {
   const { user, isAuthenticated, isLoading, isConfirming, logout } = useAuth();
@@ -182,6 +216,7 @@ export default function AdminShell({ area = 'admin', children }) {
               ready ? (
                 <>
                   {isAdmin ? <WhatsNewButton /> : null}
+                  {AREA_ACTIONS[area]?.() ?? null}
                   <TaskDock inline />
                 </>
               ) : null
@@ -278,7 +313,7 @@ function SkipLink() {
 
 function BrandLink({ collapsed = false, home = '/admin' }) {
   return (
-    <Link href={home} aria-label={home === '/marketing' ? 'Koott marketing home' : 'Koott admin home'} className="flex items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+    <Link href={home} aria-label={`Koott ${HOME_NAMES[home] || 'admin'} home`} className="flex items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
       {collapsed ? (
         <Logo variant="mark" size={28} label="" />
       ) : (

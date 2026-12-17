@@ -5,9 +5,8 @@
 //   {
 //     path,            the URL to open
 //     role,            who opens it (USERS in mockBackend.mjs)
-//     shell,           'admin' (AdminShell: sidebar + top bar title) or
-//                      'dashboard' (DashboardShell: the staff dashboards)
-//     title,           the top bar's title (admin shell only)
+//     title,           the top bar's title (every staff page is in the one
+//                      shell, AdminShell, since story 16.1)
 //     heading,         the page's own <h1>
 //     table,           the table's aria-label, if the page has one
 //     shows,           text the main content must show (a row's name, or an
@@ -23,6 +22,31 @@
 // sent wrapped as { success: true, data }.
 
 const CREATED = '2026-12-01T10:00:00.000Z';
+
+/**
+ * Menu items each role's side menu must show (story 16.1): the smoke test finds
+ * the shell (#admin-main) and these links in the Side menu, so each page is
+ * proven to open in its role's own menu (and never another role's).
+ */
+export const ROLE_MENU = {
+  admin: ['Home', 'Bookings', 'Leads'],
+  superadmin: ['Home', 'Finance overview', 'Psychologist overview'],
+  marketing: ['Highlights', 'Blog', 'Tasks'],
+  finance: ['Dashboard', 'Targets & Forecast', 'Receipts', 'Salaries', 'Tasks'],
+  hr: ['People', 'Onboarding progress', 'Job postings', 'Tasks'],
+  operations: ['Today', 'Leads', 'Client timeline', 'Tasks'],
+  staff: ['My tasks', 'Training', 'My documents'],
+  psychologist: ['Dashboard', 'Sessions', 'Tasks', 'Training', 'Settings'],
+};
+/** Links a role's side menu must NOT show (another role's menu). */
+export const NOT_IN_MENU = {
+  finance: ['Home', 'Finance overview', 'People', 'Today'],
+  hr: ['Home', 'Dashboard', 'Today', 'My tasks'],
+  operations: ['Home', 'Dashboard', 'People', 'My tasks'],
+  staff: ['Home', 'Dashboard', 'People', 'Today'],
+  psychologist: ['Home', 'Psychologist overview', 'Availability', 'Messages', 'Notifications'],
+  marketing: ['Home', 'Dashboard', 'People', 'Today'],
+};
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -377,8 +401,13 @@ export const TASK = {
   created_at: CREATED,
 };
 
+/** The Tasks pages' answer, for the signed-in person `me`. */
+const TASKS_API = (me) => ({ 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: me } } });
+
 // The psychologist pages list only the signed-in user's own sessions.
 const MY_SESSION = { ...SESSION, id: 's2', psychologist_id: 'u-super' };
+// The same, for the psychologist role (USERS.psychologist is p1).
+const PSY_SESSION = { ...SESSION, id: 's2', psychologist_id: 'p1' };
 
 /* ------------------------------------------------------------- finance */
 
@@ -966,49 +995,122 @@ export const PSYCHOLOGIST_PAGES = [
   { path: '/superadmin/psychologist/settings', title: 'Settings', heading: 'Calendar & Availability', shows: 'Google Calendar' },
 ].map((p) => ({ role: 'superadmin', ...p }));
 
-/** Other dashboards that reuse the migrated pages (DashboardShell, or AdminShell for /marketing). */
+/**
+ * The other dashboards (HR, marketing, operations, staff), each page as its own
+ * role, in the one shell with that role's menu (story 16.1; /marketing since S7.1).
+ */
 export const DASHBOARD_PAGES = [
-  { path: '/hr', role: 'hr', heading: 'People', table: 'People', shows: 'Anu Joseph', drawer: { query: 'person=user:u-anu', name: 'Anu Joseph' }, api: PEOPLE_API },
-  { path: '/hr/teams', role: 'hr', heading: 'Teams', table: 'Teams', shows: 'Operations', api: TEAMS_API },
-  { path: '/hr/documents', role: 'hr', heading: 'Documents', table: 'Documents', shows: 'RCI licence', api: DOCUMENTS_API },
-  { path: '/hr/onboarding', role: 'hr', heading: 'Therapist onboarding', table: 'Therapist onboarding', shows: 'Ravi Rao', api: ONBOARDING_API },
-  { path: '/hr/therapists', role: 'hr', heading: 'Therapists', table: 'Therapists', shows: 'Ravi Rao', api: THERAPISTS_API },
-  { path: '/hr/therapist-groups', role: 'hr', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
-  { path: '/hr/calendar', role: 'hr', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
-  { path: '/hr/training', role: 'hr', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },
-  { path: '/hr/careers', role: 'hr', heading: 'Job postings', table: 'Job postings', shows: 'Child psychologist', api: CAREERS_API },
-  { path: '/hr/applications', role: 'hr', heading: 'Job applications', table: 'Job applications', shows: 'Meera Pillai', api: APPLICATIONS_API },
+  { path: '/hr', role: 'hr', title: 'People', heading: 'People', table: 'People', shows: 'Anu Joseph', drawer: { query: 'person=user:u-anu', name: 'Anu Joseph' }, api: PEOPLE_API },
+  { path: '/hr/teams', role: 'hr', title: 'Teams', heading: 'Teams', table: 'Teams', shows: 'Operations', api: TEAMS_API },
+  { path: '/hr/documents', role: 'hr', title: 'Documents', heading: 'Documents', table: 'Documents', shows: 'RCI licence', api: DOCUMENTS_API },
+  { path: '/hr/onboarding', role: 'hr', title: 'Onboarding progress', heading: 'Therapist onboarding', table: 'Therapist onboarding', shows: 'Ravi Rao', api: ONBOARDING_API },
+  { path: '/hr/therapists', role: 'hr', title: 'Therapists', heading: 'Therapists', table: 'Therapists', shows: 'Ravi Rao', api: THERAPISTS_API },
+  { path: '/hr/therapist-groups', role: 'hr', title: 'Therapist groups', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
+  { path: '/hr/calendar', role: 'hr', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
+  { path: '/hr/training', role: 'hr', title: 'Training', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },
+  { path: '/hr/careers', role: 'hr', title: 'Job postings', heading: 'Job postings', table: 'Job postings', shows: 'Child psychologist', api: CAREERS_API },
+  { path: '/hr/tasks', role: 'hr', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('u-hr') },
+  { path: '/hr/applications', role: 'hr', title: 'Applications', heading: 'Job applications', table: 'Job applications', shows: 'Meera Pillai', api: APPLICATIONS_API },
   // /marketing is in the admin shell (S7.1), with the marketing nav.
-  { path: '/marketing', role: 'marketing', shell: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
-  { path: '/marketing/traffic', role: 'marketing', shell: 'admin', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
-  { path: '/marketing/real-time', role: 'marketing', shell: 'admin', title: 'Real-time', heading: 'Real-time', table: 'Sessions right now', shows: 'Started booking', api: MARKETING_API },
-  { path: '/marketing/live', role: 'marketing', shell: 'admin', title: 'Live feed', heading: 'Live feed', shows: 'A visitor started a booking.', api: MARKETING_API },
-  { path: '/marketing/reports', role: 'marketing', shell: 'admin', title: 'Reports', heading: 'Reports', shows: 'Booking Funnel', api: MARKETING_API },
-  { path: '/marketing/reports/booking-funnel', role: 'marketing', shell: 'admin', title: 'Reports', heading: 'Booking Funnel', table: 'Booking Funnel', shows: 'Started booking', api: MARKETING_API },
-  { path: '/marketing/reports/nope', role: 'marketing', shell: 'admin', title: 'Reports', heading: 'Report not found', api: MARKETING_API },
-  { path: '/marketing/bookings', role: 'marketing', shell: 'admin', title: 'Bookings & slots', heading: 'Bookings & slots', table: 'Teams', shows: 'Group A', api: MARKETING_API },
-  { path: '/marketing/pages', role: 'marketing', shell: 'admin', title: 'Edit pages', heading: 'Edit pages', table: 'Site pages', shows: 'Home', api: MARKETING_API },
-  { path: '/marketing/lead-sources', role: 'marketing', shell: 'admin', title: 'Lead sources', heading: 'Lead sources', table: 'Leads by source', shows: 'Booking form', api: LEAD_SOURCES_API },
-  { path: '/marketing/blogs', role: 'marketing', shell: 'admin', title: 'Blog', heading: 'Blog posts', table: 'Blog posts', shows: 'Helping your child sleep', api: BLOGS_API },
-  { path: '/marketing/events-cms', role: 'marketing', shell: 'admin', title: 'Event pages', heading: 'Event pages', table: 'Event pages', shows: 'Parenting workshop', api: EVENT_PAGES_API },
-  { path: '/marketing/event-registrations', role: 'marketing', shell: 'admin', title: 'Event registrations', heading: 'Event registrations', table: 'Event registrations', shows: 'Lakshmi Nair', api: EVENTS_API },
-  { path: '/marketing/blog-calendar', role: 'marketing', shell: 'admin', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
-  { path: '/marketing/blog-calendar?view=month', role: 'marketing', shell: 'admin', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
-  { path: '/marketing/event-results', role: 'marketing', shell: 'admin', title: 'Event results', heading: 'Event results', table: 'Event results', shows: 'Mindful parenting', api: EVENT_RESULTS_API },
-  { path: '/marketing/assessments', role: 'marketing', shell: 'admin', title: 'Assessments', heading: 'Assessment pages', table: 'Assessment pages', shows: 'ADHD assessment', drawer: { query: 'assessmentPage=a1', name: 'ADHD assessment' }, api: ASSESSMENT_PAGES_API },
-  { path: '/marketing/tasks', role: 'marketing', shell: 'admin', title: 'Tasks', shows: 'Call Asha about her package', api: { 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-mkt' } } } },
+  { path: '/marketing', role: 'marketing', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
+  { path: '/marketing/traffic', role: 'marketing', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
+  { path: '/marketing/real-time', role: 'marketing', title: 'Real-time', heading: 'Real-time', table: 'Sessions right now', shows: 'Started booking', api: MARKETING_API },
+  { path: '/marketing/live', role: 'marketing', title: 'Live feed', heading: 'Live feed', shows: 'A visitor started a booking.', api: MARKETING_API },
+  { path: '/marketing/reports', role: 'marketing', title: 'Reports', heading: 'Reports', shows: 'Booking Funnel', api: MARKETING_API },
+  { path: '/marketing/reports/booking-funnel', role: 'marketing', title: 'Reports', heading: 'Booking Funnel', table: 'Booking Funnel', shows: 'Started booking', api: MARKETING_API },
+  { path: '/marketing/reports/nope', role: 'marketing', title: 'Reports', heading: 'Report not found', api: MARKETING_API },
+  { path: '/marketing/bookings', role: 'marketing', title: 'Bookings & slots', heading: 'Bookings & slots', table: 'Teams', shows: 'Group A', api: MARKETING_API },
+  { path: '/marketing/pages', role: 'marketing', title: 'Edit pages', heading: 'Edit pages', table: 'Site pages', shows: 'Home', api: MARKETING_API },
+  { path: '/marketing/lead-sources', role: 'marketing', title: 'Lead sources', heading: 'Lead sources', table: 'Leads by source', shows: 'Booking form', api: LEAD_SOURCES_API },
+  { path: '/marketing/blogs', role: 'marketing', title: 'Blog', heading: 'Blog posts', table: 'Blog posts', shows: 'Helping your child sleep', api: BLOGS_API },
+  { path: '/marketing/events-cms', role: 'marketing', title: 'Event pages', heading: 'Event pages', table: 'Event pages', shows: 'Parenting workshop', api: EVENT_PAGES_API },
+  { path: '/marketing/event-registrations', role: 'marketing', title: 'Event registrations', heading: 'Event registrations', table: 'Event registrations', shows: 'Lakshmi Nair', api: EVENTS_API },
+  { path: '/marketing/blog-calendar', role: 'marketing', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
+  { path: '/marketing/blog-calendar?view=month', role: 'marketing', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
+  { path: '/marketing/event-results', role: 'marketing', title: 'Event results', heading: 'Event results', table: 'Event results', shows: 'Mindful parenting', api: EVENT_RESULTS_API },
+  { path: '/marketing/assessments', role: 'marketing', title: 'Assessments', heading: 'Assessment pages', table: 'Assessment pages', shows: 'ADHD assessment', drawer: { query: 'assessmentPage=a1', name: 'ADHD assessment' }, api: ASSESSMENT_PAGES_API },
+  { path: '/marketing/tasks', role: 'marketing', title: 'Tasks', shows: 'Call Asha about her package', api: { 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-mkt' } } } },
   // Admins open /marketing in the same shell, with "Marketing › Highlights".
-  { path: '/marketing', role: 'admin', shell: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
-  { path: '/marketing/traffic', role: 'admin', shell: 'admin', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
-  { path: '/marketing/reports', role: 'admin', shell: 'admin', title: 'Reports', heading: 'Reports', shows: 'Booking Funnel', api: MARKETING_API },
-  { path: '/marketing/reports/booking-funnel', role: 'admin', shell: 'admin', title: 'Reports', heading: 'Booking Funnel', table: 'Booking Funnel', shows: 'Started booking', api: MARKETING_API },
-  { path: '/marketing/real-time', role: 'admin', shell: 'admin', title: 'Real-time', heading: 'Real-time', shows: 'Pages they are on', api: MARKETING_API },
-  { path: '/marketing/blog-calendar', role: 'admin', shell: 'admin', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
-  { path: '/marketing/event-results', role: 'admin', shell: 'admin', title: 'Event results', heading: 'Event results', table: 'Event results', shows: 'Mindful parenting', api: EVENT_RESULTS_API },
-  { path: '/marketing/bookings', role: 'admin', shell: 'admin', title: 'Bookings & slots', heading: 'Bookings & slots', table: 'Teams', shows: 'Group A', api: MARKETING_API },
-  { path: '/operations/bookings', role: 'operations', heading: 'Bookings', table: 'Bookings', shows: 'Asha Menon', drawer: { query: 'booking=s1', name: 'Asha Menon' }, api: BOOKINGS_API },
-  { path: '/operations/clients', role: 'operations', heading: 'Clients', table: 'Clients', shows: 'Asha Menon', drawer: { query: 'client=c1', name: 'Asha Menon' }, api: CLIENTS_API },
-  { path: '/operations/leads', role: 'operations', heading: 'Leads', shows: 'Nila Varma', api: LEADS_API },
-  { path: '/operations/rescheduling', role: 'operations', heading: 'Rescheduling requests', table: 'Reschedule requests', shows: 'Asha Menon', api: RESCHEDULE_API },
-  { path: '/staff/documents', role: 'staff', heading: 'My documents', table: 'My documents', shows: 'RCI licence', api: DOCUMENTS_API },
-].map((p) => ({ shell: 'dashboard', ...p }));
+  { path: '/marketing', role: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
+  { path: '/marketing/traffic', role: 'admin', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
+  { path: '/marketing/reports', role: 'admin', title: 'Reports', heading: 'Reports', shows: 'Booking Funnel', api: MARKETING_API },
+  { path: '/marketing/reports/booking-funnel', role: 'admin', title: 'Reports', heading: 'Booking Funnel', table: 'Booking Funnel', shows: 'Started booking', api: MARKETING_API },
+  { path: '/marketing/real-time', role: 'admin', title: 'Real-time', heading: 'Real-time', shows: 'Pages they are on', api: MARKETING_API },
+  { path: '/marketing/blog-calendar', role: 'admin', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
+  { path: '/marketing/event-results', role: 'admin', title: 'Event results', heading: 'Event results', table: 'Event results', shows: 'Mindful parenting', api: EVENT_RESULTS_API },
+  { path: '/marketing/bookings', role: 'admin', title: 'Bookings & slots', heading: 'Bookings & slots', table: 'Teams', shows: 'Group A', api: MARKETING_API },
+  { path: '/operations/bookings', role: 'operations', title: 'Bookings & sessions', heading: 'Bookings', table: 'Bookings', shows: 'Asha Menon', drawer: { query: 'booking=s1', name: 'Asha Menon' }, api: BOOKINGS_API },
+  { path: '/operations/clients', role: 'operations', title: 'Clients', heading: 'Clients', table: 'Clients', shows: 'Asha Menon', drawer: { query: 'client=c1', name: 'Asha Menon' }, api: CLIENTS_API },
+  { path: '/operations/leads', role: 'operations', title: 'Leads', heading: 'Leads', shows: 'Nila Varma', api: LEADS_API },
+  { path: '/operations/rescheduling', role: 'operations', title: 'Rescheduling', heading: 'Rescheduling requests', table: 'Reschedule requests', shows: 'Asha Menon', api: RESCHEDULE_API },
+  { path: '/operations', role: 'operations', title: 'Today', heading: 'Today', shows: 'No sessions today.', api: TASKS_API('u-ops') },
+  { path: '/operations/timeline', role: 'operations', title: 'Client timeline', heading: 'Client timeline' },
+  { path: '/operations/tasks', role: 'operations', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('u-ops') },
+  // Staff's home is its Tasks page.
+  { path: '/staff', role: 'staff', title: 'My tasks', heading: 'Your tasks', shows: 'Call Asha about her package', api: TASKS_API('u-staff') },
+  { path: '/staff/training', role: 'staff', title: 'Training', heading: 'Training', shows: 'Safeguarding basics', api: TRAINING_API },
+  { path: '/staff/documents', role: 'staff', title: 'My documents', heading: 'My documents', table: 'My documents', shows: 'RCI licence', api: DOCUMENTS_API },
+];
+
+/**
+ * Every /finance page as the finance role, with its own menu's titles (story
+ * 16.1). The superadmin opens the same pages in FINANCE_PAGES.
+ */
+export const FINANCE_ROLE_PAGES = [
+  { path: '/finance', title: 'Dashboard', heading: 'Finance overview', shows: 'Total sessions', api: { 'GET /finance/forecast': FORECAST } },
+  { path: '/finance/targets', title: 'Targets & Forecast', shows: 'Sales so far', api: { 'GET /finance/forecast': FORECAST } },
+  { path: '/finance/sessions', title: 'Sessions', heading: 'Session revenue', shows: 'Asha Menon', api: { 'GET /finance/sessions': { sessions: [SESSION], total: 1 } } },
+  { path: '/finance/doctors', title: 'Doctors', heading: 'Therapist earnings', shows: 'Date range' },
+  {
+    path: '/finance/doctors/p1',
+    title: 'Doctors',
+    shows: 'Ravi Rao',
+    api: {
+      'GET /finance/doctors/p1/profile': {
+        doctor: { name: 'Ravi Rao', email: THERAPIST.email },
+        summary: {
+          total_sessions: 0, completed_sessions: 0, upcoming_sessions: 0, cancelled_sessions: 0, gross_revenue: 0,
+          doctor_earnings: 0, company_earnings: 0, payout_paid: 0, payout_pending: 0, payout_not_due: 0,
+        },
+        sessions: [],
+      },
+    },
+  },
+  { path: '/finance/groups', title: 'Groups', heading: 'Therapist groups', table: 'Group performance', shows: 'Group A', api: GROUPS_API },
+  { path: '/finance/users', title: 'Users', shows: 'Users' },
+  { path: '/finance/expenses', title: 'Expenses', heading: 'Expense Management', shows: 'Razorpay settlements' },
+  {
+    path: '/finance/profit-loss',
+    title: 'Profit & Loss',
+    shows: 'Revenue from operations',
+    api: { 'GET /finance/reports/profit-loss': PROFIT_LOSS, 'GET /finance/expense-groups': { categories: [], groups: [], editable: true } },
+  },
+  { path: '/finance/balance-sheet', title: 'Balance Sheet', shows: 'Balance Sheet as at', api: { 'GET /finance/reports/balance-sheet': BALANCE_SHEET } },
+  { path: '/finance/assets', title: 'Fixed Assets', heading: 'Fixed Assets', shows: 'Things bought to use for years' },
+  { path: '/finance/tds', title: 'TDS', shows: 'TDS deducted', api: { 'GET /finance/tds': TDS } },
+  { path: '/finance/income', title: 'Income', heading: 'Income', shows: 'No income entries in this period.', api: { 'GET /finance/income': { income: [] } } },
+  { path: '/finance/payouts', title: 'Payouts', heading: 'Payouts & Payments', shows: 'Pending payouts' },
+  { path: '/finance/receipts', title: 'Receipts', shows: 'Receipt' },
+  { path: '/finance/salaries', title: 'Salaries', heading: 'Salaries' },
+  { path: '/finance/tasks', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('u-fin') },
+].map((p) => ({ role: 'finance', ...p }));
+
+/**
+ * Every /psychologist page as the psychologist role (story 16.1): the five in
+ * its menu, and the four it opens by address (titles from the superadmin's
+ * items, 9.3), and Blog review (from a task).
+ */
+export const PSYCHOLOGIST_ROLE_PAGES = [
+  { path: '/psychologist', title: 'Dashboard', shows: 'Total sessions', api: { 'GET /psychologists/sessions': { sessions: [PSY_SESSION] } } },
+  {
+    path: '/psychologist/sessions',
+    title: 'Sessions',
+    heading: 'Sessions',
+    shows: 'Asha',
+    api: { 'GET /psychologists/sessions': { sessions: [PSY_SESSION] }, 'GET /psychologists/private-notes/status': { hasPassword: false } },
+  },
+  { path: '/psychologist/tasks', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('p1') },
+  { path: '/psychologist/training', title: 'Training', heading: 'Training', shows: 'Safeguarding basics', api: TRAINING_API },
+  { path: '/psychologist/settings', title: 'Settings', heading: 'Calendar & Availability', shows: 'Google Calendar' },
+  { path: '/psychologist/blog-review', title: 'Blog review' },
+].map((p) => ({ role: 'psychologist', ...p }));

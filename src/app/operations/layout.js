@@ -1,27 +1,13 @@
-'use client';
-
-/** /operations - leads, lead to client, clients, bookings, sessions, rescheduling, tasks. */
-import { CalendarDays, ClipboardList, History, Home, PhoneCall, RefreshCw, Users } from 'lucide-react';
+// BoardUI with the Koott theme: the staff stylesheet, imported once per portal by
+// its layout (story 16.1, CM-21); see src/styles/board/koott-theme.css for why it
+// is safe on the site.
 import '@/styles/board/admin.css';
-import DashboardShell from '@/components/dashboard/DashboardShell';
-import RefundRequestsButton from '@/components/ops/RefundRequestsButton';
+import AdminShell from '@/components/admin/AdminShell';
 
-const NAV = [
-  { items: [{ label: 'Today', href: '/operations', icon: Home, exact: true }] },
-  { group: 'Leads', items: [{ label: 'Leads', href: '/operations/leads', icon: PhoneCall }] },
-  { group: 'Clients & sessions', items: [
-    { label: 'Clients', href: '/operations/clients', icon: Users },
-    { label: 'Client timeline', href: '/operations/timeline', icon: History },
-    { label: 'Bookings & sessions', href: '/operations/bookings', icon: CalendarDays },
-    { label: 'Rescheduling', href: '/operations/rescheduling', icon: RefreshCw },
-  ] },
-  { group: 'Work', items: [{ label: 'Tasks', href: '/operations/tasks', icon: ClipboardList }] },
-];
-
+// /operations (leads, clients, bookings, sessions, rescheduling, tasks) sits in the
+// staff shell (story 16.1, PG-07), with the operations menu from
+// src/lib/admin/nav.js and the refund requests button in the top bar. The shell
+// holds the sign-in and role check (PORTAL_ROLES: operations, admins and superadmins).
 export default function OperationsLayout({ children }) {
-  return (
-    <DashboardShell title="Operations" roles={['operations']} nav={NAV} headerActions={(dark) => <RefundRequestsButton dark={dark} />}>
-      {children}
-    </DashboardShell>
-  );
+  return <AdminShell area="operations">{children}</AdminShell>;
 }

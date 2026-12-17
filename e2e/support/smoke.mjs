@@ -5,6 +5,7 @@
 import { expect, test } from '@playwright/test';
 import { routeApi, signIn, watchErrors } from './mockBackend.mjs';
 import { OLD_GREENS, oldGreenEntry } from './oldGreenPages.mjs';
+import { NOT_IN_MENU, ROLE_MENU } from './smokePages.mjs';
 
 /** A fresh context with the project's settings (baseURL, viewport, time zone). */
 export async function newContext(browser, testInfo, extra = {}) {
@@ -87,13 +88,15 @@ function expectNoOldGreen(entry, found) {
 /** The checks every page gets. */
 export async function checkPage(page, entry) {
   const main = page.locator('main');
-  if (entry.shell === 'dashboard') {
-    // DashboardShell: the green sidebar's nav, with this page's link current.
-    await expect(page.locator('nav a[aria-current="page"]').first()).toBeVisible();
-  } else {
-    await expect(page.getByRole('complementary', { name: 'Side menu' }).getByRole('navigation', { name: 'Admin' })).toBeVisible();
-    await expect(topBarTitle(page)).toHaveText(entry.title);
-  }
+  // Every staff page is in the one shell (story 16.1): #admin-main, the side
+  // menu with the role's own items (and none of another role's), the title.
+  await expect(page.locator('main#admin-main')).toBeVisible();
+  const menu = page.getByRole('complementary', { name: 'Side menu' }).getByRole('navigation', { name: 'Admin' });
+  await expect(menu).toBeVisible();
+  const role = entry.role || 'admin';
+  for (const name of ROLE_MENU[role] || []) await expect(menu.getByRole('link', { name, exact: true }), `${role}'s menu: ${name}`).toBeVisible();
+  for (const name of NOT_IN_MENU[role] || []) await expect(menu.getByRole('link', { name, exact: true }), `not ${role}'s menu: ${name}`).toHaveCount(0);
+  await expect(topBarTitle(page)).toHaveText(entry.title);
   if (entry.heading) await expect(main.getByRole('heading', { level: 1, name: entry.heading, exact: true })).toBeVisible();
   if (entry.table) {
     const table = main.getByRole('table', { name: entry.table, exact: true });

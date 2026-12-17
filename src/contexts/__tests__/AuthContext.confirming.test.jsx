@@ -3,15 +3,17 @@
 // when `userData` in storage says admin. AuthContext reports `isConfirming` while a
 // kept profile is checked with GET /auth/profile, and the staff shells wait for it.
 import { useEffect } from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import DashboardShell from '@/components/dashboard/DashboardShell';
+// The staff shell every portal uses since story 16.1 (DashboardShell was its old frame).
+import AdminShell from '@/components/admin/AdminShell';
 
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn(() => ({ auth: { signOut: jest.fn(async () => ({})) } })) }));
 jest.mock('../../analytics', () => ({ identifyUser: jest.fn(), resetUser: jest.fn(), identifyVisitor: jest.fn() }));
 jest.mock('../../lib/observability', () => ({ setUser: jest.fn() }));
 jest.mock('../../components/tasks/TaskDock', () => function TaskDock() { return null; });
+jest.mock('../../components/ops/RefundRequestsButton', () => function RefundRequestsButton() { return null; });
 const mockReplace = jest.fn();
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
@@ -47,8 +49,6 @@ function Probe() {
   return null;
 }
 
-const NAV = [{ items: [{ label: 'Today', href: '/operations', exact: true }] }];
-
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -79,18 +79,26 @@ describe('isConfirming', () => {
 });
 
 describe('a staff shell with userData edited to admin', () => {
-  it('shows nothing until koott-b answers, then the role koott-b holds (Operations, no Admin panel)', async () => {
+  it('shows nothing until koott-b answers, then the role koott-b holds (the Operations menu, no admin menu)', async () => {
     keep(TAMPERED);
     const release = slowProfile(OPS);
-    render(<AuthProvider><DashboardShell title="Operations" roles={['operations']} nav={NAV}><p>page</p></DashboardShell></AuthProvider>);
+    render(<AuthProvider><AdminShell area="operations"><p>page</p></AdminShell></AuthProvider>);
     // While koott-b is asked: no menu, no page, and the stored "admin" shown nowhere.
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     expect(screen.queryByText('page')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Today' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Daily work')).not.toBeInTheDocument();
     expect(screen.queryByText('Admin')).not.toBeInTheDocument();
     expect(screen.queryByText('Admin panel')).not.toBeInTheDocument();
 
     await release();
     expect(await screen.findByText('page')).toBeInTheDocument();
+    const menu = within(screen.getByRole('complementary', { name: 'Side menu' }));
+    expect(menu.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/operations');
+    expect(menu.getByRole('link', { name: 'Leads' })).toHaveAttribute('href', '/operations/leads');
+    expect(menu.queryByText('Daily work')).not.toBeInTheDocument();
+    expect(menu.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu' }));
     expect(screen.getAllByText('Operations').length).toBeGreaterThan(0);
     expect(screen.queryByText('Admin')).not.toBeInTheDocument();
     expect(screen.queryByText('Admin panel')).not.toBeInTheDocument();

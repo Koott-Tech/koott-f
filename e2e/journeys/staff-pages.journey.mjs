@@ -7,7 +7,8 @@
 //     story's DevTools check) → /, and no admin markup arrives;
 //   - an admin's cookie → the admin page, as before;
 //   - a cookie of another staff role with userData edited to "admin" → the portal
-//     the cookie allows, and its menu shows the role koott-b returned.
+//     the cookie allows, and its menu shows the role koott-b returned (since story
+//     16.1 every portal is in the one shell, with the role's own menu from nav.js).
 
 import { expect, test } from '@playwright/test';
 import { SESSION_COOKIE, sessionToken } from '../support/mock/session.mjs';
@@ -127,12 +128,25 @@ test.describe('the server checks staff pages', () => {
 
     const res = await page.goto('/operations');
     expect(res.request().redirectedFrom()).toBeNull();
-    const sidebar = page.getByRole('complementary').first();
-    // The first menu drawn already carries koott-b's role.
-    await expect(sidebar.getByRole('link', { name: 'Today' })).toBeVisible();
-    expect(await sidebar.innerText()).toContain('Operations');
+    // Every portal is in the one staff shell since story 16.1: its side menu is
+    // the role's own (nav.js), and the account menu names the role.
+    const sidebar = page.getByRole('complementary', { name: 'Side menu' });
+    // The first menu drawn already carries koott-b's role: the Operations menu.
+    await expect(sidebar.getByRole('link', { name: 'Today', exact: true })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Leads', exact: true })).toHaveAttribute('href', '/operations/leads');
+    await expect(sidebar.getByRole('link', { name: 'Client timeline', exact: true })).toBeVisible();
+    // Never the admin menu, nor anything saying Admin.
+    await expect(sidebar.getByRole('link', { name: 'Home', exact: true })).toHaveCount(0);
+    await expect(sidebar.getByText('Daily work')).toHaveCount(0);
     expect(await sidebar.innerText()).not.toMatch(/\bAdmin\b/);
     await expect(sidebar.getByRole('link', { name: 'Admin panel' })).toHaveCount(0);
+    // The shell's admin-only calls are never made (the Today page's own call to
+    // /admin/sessions/all is the page's, as before).
+    expect(api.requests.filter((r) => /^\/admin\/(nav-counts|inbox|search)/.test(r.path)), 'admin-only shell calls').toEqual([]);
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    const account = page.getByRole('dialog', { name: 'Account' }).or(page.getByLabel('Account', { exact: true }));
+    await expect(account.getByText('Operations', { exact: true })).toBeVisible();
+    await expect(account.getByText('Admin', { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('userData')).role)).toBe('operations');
     expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
     expect(api.cspViolations, 'report-only CSP violations').toEqual([]);

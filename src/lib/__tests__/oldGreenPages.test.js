@@ -5,9 +5,11 @@
  * removes it (16.2 or 16.3). The kit pages are never on it.
  */
 import { OLD_GREEN_PAGES, OLD_GREEN_PAGES_MAX, OLD_GREENS, oldGreenEntry } from '../../../e2e/support/oldGreenPages.mjs';
-import { ADMIN_PAGES, DASHBOARD_PAGES, FINANCE_PAGES, PSYCHOLOGIST_PAGES } from '../../../e2e/support/smokePages.mjs';
+import {
+  ADMIN_PAGES, DASHBOARD_PAGES, FINANCE_PAGES, PSYCHOLOGIST_PAGES, FINANCE_ROLE_PAGES, PSYCHOLOGIST_ROLE_PAGES,
+} from '../../../e2e/support/smokePages.mjs';
 
-const SMOKE = [...ADMIN_PAGES, ...FINANCE_PAGES, ...PSYCHOLOGIST_PAGES, ...DASHBOARD_PAGES];
+const SMOKE = [...ADMIN_PAGES, ...FINANCE_PAGES, ...PSYCHOLOGIST_PAGES, ...DASHBOARD_PAGES, ...FINANCE_ROLE_PAGES, ...PSYCHOLOGIST_ROLE_PAGES];
 const key = (e) => `${e.path} (${e.role || 'admin'})`;
 
 describe('OLD_GREEN_PAGES', () => {

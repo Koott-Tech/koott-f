@@ -13,6 +13,8 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('../../tasks/TaskDock', () => function TaskDock() { return <div data-testid="task-dock" />; });
+jest.mock('../../ops/RefundRequestsButton', () => function RefundRequestsButton() { return <button type="button">Refund requests</button>; });
+jest.mock('../../safety/SafetyAlertButton', () => function SafetyAlertButton({ compact }) { return <button type="button" data-compact={String(Boolean(compact))}>Urgent safety concern</button>; });
 const mockApi = {
   getNavCounts: jest.fn(),
   getInbox: jest.fn(),
@@ -275,5 +277,118 @@ describe('AdminShell as marketing (S7.1)', () => {
     mockPath = '/marketing/blogs/12/edit';
     render(<AdminShell area="marketing"><SidebarProbe /></AdminShell>);
     expectSidebar('folded');
+  });
+});
+
+// Story 16.1 (PG-07): the five portals that had their own frames now sit in the
+// shell, each with its role's menu, tabs and home, and the old layouts' extras.
+describe('AdminShell for the other portals (16.1)', () => {
+  const PORTALS = [
+    { area: 'finance', path: '/finance/receipts', title: 'Receipts', home: 'Koott finance home', tabs: ['Dashboard', 'Tasks'], items: ['Dashboard', 'Receipts', 'Salaries', 'Tasks'] },
+    { area: 'hr', path: '/hr/teams', title: 'Teams', group: 'People', home: 'Koott HR home', tabs: ['People', 'Tasks'], items: ['People', 'Teams', 'Calendar sync', 'Job postings'] },
+    { area: 'operations', path: '/operations/timeline', title: 'Client timeline', group: 'Clients & sessions', home: 'Koott operations home', tabs: ['Today', 'Tasks'], items: ['Today', 'Leads', 'Client timeline', 'Tasks'] },
+    { area: 'staff', path: '/staff/training', title: 'Training', home: 'Koott staff home', tabs: ['My tasks', 'Training'], items: ['My tasks', 'Training', 'My documents'] },
+    { area: 'psychologist', path: '/psychologist/sessions', title: 'Sessions', home: 'Koott psychologist home', tabs: ['Dashboard', 'Tasks'], items: ['Dashboard', 'Sessions', 'Tasks', 'Training', 'Settings'] },
+  ];
+
+  it.each(PORTALS)('$area: the role\'s menu, title, active item, logo, tabs, the task dock, inside .board-legacy', ({ area, path, title, group, home, tabs, items }) => {
+    mockAuth = authAs(area);
+    mockPath = path;
+    render(<AdminShell area={area}><p>the page</p></AdminShell>);
+    expect(screen.getByText('the page').closest('main')).toHaveClass('board-legacy');
+    expect(screen.getByText('the page').closest('main')).toHaveAttribute('id', 'admin-main');
+    expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#admin-main');
+    const side = within(screen.getByRole('complementary', { name: 'Side menu' }));
+    for (const name of items) expect(side.getByRole('link', { name })).toHaveAttribute('href', expect.stringMatching(new RegExp(`^/${area}(/|$)`)));
+    expect(side.getByRole('link', { name: title, current: 'page' })).toHaveAttribute('href', path);
+    // Never the admin menu.
+    expect(side.queryByText('Daily work')).not.toBeInTheDocument();
+    expect(side.queryByRole('link', { name: 'Bookings' })).not.toBeInTheDocument();
+    expect(side.getByRole('link', { name: home })).toHaveAttribute('href', `/${area}`);
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+    if (group) expect(screen.getByText(group, { selector: 'li' })).toBeInTheDocument();
+    const tabBar = within(screen.getByRole('navigation', { name: 'Tabs' }));
+    expect(tabBar.getAllByRole('link').map((a) => a.textContent)).toEqual(tabs);
+    expect(tabBar.getByRole('button', { name: 'Search' })).toBeInTheDocument();
+    expect(tabBar.getByRole('button', { name: 'More' })).toBeInTheDocument();
+    expect(screen.getByTestId('task-dock')).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it.each(PORTALS)('$area: no admin-only call (counts, inbox, search), no bell, no What\'s new; ⌘K lists "Go to" only', async ({ area, path }) => {
+    jest.useFakeTimers();
+    try {
+      mockAuth = authAs(area);
+      mockPath = path;
+      render(<AdminShell area={area}><p>x</p></AdminShell>);
+      expect(screen.queryByRole('button', { name: /^Inbox/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /What.s new/i })).not.toBeInTheDocument();
+      act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true })); });
+      const palette = screen.getByRole('dialog', { name: 'Go to a page' });
+      fireEvent.change(within(palette).getByRole('searchbox'), { target: { value: 'asha' } });
+      await act(async () => { jest.advanceTimersByTime(5 * 60_000); });
+      act(() => { window.dispatchEvent(new Event('focus')); });
+      expect(mockApi.getNavCounts).not.toHaveBeenCalled();
+      expect(mockApi.getInbox).not.toHaveBeenCalled();
+      expect(mockApi.markInboxSeen).not.toHaveBeenCalled();
+      expect(mockApi.searchAdmin).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('puts the refund requests button in /operations\' top bar and the urgent safety button in /psychologist\'s, nowhere else', () => {
+    const bar = () => within(screen.getByRole('banner'));
+    for (const { area, path } of PORTALS) {
+      mockAuth = authAs(area);
+      mockPath = path;
+      const { unmount } = render(<AdminShell area={area}><p>x</p></AdminShell>);
+      expect([area, bar().queryAllByRole('button', { name: 'Refund requests' }).length]).toEqual([area, area === 'operations' ? 1 : 0]);
+      expect([area, bar().queryAllByRole('button', { name: 'Urgent safety concern' }).length]).toEqual([area, area === 'psychologist' ? 1 : 0]);
+      unmount();
+    }
+    expect(screen.queryByRole('button', { name: 'Urgent safety concern' })).not.toBeInTheDocument();
+    mockAuth = authAs('psychologist');
+    mockPath = '/psychologist';
+    render(<AdminShell area="psychologist"><p>x</p></AdminShell>);
+    expect(screen.getByRole('button', { name: 'Urgent safety concern' })).toHaveAttribute('data-compact', 'true');
+  });
+
+  it('admins in /operations and /hr keep their own menu, the page\'s title, the admin extras and the portal\'s controls', async () => {
+    mockAuth = authAs('admin');
+    mockPath = '/operations/timeline';
+    render(<AdminShell area="operations"><p>timeline</p></AdminShell>);
+    const side = within(screen.getByRole('complementary', { name: 'Side menu' }));
+    expect(side.getByRole('group', { name: 'Daily work' })).toBeInTheDocument();
+    expect(side.queryByRole('link', { name: 'Client timeline' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Client timeline' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Refund requests' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Inbox, 3 unread' })).toBeInTheDocument();
+    expect(mockApi.getNavCounts).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps admins out of /psychologist and every other role out of a portal not theirs', () => {
+    const cases = [['admin', 'psychologist', '/admin'], ['hr', 'finance', '/hr'], ['finance', 'hr', '/finance'], ['staff', 'operations', '/staff'], ['operations', 'staff', '/operations'], ['psychologist', 'admin', '/psychologist'], ['marketing', 'finance', '/marketing'], ['client', 'staff', '/']];
+    for (const [role, area, to] of cases) {
+      replace.mockClear();
+      mockAuth = authAs(role);
+      mockPath = `/${area}`;
+      const { unmount } = render(<AdminShell area={area}><p>secret</p></AdminShell>);
+      expect([role, area, screen.queryByText('secret')]).toEqual([role, area, null]);
+      expect([role, area, replace.mock.calls]).toEqual([role, area, [[to]]]);
+      unmount();
+    }
+  });
+
+  it('sends a signed-out visitor to the Log In popup with the page to come back to', () => {
+    for (const { area, path } of PORTALS) {
+      replace.mockClear();
+      mockAuth = authAs(null);
+      mockPath = path;
+      const { unmount } = render(<AdminShell area={area}><p>secret</p></AdminShell>);
+      expect(screen.queryByText('secret')).not.toBeInTheDocument();
+      expect(replace).toHaveBeenCalledWith(`/?login=1&next=${encodeURIComponent(path)}`);
+      unmount();
+    }
   });
 });
