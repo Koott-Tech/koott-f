@@ -1,0 +1,174 @@
+'use client';
+
+/**
+ * Reschedule or cancel, in one sheet on the session (story 5.2; EX-14, EX-5; Flow 2).
+ * It replaced /dashboard's ManageMenu, UpdateSheet, LateSheet, SwitchSheet and the two
+ * RescheduleModals, with their rules (changeRules), calls and words. Session details,
+ * Account and My sessions' next card open it; the URL and the screen under it do not
+ * change. It is the shared Sheet: one at a time, Esc, the veil and Back close it, focus
+ * goes back to the button that opened it, the WhatsApp button steps aside.
+ *
+ *   const change = useChangeSheet({ onChanged: reload, timeZone });
+ *   change.open(session)               the choices ("Reschedule or cancel")
+ *   change.open(session, 'cancel')     straight at a choice (the ⋮ menu's keys:
+ *                                      'reschedule' | 'change-therapist' | 'cancel')
+ *   {change.sheet}                     inside the page's 12 Dec root (its portal)
+ *
+ * Steps: choices → time (→ approval) | cancel | switch → switch-time, and the late step
+ * (inside 24 hours, a request already with the team, or a change only the team can
+ * make). koott-b decides every cancel, refund, move and switch; the sheet shows its
+ * words. After a change `onChanged` runs (the page reads the session again) and the
+ * account's cached reads are forgotten (clearClientReads). A move ends with the toast
+ * "Moved to <day>, <time>" in the client's zone, a switch with today's toast.
+ */
+
+import { useCallback, useRef, useState } from 'react';
+import { clientApi } from '@/lib/api/client';
+import { clearClientReads } from '@/lib/api/useApi';
+import { Sheet } from '@/components/primitives/Sheet';
+import { showToast } from '@/components/primitives/Toast';
+import { clientTimeZone } from '@/lib/sessionSlots';
+import {
+  approvalReason, firstStep, kindOfMenuKey, lateCopy, movedToast, rescheduleBody, sessionLine, slotKindOf, switchBody,
+} from './changeRules';
+import { CancelStep, ChoicesStep, LateStep, NoteStep, SwitchList } from './ChangeSteps';
+import { TimeStep } from './TimeStep';
+
+const REQUEST_SENT = /request sent/i;
+
+function startView(session, kind) {
+  if (!session) return { step: 'choices' };
+  return kind ? firstStep(kind, session, Date.now()) : { step: 'choices' };
+}
+
+export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZone }) {
+  const [view, setView] = useState(() => startView(session, kind));
+  // The approval rule is judged when the sheet opens (koott-b judges it again).
+  const [approval] = useState(() => (session ? approvalReason(session, Date.now()) : ''));
+  const [phase, setPhase] = useState('pick');
+  const tz = timeZone || clientTimeZone();
+
+  const changed = useCallback(() => {
+    clearClientReads();
+    onChanged?.();
+  }, [onChanged]);
+
+  if (!session) return null;
+
+  const go = (k) => { setPhase('pick'); setView(startView(session, k)); };
+  const toLate = (k, reason) => { setPhase('pick'); setView({ step: 'late', kind: k, reason }); };
+
+  let title = 'Manage your session';
+  let body = null;
+  switch (view.step) {
+    case 'late':
+      title = lateCopy(view.kind).title;
+      body = <LateStep session={session} kind={view.kind} reason={view.reason} onSent={changed} onClose={onClose} />;
+      break;
+    case 'cancel':
+      title = 'Update your session';
+      body = <CancelStep session={session} onDone={changed} onLate={(reason) => toLate('cancel', reason)} onClose={onClose} />;
+      break;
+    case 'time':
+      title = phase === 'approve' ? 'Reschedule Request Approval Required' : 'Reschedule Session';
+      body = (
+        <TimeStep
+          psychologistId={session.psychologist_id}
+          kind={slotKindOf(session)}
+          tz={tz}
+          submitLabel="Reschedule Session"
+          approval={approval}
+          fallbackError="Failed to reschedule session"
+          submit={(slot, reason) => clientApi.rescheduleSession(session.id, rescheduleBody(session, slot, reason))}
+          onSuccess={(res, slot) => {
+            changed();
+            if (REQUEST_SENT.test(res?.message || '')) { setView({ step: 'note', text: res.message }); return; }
+            onClose();
+            showToast(movedToast(slot, tz));
+          }}
+          onTeam={(e) => toLate('reschedule', e.message)}
+          onPhase={setPhase}
+        />
+      );
+      break;
+    case 'switch':
+      title = 'Change therapist';
+      body = (
+        <SwitchList
+          session={session}
+          onPick={(therapist) => setView({ step: 'switch-time', therapist })}
+        />
+      );
+      break;
+    case 'switch-time': {
+      const name = view.therapist?.name;
+      title = `Choose a time with ${name || 'your new therapist'}`;
+      body = (
+        <TimeStep
+          psychologistId={view.therapist.id}
+          kind={slotKindOf(session)}
+          tz={tz}
+          submitLabel="Switch therapist"
+          fallbackError="Failed to reschedule session"
+          submit={(slot) => clientApi.switchTherapist(session.id, switchBody(view.therapist, slot))}
+          onSuccess={() => {
+            changed();
+            onClose();
+            showToast(`Your session is now with ${name || 'your new therapist'}. The new link is on its way.`);
+          }}
+          onTeam={(e) => toLate('switch', e.message)}
+        />
+      );
+      break;
+    }
+    case 'note':
+      title = 'Reschedule Session';
+      body = <NoteStep text={view.text} onClose={onClose} />;
+      break;
+    default:
+      body = <ChoicesStep session={session} onPick={go} />;
+  }
+
+  return (
+    <Sheet
+      isOpen={isOpen}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      title={title}
+      description={sessionLine(session)}
+    >
+      <div data-change-sheet="" data-step={view.step}>{body}</div>
+    </Sheet>
+  );
+}
+
+/**
+ * The page's side: which session the sheet is about, and open / close. Opened from a
+ * ⋮ menu, it waits a frame so the menu has closed and handed focus back to its ⋮
+ * first (the sheet then returns focus there).
+ */
+export function useChangeSheet({ onChanged, timeZone } = {}) {
+  const [target, setTarget] = useState(null); // { session, kind, n, open }
+  const seq = useRef(0);
+  const open = useCallback((session, key) => {
+    if (!session) return;
+    seq.current += 1;
+    const next = { session, kind: kindOfMenuKey(key), n: seq.current, open: true };
+    if (key && typeof window !== 'undefined') window.requestAnimationFrame(() => setTarget(next));
+    else setTarget(next);
+  }, []);
+  const close = useCallback(() => setTarget((t) => (t ? { ...t, open: false } : t)), []);
+  const sheet = target ? (
+    <ChangeSheet
+      key={target.n}
+      session={target.session}
+      kind={target.kind}
+      isOpen={target.open}
+      onClose={close}
+      onChanged={onChanged}
+      timeZone={timeZone}
+    />
+  ) : null;
+  return { open, close, sheet, isOpen: Boolean(target?.open) };
+}
+
+export default ChangeSheet;

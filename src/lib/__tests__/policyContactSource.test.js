@@ -117,7 +117,6 @@ describe('lib/contact', () => {
     expect(operationsWhatsappUrl("Hi Koott, I'd like")).toBe("https://wa.me/918606040400?text=Hi%20Koott%2C%20I'd%20like");
     jest.isolateModules(() => {
       process.env.NEXT_PUBLIC_OPERATIONS_WHATSAPP = '+91 90000 00000';
-      // eslint-disable-next-line global-require
       expect(require('../contact').operationsWhatsappUrl('x')).toBe('https://wa.me/919000000000?text=x');
       delete process.env.NEXT_PUBLIC_OPERATIONS_WHATSAPP;
     });

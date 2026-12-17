@@ -1,0 +1,210 @@
+/* The change sheet's steps (story 5.2). No Figma frame draws them (H97): the surface is
+   the shared Sheet (8074:13727's sheet: r24, the 36×4 grip, the black-60 veil, the 34
+   close); the choice rows take the ⋮ menu's row look (10229:16659: 16 icons, 14/20
+   medium in text-body, a hairline card); the day and time picker is Booking's own
+   SlotStep (7858:85753); the callouts take the status roles. Tokens only. */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+}
+
+/* ── the choices ── */
+.rows {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-card);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+}
+.row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: var(--spacing-k-tap-min);
+  margin: 0;
+  padding: var(--spacing-k-12);
+  border: 0;
+  background: none;
+  color: var(--color-k-text-body);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.row + .row { border-top: var(--k-stroke-default) solid var(--color-k-border-default); }
+.row:hover { background: var(--color-k-surface-hover); }
+.row:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: -2px;
+}
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.rowTitle {
+  font-size: var(--text-k-body-medium);
+  line-height: var(--text-k-body-medium--line-height);
+  font-weight: var(--text-k-body-medium--font-weight);
+}
+.rowSub {
+  overflow: hidden;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chev { color: var(--color-k-icon-muted); }
+.cancelRow { align-self: center; }
+
+/* ── words ── */
+.note {
+  margin: 0;
+  color: var(--color-k-text-body);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-6);
+  margin: 0;
+  padding: var(--spacing-k-12);
+  border-radius: var(--radius-k-12);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-quiet);
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.box strong { color: var(--color-k-text-primary); font-weight: 600; }
+.boxWarn {
+  background: var(--color-k-status-warning-bg);
+  color: var(--color-k-status-warning-text);
+}
+.boxWarn strong { color: inherit; }
+.ok {
+  margin: 0;
+  padding: var(--spacing-k-12);
+  border-radius: var(--radius-k-12);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-status-success-bg);
+  color: var(--color-k-status-success-text);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.error {
+  margin: 0;
+  padding: var(--spacing-k-10);
+  border-radius: var(--radius-k-10);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-status-error-bg);
+  color: var(--color-k-status-error-text);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.list {
+  margin: 0;
+  padding-left: var(--spacing-k-20);
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.actions {
+  display: grid;
+  gap: var(--spacing-k-10);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-k-10);
+}
+.muted {
+  margin: 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+
+/* ── change therapist: the list ── */
+.therapist {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-k-10) var(--spacing-k-12);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: var(--radius-k-12);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  color: var(--color-k-text-body);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.therapist:hover { border-color: var(--color-k-border-brand); }
+.therapist:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.go {
+  color: var(--color-k-text-brand);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.therapists {
+  display: grid;
+  gap: var(--spacing-k-8);
+}
+
+/* ── a time taken meanwhile (SlotUnavailablePopup's words, inside the sheet) ── */
+.taken {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-8);
+  padding: var(--spacing-k-16);
+  border-radius: var(--radius-k-16);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-status-warning-bg);
+  color: var(--color-k-status-warning-text);
+}
+.takenTitle {
+  margin: 0;
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-body-medium);
+  line-height: var(--text-k-body-medium--line-height);
+  font-weight: 600;
+}
+.takenText {
+  margin: 0;
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.suggest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-2);
+  padding: var(--spacing-k-10) var(--spacing-k-12);
+  border-radius: var(--radius-k-12);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-status-success-bg);
+  color: var(--color-k-status-success-text);
+  font-size: var(--text-k-caption);
+  line-height: var(--text-k-caption--line-height);
+}
+.suggest strong {
+  font-size: var(--text-k-body-medium);
+  line-height: var(--text-k-body-medium--line-height);
+}
