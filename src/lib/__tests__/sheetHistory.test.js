@@ -1,0 +1,104 @@
+/** @jest-environment jsdom */
+import { KEY, resetSheetHistoryForTests, sheetHistory } from '@/lib/sheetHistory';
+
+// Story 3.12, requirement 3: Back closes an open sheet first, and a sheet closed
+// another way leaves no extra Back step behind.
+
+// jsdom traverses on a timer; our listener may stop the event, so wait it out.
+const settle = () => new Promise((resolve) => { setTimeout(resolve, 30); });
+const back = async () => { window.history.back(); await settle(); };
+
+let pageListener;
+beforeEach(() => {
+  resetSheetHistoryForTests();
+  window.history.replaceState({ page: 'base' }, '', '/service-page/meera');
+  pageListener = jest.fn();
+  window.addEventListener('popstate', pageListener);
+});
+afterEach(() => window.removeEventListener('popstate', pageListener));
+
+describe('sheetHistory', () => {
+  test('opening holds one entry with the same address; Back closes the sheet and stays', async () => {
+    const close = jest.fn();
+    const release = sheetHistory.open('a', close);
+    expect(window.history.state[KEY]).toBeTruthy();
+    expect(window.location.pathname).toBe('/service-page/meera');
+
+    await back();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe('/service-page/meera');
+    expect(window.history.state).toEqual({ page: 'base' });
+    // The router's own listener never hears this pop.
+    expect(pageListener).not.toHaveBeenCalled();
+    release(); // the sheet's own cleanup after closing: nothing more
+    expect(sheetHistory.isOnTop()).toBe(false);
+  });
+
+  test('closed by its button: the next Back steps over the entry', async () => {
+    const close = jest.fn();
+    const release = sheetHistory.open('a', close);
+    release();
+    expect(sheetHistory.isOnTop()).toBe(true);
+    // Back lands on the page's own entry, which goes back once more at once.
+    const spy = jest.spyOn(window.history, 'back');
+    await back();
+    expect(close).not.toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+  });
+
+  test('a second sheet over a closed one reuses its entry', async () => {
+    sheetHistory.open('a', jest.fn())();
+    const b = jest.fn();
+    sheetHistory.open('b', b);
+    await back();
+    expect(b).toHaveBeenCalledTimes(1);
+    expect(window.history.state).toEqual({ page: 'base' }); // one Back: on the page's own entry
+  });
+
+  test('one sheet replacing another keeps the one entry, and Back closes the new one', async () => {
+    const a = jest.fn();
+    const b = jest.fn();
+    const releaseA = sheetHistory.open('a', a);
+    sheetHistory.open('b', b);
+    releaseA(); // a closing because b replaced it
+    await back();
+    expect(window.history.state).toEqual({ page: 'base' });
+    expect(a).not.toHaveBeenCalled();
+    expect(b).toHaveBeenCalledTimes(1);
+  });
+
+  test('a move to another page while the entry is on top replaces it', async () => {
+    sheetHistory.open('a', jest.fn());
+    window.history.pushState({ next: 1 }, '', '/book/meera');
+    expect(window.location.pathname).toBe('/book/meera');
+    expect(sheetHistory.isOnTop()).toBe(false);
+    await back();
+    // Back from the new page lands on the page itself, not on the sheet's entry.
+    expect(window.location.pathname).toBe('/service-page/meera');
+    expect(window.history.state).toEqual({ page: 'base' });
+  });
+
+  test('a rewrite of the address while open keeps the entry ours', async () => {
+    const close = jest.fn();
+    sheetHistory.open('a', close);
+    window.history.replaceState({ tidy: 1 }, '', '/service-page/meera?x=1');
+    expect(sheetHistory.isOnTop()).toBe(true);
+    await back();
+    expect(close).toHaveBeenCalledTimes(1);
+    // The page keeps the newer address.
+    expect(window.location.search).toBe('?x=1');
+  });
+
+  test("stepOff: the page's own Back pops the entry first, then decides", async () => {
+    expect(sheetHistory.stepOff(jest.fn())).toBe(false);
+    const close = jest.fn();
+    sheetHistory.open('a', close);
+    const then = jest.fn();
+    expect(sheetHistory.stepOff(then)).toBe(true);
+    await settle();
+    expect(then).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
+    expect(window.history.state).toEqual({ page: 'base' });
+  });
+});
