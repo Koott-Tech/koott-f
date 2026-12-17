@@ -358,17 +358,48 @@ describe('AdminShell for the other portals (16.1)', () => {
     expect(screen.getByRole('button', { name: 'Urgent safety concern' })).toHaveAttribute('data-compact', 'true');
   });
 
-  it('admins in /operations and /hr keep their own menu, the page\'s title, the admin extras and the portal\'s controls', async () => {
-    mockAuth = authAs('admin');
-    mockPath = '/operations/timeline';
-    render(<AdminShell area="operations"><p>timeline</p></AdminShell>);
-    const side = within(screen.getByRole('complementary', { name: 'Side menu' }));
-    expect(side.getByRole('group', { name: 'Daily work' })).toBeInTheDocument();
-    expect(side.queryByRole('link', { name: 'Client timeline' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Client timeline' })).toBeInTheDocument();
-    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Refund requests' })).toBeInTheDocument();
+  it('admins in /operations keep their own menu, the page\'s title, the bell and the portal\'s controls, with no nav-counts poll', async () => {
+    jest.useFakeTimers();
+    try {
+      mockAuth = authAs('admin');
+      mockPath = '/operations/timeline';
+      render(<AdminShell area="operations"><p>timeline</p></AdminShell>);
+      const side = within(screen.getByRole('complementary', { name: 'Side menu' }));
+      expect(side.getByRole('group', { name: 'Daily work' })).toBeInTheDocument();
+      expect(side.queryByRole('link', { name: 'Client timeline' })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Client timeline' })).toBeInTheDocument();
+      expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Refund requests' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Inbox' })).toBeInTheDocument();
+      await act(async () => { jest.advanceTimersByTime(5 * 60_000); });
+      act(() => { window.dispatchEvent(new Event('focus')); });
+      // The old frame here made no /api/admin call: neither does the shell (req 3).
+      expect(mockApi.getNavCounts).not.toHaveBeenCalled();
+      expect(mockApi.getInbox).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it.each(['admin', 'superadmin', 'marketing'])('polls nav counts for admins in /%s, as before 16.1', async (area) => {
+    mockAuth = authAs('superadmin');
+    mockPath = area === 'marketing' ? '/marketing' : '/admin';
+    render(<AdminShell area={area}><p>x</p></AdminShell>);
     expect(await screen.findByRole('button', { name: 'Inbox, 3 unread' })).toBeInTheDocument();
     expect(mockApi.getNavCounts).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['finance', 'hr', 'operations', 'staff'])('makes no nav-counts call for admins and superadmins in /%s', (area) => {
+    for (const role of ['admin', 'superadmin']) {
+      mockAuth = authAs(role);
+      mockPath = `/${area}`;
+      const { unmount } = render(<AdminShell area={area}><p>x</p></AdminShell>);
+      expect(screen.getByText('x')).toBeInTheDocument();
+      unmount();
+    }
+    mockAuth = authAs('superadmin');
+    mockPath = '/psychologist';
+    render(<AdminShell area="psychologist"><p>y</p></AdminShell>);
+    expect(mockApi.getNavCounts).not.toHaveBeenCalled();
   });
 
   it('keeps admins out of /psychologist and every other role out of a portal not theirs', () => {

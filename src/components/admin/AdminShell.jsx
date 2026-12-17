@@ -77,6 +77,13 @@ const AREA_ACTIONS = {
   psychologist: () => <SafetyAlertButton compact />,
 };
 
+/**
+ * The areas whose shell polls GET /admin/nav-counts for admins (S1.4): the ones
+ * that had AdminShell before story 16.1. /api/admin/* allows 100 requests per 15
+ * minutes per person, so the portals that joined in 16.1 add no poll.
+ */
+const COUNTED_AREAS = ['admin', 'superadmin', 'marketing'];
+
 /** The logo link's name, per home (the role's dashboard). */
 const HOME_NAMES = {
   '/admin': 'admin',
@@ -134,8 +141,11 @@ export default function AdminShell({ area = 'admin', children }) {
   const activeHref = ready ? matchNav(pathname, role)?.item.href ?? null : null;
   const { title, group } = ready ? pageTitleFor(pathname, role) : { title: '', group: null };
   // Only once the shell may show (koott-b has confirmed the role): never for a role
-  // read from storage alone (story 10.3).
-  const { counts, refresh: refreshCounts } = useNavCounts(ready ? role : null);
+  // read from storage alone (story 10.3). And only in the areas whose shell polled
+  // them before story 16.1 (COUNTED_AREAS): an admin who opens /hr or /operations
+  // makes no /api/admin call the old frame there did not make (the bell, search
+  // and What's new stay; they ask only when used).
+  const { counts, refresh: refreshCounts } = useNavCounts(ready && COUNTED_AREAS.includes(area) ? role : null);
   // Pages read the same counts (Home's queue) instead of asking again.
   const countsValue = useMemo(() => ({ counts, refresh: refreshCounts }), [counts, refreshCounts]);
 
