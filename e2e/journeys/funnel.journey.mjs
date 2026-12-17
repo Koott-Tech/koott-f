@@ -99,7 +99,12 @@ test('UJ-1: Home → listing → profile → Book signed out → Session booked,
     await page.goto('/');
     // Home has drawn its cards (hydrated) before the link is tapped, as listing.journey waits.
     await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
-    await page.getByRole('link', { name: 'View all therapists' }).click();
+    // Scroll first and let Home's fixed bar settle (data-bar), or a tap during its
+    // swap is lost (seen on Linux).
+    const viewAll = page.getByRole('link', { name: 'View all therapists' });
+    await viewAll.scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-bar="down"]')).toHaveCount(1);
+    await viewAll.click();
     await expect(page).toHaveURL((u) => u.pathname === LISTING);
     await expect(card(page, THERAPIST_SLUG)).toBeVisible();
   });
