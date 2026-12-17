@@ -1,6 +1,5 @@
 'use client';
 
-import { Button } from '@/components/primitives/Button';
 import { inr } from '@/lib/format';
 import s from './States.module.css';
 
@@ -19,10 +18,11 @@ const TICK = (
 /**
  * Session booked (Figma 7858:85911 then 7858:85923): the pale-lime band, the solid
  * lime badge on its edge with the white sparkle and then the white tick, and Figma's
- * text colours. The heading, the move-on and "View my booking" stay as 4.2 leaves
- * them; the two beats stay as today's until 4.4.
+ * text colours. No button (Figma draws none; story 4.2): the page moves on by itself
+ * (useBookedMoveOn, BookedExit). The two beats stay as today's until 4.4.
+ * `paidDone.saved` (optional): "You saved ₹…" under the heading when above 0.
  */
-export function BookedState({ paidDone, settled, onView }) {
+export function BookedState({ paidDone, settled }) {
   return (
     <div className={`${s.screen} ${s.booked}${settled ? ` ${s.settled}` : ''}`} data-booking-state="booked">
       <span className={s.band} aria-hidden="true" />
@@ -32,10 +32,9 @@ export function BookedState({ paidDone, settled, onView }) {
         </span>
         <div className={s.text}>
           <p className={s.h}>Session booked</p>
-          {paidDone.saved > 0 && <p className={s.saved}>You saved {inr(paidDone.saved)}</p>}
+          {paidDone?.saved > 0 && <p className={s.saved}>You saved {inr(paidDone.saved)}</p>}
         </div>
       </div>
-      <Button size="lg" fullWidth className={s.go} onPress={onView}>View my booking</Button>
     </div>
   );
 }

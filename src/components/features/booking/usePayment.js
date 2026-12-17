@@ -40,7 +40,6 @@ export function usePayment({
   const [confirming, setConfirming] = useState(false);
   const [booked, setBooked] = useState(null);
   const [paidDone, setPaidDone] = useState(null);
-  const [bookedSettled, setBookedSettled] = useState(false);
   /* The coupon. The code is all the client ever sends: the server re-checks it when
      the order is created and decides the amount. */
   const [couponText, setCouponText] = useState('');
@@ -264,19 +263,12 @@ export function usePayment({
     if (pendingPay && user) { setPendingPay(false); pay(); }
   }, [pendingPay, user, pay]);
 
-  /* Booked plays in two beats (sparkle, then the check); 4.4 owns the motion. */
-  useEffect(() => {
-    if (!paidDone) { setBookedSettled(false); return undefined; }
-    const t = setTimeout(() => setBookedSettled(true), 700);
-    return () => clearTimeout(t);
-  }, [paidDone]);
-
   const retryPayment = () => { setPayFailed(null); pay(); };
 
   return {
     pay, paying, payErr, payFailed, heldLeft, payStage, retryPayment,
     pkgMode, pkgErr, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession,
-    paidDone, bookedSettled, setPendingPay,
+    paidDone, setPendingPay,
     coupon, couponText, setCouponText, couponState, couponErr, setCouponErr, applyCoupon, removeCoupon,
   };
 }

@@ -33,6 +33,7 @@ import {
   someoneProblem, usablePhone,
 } from './constants';
 import { usePayment } from './usePayment';
+import { useBookedMoveOn } from './states/useBookedMoveOn';
 
 const monthOf = (key) => { const d = fromYmd(key); return new Date(d.getFullYear(), d.getMonth(), 1); };
 const sameStart = (a, b) => new Date(a.startsAt).getTime() === new Date(b.startsAt).getTime();
@@ -322,14 +323,9 @@ export function useBookingFlow(slug) {
   });
   const { paying, confirming, booked, pkgMode, paidDone } = payment;
 
-  /* Beat three: once the check has had a moment, on to the new session's details
-     (replace, so Back does not return to a finished payment). 4.2 owns this move-on. */
-  const bookedSessionId = paidDone?.sessionId;
-  useEffect(() => {
-    if (!payment.bookedSettled || !bookedSessionId) return undefined;
-    const t = setTimeout(() => router.replace(`/profile/sessions/${bookedSessionId}`), 1400);
-    return () => clearTimeout(t);
-  }, [payment.bookedSettled, bookedSessionId, router]);
+  /* Booked plays in two beats (sparkle, then the check), then moves on to the new
+     session's page by itself (story 4.2, the shared useBookedMoveOn; 4.4 owns the motion). */
+  const bookedMove = useBookedMoveOn({ booked: paidDone, sessionId: paidDone?.sessionId, router });
 
   useEffect(() => {
     if (!therapist || !kind || !liveTick || daysBusy || paying || confirming || booked) return undefined;
@@ -613,6 +609,7 @@ export function useBookingFlow(slug) {
     authOpen, setAuthOpen, authFor, handoff, packageParam,
     leaveAsk, stayHere, leaveTo, back,
     ...payment,
+    bookedSettled: bookedMove.settled, bookedLeaving: bookedMove.leaving, bookedTransition: bookedMove.transition,
   };
 }
 

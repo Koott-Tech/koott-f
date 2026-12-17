@@ -1,4 +1,4 @@
-// Journey 2: book and pay from a therapist profile to "You're booked"
+// Journey 2: book and pay from a therapist profile to "Session booked"
 // (EXPERIENCE.md › Key flows, Flow 1 steps 3–7, and its "Payment fails" path),
 // on the 12 Dec booking (story 3.3): type → plan → slot → mode → Booking for →
 // Review and pay. A second journey books for someone else, in person.
@@ -6,8 +6,8 @@
 // The client is already signed in (journey 1 covers signing in). Razorpay's
 // checkout is the test-mode stub: it hands back test ids for the order, and the
 // mock's /payment/success creates the session, which then shows up in her
-// sessions. The live screen's words for EXPERIENCE.md's "You're booked" are
-// "Session booked" (Figma "10 Booked"); the journey checks those. Times are
+// sessions. The booked screen reads "Session booked" (Figma "10 Booked", B8;
+// story 4.2) and moves on to the new session's page by itself. Times are
 // Asia/Kolkata (the journeys' timezoneId); the order always carries IST values.
 
 import { expect, test } from '@playwright/test';
@@ -79,7 +79,7 @@ async function chooseUpToReview(page) {
   });
 }
 
-test('book and pay from a profile to "You\'re booked"', async ({ page, baseURL, request }) => {
+test('book and pay from a profile to "Session booked"', async ({ page, baseURL, request }) => {
   const { api, checkout } = await startJourney(page, { baseURL, signedIn: true });
 
   await test.step('/book/<slug>: the server HTML is the same with and without the session cookie; an unknown slug is a 404', async () => {
@@ -110,22 +110,18 @@ test('book and pay from a profile to "You\'re booked"', async ({ page, baseURL, 
     expect(order?.body).not.toHaveProperty('bookingFor');
   });
 
-  await test.step('You\'re booked', async () => {
+  await test.step('Session booked', async () => {
     await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
     const success = api.requests.find((r) => r.path === '/payment/success');
     expect(success?.body).toEqual({ razorpay_order_id: ORDER_ID, razorpay_payment_id: PAYMENT_ID, razorpay_signature: TEST_SIGNATURE });
     await scanScreen(page, 'Booking · session booked');
   });
 
-  await test.step('View my booking opens the new session', async () => {
-    // The booked screen also carries on to the session by itself about 2 s after
-    // the check lands (usePayment's 700 + useBookingFlow's 1400 ms timers, real time here). On a
-    // slow CI runner the axe scan above can outlast that and the button is gone,
-    // so it is clicked only while it is still there; the URL check below holds
-    // either way.
-    const viewBooking = page.getByRole('button', { name: 'View my booking' });
-    if (await viewBooking.isVisible()) await viewBooking.click({ timeout: 5_000 }).catch(() => {});
-    await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}`));
+  await test.step('Booked moves on to the new session by itself, with no button to tap', async () => {
+    // Story 4.2: no "View my booking" (Figma draws none); about 2 s after the check
+    // lands (700 + 1400 ms, real time here) the page replaces itself.
+    await expect(page.getByRole('button', { name: 'View my booking' })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
     await expect(page.getByText('Meera Nair').first()).toBeVisible();
     await expect(page.getByText(/3:00\s*PM/i).first()).toBeVisible();
     await scanScreen(page, 'Session details · new booking');

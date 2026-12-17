@@ -101,7 +101,17 @@
 .text { opacity: 0.5; transition: opacity var(--km-dur-enter) var(--km-ease-out); }
 .settled .text { opacity: 1; }
 .saved { margin: var(--spacing-k-8) 0 0; color: var(--k-lime-olive); font-size: var(--text-k-body-lg); line-height: var(--text-k-body-lg--line-height); font-weight: 500; }
-.go { width: 100%; max-width: 370px; margin-top: auto; }
+
+/* Booked moving on (BookedExit, story 4.2): a fade on 1.6's exit motion. Opacity only,
+   so the fixed screen inside keeps the window as its box. */
+.exit { opacity: 1; }
+.exit.leaving {
+  opacity: 0;
+  transition: opacity var(--km-dur-exit) var(--km-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .exit.leaving { opacity: 1; transition: none; }
+}
 
 /* Payment failed (today's copy). */
 .failed { display: flex; flex-direction: column; gap: var(--spacing-k-16); padding: var(--spacing-k-48) 0 var(--spacing-k-32); }

@@ -42,6 +42,7 @@ import { BookingForStep } from './steps/BookingForStep';
 import { ReviewStep } from './steps/ReviewStep';
 import { ConfirmingState } from './states/ConfirmingState';
 import { BookedState } from './states/BookedState';
+import { BookedExit } from './states/BookedExit';
 import { FailedState } from './states/FailedState';
 import { PackageBooked } from './states/PackageBooked';
 import { PayingVeil } from './states/PayingVeil';
@@ -273,10 +274,9 @@ export default function BookingFlow({ slug }) {
       </div>
 
       {f.paidDone && (
-        <BookedState
-          paidDone={f.paidDone} settled={f.bookedSettled}
-          onView={() => f.router.replace(f.paidDone.sessionId ? `/profile/sessions/${f.paidDone.sessionId}` : '/profile/sessions')}
-        />
+        <BookedExit leaving={f.bookedLeaving} transition={f.bookedTransition}>
+          <BookedState paidDone={f.paidDone} settled={f.bookedSettled} />
+        </BookedExit>
       )}
       {f.payStage === 'confirming' && (
         <ConfirmingState name={name} photo={photo} slotText={slot ? shortWhen(slot.startsAt, tz) : ''} />
