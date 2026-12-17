@@ -71,7 +71,7 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('the Language tile opens its tooltip from the keyboard; Esc closes it', async () => {
-        const tile = page.getByRole('button', { name: /^Languages:/ }).first();
+        const tile = page.getByRole('button', { name: /^Language: / }).first();
         await tile.focus();
         await page.keyboard.press('Enter');
         const tip = page.getByRole('dialog', { name: 'Languages' });

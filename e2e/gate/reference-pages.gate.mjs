@@ -171,7 +171,7 @@ const HOME_STATES = [
     name: 'Home · language tooltip open',
     maskRing: true,
     act: async (p) => {
-      await p.getByRole('button', { name: /^Languages:/ }).first().click();
+      await p.getByRole('button', { name: /^Language: / }).first().click();
       await advance(p);
     },
     capture: (p) => p.locator('[data-therapist-card]').first(),

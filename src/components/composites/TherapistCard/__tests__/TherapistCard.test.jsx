@@ -89,13 +89,13 @@ describe('language tooltip', () => {
 
   test('one language: a plain tile, no button', () => {
     render(card({ therapist: { ...MEERA, languages: ['Malayalam'] } }));
-    expect(screen.queryByRole('button', { name: /Languages:/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Language: / })).toBeNull();
     expect(screen.getByText('Malayalam')).toBeInTheDocument();
   });
 
   test('the tile opens the full list; the close button closes it and focus returns', async () => {
     render(card({ therapist: FIVE }));
-    const tile = screen.getByRole('button', { name: 'Languages: Malayalam and 4 more' });
+    const tile = screen.getByRole('button', { name: 'Language: Malayalam +4, show all 5 languages' });
     expect(tile).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(tile);
     expect(tile).toHaveAttribute('aria-expanded', 'true');
@@ -107,7 +107,7 @@ describe('language tooltip', () => {
 
   test('Esc closes it (keyboard), and so does a tap outside', async () => {
     render(<><button type="button">Elsewhere</button>{card({ therapist: FIVE })}</>);
-    const tile = screen.getByRole('button', { name: /Languages:/ });
+    const tile = screen.getByRole('button', { name: /^Language: / });
     tile.focus();
     await userEvent.keyboard('{Enter}');
     expect(screen.getByRole('dialog', { name: 'Languages' })).toBeInTheDocument();

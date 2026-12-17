@@ -272,7 +272,7 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('the language list opens from its tile, closes on Esc, focus back on the tile', async () => {
-        const tile = page.getByRole('button', { name: /^Languages:/ }).first();
+        const tile = page.getByRole('button', { name: /^Language: / }).first();
         await tabTo(page, tile);
         await page.keyboard.press('Enter');
         const list = page.getByRole('dialog', { name: 'Languages' }).first();

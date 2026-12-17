@@ -110,6 +110,8 @@ function LanguageTile({ langs }) {
   const value = (
     <>
       <span className={styles.statL}>Language</span>
+      {/* A space for the accessible text only (flex drops it): "Language Malayalam +1". */}
+      {' '}
       <span className={styles.statV}>
         {first}
         {more > 0 && <small>+{more}</small>}
@@ -125,7 +127,8 @@ function LanguageTile({ langs }) {
         className={clsx(styles.stat, styles.langTile)}
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`Languages: ${first} and ${more} more`}
+        // Starts with the words on the tile (WCAG 2.5.3, axe label-content-name-mismatch).
+        aria-label={`Language: ${first} +${more}, show all ${more + 1} languages`}
         onClick={() => setOpen((o) => !o)}
       >
         {value}
@@ -273,7 +276,9 @@ function ConcernMarquee({ tags }) {
     setDragging(false);
   };
 
-  const pills = tags.map((tag) => <span className={styles.tag} key={tag}>{tag}</span>);
+  // role listitem: the row is a list (axe aria-required-children); the copy the marquee
+  // repeats is aria-hidden, so it adds none.
+  const pills = tags.map((tag) => <span className={styles.tag} key={tag} role="listitem">{tag}</span>);
   return (
     <div
       className={clsx(styles.tagsRow, run && styles.isMarquee, dragging && styles.isDragging)}
