@@ -127,6 +127,10 @@ test('book and pay from a profile to "Session booked"', async ({ page, baseURL, 
     await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
     const success = api.requests.find((r) => r.path === '/payment/success');
     expect(success?.body).toEqual({ razorpay_order_id: ORDER_ID, razorpay_payment_id: PAYMENT_ID, razorpay_signature: TEST_SIGNATURE });
+    // Story 4.4 under reduced motion (the journeys' setting): the tick shows still, no sparkle.
+    const booked = page.locator('[data-booking-state="booked"]').first();
+    await expect(booked.locator('[data-booked-glyph="tick"]')).toBeVisible();
+    await expect(booked.locator('[data-booked-glyph="sparkle"]')).toBeHidden();
     await scanScreen(page, 'Booking · session booked');
   });
 
@@ -137,6 +141,8 @@ test('book and pay from a profile to "Session booked"', async ({ page, baseURL, 
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${BOOKED_SESSION_ID}$`));
     await expect(page.getByText('Meera Nair').first()).toBeVisible();
     await expect(page.getByText(/3:00\s*PM/i).first()).toBeVisible();
+    // The carried Booked panel (4.4) fades once the session page is there, then goes.
+    await expect(page.locator('[data-booked-curtain]')).toHaveCount(0);
     await scanScreen(page, 'Session details · new booking');
   });
 
