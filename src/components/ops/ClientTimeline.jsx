@@ -4,14 +4,20 @@
  * Operations → Client timeline: pick a client and see, newest first, where they came
  * from (lead source), every booking and session, payments and the tasks about them.
  * No clinical notes — dates, statuses and amounts only.
+ * On the BoardUI kit since story 16.2 (KitPage, fields, chips, status colours).
  */
 import { useEffect, useState } from 'react';
 import { staffFetch } from '@/lib/api/staff';
 import { fmtWhen } from '@/components/tasks/taskUi';
+import EmptyState from '@/components/admin/kit/EmptyState';
+import { CARD, FIELD, KitPage, PageSpinner } from '@/components/admin/kit/pageUi';
+import { ButtonLink } from '@/components/board/base/buttons/button';
+import { Chip } from '@/components/board/base/badges/chip';
+import { cx } from '@/lib/board/cx';
 import { CameFromBox } from './CameFrom';
 
 const ICON = { lead: '🧲', session: '🗓️', payment: '₹', task: '☑', account: '👤' };
-const TONE = { lead: 'bg-sky-50 text-sky-700', session: 'bg-accent-50 text-accent-700', payment: 'bg-emerald-50 text-emerald-700', task: 'bg-amber-50 text-amber-800', account: 'bg-slate-100 text-slate-600' };
+const TONE = { lead: 'bg-status-cyan-background text-status-cyan-text', session: 'bg-accent-50 text-accent-700', payment: 'bg-status-lime-background text-status-lime-text', task: 'bg-status-yellow-background text-status-yellow-text', account: 'bg-background-tertiary-default text-text-secondary' };
 
 export default function ClientTimeline({ base = '/operations' }) {
   const [q, setQ] = useState('');
@@ -42,56 +48,53 @@ export default function ClientTimeline({ base = '/operations' }) {
   const nameOf = (u) => u.name || [u.profile?.first_name, u.profile?.last_name].filter(Boolean).join(' ') || u.email;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 lg:py-8">
-      <div className="mb-4">
-        <div className="text-2xl font-semibold text-slate-900" role="heading" aria-level={1}>Client timeline</div>
-      </div>
-      <div className="relative mb-5">
+    <KitPage title="Client timeline" maxWidth="max-w-4xl">
+      <div className="relative">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a client by name, email or phone"
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-700/20" />
+          aria-label="Search a client by name, email or phone" className={cx(FIELD, 'w-full')} />
         {matches.length > 0 && (
-          <div className="absolute z-20 mt-1 w-full rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+          <div className="absolute z-20 mt-1 w-full rounded-2xl border border-border-button-default bg-background-primary-default p-1 shadow-dropdown">
             {matches.map((u) => (
-              <button key={u.id} type="button" onClick={() => { setClientId(u.id); setQ(''); setMatches([]); }} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-slate-50">
-                <span className="block text-sm text-slate-900">{nameOf(u)}</span>
-                <span className="block text-xs text-slate-500">{u.email}{u.profile?.phone_number ? ` · ${u.profile.phone_number}` : ''}</span>
+              <button key={u.id} type="button" onClick={() => { setClientId(u.id); setQ(''); setMatches([]); }} className="block w-full rounded-2lg px-3 py-2 text-start outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+                <span className="block text-body-regular text-text-primary">{nameOf(u)}</span>
+                <span className="block text-caption-1-regular text-text-secondary">{u.email}{u.profile?.phone_number ? ` · ${u.profile.phone_number}` : ''}</span>
               </button>
             ))}
           </div>
         )}
       </div>
-      {err && <div className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{err}</div>}
-      {!clientId && !err && <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">Search for a client to see their timeline.</div>}
-      {clientId && !data && !err && <div className="text-sm text-slate-500">Loading…</div>}
+      {err && <div role="alert" className="rounded-2lg bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">{err}</div>}
+      {!clientId && !err && <div className={cx(CARD, 'border-dashed')}><EmptyState message="Search for a client to see their timeline." /></div>}
+      {clientId && !data && !err && <PageSpinner label="Loading…" className="py-10" />}
       {data && (
         <>
-          <div className="mb-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-            <div className="text-lg font-semibold text-slate-900">{data.client.name}</div>
-            <div className="text-sm text-slate-500">{[data.client.email, data.client.phone].filter(Boolean).join(' · ')}</div>
-            <div className="mt-2 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full bg-accent-50 px-2.5 py-1 text-accent-700">{data.counts.sessions} sessions</span>
-              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">{data.counts.payments} paid</span>
-              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-800">{data.counts.tasks} tasks</span>
-              {data.client.phone && <a href={`https://wa.me/${String(data.client.phone).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="rounded-full bg-emerald-600 px-2.5 py-1 font-semibold text-white">WhatsApp</a>}
-              {data.client.phone && <a href={`tel:${data.client.phone}`} className="rounded-full bg-accent-700 px-2.5 py-1 font-semibold text-white">Call</a>}
+          <div className={cx(CARD, 'p-4')}>
+            <div className="text-title-3-semibold text-text-primary">{data.client.name}</div>
+            <div className="text-body-regular text-text-secondary">{[data.client.email, data.client.phone].filter(Boolean).join(' · ')}</div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Chip variant="caption" color="cyan">{data.counts.sessions} sessions</Chip>
+              <Chip variant="caption" color="lime">{data.counts.payments} paid</Chip>
+              <Chip variant="caption" color="yellow">{data.counts.tasks} tasks</Chip>
+              {data.client.phone && <ButtonLink variant="secondary" size="small" href={`https://wa.me/${String(data.client.phone).replace(/\D/g, '')}`} target="_blank" rel="noreferrer">WhatsApp</ButtonLink>}
+              {data.client.phone && <ButtonLink size="small" href={`tel:${data.client.phone}`}>Call</ButtonLink>}
             </div>
             <div className="mt-3"><CameFromBox a={data.attribution} /></div>
           </div>
-          <ol className="relative space-y-3 border-l border-slate-200 pl-5">
+          <ol className="relative ms-3 space-y-3 border-s border-separator-border ps-5">
             {data.events.map((e, i) => (
               <li key={i} className="relative">
-                <span className={`absolute -left-[31px] flex h-6 w-6 items-center justify-center rounded-full text-[11px] ${TONE[e.kind]}`}>{ICON[e.kind]}</span>
-                <div className="rounded-xl bg-white px-3 py-2 ring-1 ring-slate-100">
-                  <div className="text-sm text-slate-900">
+                <span className={`absolute -start-[31px] flex size-6 items-center justify-center rounded-full text-[11px] ${TONE[e.kind]}`} aria-hidden>{ICON[e.kind]}</span>
+                <div className={cx(CARD, 'px-3 py-2')}>
+                  <div className="text-body-regular text-text-primary">
                     {e.kind === 'task' && e.id ? <a href={`${base}/tasks?task=${e.id}`} className="hover:underline">{e.text}</a> : e.text}
                   </div>
-                  <div className="text-xs text-slate-500">{fmtWhen(e.at)}{e.detail ? ` · ${e.detail}` : ''}</div>
+                  <div className="text-caption-1-regular text-text-secondary">{fmtWhen(e.at)}{e.detail ? ` · ${e.detail}` : ''}</div>
                 </div>
               </li>
             ))}
           </ol>
         </>
       )}
-    </div>
+    </KitPage>
   );
 }
