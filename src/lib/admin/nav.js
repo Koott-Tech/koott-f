@@ -2,8 +2,13 @@
  * The admin navigation, in one place (admin redesign S1.1, decisions D1, D2, D12).
  *
  * The sidebar, the top bar's breadcrumb, the ⌘K palette's "Go to" list and the
- * phone tab bar all read this file. /admin, /superadmin and /marketing (D21,
- * S7.1) use it: one shell, with items gated by role.
+ * phone tab bar all read this file. Every staff portal uses it (/admin,
+ * /superadmin and /marketing since D21/S7.1; /finance, /hr, /operations,
+ * /staff and /psychologist since story 16.1, PG-07): one shell, with items
+ * gated by role. Each of those five roles has its own menu, the one its old
+ * layout drew (same labels, order, groups and group names); admins and
+ * superadmins who open those portals keep their own menu and get the page's
+ * title through titleRoles.
  *
  * Marketing: the marketing role sees only its own three groups (Analytics,
  * Content, Work). Admins and superadmins see the analytics items, plus Blog
@@ -15,7 +20,8 @@
  * href (and its icon) may sit in two groups only when no role sees both.
  *
  * Each item is { label, href, icon, roles, countKey }:
- * - icon: a Remix icon component. Each item has its own; no icon is used twice.
+ * - icon: a Remix icon component. No icon is used twice in a role's menu, and
+ *   an href in two roles' menus has the same icon in both.
  * - roles: who sees the item. Defaults to the group's roles.
  * - countKey: the field of GET /admin/nav-counts (S1.4) shown as a badge.
  * - planned: the page is not built yet. The item is kept here so its place is
@@ -26,6 +32,8 @@
  *
  * A group may carry roleLabels: { [role]: label } to name itself differently
  * for some roles (the marketing Analytics group is "Marketing" for admins).
+ * A group's label may be null: the menu then draws its items with no title
+ * (Operations' Today, the Staff, Finance and Psychologist menus).
  */
 import {
   RiHome5Line,
@@ -92,12 +100,23 @@ import {
   RiTrophyLine,
   RiClipboardLine,
   RiCheckboxMultipleLine,
+  RiUserLine,
+  RiFileTextLine,
+  RiMoneyRupeeCircleLine,
+  RiHistoryLine,
 } from '@remixicon/react';
+import { dashboardFor } from '@/lib/staffRoles';
 
 export const ADMIN = ['admin', 'superadmin'];
 export const SUPERADMIN = ['superadmin'];
 export const MARKETING = ['marketing'];
 const MARKETING_AND_ADMIN = ['marketing', ...ADMIN];
+// The five roles whose portals joined the shell in story 16.1.
+export const FINANCE = ['finance'];
+export const HR = ['hr'];
+export const OPERATIONS = ['operations'];
+export const STAFF = ['staff'];
+export const PSYCHOLOGIST = ['psychologist'];
 
 /** The badge counts GET /admin/nav-counts returns (S1.4). */
 export const COUNT_KEYS = ['tasksOpen', 'inboxUnread', 'rescheduleRequests', 'leadsToCall', 'sessionsToMark'];
@@ -271,6 +290,135 @@ export const NAV_GROUPS = [
       { label: 'Settings', href: '/superadmin/psychologist/settings', icon: RiSettings3Line },
     ],
   },
+
+  // ----- The other portals' own menus (story 16.1, PG-07) -------------------
+  // Each is the menu its old layout drew: the same labels, order, groups and
+  // group names (null where the old menu had none). Admins and superadmins
+  // keep their own menu in these portals; titleRoles gives them the page's
+  // title (PORTAL_ROLES in lib/staffRoles says who may open each portal).
+  // These come after the superadmin groups, so where a superadmin item and one
+  // of these share an href, the superadmin's label wins its title.
+  {
+    id: 'finance-role',
+    label: null,
+    roles: FINANCE,
+    items: [
+      { label: 'Dashboard', href: '/finance', icon: RiLineChartLine, exact: true, titleRoles: ADMIN },
+      { label: 'Targets & Forecast', href: '/finance/targets', icon: RiFocus3Line, titleRoles: ADMIN },
+      { label: 'Sessions', href: '/finance/sessions', icon: RiCalendar2Line, titleRoles: ADMIN },
+      { label: 'Doctors', href: '/finance/doctors', icon: RiUserStarLine, titleRoles: ADMIN },
+      { label: 'Groups', href: '/finance/groups', icon: RiGroup2Line, titleRoles: ADMIN },
+      { label: 'Users', href: '/finance/users', icon: RiUserLine, titleRoles: ADMIN },
+      { label: 'Expenses', href: '/finance/expenses', icon: RiReceiptLine, titleRoles: ADMIN },
+      { label: 'Profit & Loss', href: '/finance/profit-loss', icon: RiFundsLine, titleRoles: ADMIN },
+      { label: 'Balance Sheet', href: '/finance/balance-sheet', icon: RiScales3Line, titleRoles: ADMIN },
+      { label: 'Fixed Assets', href: '/finance/assets', icon: RiBuilding2Line, titleRoles: ADMIN },
+      { label: 'TDS', href: '/finance/tds', icon: RiBankLine, titleRoles: ADMIN },
+      { label: 'Income', href: '/finance/income', icon: RiArrowUpCircleLine, titleRoles: ADMIN },
+      { label: 'Payouts', href: '/finance/payouts', icon: RiWallet3Line, titleRoles: ADMIN },
+      { label: 'Receipts', href: '/finance/receipts', icon: RiFileTextLine, titleRoles: ADMIN },
+      { label: 'Salaries', href: '/finance/salaries', icon: RiMoneyRupeeCircleLine, titleRoles: ADMIN },
+      { label: 'Tasks', href: '/finance/tasks', icon: RiTaskLine, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'hr-people',
+    label: 'People',
+    roles: HR,
+    items: [
+      { label: 'People', href: '/hr', icon: RiContactsBook2Line, exact: true, titleRoles: ADMIN },
+      { label: 'Teams', href: '/hr/teams', icon: RiOrganizationChart, titleRoles: ADMIN },
+      { label: 'Documents', href: '/hr/documents', icon: RiFolder3Line, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'hr-therapists',
+    label: 'Therapists',
+    roles: HR,
+    items: [
+      { label: 'Onboarding progress', href: '/hr/onboarding', icon: RiUserAddLine, titleRoles: ADMIN },
+      { label: 'Therapists', href: '/hr/therapists', icon: RiStethoscopeLine, titleRoles: ADMIN },
+      { label: 'Therapist groups', href: '/hr/therapist-groups', icon: RiTeamLine, titleRoles: ADMIN },
+      { label: 'Calendar sync', href: '/hr/calendar', icon: RiCalendarCheckLine, titleRoles: ADMIN },
+      { label: 'Training', href: '/hr/training', icon: RiGraduationCapLine, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'hr-hiring',
+    label: 'Hiring',
+    roles: HR,
+    items: [
+      { label: 'Job postings', href: '/hr/careers', icon: RiUserSearchLine, titleRoles: ADMIN },
+      { label: 'Applications', href: '/hr/applications', icon: RiBriefcaseLine, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'hr-work',
+    label: 'Work',
+    roles: HR,
+    items: [
+      { label: 'Tasks', href: '/hr/tasks', icon: RiTaskLine, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'operations-today',
+    label: null,
+    roles: OPERATIONS,
+    items: [
+      { label: 'Today', href: '/operations', icon: RiHome5Line, exact: true, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'operations-leads',
+    label: 'Leads',
+    roles: OPERATIONS,
+    items: [
+      { label: 'Leads', href: '/operations/leads', icon: RiPhoneLine, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'operations-clients',
+    label: 'Clients & sessions',
+    roles: OPERATIONS,
+    items: [
+      { label: 'Clients', href: '/operations/clients', icon: RiGroupLine, titleRoles: ADMIN },
+      { label: 'Client timeline', href: '/operations/timeline', icon: RiHistoryLine, titleRoles: ADMIN },
+      { label: 'Bookings & sessions', href: '/operations/bookings', icon: RiCalendarEventLine, titleRoles: ADMIN },
+      { label: 'Rescheduling', href: '/operations/rescheduling', icon: RiCalendarScheduleLine, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'operations-work',
+    label: 'Work',
+    roles: OPERATIONS,
+    items: [
+      { label: 'Tasks', href: '/operations/tasks', icon: RiTaskLine, titleRoles: ADMIN },
+    ],
+  },
+  {
+    id: 'staff',
+    label: null,
+    roles: STAFF,
+    items: [
+      { label: 'My tasks', href: '/staff', icon: RiTaskLine, exact: true, titleRoles: ADMIN },
+      { label: 'Training', href: '/staff/training', icon: RiGraduationCapLine, titleRoles: ADMIN },
+      { label: 'My documents', href: '/staff/documents', icon: RiFolder3Line, titleRoles: ADMIN },
+    ],
+  },
+  {
+    // The psychologist's own five (story 9.3 pins them; Q11, OQ-6). Their other
+    // pages open by address and take their title from the superadmin's items.
+    id: 'psychologist-role',
+    label: null,
+    roles: PSYCHOLOGIST,
+    items: [
+      { label: 'Dashboard', href: '/psychologist', icon: RiDashboardLine, exact: true, titleRoles: SUPERADMIN },
+      { label: 'Sessions', href: '/psychologist/sessions', icon: RiVideoChatLine, titleRoles: SUPERADMIN },
+      { label: 'Tasks', href: '/psychologist/tasks', icon: RiTaskLine, titleRoles: SUPERADMIN },
+      { label: 'Training', href: '/psychologist/training', icon: RiGraduationCapLine, titleRoles: SUPERADMIN },
+      { label: 'Settings', href: '/psychologist/settings', icon: RiSettings3Line, titleRoles: SUPERADMIN },
+    ],
+  },
 ];
 
 /**
@@ -282,6 +430,8 @@ export const HIDDEN_ROUTES = [
   { label: 'What’s new', href: '/admin/whats-new', roles: ADMIN },
   { label: 'BoardUI kit', href: '/admin/kit', roles: ADMIN },
   { label: 'Table demo', href: '/admin/kit/table', roles: ADMIN, group: 'BoardUI kit' },
+  // A blog draft a therapist is asked to review (its task links here).
+  { label: 'Blog review', href: '/psychologist/blog-review', roles: [...PSYCHOLOGIST, ...SUPERADMIN] },
 ];
 
 /**
@@ -306,14 +456,56 @@ export const MARKETING_MOBILE_TABS = [
   { label: 'More', action: 'more', icon: RiMenuLine },
 ];
 
-/** The phone tabs for a role: marketing's own, else the admin ones. */
+const SEARCH_TAB = { label: 'Search', action: 'search', icon: RiSearchLine };
+const MORE_TAB = { label: 'More', action: 'more', icon: RiMenuLine };
+
+/**
+ * The phone tabs of the five roles that joined the shell in story 16.1: their
+ * dashboard home, their Tasks page, Search and More (as marketing's). Staff's
+ * home is its Tasks page, so its second tab is Training. No counts.
+ */
+export const ROLE_MOBILE_TABS = {
+  finance: [
+    { label: 'Dashboard', href: '/finance', icon: RiLineChartLine, exact: true },
+    { label: 'Tasks', href: '/finance/tasks', icon: RiTaskLine },
+    SEARCH_TAB, MORE_TAB,
+  ],
+  hr: [
+    { label: 'People', href: '/hr', icon: RiContactsBook2Line, exact: true },
+    { label: 'Tasks', href: '/hr/tasks', icon: RiTaskLine },
+    SEARCH_TAB, MORE_TAB,
+  ],
+  operations: [
+    { label: 'Today', href: '/operations', icon: RiHome5Line, exact: true },
+    { label: 'Tasks', href: '/operations/tasks', icon: RiTaskLine },
+    SEARCH_TAB, MORE_TAB,
+  ],
+  staff: [
+    { label: 'My tasks', href: '/staff', icon: RiTaskLine, exact: true },
+    { label: 'Training', href: '/staff/training', icon: RiGraduationCapLine },
+    SEARCH_TAB, MORE_TAB,
+  ],
+  psychologist: [
+    { label: 'Dashboard', href: '/psychologist', icon: RiDashboardLine, exact: true },
+    { label: 'Tasks', href: '/psychologist/tasks', icon: RiTaskLine },
+    SEARCH_TAB, MORE_TAB,
+  ],
+};
+
+/** The phone tabs for a role: marketing's and the five portal roles' own, else the admin ones. */
 export function mobileTabsFor(role) {
-  return role === 'marketing' ? MARKETING_MOBILE_TABS : MOBILE_TABS;
+  if (role === 'marketing') return MARKETING_MOBILE_TABS;
+  return ROLE_MOBILE_TABS[role] || MOBILE_TABS;
 }
 
-/** Where the shell's logo goes for a role: their own dashboard's first page. */
+/**
+ * Where the shell's logo goes for a role: their own dashboard (dashboardFor).
+ * Superadmins go to /admin, where /superadmin answers a 307 anyway; anyone
+ * else (no role yet) to /admin, as before.
+ */
 export function homeFor(role) {
-  return role === 'marketing' ? '/marketing' : '/admin';
+  if (role === 'superadmin') return '/admin';
+  return dashboardFor(role) || '/admin';
 }
 
 const allowed = (roles, role) => Boolean(role) && roles.includes(role);
@@ -371,10 +563,16 @@ export function matchNav(pathname, role) {
  * access" without the item showing in their nav. Returns { group, item } or null.
  */
 export function matchNavTitle(pathname, role) {
-  const items = NAV_GROUPS.flatMap((g) => g.items
-    .filter((i) => !i.planned && (allowed(itemRoles(i, g), role) || allowed(i.titleRoles || [], role)))
-    .map((i) => ({ ...i, roles: itemRoles(i, g), group: groupLabel(g, role), groupId: g.id })));
-  const best = longestOwner(items, normPath(pathname));
+  const path = normPath(pathname);
+  const pick = (test) => longestOwner(NAV_GROUPS.flatMap((g) => g.items
+    .filter((i) => !i.planned && test(i, g))
+    .map((i) => ({ ...i, roles: itemRoles(i, g), group: groupLabel(g, role), groupId: g.id }))), path);
+  // The role's own items first: an item it only has the title of wins only with a
+  // longer href (so a psychologist's /psychologist is "Dashboard", not the
+  // superadmin's "Psychologist overview" for the same page).
+  const own = pick((i, g) => allowed(itemRoles(i, g), role));
+  const titled = pick((i) => allowed(i.titleRoles || [], role));
+  const best = titled && (!own || titled.href.length > own.href.length) ? titled : own;
   return best ? { group: best.group, item: best } : null;
 }
 

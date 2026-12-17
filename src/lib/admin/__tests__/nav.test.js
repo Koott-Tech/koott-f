@@ -2,11 +2,17 @@ import fs from 'fs';
 import path from 'path';
 import { RiParentLine, RiQuestionnaireLine } from '@remixicon/react';
 import {
-  NAV_GROUPS, MOBILE_TABS, MARKETING_MOBILE_TABS, COUNT_KEYS, HIDDEN_ROUTES,
+  NAV_GROUPS, MOBILE_TABS, MARKETING_MOBILE_TABS, ROLE_MOBILE_TABS, COUNT_KEYS, HIDDEN_ROUTES,
   navFor, flatNavFor, matchNav, matchNavTitle, matchHiddenRoute, mobileTabsFor, homeFor,
 } from '../nav';
+import { DASHBOARD_BY_ROLE, PORTAL_ROLES } from '@/lib/staffRoles';
+
+/** Every staff role (one per dashboard). */
+const ROLES = Object.keys(DASHBOARD_BY_ROLE);
 
 const allItems = NAV_GROUPS.flatMap((g) => g.items);
+/** The hrefs that sit in two groups (each seen by different roles). */
+const SHARED_HREFS = ['/marketing/blog-calendar', '/marketing/event-results'];
 const appDir = path.join(__dirname, '../../../app');
 
 /** A page for an href, also inside route groups such as app/marketing/(shell)/. */
@@ -25,34 +31,36 @@ describe('admin nav config', () => {
   test('every item has a label, an href and a real icon component', () => {
     for (const item of allItems) {
       expect(item.label).toBeTruthy();
-      expect(item.href).toMatch(/^\/(admin|superadmin|marketing)(\/|$)/);
+      expect(item.href).toMatch(/^\/(admin|superadmin|marketing|finance|hr|operations|staff|psychologist)(\/|$)/);
       expect(item.icon).toBeDefined();
       expect(['function', 'object']).toContain(typeof item.icon);
     }
   });
 
-  test('no role sees an icon, href or label twice; an href is shared only by the same page', () => {
+  test('no role sees an icon, href or label twice in its menu (16.1: the rule is per role)', () => {
     const unique = (xs) => new Set(xs).size === xs.length;
     // Marketing and admins each have a "Tasks" and an "Event pages", but never both.
-    for (const role of ['admin', 'superadmin', 'marketing']) {
+    for (const role of ROLES) {
       const items = flatNavFor(role, { includePlanned: true });
+      expect([role, items.length > 0]).toEqual([role, true]);
       for (const field of ['icon', 'href', 'label']) {
         expect([role, field, unique(items.map((i) => i[field]))]).toEqual([role, field, true]);
       }
     }
+  });
+
+  test('an href in two groups has the same icon in both, and no role sees both', () => {
     // Blog calendar and Event results sit in two groups (S7.3): marketing's
-    // Content and admins' Marketing. Same label and icon; no role sees both.
+    // Content and admins' Marketing (same label too). Labels may differ by role.
     const byHref = new Map();
     NAV_GROUPS.forEach((g) => g.items.forEach((i) => byHref.set(i.href, [...(byHref.get(i.href) || []), { ...i, roles: i.roles || g.roles }])));
     const shared = [...byHref].filter(([, items]) => items.length > 1);
-    expect(shared.map(([href]) => href).sort()).toEqual(['/marketing/blog-calendar', '/marketing/event-results']);
-    for (const [, [a, b]] of shared) {
-      expect([a.label, a.icon]).toEqual([b.label, b.icon]);
-      expect(a.roles.filter((r) => b.roles.includes(r))).toEqual([]);
+    expect(shared.map(([href]) => href).sort()).toEqual(SHARED_HREFS);
+    for (const [href, [a, b, ...rest]] of shared) {
+      expect([href, rest]).toEqual([href, []]);
+      expect([href, a.icon]).toEqual([href, b.icon]);
+      expect([href, a.roles.filter((r) => b.roles.includes(r))]).toEqual([href, []]);
     }
-    // Otherwise each icon is used once.
-    const icons = [...byHref.values()].map((items) => items[0].icon);
-    expect(unique(icons)).toBe(true);
   });
 
   test('every built item points at a page that exists; planned ones do not yet', () => {
@@ -63,7 +71,7 @@ describe('admin nav config', () => {
   });
 
   test('count keys are the ones nav-counts returns', () => {
-    for (const item of [...allItems, ...MOBILE_TABS]) {
+    for (const item of [...allItems, ...MOBILE_TABS, ...Object.values(ROLE_MOBILE_TABS).flat()]) {
       if (item.countKey) expect(COUNT_KEYS).toContain(item.countKey);
     }
   });
@@ -75,15 +83,15 @@ describe('admin nav config', () => {
     expect(hrefs.some((h) => h.startsWith('/superadmin'))).toBe(false);
   });
 
-  test('superadmin sees everything that is built, except the marketing-only items', () => {
-    const marketingOnly = NAV_GROUPS.flatMap((g) => g.items.filter((i) => (i.roles || g.roles).join() === 'marketing'));
-    const built = allItems.filter((i) => !i.planned).length - marketingOnly.filter((i) => !i.planned).length;
+  test('superadmin sees everything that is built, except the other roles\' own items', () => {
+    const others = NAV_GROUPS.flatMap((g) => g.items.filter((i) => !(i.roles || g.roles).includes('superadmin')));
+    const built = allItems.filter((i) => !i.planned).length - others.filter((i) => !i.planned).length;
     expect(flatNavFor('superadmin')).toHaveLength(built);
     expect(navFor('superadmin').map((g) => g.id)).toContain('finance');
   });
 
-  test('other roles and signed-out users see nothing', () => {
-    for (const role of ['hr', 'operations', 'client', undefined, null]) expect(navFor(role)).toEqual([]);
+  test('clients, therapists by another name and signed-out users see nothing', () => {
+    for (const role of ['client', 'therapist', '', undefined, null]) expect(navFor(role)).toEqual([]);
   });
 
   test('planned pages stay out unless asked for', () => {
@@ -239,6 +247,8 @@ describe('marketing nav (S7.1)', () => {
     expect(homeFor('marketing')).toBe('/marketing');
     expect(homeFor('admin')).toBe('/admin');
     expect(homeFor('superadmin')).toBe('/admin');
+    for (const role of ['finance', 'hr', 'operations', 'staff', 'psychologist']) expect(homeFor(role)).toBe(`/${role}`);
+    expect(homeFor(undefined)).toBe('/admin');
   });
 });
 
@@ -280,5 +290,133 @@ describe('superadmin Psychologist group (9.3)', () => {
         expect([label, wrapper.includes(`from '@/app${psychologistPath}/page'`)]).toEqual([label, true]);
       }
     }
+  });
+});
+
+// Story 16.1 (R16, PG-07): the five portals that joined the shell keep the
+// menus their old layouts drew: the same labels, order, groups and group
+// names (none where the old menu had none). Admins and superadmins keep their
+// own menu there and get the page's title (titleRoles).
+describe('each portal role\'s own menu (16.1)', () => {
+  const MENUS = {
+    finance: [
+      [null, [
+        ['Dashboard', '/finance'], ['Targets & Forecast', '/finance/targets'], ['Sessions', '/finance/sessions'],
+        ['Doctors', '/finance/doctors'], ['Groups', '/finance/groups'], ['Users', '/finance/users'],
+        ['Expenses', '/finance/expenses'], ['Profit & Loss', '/finance/profit-loss'], ['Balance Sheet', '/finance/balance-sheet'],
+        ['Fixed Assets', '/finance/assets'], ['TDS', '/finance/tds'], ['Income', '/finance/income'],
+        ['Payouts', '/finance/payouts'], ['Receipts', '/finance/receipts'], ['Salaries', '/finance/salaries'],
+        ['Tasks', '/finance/tasks'],
+      ]],
+    ],
+    hr: [
+      ['People', [['People', '/hr'], ['Teams', '/hr/teams'], ['Documents', '/hr/documents']]],
+      ['Therapists', [
+        ['Onboarding progress', '/hr/onboarding'], ['Therapists', '/hr/therapists'], ['Therapist groups', '/hr/therapist-groups'],
+        ['Calendar sync', '/hr/calendar'], ['Training', '/hr/training'],
+      ]],
+      ['Hiring', [['Job postings', '/hr/careers'], ['Applications', '/hr/applications']]],
+      ['Work', [['Tasks', '/hr/tasks']]],
+    ],
+    operations: [
+      [null, [['Today', '/operations']]],
+      ['Leads', [['Leads', '/operations/leads']]],
+      ['Clients & sessions', [
+        ['Clients', '/operations/clients'], ['Client timeline', '/operations/timeline'],
+        ['Bookings & sessions', '/operations/bookings'], ['Rescheduling', '/operations/rescheduling'],
+      ]],
+      ['Work', [['Tasks', '/operations/tasks']]],
+    ],
+    staff: [
+      [null, [['My tasks', '/staff'], ['Training', '/staff/training'], ['My documents', '/staff/documents']]],
+    ],
+    // The same five src/app/psychologist/__tests__/psychologistMenu.test.jsx pins (9.3).
+    psychologist: [
+      [null, [
+        ['Dashboard', '/psychologist'], ['Sessions', '/psychologist/sessions'], ['Tasks', '/psychologist/tasks'],
+        ['Training', '/psychologist/training'], ['Settings', '/psychologist/settings'],
+      ]],
+    ],
+  };
+  const menuOf = (role) => navFor(role).map((g) => [g.label, g.items.map((i) => [i.label, i.href])]);
+
+  test.each(Object.keys(MENUS))('%s: the old layout\'s menu, labels, order, groups and hrefs', (role) => {
+    expect(menuOf(role)).toEqual(MENUS[role]);
+    // The dashboard's home owns its own path only (the old menus matched it exactly).
+    const home = flatNavFor(role)[0];
+    expect([home.href, home.exact]).toEqual([`/${role}`, true]);
+    expect(matchNav(`/${role}/nope`, role)).toBeNull();
+    expect(matchNav(`/${role}`, role).item.label).toBe(home.label);
+  });
+
+  test('every item of these menus points at a page of the role\'s own portal', () => {
+    for (const role of Object.keys(MENUS)) {
+      for (const item of flatNavFor(role)) {
+        expect([role, item.href.split('/')[1]]).toEqual([role, role]);
+        expect([item.href, pageExists(item.href)]).toEqual([item.href, true]);
+        expect([item.href, PORTAL_ROLES[`/${role}`].includes(role)]).toEqual([item.href, true]);
+      }
+    }
+  });
+
+  test('no role sees another role\'s menu', () => {
+    for (const role of Object.keys(MENUS)) {
+      const ids = NAV_GROUPS.filter((g) => g.roles.join() === role).map((g) => g.id);
+      expect(ids.length).toBeGreaterThan(0);
+      for (const other of [...ROLES, 'client', undefined]) {
+        const seen = navFor(other).map((g) => g.id);
+        if (other === role) expect(seen).toEqual(ids);
+        else expect([other, seen.filter((id) => ids.includes(id))]).toEqual([other, []]);
+      }
+    }
+    // And they see nothing of the admin, superadmin or marketing menus.
+    for (const role of Object.keys(MENUS)) {
+      expect(flatNavFor(role).every((i) => i.href === `/${role}` || i.href.startsWith(`/${role}/`))).toBe(true);
+    }
+  });
+
+  test('admins and superadmins keep their own menu in these portals, with the page\'s title', () => {
+    for (const role of ['admin', 'superadmin']) {
+      expect(matchNavTitle('/hr/teams', role)).toMatchObject({ group: 'People', item: { label: 'Teams' } });
+      expect(matchNavTitle('/operations', role).item.label).toBe('Today');
+      expect(matchNavTitle('/operations/timeline', role)).toMatchObject({ group: 'Clients & sessions', item: { label: 'Client timeline' } });
+      expect(matchNavTitle('/staff/documents', role).item.label).toBe('My documents');
+      expect(matchNavTitle('/finance/receipts', role).item.label).toBe('Receipts');
+      expect(matchNav('/hr/teams', role)).toBeNull();
+    }
+    // Admins may not open /psychologist (PORTAL_ROLES), so they get no title there.
+    expect(matchNavTitle('/psychologist/tasks', 'admin')).toBeNull();
+    expect(matchNavTitle('/psychologist/tasks', 'superadmin').item.label).toBe('Tasks');
+    // A role gets no title from another role's portal.
+    expect(matchNavTitle('/finance/receipts', 'hr')).toBeNull();
+    expect(matchNavTitle('/hr/teams', 'operations')).toBeNull();
+  });
+
+  test('phone tabs: the dashboard home, its Tasks page (Training for staff), Search and More; no counts', () => {
+    const TABS = {
+      finance: ['Dashboard', 'Tasks'], hr: ['People', 'Tasks'], operations: ['Today', 'Tasks'],
+      staff: ['My tasks', 'Training'], psychologist: ['Dashboard', 'Tasks'],
+    };
+    for (const [role, first] of Object.entries(TABS)) {
+      const tabs = mobileTabsFor(role);
+      expect(tabs).toBe(ROLE_MOBILE_TABS[role]);
+      expect([role, tabs.map((t) => t.label)]).toEqual([role, [...first, 'Search', 'More']]);
+      expect(tabs.map((t) => t.action).slice(2)).toEqual(['search', 'more']);
+      expect(tabs[0]).toMatchObject({ href: `/${role}`, exact: true });
+      const visible = flatNavFor(role);
+      for (const tab of tabs.filter((t) => t.href)) {
+        const item = visible.find((i) => i.href === tab.href);
+        expect([role, tab.label, item?.label, tab.icon === item?.icon]).toEqual([role, tab.label, tab.label, true]);
+        expect(tab.countKey).toBeUndefined();
+      }
+    }
+    expect(mobileTabsFor('superadmin')).toBe(MOBILE_TABS);
+    expect(mobileTabsFor(undefined)).toBe(MOBILE_TABS);
+  });
+
+  test('Blog review (opened from a task) has a title for psychologists and superadmins only', () => {
+    expect(matchHiddenRoute('/psychologist/blog-review', 'psychologist').label).toBe('Blog review');
+    expect(matchHiddenRoute('/psychologist/blog-review', 'superadmin').label).toBe('Blog review');
+    expect(matchHiddenRoute('/psychologist/blog-review', 'admin')).toBeNull();
   });
 });

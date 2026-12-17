@@ -22,8 +22,9 @@ export function NavCountBadge({ count, selected = false }) {
 }
 
 /**
- * The grouped admin nav, from navFor(role) (src/lib/admin/nav.js). Used by the
- * desktop sidebar and the phone drawer.
+ * The grouped staff nav, from navFor(role) (src/lib/admin/nav.js). Used by the
+ * desktop sidebar and the phone drawer. Its name stays "Admin" for every role
+ * (the smoke tests and journeys find it by that name).
  *
  * - groups: navFor(role)
  * - activeHref: the href of the item that owns the page (matchNav)
@@ -37,16 +38,20 @@ export default function AdminNav({ groups, activeHref, counts = {}, collapsed = 
   return (
     <nav aria-label="Admin" className={cx('flex flex-col', collapsed ? 'gap-3' : 'gap-5')}>
       {groups.map((group, index) => (
-        <div key={group.id} role="group" aria-labelledby={`${idBase}-${group.id}`} className="flex flex-col gap-1">
-          <p
-            id={`${idBase}-${group.id}`}
-            className={cx(
-              'px-2 pb-1 text-caption-1-semibold uppercase tracking-wide whitespace-nowrap text-text-tertiary',
-              collapsed && 'sr-only',
-            )}
-          >
-            {group.label}
-          </p>
+        <div key={group.id} role="group" aria-labelledby={group.label ? `${idBase}-${group.id}` : undefined} className="flex flex-col gap-1">
+          {/* A group without a name (Operations' Today, the Staff, Finance and
+              Psychologist menus, story 16.1) draws its items with no title. */}
+          {group.label && (
+            <p
+              id={`${idBase}-${group.id}`}
+              className={cx(
+                'px-2 pb-1 text-caption-1-semibold uppercase tracking-wide whitespace-nowrap text-text-tertiary',
+                collapsed && 'sr-only',
+              )}
+            >
+              {group.label}
+            </p>
+          )}
           {collapsed && index > 0 && <span aria-hidden className="mx-auto mb-1 h-px w-6 bg-border-button-default" />}
           {group.items.map((item) => (
             <AdminNavItem
