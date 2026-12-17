@@ -1090,6 +1090,7 @@ test.describe('Listing', () => {
 const SERVICE_PAGES = [
   { id: 'condition-page', name: 'Condition page', path: '/anxiety-treatment' },
   { id: 'location-kochi', name: 'Location Kochi', path: '/best-psychologist-in-kochi' },
+  { id: 'location-dubai', name: 'Location Dubai', path: '/malayalam-online-counselling-in-dubai' },
 ];
 
 for (const sp of SERVICE_PAGES) {
