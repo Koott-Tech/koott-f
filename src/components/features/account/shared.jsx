@@ -47,6 +47,8 @@ export const Icon12 = {
   booked: Icon.booked,
   // A refund on its way (Payments 3.8, Refunds 3.9; 03-account L2): the orange clock, as before.
   waiting: Icon.waiting,
+  // Payments' own refund-in-progress clock (Figma 8074:13484): blue #1476CD (17 Dec fidelity).
+  waitingBlue: <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" {...paint('--k-ref-blue-600')} /><path d="M9 5.2V9l2.4 1.6" fill="none" {...ink(WHITE)} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>,
   receipt: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.17 2.5v15l2.08-1.67 1.67 1.67 1.67-1.67 1.66 1.67 1.67-1.67 2.08 1.67v-15l-2.08 1.67-1.67-1.67-1.66 1.67-1.67-1.67L6.25 4.17 4.17 2.5Z" {...S} {...ink('--color-k-text-disabled')} /><path d="m7.5 10 1.67 1.67L12.5 8.33" {...S} {...ink('--color-k-text-disabled')} /></svg>,
 };
 

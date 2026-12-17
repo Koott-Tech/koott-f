@@ -41,7 +41,7 @@ const HELP_TEXT = 'Hi Koott, I have a question about a payment.';
 /** The badge on a card: Paid / Refund in progress / Refunded / Partly refunded (koott-b's `state`). */
 export function badgeOf(p) {
   switch (p?.state) {
-    case 'refund_pending': return { label: 'Refund in progress', icon: Icon12.waiting };
+    case 'refund_pending': return { label: 'Refund in progress', icon: Icon12.waitingBlue };
     case 'refunded': return { label: 'Refunded', icon: Icon12.done };
     case 'part_refunded': return { label: 'Partly refunded', icon: Icon12.done };
     default: return { label: 'Paid', icon: Icon12.done };
@@ -120,7 +120,7 @@ export default function Payments() {
           )}
 
           {status === 'ready' && activeRefunds > 0 && (
-            <RefundsBanner count={activeRefunds} onOpen={() => router.push('/profile/refunds')} />
+            <RefundsBanner tone="brand" count={activeRefunds} onOpen={() => router.push('/profile/refunds')} />
           )}
 
           {status === 'ready' && rows.length > 0 && (
@@ -128,6 +128,7 @@ export default function Payments() {
               {rows.map((p) => (
                 <MoneyCard
                   key={p.id}
+                  amountTone="brand"
                   amount={money(p.amount, p.currency)}
                   status={badgeOf(p)}
                   /* A Razorpay order id is case-sensitive, so it is shown as it is;

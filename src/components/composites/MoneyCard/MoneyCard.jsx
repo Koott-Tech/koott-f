@@ -23,7 +23,8 @@ import styles from './MoneyCard.module.css';
  *
  * Every value is a string the caller formats (money with `money`, the time in IST).
  * Colours are roles: inside a data-k-skin="dec12" root the status marks passed in
- * (Icon12) decide their own colour; the amount stays primary text.
+ * (Icon12) decide their own colour; the amount is primary text, or text-brand with
+ * `amountTone="brand"` (Payments, 8074:13463, 17 Dec fidelity).
  */
 export function MoneyCard({
   amount,
@@ -35,6 +36,7 @@ export function MoneyCard({
   note,
   onViewDetails,
   detailsLabel = 'View Details',
+  amountTone = 'primary',
   className,
   ...rest
 }) {
@@ -42,7 +44,7 @@ export function MoneyCard({
     <article className={clsx(styles.card, className)} data-money-card="" {...rest}>
       <div className={styles.top}>
         <div className={styles.row}>
-          <span className={styles.amount}>{amount}</span>
+          <span className={clsx(styles.amount, amountTone === 'brand' && styles.amountBrand)}>{amount}</span>
           {status ? (
             <StatusPill tone="info" className={styles.status}>{status.icon}{status.label}</StatusPill>
           ) : null}

@@ -100,6 +100,9 @@
   line-height: 20px;
   color: var(--color-k-text-tertiary);
 }
+.bannerChevron { flex: none; display: block; }
+/* Payments' banner (8074:13455): "View all" and the chevron in text/brand. */
+.bannerAllBrand { color: var(--color-k-text-brand); }
 
 /* ── tabs and their panels: the list sits 24 under the tabs ── */
 .tabs.tabs { gap: var(--spacing-k-24); }

@@ -41,6 +41,8 @@
   letter-spacing: -.09px;
   color: var(--color-k-text-primary);
 }
+/* Payments draws its amounts in text/brand (Figma 8074:13463, #5E8300 in the dec12 scope). */
+.amountBrand { color: var(--color-k-text-brand); }
 .card .status {
   flex: none;
   gap: 6px;
