@@ -1,6 +1,6 @@
 /* Booking's states (story 3.3): Confirming (Figma 7858:85895), Booked (7858:85911,
-   7858:85923), the payment-failed screen (today's copy; 4.3 owns it), a session
-   booked from a package, and the paying veil. Tokens only. */
+   7858:85923), the payment-failed screen (its head as 10280:31873 since 4.2; the
+   rest 4.3's), a session booked from a package, and the paying veil. Tokens only. */
 
 .screen {
   position: fixed;
@@ -113,8 +113,40 @@
   .exit.leaving { opacity: 1; transition: none; }
 }
 
-/* Payment failed (today's copy). */
-.failed { display: flex; flex-direction: column; gap: var(--spacing-k-16); padding: var(--spacing-k-48) 0 var(--spacing-k-32); }
+/* Payment failed. The head is Figma 10280:31873's (story 4.2): a warm band from the
+   top of the state (white to cream-50), the soft badge whose top sits 52 above the
+   band's foot, the centred heading and note. Below it, today's boxes and buttons. */
+.failed {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+  padding: 0 0 var(--spacing-k-32);
+}
+/* In the flow the band spans Booking's column, out to its edges (full width on a phone). */
+.failBand {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(var(--spacing-k-16) * -1);
+  right: calc(var(--spacing-k-16) * -1);
+  height: 140px;
+  background: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--k-cream-50) 100%);
+  pointer-events: none;
+}
+.failBadge { display: flex; justify-content: center; margin-top: 88px; }
+.failBadge svg { display: block; width: 160px; height: 160px; }
+.failRipple { fill: var(--k-neutral-0); opacity: 0.5; }
+.failCore { fill: var(--k-cream-100); }
+.failMark { fill: var(--k-cream-300); }
+.failText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--spacing-k-8) 0 var(--spacing-k-16);
+  text-align: center;
+}
 .failIcon {
   display: inline-flex;
   align-items: center;
@@ -125,8 +157,32 @@
   background: var(--k-red-50);
   color: var(--k-red-600);
 }
-.failH { margin: 0; font-size: var(--text-k-heading); line-height: var(--text-k-heading--line-height); font-weight: 600; }
-.failP { margin: 0; color: var(--color-k-text-secondary); font-size: var(--text-k-body); line-height: var(--text-k-body--line-height); }
+.failH {
+  margin: 0;
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-heading);
+  line-height: var(--text-k-heading--line-height);
+  font-weight: 600;
+  letter-spacing: -0.24px;
+}
+.failP { margin: 0; color: var(--color-k-text-tertiary); font-size: var(--text-k-body); line-height: var(--text-k-body--line-height); }
+/* The /payment/failure page: the state fills the column, Try again in the sticky bar. */
+.failed.isPage { flex: 1; padding-bottom: 0; }
+/* On the page the band runs the window's width under the app frame's header
+   (fixed, so it never widens the page). */
+.failed.isPage .failBand { position: fixed; top: var(--spacing-k-header-height); left: 0; right: 0; }
+.failBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  margin: auto calc(var(--spacing-k-16) * -1) 0;
+  padding: 18px 22px calc(var(--spacing-k-20) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-k-border-default);
+  background: var(--k-ref-paybar-veil);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
 .box {
   display: flex;
   align-items: center;
@@ -147,6 +203,8 @@
 /* A session booked from a package. */
 .done { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-k-16); padding: var(--spacing-k-48) 0; }
 .failIcon.doneIcon { background: var(--k-lime-50); color: var(--k-lime-olive); }
+.done .failH { color: inherit; letter-spacing: normal; }
+.done .failP { color: var(--color-k-text-secondary); }
 
 /* The veil while the order is made and Razorpay opens. */
 .veil {

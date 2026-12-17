@@ -113,6 +113,7 @@
   --k-violet-25: #F4F4FE; /* Figma color-violet-50 in that frame: the 92% tiles, the second story card */
   --k-violet-500: #694AD3; /* Figma color-violet-500: the 92% figures */
   --k-cream-100: #FFF6CF; /* Figma color-cream-100: the third story card */
+  --k-cream-300: #FFDE87; /* the payment-failed badge's "!" (Figma 10280:31873, no variable; story 4.2) */
   /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */
   --k-mint-25: #F0FBED;
   --k-mint-75: #EAF3ED;

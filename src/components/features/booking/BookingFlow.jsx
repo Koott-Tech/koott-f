@@ -147,6 +147,7 @@ export default function BookingFlow({ slug }) {
         heldText={`${slot ? shortWhen(slot.startsAt, tz) : ''}${name ? ` with ${name.split(' ')[0]}` : ''}`}
         paying={f.paying}
         onRetry={f.retryPayment}
+        onOther={f.retryPayment}
       />
     );
   } else if (stepMode) {
