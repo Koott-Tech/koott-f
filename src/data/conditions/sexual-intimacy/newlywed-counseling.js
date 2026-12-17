@@ -88,7 +88,7 @@ export default {
     ],
     "hero": {
       "image": "https://static.wixstatic.com/media/624142_bff7314c23f8410da6c6cafaf8925d01~mv2.webp",
-      "title": "Best Online Pre-Marriage & Newlywed Counseling in Malayalam",
+      "title": "Best Online Newlywed Counseling in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Get support from a licensed Malayalam therapist for pre-marriage and newly married challenges, build connections, and start your marriage with clarity and confidence, anywhere in the world.",
       "mediaLabel": "Best Online Pre-Marriage & Newlywed Counseling in Malayalam",
