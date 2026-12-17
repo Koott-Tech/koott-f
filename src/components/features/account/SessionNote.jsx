@@ -156,7 +156,7 @@ export default function SessionNote({ session, onSaved }) {
           </div>
           <div className={styles.foot}>
             <button type="submit" className={styles.send} disabled={saving || !changed}
-              aria-label={saving ? 'Saving your note' : 'Save note'}>
+              aria-label={saving ? 'Saving your note' : undefined}>
               {saving ? <span className={styles.spin} aria-hidden="true" /> : 'Send'}
             </button>
           </div>

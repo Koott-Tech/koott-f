@@ -20,7 +20,7 @@ it('saves the typed note to the session and then shows it as the NOTES block', a
 
   fireEvent.click(screen.getByRole('button', { name: 'Send a note...' }));
   fireEvent.change(screen.getByLabelText('Send a note to your therapist'), { target: { value: 'Running late' } });
-  await act(async () => { fireEvent.click(screen.getByLabelText('Save note')); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send' })); });
 
   expect(mockSave).toHaveBeenCalledWith('s1', 'Running late');
   expect(onSaved).toHaveBeenCalledWith('Running late');
@@ -39,7 +39,7 @@ it('keeps the text and says so when the save fails', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Send a note...' }));
   fireEvent.change(screen.getByLabelText('Send a note to your therapist'), { target: { value: 'Hello' } });
-  await act(async () => { fireEvent.click(screen.getByLabelText('Save note')); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send' })); });
 
   expect(screen.getByRole('alert')).toHaveTextContent(NOTE_RETRY);
   expect(screen.getByLabelText('Send a note to your therapist')).toHaveValue('Hello');
@@ -49,7 +49,7 @@ it('keeps the text and says so when the save fails', async () => {
 it('does not send until something changed', () => {
   render(<SessionNote session={session} />);
   fireEvent.click(screen.getByRole('button', { name: 'Send a note...' }));
-  expect(screen.getByLabelText('Save note')).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
 });
 
 it('names the therapist in the sheet and closes on Escape without saving', () => {
