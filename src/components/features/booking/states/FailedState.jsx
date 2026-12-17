@@ -20,50 +20,66 @@ const BADGE = (
 );
 
 /**
- * Payment didn't go through. The head is Figma 10280:31873's (story 4.2, the 17 Dec
- * Figma rule): the warm band, the soft amber badge on its edge, the centred heading
- * and note. What sits under it is today's in the flow (4.3 owns those): the slot,
- * the held slot counted down, Try again and another method (`onOther`).
+ * Payment didn't go through: Figma 10280:31873 ("12 · Payment failed"; stories 4.2, 4.3).
+ * The warm band, the soft amber badge on its edge, the centred heading and note; in
+ * the flow, the slot card (the date and time, the plan, the paid price and the struck
+ * full price) with the hold strip attached under it while koott-b still holds the
+ * slot ("No worries! We are holding your slot for mm:ss", gone at 00:00); and one
+ * action only, the sticky lime "Try again" (B9). The way back to Review is the
+ * header's Back (and Esc), not a button here.
  *
- * `retryHref` (the /payment/failure page): one "Try again" (B9) as a link, in the
- * sticky bar at the foot, as Figma draws it. The page passes no slot and no hold.
+ *   flow   <FailedState slotText planText price wasPrice heldLeft paying onRetry headingRef />
+ *   page   <FailedState retryHref="/book/<slug>" />   (/payment/failure: no card, no strip)
+ *
+ * `heldLeft` is holdClock's "mm:ss", or '' (run out, or the order carried no hold).
+ * `headingRef` lets the flow move focus to the heading when the state opens (3.11).
  */
-export function FailedState({ slotText, planText, heldLeft, heldText, paying, onRetry, onOther, retryHref }) {
+export function FailedState({
+  slotText, planText, price, wasPrice, heldLeft, paying, onRetry, retryHref, headingRef,
+}) {
   return (
     <div className={clsx(s.failed, retryHref && s.isPage)} data-booking-state="failed">
       <span className={s.failBand} aria-hidden="true" />
       <span className={s.failBadge}>{BADGE}</span>
       <div className={s.failText}>
-        <h1 className={s.failH}>Payment didn&rsquo;t go through</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={s.failH}>Payment didn&rsquo;t go through</h1>
         <p className={s.failP}>No money was taken. If your bank deducted anything, it is usually returned within 5 to 7 working days.</p>
       </div>
-      {slotText && (
-        <div className={s.box}>
-          <span className={s.boxText}>
-            <span className={s.boxT}>{slotText}</span>
-            <span className={s.boxS}>{planText}</span>
-          </span>
+      {!retryHref && slotText && (
+        <div className={s.failSlot}>
+          <div className={s.failCard} data-failed-slot="">
+            <span className={s.failCardText}>
+              <span className={s.failWhen}>{slotText}</span>
+              {planText && <span className={s.failPlan}>{planText}</span>}
+            </span>
+            {price && (
+              <span className={s.failPrices}>
+                <span className={s.failPrice}>{price}</span>
+                {wasPrice && <s className={s.failWas}>{wasPrice}</s>}
+              </span>
+            )}
+          </div>
+          {heldLeft && (
+            <p className={s.failHold} data-hold-strip="">
+              <span><b>No worries!</b> We are holding your slot for</span>
+              <span className={s.failCount}>{heldLeft}</span>
+            </p>
+          )}
         </div>
       )}
-      {heldLeft && (
-        <div className={s.box}>
-          <span className={s.boxText}>
-            <span className={s.boxT}>We are holding your slot</span>
-            <span className={s.boxS}>{heldText}</span>
-          </span>
-          <span className={s.count}>{heldLeft}</span>
-        </div>
-      )}
-      {retryHref ? (
-        <div className={s.failBar}>
-          <Button size="lg" fullWidth href={retryHref}>Try again</Button>
-        </div>
-      ) : (
-        <div className={s.actions}>
-          <Button size="lg" fullWidth isDisabled={paying} onPress={onRetry}>{paying ? 'Starting payment…' : 'Try again'}</Button>
-          {onOther ? <Button kind="quiet" size="lg" fullWidth onPress={onOther}>Use another payment method</Button> : null}
-        </div>
-      )}
+      <div className={s.failBar}>
+        {retryHref ? (
+          <Button size="lg" fullWidth className={s.retry} href={retryHref}>
+            Try again
+            <span className={clsx(s.sheen, 'km-loop-sheen')} aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button size="lg" fullWidth className={s.retry} isDisabled={paying} onPress={onRetry}>
+            {paying ? 'Starting payment…' : 'Try again'}
+            <span className={clsx(s.sheen, 'km-loop-sheen')} aria-hidden="true" />
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

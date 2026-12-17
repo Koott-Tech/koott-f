@@ -46,6 +46,7 @@ import { ConfirmingState } from './states/ConfirmingState';
 import { BookedState } from './states/BookedState';
 import { BookedExit } from './states/BookedExit';
 import { FailedState } from './states/FailedState';
+import { useFailedWayBack } from './states/useFailedWayBack';
 import { PackageBooked } from './states/PackageBooked';
 import { PayingVeil } from './states/PayingVeil';
 import { EditSheet } from './sheets/EditSheet';
@@ -59,9 +60,13 @@ const shortWhen = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short',
 
 export default function BookingFlow({ slug }) {
   const rootRef = useRef(null);
+  const failedHeading = useRef(null);
+  const reviewHeading = useRef(null);
   const f = useBookingFlow(slug);
   const { therapist, tz, slot, plan, kind, pkgMode, step } = f;
   const zone = zoneById(f.zoneId);
+  // Story 4.3: Esc closes the Failed state onto Review; focus follows (3.11).
+  useFailedWayBack({ failed: Boolean(f.payFailed), onClose: f.closeFailed, failedHeadingRef: failedHeading, reviewHeadingRef: reviewHeading });
 
   const root = (children, review = false) => (
     <div
@@ -144,12 +149,13 @@ export default function BookingFlow({ slug }) {
     body = (
       <FailedState
         slotText={slot ? shortWhen(slot.startsAt, tz) : ''}
-        planText={plan ? `${planSessions > 1 ? `${planSessions} session pack` : 'Single session'} · ${inr(plan.price)}` : ''}
+        planText={plan ? planName : ''}
+        price={plan ? inr(bill.total) : ''}
+        wasPrice={plan && bill.planTotal > bill.total ? inr(bill.planTotal) : ''}
         heldLeft={f.heldLeft}
-        heldText={`${slot ? shortWhen(slot.startsAt, tz) : ''}${name ? ` with ${name.split(' ')[0]}` : ''}`}
         paying={f.paying}
         onRetry={f.retryPayment}
-        onOther={f.retryPayment}
+        headingRef={failedHeading}
       />
     );
   } else if (stepMode) {
@@ -226,7 +232,7 @@ export default function BookingFlow({ slug }) {
     body = (
       <>
         <div className={`${b.content} ${b.isReview}`}>
-          <h1 className={b.title}>Review and pay</h1>
+          <h1 ref={reviewHeading} tabIndex={-1} className={`${b.title} ${b.focusTarget}`}>Review and pay</h1>
           <ReviewStep
             name={name} photo={photo} role={role} initials={initials}
             onTherapist={() => f.router.push('/book-malayali-psychologists')}

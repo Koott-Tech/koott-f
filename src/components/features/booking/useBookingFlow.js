@@ -516,6 +516,9 @@ export function useBookingFlow(slug) {
      profile (never off Koott). The first step's Back and closing the number check. */
   const leave = () => goBack(router, therapist ? therapistProfileHref(therapist) : `/service-page/${slug}`);
   const back = () => {
+    // The Failed state (story 4.3): Back closes it onto Review, choices kept; the
+    // step under it never changes while it shows.
+    if (payment.payFailed) { payment.closeFailed(); return; }
     if (modeOpen) { setModeOpen(false); return; }
     if (pkgMode) { if (step <= 1) leave(); else setStep(1); return; }
     if (needsPhone || step === 0) leave();

@@ -52,6 +52,10 @@
   letter-spacing: -0.24px;
 }
 
+/* A heading focus moves to from code (Review after the Failed state, story 4.3; 3.11):
+   no ring after a pointer. */
+.focusTarget:focus { outline: none; }
+
 .note {
   margin: 0;
   color: var(--color-k-text-secondary);
