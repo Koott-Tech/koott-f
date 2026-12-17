@@ -418,6 +418,23 @@ for (const width of [390, 1280]) {
         await expect(trigger).toBeFocused();
       });
 
+      // Story 5.2: the ⋮ menu's Reschedule opens the change sheet on Account.
+      await test.step('the change sheet from the ⋮ menu: keys only, trapped, Esc, focus back on ⋮', async () => {
+        const trigger = page.getByRole('button', { name: 'Session options' });
+        await tabTo(page, trigger);
+        await page.keyboard.press('Enter');
+        const menu = page.getByRole('menu', { name: 'Session options' });
+        await expect(menu.getByRole('menuitem').first()).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        const sheet = page.getByRole('dialog', { name: 'Reschedule Session' });
+        await expectTrapped(page, sheet, { presses: 6 });
+        await expect(page).toHaveURL(/\/profile$/);
+        await expectIconControls(page, `Change sheet @${width}`, '[role="dialog"]');
+        await scanScreen(page, `Account · change sheet @${width}`, { include: '[role="dialog"]' });
+        await escapeBackTo(page, sheet, trigger);
+      });
+
       await test.step('the note sheet: focus in the note, trapped, Esc, focus back on the note', async () => {
         const note = page.getByRole('button', { name: 'Send a note...' });
         await tabTo(page, note);
@@ -452,6 +469,20 @@ for (const width of [390, 1280]) {
         await page.keyboard.press('Enter');
         await expect(page.getByRole('button', { name: 'Session options' })).toBeVisible();
         await expectIconControls(page, `Session details @${width}`);
+      });
+
+      await test.step('Session details: Reschedule or cancel opens the sheet by keys; Change Date & Time; Esc gives focus back', async () => {
+        const opener = page.getByRole('button', { name: 'Reschedule or cancel' });
+        await tabTo(page, opener);
+        await page.keyboard.press('Enter');
+        const sheet = page.getByRole('dialog', { name: 'Manage your session' });
+        await expectTrapped(page, sheet, { presses: 6 });
+        await tabTo(page, sheet.getByRole('button', { name: /Change Date & Time/ }));
+        await page.keyboard.press('Enter');
+        const time = page.getByRole('dialog', { name: 'Reschedule Session' });
+        await expect(time.getByRole('group', { name: 'Choose a day' })).toBeVisible();
+        await expect.poll(() => focusedIs(time)).toBe(true);
+        await escapeBackTo(page, time, opener);
       });
 
       expect(await page.evaluate(() => window.__focusLeaks), 'focus left an open dialog').toEqual([]);

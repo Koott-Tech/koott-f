@@ -1,12 +1,14 @@
 // Journey 4: request a refund and see it listed. A client asks for her money back
 // by cancelling 24 hours or more before the session: koott-b cancels it and
-// refunds automatically (clientController.cancelSession). So: Refunds (two so
-// far) → the sessions page → Manage your session → Cancel this session → Yes,
-// cancel → the refund is now at the top of Refunds, and its details open.
+// refunds automatically (clientController.cancelSession). So (story 5.2): Refunds
+// (two so far) → the 17 Dec session → Reschedule or cancel → the change sheet →
+// Cancel this session → Yes, cancel → the refund is now at the top of Refunds, and
+// its details open.
 //
 // Thu 17 Dec, 6:00 PM IST is nine days after the fixtures' "now".
 
 import { expect, test } from '@playwright/test';
+import { SESSION_ID, SINGLE_UPCOMING } from '../support/mock/fixtures/client.mjs';
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
@@ -23,38 +25,42 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
     await scanScreen(page, 'Refunds');
   });
 
-  await test.step('The sessions page lists the 17 Dec session', async () => {
-    await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Your sessions', level: 1 })).toBeVisible();
-    await expect(card('Thu, 17 Dec 2026')).toBeVisible();
+  await test.step('My sessions lists the 17 Dec session; it opens', async () => {
+    await page.goto('/profile/sessions');
+    await expect(card('C81F2A90')).toBeVisible();
+    await card('C81F2A90').getByRole('button', { name: 'View Details' }).click();
+    await expect(page).toHaveURL(new RegExp(`/profile/sessions/${CANCELLED_ID}$`));
   });
 
-  const sheet = page.getByRole('dialog', { name: 'Update your session' });
+  const sheet = page.getByRole('dialog');
 
-  await test.step('Manage your session → Cancel this session explains the refund rule', async () => {
-    await card('Thu, 17 Dec 2026').getByRole('button', { name: 'Manage your session' }).click();
-    await page.getByRole('menu', { name: 'Manage your session' }).getByRole('button', { name: 'Cancel this session' }).click();
-    await expect(sheet).toBeVisible();
+  await test.step('Reschedule or cancel → Cancel this session explains the refund rule', async () => {
+    await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
+    await sheet.getByRole('button', { name: 'Cancel this session' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Update your session' })).toBeVisible();
     await expect(sheet).toContainText('cancelled at once and refunded automatically');
     await scanScreen(page, 'Cancel sheet', { include: '[role="dialog"]' });
   });
 
-  await test.step('Cancel → Yes, cancel: cancelled and refunded', async () => {
+  await test.step('Cancel → Yes, cancel: cancelled and refunded, one request', async () => {
     await sheet.getByRole('button', { name: 'Cancel this session' }).click();
     await expect(sheet).toContainText('If money left your account, it comes back in 5–7 working days.'); // lib/policy REFUND_RULE
     await sheet.getByRole('button', { name: 'Yes, cancel' }).click();
     await expect(sheet).toContainText('Your session is cancelled and ₹1,100 is refunded');
-    expect(api.requests.some((r) => r.method === 'PUT' && r.path === `/clients/sessions/${CANCELLED_ID}/cancel`)).toBe(true);
+    const cancels = api.requests.filter((r) => r.method === 'PUT' && r.path === `/clients/sessions/${CANCELLED_ID}/cancel`);
+    expect(cancels).toHaveLength(1);
+    expect(cancels[0].body ?? null).toBeNull();
     await scanScreen(page, 'Cancel sheet · done', { include: '[role="dialog"]' });
     await sheet.getByRole('button', { name: 'Close' }).last().click();
     await expect(sheet).toBeHidden();
   });
 
-  await test.step('The cancelled session leaves the sessions page', async () => {
-    await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'Your sessions', level: 1 })).toBeVisible();
-    await expect(card('Thu, 10 Dec 2026')).toBeVisible();
-    await expect(card('Thu, 17 Dec 2026')).toHaveCount(0);
+  await test.step('Session details shows it cancelled; My sessions no longer lists it ahead', async () => {
+    await expect(page.getByRole('heading', { level: 1, name: /cancelled/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reschedule or cancel' })).toHaveCount(0);
+    await page.goto('/profile/sessions');
+    await expect(card('Thu 10 Dec, 6:00 PM')).toBeVisible();
+    await expect(card('C81F2A90')).toHaveCount(0);
   });
 
   const newRefund = card('C81F2A90');
@@ -132,4 +138,66 @@ test('Payments lists what was paid; the banner opens Refunds and View Details th
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+});
+
+// Story 5.2: the sheet opens on the screen its menu is on, the URL staying; Change
+// therapist reaches switch-therapist on the mock.
+test('the ⋮ menus open the change sheet where they are; Change therapist switches', async ({ page, baseURL }) => {
+  const { api } = await startJourney(page, { baseURL, signedIn: true });
+  api.state.addedSessions = [SINGLE_UPCOMING];
+  const sheet = page.getByRole('dialog');
+
+  await test.step('Account → ⋮ → Cancel Booking: the sheet on Account, at cancelling', async () => {
+    await page.goto('/profile');
+    await page.getByRole('button', { name: 'Session options' }).click();
+    await page.getByRole('menuitem', { name: 'Cancel Booking' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Update your session' })).toBeVisible();
+    await expect(sheet).toContainText('Meera Nair · Thu, 10 Dec 2026 · 6:00 pm');
+    await expect(page).toHaveURL(/\/profile$/);
+    await scanScreen(page, 'Account · cancel sheet', { include: '[role="dialog"]' });
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    expect(api.requests.some((r) => r.path.endsWith('/cancel'))).toBe(false);
+  });
+
+  await test.step('My sessions → the next card\'s ⋮ → Reschedule: the sheet on My sessions, at the time', async () => {
+    await page.goto('/profile/sessions');
+    await expect(page.getByRole('button', { name: 'Session options' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Session options' }).click();
+    await expect(page.getByRole('menu', { name: 'Session options' })).toBeVisible();
+    await scanScreen(page, 'My sessions · menu');
+    await page.getByRole('menuitem', { name: 'Reschedule' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Reschedule Session' })).toBeVisible();
+    await expect(page).toHaveURL(/\/profile\/sessions$/);
+    await scanScreen(page, 'My sessions · time sheet', { include: '[role="dialog"]' });
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await expect(sheet).toBeHidden();
+  });
+
+  await test.step('Change therapist on a single session: Joseph Kurian, Fri 11 Dec 7:30 PM → switch-therapist', async () => {
+    await page.goto(`/profile/sessions/${SINGLE_UPCOMING.id}`);
+    await page.getByRole('button', { name: 'Session options' }).click();
+    await page.getByRole('menuitem', { name: 'Change therapist' }).click();
+    await expect(sheet.getByRole('heading', { name: 'Change therapist' })).toBeVisible();
+    await scanScreen(page, 'Change sheet · therapists', { include: '[role="dialog"]' });
+    await sheet.getByRole('button', { name: /Joseph Kurian/ }).click();
+    await expect(sheet.getByRole('heading', { name: 'Choose a time with Joseph Kurian' })).toBeVisible();
+    await sheet.getByRole('button', { name: /^FRI 11 December/ }).click();
+    await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Switch therapist' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText('Your session is now with Joseph Kurian. The new link is on its way.')).toBeVisible();
+    const sw = api.requests.filter((r) => r.method === 'POST' && r.path === `/clients/sessions/${SINGLE_UPCOMING.id}/switch-therapist`);
+    expect(sw.map((r) => r.body)).toEqual([{ psychologist_id: 'a3f1c2d4-1111-4a6b-9c01-000000000006', new_date: '2026-12-11', new_time: '19:30:00' }]);
+  });
+
+  await test.step('A pack session\'s switch goes to the team, with today\'s reason', async () => {
+    await page.goto(`/profile/sessions/${SESSION_ID}`);
+    await page.getByRole('button', { name: 'Session options' }).click();
+    await page.getByRole('menuitem', { name: 'Change therapist' }).click();
+    await expect(sheet).toContainText('This session is part of a package with your therapist, so our team needs to arrange the switch.');
+    await expect(sheet.getByRole('button', { name: 'Send a request to our team' })).toBeVisible();
+  });
+
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
 });
