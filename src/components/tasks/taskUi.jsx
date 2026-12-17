@@ -3,25 +3,33 @@
 /**
  * Shared bits of the Tasks UI: labels and colours, dates, the person/team picker and
  * the new-task form (used by quick add, the Tasks page and "Report a problem").
+ * On BoardUI parts since story 16.2: Chip, Button, Dropdown and Modal from
+ * board/base, the kit's field styles, status-* colours.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useState } from 'react';
 import { tasksApi } from '@/lib/api/staff';
+import { Chip as BoardChip } from '@/components/board/base/badges/chip';
+import { Button } from '@/components/board/base/buttons/button';
+import { Dropdown, DropdownItem, DropdownPopover, DropdownTrigger } from '@/components/board/base/dropdown/dropdown';
+import { Modal as BoardModal, ModalBody, ModalHeader } from '@/components/board/base/modal/modal';
+import { FIELD, LABEL, TEXTAREA } from '@/components/admin/kit/pageUi';
+import { cx } from '@/lib/board/cx';
 
+// color: the BoardUI Chip colour; dot: the column's mark on the board.
 export const STATUSES = [
-  { value: 'todo', label: 'To do', dot: 'bg-slate-400', chip: 'bg-slate-100 text-slate-700' },
-  { value: 'in_progress', label: 'In progress', dot: 'bg-blue-500', chip: 'bg-blue-50 text-blue-700' },
-  { value: 'waiting', label: 'Waiting', dot: 'bg-amber-500', chip: 'bg-amber-50 text-amber-800' },
-  { value: 'done', label: 'Done', dot: 'bg-emerald-500', chip: 'bg-emerald-50 text-emerald-700' },
+  { value: 'todo', label: 'To do', color: 'neutral', dot: 'bg-foreground-icon-tertiary' },
+  { value: 'in_progress', label: 'In progress', color: 'blue', dot: 'bg-status-blue-text' },
+  { value: 'waiting', label: 'Waiting', color: 'yellow', dot: 'bg-status-yellow-text' },
+  { value: 'done', label: 'Done', color: 'lime', dot: 'bg-status-lime-text' },
 ];
-export const ARCHIVED = { value: 'cancelled', label: 'Archived', dot: 'bg-slate-300', chip: 'bg-slate-100 text-slate-500' };
+export const ARCHIVED = { value: 'cancelled', label: 'Archived', color: 'soft', dot: 'bg-foreground-icon-tertiary' };
 export const statusOf = (v) => STATUSES.find((s) => s.value === v) || ARCHIVED;
 
 export const PRIORITIES = [
-  { value: 'urgent', label: 'Urgent', chip: 'bg-rose-50 text-rose-700 ring-rose-200' },
-  { value: 'high', label: 'High', chip: 'bg-orange-50 text-orange-700 ring-orange-200' },
-  { value: 'normal', label: 'Normal', chip: 'bg-slate-50 text-slate-600 ring-slate-200' },
-  { value: 'low', label: 'Low', chip: 'bg-white text-slate-500 ring-slate-200' },
+  { value: 'urgent', label: 'Urgent', color: 'rose' },
+  { value: 'high', label: 'High', color: 'orange' },
+  { value: 'normal', label: 'Normal', color: 'neutral' },
+  { value: 'low', label: 'Low', color: 'soft' },
 ];
 export const priorityOf = (v) => PRIORITIES.find((p) => p.value === v) || PRIORITIES[2];
 export const PRIORITY_RANK = { urgent: 0, high: 1, normal: 2, low: 3 };
@@ -52,17 +60,50 @@ export function fromInputValue(v, withTime) {
   return withTime ? new Date(`${v}:00+05:30`).toISOString() : new Date(`${v}T18:00:00+05:30`).toISOString();
 }
 
-export function Chip({ className = '', children }) {
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${className}`}>{children}</span>;
+export function Chip({ color = 'neutral', className = '', children }) {
+  return <BoardChip variant="caption" color={color} className={cx('gap-1', className)}>{children}</BoardChip>;
 }
 export function StatusChip({ status }) {
   const s = statusOf(status);
-  return <Chip className={s.chip}><span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />{s.label}</Chip>;
+  return <Chip color={s.color}><span className={cx('size-1.5 rounded-full', s.dot)} aria-hidden />{s.label}</Chip>;
 }
 export function PriorityChip({ priority }) {
   const p = priorityOf(priority);
-  return <Chip className={`ring-1 ${p.chip}`}>{p.label}</Chip>;
+  return <Chip color={p.color}>{p.label}</Chip>;
 }
+
+/** A row of choices (status, priority) as small toggle pills; the chosen one is filled. */
+export function ChoicePills({ options, value, onChange, disabledValues = [], label }) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button
+            key={o.value} type="button" aria-pressed={on} disabled={disabledValues.includes(o.value)}
+            onClick={() => onChange(o.value)}
+            className={cx(
+              'inline-flex h-7 items-center rounded-full px-2.5 text-caption-1-medium outline-none transition-colors duration-150 ease',
+              'focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:cursor-not-allowed disabled:opacity-60',
+              on ? 'bg-button-primary text-text-white' : cx(CHIP_TONE[o.color] || CHIP_TONE.neutral, 'hover:opacity-80'),
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+const CHIP_TONE = {
+  neutral: 'bg-background-tertiary-default text-text-secondary',
+  soft: 'bg-background-secondary-default text-text-secondary',
+  rose: 'bg-status-rose-background text-status-rose-text',
+  orange: 'bg-status-orange-background text-status-orange-text',
+  blue: 'bg-status-blue-background text-status-blue-text',
+  yellow: 'bg-status-yellow-background text-status-yellow-text',
+  lime: 'bg-status-lime-background text-status-lime-text',
+};
 
 /** People and teams to give tasks to (loaded once per page). */
 let peopleCache = null;
@@ -80,54 +121,48 @@ export function usePeople() {
 export function AssigneePicker({ value, onChange, people, teams, meKey, placeholder = 'Give it to…', allowTeams = true, compact = false }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const box = useRef(null);
-  useEffect(() => {
-    const close = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
   const all = useMemo(() => [
     ...(allowTeams ? teams.map((t) => ({ ...t, label: `${t.name} team`, sub: 'Team — any member can pick it up' })) : []),
     ...people.map((p) => ({ ...p, label: p.key === meKey ? `${p.name} (me)` : p.name, sub: [p.roleLabel, ...(p.teams || []).map((t) => t.name)].filter(Boolean).join(' · ') })),
   ], [people, teams, meKey, allowTeams]);
   const shown = all.filter((o) => !q || `${o.label} ${o.sub}`.toLowerCase().includes(q.toLowerCase())).slice(0, 60);
   const current = all.find((o) => o.key === value);
+  const pick = (k) => { onChange(k); setOpen(false); setQ(''); };
   return (
-    <div className="relative" ref={box}>
-      <button
-        type="button" onClick={() => setOpen((o) => !o)}
-        className={`w-full rounded-lg border border-slate-200 bg-white text-left ${compact ? 'px-2 py-1.5 text-xs' : 'px-3 py-2 text-sm'} hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-accent-700/20`}
-      >
-        {current ? <span className="text-slate-900">{current.label}</span> : <span className="text-slate-400">{placeholder}</span>}
-      </button>
-      {open && (
-        <div className="absolute z-[120] mt-1 w-full min-w-[240px] rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-          <input
-            autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people or teams"
-            className="mb-2 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-700/20"
-          />
-          <div className="max-h-64 overflow-y-auto">
-            {meKey && !q && (
-              <button type="button" onClick={() => { onChange(meKey); setOpen(false); }} className="block w-full rounded-lg px-2.5 py-1.5 text-left text-sm font-medium text-accent-700 hover:bg-slate-50">Me</button>
-            )}
-            {shown.map((o) => (
-              <button
-                key={o.key} type="button" onClick={() => { onChange(o.key); setOpen(false); setQ(''); }}
-                className={`block w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-slate-50 ${o.key === value ? 'bg-accent-700/5' : ''}`}
-              >
-                <span className="block text-sm text-slate-900">{o.label}</span>
-                {o.sub && <span className="block text-[11px] text-slate-500">{o.sub}</span>}
-              </button>
-            ))}
-            {!shown.length && <div className="px-2.5 py-2 text-sm text-slate-500">Nobody matches.</div>}
-          </div>
+    <Dropdown isOpen={open} onOpenChange={setOpen}>
+      <DropdownTrigger className={cx(FIELD, 'flex w-full items-center text-start', compact && 'h-8 text-caption-1-regular')}>
+        {current ? <span className="truncate text-text-primary">{current.label}</span> : <span className="truncate text-text-tertiary">{placeholder}</span>}
+      </DropdownTrigger>
+      <DropdownPopover aria-label={placeholder} className="w-[min(92vw,280px)]">
+        <input
+          autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people or teams"
+          aria-label="Search people or teams" className={cx(FIELD, 'mb-1 w-full')}
+        />
+        <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+          {meKey && !q && (
+            <DropdownItem onSelect={() => pick(meKey)}><span className="text-body-medium text-text-primary">Me</span></DropdownItem>
+          )}
+          {shown.map((o) => (
+            <DropdownItem key={o.key} selected={o.key === value} onSelect={() => pick(o.key)}>
+              <span className="flex min-w-0 flex-col text-start">
+                <span className="truncate text-body-regular text-text-primary">{o.label}</span>
+                {o.sub && <span className="truncate text-caption-1-regular text-text-secondary">{o.sub}</span>}
+              </span>
+            </DropdownItem>
+          ))}
+          {!shown.length && <div className="px-2 py-2 text-body-regular text-text-secondary">Nobody matches.</div>}
         </div>
-      )}
-    </div>
+      </DropdownPopover>
+    </Dropdown>
   );
 }
 
 const splitKey = (k) => { const [type, id] = String(k || '').split(':'); return { type, id }; };
+
+export const RECURRENCE_OPTIONS = [
+  ['', 'Does not repeat'], ['weekly:1', 'Every Monday'], ['weekly:5', 'Every Friday'],
+  ['monthly:1', 'Monthly on the 1st'], ['monthly:15', 'Monthly on the 15th'],
+];
 
 /**
  * New task form. `preset` can carry title, link_*, assignee key, details.
@@ -169,92 +204,65 @@ export function TaskForm({ preset = {}, meKey, onCreated, onCancel, autoFocus = 
     }
   };
 
-  const inputCls = 'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-700/15';
+  const placeholder = template ? 'Title (optional — the template has one)' : 'What needs doing? e.g. Reschedule client K-1042';
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="flex flex-col gap-3">
       <input
         autoFocus={autoFocus} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300}
-        placeholder={template ? 'Title (optional — the template has one)' : 'What needs doing? e.g. Reschedule client K-1042'}
-        className={`${inputCls} text-[15px]`}
+        placeholder={placeholder} aria-label={placeholder} className={cx(FIELD, 'w-full')}
       />
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">For</label>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className={LABEL}>For</span>
           <AssigneePicker value={assignee} onChange={setAssignee} people={people} teams={teams} meKey={meKey} />
         </div>
-        <div>
-          <label className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className={cx(LABEL, 'flex items-center justify-between')}>
             Deadline
-            <span className="flex items-center gap-1 font-normal normal-case tracking-normal">
-              <input type="checkbox" checked={withTime} onChange={(e) => { setWithTime(e.target.checked); setDeadline(''); }} /> time
-            </span>
-          </label>
-          <input type={withTime ? 'datetime-local' : 'date'} value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputCls} />
+            <label className="flex items-center gap-1 text-caption-1-regular text-text-secondary">
+              <input type="checkbox" className="accent-accent-700" checked={withTime} onChange={(e) => { setWithTime(e.target.checked); setDeadline(''); }} /> time
+            </label>
+          </span>
+          <input type={withTime ? 'datetime-local' : 'date'} value={deadline} onChange={(e) => setDeadline(e.target.value)} aria-label="Deadline" className={cx(FIELD, 'w-full')} />
         </div>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {PRIORITIES.map((p) => (
-          <button
-            key={p.value} type="button" onClick={() => setPriority(p.value)}
-            className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ${priority === p.value ? 'bg-accent-700 text-white ring-accent-700' : p.chip}`}
-          >
-            {p.label}
-          </button>
-        ))}
-        {!more && <button type="button" onClick={() => setMore(true)} className="ml-auto text-xs font-semibold text-accent-700 hover:underline">More options</button>}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <ChoicePills options={PRIORITIES} value={priority} onChange={setPriority} label="Priority" />
+        {!more && <Button type="button" variant="ghost" size="small" className="ms-auto" onClick={() => setMore(true)}>More options</Button>}
       </div>
       {more && (
-        <div className="space-y-2">
-          <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} placeholder="Details (no clinical information)" className={inputCls} />
+        <div className="flex flex-col gap-2">
+          <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} placeholder="Details (no clinical information)" aria-label="Details" className={cx(TEXTAREA, 'w-full')} />
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <select value={template} onChange={(e) => setTemplate(e.target.value)} className={inputCls}>
+            <select value={template} onChange={(e) => setTemplate(e.target.value)} aria-label="Checklist template" className={cx(FIELD, 'w-full')}>
               <option value="">No checklist template</option>
               {templates.map((t) => <option key={t.key} value={t.key}>{t.title} ({t.steps} steps)</option>)}
             </select>
-            <select value={recurrence} onChange={(e) => setRecurrence(e.target.value)} className={inputCls}>
-              <option value="">Does not repeat</option>
-              <option value="weekly:1">Every Monday</option>
-              <option value="weekly:5">Every Friday</option>
-              <option value="monthly:1">Monthly on the 1st</option>
-              <option value="monthly:15">Monthly on the 15th</option>
+            <select value={recurrence} onChange={(e) => setRecurrence(e.target.value)} aria-label="Repeats" className={cx(FIELD, 'w-full')}>
+              {RECURRENCE_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
           </div>
         </div>
       )}
-      {preset.link_label && <div className="text-xs text-slate-500">Linked to: <strong>{preset.link_label}</strong></div>}
-      {(err || peopleErr) && <div className="text-sm text-rose-600">{err || peopleErr}</div>}
+      {preset.link_label && <div className="text-caption-1-regular text-text-secondary">Linked to: <strong className="text-text-primary">{preset.link_label}</strong></div>}
+      {(err || peopleErr) && <div role="alert" className="text-body-regular text-text-destructive">{err || peopleErr}</div>}
       <div className="flex justify-end gap-2 pt-1">
-        {onCancel && <button type="button" onClick={onCancel} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Cancel</button>}
-        <button type="submit" disabled={busy} className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-800 disabled:opacity-50">
-          {busy ? 'Saving…' : 'Create task'}
-        </button>
+        {onCancel && <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>}
+        <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Create task'}</Button>
       </div>
     </form>
   );
 }
 
-/** Simple modal (full screen on phones). */
+/**
+ * A modal with a title (BoardUI Modal): the new-task, quick-add, report,
+ * refund and safety windows. Escape, the backdrop and ✕ close it.
+ */
 export function Modal({ open, onClose, title, children, wide = false }) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const esc = (e) => { if (e.key === 'Escape') onClose?.(); };
-    document.addEventListener('keydown', esc);
-    return () => document.removeEventListener('keydown', esc);
-  }, [open, onClose]);
-  if (!open || typeof document === 'undefined') return null;
-  // Rendered into <body>: a modal opened from a slid-in sidebar (CSS transform) would
-  // otherwise be positioned inside that sidebar instead of over the screen.
-  return createPortal(
-    <div className="fixed inset-0 z-[110] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
-      <div className="km-scrim absolute inset-0 bg-slate-900/40" onClick={onClose} aria-hidden />
-      <div className={`km-sheet-modal relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}>
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="text-base font-semibold text-slate-900" role="heading" aria-level={2}>{title}</div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
-        </div>
-        {children}
-      </div>
-    </div>,
-    document.body,
+  return (
+    <BoardModal isOpen={Boolean(open)} onOpenChange={(o) => { if (!o) onClose?.(); }} size={wide ? 'xl' : 'md'}>
+      <ModalHeader title={title} />
+      <ModalBody>{children}</ModalBody>
+    </BoardModal>
   );
 }

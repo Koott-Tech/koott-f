@@ -4,12 +4,19 @@
  * One task, opened: every field editable in place, checklist, comments with @mentions,
  * history, "Pick it up" for team tasks, archive (by whoever gave it, or Admin), and a
  * link that opens the record the task is about.
+ * The kit's DetailDrawer since story 16.2 (BoardUI drawer, buttons and fields).
  */
 import { useCallback, useEffect, useState } from 'react';
+import { RiAttachment2, RiCloseLine } from '@remixicon/react';
 import { tasksApi } from '@/lib/api/staff';
+import DetailDrawer from '@/components/admin/kit/DetailDrawer';
+import { FIELD, TEXTAREA } from '@/components/admin/kit/pageUi';
+import { Button } from '@/components/board/base/buttons/button';
+import { ProgressTrack } from '@/components/board/base/progress/progress';
+import { cx } from '@/lib/board/cx';
 import {
-  ARCHIVED, AssigneePicker, LINK_LABEL, PRIORITIES, STATUSES, fmtWhen, fromInputValue, priorityOf, statusOf,
-  toInputValue, usePeople,
+  ARCHIVED, AssigneePicker, ChoicePills, LINK_LABEL, PRIORITIES, PriorityChip, RECURRENCE_OPTIONS, STATUSES, StatusChip, fmtWhen,
+  fromInputValue, priorityOf, statusOf, toInputValue, usePeople,
 } from './taskUi';
 
 /** Where a linked record opens, from this dashboard. */
@@ -87,10 +94,18 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
     if (!window.confirm(`Remove ${f.name}?`)) return;
     try { setFiles((await tasksApi.removeAttachment(taskId, f.id)).attachments); load(); } catch (e) { setErr(e.message); }
   };
+  // Escape, the backdrop and ✕ close the drawer (DetailDrawer). An Escape that reaches the
+  // page with focus lost (the pressed button went away, e.g. "Mark done" while it saves)
+  // closes it too, as the old drawer's window listener did.
   useEffect(() => {
-    const esc = (e) => { if (e.key === 'Escape') onClose?.(); };
-    document.addEventListener('keydown', esc);
-    return () => document.removeEventListener('keydown', esc);
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      onClose?.();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   const task = data?.task;
@@ -150,210 +165,197 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
   const isCreator = task && task.creator?.key === me?.key;
   const canArchive = task && (me?.isAdmin || isCreator);
   const href = task ? linkHref(task, role) : null;
-  const inputCls = 'w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm focus:border-accent-700 focus:outline-none focus:ring-2 focus:ring-accent-700/15';
+  const label = 'text-body-regular text-text-secondary';
+  const sectionTitle = 'text-caption-1-medium uppercase tracking-wide text-text-secondary';
+  const doneCount = checklist.filter((c) => c.done).length;
 
   return (
-    <div className="fixed inset-0 z-[100] flex justify-end" role="dialog" aria-modal="true">
-      <div className="km-scrim absolute inset-0 bg-slate-900/30" onClick={onClose} aria-hidden />
-      <aside className="km-slide-right relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Task{saving ? ' · saving…' : ''}</span>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
-        </div>
-
-        {!task ? (
-          <div className="p-6 text-sm text-slate-500">{err || 'Loading…'}</div>
-        ) : (
-          <div className="flex-1 overflow-y-auto px-5 py-4">
+    <DetailDrawer
+      isOpen
+      onClose={onClose}
+      title={task?.title || undefined}
+      aria-label="Task"
+      subtitle={`Task${saving ? ' · saving…' : ''}`}
+      chips={task ? [
+        <StatusChip key="s" status={task.status} />,
+        <PriorityChip key="p" priority={task.priority} />,
+        ...(task.overdue ? [<span key="o" className="inline-flex items-center rounded-md bg-status-rose-background px-1.5 py-1 text-caption-1-medium text-status-rose-text">Overdue</span>] : []),
+      ] : undefined}
+      primaryAction={task && task.status !== 'done' && task.status !== 'cancelled' ? { label: 'Mark done', onPress: () => save({ status: 'done' }) } : undefined}
+      secondaryActions={task ? [
+        task.status === 'cancelled'
+          ? { id: 'restore', label: 'Restore', onPress: () => save({ status: 'todo' }) }
+          : canArchive ? { id: 'archive', label: 'Archive', onPress: () => save({ status: 'cancelled' }) } : null,
+      ] : []}
+      isLoading={!task && !err}
+      error={!task ? err : null}
+      onRetry={load}
+    >
+      {task && (
+        <>
+          <label className="flex flex-col gap-1">
+            <span className={sectionTitle}>Title</span>
             <input
               key={task.id + task.updated_at} defaultValue={task.title}
               onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== task.title) save({ title: v }); }}
-              className="w-full rounded-lg border border-transparent px-1 py-1 text-lg font-semibold text-slate-900 hover:border-slate-200 focus:border-accent-700 focus:outline-none"
+              className={cx(FIELD, 'w-full text-body-semibold')}
             />
-            {task.overdue && <div className="mt-1 text-xs font-semibold text-rose-600">Overdue</div>}
+          </label>
 
-            <div className="mt-4 grid grid-cols-[110px_1fr] items-center gap-x-3 gap-y-3 text-sm">
-              <span className="text-slate-500">Status</span>
-              <div className="flex flex-wrap gap-1.5">
-                {[...STATUSES, ...(task.status === 'cancelled' ? [ARCHIVED] : [])].map((s) => (
-                  <button
-                    key={s.value} type="button" disabled={s.value === 'cancelled'} onClick={() => s.value !== task.status && save({ status: s.value })}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${task.status === s.value ? 'bg-accent-700 text-white' : `${s.chip} hover:ring-1 hover:ring-slate-300`}`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
+          <div className="grid grid-cols-1 items-center gap-x-3 gap-y-3 sm:grid-cols-[110px_1fr]">
+            <span className={label}>Status</span>
+            <ChoicePills
+              label="Status"
+              options={[...STATUSES, ...(task.status === 'cancelled' ? [ARCHIVED] : [])]}
+              value={task.status}
+              disabledValues={['cancelled']}
+              onChange={(v) => v !== task.status && save({ status: v })}
+            />
 
-              <span className="text-slate-500">Assigned to</span>
-              <div>
-                <AssigneePicker value={task.assignee.key} onChange={(k) => { const [type, id] = k.split(':'); save({ assignee_type: type, assignee_id: id }); }} people={people} teams={teams} meKey={me?.key} compact />
-                {task.assignee.type === 'team' && (
-                  <div className="mt-1 text-xs text-slate-500">
-                    {task.claimedBy ? <>Picked up by <strong>{task.claimedBy.name}</strong></> : 'Nobody has picked it up yet.'}
-                    {(!task.claimedBy || task.claimedBy.id !== me?.id) && (
-                      <button type="button" onClick={claim} className="ml-2 font-semibold text-accent-700 hover:underline">Pick it up</button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <span className="text-slate-500">Created by</span>
-              <span className="text-slate-800">{task.creator.name} <span className="text-slate-400">· {fmtWhen(task.created_at)}</span></span>
-
-              <span className="text-slate-500">Deadline</span>
-              <div className="flex items-center gap-2">
-                <input
-                  key={`d${task.updated_at}`} type={task.deadline_has_time ? 'datetime-local' : 'date'}
-                  defaultValue={toInputValue(task.deadline, task.deadline_has_time)}
-                  onChange={(e) => save({ deadline: fromInputValue(e.target.value, task.deadline_has_time) })}
-                  className={`${inputCls} max-w-[220px]`}
-                />
-                <label className="flex items-center gap-1 text-xs text-slate-500">
-                  <input type="checkbox" checked={task.deadline_has_time} onChange={(e) => save({ deadline_has_time: e.target.checked })} /> time
-                </label>
-              </div>
-
-              <span className="text-slate-500">Priority</span>
-              <div className="flex flex-wrap gap-1.5">
-                {PRIORITIES.map((p) => (
-                  <button key={p.value} type="button" onClick={() => p.value !== task.priority && save({ priority: p.value })}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${task.priority === p.value ? 'bg-accent-700 text-white ring-accent-700' : p.chip}`}>
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-
-              <span className="text-slate-500">Repeats</span>
-              <select value={task.recurrence || ''} onChange={(e) => save({ recurrence: e.target.value || null })} className={`${inputCls} max-w-[220px]`}>
-                <option value="">Does not repeat</option>
-                <option value="weekly:1">Every Monday</option>
-                <option value="weekly:5">Every Friday</option>
-                <option value="monthly:1">Monthly on the 1st</option>
-                <option value="monthly:15">Monthly on the 15th</option>
-              </select>
-
-              {task.link_type && (
-                <>
-                  <span className="text-slate-500">Linked to</span>
-                  <span>
-                    {href ? <a href={href} className="font-medium text-accent-700 hover:underline">{task.link_label || LINK_LABEL[task.link_type]}</a>
-                      : <span className="text-slate-800">{task.link_label || LINK_LABEL[task.link_type]}</span>}
-                    <span className="ml-1 text-xs text-slate-400">({LINK_LABEL[task.link_type]})</span>
-                  </span>
-                </>
-              )}
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Details</div>
-              <textarea
-                key={`t${task.updated_at}`} defaultValue={task.details || ''} rows={4} placeholder="Add details — never clinical information"
-                onBlur={(e) => { if ((e.target.value || '') !== (task.details || '')) save({ details: e.target.value }); }}
-                className={inputCls}
-              />
-            </div>
-
-            <div className="mt-4">
-              <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <span>Checklist</span>
-                {checklist.length > 0 && <span className="normal-case tracking-normal">{checklist.filter((c) => c.done).length}/{checklist.length} done</span>}
-              </div>
-              {checklist.length > 0 && (
-                <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full bg-emerald-500" style={{ width: `${(checklist.filter((c) => c.done).length / checklist.length) * 100}%` }} />
+            <span className={label}>Assigned to</span>
+            <div className="min-w-0">
+              <AssigneePicker value={task.assignee.key} onChange={(k) => { const [type, id] = k.split(':'); save({ assignee_type: type, assignee_id: id }); }} people={people} teams={teams} meKey={me?.key} compact />
+              {task.assignee.type === 'team' && (
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-caption-1-regular text-text-secondary">
+                  <span>{task.claimedBy ? <>Picked up by <strong className="text-text-primary">{task.claimedBy.name}</strong></> : 'Nobody has picked it up yet.'}</span>
+                  {(!task.claimedBy || task.claimedBy.id !== me?.id) && (
+                    <Button type="button" variant="ghost" size="xs" onClick={claim}>Pick it up</Button>
+                  )}
                 </div>
               )}
-              <ul className="space-y-1">
-                {checklist.map((c) => (
-                  <li key={c.id} className="group flex items-start gap-2 rounded-lg px-1 py-0.5 hover:bg-slate-50">
-                    <input type="checkbox" checked={c.done} className="mt-1" onChange={() => setChecklist(checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />
-                    <span className={`flex-1 text-sm ${c.done ? 'text-slate-400 line-through' : 'text-slate-800'}`}>{c.text}</span>
-                    <button type="button" onClick={() => setChecklist(checklist.filter((x) => x.id !== c.id))} className="text-xs text-slate-300 opacity-0 hover:text-rose-600 group-hover:opacity-100" aria-label="Remove step">✕</button>
+            </div>
+
+            <span className={label}>Created by</span>
+            <span className="text-body-regular text-text-primary">{task.creator.name} <span className="text-text-tertiary">· {fmtWhen(task.created_at)}</span></span>
+
+            <span className={label}>Deadline</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                key={`d${task.updated_at}`} type={task.deadline_has_time ? 'datetime-local' : 'date'} aria-label="Deadline"
+                defaultValue={toInputValue(task.deadline, task.deadline_has_time)}
+                onChange={(e) => save({ deadline: fromInputValue(e.target.value, task.deadline_has_time) })}
+                className={cx(FIELD, 'w-full max-w-[220px]')}
+              />
+              <label className="flex items-center gap-1 text-caption-1-regular text-text-secondary">
+                <input type="checkbox" className="accent-accent-700" checked={task.deadline_has_time} onChange={(e) => save({ deadline_has_time: e.target.checked })} /> time
+              </label>
+            </div>
+
+            <span className={label}>Priority</span>
+            <ChoicePills label="Priority" options={PRIORITIES} value={task.priority} onChange={(v) => v !== task.priority && save({ priority: v })} />
+
+            <span className={label}>Repeats</span>
+            <select value={task.recurrence || ''} onChange={(e) => save({ recurrence: e.target.value || null })} aria-label="Repeats" className={cx(FIELD, 'w-full max-w-[220px]')}>
+              {RECURRENCE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+
+            {task.link_type && (
+              <>
+                <span className={label}>Linked to</span>
+                <span className="text-body-regular">
+                  {href ? <a href={href} className="font-medium text-accent-700 hover:underline">{task.link_label || LINK_LABEL[task.link_type]}</a>
+                    : <span className="text-text-primary">{task.link_label || LINK_LABEL[task.link_type]}</span>}
+                  <span className="ms-1 text-caption-1-regular text-text-tertiary">({LINK_LABEL[task.link_type]})</span>
+                </span>
+              </>
+            )}
+          </div>
+
+          <label className="flex flex-col gap-1">
+            <span className={sectionTitle}>Details</span>
+            <textarea
+              key={`t${task.updated_at}`} defaultValue={task.details || ''} rows={4} placeholder="Add details — never clinical information"
+              onBlur={(e) => { if ((e.target.value || '') !== (task.details || '')) save({ details: e.target.value }); }}
+              className={cx(TEXTAREA, 'w-full')}
+            />
+          </label>
+
+          <section className="flex flex-col gap-2" aria-label="Checklist">
+            <div className={cx(sectionTitle, 'flex items-center justify-between')}>
+              <span>Checklist</span>
+              {checklist.length > 0 && <span className="normal-case tracking-normal">{doneCount}/{checklist.length} done</span>}
+            </div>
+            {checklist.length > 0 && <ProgressTrack size="sm" percentage={(doneCount / checklist.length) * 100} />}
+            <ul className="flex flex-col gap-1">
+              {checklist.map((c) => (
+                <li key={c.id} className="group flex items-start gap-2 rounded-lg px-1 py-0.5 hover:bg-background-secondary-hover">
+                  <input type="checkbox" checked={c.done} className="mt-1 accent-accent-700" aria-label={c.text} onChange={() => setChecklist(checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} />
+                  <span className={cx('flex-1 text-body-regular', c.done ? 'text-text-tertiary line-through' : 'text-text-primary')}>{c.text}</span>
+                  <Button variant="ghost" size="xs" iconOnly leadingIcon={RiCloseLine} aria-label="Remove step" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => setChecklist(checklist.filter((x) => x.id !== c.id))} />
+                </li>
+              ))}
+            </ul>
+            <form onSubmit={(e) => { e.preventDefault(); if (newItem.trim()) { setChecklist([...checklist, { id: Date.now().toString(36), text: newItem.trim(), done: false }]); setNewItem(''); } }} className="flex gap-2">
+              <input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="Add a step" aria-label="Add a step" className={cx(FIELD, 'w-full')} />
+              <Button type="submit" variant="secondary">Add</Button>
+            </form>
+          </section>
+
+          <section className="flex flex-col gap-2" aria-label="Files">
+            <div className={cx(sectionTitle, 'flex items-center justify-between')}>
+              <span>Files</span>
+              <label className={cx('cursor-pointer text-caption-1-medium normal-case tracking-normal text-accent-700 hover:underline focus-within:ring-2 focus-within:ring-border-focus-ring', uploading && 'pointer-events-none opacity-50')}>
+                {uploading ? 'Uploading…' : '+ Attach a file'}
+                <input type="file" className="sr-only" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
+                  onChange={(e) => { uploadFile(e.target.files?.[0]); e.target.value = ''; }} />
+              </label>
+            </div>
+            {files === null ? <div className="text-caption-1-regular text-text-tertiary">Loading…</div> : files.length ? (
+              <ul className="flex flex-col gap-1">
+                {files.map((f) => (
+                  <li key={f.id} className="group flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-background-secondary-hover">
+                    <RiAttachment2 className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+                    <button type="button" onClick={() => openFile(f)} className="min-w-0 flex-1 truncate text-start text-body-regular text-accent-700 hover:underline">{f.name}</button>
+                    {f.size ? <span className="shrink-0 text-caption-1-regular text-text-tertiary">{Math.max(1, Math.round(f.size / 1024))} KB</span> : null}
+                    <Button variant="ghost" size="xs" iconOnly leadingIcon={RiCloseLine} aria-label={`Remove ${f.name}`} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" onClick={() => removeFile(f)} />
                   </li>
                 ))}
               </ul>
-              <form onSubmit={(e) => { e.preventDefault(); if (newItem.trim()) { setChecklist([...checklist, { id: Date.now().toString(36), text: newItem.trim(), done: false }]); setNewItem(''); } }} className="mt-1 flex gap-2">
-                <input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="Add a step" className={inputCls} />
-                <button type="submit" className="rounded-lg border border-slate-200 px-3 text-sm text-slate-700 hover:bg-slate-50">Add</button>
-              </form>
-            </div>
+            ) : <div className="text-caption-1-regular text-text-tertiary">No files. Up to 15 MB each — never clinical notes.</div>}
+          </section>
 
-            <div className="mt-4">
-              <div className="mb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <span>Files</span>
-                <label className={`cursor-pointer normal-case tracking-normal font-semibold text-accent-700 hover:underline ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
-                  {uploading ? 'Uploading…' : '+ Attach a file'}
-                  <input type="file" className="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
-                    onChange={(e) => { uploadFile(e.target.files?.[0]); e.target.value = ''; }} />
-                </label>
-              </div>
-              {files === null ? <div className="text-xs text-slate-400">Loading…</div> : files.length ? (
-                <ul className="space-y-1">
-                  {files.map((f) => (
-                    <li key={f.id} className="group flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-slate-50">
-                      <span aria-hidden>📎</span>
-                      <button type="button" onClick={() => openFile(f)} className="min-w-0 flex-1 truncate text-left text-sm text-accent-700 hover:underline">{f.name}</button>
-                      {f.size ? <span className="shrink-0 text-[11px] text-slate-400">{Math.max(1, Math.round(f.size / 1024))} KB</span> : null}
-                      <button type="button" onClick={() => removeFile(f)} className="text-xs text-slate-300 opacity-0 hover:text-rose-600 group-hover:opacity-100" aria-label={`Remove ${f.name}`}>✕</button>
-                    </li>
-                  ))}
-                </ul>
-              ) : <div className="text-xs text-slate-400">No files. Up to 15 MB each — never clinical notes.</div>}
+          <section className="flex flex-col gap-3 border-t border-separator-border pt-4">
+            <div className="flex gap-1">
+              {['comments', 'history'].map((t) => (
+                <Button key={t} type="button" size="small" variant={tab === t ? 'secondary' : 'ghost'} aria-pressed={tab === t} onClick={() => setTab(t)}>
+                  {t === 'comments' ? `Comments (${data.comments.length})` : 'History'}
+                </Button>
+              ))}
             </div>
-
-            <div className="mt-6 border-t border-slate-100 pt-4">
-              <div className="mb-3 flex gap-1">
-                {['comments', 'history'].map((t) => (
-                  <button key={t} type="button" onClick={() => setTab(t)} className={`rounded-lg px-3 py-1 text-sm ${tab === t ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>
-                    {t === 'comments' ? `Comments (${data.comments.length})` : 'History'}
-                  </button>
+            {tab === 'comments' ? (
+              <div className="flex flex-col gap-3">
+                {data.comments.map((c) => (
+                  <div key={c.id} className="rounded-xl bg-background-secondary-default px-3 py-2">
+                    <div className="text-caption-1-regular text-text-secondary"><strong className="text-text-primary">{c.authorName}</strong> · {c.pending ? 'sending…' : fmtWhen(c.created_at)}</div>
+                    <div className="mt-0.5 whitespace-pre-wrap text-body-regular text-text-primary">{c.body}</div>
+                  </div>
                 ))}
-              </div>
-              {tab === 'comments' ? (
-                <div className="space-y-3">
-                  {data.comments.map((c) => (
-                    <div key={c.id} className="rounded-xl bg-slate-50 px-3 py-2">
-                      <div className="text-xs text-slate-500"><strong className="text-slate-700">{c.authorName}</strong> · {c.pending ? 'sending…' : fmtWhen(c.created_at)}</div>
-                      <div className="mt-0.5 whitespace-pre-wrap text-sm text-slate-800">{c.body}</div>
+                {!data.comments.length && <div className="text-body-regular text-text-tertiary">No comments yet.</div>}
+                <div className="flex flex-col gap-2">
+                  <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="Write a comment…" aria-label="Write a comment…" className={cx(TEXTAREA, 'w-full')}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sendComment(); }} />
+                  <div className="flex items-center gap-2">
+                    <div className="w-44">
+                      <AssigneePicker value={mentionPick} onChange={addMention} people={people} teams={teams} placeholder="@ Mention…" compact />
                     </div>
-                  ))}
-                  {!data.comments.length && <div className="text-sm text-slate-400">No comments yet.</div>}
-                  <div className="space-y-2">
-                    <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="Write a comment…" className={inputCls}
-                      onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sendComment(); }} />
-                    <div className="flex items-center gap-2">
-                      <div className="w-44">
-                        <AssigneePicker value={mentionPick} onChange={addMention} people={people} teams={teams} placeholder="@ Mention…" compact />
-                      </div>
-                      <button type="button" onClick={sendComment} disabled={!comment.trim()} className="ml-auto rounded-lg bg-accent-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Comment</button>
-                    </div>
+                    <Button type="button" size="small" className="ms-auto" onClick={sendComment} disabled={!comment.trim()}>Comment</Button>
                   </div>
                 </div>
-              ) : (
-                <ol className="space-y-2">
-                  {data.history.map((e) => (
-                    <li key={e.id} className="text-xs text-slate-600">
-                      <strong className="text-slate-800">{e.actorName}</strong> {(HISTORY_TEXT[e.action] || (() => e.action))(e)} · <span className="text-slate-400">{fmtWhen(e.created_at)}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
+              </div>
+            ) : (
+              <ol className="flex flex-col gap-2">
+                {data.history.map((e) => (
+                  <li key={e.id} className="text-caption-1-regular text-text-secondary">
+                    <strong className="text-text-primary">{e.actorName}</strong> {(HISTORY_TEXT[e.action] || (() => e.action))(e)} · <span className="text-text-tertiary">{fmtWhen(e.created_at)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
 
-            {err && <div className="mt-3 text-sm text-rose-600">{err}</div>}
-
-            <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-              {task.status === 'cancelled'
-                ? <button type="button" onClick={() => save({ status: 'todo' })} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Restore</button>
-                : canArchive && <button type="button" onClick={() => save({ status: 'cancelled' })} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">Archive</button>}
-              {task.status !== 'done' && task.status !== 'cancelled' && (
-                <button type="button" onClick={() => save({ status: 'done' })} className="ml-auto rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700">Mark done</button>
-              )}
-            </div>
-          </div>
-        )}
-      </aside>
-    </div>
+          {err && <div role="alert" className="text-body-regular text-text-destructive">{err}</div>}
+        </>
+      )}
+    </DetailDrawer>
   );
 }
