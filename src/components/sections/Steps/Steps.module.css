@@ -1,0 +1,52 @@
+.section{display:flex;flex-direction:column;gap:24px;padding:40px var(--sp-pad);align-items:center;}
+.head{display:flex;flex-direction:column;gap:12px;max-width:720px;text-align:center;}
+.title{font-size:24px;line-height:32px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-body);}
+.subtitle{font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.video{width:100%;display:flex;justify-content:center;}
+.rail{
+  display:flex;gap:12px;width:calc(100% + 2 * var(--sp-pad));margin:0 calc(-1 * var(--sp-pad));
+  padding:0 var(--sp-pad) 16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--sp-pad);
+}
+.card{
+  flex:none;width:272px;display:flex;flex-direction:column;gap:16px;padding:6px 6px 16px;scroll-snap-align:start;
+  background:var(--color-k-surface-card);border:1px solid var(--k-neutral-200);border-radius:24px;box-shadow:var(--shadow-k-xs);
+}
+.visual{position:relative;height:140px;border-radius:16px;overflow:hidden;background:var(--k-neutral-50);}
+.text{display:flex;flex-direction:column;gap:6px;padding:0 12px;}
+.label{
+  align-self:flex-start;padding:2px 8px;border-radius:999px;border:1px solid var(--k-lime-edge);
+  background:linear-gradient(90deg,var(--k-neutral-0) 42.858%,var(--k-lime-120));
+  font-size:11px;line-height:16px;font-weight:600;letter-spacing:0.55px;text-transform:uppercase;color:var(--k-lime-olive);
+}
+.stepTitle{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-0.09px;color:var(--color-k-text-primary);}
+.body{font-size:14px;line-height:20px;color:var(--color-k-text-secondary);}
+
+/* Step 1: five faces, the middle one in focus, and a pointer. */
+.faces{position:absolute;left:12px;top:37px;width:234px;height:67px;}
+.faces img{position:absolute;border:3px solid var(--k-neutral-0);border-radius:999px;object-fit:cover;}
+.faceA{left:0;top:9px;width:48px;height:48px;opacity:.6;filter:blur(2.6px);}
+.faceB{left:42px;top:6px;width:54px;height:54px;opacity:.8;filter:blur(1.4px);}
+.faceC{left:138px;top:6px;width:54px;height:54px;opacity:.8;filter:blur(1.4px);}
+.faceD{left:180px;top:9px;width:48px;height:48px;opacity:.6;filter:blur(2.6px);}
+.faces .faceE{left:84px;top:0;width:67px;height:67px;border-width:4px;}
+.cursor{position:absolute;left:133px;top:84px;width:25px;height:28px;transform:rotate(-39.74deg);}
+
+/* Step 2: a week, Tuesday picked. */
+.days{position:absolute;left:16px;top:29px;display:flex;gap:8px;align-items:center;}
+.day,.dayOn{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600;}
+.day{padding:10px 12px;border-radius:8px;background:var(--color-k-surface-card);}
+.day span:first-child{font-size:12.6px;line-height:17px;font-weight:500;color:var(--color-k-text-secondary);}
+.day span:last-child{font-size:19px;line-height:25px;color:var(--color-k-text-primary);}
+.dayOn{
+  justify-content:center;width:59px;height:83px;border-radius:12px;border:2px solid var(--k-lime-600);
+  background:linear-gradient(180deg,var(--k-neutral-0),var(--k-lime-50));box-shadow:var(--shadow-k-md);
+}
+.dayOn span:first-child{font-size:16px;line-height:21px;font-weight:500;color:var(--color-k-text-primary);}
+.dayOn span:last-child{font-size:24px;line-height:32px;color:var(--k-lime-olive);}
+
+.still{object-fit:cover;}
+
+@media (min-width:1024px){
+  .rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:1200px;margin:0;padding:0;overflow:visible;}
+  .card{width:auto;}
+}

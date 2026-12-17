@@ -1,0 +1,9 @@
+.section{padding:72px var(--sp-pad);background:var(--k-neutral-0);}
+.column{display:flex;flex-direction:column;gap:24px;max-width:720px;margin:0 auto;}
+.title{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.42px;text-align:center;color:var(--color-k-text-primary);}
+.intro{font-size:16px;line-height:24px;color:var(--color-k-text-body);text-align:center;}
+/* The shared Accordion's shell, as Figma draws this one: no box, a hairline above and below each row. */
+.faq.faq{padding:0;border:0;border-radius:0;background:transparent;border-top:1px solid var(--k-neutral-200);}
+.item.item{border-bottom:1px solid var(--k-neutral-200);}
+.item button{padding:22px 0;gap:16px;font-size:18px;line-height:24px;font-weight:500;color:var(--color-k-text-primary);}
+.item p{padding-bottom:12px;font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}

@@ -1,0 +1,13 @@
+.pill{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:48px;padding:12px 28px;border-radius:999px;
+  font-size:16px;line-height:24px;font-weight:600;white-space:nowrap;text-align:center;
+}
+.dark{background:var(--k-forest);color:var(--k-neutral-0);}
+.light{background:var(--k-neutral-0);color:var(--k-forest);border:1px solid var(--k-stone-250);}
+.lime{
+  min-height:48px;padding:14px 20px;line-height:20px;
+  background:var(--k-gradient-action);color:var(--color-k-text-on-brand);
+  box-shadow:inset 0 7px 12.6px var(--k-white-20);
+}
+.fill{flex:1 0 0;min-width:0;}

@@ -1,0 +1,10 @@
+.list{display:flex;flex-direction:column;gap:16px;}
+.item{display:flex;gap:14px;align-items:flex-start;}
+.badge{
+  flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;
+  background:linear-gradient(180deg,var(--k-lime-400),var(--k-lime-500));
+  color:var(--k-neutral-0);font-size:13px;line-height:19px;font-weight:600;
+}
+.text{display:flex;flex-direction:column;gap:2px;flex:1 0 0;min-width:0;}
+.title{font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.body{font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}

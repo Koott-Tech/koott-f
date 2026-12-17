@@ -1,0 +1,9 @@
+.card{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:24px;background:var(--k-coral-50);}
+.title{font-size:20px;line-height:26px;font-weight:600;color:var(--color-k-text-primary);}
+.small{font-size:14px;line-height:21px;color:var(--color-k-text-secondary);}
+.lead,.closing{font-size:14px;line-height:21px;font-weight:600;color:var(--color-k-text-primary);}
+.lines{display:flex;flex-direction:column;gap:12px;}
+.line{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--k-neutral-0);font-size:16px;line-height:1.5;}
+.call{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.label{font-size:13px;font-weight:500;color:var(--color-k-text-secondary);}
+.number{font-size:17px;font-weight:700;color:var(--k-coral-600);}

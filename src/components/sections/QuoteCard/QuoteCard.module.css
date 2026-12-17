@@ -1,0 +1,5 @@
+.card{display:flex;flex-direction:column;gap:12px;padding:28px 24px;border-radius:24px;background:var(--color-k-surface-warm);}
+.title{font-size:20px;line-height:26px;font-weight:600;color:var(--color-k-text-primary);}
+.text{font-weight:600;color:var(--color-k-text-primary);}
+.md .text{font-size:18px;line-height:30px;letter-spacing:-0.18px;}
+.lg .text{font-size:24px;line-height:30px;letter-spacing:-0.24px;}

@@ -1,0 +1,12 @@
+.pill{
+  display:flex;align-items:center;gap:12px;width:100%;max-width:420px;
+  padding:6px 20px 6px 6px;border-radius:999px;
+  background:var(--color-k-surface-warm);border:1px solid var(--k-warm-neutral-200);
+}
+.face{flex:none;width:52px;height:52px;border-radius:999px;overflow:hidden;border:1.43px solid var(--k-neutral-0);box-shadow:var(--shadow-k-xs);}
+.face img{object-fit:cover;}
+.text{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.by{display:flex;align-items:center;gap:4px;font-size:12px;line-height:17px;font-weight:500;color:var(--color-k-text-secondary);}
+.who{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.name{font-size:12px;font-weight:600;color:var(--color-k-text-primary);}
+.role{padding:2px 6px;border-radius:35px;background:var(--k-warm-neutral-200);font-size:11px;font-weight:500;color:var(--k-warm-neutral-500);}

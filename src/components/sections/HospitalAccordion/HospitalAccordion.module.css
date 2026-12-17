@@ -1,0 +1,9 @@
+/* The shared Accordion's shell undone: rows are separate quiet cards. */
+.list.list{display:flex;flex-direction:column;gap:8px;padding:0;border:0;border-radius:0;background:transparent;}
+.row.row{border:0;border-radius:16px;background:var(--k-neutral-50);padding:0 16px;}
+.row button{flex-direction:row-reverse;justify-content:flex-end;gap:12px;min-height:0;padding:14px 0;font-size:16px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.row [data-accordion-plus]{
+  display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;
+  background:var(--k-neutral-0);color:var(--k-olive-650);font-size:18px;line-height:27px;font-weight:700;
+}
+.link{display:inline-block;padding:0 0 14px 44px;font-size:14px;line-height:21px;font-weight:600;color:var(--k-lime-olive);text-decoration:underline;}

@@ -1,0 +1,7 @@
+.wrap{max-width:720px;margin:0 auto;}
+.card{display:flex;flex-direction:column;gap:16px;padding:20px;border-radius:24px;background:var(--k-neutral-50);}
+.face{border-radius:999px;border:2px solid var(--k-neutral-200);object-fit:cover;}
+.text{display:flex;flex-direction:column;gap:4px;}
+.heading{font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.line{display:block;}
+.para{font-size:14px;line-height:21px;color:var(--color-k-text-secondary);}

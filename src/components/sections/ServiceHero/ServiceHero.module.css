@@ -1,0 +1,30 @@
+.hero{position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;}
+.copy{position:relative;z-index:1;display:flex;flex-direction:column;gap:16px;width:100%;max-width:720px;}
+.heading{display:flex;flex-direction:column;gap:16px;}
+.eyebrow{font-size:13px;line-height:19px;font-weight:500;color:var(--color-k-text-secondary);}
+.title{color:var(--k-forest);font-size:32px;line-height:37px;font-weight:600;letter-spacing:-0.64px;overflow-wrap:break-word;}
+.subtitle{font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.actions{display:flex;gap:10px;width:100%;}
+.media{position:relative;z-index:1;width:100%;display:flex;justify-content:center;}
+.curve{position:absolute;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;max-width:none;}
+
+/* Concern · Anxiety: white page, the video under the copy, the curve over its foot. */
+.condition{padding:12px var(--sp-pad) 28px;gap:16px;}
+.condition .media{width:calc(100% + 2 * var(--sp-pad));margin:0 calc(-1 * var(--sp-pad));}
+.condition .copy{padding-bottom:42px;}
+.condition .curve{bottom:-168px;}
+
+/* Location · Kochi / Dubai: centred on the warm band, the round art over the curve. */
+.city{background:var(--k-warm-25);padding:48px var(--sp-pad) 24px;gap:32px;}
+.city .copy{align-items:center;gap:32px;text-align:center;}
+.city .heading{gap:20px;color:var(--k-forest);}
+.city .title{font-weight:700;line-height:41px;}
+.city .subtitle{color:var(--k-forest);}
+.city .actions{justify-content:center;}
+.city .curve{bottom:-44px;z-index:0;}
+.city .media{padding-top:8px;}
+
+@media (min-width:768px){
+  .condition .actions{max-width:420px;}
+  .title{font-size:40px;line-height:46px;}
+}

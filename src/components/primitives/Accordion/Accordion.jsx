@@ -18,7 +18,9 @@ import styles from './Accordion.module.css';
  * Accordion props: `allowsMultipleExpanded` (default true), `expandedKeys` /
  * `defaultExpandedKeys` / `onExpandedChange`, `isDisabled`.
  * AccordionItem props: `id`, `question`, children (the answer),
- * `headingLevel` (3), `isDisabled`.
+ * `headingLevel` (3), `isDisabled`, `indicator` ('chevron', the default, or
+ * 'plus': a "+" that reads "−" when open, as the service pages' FAQ and
+ * hospital rows draw it, story 7.1).
  */
 export function Accordion({ allowsMultipleExpanded = true, className, children, ...rest }) {
   return (
@@ -28,13 +30,15 @@ export function Accordion({ allowsMultipleExpanded = true, className, children, 
   );
 }
 
-export function AccordionItem({ id, question, headingLevel = 3, isDisabled, className, children }) {
+export function AccordionItem({ id, question, headingLevel = 3, isDisabled, indicator = 'chevron', className, children }) {
   return (
     <Disclosure id={id} isDisabled={isDisabled} className={clsx(styles.item, className)}>
       <Heading level={headingLevel} className={styles.heading}>
         <AriaButton slot="trigger" className={styles.trigger}>
           <span>{question}</span>
-          <Icon name="chevron-down" size={20} tone="muted" className={styles.chevron} />
+          {indicator === 'plus'
+            ? <span aria-hidden="true" className={styles.plus} data-accordion-plus="" />
+            : <Icon name="chevron-down" size={20} tone="muted" className={styles.chevron} />}
         </AriaButton>
       </Heading>
       <DisclosurePanel className={styles.panel}>

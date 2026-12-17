@@ -51,6 +51,11 @@
 }
 .item[data-expanded] .chevron { transform: rotate(180deg); }
 
+/* indicator="plus" (story 7.1): "+" closed, "−" open, in the question's colour. */
+.plus { flex: none; font-size: 24px; line-height: 30px; font-weight: 500; letter-spacing: -0.24px; }
+.plus::before { content: '+'; }
+.item[data-expanded] .plus::before { content: '\2212'; }
+
 .answer {
   padding: 0 0 18px;
   color: var(--color-k-text-secondary);

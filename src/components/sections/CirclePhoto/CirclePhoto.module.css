@@ -1,0 +1,2 @@
+.circle{width:300px;height:300px;border-radius:150px;overflow:hidden;background:var(--k-lime-300);flex:none;}
+.circle img{object-fit:cover;}

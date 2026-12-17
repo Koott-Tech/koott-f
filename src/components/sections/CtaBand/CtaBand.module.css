@@ -1,0 +1,16 @@
+.band{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:14px;padding:32px var(--sp-pad);text-align:center;}
+.band > *{position:relative;max-width:720px;}
+.line{display:block;}
+.eyebrow{font-size:14px;line-height:24px;font-weight:600;color:var(--k-lime-olive);}
+.title{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;}
+.text{font-size:16px;line-height:24px;}
+.lime{background:var(--k-lime-200);}
+.lime .title{color:var(--k-forest);}
+.lime .text{color:var(--color-k-text-secondary);}
+.sky,.dark{gap:16px;padding:72px 28px;}
+.sky .title,.dark .title{font-size:32px;line-height:37px;letter-spacing:-0.64px;color:var(--k-neutral-0);}
+.sky .text{color:var(--k-white-72);}
+.dark{background:var(--k-forest);}
+.dark .text{color:var(--k-white-72);}
+.band > img.skyImg{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;}
+.action{margin-top:0;}

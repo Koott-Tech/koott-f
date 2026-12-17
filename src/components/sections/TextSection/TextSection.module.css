@@ -1,0 +1,6 @@
+.section{padding:56px var(--sp-pad);}
+.column{display:flex;flex-direction:column;gap:16px;max-width:720px;margin:0 auto;}
+.title{padding-top:20px;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);}
+.sub{padding-top:8px;font-size:18px;line-height:30px;font-weight:600;color:var(--color-k-text-primary);}
+.para{font-size:16px;line-height:24px;color:var(--color-k-text-body);overflow-wrap:break-word;}
+.warm{background:var(--color-k-surface-warm);}

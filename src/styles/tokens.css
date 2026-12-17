@@ -114,6 +114,18 @@
   --k-violet-500: #694AD3; /* Figma color-violet-500: the 92% figures */
   --k-cream-100: #FFF6CF; /* Figma color-cream-100: the third story card */
   --k-cream-300: #FFDE87; /* the payment-failed badge's "!" (Figma 10280:31873, no variable; story 4.2) */
+  /* Service pages (story 7.1, frames 10346:7579, 10348:7507, 10367:7658); Figma's variables there where named. */
+  --k-warm-25: #FAFAF6; /* Figma color/warm-light: the city hero */
+  --k-warm-neutral-200: #E9E6DD; /* Figma warm-neutral-200: the verified pill's border, its role chip */
+  --k-warm-neutral-500: #8A8474; /* Figma warm-neutral-500: the role chip's label */
+  --k-stone-250: #DBDED9; /* the light pill's border (no variable) */
+  --k-olive-650: #4F7A0E; /* section eyebrows, the hospital rows' plus (no variable) */
+  --k-amber-400: #FFBD50; /* Figma color-amber-400: the pill shape */
+  --k-lime-120: #E4FFC1; /* Figma color-lime-100: the step label's gradient end */
+  --k-lime-edge: #78A51C4D; /* the step label's border (no variable) */
+  --k-white-72: #FFFFFFB8; /* Figma text-on-dark-secondary */
+  --k-coral-50: #FDECE8; /* the helpline card (no variable) */
+  --k-coral-600: #C2412D; /* the helpline numbers (no variable) */
   /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */
   --k-mint-25: #F0FBED;
   --k-mint-75: #EAF3ED;

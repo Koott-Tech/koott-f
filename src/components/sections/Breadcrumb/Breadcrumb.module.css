@@ -1,0 +1,6 @@
+.crumbs{font-size:13px;line-height:19px;font-weight:500;}
+.list{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;}
+.item{display:flex;gap:8px;}
+.link{color:var(--color-k-text-secondary);}
+.sep{color:var(--color-k-text-tertiary);}
+.current{color:var(--color-k-text-primary);}
