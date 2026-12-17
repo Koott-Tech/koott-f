@@ -14,7 +14,7 @@
 import { THERAPISTS, byId, psychologistPackages } from './therapists.mjs';
 import { CLIENT_PROFILE } from './client.mjs';
 import { FIXED_NOW_MS } from '../clock.mjs';
-import { couponFor } from './coupons.mjs';
+import { checkCoupon, couponFor } from './coupons.mjs';
 
 export const ORDER_ID = 'order_E2eTestMode0001';
 export const PAYMENT_ID = 'pay_E2eTestMode0001';
@@ -92,6 +92,9 @@ export function createOrder(ctx) {
     return ctx.raw(400, { success: false, message: PRICE_MISMATCH_MESSAGE, error: 'PRICE_MISMATCH', code: 'PRICE_MISMATCH', expectedPrice: server.price });
   }
   // Charged from the server's price, then the coupon; the body's amount is only compared.
+  // A code that doesn't hold at this price is refused, as koott-b does (never charged in full).
+  const check = b.couponCode ? checkCoupon(b.couponCode, server.price) : null;
+  if (check && !check.valid) return ctx.raw(400, { success: false, message: check.reason, code: 'COUPON_INVALID' });
   const coupon = b.couponCode ? couponFor(b.couponCode, server.price) : null;
   const subtotal = coupon ? coupon.finalAmount : server.price;
   const setting = taxSetting(ctx);

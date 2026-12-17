@@ -14,7 +14,7 @@ import { expect, test } from '@playwright/test';
 import { SESSION_COOKIE, sessionToken } from '../support/mock/session.mjs';
 import { USERS } from '../support/mockBackend.mjs';
 import { THERAPIST, THERAPIST_SLUG, psychologistList, psychologistPackages } from '../support/mock/fixtures/therapists.mjs';
-import { TEST_COUPON } from '../support/mock/fixtures/coupons.mjs';
+import { PACK_COUPON, TEST_COUPON, minOrderReason } from '../support/mock/fixtures/coupons.mjs';
 import {
   BOOKED_SESSION_ID, ORDER_ID, PAYMENT_ID, PRICE_NOT_SET_MESSAGE, TEST_KEY_ID, TEST_SIGNATURE,
 } from '../support/mock/fixtures/payments.mjs';
@@ -238,6 +238,82 @@ test('a declined card, then Back to Review: a new time, the 6-session pack and a
     const opened = await checkout.opened();
     expect(opened).toHaveLength(3);
     expect(opened[2]).toMatchObject({ amount: 790000 });
+  });
+
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+});
+
+/** Review's plan row → the plan sheet → a plan; the sheet closes onto Review. */
+async function changePlan(page, from, to) {
+  await page.getByRole('button', { name: PLANS[from].row }).click();
+  const sheet = page.getByRole('dialog', { name: 'Session plan' });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('tab', { name: PLANS[to].tab }).click();
+  await sheet.getByRole('button', { name: PLANS[to].button }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button', { name: PLANS[to].row })).toBeVisible();
+}
+async function applyCoupon(page, code) {
+  await page.getByRole('button', { name: 'Have a coupon?' }).click();
+  await page.getByRole('textbox', { name: 'Coupon code' }).fill(code);
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByText(`${code} applied`)).toBeVisible();
+}
+/** Review's Total, in rupees. */
+async function reviewTotal(page) {
+  const label = await page.getByRole('button', { name: /^Pay ₹/ }).textContent();
+  return Number(label.replace(/[^0-9.]/g, ''));
+}
+
+test('a coupon kept across plan changes: Review\'s total is what create-order charges (H89)', async ({ page, baseURL }) => {
+  const { api, checkout } = await startJourney(page, { baseURL, signedIn: true });
+  const six = psychologistPackages(THERAPIST.id).packages.find((p) => p.package_type === 'package_6');
+  const checks = () => api.requests.filter((r) => r.path === '/coupons/validate');
+  // The steps up to Review are scanned by the journeys above.
+  await chooseUpToReview(page, { scan: async () => {} });
+
+  await test.step(`${TEST_COUPON} on the single session: Pay ₹1,300`, async () => {
+    await applyCoupon(page, TEST_COUPON);
+    await expect(page.getByRole('button', { name: 'Pay ₹1,300' })).toBeVisible();
+  });
+
+  await test.step('Plan → the 6-session pack: the code is checked again at ₹8,100; Pay ₹7,900, not the single\'s ₹1,300', async () => {
+    await changePlan(page, 'single', 'six');
+    await expect(page.getByRole('button', { name: 'Pay ₹7,900' })).toBeVisible();
+    await expect(page.getByText(`${TEST_COUPON} applied`)).toBeVisible();
+    expect(checks().at(-1)?.body).toEqual({ code: TEST_COUPON, amount: 8100 });
+  });
+
+  await test.step(`${PACK_COUPON} (10%, at most ₹500, ₹3,000 or more) on the pack: Pay ₹7,600`, async () => {
+    await page.getByRole('button', { name: 'Remove' }).click();
+    await applyCoupon(page, PACK_COUPON);
+    await expect(page.getByRole('button', { name: 'Pay ₹7,600' })).toBeVisible();
+  });
+
+  await test.step('Plan → single: the code no longer holds; dropped with koott-b\'s reason, Pay ₹1,500', async () => {
+    await changePlan(page, 'six', 'single');
+    await expect(page.getByText(minOrderReason(3000))).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Have a coupon?' })).toBeVisible();
+    await expect(page.getByText(`${PACK_COUPON} applied`)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pay ₹1,500' })).toBeVisible();
+    await scanScreen(page, 'Booking · review · coupon dropped on a plan change');
+  });
+
+  await test.step('Back to the pack with the code again; Pay: the order and checkout carry exactly Review\'s total', async () => {
+    await changePlan(page, 'single', 'six');
+    await expect(page.getByText(minOrderReason(3000))).toBeVisible(); // until another code is tried
+    await applyCoupon(page, PACK_COUPON);
+    await expect(page.getByText(minOrderReason(3000))).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pay ₹7,600' })).toBeVisible();
+    const total = await reviewTotal(page);
+    await page.getByRole('button', { name: 'Pay ₹7,600' }).click();
+    await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
+    const orders = api.requests.filter((r) => r.path === '/payment/create-order');
+    expect(orders).toHaveLength(1);
+    expect(orders[0].body).toMatchObject({ amount: 8100, packageId: six.id, couponCode: PACK_COUPON });
+    const [opened] = await checkout.opened();
+    expect(opened.amount, 'Razorpay opened on Review\'s total').toBe(Math.round(total * 100));
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
