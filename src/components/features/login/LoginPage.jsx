@@ -20,7 +20,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AuthModal from '@/components/AuthModal';
 import { useAuth } from '@/contexts/AuthContext';
-import { afterLoginPath, loginBackTarget } from '@/lib/loginEntry';
+import { afterLoginPath } from '@/lib/loginEntry';
+import { goBack } from '@/lib/clientJourney';
 import LoginSheet from './LoginSheet';
 
 const NEXT_KEY = 'koott_signin_next';
@@ -61,10 +62,9 @@ export default function LoginPage() {
     goOn(user.role);
   }, [user, isLoading, isConfirming, goOn]);
 
-  const onBack = () => {
-    if (loginBackTarget(window) === 'back') router.back();
-    else router.replace('/');
-  };
+  // lib/loginEntry's loginBackTarget rule, through the one Back helper (story 3.12), so
+  // the email form's own history entry, if one is left, is stepped off first.
+  const onBack = () => goBack(router, '/');
 
   return (
     <div data-k-skin="dec12" data-login-page="">
