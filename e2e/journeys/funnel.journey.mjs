@@ -97,6 +97,8 @@ test('UJ-1: Home → listing → profile → Book signed out → Session booked,
 
   await test.step('Home → "View all therapists" → the listing', async () => {
     await page.goto('/');
+    // Home has drawn its cards (hydrated) before the link is tapped, as listing.journey waits.
+    await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
     await page.getByRole('link', { name: 'View all therapists' }).click();
     await expect(page).toHaveURL((u) => u.pathname === LISTING);
     await expect(card(page, THERAPIST_SLUG)).toBeVisible();
@@ -158,6 +160,7 @@ test('from the listing\'s card straight to Book: Session booked', async ({ page,
 test('from Home\'s card straight to Book: Session booked', async ({ page, baseURL }) => {
   const { api, checkout } = await startJourney(page, { baseURL, signedIn: true });
   await page.goto('/');
+  await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
   await card(page, THERAPIST_SLUG).getByRole('link', { name: 'Book now' }).click();
   await expect(page).toHaveURL((u) => u.pathname === BOOK);
   await bookAndPay(page, { api, checkout });
