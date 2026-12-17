@@ -14,7 +14,10 @@ const config = {
     '/e2e/',           // Playwright e2e tests — run with: npx playwright test
     '/.next/',
     '/test-results/',
+    '/.claude/',       // agent worktrees (a second checkout with its own node_modules)
+    '/.next-[a-z0-9-]+/',
   ],
+  modulePathIgnorePatterns: ['<rootDir>/.claude/'],
 };
 
 const jestConfig = createJestConfig(config);
