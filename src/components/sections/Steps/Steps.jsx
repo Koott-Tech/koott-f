@@ -62,7 +62,8 @@ export function Steps({ title, subtitle, video, steps = [] }) {
       {video?.src ? (
         <div className={styles.video}><VideoCard src={video.src} title={video.title} width={354} height={300} rounded /></div>
       ) : null}
-      <ol className={styles.rail}>
+      {/* Focusable: on a phone the row scrolls sideways, and the keyboard must reach it too. */}
+      <ol className={styles.rail} tabIndex={0} aria-labelledby="steps-title">
         {steps.map((s, i) => (
           <li key={`${s.title}-${i}`} className={styles.card}>
             <Visual index={i} />

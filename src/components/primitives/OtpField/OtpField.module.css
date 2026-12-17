@@ -13,7 +13,9 @@
   min-width: 0;
 }
 
-.box {
+/* `.cell .box`, not `.box`: it must beat Field's `.control` whatever order the
+   build puts the two modules in (story 7.1's pages moved that order). */
+.cell .box {
   height: 60px;
   padding: 0;
   text-align: center;

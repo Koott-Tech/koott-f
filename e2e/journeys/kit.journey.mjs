@@ -1170,10 +1170,17 @@ for (const width of [390, 1280]) {
         await expect(root.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute('href', /query=Rashid%20Hospital/);
       });
 
-      await test.step('the reviews\' dots move the row', async () => {
-        const dot = root.getByRole('button', { name: 'Show review 3 of 3' });
-        await dot.click();
-        await expect(dot).toHaveAttribute('aria-current', 'true');
+      await test.step('the reviews\' row scrolls by keyboard; its dots follow', async () => {
+        const rail = root.getByRole('list', { name: 'Reviews row (example)' });
+        const scrolls = await rail.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+        if (scrolls) {
+          await rail.focus();
+          await page.keyboard.press('ArrowRight');
+          await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+          await rail.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+          await expect(rail.locator('xpath=following-sibling::div[@aria-hidden="true"]/span[last()]')).toHaveAttribute('data-current', '');
+        }
+        await expect(root.getByRole('button', { name: /Show review/ })).toHaveCount(0);
       });
 
       await test.step('axe: the service page parts', async () => {

@@ -4,8 +4,9 @@
  * ReviewsRow (sections, story 7.1): the reviews (Figma 10346:8635 "Stories",
  * 10369:7964): an eyebrow, the heading, the quote cards in a row that snaps
  * card by card (lime, violet, cream in turn), and a dot per card under it.
- * The row scrolls by touch, by the arrow keys once focused, and by the dots
- * (buttons: "Show review 2 of 5").
+ * The row scrolls by touch and by the arrow keys once focused; the dots only
+ * show where it is (Figma's 8 px dots, 16 px apart, are too small to be tap
+ * targets, WCAG 2.5.8, so they are not buttons).
  *
  *   <ReviewsRow eyebrow="Reviews" title="…" items={[{ quote, who }]} />
  *
@@ -28,6 +29,8 @@ export function ReviewsRow({ eyebrow, title, items = [] }) {
       const left = el.scrollLeft;
       let best = 0;
       cards.forEach((c, i) => { if (Math.abs(c.offsetLeft - el.offsetLeft - left) < Math.abs(cards[best].offsetLeft - el.offsetLeft - left)) best = i; });
+      // At the end of the row the last card cannot reach the left edge: its dot is the current one.
+      if (left >= el.scrollWidth - el.clientWidth - 2) best = cards.length - 1;
       setActive(best);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
@@ -35,13 +38,6 @@ export function ReviewsRow({ eyebrow, title, items = [] }) {
   }, []);
 
   if (!items.length) return null;
-  const go = (i) => {
-    const el = rail.current;
-    const card = el?.children[i];
-    if (!el || !card) return;
-    el.scrollTo({ left: card.offsetLeft - el.offsetLeft - 24, behavior: 'smooth' });
-    setActive(i);
-  };
 
   return (
     <section className={styles.section} aria-labelledby="reviews-title">
@@ -61,16 +57,9 @@ export function ReviewsRow({ eyebrow, title, items = [] }) {
         ))}
       </ul>
       {items.length > 1 ? (
-        <div className={styles.dots}>
+        <div className={styles.dots} aria-hidden="true">
           {items.map((r, i) => (
-            <button
-              key={`dot-${i}`}
-              type="button"
-              className={styles.dot}
-              aria-label={`Show review ${i + 1} of ${items.length}`}
-              aria-current={i === active ? 'true' : undefined}
-              onClick={() => go(i)}
-            />
+            <span key={`dot-${i}`} className={styles.dot} data-current={i === active ? '' : undefined} />
           ))}
         </div>
       ) : null}

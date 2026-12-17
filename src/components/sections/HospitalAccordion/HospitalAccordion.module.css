@@ -6,4 +6,5 @@
   display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;
   background:var(--k-neutral-0);color:var(--k-olive-650);font-size:18px;line-height:27px;font-weight:700;
 }
-.link{display:inline-block;padding:0 0 14px 44px;font-size:14px;line-height:21px;font-weight:600;color:var(--k-lime-olive);text-decoration:underline;}
+/* No frame draws the open row (held, H113): the page's text colour, underlined. */
+.link{display:inline-block;padding:0 0 14px 44px;font-size:14px;line-height:21px;font-weight:600;color:var(--color-k-text-primary);text-decoration:underline;}

@@ -73,14 +73,16 @@ describe('service page sections', () => {
     expect(items[1]).not.toHaveTextContent('Starting from');
   });
 
-  test('reviews: a dot per card, the current one marked', () => {
+  test('reviews: a dot per card, the current one marked, the row focusable', () => {
     render(<ReviewsRow title="Stories" items={[{ quote: 'q1', who: 'Divya, 37 years' }, { quote: 'q2', who: '' }]} />);
     expect(screen.getByText('Divya, 37 years')).toBeInTheDocument();
-    const dots = screen.getAllByRole('button', { name: /Show review/ });
+    // The dots only show the position: not buttons, hidden from assistive tech; the row itself is focusable.
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByRole('list', { name: 'Stories' })).toHaveAttribute('tabindex', '0');
+    const dots = document.querySelectorAll('[aria-hidden="true"] > span');
     expect(dots).toHaveLength(2);
-    expect(dots[0]).toHaveAttribute('aria-current', 'true');
-    fireEvent.click(dots[1]);
-    expect(dots[1]).toHaveAttribute('aria-current', 'true');
+    expect(dots[0]).toHaveAttribute('data-current', '');
+    expect(dots[1]).not.toHaveAttribute('data-current');
   });
 
   test('checklist keeps today\'s rule and words', () => {

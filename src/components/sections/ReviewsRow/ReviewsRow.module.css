@@ -17,5 +17,5 @@
 .who{font-size:14px;line-height:21px;color:var(--color-k-text-secondary);}
 .dots{display:flex;gap:8px;justify-content:center;}
 .dot{width:8px;height:8px;border-radius:4px;background:var(--k-neutral-300);}
-.dot[aria-current='true']{background:var(--color-k-text-primary);}
+.dot[data-current]{background:var(--color-k-text-primary);}
 @media (min-width:1024px){ .rail{justify-content:safe center;} }
