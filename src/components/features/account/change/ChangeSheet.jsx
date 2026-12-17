@@ -160,20 +160,49 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
 
 /**
  * The page's side: which session the sheet is about, and open / close. Opened from a
- * ⋮ menu, it waits a frame so the menu has closed and handed focus back to its ⋮
- * first (the sheet then returns focus there).
+ * ⋮ menu, it waits until the menu has closed and handed focus back to its ⋮ (a few
+ * frames at most), so the sheet returns focus there when it closes; if focus is lost
+ * anyway (it lands on the page's body), it goes back to the control that opened it.
  */
 export function useChangeSheet({ onChanged, timeZone } = {}) {
   const [target, setTarget] = useState(null); // { session, kind, n, open }
   const seq = useRef(0);
+  const opener = useRef(null);
   const open = useCallback((session, key) => {
     if (!session) return;
     seq.current += 1;
     const next = { session, kind: kindOfMenuKey(key), n: seq.current, open: true };
-    if (key && typeof window !== 'undefined') window.requestAnimationFrame(() => setTarget(next));
-    else setTarget(next);
+    if (!key || typeof window === 'undefined') {
+      opener.current = typeof document !== 'undefined' ? document.activeElement : null;
+      setTarget(next);
+      return;
+    }
+    // The ⋮ that owns the open menu (react-aria marks it expanded).
+    const trigger = document.querySelector('[aria-haspopup][aria-expanded="true"]');
+    opener.current = trigger;
+    let frames = 0;
+    const wait = () => {
+      frames += 1;
+      if (!trigger || document.activeElement === trigger || frames > 20) setTarget(next);
+      else window.requestAnimationFrame(wait);
+    };
+    window.requestAnimationFrame(wait);
   }, []);
-  const close = useCallback(() => setTarget((t) => (t ? { ...t, open: false } : t)), []);
+  const close = useCallback(() => {
+    setTarget((t) => (t ? { ...t, open: false } : t));
+    const back = opener.current;
+    if (back && typeof window !== 'undefined') {
+      // Once the sheet has gone (and react-aria has put focus back), check where it is.
+      let frames = 0;
+      const check = () => {
+        frames += 1;
+        const at = document.activeElement;
+        if (at && at.closest?.('[role="dialog"]') && frames < 60) { window.requestAnimationFrame(check); return; }
+        if ((!at || at === document.body) && back.isConnected) back.focus();
+      };
+      window.requestAnimationFrame(check);
+    }
+  }, []);
   // The toast after a move or a switch shows in the page's own region (nothing is
   // drawn until there is one).
   const sheet = (
