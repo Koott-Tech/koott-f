@@ -1,0 +1,2413 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`receipt PDFs stay the same (16.2) payout receipt: denseAndOdd 1`] = `
+{
+  "calls": [
+    [
+      "drawText",
+      "Dr. A Therapist With A Very Long Name, C...",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13.5,
+        "x": 78,
+        "y": 574.25,
+      },
+    ],
+    [
+      "drawText",
+      "Consultant Psychologist",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13,
+        "x": 78,
+        "y": 553.25,
+      },
+    ],
+    [
+      "drawText",
+      "Calicut, India",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13,
+        "x": 78,
+        "y": 532.25,
+      },
+    ],
+    [
+      "drawText",
+      "a.very.long.email.address.for.the.therapist@exampl...",
+      {
+        "color": {
+          "blue": 1,
+          "green": 1,
+          "red": 1,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12,
+        "x": 78,
+        "y": 505.25,
+      },
+    ],
+    [
+      "drawText",
+      "KTP00456",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.5,
+        "x": 435,
+        "y": 581.25,
+      },
+    ],
+    [
+      "drawText",
+      "05 Dec 2026",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 435,
+        "y": 560.25,
+      },
+    ],
+    [
+      "drawText",
+      "Individual First Session",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 72,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "2",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 291.9976,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,250",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 388.9784,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "2,500",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 494.9784,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "Individual Follow Up",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 72,
+        "y": 393.25,
+      },
+    ],
+    [
+      "drawText",
+      "4",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 291.9976,
+        "y": 393.25,
+      },
+    ],
+    [
+      "drawText",
+      "900",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 397.9856,
+        "y": 393.25,
+      },
+    ],
+    [
+      "drawText",
+      "3,600",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 494.9784,
+        "y": 393.25,
+      },
+    ],
+    [
+      "drawText",
+      "Couple First Session",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 72,
+        "y": 372.25,
+      },
+    ],
+    [
+      "drawText",
+      "1",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 291.9976,
+        "y": 372.25,
+      },
+    ],
+    [
+      "drawText",
+      "2,000",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 388.9784,
+        "y": 372.25,
+      },
+    ],
+    [
+      "drawText",
+      "2,000",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 494.9784,
+        "y": 372.25,
+      },
+    ],
+    [
+      "drawText",
+      "Couple Follow Up",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 72,
+        "y": 351.25,
+      },
+    ],
+    [
+      "drawText",
+      "1",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 291.9976,
+        "y": 351.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,500",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 388.9784,
+        "y": 351.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,500",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 494.9784,
+        "y": 351.25,
+      },
+    ],
+    [
+      "drawText",
+      "Package First Session",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 72,
+        "y": 330.25,
+      },
+    ],
+    [
+      "drawText",
+      "1",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 291.9976,
+        "y": 330.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,100",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 388.9784,
+        "y": 330.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,100",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 494.9784,
+        "y": 330.25,
+      },
+    ],
+    [
+      "drawText",
+      "Package Follow Up and a session ty...",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 72,
+        "y": 309.25,
+      },
+    ],
+    [
+      "drawText",
+      "3",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 291.9976,
+        "y": 309.25,
+      },
+    ],
+    [
+      "drawText",
+      "800",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 397.9856,
+        "y": 309.25,
+      },
+    ],
+    [
+      "drawText",
+      "2,400",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.8,
+        "x": 494.9784,
+        "y": 309.25,
+      },
+    ],
+    [
+      "drawText",
+      "13,100.00",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 466.4,
+        "y": 297.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,310.00",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 473.35,
+        "y": 270.25,
+      },
+    ],
+    [
+      "drawText",
+      "11,790.00",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 13.5,
+        "x": 461.952,
+        "y": 226.25,
+      },
+    ],
+  ],
+  "sha256": "7b08c7255838eab9fcb4f8aa91d23997702f8bbb86395d33c3ef41190e578843",
+  "size": 82034,
+}
+`;
+
+exports[`receipt PDFs stay the same (16.2) payout receipt: fourRows 1`] = `
+{
+  "calls": [
+    [
+      "drawText",
+      "Dr. Ravi Rao",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13.5,
+        "x": 78,
+        "y": 574.25,
+      },
+    ],
+    [
+      "drawText",
+      "Clinical Psychologist",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13,
+        "x": 78,
+        "y": 553.25,
+      },
+    ],
+    [
+      "drawText",
+      "Calicut, India",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13,
+        "x": 78,
+        "y": 532.25,
+      },
+    ],
+    [
+      "drawText",
+      "ravi@example.test",
+      {
+        "color": {
+          "blue": 1,
+          "green": 1,
+          "red": 1,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12,
+        "x": 78,
+        "y": 505.25,
+      },
+    ],
+    [
+      "drawText",
+      "KTP0123",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.5,
+        "x": 435,
+        "y": 581.25,
+      },
+    ],
+    [
+      "drawText",
+      "05 Dec 2026",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 435,
+        "y": 560.25,
+      },
+    ],
+    [
+      "drawText",
+      "Individual First Session",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 72,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "1",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 291.525,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,250",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 384.725,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,250",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 490.725,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "Individual Follow Up",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 72,
+        "y": 388.25,
+      },
+    ],
+    [
+      "drawText",
+      "3",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 291.525,
+        "y": 388.25,
+      },
+    ],
+    [
+      "drawText",
+      "900",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 395.15,
+        "y": 388.25,
+      },
+    ],
+    [
+      "drawText",
+      "2,700",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 490.725,
+        "y": 388.25,
+      },
+    ],
+    [
+      "drawText",
+      "Couple Follow Up",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 72,
+        "y": 361.25,
+      },
+    ],
+    [
+      "drawText",
+      "1",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 291.525,
+        "y": 361.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,501",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 384.725,
+        "y": 361.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,501",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 490.725,
+        "y": 361.25,
+      },
+    ],
+    [
+      "drawText",
+      "5,450.75",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 473.35,
+        "y": 297.25,
+      },
+    ],
+    [
+      "drawText",
+      "545.08",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 483.775,
+        "y": 270.25,
+      },
+    ],
+    [
+      "drawText",
+      "4,905.68",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 13.5,
+        "x": 469.45799999999997,
+        "y": 226.25,
+      },
+    ],
+  ],
+  "sha256": "73a8c40de2f1ec5fa0e0c809394fcfe7381f16ec1a9a2d6299fc3eb74b5d0365",
+  "size": 81682,
+}
+`;
+
+exports[`receipt PDFs stay the same (16.2) payout receipt: zeroTds 1`] = `
+{
+  "calls": [
+    [
+      "drawText",
+      "Ms. Sreelakshmi N",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13.5,
+        "x": 78,
+        "y": 574.25,
+      },
+    ],
+    [
+      "drawText",
+      "Consultant Psychologist",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13,
+        "x": 78,
+        "y": 553.25,
+      },
+    ],
+    [
+      "drawText",
+      "Kochi, India",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 13,
+        "x": 78,
+        "y": 532.25,
+      },
+    ],
+    [
+      "drawText",
+      "sree@example.test",
+      {
+        "color": {
+          "blue": 1,
+          "green": 1,
+          "red": 1,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12,
+        "x": 78,
+        "y": 505.25,
+      },
+    ],
+    [
+      "drawText",
+      "KTP0124",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10.5,
+        "x": 435,
+        "y": 581.25,
+      },
+    ],
+    [
+      "drawText",
+      "06 Dec 2026",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 435,
+        "y": 560.25,
+      },
+    ],
+    [
+      "drawText",
+      "Individual Follow Up",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 72,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "1",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 291.525,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "900",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 395.15,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "900",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 501.15,
+        "y": 414.25,
+      },
+    ],
+    [
+      "drawText",
+      "900.00",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 483.775,
+        "y": 297.25,
+      },
+    ],
+    [
+      "drawText",
+      "0.00",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 12.5,
+        "x": 497.675,
+        "y": 270.25,
+      },
+    ],
+    [
+      "drawText",
+      "900.00",
+      {
+        "color": {
+          "blue": 0.16,
+          "green": 0.22,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 13.5,
+        "x": 480.717,
+        "y": 226.25,
+      },
+    ],
+  ],
+  "sha256": "31f2c58f08d220c338fe7b4c931ff0e4b0338c9573fdada83ecce95086141757",
+  "size": 81461,
+}
+`;
+
+exports[`receipt PDFs stay the same (16.2) salary certificate: empty 1`] = `
+{
+  "calls": [
+    [
+      "drawText",
+      "05 Dec 2026",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.4,
+        "x": 428.7,
+        "y": 571.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10,
+        "x": 254.44,
+        "y": 239.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10,
+        "x": 485.44,
+        "y": 239.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10,
+        "x": 485.44,
+        "y": 205.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10,
+        "x": 485.44,
+        "y": 188.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10.5,
+        "x": 485.162,
+        "y": 170.25,
+      },
+    ],
+  ],
+  "sha256": "e5f05acfe3890c5ecc18c5e4df5b0adcb670a0bb12494fc989f662a4457c5ce4",
+  "size": 90356,
+}
+`;
+
+exports[`receipt PDFs stay the same (16.2) salary certificate: full 1`] = `
+{
+  "calls": [
+    [
+      "drawText",
+      "KSC0123",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.4,
+        "x": 428.7,
+        "y": 592.25,
+      },
+    ],
+    [
+      "drawText",
+      "05 Dec 2026",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.4,
+        "x": 428.7,
+        "y": 571.25,
+      },
+    ],
+    [
+      "drawText",
+      "ATHULYA O",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 130,
+        "y": 519.25,
+      },
+    ],
+    [
+      "drawText",
+      "Calicut, India",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 142,
+        "y": 501.25,
+      },
+    ],
+    [
+      "drawText",
+      "KT001",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 112,
+        "y": 483.25,
+      },
+    ],
+    [
+      "drawText",
+      "athulya@example.test",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 138,
+        "y": 465.25,
+      },
+    ],
+    [
+      "drawText",
+      "Nov 2026",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 369,
+        "y": 519.25,
+      },
+    ],
+    [
+      "drawText",
+      "CARE MANAGER / PS...",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 391,
+        "y": 501.25,
+      },
+    ],
+    [
+      "drawText",
+      "26",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 373,
+        "y": 483.25,
+      },
+    ],
+    [
+      "drawText",
+      "Bank Transfer",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 391,
+        "y": 465.25,
+      },
+    ],
+    [
+      "drawText",
+      "30,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 230.949,
+        "y": 391.25,
+      },
+    ],
+    [
+      "drawText",
+      "12,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 230.949,
+        "y": 374.25,
+      },
+    ],
+    [
+      "drawText",
+      "5,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 236.231,
+        "y": 357.25,
+      },
+    ],
+    [
+      "drawText",
+      "2,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 236.231,
+        "y": 340.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,501",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 236.231,
+        "y": 323.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 254.718,
+        "y": 289.25,
+      },
+    ],
+    [
+      "drawText",
+      "750",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 244.154,
+        "y": 272.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,800",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 467.231,
+        "y": 391.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 485.718,
+        "y": 374.25,
+      },
+    ],
+    [
+      "drawText",
+      "225",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 475.154,
+        "y": 357.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 485.718,
+        "y": 340.25,
+      },
+    ],
+    [
+      "drawText",
+      "500",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 475.154,
+        "y": 323.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,250",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 467.231,
+        "y": 306.25,
+      },
+    ],
+    [
+      "drawText",
+      "51,251",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10,
+        "x": 229.42,
+        "y": 239.25,
+      },
+    ],
+    [
+      "drawText",
+      "3,775",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10,
+        "x": 465.98,
+        "y": 239.25,
+      },
+    ],
+    [
+      "drawText",
+      "51,251",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10,
+        "x": 460.42,
+        "y": 205.25,
+      },
+    ],
+    [
+      "drawText",
+      "3,775",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10,
+        "x": 465.98,
+        "y": 188.25,
+      },
+    ],
+    [
+      "drawText",
+      "47,476",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10.5,
+        "x": 458.891,
+        "y": 170.25,
+      },
+    ],
+  ],
+  "sha256": "54f56a83af86a5bc93040d1ae246b35a6c1001b09cf6c52ff376c3a641c0d622",
+  "size": 91012,
+}
+`;
+
+exports[`receipt PDFs stay the same (16.2) salary certificate: longAndUndated 1`] = `
+{
+  "calls": [
+    [
+      "drawText",
+      "KSC-2026-DECE...",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.4,
+        "x": 428.7,
+        "y": 592.25,
+      },
+    ],
+    [
+      "drawText",
+      "05 Dec 2026",
+      {
+        "color": {
+          "blue": 0.89,
+          "green": 1,
+          "red": 0.89,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.4,
+        "x": 428.7,
+        "y": 571.25,
+      },
+    ],
+    [
+      "drawText",
+      "DR. A VERY LONG EMPLOYEE ...",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 130,
+        "y": 519.25,
+      },
+    ],
+    [
+      "drawText",
+      "Thiruvananthapuram, Kerala, Ind...",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 142,
+        "y": 501.25,
+      },
+    ],
+    [
+      "drawText",
+      "KT0016-OPERATIO...",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 112,
+        "y": 483.25,
+      },
+    ],
+    [
+      "drawText",
+      "a.very.long.email.address.for.test...",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 138,
+        "y": 465.25,
+      },
+    ],
+    [
+      "drawText",
+      "November and December 202...",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 369,
+        "y": 519.25,
+      },
+    ],
+    [
+      "drawText",
+      "SENIOR CONSULTANT ...",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 391,
+        "y": 501.25,
+      },
+    ],
+    [
+      "drawText",
+      "22",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 373,
+        "y": 483.25,
+      },
+    ],
+    [
+      "drawText",
+      "NEFT transfer to the sala...",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.2,
+        "x": 391,
+        "y": 465.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,25,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 223.026,
+        "y": 391.25,
+      },
+    ],
+    [
+      "drawText",
+      "50,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 230.949,
+        "y": 374.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 254.718,
+        "y": 357.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 254.718,
+        "y": 340.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 254.718,
+        "y": 323.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 254.718,
+        "y": 306.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 254.718,
+        "y": 289.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 254.718,
+        "y": 272.25,
+      },
+    ],
+    [
+      "drawText",
+      "15,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 461.949,
+        "y": 391.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 485.718,
+        "y": 374.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 485.718,
+        "y": 357.25,
+      },
+    ],
+    [
+      "drawText",
+      "12,500",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 461.949,
+        "y": 340.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 485.718,
+        "y": 323.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 485.718,
+        "y": 306.25,
+      },
+    ],
+    [
+      "drawText",
+      "0",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 9.5,
+        "x": 485.718,
+        "y": 289.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,75,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10,
+        "x": 221.07999999999998,
+        "y": 239.25,
+      },
+    ],
+    [
+      "drawText",
+      "27,500",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10,
+        "x": 460.42,
+        "y": 239.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,75,000",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10,
+        "x": 452.08,
+        "y": 205.25,
+      },
+    ],
+    [
+      "drawText",
+      "27,500",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica",
+        },
+        "size": 10,
+        "x": 460.42,
+        "y": 188.25,
+      },
+    ],
+    [
+      "drawText",
+      "1,47,500",
+      {
+        "color": {
+          "blue": 0.12,
+          "green": 0.18,
+          "red": 0.01,
+          "type": "RGB",
+        },
+        "font": {
+          "font": "Helvetica-Bold",
+        },
+        "size": 10.5,
+        "x": 450.134,
+        "y": 170.25,
+      },
+    ],
+  ],
+  "sha256": "e4cfd7cf41fd3582a91ca527b524d1ab99706c5621e06cad14f912422335a6c6",
+  "size": 91132,
+}
+`;
