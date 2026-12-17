@@ -39,6 +39,17 @@ export function operationsWhatsappUrl(text?: string): string {
   return `https://wa.me/${OPERATIONS_WHATSAPP}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
 
+/**
+ * The national Tele MANAS helpline, in the words /dashboard's "Find a specialist" said
+ * it (ClientDashboard, deleted in 5.2; back under My sessions' empty state, H98). Not a
+ * Koott number; on the copy-review list with the other crisis lines.
+ */
+export const TELE_MANAS_PHONE = '1800 891 4416';
+/** tel: link, as ClientDashboard had it. */
+export const TELE_MANAS_TEL = 'tel:18008914416';
+/** The words before the number; the line ends with the number and a full stop. */
+export const TELE_MANAS_LEAD = 'For emergency mental health support, please call the national Tele MANAS helpline at';
+
 export const CONTACT = {
   phone: SUPPORT_PHONE,
   phoneIntl: SUPPORT_PHONE_INTL,

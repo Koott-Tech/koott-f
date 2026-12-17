@@ -33,6 +33,18 @@ test('a failed refunds read alone stays quiet (the banner is an extra)', async (
   expect(screen.getByText('No session booked yet.')).toBeInTheDocument();
 });
 
+// H98: the Tele MANAS line (ClientDashboard's "Find a specialist", gone with /dashboard)
+// is back under Upcoming's empty state, word for word, the number a tel: link.
+test('no session booked: the Tele MANAS helpline line, its number a tel: link; not on the Past tab', async () => {
+  api.getSessions.mockResolvedValue({ data: { sessions: [] } });
+  api.getRefunds.mockResolvedValue({ data: { refunds: [] } });
+  await act(async () => { render(<MySessions />); });
+  const line = screen.getByText(/For emergency mental health support/);
+  expect(line).toHaveTextContent('For emergency mental health support, please call the national Tele MANAS helpline at 1800 891 4416.');
+  expect(within(line).getByRole('link', { name: '1800 891 4416' })).toHaveAttribute('href', 'tel:18008914416');
+  expect(screen.getAllByText(/Tele MANAS/)).toHaveLength(1);
+});
+
 // Story 5.2: the ⋮ menu on the next card only (8064:26300; A4 keeps View Details); its
 // Reschedule opens the change sheet over My sessions, the URL staying.
 describe('the next card\'s ⋮ menu', () => {

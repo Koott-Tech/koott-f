@@ -129,6 +129,8 @@
   line-height: 20px;
   color: var(--color-k-text-secondary);
 }
+/* The Tele MANAS number (H98): the line's own colour, underlined; no new colour. */
+.noteLink { color: inherit; text-decoration: underline; }
 
 /* ── the lime hero on the detail screens (story 3.7; Figma 8063:4316): a vertical
    lime-600 → lime-500 gradient, glass Back / Close and Help (8063:4333, 8063:4340:

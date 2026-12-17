@@ -45,6 +45,7 @@ const NOT_SUPPORT = {
   '+918606040400': ['lib/seo.js'],
   // National helplines on the crisis screens (Tele-MANAS, KIRAN).
   '1800-599-0019': ['data/screeners.js'],
+  '1800 891 4416': ['lib/contact.ts'], // Tele MANAS, under My sessions' empty state (H98)
   // Input placeholders, demo records and a format example in a comment.
   '+91 98765 43210': ['components/admin/events/eventsData.js'],
   '98765 43210': ['components/features/login/PhoneOtpFlow.jsx', 'components/primitives/PhoneField/PhoneField.jsx'],

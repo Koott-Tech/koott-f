@@ -9,6 +9,8 @@
  *   title            "My sessions"
  *   refunds banner   only when the client has one open; it opens /profile/refunds
  *   tabs             Upcoming · Past (Segmented)
+ *   empty            Upcoming: "No session booked yet.", Book a session, and the
+ *                    Tele MANAS helpline line (/dashboard's, H98); Past: "Nothing here yet."
  *   cards            SessionCard: the next session in full (IST first, the meeting
  *                    link, a note, Join, View Details, and the ⋮ menu: story 5.2,
  *                    Figma 8064:26300); every other one compact, with
@@ -41,7 +43,7 @@ import { Skeleton } from '@/components/primitives/Skeleton';
 import { TabPanel } from '@/components/primitives/Tabs';
 import { money } from '@/lib/format';
 import { IST } from '@/lib/sessionClock';
-import { SUPPORT_WHATSAPP } from '@/lib/contact';
+import { SUPPORT_WHATSAPP, TELE_MANAS_LEAD, TELE_MANAS_PHONE, TELE_MANAS_TEL } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import SessionNote from './SessionNote';
 import { RefundsBanner } from './RefundsBanner';
@@ -217,6 +219,13 @@ export default function MySessions() {
           <p className={styles.noteText}>{isPast ? 'Nothing here yet.' : 'No session booked yet.'}</p>
           {!isPast && (
             <Button kind="primary" onPress={() => router.push('/book-malayali-psychologists')}>Book a session</Button>
+          )}
+          {/* H98: /dashboard's Tele MANAS line, word for word, in the note's own text
+              style; the number keeps that colour, underlined (no new colour). */}
+          {!isPast && (
+            <p className={styles.noteText}>
+              {TELE_MANAS_LEAD}{' '}<a className={styles.noteLink} href={TELE_MANAS_TEL}>{TELE_MANAS_PHONE}</a>.
+            </p>
           )}
         </div>
       );
