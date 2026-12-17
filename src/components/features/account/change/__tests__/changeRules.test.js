@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api/errors';
 import {
   TEAM_CODES, approvalReason, attendText, cancelLabel, firstStep, hoursToStart, isAssessment, isPackageSession,
   isSlotTaken, kindOfMenuKey, lateCopy, lateFor, movedToast, needsApproval, opsText, requestLabel, rescheduleBody,
-  sessionLine, slotKindOf, switchBody, teamCode,
+  sessionLine, slotKindOf, switchBody, teamCode, withinChangeWindow,
 } from '../changeRules';
 
 const HOUR = 3_600_000;
@@ -25,6 +25,11 @@ const session = (o = {}) => ({
 });
 // Tue 8 Dec 2026, 10:00 IST: the fixtures' now.
 const NOW = at('2026-12-08T10:00:00+05:30');
+/** The IST scheduled_date / scheduled_time of an instant (sessions are stored IST). */
+const ist = (ms) => {
+  const d = new Date(ms + 330 * 60_000).toISOString();
+  return { scheduled_date: d.slice(0, 10), scheduled_time: `${d.slice(11, 19)}` };
+};
 
 const ZONES = ['UTC', 'America/Los_Angeles', 'Asia/Kolkata'];
 const realTz = process.env.TZ;
@@ -54,6 +59,27 @@ describe.each(ZONES)('with the machine in %s', (zone) => {
       expect(lateFor(kind, s, NOW)).toBe(true);
       expect(firstStep(kind, s, NOW)).toEqual({ step: 'late', kind });
     }
+  });
+
+  // H99: the late step's "Less than 24 hours to go" shows only inside koott-b's change
+  // window (CLIENT_CHANGE_HOURS, default 24: hours < 24), never for a session days away
+  // that is the team's for another reason (a package switch, NEEDS_TEAM).
+  test('the late label shows only inside the change window (H99)', () => {
+    const away = (h) => session(ist(NOW + h * HOUR));
+    const label = (kind, s) => lateCopy(kind, { within: withinChangeWindow(s, NOW) }).label;
+    for (const kind of ['reschedule', 'switch']) {
+      expect(label(kind, away(72))).toBe('');
+      expect(label(kind, away(10))).toBe('Less than 24 hours to go');
+      expect(label(kind, away(24))).toBe('');
+      expect(label(kind, away(24 - 1 / 60))).toBe('Less than 24 hours to go');
+    }
+    expect(withinChangeWindow(away(24), NOW)).toBe(false);
+    expect(withinChangeWindow(session({ scheduled_date: null }), NOW)).toBe(false);
+    // The other words stay as they are, days away too.
+    expect(lateCopy('switch', { within: false })).toEqual({
+      title: 'Change therapist', label: '',
+      body: 'Your session is less than 24 hours away, so the therapist can\'t be changed here.',
+    });
   });
 
   test('near India\'s midnight: 00:30 IST the next day is 24 h from 00:30 IST today, whatever the machine zone', () => {

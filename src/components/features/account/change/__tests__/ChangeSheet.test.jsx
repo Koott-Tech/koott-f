@@ -175,6 +175,8 @@ describe('the late step', () => {
     await open({ ...base, package_group_id: 'g1', session_count: 3 }, 'switch');
     expect(screen.getByRole('heading', { name: 'Change therapist' })).toBeInTheDocument();
     expect(within(dialog()).getByText('This session is part of a package with your therapist, so our team needs to arrange the switch.')).toBeInTheDocument();
+    // H99: 56 hours away, so no "Less than 24 hours to go" over the reason.
+    expect(within(dialog()).queryByText('Less than 24 hours to go')).not.toBeInTheDocument();
   });
 });
 

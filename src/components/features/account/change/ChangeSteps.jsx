@@ -26,7 +26,7 @@ import { operationsWhatsappUrl, whatsappUrl } from '@/lib/contact';
 import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, REFUND_RULE } from '@/lib/policy';
 import { nameOf } from '../shared';
 import {
-  attendText, cancelLabel, hoursToStart, isAssessment, lateCopy, opsText, requestLabel, whenLine,
+  attendText, cancelLabel, hoursToStart, isAssessment, lateCopy, opsText, requestLabel, whenLine, withinChangeWindow,
 } from './changeRules';
 import styles from './ChangeSheet.module.css';
 
@@ -89,7 +89,7 @@ export function ChoicesStep({ session, onPick }) {
  * meanwhile), or talk to Operations on WhatsApp with the details filled in.
  */
 export function LateStep({ session, kind, reason, onSent, onClose }) {
-  const copy = lateCopy(kind);
+  const copy = lateCopy(kind, { within: withinChangeWindow(session) });
   const already = session.change_request?.kind === kind;
   const [step, setStep] = useState(already ? 'sent' : 'view'); // view | busy | sent
   const [msg, setMsg] = useState(already ? 'Your request is already with our team. We will contact you soon.' : '');
@@ -110,7 +110,7 @@ export function LateStep({ session, kind, reason, onSent, onClose }) {
   return (
     <div className={styles.stack} data-change-step="late">
       <p className={`${styles.box} ${kind === 'cancel' ? styles.boxWarn : ''}`}>
-        <strong>{copy.label}</strong>
+        {copy.label ? <strong>{copy.label}</strong> : null}
         <span>{reason || copy.body}</span>
       </p>
       {step === 'sent' ? (

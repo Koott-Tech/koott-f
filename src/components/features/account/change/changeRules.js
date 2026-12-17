@@ -7,6 +7,7 @@
  * default 24, the same number as lib/policy's CANCEL_WINDOW_HOURS). koott-f only picks
  * the step to show first, and routes koott-b's answer:
  *
+ *   withinChangeWindow(session, now) fewer than the window's hours to the start
  *   firstStep(kind, session, now)   'time' | 'cancel' | 'switch' | 'late' | 'choices'
  *   teamCode(err)                   WITHIN_24H, NEEDS_TEAM, THERAPIST_NO_LONGER_AVAILABLE,
  *                                   else null (a dropped connection or a timeout never
@@ -42,11 +43,19 @@ export const isPackageSession = (s) => Boolean(
   s?.package_group_id || Number(s?.session_count) > 1 || String(s?.session_type || '').toLowerCase().includes('package'),
 );
 
+/**
+ * The session starts inside the change window: fewer than CANCEL_WINDOW_HOURS hours
+ * from now (koott-b's rule: hours < CLIENT_CHANGE_HOURS; exactly 24.0 h is outside).
+ */
+export function withinChangeWindow(session, now = Date.now()) {
+  const h = hoursToStart(session, now);
+  return h !== null && h < CANCEL_WINDOW_HOURS;
+}
+
 /** Inside the window, or a request of this kind already with the team. */
 export function lateFor(kind, session, now = Date.now()) {
   if (session?.change_request?.kind === kind) return true;
-  const h = hoursToStart(session, now);
-  return h !== null && h < CANCEL_WINDOW_HOURS;
+  return withinChangeWindow(session, now);
 }
 
 const PACKAGE_REASON = 'This session is part of a package with your therapist, so our team needs to arrange the switch.';
@@ -157,16 +166,20 @@ export function attendText(session) {
   return `Hi Koott, I'd like to change how I attend my session with ${whoOf(session)} on ${istDay(at)} at ${istTimeUpper(at)}.`;
 }
 
-/** The late step's words, per kind (ClientDashboard's LATE). */
-export function lateCopy(kind) {
+/**
+ * The late step's words, per kind (ClientDashboard's LATE). `within` is
+ * withinChangeWindow: outside the window (a package switch or koott-b's NEEDS_TEAM, days
+ * away) the "Less than 24 hours to go" label is '' and not shown (H99); the rest stays.
+ */
+export function lateCopy(kind, { within = true } = {}) {
   const h = CANCEL_WINDOW_HOURS;
   if (kind === 'cancel') {
     return { title: 'Cancel this session?', label: 'No refund', body: `Your session is less than ${h} hours away. As per our refund policy, a cancellation now is not refunded.` };
   }
   if (kind === 'switch') {
-    return { title: 'Change therapist', label: `Less than ${h} hours to go`, body: `Your session is less than ${h} hours away, so the therapist can't be changed here.` };
+    return { title: 'Change therapist', label: within ? `Less than ${h} hours to go` : '', body: `Your session is less than ${h} hours away, so the therapist can't be changed here.` };
   }
-  return { title: 'Change date & time', label: `Less than ${h} hours to go`, body: `Your session is less than ${h} hours away, so it can't be moved here.` };
+  return { title: 'Change date & time', label: within ? `Less than ${h} hours to go` : '', body: `Your session is less than ${h} hours away, so it can't be moved here.` };
 }
 
 const REQUEST_LABEL = { cancel: 'Cancellation requested', reschedule: 'Reschedule requested', switch: 'Therapist change requested' };
