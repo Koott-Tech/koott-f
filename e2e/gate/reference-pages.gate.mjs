@@ -252,23 +252,30 @@ test.describe('Home states', () => {
      FAQ          the first question open (every question is closed on load)
      learn        "How therapy helps" open (the first item is open on load, so it
                   is already in the Ad landing shots): the accordion's toggle state
-   Each masks the cards' portrait ring (ringMaskedOptions: a known flake, fix held). */
+   Each masks the cards' portrait ring (ringMaskedOptions: a known flake, fix held).
+   The FAQ and learn states open their item without scrolling or moving the mouse. */
 const AD_LANDING_STATES = [
   { id: 'ad-landing-second-slug', name: 'Ad landing · second condition', path: '/lp/marital-counseling' },
   {
     id: 'ad-landing-faq-open',
     name: 'Ad landing · first FAQ question open',
     act: async (p) => {
-      await p.getByRole('button', { name: 'How do I know if I need professional help for my anxiety?' }).click();
-      await toTop(p);
+      // Opened in place: a real click would scroll the page down (the cards go off
+      // screen and pause their marquee) and leave the mouse hovering, and where the
+      // marquee then stops is not under the fake clock (a 47 px flake at 1100).
+      await p.getByRole('button', { name: 'How do I know if I need professional help for my anxiety?' }).evaluate((el) => el.click());
+      await advance(p);
     },
   },
   {
     id: 'ad-landing-learn-second-open',
     name: 'Ad landing · How therapy helps open',
     act: async (p) => {
-      await p.getByRole('button', { name: 'How therapy helps' }).click();
-      await toTop(p);
+      // Opened in place: a real click would scroll the page down (the cards go off
+      // screen and pause their marquee) and leave the mouse hovering, and where the
+      // marquee then stops is not under the fake clock (a 47 px flake at 1100).
+      await p.getByRole('button', { name: 'How therapy helps' }).evaluate((el) => el.click());
+      await advance(p);
     },
   },
 ];
