@@ -2,6 +2,8 @@
    veil is named once in src/styles/reference-overrides.css (--k-ref-concern-veil). */
 
 .root { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; font-family: var(--font-k-sans); }
+/* The dialog root takes focus when it opens (story 3.11); it draws no ring of its own. */
+.root:focus { outline: none; }
 .veil { position: absolute; inset: 0; border: 0; padding: 0; background: var(--k-ref-concern-veil); cursor: pointer; }
 .sheet {
   position: relative;
@@ -34,6 +36,9 @@
   transition: transform var(--km-dur-press) var(--km-ease-out);
 }
 .x:active { transform: scale(.92); }
+/* Story 3.11: a 44 × 44 hit area around the button (WCAG 2.5.8); it draws nothing. */
+.x { position: relative; }
+.x::after { content: ''; position: absolute; inset: min(0px, calc((100% - var(--spacing-k-tap-min)) / 2)); }
 .text { margin: 0; font-size: 15px; font-weight: 400; line-height: 22px; color: var(--color-k-text-secondary); }
 
 @media (min-width: 600px) {

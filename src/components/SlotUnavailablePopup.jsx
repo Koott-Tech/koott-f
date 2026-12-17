@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useModalDialog } from '@/components/primitives/Sheet';
 
 export default function SlotUnavailablePopup({
   reason = 'taken',       // 'taken' | 'passed'
@@ -23,14 +24,14 @@ export default function SlotUnavailablePopup({
 }) {
   const [mounted, setMounted] = useState(false);
   const primary = useRef(null);
+  const dialog = useRef(null);
 
   useEffect(() => { setMounted(true); }, []);
+  // Story 3.11: Tab stays inside, Escape closes, the page behind is hidden from screen
+  // readers, it is the only open dialog, and focus goes back when it closes. The
+  // popup puts focus on its main button itself.
+  useModalDialog(dialog, { isOpen: mounted, onClose, autoFocus: false });
   useEffect(() => { if (mounted) primary.current?.focus(); }, [mounted]);
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   if (!mounted) return null;
 
@@ -43,7 +44,7 @@ export default function SlotUnavailablePopup({
   return createPortal(
     <div className="ksu-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div className="ksu" role="dialog" aria-modal="true" aria-labelledby="ksu-title">
+      <div ref={dialog} className="ksu" role="dialog" aria-modal="true" aria-labelledby="ksu-title">
         <button type="button" className="ksu-close" aria-label="Close" onClick={onClose}>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"
             strokeLinecap="round" aria-hidden focusable="false">
@@ -105,6 +106,7 @@ const CSS = `
   position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:0;cursor:pointer;
   display:inline-flex;align-items:center;justify-content:center;background:#F3F5F3;color:#5B5757;
 }
+.ksu-close::after{content:'';position:absolute;inset:-6px;}
 .ksu-close:hover{background:#E7EBE7;color:#111;}
 .ksu-icon{
   display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;

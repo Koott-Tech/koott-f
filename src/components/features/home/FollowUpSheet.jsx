@@ -18,7 +18,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { useOverlayHold } from '@/lib/openOverlays';
+import { useModalDialog } from '@/components/primitives/Sheet';
 import {
   bookLabel, chipLabel, firstName, followUpLink, lastSeenLabel, todayIst, upcomingSlots,
 } from '@/lib/followUp';
@@ -28,30 +28,31 @@ export default function FollowUpSheet({
   data, tz, onClose, onBookAnother, now,
 }) {
   const at = useMemo(() => now || new Date(), [now]);
-  // Hides the WhatsApp button while the sheet is up (story 2.1).
-  useOverlayHold(true);
   const therapist = data?.therapist || {};
   const slots = useMemo(() => upcomingSlots(data?.slots, 3, at), [data, at]);
   const [picked, setPicked] = useState(0);
   const sheetRef = useRef(null);
+  const rootRef = useRef(null);
+  // Story 3.11: Tab stays inside, Esc closes, the page behind is hidden from screen
+  // readers, it is the only open sheet, the WhatsApp button steps aside (story 2.1),
+  // and focus goes back where it was when the sheet closes. The sheet focuses itself.
+  useModalDialog(rootRef, { onClose, autoFocus: false });
 
   const slot = slots[picked] || null;
   const href = followUpLink(therapist, slot) || '/book-malayali-psychologists';
   const seen = lastSeenLabel(data?.last_session?.date, todayIst(at));
   const first = firstName(therapist.name);
 
-  // Escape closes, the page behind stays put while the sheet is up.
+  // The page behind stays put while the sheet is up, and focus moves onto the sheet.
   useEffect(() => {
-    const esc = (e) => { if (e.key === 'Escape') onClose?.(); };
-    window.addEventListener('keydown', esc);
     const was = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     sheetRef.current?.focus();
-    return () => { window.removeEventListener('keydown', esc); document.body.style.overflow = was; };
-  }, [onClose]);
+    return () => { document.body.style.overflow = was; };
+  }, []);
 
   return (
-    <div className={styles.root} role="dialog" aria-modal="true" aria-labelledby="fu-title">
+    <div ref={rootRef} className={styles.root} role="dialog" aria-modal="true" aria-labelledby="fu-title">
       <button type="button" className={styles.veil} aria-label="Close" tabIndex={-1} onClick={onClose} />
       <div className={styles.col}>
         {/* The close floats 10 above the sheet's right edge, as in the frame. */}

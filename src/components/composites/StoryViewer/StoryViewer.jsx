@@ -30,6 +30,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { useModalDialog } from '@/components/primitives/Sheet';
 import { ms } from '@/lib/motion';
 import styles from './StoryViewer.module.css';
 
@@ -87,6 +88,7 @@ export function StoryViewer({
   const trackFill = useRef(null);
   const trackKnob = useRef(null);
   const press = useRef({ timer: 0, held: false, x: 0, y: 0, id: -1 });
+  const rootRef = useRef(null);
 
   const clip = clips[at] || null;
   const kind = kindOf(clip?.url);
@@ -94,6 +96,11 @@ export function StoryViewer({
   const running = playing && !held && !tapPaused;
 
   const close = useCallback(() => { setShown(false); setTimeout(() => onClose?.(), ms.page); }, [onClose]);
+
+  /* Story 3.11: focus moves into the viewer, Tab stays inside, the page behind is
+     hidden from screen readers, and focus goes back to the photo or tile that
+     opened it. The viewer reads Esc itself (below), with the arrows and Space. */
+  useModalDialog(rootRef, { isOpen: clips.length > 0, onClose: close, escape: false });
 
   const go = useCallback((step) => {
     setAt((i) => {
@@ -281,6 +288,8 @@ export function StoryViewer({
 
   return (
     <div
+      ref={rootRef}
+      tabIndex={-1}
       className={clsx(styles.viewer, shown && styles.isIn, story && styles.isStory, held && styles.isHeld)}
       role="dialog"
       aria-modal="true"

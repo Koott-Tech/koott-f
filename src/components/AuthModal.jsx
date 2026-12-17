@@ -9,6 +9,8 @@ import { authApi } from "@/lib/api/client";
 import { validatePassword } from "@/lib/passwordValidation";
 import CustomSelect from "@/components/CustomSelect";
 import LoginSheet from "@/components/features/login/LoginSheet";
+import { SHEET_NAME } from "@/components/features/login/PhoneOtpFlow";
+import { useModalDialog } from "@/components/primitives/Sheet";
 import { useOverlayHold } from "@/lib/openOverlays";
 // import { isClientContactComplete } from "@/lib/contactValidation"; // Removed - contact details collected during signup
 // import GoogleSignIn from "@/components/GoogleSignIn"; // Commented out - users login with email/password only
@@ -431,6 +433,11 @@ export default function AuthModal({
     }
   };
 
+  // Story 3.11: the email panel behaves as a dialog too: focus moves in, Tab stays
+  // inside, Esc closes, the page behind is hidden from screen readers, focus goes back.
+  const emailPanel = useRef(null);
+  useModalDialog(emailPanel, { isOpen: Boolean(open && emailMode), onClose: closeAndReset, hold: false });
+
   // The Koott 2.0 sign-in sheet: a phone number and a 6-digit code on WhatsApp.
   if (open && !emailMode) {
     return (
@@ -451,7 +458,7 @@ export default function AuthModal({
       onClick={(e)=>{ if (e.target === e.currentTarget) closeAndReset(); }}
       style={{ display: open ? undefined : "none" }}
     >
-      <div className={`w-full max-w-[520px] rounded-xl bg-white shadow-xl py-3 transition duration-(--km-dur-modal) ease-(--km-ease-out) ${mounted ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-[0.97]'}`}>
+      <div ref={emailPanel} role="dialog" aria-modal="true" aria-label={SHEET_NAME} tabIndex={-1} className={`outline-none w-full max-w-[520px] rounded-xl bg-white shadow-xl py-3 transition duration-(--km-dur-modal) ease-(--km-ease-out) ${mounted ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-[0.97]'}`}>
         {/* Header with logo and close */}
         <div className="relative px-3 py-3">
           <div className="w-36 h-10 mx-auto bg-center bg-no-repeat bg-contain" style={{ backgroundImage: "url('/logo.png')" }} />

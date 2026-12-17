@@ -42,6 +42,9 @@
 .chipDay{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.55px;text-transform:uppercase;color:var(--k-neutral-600);}
 .chipTime{font-size:14px;line-height:20px;font-weight:600;color:var(--k-neutral-900);}
 .chip.isOn .chipDay,.chip.isOn .chipTime{color:var(--k-green-700);}
+/* Story 3.11: a 44 × 44 hit area around the ✕ (WCAG 2.5.8); it draws nothing. */
+.x{position:relative;}
+.x::after{content:"";position:absolute;inset:min(0px,calc((100% - var(--spacing-k-tap-min)) / 2));}
 .chip:focus-visible,.go:focus-visible,.another:focus-visible,.x:focus-visible{outline:2px solid var(--k-green-600);outline-offset:2px;}
 .bottom{display:flex;flex-direction:column;gap:12px;padding:12px 0;}
 .go{

@@ -25,7 +25,7 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useUNSAFE_PortalContext } from 'react-aria';
-import { useOverlayHold } from '@/lib/openOverlays';
+import { useModalDialog } from '@/components/primitives/Sheet';
 import { Gochi_Hand as GochiHand } from 'next/font/google';
 import { clientApi } from '@/lib/api/client';
 import styles from './SessionNote.module.css';
@@ -57,8 +57,6 @@ export default function SessionNote({ session, onSaved }) {
   const [note, setNote] = useState(savedNote);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Hides the WhatsApp button while the note sheet is open (story 2.1).
-  useOverlayHold(open);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const errorId = useId();
@@ -105,17 +103,23 @@ export default function SessionNote({ session, onSaved }) {
     setOpen(true);
   }, [savedNote]);
 
-  // While the sheet is up: the cursor goes to the end of the note, Escape closes it,
-  // and the page behind it does not scroll.
+  // Story 3.11: Tab stays inside the sheet (its ✕, the note, Send), Escape closes it,
+  // the page behind is hidden from screen readers, it is the only open sheet, the
+  // WhatsApp button steps aside (story 2.1), and focus goes back to the note on the
+  // card when it closes.
+  const scrimRef = useRef(null);
+  useModalDialog(scrimRef, { isOpen: open, onClose: close, autoFocus: false });
+
+  // While the sheet is up: the cursor goes to the end of the note, and the page
+  // behind it does not scroll.
   useEffect(() => {
     if (!open) return undefined;
     const el = inputRef.current;
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-    const key = (e) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', key);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = prev; };
+    return () => { document.body.style.overflow = prev; };
+    // `close` changes after a save: the cursor comes back to the note then too.
   }, [open, close]);
 
   const trigger = savedNote ? (
@@ -131,10 +135,12 @@ export default function SessionNote({ session, onSaved }) {
   );
 
   const sheet = open && typeof document !== 'undefined' ? createPortal(
-    <div className={styles.scrim} data-session-note-sheet="" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div className={styles.wrap}>
+    <div ref={scrimRef} className={styles.scrim} data-session-note-sheet="" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      {/* The dialog is the ✕ and the sheet together (story 3.11), so Tab and screen
+          readers stay inside both. */}
+      <div className={styles.wrap} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className={styles.close} onClick={close} aria-label="Close">{CLOSE}</button>
-        <form className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={save} aria-busy={saving}>
+        <form className={styles.sheet} onSubmit={save} aria-busy={saving}>
           <span className={styles.handle} aria-hidden="true" />
           <div className={styles.body}>
             <h2 className={styles.title} id={titleId}>{who ? `Notes to ${who}` : 'Notes to your therapist'}</h2>

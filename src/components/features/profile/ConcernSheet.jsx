@@ -8,7 +8,8 @@
  * profile2/ConcernSheet with the injected .tpf-cs rules.
  */
 
-import { useEffect, useId } from 'react';
+import { useId, useRef } from 'react';
+import { useModalDialog } from '@/components/primitives/Sheet';
 import { useMotionPresence } from '@/lib/motion';
 import { concernFor, shortAbout } from '@/data/concernDetails';
 import styles from './ConcernSheet.module.css';
@@ -18,17 +19,14 @@ export default function ConcernSheet({ raw, label, onClose }) {
   const { mounted, closing } = useMotionPresence(open, 200);
   const concern = open ? concernFor(raw) : null;
   const headingId = useId();
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const esc = (e) => { if (e.key === 'Escape') onClose?.(); };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [open, onClose]);
+  // Story 3.11: focus moves in, Tab stays inside, Esc closes, the page behind is
+  // hidden from screen readers, and focus goes back to the chip that opened it.
+  const rootRef = useRef(null);
+  useModalDialog(rootRef, { isOpen: open && mounted, onClose });
 
   if (!mounted) return null;
   return (
-    <div className={styles.root} role="dialog" aria-modal="true" aria-labelledby={headingId} data-lenis-prevent data-concern-sheet="">
+    <div ref={rootRef} tabIndex={-1} className={styles.root} role="dialog" aria-modal="true" aria-labelledby={headingId} data-lenis-prevent data-concern-sheet="">
       <button
         type="button" className={`${styles.veil} km-scrim`} aria-label="Close"
         data-closing={closing || undefined} onClick={onClose}

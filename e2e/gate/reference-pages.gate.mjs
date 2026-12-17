@@ -451,7 +451,9 @@ test.describe('Therapist profile states', () => {
     for (const width of WIDTHS) {
       test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
         const api = await openForCapture(page, { path: `/service-page/${THERAPIST_SLUG}`, width, appOrigin: baseURL });
-        const anchor = page.getByRole('heading', { name: 'Meera Nair' });
+        // includeHidden: with the story or video viewer open, the page behind it is
+        // aria-hidden (story 3.11), and the anchor still marks the content area.
+        const anchor = page.getByRole('heading', { name: 'Meera Nair', includeHidden: true });
         await waitForPage(page, anchor);
         await settle(page);
         await st.act(page);
