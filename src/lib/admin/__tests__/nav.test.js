@@ -241,3 +241,44 @@ describe('marketing nav (S7.1)', () => {
     expect(homeFor('superadmin')).toBe('/admin');
   });
 });
+
+// Story 9.3 (R9; OQ-6, 2026-12-09; PG-14): the superadmin menu keeps its seven
+// psychologist items, the four the psychologist's own menu leaves out
+// (Availability, Messages, Notifications, My assessments) included. 16.1 may
+// move the addresses to /psychologist/* (K1) but must not drop or add one.
+// The psychologist's own menu is pinned in src/app/psychologist/__tests__/.
+describe('superadmin Psychologist group (9.3)', () => {
+  const PSYCHOLOGIST_ITEMS = [
+    ['Psychologist overview', '/psychologist'],
+    ['My sessions', '/psychologist/sessions'],
+    ['My assessments', '/psychologist/assessments'],
+    ['Availability', '/psychologist/availability'],
+    ['Messages', '/psychologist/messages'],
+    ['Notifications', '/psychologist/notifications'],
+    ['Settings', '/psychologist/settings'],
+  ];
+  const group = () => navFor('superadmin').find((g) => g.id === 'psychologist');
+
+  test('lists the seven items, in this order, and nothing else', () => {
+    expect(group().label).toBe('Psychologist');
+    expect(group().items.map((i) => i.label)).toEqual(PSYCHOLOGIST_ITEMS.map(([label]) => label));
+    // Superadmins only.
+    for (const role of ['admin', 'marketing', 'psychologist', 'hr']) {
+      expect(navFor(role).find((g) => g.id === 'psychologist')).toBeUndefined();
+    }
+  });
+
+  test('each item opens the matching psychologist page', () => {
+    for (const [i, item] of group().items.entries()) {
+      const [label, psychologistPath] = PSYCHOLOGIST_ITEMS[i];
+      // Today /superadmin/psychologist/*; after 16.1 the /psychologist/* page itself.
+      expect([label, item.href.replace(/^\/superadmin(?=\/psychologist)/, '')]).toEqual([label, psychologistPath]);
+      expect([label, pageExists(item.href)]).toEqual([label, true]);
+      expect([label, pageExists(psychologistPath)]).toEqual([label, true]);
+      if (item.href !== psychologistPath) {
+        const wrapper = fs.readFileSync(path.join(appDir, item.href, 'page.js'), 'utf8');
+        expect([label, wrapper.includes(`from '@/app${psychologistPath}/page'`)]).toEqual([label, true]);
+      }
+    }
+  });
+});
