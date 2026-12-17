@@ -171,3 +171,16 @@ test('Back, a new time, plan and mode, then Pay: the new order carries them, and
     sessionType: 'Package Session', couponCode: 'FIRSTSTEP', sessionMode: null, sessionPlace: 'in_person',
   });
 });
+
+test('after 00:00, Try again still runs; a slot taken meanwhile goes to the slot step (B4)', async () => {
+  const { result, props } = setup();
+  await act(async () => { await result.current.pay(); });
+  await failLast();
+  await tick(10 * 60_000);
+  expect(result.current.heldLeft).toBe('');
+  paymentApi.createPaymentOrder.mockImplementationOnce(() => Promise.reject(new Error('This slot is no longer available. Please choose another time.')));
+  await act(async () => { await result.current.retryPayment(); });
+  expect(paymentApi.createPaymentOrder).toHaveBeenCalledTimes(2);
+  expect(result.current.payFailed).toBeNull();
+  expect(props.onSlotTaken).toHaveBeenCalledWith(SLOT);
+});
