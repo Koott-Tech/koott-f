@@ -26,7 +26,7 @@ export const TRUST_POINTS = [
   { key: 'private', title: 'Only you and your therapist', body: 'What you share stays between you two.' },
   { key: 'language', title: 'In your language', body: 'Malayalam, English and more.' },
 ];
-export const TRUST_STATS = { sessions: '30,000+', sessionsLabel: 'sessions so far', rating: '4.9 / 5', ratingLabel: 'Google rating' };
+export const TRUST_STATS = { sessions: '32k+', sessionsLabel: 'sessions so far', rating: '4.9 / 5', ratingLabel: 'Google rating' };
 
 // Figma; the sub-line "Filters" is the FilterChipRow (Q4).
 export const THERAPISTS = { title: 'Therapists who get it', more: 'See all therapists' };

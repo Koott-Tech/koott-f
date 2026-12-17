@@ -43,7 +43,7 @@ export const HERO = {
    */
   badges: [
     {
-      title: '30,000+ Sessions',
+      title: '32k+ Sessions',
       body: 'Delivered to Malayalees living across 97 countries.',
       phoneBody: 'Across 97 countries, where ever you are.',
     },
@@ -202,7 +202,7 @@ export const CARE = {
   stats: [
     { value: '60+', label: 'Qualified therapists across diverse\nspecialties' },
     { value: '₹749', label: 'Starting price for a full counselling\nsession' },
-    { value: '30,000+', label: 'Sessions delivered by touching 97\ncountries' },
+    { value: '32k+', label: 'Sessions delivered by touching 97\ncountries' },
     { value: '9 in 10', label: 'Clients say they felt heard, understood,\nand supported' },
   ],
   cta: { label: 'Our Story & Team', href: '/about-us' },

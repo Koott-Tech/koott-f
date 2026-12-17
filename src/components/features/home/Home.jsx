@@ -705,7 +705,7 @@ export default function Home({ initial = null }) {
             </div>
             <div className={s.trustStats}>
               <div className={s.trustStat}>
-                <span className={s.trustValue}>30,000+</span>
+                <span className={s.trustValue}>32k+</span>
                 <span className={s.trustLabel}>sessions so far</span>
               </div>
               <div className={s.trustStat}>
