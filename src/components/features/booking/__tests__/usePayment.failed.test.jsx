@@ -184,3 +184,11 @@ test('after 00:00, Try again still runs; a slot taken meanwhile goes to the slot
   expect(result.current.payFailed).toBeNull();
   expect(props.onSlotTaken).toHaveBeenCalledWith(SLOT);
 });
+
+test('in development ?payfail=1 still draws the Failed state, with a hold (compiled out of production builds)', () => {
+  window.history.replaceState(null, '', '/book/meera-nair?payfail=1');
+  const { result } = setup();
+  expect(result.current.payFailed).toEqual({ reason: 'preview' });
+  expect(result.current.heldLeft).toBe('09:42');
+  window.history.replaceState(null, '', '/');
+});
