@@ -42,7 +42,7 @@ describe('the client screens open links only through it', () => {
     'components/features/account/SessionDetails.jsx',
     'components/features/account/Account.jsx',
     'components/ClientDashboard.jsx',
-    'app/profile/receipts/page.js',
+    'components/features/account/Receipts.jsx',
   ];
   it.each(SCREENS)('%s: no window.open of its own; the meeting link is checked where it is read', (file) => {
     const text = fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');

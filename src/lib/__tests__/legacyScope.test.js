@@ -30,7 +30,7 @@ const LEGACY = [
   '/pricing',
   '/contact',
   '/anxiety',
-  '/profile/packages',
+  '/profile/packages/extra',
   '/profile/sessions/abc/extra',
   '/dashboard',
   '/payment-success',
@@ -78,6 +78,14 @@ describe('legacyScope', () => {
     for (const p of ['/payment', '/payment/other', '/auth/callback/x']) expect(isLegacyPath(p)).toBe(true);
   });
 
+  test('the four account sub-pages drop the legacy layer (story 5.1)', () => {
+    for (const p of ['/profile/profile', '/profile/packages', '/profile/receipts/', '/profile/reports']) {
+      expect(isLegacyPath(p)).toBe(false);
+      expect(isReferencePath(p)).toBe(false);
+    }
+    for (const p of ['/profile/contact', '/profile/receipts/r-1', '/profile/reportsx']) expect(isLegacyPath(p)).toBe(true);
+  });
+
   test('the inline head script agrees with isLegacyPath', () => {
     const script = legacyScopeScript();
     const run = (path) => {
@@ -92,5 +100,6 @@ describe('legacyScope', () => {
     expect(run('/book-malayali-psychologists')).toBe(false);
     expect(run('/payment/success')).toBe(false);
     expect(run('/auth/callback')).toBe(false);
+    expect(run('/profile/receipts')).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 {
   "about": "Style guard allow-list (story 1.1): per file, how many raw hex colours, !important and <style dangerouslySetInnerHTML> it may still hold. It may only shrink: lower it with `node scripts/lint/style-guard.mjs --prune` when code gets cleaner; never raise a number or add a file. src/lib/__tests__/styleGuard.test.js fails if the totals grow.",
   "totals": {
-    "no-raw-colour": 1993,
+    "no-raw-colour": 1951,
     "no-important": 3035,
     "no-injected-style": 46
   },
@@ -64,18 +64,6 @@
     "src/app/profile/ProfileShell.jsx": {
       "no-raw-colour": 1,
       "no-important": 1
-    },
-    "src/app/profile/packages/page.js": {
-      "no-raw-colour": 5
-    },
-    "src/app/profile/profile/page.js": {
-      "no-raw-colour": 14
-    },
-    "src/app/profile/receipts/page.js": {
-      "no-raw-colour": 8
-    },
-    "src/app/profile/reports/page.js": {
-      "no-raw-colour": 13
     },
     "src/app/refund-policy/refund-policy.module.css": {
       "no-important": 17
@@ -265,9 +253,6 @@
     },
     "src/components/SessionDetailsModal.jsx": {
       "no-raw-colour": 12
-    },
-    "src/components/SessionFeedbackModal.jsx": {
-      "no-raw-colour": 2
     },
     "src/components/SessionNotesModal.jsx": {
       "no-raw-colour": 6

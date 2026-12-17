@@ -44,6 +44,7 @@ export const DS_PATHS = [
   /^\/book-malayali-psychologists\/?$/, // The therapist listing (story 4.1)
   /^\/payment\/(success|failure)\/?$/, // The payment result, on Booking's states (story 4.2)
   /^\/auth\/callback\/?$/, // Google sign-in's return page, on Spinner and StateBlock (story 4.2)
+  /^\/profile\/(profile|packages|receipts|reports)\/?$/, // The four account sub-pages, on the account chassis (story 5.1)
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */

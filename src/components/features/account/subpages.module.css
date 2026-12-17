@@ -1,0 +1,246 @@
+/* The account sub-pages (story 5.1): Personal details, Packages, Receipts, Reports.
+   No Figma frame draws them, so every part takes the nearest account frame's pattern:
+   the card is Payments' MoneyCard (8074:13442: radius 24, hairline, xs shadow, 16
+   padding, a rule, the grey rail for the card's one action); the title and the column
+   are account.module.css's; the sheets are the Sheet primitive's. Tokens only. Rules
+   that restyle a primitive carry two classes, so they win whatever order the modules
+   load in. */
+
+/* The title sits as Payments' does under its 56 bar; on phones the BackBar is above. */
+.title { padding-top: var(--spacing-k-8); }
+
+/* ── a card (MoneyCard's chassis) ── */
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  box-shadow: var(--shadow-k-xs);
+  color: var(--color-k-text-primary);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-16);
+}
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-4);
+  min-width: 0;
+  flex: 1;
+}
+.name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-k-text-primary);
+  overflow-wrap: anywhere;
+}
+.sub {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
+.sub strong { font-weight: 600; }
+.rule { height: 1px; background: var(--color-k-border-default); }
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-16);
+}
+/* MoneyCard's ID row: "ID:", the value, copy. */
+.id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 var(--spacing-k-16) var(--spacing-k-16);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
+.idK { font-weight: 700; }
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-k-8);
+  padding: 0 var(--spacing-k-16) var(--spacing-k-16);
+}
+/* The card's one action, as MoneyCard's View Details rail. */
+.card .rail {
+  height: 36px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 0;
+  corner-shape: initial;
+  background: var(--color-k-action-quiet);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+}
+/* Two actions side by side (Reports: the report, and feedback). */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-k-8);
+  padding: 0 var(--spacing-k-16) var(--spacing-k-16);
+}
+.actions > * { flex: 1 1 140px; }
+.done.done { justify-content: center; min-height: 36px; }
+/* A failed action on one row: koott-b's words, under the card, the rest unchanged. */
+.rowError {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-k-4);
+  margin: var(--spacing-k-8) 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-k-text-error);
+}
+
+/* ── the skeleton cards ── */
+.skeletonCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-16);
+  border-radius: var(--radius-k-card-lg);
+  corner-shape: var(--k-corner);
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  background: var(--color-k-surface-card);
+}
+.skeletonHead { display: flex; align-items: center; gap: var(--spacing-k-12); }
+.skeletonLines { display: flex; flex-direction: column; gap: var(--spacing-k-8); flex: 1; }
+
+/* ── paging ── */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-k-8);
+  padding-top: var(--spacing-k-8);
+}
+.pages { display: flex; gap: var(--spacing-k-4); }
+.pageButton {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-k-full);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-k-text-secondary);
+  cursor: pointer;
+}
+.pageButton::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - var(--spacing-k-tap-min)) / 2));
+}
+.pageButton[aria-current="page"] {
+  background: var(--color-k-action-quiet);
+  font-weight: 600;
+  color: var(--color-k-text-primary);
+}
+.pageButton:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+/* ── Personal details ── */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-20);
+  max-width: 640px;
+}
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-k-20); }
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+  padding-top: var(--spacing-k-20);
+  border-top: var(--k-stroke-default) solid var(--color-k-border-default);
+}
+.h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--text-k-title);
+  font-weight: var(--text-k-title--font-weight);
+  line-height: var(--text-k-title--line-height);
+  color: var(--color-k-text-primary);
+}
+.req { color: var(--color-k-text-error); }
+.formError {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-k-8);
+  margin: 0;
+  padding: var(--spacing-k-12) var(--spacing-k-16);
+  border-radius: var(--radius-k-card);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-status-error-bg);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-k-text-error);
+}
+.formActions { display: flex; justify-content: flex-end; }
+.formSkeleton { display: flex; flex-direction: column; gap: var(--spacing-k-20); max-width: 640px; }
+
+/* ── the report and feedback sheets ── */
+.sheetBody { display: flex; flex-direction: column; gap: var(--spacing-k-20); }
+.block { display: flex; flex-direction: column; gap: var(--spacing-k-8); }
+.blockTitle {
+  margin: 0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-k-text-primary);
+}
+.blockText {
+  margin: 0;
+  padding: var(--spacing-k-12) var(--spacing-k-16);
+  border-radius: var(--radius-k-card);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-quiet);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-k-text-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The client's own words: the warm paper the saved NOTES block draws (8080:31500). */
+.blockWarm { background: var(--color-k-surface-warm); }
+.rating { display: flex; flex-direction: column; gap: var(--spacing-k-8); }
+.ratingLabel {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-k-text-primary);
+}
+.ratingRow { display: flex; align-items: center; gap: var(--spacing-k-12); flex-wrap: wrap; }
+.ratingNote { font-size: 14px; line-height: 20px; color: var(--color-k-text-secondary); }
+.sheetActions { display: flex; justify-content: flex-end; gap: var(--spacing-k-8); flex-wrap: wrap; }
+
+/* ── from 600: two fields to a row on Personal details ── */
+@media (min-width: 600px) {
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
