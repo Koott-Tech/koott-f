@@ -15,7 +15,10 @@ const CLOCK = <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" 
 const COPY = <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.33" y="5.33" width="8.67" height="8.67" rx="2" {...SVG} strokeWidth={1.33} /><path d="M10.67 5.33V4c0-1.1-.9-2-2-2H4a2 2 0 0 0-2 2v4.67c0 1.1.9 2 2 2h1.33" {...SVG} strokeWidth={1.33} /></svg>;
 const TICK = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" {...SVG} strokeWidth={1.6} /></svg>;
 const PIN = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.67c2.67-2.67 5.33-5.06 5.33-8a5.33 5.33 0 1 0-10.66 0c0 2.94 2.66 5.33 5.33 8Z" {...SVG} strokeWidth={1.4} /><circle cx="8" cy="6.67" r="2" {...SVG} strokeWidth={1.4} /></svg>;
-const RECEIPT = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.17 2.5v15l2.08-1.67 1.67 1.67 1.67-1.67 1.66 1.67 1.67-1.67 2.08 1.67v-15l-2.08 1.67-1.67-1.67-1.66 1.67-1.67-1.67L6.25 4.17 4.17 2.5Z" {...SVG} /><path d="m7.5 10 1.67 1.67L12.5 8.33" {...SVG} /></svg>;
+/* The compact card's day (Figma 8059:5010, calendar-check) and the refunded receipt
+   (8059:5142, receipt-check, solid), as drawn (17 Dec fidelity). */
+const CALENDAR = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 6.66667H2M14 8.33333V5.86667C14 4.74656 14 4.18651 13.782 3.75869C13.5903 3.38236 13.2843 3.0764 12.908 2.88465C12.4802 2.66667 11.9201 2.66667 10.8 2.66667H5.2C4.0799 2.66667 3.51984 2.66667 3.09202 2.88465C2.71569 3.0764 2.40973 3.38236 2.21799 3.75869C2 4.18651 2 4.74656 2 5.86667V11.4667C2 12.5868 2 13.1468 2.21799 13.5746C2.40973 13.951 2.71569 14.2569 3.09202 14.4487C3.51984 14.6667 4.0799 14.6667 5.2 14.6667H8M10.6667 1.33333V4M5.33333 1.33333V4M9.66667 12.6667L11 14L14 11" {...SVG} /></svg>;
+const RECEIPT = <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.56903 1.5H11.431C12.0347 1.49999 12.533 1.49998 12.9389 1.53315C13.3604 1.56759 13.748 1.64151 14.112 1.82698C14.6765 2.1146 15.1354 2.57354 15.423 3.13803C15.6085 3.50203 15.6824 3.88956 15.7169 4.31113C15.75 4.71702 15.75 5.21529 15.75 5.81901V15.75C15.75 16.0321 15.5917 16.2903 15.3403 16.4183C15.089 16.5463 14.787 16.5225 14.5589 16.3566L12.9592 15.1931L11.531 16.3357C11.2671 16.5468 10.8947 16.5553 10.6214 16.3566L9 15.1774L7.37863 16.3566C7.10533 16.5553 6.73286 16.5468 6.46898 16.3357L5.04083 15.1931L3.44113 16.3566C3.21299 16.5225 2.91105 16.5463 2.65967 16.4183C2.40829 16.2903 2.25 16.0321 2.25 15.75V5.81901C2.24999 5.2153 2.24998 4.71702 2.28315 4.31113C2.31759 3.88956 2.39151 3.50203 2.57698 3.13803C2.8646 2.57354 3.32354 2.1146 3.88803 1.82698C4.25203 1.64151 4.63956 1.56759 5.06113 1.53315C5.46702 1.49998 5.96531 1.49999 6.56903 1.5ZM12.1553 6.53033C12.4482 6.23744 12.4482 5.76256 12.1553 5.46967C11.8624 5.17678 11.3876 5.17678 11.0947 5.46967L8.25 8.31434L7.28033 7.34467C6.98744 7.05178 6.51256 7.05178 6.21967 7.34467C5.92678 7.63756 5.92678 8.11244 6.21967 8.40533L7.71967 9.90533C8.01256 10.1982 8.48744 10.1982 8.78033 9.90533L12.1553 6.53033Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd" /></svg>;
 
 /** The booking reference a card shows: the id's first block, upper case (support copies the whole id). */
 export const shortRef = (id) => (id ? String(id).split('-')[0].toUpperCase() : '');
@@ -198,7 +201,7 @@ export function SessionCard({
           ) : null}
         </Who>
         <div className={styles.meta}>
-          <span className={styles.when}>{CLOCK}{sessionDay(startsAt)}</span>
+          <span className={styles.when}>{CALENDAR}{sessionDay(startsAt)}</span>
           {bookingId ? (
             <span className={styles.id}>
               <span className={styles.idK}>ID:</span>
