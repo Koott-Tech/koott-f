@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { analyticsContext, track } from '@/analytics';
 import { checkoutApi, clientApi, paymentApi } from '@/lib/api/client';
 import { clearDraft } from '@/lib/bookingDraft';
+import { orderRefusal } from '@/lib/orderRefusal';
 import { istBookingValues } from '@/lib/bookingZones';
 import { SESSION_LENGTH_LABEL, clientTimeZone } from '@/lib/sessionSlots';
 import { RAZORPAY_THEME_COLOUR } from '@/styles/paymentTheme';
@@ -31,6 +32,10 @@ export function usePayment({
   const [pendingPay, setPendingPay] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payErr, setPayErr] = useState('');
+  /* create-order said PRICE_NOT_SET (story 12.1): no server price, so Pay can't work.
+     Review's bar offers chat instead, until another plan is chosen. */
+  const [payBlocked, setPayBlocked] = useState(false);
+  const [blockedPlan, setBlockedPlan] = useState(null);
   const [payFailed, setPayFailed] = useState(null);
   const [heldUntil, setHeldUntil] = useState(null);
   const [heldLeft, setHeldLeft] = useState('');
@@ -139,7 +144,7 @@ export function usePayment({
         analytics: analyticsContext(),
         couponCode: coupon?.code || undefined,
       });
-      if (order && order.success === false) throw new Error(order.message);
+      if (order && order.success === false) throw Object.assign(new Error(order.message), { code: order.code });
       const o = order?.data ?? order;
       if (o?.slotHeldUntil) setHeldUntil(o.slotHeldUntil);
 
@@ -191,6 +196,16 @@ export function usePayment({
       track('booking_step_error', { step: 'review', code: /slot/i.test(e?.message || '') ? 'slot_taken' : 'order_failed' });
       setPaying(false);
       setPayStage(null);
+      // create-order's refusals, by code, with koott-b's message (story 12.1).
+      const refusal = orderRefusal(e);
+      if (refusal?.action === 'pickTime' && slot) { onSlotTaken(slot); return; }
+      if (refusal?.action === 'chat') {
+        setPayErr(refusal.message);
+        setPayBlocked(true);
+        setBlockedPlan(plan?.id ?? null);
+        return;
+      }
+      if (refusal) { setPayErr(refusal.message); return; }
       if (/no longer available|already booked|just booked/i.test(e?.message || '') && slot) {
         onSlotTaken(slot);
         return;
@@ -255,6 +270,14 @@ export function usePayment({
     }
   };
 
+  // Another plan may be priced: a new choice lifts the PRICE_NOT_SET block.
+  const planId = plan?.id ?? null;
+  if (payBlocked && blockedPlan !== planId) {
+    setPayBlocked(false);
+    setBlockedPlan(null);
+    setPayErr('');
+  }
+
   // Razorpay's script loads while the client reads Review.
   useEffect(() => { if (step === 4) loadRazorpay().catch(() => {}); }, [step]);
 
@@ -266,7 +289,7 @@ export function usePayment({
   const retryPayment = () => { setPayFailed(null); pay(); };
 
   return {
-    pay, paying, payErr, payFailed, heldLeft, payStage, retryPayment,
+    pay, paying, payErr, payBlocked, payFailed, heldLeft, payStage, retryPayment,
     pkgMode, pkgErr, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession,
     paidDone, setPendingPay,
     coupon, couponText, setCouponText, couponState, couponErr, setCouponErr, applyCoupon, removeCoupon,

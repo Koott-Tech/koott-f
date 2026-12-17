@@ -14,7 +14,9 @@ import { expect, test } from '@playwright/test';
 import { SESSION_COOKIE, sessionToken } from '../support/mock/session.mjs';
 import { USERS } from '../support/mockBackend.mjs';
 import { THERAPIST, THERAPIST_SLUG, psychologistList } from '../support/mock/fixtures/therapists.mjs';
-import { BOOKED_SESSION_ID, ORDER_ID, PAYMENT_ID, TEST_KEY_ID, TEST_SIGNATURE } from '../support/mock/fixtures/payments.mjs';
+import {
+  BOOKED_SESSION_ID, ORDER_ID, PAYMENT_ID, PRICE_NOT_SET_MESSAGE, TEST_KEY_ID, TEST_SIGNATURE,
+} from '../support/mock/fixtures/payments.mjs';
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
@@ -149,6 +151,30 @@ test('a failed payment offers Try again, then books', async ({ page, baseURL }) 
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('Session booked', { exact: true })).toBeVisible();
     expect(await checkout.opened()).toHaveLength(2);
+  });
+
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+});
+
+test('no server price: koott-b\'s message and Chat with us, no Pay to retry (12.1)', async ({ page, baseURL }) => {
+  // koott-b answers an unpriced therapist or package 400 PRICE_NOT_SET before any
+  // Razorpay order (story 12.1). The fixtures are all priced, so this journey says so.
+  const { api, checkout } = await startJourney(page, {
+    baseURL, signedIn: true,
+    overrides: { 'POST /payment/create-order': (ctx) => ctx.raw(400, { success: false, message: PRICE_NOT_SET_MESSAGE, code: 'PRICE_NOT_SET' }) },
+  });
+  await chooseUpToReview(page);
+
+  await test.step('Pay: the message, and the bar offers Chat with us instead of Pay', async () => {
+    await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
+    await expect(page.getByText(PRICE_NOT_SET_MESSAGE)).toBeVisible();
+    const chat = page.getByRole('link', { name: 'Chat with us' });
+    await expect(chat).toBeVisible();
+    await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=Hi%20Koott%2C%20I%20need%20help%20booking%20a%20session%20with%20Meera%20Nair\.$/);
+    await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0);
+    expect(api.requests.filter((r) => r.path === '/payment/create-order')).toHaveLength(1);
+    expect(await checkout.opened()).toHaveLength(0);
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);

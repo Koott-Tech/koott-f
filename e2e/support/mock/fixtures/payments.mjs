@@ -1,5 +1,7 @@
 // Paying for a booking, shaped as koott-b's paymentController answers:
-//   POST /payment/create-order               → order for Razorpay checkout (test-mode key)
+//   POST /payment/create-order               → order for Razorpay checkout (test-mode key), priced
+//                                              from the server's price, never the body's (12.1):
+//                                              400 PRICE_NOT_SET / PRICE_MISMATCH as koott-b answers
 //   POST /payment/success                    → { sessionId, transactionId, razorpayPaymentId, amount }
 //                                              and the new session is in the client's list
 //   GET  /payment/booking-status/:orderId    → what the success page polls
@@ -9,7 +11,7 @@
 // razorpay-stub.mjs) that calls the success handler with these test-mode ids, or fires
 // payment.failed. The signature is not checked here; koott-b checks it (its own tests).
 
-import { THERAPISTS, byId } from './therapists.mjs';
+import { THERAPISTS, byId, psychologistPackages } from './therapists.mjs';
 import { CLIENT_PROFILE } from './client.mjs';
 import { FIXED_NOW_MS } from '../clock.mjs';
 import { couponFor } from './coupons.mjs';
@@ -61,6 +63,19 @@ function taxFor(subtotal, { mode, ratePercent }) {
   return { amount: subtotal, taxAmount: 0 };
 }
 
+/** koott-b's create-order refusals (story 12.1, koott-b 5f85f38). */
+export const PRICE_NOT_SET_MESSAGE = "This session can't be booked online right now. Chat with us to book.";
+export const PRICE_MISMATCH_MESSAGE = 'Payment amount does not match selected package/session price. Please refresh and try again.';
+
+/** The server's price: the package's price, else the therapist's session price (null: none). */
+function serverPrice(t, packageId) {
+  if (packageId) {
+    const p = psychologistPackages(t.id).packages.find((x) => x.id === packageId);
+    return p ? { price: Number(p.price) } : { invalid: true };
+  }
+  return { price: Number(t.price) };
+}
+
 /** POST /payment/create-order → data */
 export function createOrder(ctx) {
   const b = ctx.body || {};
@@ -68,8 +83,17 @@ export function createOrder(ctx) {
   if (!t || !b.scheduledDate || !b.scheduledTime) return ctx.raw(400, { success: false, message: 'Missing booking details.' });
   const bookingFor = parseBookingFor(b.bookingFor);
   if (bookingFor.error) return ctx.raw(400, { success: false, message: BOOKING_FOR_MESSAGE, code: 'BOOKING_FOR_INVALID' });
-  const coupon = b.couponCode ? couponFor(b.couponCode, Number(b.amount) || Number(t.price)) : null;
-  const subtotal = coupon ? coupon.finalAmount : (Number(b.amount) || Number(t.price));
+  const server = serverPrice(t, b.packageId);
+  if (server.invalid) return ctx.raw(400, { success: false, message: 'Invalid package selected' });
+  if (!Number.isFinite(server.price) || server.price <= 0) {
+    return ctx.raw(400, { success: false, message: PRICE_NOT_SET_MESSAGE, code: 'PRICE_NOT_SET' });
+  }
+  if (!(Math.abs(Number(b.amount) - server.price) <= 0.01)) {
+    return ctx.raw(400, { success: false, message: PRICE_MISMATCH_MESSAGE, error: 'PRICE_MISMATCH', code: 'PRICE_MISMATCH', expectedPrice: server.price });
+  }
+  // Charged from the server's price, then the coupon; the body's amount is only compared.
+  const coupon = b.couponCode ? couponFor(b.couponCode, server.price) : null;
+  const subtotal = coupon ? coupon.finalAmount : server.price;
   const setting = taxSetting(ctx);
   const { amount, taxAmount } = taxFor(subtotal, setting);
   ctx.state.order = { ...b, bookingFor: bookingFor.value, orderId: ORDER_ID, amount, status: 'pending' };
@@ -79,7 +103,7 @@ export function createOrder(ctx) {
     orderId: ORDER_ID,
     amount,
     amountInPaise: Math.round(amount * 100),
-    originalAmount: coupon ? coupon.originalAmount : (Number(b.amount) || Number(t.price)),
+    originalAmount: coupon ? coupon.originalAmount : server.price,
     discountAmount: coupon ? coupon.discountAmount : 0,
     couponCode: coupon ? coupon.code : null,
     subtotal,

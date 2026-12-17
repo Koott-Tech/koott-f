@@ -28,6 +28,8 @@ import { StepHeader } from '@/components/composites/StepHeader';
 import { Button } from '@/components/primitives/Button';
 import { analyticsContext, track, trackPopup } from '@/analytics';
 import { bookingBill } from '@/lib/bookingPrice';
+import { whatsappUrl } from '@/lib/contact';
+import { chatToBookText } from '@/lib/orderRefusal';
 import { zoneById } from '@/lib/bookingZones';
 import { inr } from '@/lib/format';
 import { SESSION_LENGTH_LABEL, dateLabel, timeLabel, zoneLabel } from '@/lib/sessionSlots';
@@ -239,6 +241,14 @@ export default function BookingFlow({ slug }) {
           {pkgMode ? (
             <Button size="lg" fullWidth isDisabled={f.confirming || !slot} onPress={f.confirmPackageSession}>
               {f.confirming ? 'Booking…' : 'Confirm booking'}
+            </Button>
+          ) : f.payBlocked ? (
+            /* create-order said PRICE_NOT_SET (story 12.1): no Pay to retry; the way on is chat. */
+            <Button
+              size="lg" fullWidth iconStart="message-circle-01"
+              href={whatsappUrl(chatToBookText(name))} target="_blank" rel="noopener noreferrer"
+            >
+              Chat with us
             </Button>
           ) : (
             <Button size="lg" fullWidth className={b.payButton} isDisabled={f.paying || !payReady} onPress={f.pay}>

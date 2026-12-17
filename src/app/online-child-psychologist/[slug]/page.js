@@ -36,7 +36,9 @@ import {
   CHILD_SPEC_VARIANT_DISPLAY_ORDER,
 } from '@/lib/childSpecSessionDurations';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
-import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL } from '@/lib/contact';
+import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
+import { chatToBookText, orderRefusal } from '@/lib/orderRefusal';
+import { Button } from '@/components/primitives/Button';
 // import QuickContactModal from '@/components/QuickContactModal'; // Removed - contact details collected during signup
 
 dayjs.extend(utc);
@@ -1517,6 +1519,28 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       });
       // Clear pending booking flag on error to prevent modal from reopening
       setPendingBookingAfterAuth(false);
+
+      // create-order's refusals, by code, with koott-b's message (story 12.1):
+      // no price → chat and no retry; another amount → the message.
+      const refusal = orderRefusal(error);
+      if (refusal) {
+        if (refusal.action === 'chat') {
+          showError(refusal.message, 'Booking Error', {
+            duration: 0,
+            actions: (
+              <Button kind="quiet" iconStart="message-circle-01" href={whatsappUrl(chatToBookText())} target="_blank" rel="noopener noreferrer">
+                Chat with us
+              </Button>
+            ),
+          });
+        } else if (refusal.action === 'pickTime') {
+          showWarning(refusal.message, 'Slot Unavailable');
+          if (selectedDoctor) fetchPsychologistAvailability(selectedDoctor.id);
+        } else {
+          showError(refusal.message, 'Booking Error');
+        }
+        return;
+      }
 
       const message = error?.message || '';
       const isSlotConflict =
