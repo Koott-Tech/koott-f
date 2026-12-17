@@ -5,6 +5,15 @@
    or cancel move to a side column, as the old screen did. Tokens only. Rules that
    restyle a primitive carry two classes. */
 
+/* ── an upcoming session (Figma 10229:16475; 17 Dec fidelity): a flat lime-500 hero
+   over the warm-light page. A session that is over keeps the lime-600 → lime-500
+   hero on white (8063:4315, 10101:11911). ── */
+.upcomingPage.upcomingPage { background: var(--k-ref-warm-light); }
+.heroFlat.heroFlat { background: var(--k-lime-500); }
+
+/* "Book a follow-up" (10101:12076): the lime primary, flat (no shadow). */
+.followUp.followUp { box-shadow: none; }
+
 /* ── the columns ── */
 .main,
 .side { display: contents; }

@@ -173,6 +173,7 @@
   color: var(--color-k-text-on-dark);
 }
 .heroLine strong { font-weight: 700; }
+.heroBreak { display: inline; }
 
 /* ── the coupon illustration in a paid bill's saved strip (story 3.7, 10101:11832;
    shared with Refund details in 3.9): a 36×26 place; its glow spills past it. ── */
@@ -202,6 +203,7 @@
   .title { padding: var(--spacing-k-16) 0 0; }
   .body { padding: var(--spacing-k-24) 0 72px; }
   .heroText { padding: var(--spacing-k-16) 0 0; }
+  .heroBreak { display: none; }
   .heroTitle {
     font-size: var(--text-k-display-lg);
     line-height: var(--text-k-display-lg--line-height);

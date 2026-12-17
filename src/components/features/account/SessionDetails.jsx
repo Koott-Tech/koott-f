@@ -32,6 +32,7 @@
  * card adds the client's own zone after IST when it differs.
  */
 
+import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { UNSAFE_PortalProvider } from 'react-aria';
@@ -73,10 +74,11 @@ function heroFor(session, at) {
   const when = at ? whenOf(at, IST).split(' · ')[0] : '';
   const mins = minutesOf(session);
   const s = String(session?.status || '').toLowerCase();
-  if (s === 'completed') return ['Session completed', <>{mins} minutes with <strong>{who}</strong> on <strong>{when}</strong>.</>];
+  // Figma breaks the line before "on" (10229:16484, 8063:4315: two lines at 402); from 900 it runs on.
+  if (s === 'completed') return ['Session completed', <>{mins} minutes with <strong>{who}</strong> <br className={shell.heroBreak} />on <strong>{when}</strong>.</>];
   if (s === 'cancelled' || s === 'canceled') return ['Session cancelled', <>Your session with <strong>{who}</strong> on <strong>{when}</strong> was cancelled.</>];
   if (s === 'no_show' || s === 'missed') return ['Session missed', <>Nobody joined the session with <strong>{who}</strong> on <strong>{when}</strong>.</>];
-  return ['Session Booked', <>{mins} minutes with <strong>{who}</strong> on <strong>{when}</strong>.</>];
+  return ['Session Booked', <>{mins} minutes with <strong>{who}</strong> <br className={shell.heroBreak} />on <strong>{when}</strong>.</>];
 }
 
 /** Help on WhatsApp, with the session's India day and time in the message. */
@@ -269,8 +271,8 @@ export default function SessionDetails({ sessionId }) {
 
   return (
     <UNSAFE_PortalProvider getContainer={() => rootRef.current}>
-      <div className={shell.page} data-k-skin="dec12" data-session-details="" ref={rootRef}>
-        <div className={shell.hero}>
+      <div className={clsx(shell.page, upcoming && styles.upcomingPage)} data-k-skin="dec12" data-session-details="" ref={rootRef}>
+        <div className={clsx(shell.hero, upcoming && styles.heroFlat)}>
           <div className={shell.shell}>
             <div className={shell.top}>
               {upcoming
@@ -313,6 +315,7 @@ export default function SessionDetails({ sessionId }) {
                     note={session.type !== 'assessment' ? <SessionNote session={session} onSaved={noteSaved} /> : null}
                     primary={primary}
                     menu={<SessionMenu calendar={calendar} onChange={menuChange} />}
+                    zoneTone="accent"
                   />
                   {calendar.busy && <span role="status" className={styles.k}>{calendar.busy === 'ics' ? 'Downloading…' : 'Opening…'}</span>}
                   {calendar.error && <span role="alert" className={styles.error}>{calendar.error}</span>}
@@ -343,7 +346,7 @@ export default function SessionDetails({ sessionId }) {
                   {followUp && (
                     <>
                       <div className={styles.rule} />
-                      <Button kind="primary" size="lg" fullWidth onPress={() => router.push(therapistProfileHref(who))}>
+                      <Button kind="primary" size="lg" fullWidth className={styles.followUp} onPress={() => router.push(therapistProfileHref(who))}>
                         Book a follow-up
                       </Button>
                     </>

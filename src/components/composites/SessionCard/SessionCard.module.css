@@ -257,6 +257,12 @@
   letter-spacing: .55px;
   text-transform: uppercase;
 }
+/* Session details' badge (Figma 10229:16642): violet-100 fill and edge, text/accent words. */
+.zoneAccent {
+  border-color: var(--color-k-surface-violet-soft);
+  background: var(--color-k-surface-violet-soft);
+  color: var(--color-k-text-accent);
+}
 /* The meeting link (A8): secondary words over a dashed rule. */
 .meet {
   flex: 0 1 auto;

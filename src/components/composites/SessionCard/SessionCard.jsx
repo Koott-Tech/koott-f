@@ -59,18 +59,20 @@ function Who({ therapist, size, line, lineClass, children }) {
   );
 }
 
-/** The two clocks: India's first with its IST badge, then the client's own when it differs. */
-export function SessionTime({ startsAt, clientTimeZone }) {
+/** The two clocks: India's first with its IST badge, then the client's own when it differs.
+    `zoneTone="accent"` draws the badges violet, as Session details' frame does (10229:16642). */
+export function SessionTime({ startsAt, clientTimeZone, zoneTone }) {
   const clock = sessionClock(startsAt, clientTimeZone);
   if (!clock) return null;
+  const zone = clsx(styles.zone, zoneTone === 'accent' && styles.zoneAccent);
   return (
     <span className={styles.clock} data-session-clock="">
       <span className={styles.time}>{clock.ist}</span>
-      <span className={styles.zone}>{clock.zone}</span>
+      <span className={zone}>{clock.zone}</span>
       {clock.other ? (
         <>
           <span className={styles.time}>or {clock.other.time}</span>
-          <span className={styles.zone}>{clock.other.zone}</span>
+          <span className={zone}>{clock.other.zone}</span>
         </>
       ) : null}
     </span>
@@ -102,6 +104,8 @@ export function SessionTime({ startsAt, clientTimeZone }) {
  *
  * Colours are roles: inside a data-k-skin="dec12" root the primary bar is the lime
  * gradient with the forest label, and the status marks passed in decide their own.
+ * `zoneTone="accent"` (next only) draws the time-zone badges violet (Session details,
+ * 10229:16642); Account and My sessions keep the lime badge their frames draw.
  */
 export function SessionCard({
   variant = 'compact',
@@ -118,6 +122,7 @@ export function SessionCard({
   note,
   menu,
   primary,
+  zoneTone,
   onViewDetails,
   detailsLabel = 'View Details',
   className,
@@ -138,7 +143,7 @@ export function SessionCard({
         <div className={styles.whenBlock}>
           <div className={styles.whenRow}>
             <span className={styles.tile} aria-hidden="true">{CLOCK}</span>
-            <SessionTime startsAt={startsAt} clientTimeZone={clientTimeZone} />
+            <SessionTime startsAt={startsAt} clientTimeZone={clientTimeZone} zoneTone={zoneTone} />
           </div>
           {inPerson ? (
             <div className={styles.whenRow}>
