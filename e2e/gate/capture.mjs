@@ -35,8 +35,10 @@ export async function openForCapture(page, { path, width, client = false, appOri
   await page.setViewportSize({ width, height: heightFor(width) });
   // A paused fake clock, not just a fixed Date: timers, requestAnimationFrame and
   // performance.now only move when the gate moves them (advance()), in the same
-  // steps every run. Script-driven motion (the therapist cards' concern marquee
-  // eases to a stop on rAF, even under reduced motion) then ends in the same place.
+  // steps every run, so script-driven motion ends in the same place. (The cards'
+  // concern marquee no longer moves at all under reduced motion, which the gate
+  // uses: it used to ease to a stop on rAF only while its card had no data-off,
+  // which an IntersectionObserver clears on real time, so where it stopped varied.)
   await page.clock.install({ time: FIXED_NOW_MS - 1000 });
   await page.clock.pauseAt(new Date(FIXED_NOW));
   await skipSplashAndConsent(page);
@@ -118,7 +120,9 @@ export async function contentArea(page, anchor) {
  * differently between runs (~1,170 px on Home @ 390, x86-64 and arm64 alike),
  * while macOS is stable run after run. Everything else on the card, and the
  * row's box itself, is still compared at 0 px. macOS gets no options at all, so
- * its capture and baselines are exactly what they were.
+ * its capture and baselines are exactly what they were. Since 17 Dec the row
+ * does not move under reduced motion; the mask stays until Linux is shown
+ * stable without it.
  */
 export function platformScreenshotOptions(page) {
   if (process.platform !== 'linux') return {};

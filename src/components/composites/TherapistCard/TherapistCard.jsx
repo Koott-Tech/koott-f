@@ -75,8 +75,8 @@ const rememberHintDismissed = () => {
  * left on their own; a finger (or a horizontal wheel/trackpad) can drag them either
  * way and fling them, and the momentum then eases back into the drift. Two identical
  * sets wrap by exactly one set width, so the loop never shows a seam. Nothing runs
- * while the card is off screen, under a hovering mouse, or with reduced motion (the
- * row still drags).
+ * while the card is off screen or under a hovering mouse; with reduced motion the
+ * row never drifts at all (it starts still at its left edge and still drags).
  */
 const AUTO_SPEED = -MARQUEE_PX_S;
 /**
@@ -184,6 +184,9 @@ function ConcernMarquee({ tags }) {
       return undefined;
     }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Reduced motion: the row never drifts on its own, not even the ease-out from the
+    // start speed; it rests at its left edge (as Figma draws it) and still drags.
+    if (reduce) velocity.current = 0;
     const card = box.current?.closest('[data-therapist-card]');
     let raf = 0;
     let last = performance.now();
@@ -199,7 +202,9 @@ function ConcernMarquee({ tags }) {
         offset.current += velocity.current * dt;
       }
       if (width) {
-        offset.current = (((offset.current % width) + width) % width) - width;
+        // Kept in (-width, 0]: a row that never moved stays at 0, its left edge.
+        const wrapped = ((offset.current % width) + width) % width;
+        offset.current = wrapped > 0 ? wrapped - width : 0;
         if (track.current) track.current.style.transform = `translate3d(${offset.current.toFixed(2)}px,0,0)`;
       }
     };
