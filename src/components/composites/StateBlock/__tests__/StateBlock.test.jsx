@@ -70,4 +70,21 @@ describe('StateBlock', () => {
     expect(stateOf({ data: [1], error: new Error('stale') })).toBe('ready');
     expect(stateOf({ data: { n: 0 } }, (d) => d.n === 0)).toBe('empty');
   });
+
+  test('the empty state takes an optional title, note and error tone (story 4.2)', () => {
+    const { container } = render(
+      <StateBlock state="empty" empty={{ icon: 'x-close', tone: 'error', title: 'Authentication Failed', text: 'It failed.', note: 'Redirecting to home page...' }} />,
+    );
+    expect(screen.getByText('Authentication Failed')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('It failed.');
+    expect(screen.getByText('Redirecting to home page...')).toBeInTheDocument();
+    expect(container.firstChild).toHaveAttribute('data-tone', 'error');
+  });
+
+  test('without them the empty state is as before', () => {
+    const { container } = render(<StateBlock state="empty" empty={{ text: 'Nothing here.' }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing here.');
+    expect(container.firstChild).not.toHaveAttribute('data-tone');
+    expect(container.querySelectorAll('p')).toHaveLength(1);
+  });
 });

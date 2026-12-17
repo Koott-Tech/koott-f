@@ -52,6 +52,11 @@ function DefaultSkeleton() {
  *
  * Error always shows Try again and Chat with us (WhatsApp, from lib/contact).
  * Error is never shown as empty.
+ *
+ * The empty state also takes, all optional (story 4.2, for a full-screen outcome
+ * that is not a load, such as /auth/callback's failure): `title` (a line above the
+ * text), `note` (a quieter line under it) and `tone: 'error'` (the error mark, and
+ * the text announced as an alert).
  */
 export function StateBlock({ state, skeleton, empty, onRetry, busyLabel = 'Loading', className, children }) {
   if (!STATES.includes(state)) throw new Error(`StateBlock: state must be one of ${STATES.join(', ')}`);
@@ -86,14 +91,17 @@ export function StateBlock({ state, skeleton, empty, onRetry, busyLabel = 'Loadi
     );
   }
 
-  const { icon = 'search-md', text, action } = empty || {};
+  const { icon = 'search-md', text, action, title, note, tone } = empty || {};
   if (!text) throw new Error('StateBlock: the empty state needs empty.text (one line, for visitors)');
+  const isError = tone === 'error';
   return (
-    <div className={clsx(styles.block, className)} data-state="empty">
-      <span className={styles.mark}>
+    <div className={clsx(styles.block, className)} data-state="empty" data-tone={isError ? 'error' : undefined}>
+      <span className={clsx(styles.mark, isError && styles.markError)}>
         <Icon name={icon} size={24} tone="current" />
       </span>
-      <p className={styles.text} role="status">{text}</p>
+      {title ? <p className={styles.title}>{title}</p> : null}
+      <p className={styles.text} role={isError ? 'alert' : 'status'}>{text}</p>
+      {note ? <p className={styles.note}>{note}</p> : null}
       {action ? (
         <div className={styles.actions}>
           <Button kind={action.kind || 'secondary'} href={action.href} onPress={action.onPress} iconStart={action.icon}>
