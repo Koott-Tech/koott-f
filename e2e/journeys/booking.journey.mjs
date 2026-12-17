@@ -20,26 +20,30 @@ import {
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
-/** Profile → Book a session → type, plan, today 3:00 PM (the strip), then the mode step. */
-async function chooseUpToMode(page) {
+/**
+ * Profile → Book a session → type, plan, today 3:00 PM (the strip), then the mode step.
+ * `scan` is axe's scanScreen; a journey that walks the same screens again passes a
+ * no-op, so each screen is counted once in the axe baseline.
+ */
+async function chooseUpToMode(page, { scan = scanScreen } = {}) {
   await test.step('Therapist profile loads', async () => {
     await page.goto(`/service-page/${THERAPIST_SLUG}`);
     await expect(page.getByRole('heading', { name: 'Meera Nair' }).first()).toBeVisible();
-    await scanScreen(page, 'Therapist profile');
+    await scan(page, 'Therapist profile');
   });
 
   await test.step('Book a session opens the booking flow', async () => {
     await page.getByRole('button', { name: 'Book a session' }).click();
     await expect(page).toHaveURL(new RegExp(`/book/${THERAPIST_SLUG}`));
     await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
-    await scanScreen(page, 'Booking · session type');
+    await scan(page, 'Booking · session type');
   });
 
   await test.step('Choose Individual therapy, then a single session', async () => {
     await page.getByRole('button', { name: 'Individual therapy' }).click();
     await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
     await page.getByRole('tab', { name: 'Single' }).click();
-    await scanScreen(page, 'Booking · plan');
+    await scan(page, 'Booking · plan');
     await page.getByRole('button', { name: /^1 session\b.*₹1,500/ }).click();
   });
 
@@ -48,7 +52,7 @@ async function chooseUpToMode(page) {
     await expect(page.getByRole('button', { name: /^Today\s*8 December$/ })).toHaveAttribute('aria-pressed', 'true');
     const times = page.getByRole('group', { name: 'Free start times' });
     await expect(times.getByRole('button', { name: '3:00 PM' })).toBeVisible();
-    await scanScreen(page, 'Booking · slot');
+    await scan(page, 'Booking · slot');
     await times.getByRole('button', { name: '3:00 PM' }).click();
   });
 
@@ -56,11 +60,11 @@ async function chooseUpToMode(page) {
 }
 
 /** Online by video, Booking for Myself, then Review and pay. */
-async function chooseUpToReview(page) {
-  await chooseUpToMode(page);
+async function chooseUpToReview(page, { scan = scanScreen } = {}) {
+  await chooseUpToMode(page, { scan });
 
   await test.step('Choose online, by video', async () => {
-    await scanScreen(page, 'Booking · mode');
+    await scan(page, 'Booking · mode');
     await page.getByRole('tab', { name: 'Online' }).click();
     await page.getByRole('button', { name: 'Video call' }).click();
   });
@@ -68,7 +72,7 @@ async function chooseUpToReview(page) {
   await test.step('Booking for: Myself, from the account', async () => {
     await expect(page.getByRole('heading', { name: 'Booking for' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Your name' })).toHaveValue('Asha Menon');
-    await scanScreen(page, 'Booking · booking for');
+    await scan(page, 'Booking · booking for');
     await page.getByRole('button', { name: 'Continue' }).click();
   });
 
@@ -77,7 +81,7 @@ async function chooseUpToReview(page) {
     await expect(page.getByRole('button', { name: /^Individual Therapy\s*Single session\s*₹1,500$/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Mode Video call · 50 min/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Date 8 Dec, 2026 Time IST 3:00 PM - 3:50 PM/ })).toBeVisible();
-    await scanScreen(page, 'Booking · review and pay');
+    await scan(page, 'Booking · review and pay');
   });
 }
 
@@ -164,7 +168,8 @@ test('no server price: koott-b\'s message and Chat with us, no Pay to retry (12.
     baseURL, signedIn: true,
     overrides: { 'POST /payment/create-order': (ctx) => ctx.raw(400, { success: false, message: PRICE_NOT_SET_MESSAGE, code: 'PRICE_NOT_SET' }) },
   });
-  await chooseUpToReview(page);
+  // The steps up to Review are scanned by the journeys above; only the new state is scanned here.
+  await chooseUpToReview(page, { scan: async () => {} });
 
   await test.step('Pay: the message, and the bar offers Chat with us instead of Pay', async () => {
     await page.getByRole('button', { name: 'Pay ₹1,500' }).click();
@@ -175,6 +180,7 @@ test('no server price: koott-b\'s message and Chat with us, no Pay to retry (12.
     await expect(page.getByRole('button', { name: /^Pay / })).toHaveCount(0);
     expect(api.requests.filter((r) => r.path === '/payment/create-order')).toHaveLength(1);
     expect(await checkout.opened()).toHaveLength(0);
+    await scanScreen(page, 'Booking · no server price');
   });
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
