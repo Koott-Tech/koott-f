@@ -68,6 +68,12 @@
 
   /* ── Account (features/account, story 3.5), Figma "Account · A · One page" 8055:4157 ── */
   --k-ref-zone-label: #9CA3AF; /* the Time zone row's value (Figma Typography/Disabled, as before) */
+
+  /* ── Site footer (site/SiteFooter, Figma fidelity 17 Dec), Figma Home 8077:30608 ── */
+  --k-ref-footer-bg: #002C22; /* the footer's band */
+  --k-ref-footer-social: #0A4636; /* the round social buttons (Figma BG Green/Dark 2) */
+  --k-ref-footer-contact: #189E4F; /* the email and WhatsApp dots (Figma Primary Main) */
+  --k-ref-footer-chip: rgba(255, 255, 255, var(--k-ref-alpha-10)); /* the "+N more" chip (Figma #ffffff1a) */
 }
 
 /* Alphas for the reference pages' translucent colours (rgba(r,g,b,var(--k-ref-alpha-NN))).

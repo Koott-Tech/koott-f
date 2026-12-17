@@ -31,11 +31,12 @@ beforeEach(() => {
 
 test('the footer preview is the new footer with the edited content, mapped as on the site', async () => {
   render(<SitePageEditor pageId="footer" />);
-  const footer = await screen.findByText('© Koott Care 2027');
+  // The © is drawn in its own colour (the Figma footer, 17 Dec): match the line's whole text.
+  const footer = await screen.findByText((_, el) => el?.className?.includes?.('copyright') && el.textContent === '© Koott Care 2027');
   const preview = footer.closest('[data-site-footer]');
   expect(preview).not.toBeNull();
   const p = within(preview);
-  expect(p.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Find help', 'Koott', 'Support', 'Legal']);
+  expect(p.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Experts', 'Conditions', 'Services', 'About Koott']);
   expect(p.getByRole('link', { name: 'Work with us' })).toHaveAttribute('href', '/career');
   // The stored (uppercase) defaults show 2.1's words; the unsafe sitemap link falls back to today's.
   expect(p.getByRole('link', { name: 'About us' })).toHaveAttribute('href', '/about-us');

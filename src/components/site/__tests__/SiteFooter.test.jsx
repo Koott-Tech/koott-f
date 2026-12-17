@@ -3,31 +3,32 @@ import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
-import { CANCELLATION_RULE } from '@/lib/policy';
 import { SiteFooterView as SiteFooter } from '../SiteFooter';
 
 // Story 2.1, requirement 4 (the view since story 2.2; with no content it draws
-// today's footer, which the server footer falls back to): SiteFooter keeps every live footer link (live href,
-// live words in sentence case) under the four headings, takes phone and email
-// from lib/contact and the 24-hour rule from lib/policy, and is a <footer>
-// landmark with no h1 and no JSON-LD.
+// today's footer, which the server footer falls back to), drawn since 17 Dec as
+// the 12 Dec Figma's Home footer (8077:30608): every live footer link keeps a
+// place (live href, live words in sentence case) under headed sections, email
+// and WhatsApp come from lib/contact, and it is a <footer> landmark with no h1
+// and no JSON-LD.
 
 const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
 describe('SiteFooter', () => {
-  test('a <footer> landmark on surface-brand-dark with the logo and the one-line promise', () => {
+  test('a <footer> landmark with the white clover logo linking home', () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByRole('link', { name: 'Koott home' })).toHaveAttribute('href', '/');
-    expect(within(footer).getByText('Private online counselling in Malayalam.')).toBeInTheDocument();
+    const home = within(footer).getByRole('link', { name: 'Koott home' });
+    expect(home).toHaveAttribute('href', '/');
+    expect(home.querySelectorAll('img')[1]).toHaveAttribute('src', '/design/logo/wordmark-light.svg');
+    expect(within(footer).queryByText('Private online counselling in Malayalam.')).not.toBeInTheDocument();
   });
 
-  test('four columns headed Find help, Koott, Support and Legal, none of them h1', () => {
+  test('a section per Find help group, then About Koott, none of them h1', () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
     const top = within(footer).getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(top).toEqual(['Find help', 'Koott', 'Support', 'Legal']);
-    expect(within(footer).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Experts', 'Conditions', 'Services']);
+    expect(top).toEqual(['Experts', 'Conditions', 'Services', 'About Koott']);
     expect(within(footer).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(footer.querySelector('h1')).toBeNull();
   });
@@ -49,6 +50,14 @@ describe('SiteFooter', () => {
     }
   });
 
+  test('the legal links and then the sitemap sit in the Legal list; "+35 more" is a chip', () => {
+    render(<SiteFooter />);
+    const legal = within(screen.getByRole('list', { name: 'Legal' })).getAllByRole('link').map((a) => a.textContent);
+    expect(legal[0]).toBe('Terms & conditions');
+    expect(legal[legal.length - 1]).toBe('Sitemap');
+    expect(screen.getByRole('link', { name: '+35 more conditions' }).className).toMatch(/more/);
+  });
+
   test('the words are in sentence case', () => {
     render(<SiteFooter />);
     for (const label of ['Clinical psychologists', 'Panic attacks', 'Terms & conditions', "Help – FAQ's", 'Join us', 'Sitemap', 'Adult ADHD']) {
@@ -57,23 +66,23 @@ describe('SiteFooter', () => {
     expect(screen.queryByText('TERMS & CONDITIONS')).not.toBeInTheDocument();
   });
 
-  test('phone and email from lib/contact; Chat with us on WhatsApp', () => {
+  test('email and the WhatsApp number from lib/contact; no Chat with us pill', () => {
     render(<SiteFooter />);
-    expect(screen.getByRole('link', { name: '86060 40400' })).toHaveAttribute('href', 'tel:+918606040400');
     expect(screen.getByRole('link', { name: 'care@koott.in' })).toHaveAttribute('href', 'mailto:care@koott.in');
-    expect(screen.getByRole('link', { name: 'Chat with us' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400\?text=/);
+    const wa = screen.getByRole('link', { name: 'WhatsApp +91 86060 40400' });
+    expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400\?text=/);
+    expect(wa).toHaveTextContent('+91 86060 40400');
+    expect(screen.queryByRole('link', { name: 'Chat with us' })).not.toBeInTheDocument();
   });
 
-  test('the base row: copyright, the 24-hour rule, the crisis notice, Tele-MANAS, the company and address, the marks', () => {
+  test('copyright, the company and address, the crisis notice and Tele-MANAS', () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByText(DEFAULT_FOOTER.copyright)).toBeInTheDocument();
-    expect(within(footer).getByText(CANCELLATION_RULE)).toBeInTheDocument();
+    expect(within(footer).getByText(DEFAULT_FOOTER.copyright.replace(/^©\s*/, ''), { exact: false })).toBeInTheDocument();
     expect(within(footer).getByText(DEFAULT_FOOTER.crisis)).toBeInTheDocument();
     expect(within(footer).getByText(DEFAULT_FOOTER.helpline)).toBeInTheDocument();
     expect(within(footer).getByText(/Koott Care Pvt\. Ltd\., Mini Bypass Road, Puthiyara, Kozhikode, Kerala 673004/)).toBeInTheDocument();
-    expect(within(footer).getByText('HIPAA')).toBeInTheDocument();
-    expect(within(footer).getByText('Certified')).toBeInTheDocument();
+    expect(within(footer).queryByText('HIPAA')).not.toBeInTheDocument();
   });
 
   test('renders on the server with no JSON-LD and no other phone number', () => {

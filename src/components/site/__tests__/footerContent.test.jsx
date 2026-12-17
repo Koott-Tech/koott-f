@@ -13,8 +13,9 @@ import { SiteFooterView } from '../SiteFooter/SiteFooterView';
 // place in the new footer; nothing stored (or the seed) draws 2.1's footer
 // byte for byte; only Koott pages and https: addresses are linked.
 
-/** 2.1's static footer, as `renderToStaticMarkup(<SiteFooter />)` drew it at b9263ee. */
-const FOOTER_2_1 = fs.readFileSync(path.join(__dirname, '__fixtures__/siteFooter-2.1.html'), 'utf8').trimEnd();
+/** Today's footer with nothing stored, as `renderToStaticMarkup(<SiteFooterView />)` draws it
+    (2.1's content in the Figma footer, 17 Dec; was __fixtures__/siteFooter-2.1.html). */
+const FOOTER_DEFAULT = fs.readFileSync(path.join(__dirname, '__fixtures__/siteFooter-default.html'), 'utf8').trimEnd();
 const markup = (content) => renderToStaticMarkup(<SiteFooterView content={content} />);
 
 /** A stored footer where every section differs from DEFAULT_FOOTER. */
@@ -61,7 +62,7 @@ describe('nothing stored, or the seed: 2.1\'s footer exactly (requirement 3)', (
     ['every section empty or null', { columns: [], lowerColumns: [], socials: [], join: null, sitemap: null, brand: null, copyright: null }],
   ])('%s', (_, stored) => {
     const content = stored === undefined ? undefined : footerContent(stored);
-    expect(markup(content)).toBe(FOOTER_2_1);
+    expect(markup(content)).toBe(FOOTER_DEFAULT);
   });
 
   test('footerContent(null) is the default content', () => {
@@ -69,51 +70,52 @@ describe('nothing stored, or the seed: 2.1\'s footer exactly (requirement 3)', (
   });
 });
 
-describe('each editor section has its place (requirement 2)', () => {
+describe('each editor section has its place (requirement 2; the Figma footer since 17 Dec)', () => {
   beforeEach(() => render(<SiteFooterView content={footerContent(EDITED)} />));
 
-  test('top-row columns: one Find help group each, heading as title, links in order', () => {
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Our experts', 'Conditions']);
-    expect(linksUnder('Find help')).toEqual([
+  test('top-row columns: one section each, heading as title, links in order; then About Koott', () => {
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Our experts', 'Conditions', 'About Koott']);
+    expect(linksUnder('Our experts')).toEqual([
       ['Find a counsellor', '/book-malayali-psychologists?x=1'],
       ['Experts', '/counselling'],
-      ['Stress', '/stress-counselling'],
+    ]);
+    expect(linksUnder('Conditions')).toEqual([['Stress', '/stress-counselling']]);
+  });
+
+  test('second row, first column: its links and Join us, then contact and FAQ, under About Koott; the sitemap after Legal', () => {
+    expect(linksUnder('About Koott')).toEqual([
+      ['Our story', '/about-us'], ['Careers at Koott', '/jobs'], ['Work with us', '/career'],
+      ['Write to us', '/get-in-touch'], ['Questions', '/faq'],
     ]);
   });
 
-  test('second row, first column: contact and FAQ under Support before Sitemap; the rest and Join us under Koott', () => {
-    expect(linksUnder('Koott')).toEqual([['Our story', '/about-us'], ['Careers at Koott', '/jobs'], ['Work with us', '/career']]);
-    expect(linksUnder('Support')).toEqual([['Write to us', '/get-in-touch'], ['Questions', '/faq'], ['Site map', '/sitemap.xml']]);
-  });
-
-  test('second row, second column: Legal; a third column shows nowhere; its heading neither', () => {
-    expect(linksUnder('Legal')).toEqual([['Terms of use', '/terms-and-conditions'], ['Our partner', 'https://partner.example/']]);
+  test('second row, second column: the Legal list, then the sitemap; a third column shows nowhere; its heading neither', () => {
+    const legal = within(screen.getByRole('list', { name: 'Legal' })).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(legal).toEqual([['Terms of use', '/terms-and-conditions'], ['Our partner', 'https://partner.example/'], ['Site map', '/sitemap.xml']]);
     expect(screen.queryByText('Never shown')).toBeNull();
     for (const h of ['About', 'Terms', 'Third']) expect(screen.queryByText(h)).toBeNull();
   });
 
-  test('socials in order; copyright, notices, company and address in the base row', () => {
+  test('socials in order; copyright, notices, company and address in their places', () => {
     const footer = screen.getByRole('contentinfo');
-    const socials = within(footer).getAllByRole('link').filter((a) => a.getAttribute('aria-label') && a.getAttribute('aria-label') !== 'Koott home');
+    const socials = within(footer).getAllByRole('link').filter((a) => a.getAttribute('target') === '_blank' && !a.getAttribute('aria-label')?.startsWith('WhatsApp'));
     expect(socials.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href'), a.getAttribute('target'), a.getAttribute('rel')])).toEqual([
       ['Koott on LinkedIn', 'https://www.linkedin.com/company/koott-test/', '_blank', 'noopener noreferrer'],
       ['Instagram', 'https://www.instagram.com/koott.test/', '_blank', 'noopener noreferrer'],
     ]);
-    expect(within(footer).getByText('© Koott Care 2027')).toBeInTheDocument();
-    const notices = [...footer.querySelectorAll('[class*="notice"]')].map((n) => n.textContent);
+    expect(footer.querySelector('[class*="copyright"]').textContent).toBe('© Koott Care 2027');
+    const notices = [...footer.querySelectorAll('[class*="crisis"], [class*="helpline"]')].map((n) => n.textContent);
     expect(notices).toEqual(['In danger now? Call 112.', 'Tele-MANAS: 14416.']);
     expect(within(footer).getByText('Koott Test Pvt. Ltd., 1 Test Street, Kochi 682001')).toBeInTheDocument();
   });
 
-  test('the headings, promise, pills, 24-hour rule and marks stay as 2.1 built them; brand email/phone/WhatsApp not shown', () => {
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Find help', 'Koott', 'Support', 'Legal']);
-    expect(screen.getByText('Private online counselling in Malayalam.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '86060 40400' })).toHaveAttribute('href', 'tel:+918606040400');
-    expect(screen.getByRole('link', { name: 'care@koott.in' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Chat with us' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400/);
-    expect(screen.getByText(CANCELLATION_RULE)).toBeInTheDocument();
-    expect(screen.getByText('HIPAA')).toBeInTheDocument();
-    expect(screen.getByText('Certified')).toBeInTheDocument();
+  test('email and WhatsApp come from lib/contact; no promise, pills, 24-hour rule or marks; brand email/phone/WhatsApp not shown', () => {
+    expect(screen.getByRole('link', { name: 'care@koott.in' })).toHaveAttribute('href', 'mailto:care@koott.in');
+    expect(screen.getByRole('link', { name: 'WhatsApp +91 86060 40400' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400/);
+    expect(screen.queryByText('Private online counselling in Malayalam.')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Chat with us' })).toBeNull();
+    expect(screen.queryByText(CANCELLATION_RULE)).toBeNull();
+    expect(screen.queryByText('HIPAA')).toBeNull();
     const html = document.body.innerHTML;
     for (const s of ['x@example.com', '910000000001']) expect(html).not.toContain(s);
   });
@@ -204,7 +206,7 @@ describe('the mock backend\'s footer fixtures (requirement 6)', () => {
 
   test('the fixture\'s seeded footer is DEFAULT_FOOTER as stored, and draws 2.1\'s footer', () => {
     expect(fixtures.SEEDED_FOOTER).toEqual(JSON.parse(JSON.stringify(DEFAULT_FOOTER)));
-    expect(markup(footerContent(fixtures.SEEDED_FOOTER))).toBe(FOOTER_2_1);
+    expect(markup(footerContent(fixtures.SEEDED_FOOTER))).toBe(FOOTER_DEFAULT);
   });
 
   test('switch off: nothing stored; on: the edited footer', () => {

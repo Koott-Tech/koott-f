@@ -1,7 +1,7 @@
 /**
  * Story 2.2, requirements 1 and 3: the server footer reads `site_footer` through
  * lib/api (300 s, the `pages` tag, 3 s limit, no cookie, no Authorization),
- * merges it over today's footer, and draws 2.1's footer exactly when nothing is
+ * merges it over today's footer, and draws today's footer exactly when nothing is
  * stored, on an error, a body of the wrong shape or no answer within 3 seconds,
  * with one warn at most.
  */
@@ -18,7 +18,7 @@ jest.mock('../../../lib/observability/server', () => {
   return { getLogger: () => logger };
 });
 
-const FOOTER_2_1 = fs.readFileSync(path.join(__dirname, '__fixtures__/siteFooter-2.1.html'), 'utf8').trimEnd();
+const FOOTER_DEFAULT = fs.readFileSync(path.join(__dirname, '__fixtures__/siteFooter-default.html'), 'utf8').trimEnd();
 const warn = getLogger().warn;
 
 const answer = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
@@ -54,7 +54,7 @@ describe('the read (requirement 1)', () => {
   test('a stored footer is merged over today\'s and drawn in its places', async () => {
     global.fetch = jest.fn(() => stored({ copyright: '© Koott Care 2027', join: { label: 'Work with us', href: '/career' } }));
     const out = await html();
-    expect(out).toContain('© Koott Care 2027');
+    expect(out.replace(/<[^>]+>/g, '')).toContain('© Koott Care 2027');
     expect(out).toContain('href="/career">Work with us</a>');
     expect(out).toContain('Clinical psychologists'); // the rest is today's
     expect(warn).not.toHaveBeenCalled();
@@ -63,7 +63,7 @@ describe('the read (requirement 1)', () => {
   test('the server footer has no JSON-LD and no h1, and is a <footer>', async () => {
     global.fetch = jest.fn(() => stored(null));
     const out = await html();
-    expect(out).toMatch(/^<link[^>]*><footer /);
+    expect(out).toMatch(/^<footer /); // its images load lazily: no preload links
     expect(out).not.toMatch(/<h1|application\/ld\+json/);
   });
 });
@@ -71,7 +71,7 @@ describe('the read (requirement 1)', () => {
 describe('nothing stored, an error or a slow answer: today\'s footer (requirement 3)', () => {
   test('data: null (the mock default): 2.1\'s footer, no warn', async () => {
     global.fetch = jest.fn(() => stored(null));
-    expect(await html()).toBe(FOOTER_2_1);
+    expect(await html()).toBe(FOOTER_DEFAULT);
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -86,14 +86,14 @@ describe('nothing stored, an error or a slow answer: today\'s footer (requiremen
     ['the network down', () => Promise.reject(new TypeError('fetch failed'))],
   ])('%s: 2.1\'s footer and one warn', async (_, respond) => {
     global.fetch = jest.fn(respond);
-    expect(await html()).toBe(FOOTER_2_1);
+    expect(await html()).toBe(FOOTER_DEFAULT);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(warn.mock.calls[0])).not.toMatch(/care@|8606|Bearer/);
   });
 
   test('the seed (DEFAULT_FOOTER as stored): 2.1\'s footer, no warn', async () => {
     global.fetch = jest.fn(() => stored(JSON.parse(JSON.stringify(DEFAULT_FOOTER))));
-    expect(await html()).toBe(FOOTER_2_1);
+    expect(await html()).toBe(FOOTER_DEFAULT);
     expect(warn).not.toHaveBeenCalled();
   });
 

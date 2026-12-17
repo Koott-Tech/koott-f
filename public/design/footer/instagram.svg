@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Instagram icon">
+<path id="Flash" d="M15 7C15.5523 7 16 6.55228 16 6C16 5.44772 15.5523 5 15 5C14.4477 5 14 5.44772 14 6C14 6.55228 14.4477 7 15 7Z" fill="white"/>
+<mask id="stroke0_0_7" fill="white">
+<path d="M10 14C12.2091 14 14 12.2091 14 10C14 7.79086 12.2091 6 10 6C7.79086 6 6 7.79086 6 10C6 12.2091 7.79086 14 10 14Z"/>
+</mask>
+<path id="Lens" d="M14 10C14 12.2091 12.2091 14 10 14C7.79086 14 6 12.2091 6 10C6 7.79086 7.79086 6 10 6C12.2091 6 14 7.79086 14 10Z" stroke-width="2.4" stroke="white" mask="url(#stroke0_0_7)"/>
+<mask id="stroke1_0_7" fill="white">
+<path d="M13.5556 2H6.44444C3.98985 2 2 3.98985 2 6.44444V13.5556C2 16.0102 3.98985 18 6.44444 18H13.5556C16.0102 18 18 16.0102 18 13.5556V6.44444C18 3.98985 16.0102 2 13.5556 2Z"/>
+</mask>
+<path id="Camera" d="M6.44444 2H13.5556C16.0102 2 18 3.98985 18 6.44444V13.5556C18 16.0102 16.0102 18 13.5556 18H6.44444C3.98985 18 2 16.0102 2 13.5556V6.44444C2 3.98985 3.98985 2 6.44444 2Z" stroke-width="2.4" stroke="white" mask="url(#stroke1_0_7)"/>
+</g>
+</svg>
