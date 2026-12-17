@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import styles from './Avatar.module.css';
 
-export const AVATAR_SIZES = [24, 32, 40, 44, 48, 56, 64];
+export const AVATAR_SIZES = [24, 32, 40, 44, 48, 56, 60, 64];
 
 /** "Asha Menon" → "AM"; one word → its first letter. */
 export function initialsOf(name = '') {
@@ -19,8 +19,9 @@ export function initialsOf(name = '') {
  *   <Avatar name="Dr Irene Cherian" src="/photos/irene.jpg" size={64} />
  *   <Avatar name="Asha Menon" decorative />   next to the name already written out
  *
- * Sizes 24, 32, 40, 44, 48, 56, 64; a 3px quiet ring from 40 up (40: Refund details'
- * session card, story 3.9; Figma 8063:4682).
+ * Sizes 24, 32, 40, 44, 48, 56, 60, 64; a 3px quiet ring from 40 up (40: Refund details'
+ * session card, story 3.9; Figma 8063:4682. 60: who you are on Account, story 3.5; Figma
+ * 8055:4163, which draws no ring, so Account turns it off).
  */
 export function Avatar({ name, src, size = 44, decorative = false, className }) {
   if (!AVATAR_SIZES.includes(size)) throw new Error(`Avatar: size ${size} is not one of ${AVATAR_SIZES.join(', ')}`);

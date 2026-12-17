@@ -7,6 +7,7 @@
 import { AlertCircle } from '@untitledui/icons/AlertCircle';
 import { ArrowLeft } from '@untitledui/icons/ArrowLeft';
 import { ArrowRight } from '@untitledui/icons/ArrowRight';
+import { Asterisk01 } from '@untitledui/icons/Asterisk01';
 import { Award01 } from '@untitledui/icons/Award01';
 import { Bell01 } from '@untitledui/icons/Bell01';
 import { Briefcase01 } from '@untitledui/icons/Briefcase01';
@@ -54,6 +55,7 @@ export const ICONS = {
   'alert-circle': AlertCircle,
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
+  'asterisk-01': Asterisk01,
   'award-01': Award01,
   'bell-01': Bell01,
   'briefcase-01': Briefcase01,

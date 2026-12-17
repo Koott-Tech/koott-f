@@ -65,6 +65,9 @@
      (axe). The weekday band and the badge's length read --k-ref-warm-neutral-600 (above,
      5.1:1 on warm-strong); small olive words read this, which keeps the hue and reaches AA. */
   --k-ref-olive-700: #527300; /* small olive words: discounts, You saved, Today, Popular (5.3:1 on lime-50) */
+
+  /* ── Account (features/account, story 3.5), Figma "Account · A · One page" 8055:4157 ── */
+  --k-ref-zone-label: #9CA3AF; /* the Time zone row's value (Figma Typography/Disabled, as before) */
 }
 
 /* Alphas for the reference pages' translucent colours (rgba(r,g,b,var(--k-ref-alpha-NN))).
