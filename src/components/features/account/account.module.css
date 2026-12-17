@@ -31,6 +31,15 @@
   padding: var(--spacing-k-8) var(--spacing-k-16);
 }
 .top .help { min-width: 72px; padding: 0 12px 0 8px; }
+/* As Figma draws the bar (8063:4187, 8059:25444, 8074:13444; 17 Dec fidelity): Help is
+   flat (a hairline, no shadow) with 4 between the mark and the word; Back's chevron is
+   text-primary; every mark in the bar has a 2 px stroke (Figma's icons are 2 px at
+   their own size, the Untitled set scales its stroke with the icon). */
+.top .help { box-shadow: none; }
+.top .help > span { gap: var(--spacing-k-4); }
+.top .glassHelp > span { gap: 6px; }
+.top > button:first-child:not(.glass) { color: var(--color-k-text-primary); }
+.top [data-icon] path { stroke-width: 2px; vector-effect: non-scaling-stroke; }
 
 /* ── title (pad 16/16/0) ── */
 .title { padding: var(--spacing-k-16) var(--spacing-k-16) 0; }
