@@ -16,6 +16,7 @@ import '@testing-library/jest-dom';
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
   usePathname: () => '/psychologist',
+  useParams: () => ({}),
 }));
 jest.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({

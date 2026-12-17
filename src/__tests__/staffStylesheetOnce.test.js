@@ -31,6 +31,7 @@ const ALLOWED = [
   'src/app/psychologist/layout.js',
   'src/app/staff/layout.js',
   'src/app/superadmin/layout.js',
+  'src/app/tasks/(unknown)/layout.js',
 ];
 
 test('only the portal layouts and /board-kit import the staff stylesheet', () => {

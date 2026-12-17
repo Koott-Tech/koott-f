@@ -175,3 +175,21 @@ describe('pageTitleFor', () => {
     }
   });
 });
+
+describe('the unknown-address catch-all (16.1 req 6)', () => {
+  const { UNKNOWN_ADDRESS_PARAM, isUnknownAddress } = require('../shell');
+  test('the param is the catch-all folder name of every portal', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const app = path.join(__dirname, '..', '..', '..', 'app');
+    for (const dir of ['admin', 'superadmin', 'marketing/(shell)', 'finance', 'hr', 'operations', 'staff', 'psychologist']) {
+      expect([dir, fs.existsSync(path.join(app, dir, `[...${UNKNOWN_ADDRESS_PARAM}]`, 'page.js'))]).toEqual([dir, true]);
+      expect([dir, fs.existsSync(path.join(app, dir, 'not-found.js'))]).toEqual([dir, true]);
+    }
+  });
+  test('isUnknownAddress reads useParams()', () => {
+    expect(isUnknownAddress({ unknownAddress: ['nope'] })).toBe(true);
+    expect(isUnknownAddress({ id: '1' })).toBe(false);
+    expect(isUnknownAddress(null)).toBe(false);
+  });
+});

@@ -78,3 +78,14 @@ export const PORTAL_TITLES = {
   staff: 'Tasks',
   psychologist: 'Psychologist',
 };
+
+/**
+ * The param of each portal's catch-all (`app/<portal>/[...unknownAddress]/page.js`,
+ * story 16.1 requirement 6): an address the portal has no page for. On it
+ * AdminShell calls notFound() on the server (NotFoundOnServer), so the answer is
+ * a 404 even though the page itself waits for the confirmed role.
+ */
+export const UNKNOWN_ADDRESS_PARAM = 'unknownAddress';
+
+/** True on a portal's catch-all route (useParams() from next/navigation). */
+export const isUnknownAddress = (params) => Boolean(params && params[UNKNOWN_ADDRESS_PARAM]);

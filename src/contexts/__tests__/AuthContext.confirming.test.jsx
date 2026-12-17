@@ -18,6 +18,7 @@ const mockReplace = jest.fn();
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
   usePathname: () => '/operations',
+  useParams: () => ({}),
 }));
 
 const BASE = process.env.NEXT_PUBLIC_API_URL;

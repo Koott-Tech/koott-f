@@ -5,11 +5,13 @@ import '@testing-library/jest-dom';
 const replace = jest.fn();
 const push = jest.fn();
 let mockPath = '/admin/bookings';
+let mockParams = {};
 let mockAuth;
 
 jest.mock('next/navigation', () => ({
   usePathname: () => mockPath,
   useRouter: () => ({ replace, push }),
+  useParams: () => mockParams,
 }));
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('../../tasks/TaskDock', () => function TaskDock() { return <div data-testid="task-dock" />; });
@@ -50,6 +52,7 @@ beforeEach(() => {
   replace.mockClear();
   push.mockClear();
   mockPath = '/admin/bookings';
+  mockParams = {};
   mockAuth = authAs('admin');
 });
 
@@ -188,6 +191,23 @@ describe('AdminShell', () => {
     fireEvent.click(bell);
     expect(await screen.findByText('You’re all caught up.')).toBeInTheDocument();
     expect(mockApi.getInbox).toHaveBeenCalledTimes(1);
+  });
+
+  // Story 16.1, requirement 6: on a portal's catch-all the page still waits for
+  // the confirmed role (its 404 comes from NotFoundOnServer, server only).
+  it('keeps an unknown address\'s page back until sign-in is confirmed, like any page', () => {
+    mockAuth = authAs(null, { isLoading: true });
+    mockPath = '/finance/nope';
+    mockParams = { unknownAddress: ['nope'] };
+    const { unmount } = render(<AdminShell area="finance"><p>not found block</p></AdminShell>);
+    expect(screen.queryByText('not found block')).not.toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    unmount();
+    mockAuth = authAs('finance');
+    render(<AdminShell area="finance"><p>not found block</p></AdminShell>);
+    expect(screen.getByText('not found block').closest('main')).toHaveAttribute('id', 'admin-main');
+    expect(document.documentElement).toHaveClass('no-loader', 'splash-done');
+    expect(document.body).toHaveClass('loaded');
   });
 
   it('does not ask for counts before sign-in is known', () => {

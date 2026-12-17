@@ -36,7 +36,7 @@
  * and the logo's target follow the role (mobileTabsFor, homeFor).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import TaskDock from '@/components/tasks/TaskDock';
@@ -52,11 +52,12 @@ import WhatsNewIntro from './whatsNew/WhatsNewIntro';
 import AdminInbox from '@/components/admin/AdminInbox';
 import AdminCommandPalette from '@/components/admin/AdminCommandPalette';
 import AdminTabBar from '@/components/admin/AdminTabBar';
+import { NotFoundOnServer, useReleaseInitialLoader } from '@/components/errors/StaffNotFound';
 import { Drawer } from '@/components/board/base/drawer/drawer';
 import { CloseButton } from '@/components/board/base/buttons/close-button';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
 import { ADMIN, navFor, matchNav, mobileTabsFor, homeFor } from '@/lib/admin/nav';
-import { shellAccess, isCmsEditorPath, pageTitleFor } from '@/lib/admin/shell';
+import { shellAccess, isCmsEditorPath, isUnknownAddress, pageTitleFor } from '@/lib/admin/shell';
 import { NavCountsContext, useNavCounts } from '@/lib/admin/useNavCounts';
 import { cx } from '@/lib/board/cx';
 import { Logo } from '@/components/primitives/Logo';
@@ -105,6 +106,14 @@ export default function AdminShell({ area = 'admin', children }) {
   // is built from the role koott-b holds, not one edited into storage (story 10.3).
   const access = shellAccess({ isLoading: isLoading || Boolean(isConfirming), isAuthenticated: isAuthenticated(), role, area, pathname });
   const ready = access.status === 'allow';
+  // An address the portal has no page for (its [...unknownAddress] catch-all): the
+  // page itself waits for the confirmed role like any other, so the server would
+  // never meet its notFound() and would answer 200. NotFoundOnServer calls
+  // notFound() here, on the server only, outside /admin's loading.js Suspense:
+  // the answer is a 404 and the browser draws the portal's not-found screen in the
+  // shell (story 16.1, requirement 6).
+  const unknownAddress = isUnknownAddress(useParams());
+  useReleaseInitialLoader(unknownAddress);
   useEffect(() => {
     if (access.status === 'redirect') router.replace(access.to);
   }, [access.status, access.to, router]);
@@ -183,6 +192,7 @@ export default function AdminShell({ area = 'admin', children }) {
   return (
     <NavCountsContext.Provider value={countsValue}>
       <BoardRoot className="min-h-screen bg-background-primary-default text-text-primary">
+        {unknownAddress ? <NotFoundOnServer /> : null}
         <TourProvider>
         <SkipLink />
         <HoverHints />

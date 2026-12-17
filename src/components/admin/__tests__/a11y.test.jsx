@@ -11,6 +11,7 @@ let mockAuth;
 jest.mock('next/navigation', () => ({
   usePathname: () => mockPath,
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
+  useParams: () => ({}),
 }));
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('../../tasks/TaskDock', () => function TaskDock() { return <div data-testid="task-dock" />; });
