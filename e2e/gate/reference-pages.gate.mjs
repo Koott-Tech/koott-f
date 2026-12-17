@@ -971,3 +971,50 @@ for (const st of ACCOUNT_STATES) {
     }
   });
 }
+
+/* The therapist listing (story 4.1; 12 Dec Figma 7858:80302, 10213:7186,
+   10214:11203, 10213:7218), recorded at the 17 Dec fidelity:
+     listing        the bare URL: the bar, the search, the chips, six cards, the end line
+     sheet empty    "Filters" opens the sheet on Conditions, nothing ticked (the screen)
+     sheet picked   Anxiety and Depression ticked in the draft, not applied (the screen)
+   Each masks the cards' portrait ring (ringMaskedOptions: a known flake, fix held). */
+const openListingSheet = async (p) => {
+  await p.locator('[data-listing] [data-filter-chip-row]').getByRole('button', { name: 'Filters' }).click();
+  await p.getByRole('dialog', { name: 'Filters' }).waitFor({ state: 'visible' });
+  await advance(p);
+};
+const LISTING_STATES = [
+  { id: 'listing', name: 'Listing', act: async () => {} },
+  { id: 'listing-filter-sheet-empty', name: 'Listing · filter sheet, nothing ticked', act: openListingSheet, capture: (p) => p },
+  {
+    id: 'listing-filter-sheet-selected',
+    name: 'Listing · filter sheet, two ticked',
+    act: async (p) => {
+      await openListingSheet(p);
+      const sheet = p.getByRole('dialog', { name: 'Filters' });
+      await sheet.locator('label', { hasText: /^Anxiety$/ }).click();
+      await sheet.locator('label', { hasText: /^Depression$/ }).click();
+      await advance(p);
+    },
+    capture: (p) => p,
+  },
+];
+
+test.describe('Listing', () => {
+  for (const st of LISTING_STATES) {
+    for (const width of WIDTHS) {
+      test(`${st.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const api = await openForCapture(page, { path: '/book-malayali-psychologists', width, appOrigin: baseURL });
+        const anchor = page.getByText('Meera Nair', { exact: true });
+        await anchor.first().waitFor({ state: 'visible' });
+        await settle(page);
+        await st.act(page);
+        const root = await contentArea(page, anchor);
+        const target = st.capture ? st.capture(page) : root;
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(target).toHaveScreenshot(`${st.id}-${width}.png`, ringMaskedOptions(page));
+      });
+    }
+  }
+});
