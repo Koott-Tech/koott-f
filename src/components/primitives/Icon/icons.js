@@ -25,7 +25,9 @@ import { ClockRefresh } from '@untitledui/icons/ClockRefresh';
 import { CreditCard01 } from '@untitledui/icons/CreditCard01';
 import { CreditCardRefresh } from '@untitledui/icons/CreditCardRefresh';
 import { DotsVertical } from '@untitledui/icons/DotsVertical';
+import { Download01 } from '@untitledui/icons/Download01';
 import { Edit02 } from '@untitledui/icons/Edit02';
+import { File06 } from '@untitledui/icons/File06';
 import { FilterLines } from '@untitledui/icons/FilterLines';
 import { Globe01 } from '@untitledui/icons/Globe01';
 import { Headphones01 } from '@untitledui/icons/Headphones01';
@@ -40,6 +42,7 @@ import { MessageCircle01 } from '@untitledui/icons/MessageCircle01';
 import { Phone } from '@untitledui/icons/Phone';
 import { Play } from '@untitledui/icons/Play';
 import { Plus } from '@untitledui/icons/Plus';
+import { Receipt } from '@untitledui/icons/Receipt';
 import { RefreshCw01 } from '@untitledui/icons/RefreshCw01';
 import { SearchMd } from '@untitledui/icons/SearchMd';
 import { Share07 } from '@untitledui/icons/Share07';
@@ -73,7 +76,9 @@ export const ICONS = {
   'credit-card-01': CreditCard01,
   'credit-card-refresh': CreditCardRefresh,
   'dots-vertical': DotsVertical,
+  'download-01': Download01, // story 5.1: Receipts' download
   'edit-02': Edit02,
+  'file-06': File06, // story 5.1: Packages' and Reports' empty states
   'filter-lines': FilterLines,
   'globe-01': Globe01,
   'headphones-01': Headphones01,
@@ -88,6 +93,7 @@ export const ICONS = {
   phone: Phone,
   play: Play,
   plus: Plus,
+  receipt: Receipt, // story 5.1: Receipts' empty state
   'refresh-cw-01': RefreshCw01,
   'search-md': SearchMd,
   'share-07': Share07,

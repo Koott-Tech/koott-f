@@ -33,8 +33,9 @@ export const digitsFor = (country) => COUNTRY_CODES.find((c) => c.id === country
  * `onChange(digits)`, `country` / `defaultCountry` ("+91") /
  * `onCountryChange(code)`, `description`, `errorMessage` + `isInvalid`,
  * `isDisabled`, `inputRef` (the number input, for focusing the first error);
- * `previewState="focus"` for the kit page only. Check the length with
- * `digitsFor(country)`.
+ * `codes` (the country codes offered, `{ id, label }`; COUNTRY_CODES by default:
+ * Personal details passes its own ten, story 5.1); `previewState="focus"` for the
+ * kit page only. Check the length with `digitsFor(country)`.
  */
 export function PhoneField({
   label = 'Mobile number',
@@ -49,6 +50,7 @@ export function PhoneField({
   isInvalid,
   isDisabled = false,
   placeholder = '98765 43210',
+  codes = COUNTRY_CODES,
   inputRef,
   previewState,
   className,
@@ -73,7 +75,7 @@ export function PhoneField({
       <div className={styles.row}>
         <Select
           aria-label="Country code"
-          items={COUNTRY_CODES}
+          items={codes}
           {...(country !== undefined ? { selectedKey: country } : { defaultSelectedKey: defaultCountry })}
           onSelectionChange={(key) => onCountryChange?.(key)}
           valueText={(item) => item.id}
