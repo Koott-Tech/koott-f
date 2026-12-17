@@ -8,6 +8,7 @@
  *   <Logo variant="light" size="footer" />     full, white wordmark (on forest or a photo)
  *   <Logo variant="mark" size={28} />          the clover alone, 28 px square
  *   <Logo label="" />                          decorative (inside a link that has its own name)
+ *   <Logo loading="lazy" />                    below the fold (no preload; the footer)
  *
  * Sizes are the ones Figma draws per place (mark px; the wordmark keeps its own
  * 55.17 x 16.06 proportions and scales with the gap):
@@ -59,12 +60,12 @@ export function logoGeometry(size = 'menu') {
   };
 }
 
-export function Logo({ variant = 'full', size = 'menu', label = 'Koott', className, style }) {
+export function Logo({ variant = 'full', size = 'menu', label = 'Koott', loading, className, style }) {
   const g = logoGeometry(size);
   const named = Boolean(label);
   const a11y = named ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
   const mark = (
-    <img src={LOGO_SRC.mark} alt="" width={Math.round(g.mark)} height={Math.round(g.mark)} style={{ width: g.mark, height: g.mark }} />
+    <img src={LOGO_SRC.mark} alt="" loading={loading} width={Math.round(g.mark)} height={Math.round(g.mark)} style={{ width: g.mark, height: g.mark }} />
   );
   if (variant === 'mark') {
     return <span className={clsx(styles.logo, className)} style={style} data-logo="mark" {...a11y}>{mark}</span>;
@@ -78,7 +79,7 @@ export function Logo({ variant = 'full', size = 'menu', label = 'Koott', classNa
       {...a11y}
     >
       {mark}
-      <img src={word} alt="" width={Math.round(g.wordW)} height={Math.round(g.wordH)} style={{ width: g.wordW, height: g.wordH }} />
+      <img src={word} alt="" loading={loading} width={Math.round(g.wordW)} height={Math.round(g.wordH)} style={{ width: g.wordW, height: g.wordH }} />
     </span>
   );
 }
