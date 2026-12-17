@@ -118,7 +118,10 @@
 .tags::before,.tags::after{content:"";position:absolute;top:-2px;bottom:-2px;z-index:1;pointer-events:none;}
 .tags::before{left:-14px;width:24px;background:linear-gradient(270deg,rgba(255,255,255,0),var(--k-neutral-0) 82%);}
 .tags::after{right:-1px;width:40px;background:linear-gradient(90deg,rgba(255,255,255,0),var(--k-neutral-0) 80%);}
-.tagsRow{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-right:24px;user-select:none;-webkit-user-select:none;}
+/* Clipped, not a scroller: before the marquee measures (or when the pills fit) the row
+   has nothing to scroll, and an overflow:auto row with no focusable child is an axe
+   scrollable-region-focusable finding until hydration sets .isMarquee. */
+.tagsRow{display:flex;align-items:center;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:none;padding-right:24px;user-select:none;-webkit-user-select:none;}
 .tagsRow::-webkit-scrollbar{display:none;}
 /* Marquee: two identical sets in a track that slides by one set (−50%), linear and
    endless, so the seam never shows. Each set carries its trailing gap as padding so
