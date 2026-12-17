@@ -440,7 +440,8 @@ export default function SessionDetails({ sessionId }) {
                 </div>
               </div>
 
-              {!over && state !== 'cancelled' && (
+              {/* Not on a cancelled one (koott-b writes 'canceled'; story 5.2). */}
+              {!over && state !== 'cancelled' && state !== 'canceled' && (
                 <Button kind="secondary" size="lg" fullWidth onPress={() => openChange(session)}>
                   Reschedule or cancel
                 </Button>

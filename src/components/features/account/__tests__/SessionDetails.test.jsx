@@ -184,6 +184,12 @@ describe('an upcoming session', () => {
     delete api.cancelSession;
   });
 
+  test('a session koott-b has cancelled (\'canceled\') offers no Reschedule or cancel', async () => {
+    await open({ ...booked, status: 'canceled' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Session cancelled' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reschedule or cancel' })).not.toBeInTheDocument();
+  });
+
   test('no follow-up and no private notes on an upcoming session', async () => {
     await open({ ...booked, notes: 'private therapist note', private_notes: 'private' }, { packs: [PACK] });
     expect(screen.queryByRole('button', { name: 'Book a follow-up' })).not.toBeInTheDocument();
