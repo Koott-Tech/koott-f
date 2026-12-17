@@ -6,7 +6,7 @@
 /** The five stages, in pipeline order. chip: a BoardUI Chip colour; dot: a theme colour class. */
 export const STAGES = [
   { value: 'new', label: 'New', chip: 'blue', dot: 'bg-sky-500' },
-  { value: 'contacted', label: 'Contacted', chip: 'purple', dot: 'bg-indigo-500' },
+  { value: 'contacted', label: 'Contacted', chip: 'purple', dot: 'bg-accent-500' },
   { value: 'follow_up', label: 'Follow-up', chip: 'yellow', dot: 'bg-amber-500' },
   { value: 'converted', label: 'Converted', chip: 'lime', dot: 'bg-emerald-500' },
   { value: 'lost', label: 'Lost', chip: 'neutral', dot: 'bg-neutral-400' },

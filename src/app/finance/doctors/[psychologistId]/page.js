@@ -71,9 +71,9 @@ const PAYOUT_STYLES = {
 const SOURCE_STYLES = {
   admin: { cls: 'bg-sky-100 text-sky-800', label: 'Admin' },
   admin_manual: { cls: 'bg-sky-100 text-sky-800', label: 'Admin' },
-  razorpay: { cls: 'bg-violet-100 text-violet-800', label: 'Razorpay' },
-  platform: { cls: 'bg-violet-100 text-violet-800', label: 'Razorpay' },
-  koott: { cls: 'bg-violet-100 text-violet-800', label: 'Razorpay' },
+  razorpay: { cls: 'bg-accent-100 text-accent-800', label: 'Razorpay' },
+  platform: { cls: 'bg-accent-100 text-accent-800', label: 'Razorpay' },
+  koott: { cls: 'bg-accent-100 text-accent-800', label: 'Razorpay' },
 };
 
 const EDITABLE_SESSION_STATUSES = [
@@ -98,7 +98,7 @@ function StatCard({ icon: Icon, label, value, sub, tone = 'default' }) {
   const tones = {
     default: 'border-slate-200 bg-white',
     doctor: 'border-emerald-200 bg-emerald-50/50',
-    company: 'border-indigo-200 bg-indigo-50/50',
+    company: 'border-accent-200 bg-accent-50/50',
     pending: 'border-amber-200 bg-amber-50/50',
   };
   return (
@@ -469,7 +469,7 @@ export default function DoctorFinanceProfilePage() {
                               className="w-24 rounded border border-slate-200 px-2 py-1 text-right text-xs" />
                           ) : inr(r.doctor_amount)}
                         </td>
-                        <td className={`px-4 py-2.5 text-right ${Number(r.company_amount) < 0 ? 'text-slate-400' : 'text-indigo-700'}`}>
+                        <td className={`px-4 py-2.5 text-right ${Number(r.company_amount) < 0 ? 'text-slate-400' : 'text-accent-700'}`}>
                           {isEditing ? (
                             <input type="number" value={editValues.company_amount} onChange={(e) => updateEditValue('company_amount', e.target.value)}
                               className="w-24 rounded border border-slate-200 px-2 py-1 text-right text-xs" />
@@ -505,7 +505,7 @@ export default function DoctorFinanceProfilePage() {
                       <td colSpan={7} className="px-4 py-2.5 text-right text-slate-600">Totals shown</td>
                       <td className="px-4 py-2.5 text-right text-slate-900">{inr(shown.amount)}</td>
                       <td className="px-4 py-2.5 text-right text-emerald-700">{inr(shown.doctor)}</td>
-                      <td className="px-4 py-2.5 text-right text-indigo-700">{inr(shown.company)}</td>
+                      <td className="px-4 py-2.5 text-right text-accent-700">{inr(shown.company)}</td>
                       <td colSpan={3} />
                     </tr>
                   </tfoot>

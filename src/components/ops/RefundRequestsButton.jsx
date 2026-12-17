@@ -68,10 +68,10 @@ function Details({ r, onDone, onBack }) {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="text-lg font-semibold text-slate-900">{r.clientName || r.clientRef || 'Client'}</div>
         <Badge status={r.status} />
-        {r.kind === 'cancel_request' && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-800">Cancel request</span>}
+        {r.kind === 'cancel_request' && <span className="rounded-full bg-accent-100 px-2 py-0.5 text-[11px] font-semibold text-accent-800">Cancel request</span>}
       </div>
       {asking && r.status === 'pending' && (
-        <p className="mb-3 rounded-lg bg-violet-50 p-2 text-sm text-violet-900">
+        <p className="mb-3 rounded-lg bg-accent-50 p-2 text-sm text-accent-900">
           The client asked to cancel within 24 hours of the session. The session is <strong>still booked</strong> until you decide.
         </p>
       )}

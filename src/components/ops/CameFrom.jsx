@@ -15,7 +15,7 @@ const TONE = {
   paid_search: 'bg-amber-50 text-amber-800 ring-amber-200',
   organic_search: 'bg-sky-50 text-sky-800 ring-sky-200',
   whatsapp: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-  ai_platform: 'bg-violet-50 text-violet-800 ring-violet-200',
+  ai_platform: 'bg-accent-50 text-accent-800 ring-accent-200',
   direct: 'bg-slate-100 text-slate-700 ring-slate-200',
 };
 const short = (label) => String(label || '').replace(/ \(typed the address or a saved link\)$/, '');

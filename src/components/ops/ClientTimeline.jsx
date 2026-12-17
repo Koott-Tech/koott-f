@@ -11,7 +11,7 @@ import { fmtWhen } from '@/components/tasks/taskUi';
 import { CameFromBox } from './CameFrom';
 
 const ICON = { lead: '🧲', session: '🗓️', payment: '₹', task: '☑', account: '👤' };
-const TONE = { lead: 'bg-sky-50 text-sky-700', session: 'bg-indigo-50 text-indigo-700', payment: 'bg-emerald-50 text-emerald-700', task: 'bg-amber-50 text-amber-800', account: 'bg-slate-100 text-slate-600' };
+const TONE = { lead: 'bg-sky-50 text-sky-700', session: 'bg-accent-50 text-accent-700', payment: 'bg-emerald-50 text-emerald-700', task: 'bg-amber-50 text-amber-800', account: 'bg-slate-100 text-slate-600' };
 
 export default function ClientTimeline({ base = '/operations' }) {
   const [q, setQ] = useState('');
@@ -69,7 +69,7 @@ export default function ClientTimeline({ base = '/operations' }) {
             <div className="text-lg font-semibold text-slate-900">{data.client.name}</div>
             <div className="text-sm text-slate-500">{[data.client.email, data.client.phone].filter(Boolean).join(' · ')}</div>
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
-              <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-indigo-700">{data.counts.sessions} sessions</span>
+              <span className="rounded-full bg-accent-50 px-2.5 py-1 text-accent-700">{data.counts.sessions} sessions</span>
               <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">{data.counts.payments} paid</span>
               <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-800">{data.counts.tasks} tasks</span>
               {data.client.phone && <a href={`https://wa.me/${String(data.client.phone).replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="rounded-full bg-emerald-600 px-2.5 py-1 font-semibold text-white">WhatsApp</a>}
