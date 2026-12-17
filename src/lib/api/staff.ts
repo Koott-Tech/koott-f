@@ -540,6 +540,27 @@ export const adminApi = {
     return appUpload('/admin/upload/image', formData);
   },
 
+  /**
+   * A therapist's voice intro (koott-b 3.13): POST /admin/upload/audio, field
+   * `file` → { success, url, bucket: 'therapist-voice', path }. koott-b takes
+   * MP3, M4A, AAC, OGG and WebM up to 10 MB and answers 400 with its message
+   * (UNSUPPORTED_FILE_TYPE, FILE_TOO_LARGE, NO_FILE) otherwise.
+   */
+  async uploadAudio(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return appUpload('/admin/upload/audio', formData);
+  },
+
+  /**
+   * One therapist's packages with their validity (koott-b 3.14), for the staff
+   * form: GET /public/psychologists/:id/packages, past the browser's cache so a
+   * saved validity reads back.
+   */
+  async getPsychologistPackages(psychologistId) {
+    return apiRequest(`/public/psychologists/${encodeURIComponent(psychologistId)}/packages`, { cache: 'no-store' });
+  },
+
   // Upload document (admin). E.g. event materials (PDF, PPTX)
   async uploadDocument(file) {
     const formData = new FormData();

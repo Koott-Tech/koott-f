@@ -211,6 +211,12 @@ export function UploadField({
   hint,
   buttonLabel = 'Choose file',
   multiple = false,
+  // Another upload call, size limit and wording (the voice intro: adminApi.uploadAudio, 10 MB),
+  // and whether to list the uploaded file under the button (a field that shows it otherwise).
+  upload = (file, options) => adminApi.uploadImage(file, options),
+  maxBytes = MAX_UPLOAD_BYTES,
+  sizeMessage = 'The file must be 15 MB or smaller.',
+  showFiles = true,
 }) {
   const id = useId();
   const inputRef = useRef(null);
@@ -225,15 +231,15 @@ export function UploadField({
       setUploadError(typesMessage);
       return;
     }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setUploadError('The file must be 15 MB or smaller.');
+    if (file.size > maxBytes) {
+      setUploadError(sizeMessage);
       return;
     }
     setUploadError('');
     setBusy(true);
     onUploadingChange?.(true);
     try {
-      const res = await adminApi.uploadImage(file, { bucket });
+      const res = await upload(file, { bucket });
       if (!res?.success || !res?.url) throw new Error(res?.message || res?.error || 'The upload failed.');
       if (multiple) onChange?.([...(value || []), { url: res.url, filename: res.filename || file.name }]);
       else onChange?.({ url: res.url, name: file.name });
@@ -266,7 +272,7 @@ export function UploadField({
         </Button>
         <input ref={inputRef} type="file" accept={accept} onChange={pick} className="hidden" aria-label={label} />
       </div>
-      {files.length ? (
+      {showFiles && files.length ? (
         <ul className="flex flex-col gap-1">
           {files.map((f, i) => (
             <li
