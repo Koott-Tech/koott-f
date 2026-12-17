@@ -107,6 +107,16 @@ export async function checkPage(page, entry) {
     await expect(main.getByText(entry.shows).first()).toBeVisible();
   }
   const found = await oldGreenOffenders(page);
+  // Pickers, menus and dialogs the page opens (story 16.2; 9.1's note: the old
+  // components/ui parts were never opened here, so the probe never saw them).
+  for (const step of entry.open || []) {
+    await page.getByRole('button', { name: step.button }).first().click();
+    const overlay = page.getByRole(step.role || 'dialog', step.name ? { name: step.name } : undefined).first();
+    await expect(overlay, `${entry.path}: ${step.button} opens a ${step.role || 'dialog'}`).toBeVisible();
+    found.push(...await oldGreenOffenders(page));
+    await page.keyboard.press('Escape');
+    await expect(overlay).toBeHidden();
+  }
   if (entry.drawer) {
     const sep = entry.path.includes('?') ? '&' : '?';
     await page.goto(`${entry.path}${sep}${entry.drawer.query}`);

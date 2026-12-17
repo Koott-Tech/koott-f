@@ -13,6 +13,9 @@
 //                      empty state when the page has no rows to mock)
 //     drawer,          { query, name }: opening ?<query> shows a dialog
 //                      named `name`
+//     open,            [{ button, role, name }]: each button (a name or a
+//                      RegExp) opens a dialog or menu that the old-green probe
+//                      reads, then Escape closes it (story 16.2)
 //     api,             { 'GET /path': data | (ctx) => data }: answers on top
 //                      of the shared ones (see routeApi)
 //   }
@@ -20,6 +23,8 @@
 // The answers use the backend's real shapes: each comes from the page's
 // data module (src/components/admin/<page>/*Data.js and friends), and is
 // sent wrapped as { success: true, data }.
+
+import * as DAILY from './staffDailyData.mjs';
 
 const CREATED = '2026-12-01T10:00:00.000Z';
 
@@ -695,7 +700,7 @@ export const ADMIN_PAGES = [
       'GET /tasks': { tasks: [], me: {} },
     },
   },
-  { path: '/admin/tasks', title: 'Tasks', shows: 'Call Asha about her package', api: { 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-admin' } } } },
+  { path: '/admin/tasks', title: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, open: [{ button: /New task/, role: 'dialog' }], api: DAILY.TASKS_API('u-admin') },
 
   /* Clients & sessions */
   {
@@ -1012,7 +1017,7 @@ export const DASHBOARD_PAGES = [
   { path: '/hr/calendar', role: 'hr', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   { path: '/hr/training', role: 'hr', title: 'Training', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },
   { path: '/hr/careers', role: 'hr', title: 'Job postings', heading: 'Job postings', table: 'Job postings', shows: 'Child psychologist', api: CAREERS_API },
-  { path: '/hr/tasks', role: 'hr', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('u-hr') },
+  { path: '/hr/tasks', role: 'hr', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, api: DAILY.TASKS_API('u-hr') },
   { path: '/hr/applications', role: 'hr', title: 'Applications', heading: 'Job applications', table: 'Job applications', shows: 'Meera Pillai', api: APPLICATIONS_API },
   // /marketing is in the admin shell (S7.1), with the marketing nav.
   { path: '/marketing', role: 'marketing', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
@@ -1032,7 +1037,7 @@ export const DASHBOARD_PAGES = [
   { path: '/marketing/blog-calendar?view=month', role: 'marketing', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
   { path: '/marketing/event-results', role: 'marketing', title: 'Event results', heading: 'Event results', table: 'Event results', shows: 'Mindful parenting', api: EVENT_RESULTS_API },
   { path: '/marketing/assessments', role: 'marketing', title: 'Assessments', heading: 'Assessment pages', table: 'Assessment pages', shows: 'ADHD assessment', drawer: { query: 'assessmentPage=a1', name: 'ADHD assessment' }, api: ASSESSMENT_PAGES_API },
-  { path: '/marketing/tasks', role: 'marketing', title: 'Tasks', shows: 'Call Asha about her package', api: { 'GET /tasks': { tasks: [TASK], me: { type: 'user', id: 'u-mkt' } } } },
+  { path: '/marketing/tasks', role: 'marketing', title: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, api: DAILY.TASKS_API('u-mkt') },
   // Admins open /marketing in the same shell, with "Marketing › Highlights".
   { path: '/marketing', role: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
   { path: '/marketing/traffic', role: 'admin', title: 'Traffic', heading: 'Traffic', shows: 'Sessions by device', api: MARKETING_API },
@@ -1047,10 +1052,21 @@ export const DASHBOARD_PAGES = [
   { path: '/operations/leads', role: 'operations', title: 'Leads', heading: 'Leads', shows: 'Nila Varma', api: LEADS_API },
   { path: '/operations/rescheduling', role: 'operations', title: 'Rescheduling', heading: 'Rescheduling requests', table: 'Reschedule requests', shows: 'Asha Menon', api: RESCHEDULE_API },
   { path: '/operations', role: 'operations', title: 'Today', heading: 'Today', shows: 'No sessions today.', api: TASKS_API('u-ops') },
+  // Today with its cards filled, and the top bar's refund requests and notifications open.
+  {
+    path: '/operations?day=filled',
+    role: 'operations',
+    title: 'Today',
+    heading: 'Today',
+    shows: 'Asha Menon',
+    open: [{ button: /Refund requests/, role: 'dialog' }, { button: /^Notifications/, role: 'dialog', name: 'Notifications' }],
+    api: { ...DAILY.TASKS_API('u-ops'), ...DAILY.OPS_TODAY, ...DAILY.REFUNDS },
+  },
   { path: '/operations/timeline', role: 'operations', title: 'Client timeline', heading: 'Client timeline' },
-  { path: '/operations/tasks', role: 'operations', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('u-ops') },
+  { path: '/operations/timeline?client=c1', role: 'operations', title: 'Client timeline', heading: 'Client timeline', shows: 'Asha Menon', api: DAILY.TIMELINE },
+  { path: '/operations/tasks', role: 'operations', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, open: [{ button: /New task/, role: 'dialog' }, { button: 'Quick add a task', role: 'dialog' }, { button: 'Report a problem', role: 'dialog' }], api: DAILY.TASKS_API('u-ops') },
   // Staff's home is its Tasks page.
-  { path: '/staff', role: 'staff', title: 'My tasks', heading: 'Your tasks', shows: 'Call Asha about her package', api: TASKS_API('u-staff') },
+  { path: '/staff', role: 'staff', title: 'My tasks', heading: 'Your tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, api: DAILY.TASKS_API('u-staff') },
   { path: '/staff/training', role: 'staff', title: 'Training', heading: 'Training', shows: 'Safeguarding basics', api: TRAINING_API },
   { path: '/staff/documents', role: 'staff', title: 'My documents', heading: 'My documents', table: 'My documents', shows: 'RCI licence', api: DOCUMENTS_API },
 ];
@@ -1060,10 +1076,12 @@ export const DASHBOARD_PAGES = [
  * 16.1). The superadmin opens the same pages in FINANCE_PAGES.
  */
 export const FINANCE_ROLE_PAGES = [
-  { path: '/finance', title: 'Dashboard', heading: 'Finance overview', shows: 'Total sessions', api: { 'GET /finance/forecast': FORECAST } },
+  { path: '/finance', title: 'Dashboard', heading: 'Finance overview', shows: 'Total sessions', open: [{ button: / - |All dates|Select date range/, role: 'dialog', name: 'Date range' }], api: { 'GET /finance/forecast': FORECAST } },
   { path: '/finance/targets', title: 'Targets & Forecast', shows: 'Sales so far', api: { 'GET /finance/forecast': FORECAST } },
-  { path: '/finance/sessions', title: 'Sessions', heading: 'Session revenue', shows: 'Asha Menon', api: { 'GET /finance/sessions': { sessions: [SESSION], total: 1 } } },
-  { path: '/finance/doctors', title: 'Doctors', heading: 'Therapist earnings', shows: 'Date range' },
+  { path: '/finance/sessions', title: 'Sessions', heading: 'Session revenue', shows: 'Asha Menon', open: [{ button: / - |All dates|Select date range/, role: 'dialog', name: 'Date range' }, { button: 'More actions', role: 'menu' }], api: { 'GET /finance/sessions': { sessions: [SESSION], total: 1 } } },
+  { path: '/finance/doctors', title: 'Doctors', heading: 'Therapist earnings', shows: 'Date range', open: [{ button: / - |All dates|Select date range/, role: 'dialog', name: 'Date range' }] },
+  // A therapist's finance page with its rows (story 16.2).
+  { path: '/finance/doctors/p1?rows=1', title: 'Doctors', heading: 'Ravi Rao', shows: 'Session breakdown', open: [{ button: / - |All dates|Select date range/, role: 'dialog', name: 'Date range' }], api: DAILY.DOCTOR },
   {
     path: '/finance/doctors/p1',
     title: 'Doctors',
@@ -1080,7 +1098,7 @@ export const FINANCE_ROLE_PAGES = [
     },
   },
   { path: '/finance/groups', title: 'Groups', heading: 'Therapist groups', table: 'Group performance', shows: 'Group A', api: GROUPS_API },
-  { path: '/finance/users', title: 'Users', shows: 'Users' },
+  { path: '/finance/users', title: 'Users', heading: 'Users', shows: 'Asha Menon', open: [{ button: 'More actions', role: 'menu' }, { button: 'Add User', role: 'dialog', name: 'Add User' }], api: DAILY.USERS },
   { path: '/finance/expenses', title: 'Expenses', heading: 'Expense Management', shows: 'Razorpay settlements' },
   {
     path: '/finance/profit-loss',
@@ -1092,10 +1110,10 @@ export const FINANCE_ROLE_PAGES = [
   { path: '/finance/assets', title: 'Fixed Assets', heading: 'Fixed Assets', shows: 'Things bought to use for years' },
   { path: '/finance/tds', title: 'TDS', shows: 'TDS deducted', api: { 'GET /finance/tds': TDS } },
   { path: '/finance/income', title: 'Income', heading: 'Income', shows: 'No income entries in this period.', api: { 'GET /finance/income': { income: [] } } },
-  { path: '/finance/payouts', title: 'Payouts', heading: 'Payouts & Payments', shows: 'Pending payouts' },
-  { path: '/finance/receipts', title: 'Receipts', shows: 'Receipt' },
-  { path: '/finance/salaries', title: 'Salaries', heading: 'Salaries' },
-  { path: '/finance/tasks', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('u-fin') },
+  { path: '/finance/payouts', title: 'Payouts', heading: 'Payouts & Payments', shows: 'Pending payouts', open: [{ button: / - |All dates|Select date range/, role: 'dialog', name: 'Date range' }] },
+  { path: '/finance/receipts', title: 'Receipts', shows: 'Payout Receipt - 2026', api: DAILY.RECEIPTS },
+  { path: '/finance/salaries', title: 'Salaries', heading: 'Salaries', shows: 'Anu Joseph', api: DAILY.SALARIES },
+  { path: '/finance/tasks', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, api: DAILY.TASKS_API('u-fin') },
 ].map((p) => ({ role: 'finance', ...p }));
 
 /**
@@ -1104,15 +1122,16 @@ export const FINANCE_ROLE_PAGES = [
  * items, 9.3), and Blog review (from a task).
  */
 export const PSYCHOLOGIST_ROLE_PAGES = [
-  { path: '/psychologist', title: 'Dashboard', shows: 'Total sessions', api: { 'GET /psychologists/sessions': { sessions: [PSY_SESSION] } } },
+  { path: '/psychologist', title: 'Dashboard', shows: 'Total sessions', open: [{ button: / - |All dates|Select date range/, role: 'dialog', name: 'Date range' }, { button: 'Urgent safety concern', role: 'dialog', name: 'Urgent safety concern' }], api: { 'GET /psychologists/sessions': { sessions: [PSY_SESSION] } } },
   {
     path: '/psychologist/sessions',
     title: 'Sessions',
     heading: 'Sessions',
     shows: 'Asha',
+    open: [{ button: / - |All dates|Select date range/, role: 'dialog', name: 'Date range' }],
     api: { 'GET /psychologists/sessions': { sessions: [PSY_SESSION] }, 'GET /psychologists/private-notes/status': { hasPassword: false } },
   },
-  { path: '/psychologist/tasks', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('p1') },
+  { path: '/psychologist/tasks', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, api: DAILY.TASKS_API('p1') },
   { path: '/psychologist/training', title: 'Training', heading: 'Training', shows: 'Safeguarding basics', api: TRAINING_API },
   { path: '/psychologist/settings', title: 'Settings', heading: 'Calendar & Availability', shows: 'Google Calendar' },
   // Off the psychologist's menu (9.3, OQ-6), open by address: titles from the superadmin's items.
@@ -1131,4 +1150,5 @@ export const PSYCHOLOGIST_ROLE_PAGES = [
     },
   },
   { path: '/psychologist/blog-review', title: 'Blog review' },
+  { path: '/psychologist/blog-review?task=tb1', title: 'Blog review', shows: 'Helping your child sleep', api: DAILY.BLOG_REVIEW },
 ].map((p) => ({ role: 'psychologist', ...p }));
