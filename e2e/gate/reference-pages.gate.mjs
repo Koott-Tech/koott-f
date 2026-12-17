@@ -1089,6 +1089,7 @@ test.describe('Listing', () => {
    a known flake, fix held). */
 const SERVICE_PAGES = [
   { id: 'condition-page', name: 'Condition page', path: '/anxiety-treatment' },
+  { id: 'location-kochi', name: 'Location Kochi', path: '/best-psychologist-in-kochi' },
 ];
 
 for (const sp of SERVICE_PAGES) {
