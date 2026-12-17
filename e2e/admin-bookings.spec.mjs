@@ -1,8 +1,14 @@
 // Admin Bookings (redesign S3.1): book → reschedule → mark complete → Undo,
 // then a no-show on another booking and its Undo. No backend: see
 // e2e/support/mockBackend.mjs.
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { mockBackend, signIn, ymd } from './support/mockBackend.mjs';
+
+// The admin's "What's new" intro (seen once per version) covers the page; mark it seen,
+// as staff-therapist-form.journey does.
+const WHATS_NEW_VERSION = fs.readFileSync(new URL('../src/components/admin/tour/tours.js', import.meta.url), 'utf8')
+  .match(/WHATS_NEW_VERSION = '([^']+)'/)[1];
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -34,6 +40,7 @@ test('book → reschedule → mark complete → Undo; no-show → Undo', async (
   const today = new Date();
   const api = await mockBackend(page, { today });
   await signIn(page);
+  await page.addInitScript((v) => localStorage.setItem('koott.admin.whatsNew.intro', v), WHATS_NEW_VERSION);
 
   await page.goto('/admin/bookings');
   const table = page.getByRole('grid', { name: 'Bookings' }).or(page.getByRole('table', { name: 'Bookings' }));
