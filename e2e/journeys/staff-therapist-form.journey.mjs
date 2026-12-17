@@ -18,7 +18,7 @@ import { signIn } from '../support/mockBackend.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const JOSEPH = THERAPISTS.find((t) => t.first_name === 'Joseph');
-const PKG = (n) => `${JOSEPH.id.slice(0, 8)}-pkg-${n}`; // fixtures/therapists.mjs: 2 = 3 sessions, 3 = 6 sessions
+const PKG = (n) => `${JOSEPH.id.slice(0, 8)}-pkg-${n}`; // fixtures/therapists.mjs: 2 = 3 sessions, 3 = 6 sessions, 5 = couple 3 sessions
 const validity = (n) => new RegExp(`^Validity \\(days\\)\\s*, ${n} sessions$`);
 /** The admin's What's new version (src/components/admin/tour/tours.js), so its first-visit intro counts as seen. */
 const WHATS_NEW_VERSION = fs.readFileSync(new URL('../../src/components/admin/tour/tours.js', import.meta.url), 'utf8')
@@ -54,14 +54,21 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
     };
     const file = () => form.locator('input[type="file"]');
 
-    await test.step('Edit profile shows the new fields, empty for Joseph; validity 90 on each pack', async () => {
+    // The mock names the plain and the couple 3-session pack alike ("3 sessions"); in size
+    // order the plain one (stored first) comes first, the couple one second.
+    const plain3 = () => form.getByRole('textbox', { name: validity(3) }).first();
+    const couple3 = () => form.getByRole('textbox', { name: validity(3) }).nth(1);
+
+    await test.step('Edit profile shows the new fields, empty for Joseph; validity 90 on each pack, the couple pack too', async () => {
       await openForm();
       await expect(form.getByRole('button', { name: 'Choose audio' })).toBeVisible();
       await expect(form.locator('audio')).toHaveCount(0);
       await expect(form.getByRole('textbox', { name: /Concern lines/ })).toHaveValue('');
-      await expect(form.getByRole('textbox', { name: validity(3) })).toHaveValue('90');
+      await expect(form.getByRole('textbox', { name: /^Validity \(days\)/ })).toHaveCount(3);
+      await expect(plain3()).toHaveValue('90');
+      await expect(couple3()).toHaveValue('90');
       await expect(form.getByRole('textbox', { name: validity(6) })).toHaveValue('90');
-      await expect(form.getByText('Couple and psychiatry packages can’t take a validity here yet.')).toBeVisible();
+      await expect(form.getByText(/can’t take a validity/)).toHaveCount(0);
     });
 
     await test.step('a WAV is refused in the browser, in koott-b’s words, with no upload', async () => {
@@ -88,9 +95,10 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
       await expect(form.getByRole('button', { name: 'Remove' })).toBeVisible();
     });
 
-    await test.step('concern lines and validity: "abc" refused before saving; one pack emptied, one set', async () => {
+    await test.step('concern lines and validity: "abc" refused before saving; one pack emptied, two set', async () => {
       await form.getByRole('textbox', { name: /Concern lines/ }).fill('grief | Room for what you carry\nloneliness | Someone on your side');
-      await form.getByRole('textbox', { name: validity(3) }).fill('');
+      await plain3().fill('');
+      await couple3().fill('60');
       await form.getByRole('textbox', { name: validity(6) }).fill('abc');
       await form.getByRole('button', { name: 'Update profile' }).click();
       await expect(form.getByText('Validity must be a whole number of days from 1 to 730, or empty.')).toBeVisible();
@@ -119,6 +127,7 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
         concern_lines: 'grief | Room for what you carry\nloneliness | Someone on your side',
         packages: [
           { id: PKG(2), sessions: 3, validity_days: null },
+          { id: PKG(5), sessions: 3, validity_days: 60 },
           { id: PKG(3), sessions: 6, validity_days: 120 },
         ],
       });
@@ -128,7 +137,8 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
       await openForm();
       await expect(form.locator('audio')).toHaveAttribute('src', VOICE_UPLOAD_URL);
       await expect(form.getByRole('textbox', { name: /Concern lines/ })).toHaveValue('grief | Room for what you carry\nloneliness | Someone on your side');
-      await expect(form.getByRole('textbox', { name: validity(3) })).toHaveValue('');
+      await expect(plain3()).toHaveValue('');
+      await expect(couple3()).toHaveValue('60');
       await expect(form.getByRole('textbox', { name: validity(6) })).toHaveValue('120');
     });
 

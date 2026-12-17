@@ -9,6 +9,8 @@
 //                                        then the edits kept in state: state.therapistEdits[id]
 //                                        (voice_intro_url, concern_lines) and state.packageValidity[pkgId],
 //                                        which the public reads (fixtures/therapists.mjs) answer from.
+//                                        A pack keeps its stored type (couple, psychiatry too), as
+//                                        koott-b does since a089225 (H68).
 // The six fixture therapists; nothing here is a real person.
 
 import { SUPABASE_E2E_URL } from '../supabase.mjs';

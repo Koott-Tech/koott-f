@@ -23,32 +23,25 @@ export const VALIDITY_MESSAGE = 'Validity must be a whole number of days from 1 
 export const validityKey = (pkg) => `validity_${pkg.id}`;
 
 /**
- * The packages whose validity this form can set: active, more than one session, and of
- * the type koott-b's PUT /admin/psychologists/:id writes back (`package_<n>`). That PUT
- * rewrites a sent package's type from its session count, so a couple or psychiatry
- * package sent through it would become a plain one: those are listed apart, not sent.
+ * The packages whose validity this form can set: active, more than one session, with the
+ * name and price koott-b's PUT /admin/psychologists/:id needs (it skips a package without
+ * them). Couple, psychiatry and Wix-era `package` packs are included: that PUT keeps a
+ * sent package's stored type (koott-b a089225, H68).
  */
 export function validityPackages(packages) {
-  const active = (Array.isArray(packages) ? packages : []).filter((p) => p && p.id && p.is_active !== false);
-  const settable = [];
-  const other = [];
-  active.forEach((p) => {
-    const sessions = Number(p.session_count);
-    if (sessions > 1 && p.package_type === `package_${sessions}` && p.name && Number(p.price) > 0) {
+  return (Array.isArray(packages) ? packages : [])
+    .filter((p) => p && p.id && p.is_active !== false && Number(p.session_count) > 1 && p.name && Number(p.price) > 0)
+    .map((p) => {
       const days = p.validity_days;
-      settable.push({
+      return {
         id: String(p.id),
         name: String(p.name),
-        sessions,
+        sessions: Number(p.session_count),
         price: Number(p.price),
         saved: days === null || days === undefined || days === '' ? '' : String(days),
-      });
-    } else if (sessions > 1) {
-      other.push(p);
-    }
-  });
-  settable.sort((a, b) => a.sessions - b.sessions);
-  return { settable, otherCount: other.length };
+      };
+    })
+    .sort((a, b) => a.sessions - b.sessions);
 }
 
 /** A stored audio link's file name, for the field ("<uuid>.m4a"). */
@@ -76,7 +69,7 @@ export function profileFormValues(summaryRow, extras = null) {
   const voiceUrl = raw?.voice_intro_url ? String(raw.voice_intro_url) : '';
   const concern = raw?.concern_lines ? String(raw.concern_lines) : '';
   const validity = {};
-  (pkgs?.settable || []).forEach((pkg) => {
+  (pkgs || []).forEach((pkg) => {
     validity[validityKey(pkg)] = pkg.saved;
   });
   return {
@@ -95,8 +88,7 @@ export function profileFormValues(summaryRow, extras = null) {
     extras: { profile: Boolean(raw), packages: Boolean(pkgs) },
     voice_saved: voiceUrl,
     concern_saved: concern,
-    packageRows: pkgs?.settable || [],
-    otherPackages: pkgs?.otherCount || 0,
+    packageRows: pkgs || [],
     // The fields.
     voice_intro: voiceUrl ? { url: voiceUrl, name: fileNameOf(voiceUrl) } : null,
     concern_lines: concern,

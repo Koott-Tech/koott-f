@@ -71,7 +71,7 @@ beforeEach(() => {
   mockApi.updatePsychologist.mockResolvedValue({ success: true, data: {} });
 });
 
-test('shows the saved intro with a player and Remove, the concern lines, and validity for plain packs only', async () => {
+test('shows the saved intro with a player and Remove, the concern lines, and validity on every active pack', async () => {
   const dialog = await open();
   expect(mockApi.getPsychologistPackages).toHaveBeenCalledWith('p1');
   const audio = dialog.querySelector('audio');
@@ -80,13 +80,16 @@ test('shows the saved intro with a player and Remove, the concern lines, and val
   expect(within(dialog).getByRole('button', { name: 'Replace audio' })).toBeInTheDocument();
   expect(within(dialog).getByRole('textbox', { name: /Concern lines/ })).toHaveValue('anxiety | Calmer days');
   expect(within(dialog).getByText(/One a line: condition \| short line/)).toBeInTheDocument();
-  // 3 and 6 sessions (in size order); not the single, the couple pack or the inactive 9.
+  // 3 sessions, the couple 3 and 6 sessions (in size order); not the single or the inactive 9
+  // (koott-b keeps a couple pack's type on update, a089225, H68).
   const fields = within(dialog).getAllByRole('textbox', { name: /^Validity \(days\)/ });
-  expect(fields).toHaveLength(2);
+  expect(fields).toHaveLength(3);
   expect(within(dialog).getByRole('textbox', { name: validity('3') })).toHaveValue('90');
+  expect(within(dialog).getByRole('textbox', { name: /^Validity \(days\)\s*, Couple 3$/ })).toHaveValue('');
   expect(within(dialog).getByRole('textbox', { name: validity('6') })).toHaveValue('');
   expect(fields[0]).toBe(within(dialog).getByRole('textbox', { name: validity('3') }));
-  expect(within(dialog).getByText('Couple and psychiatry packages can’t take a validity here yet.')).toBeInTheDocument();
+  expect(fields[1]).toBe(within(dialog).getByRole('textbox', { name: /, Couple 3$/ }));
+  expect(within(dialog).queryByText(/can’t take a validity/)).not.toBeInTheDocument();
 });
 
 test('an unchanged save sends none of the new keys', async () => {
@@ -214,14 +217,25 @@ describe('profileForm helpers', () => {
     );
   });
 
-  test('validityPackages keeps active package_<n> packs with a name and price', () => {
-    const { settable, otherCount } = validityPackages([
+  test('validityPackages keeps every active pack of more than one session with a name and price', () => {
+    const rows = validityPackages([
       ...PACKAGES,
       { id: 'odd', package_type: 'package', session_count: 3, price: 100, name: 'Odd', is_active: true },
       { id: 'p30', package_type: 'psychiatry_15_package_3', session_count: 3, price: 100, name: 'Psy', is_active: true },
+      { id: 'noname', package_type: 'package_4', session_count: 4, price: 100, name: '', is_active: true },
+      { id: 'free', package_type: 'package_4', session_count: 4, price: 0, name: 'Free 4', is_active: true },
     ]);
-    expect(settable.map((p) => p.id)).toEqual(['k3', 'k6']);
-    expect(otherCount).toBe(3);
+    // Size order, stored order within a size; not the single, the inactive 9, or a pack koott-b would skip.
+    expect(rows.map((p) => p.id)).toEqual(['k3', 'kc', 'odd', 'p30', 'k6']);
+  });
+
+  test('a couple pack’s validity goes in the PUT with its stored name, price and size', async () => {
+    const dialog = await open();
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /, Couple 3$/ }), { target: { value: '60' } });
+    save(dialog);
+    await waitFor(() => expect(mockApi.updatePsychologist).toHaveBeenCalledTimes(1));
+    const body = mockApi.updatePsychologist.mock.calls[0][1];
+    expect(body.packages).toEqual([{ id: 'kc', name: 'Couple 3', price: 7000, sessions: 3, validity_days: 60 }]);
   });
 
   test('concern lines over 5000 characters are refused in koott-b’s words', () => {

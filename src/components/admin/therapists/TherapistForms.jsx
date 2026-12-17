@@ -280,7 +280,6 @@ function ProfileExtras({ form, failed, onUploadingChange }) {
             ) : (
               <Hint>No session packages to set a validity on.</Hint>
             )}
-            {v.otherPackages ? <Hint>Couple and psychiatry packages can’t take a validity here yet.</Hint> : null}
           </>
         )}
       </FormSection>
