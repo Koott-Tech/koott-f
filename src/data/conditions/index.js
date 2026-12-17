@@ -11,7 +11,7 @@
  *
  * The folders organise the files only. Every page is served at the top level
  * (/anxiety-treatment) by app/[conditionSlug], matching koott.in's URLs, and all
- * render through ConditionPageTemplate. Their copy was exported from the old
+ * render through ServicePage (story 7.1). Their copy was exported from the old
  * counselling_services table on 2026-10-30; a change here is a commit. Blog posts
  * and careers stay in the CMS.
  */

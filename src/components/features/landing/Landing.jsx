@@ -6,8 +6,8 @@
  *
  * Built to the Figma file "Koott 2.0" (EzLwBjoYNqTa9RMEmOfyQO), section
  * "Landing Page (WIP)", screen "Anxiety landing · v2" (7963:27756), drawn at
- * 402 px. It replaces ConditionPageTemplate, which was built to the older PDFs
- * and is kept in the repository, unused, so the swap is easy to reverse.
+ * 402 px. It replaced ConditionPageTemplate, which was built to the older PDFs
+ * (the condition pages moved to ServicePage in story 7.1 and that file is gone).
  *
  *   hero          a video card, who reviewed the page, the headline, two calls
  *                 to action and four numbers

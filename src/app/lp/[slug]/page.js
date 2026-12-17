@@ -8,7 +8,7 @@
  *
  * The two say the same things because they draw the same copy from
  * data/conditions/, but they are not the same page. The specialisation pages keep
- * ConditionPageTemplate and their own design; nothing here touches them.
+ * ServicePage (story 7.1) and their own design; nothing here touches them.
  *
  * **Not indexed.** It would otherwise compete with the specialisation page for
  * the same words and split their ranking, which is the usual reason an ad

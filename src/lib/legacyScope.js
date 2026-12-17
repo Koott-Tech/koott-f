@@ -15,6 +15,8 @@
  * legacy layer (check it with the EX-1 screenshot gate once it is a reference).
  */
 
+import { SERVICE_PAGE_SLUGS } from '@/data/servicePageSlugs';
+
 export const LEGACY_CLASS = 'legacy';
 
 /** The reference pages' routes. The login sheet opens over Home (`/?login=1`). */
@@ -45,6 +47,8 @@ export const DS_PATHS = [
   /^\/payment\/(success|failure)\/?$/, // The payment result, on Booking's states (story 4.2)
   /^\/auth\/callback\/?$/, // Google sign-in's return page, on Spinner and StateBlock (story 4.2)
   /^\/profile\/(profile|packages|receipts|reports)\/?$/, // The four account sub-pages, on the account chassis (story 5.1)
+  // The 66 condition, city and other ported pages, on ServicePage (story 7.1).
+  new RegExp(`^\\/(${SERVICE_PAGE_SLUGS.join('|')})\\/?$`),
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */

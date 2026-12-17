@@ -1,5 +1,6 @@
 /**
- * Sample (dummy) data for ConditionPageTemplate.
+ * Sample (dummy) data for the condition pages' content (drawn by ServicePage
+ * through lib/servicePage/adapters servicePageOf, story 7.1).
  *
  * This is the SHAPE the CMS should store for a condition / counselling landing
  * page. Every string here is placeholder copy — swap it per condition (anxiety,

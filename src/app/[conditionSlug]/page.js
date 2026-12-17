@@ -7,24 +7,32 @@
  * app/ (about-us, blog, admin, …) still wins; this only picks up what is left,
  * and calls notFound() when the slug is not one of ours.
  *
- * These are static. The copy lives in data/conditions/, a file a page in the
- * folder of its header category — the same pages, exported from
- * counselling_services rather than retyped — so the page no
- * longer waits on the API, and a change to it is a commit rather than a form.
- * Blog posts and careers stay in the CMS: those are written continuously by
- * people who should not need a deploy.
+ * The copy lives in data/conditions/, a file a page in the folder of its
+ * header category — the same pages, exported from counselling_services rather
+ * than retyped — so a change to it is a commit rather than a form. Blog posts
+ * and careers stay in the CMS: those are written continuously by people who
+ * should not need a deploy.
+ *
+ * Story 7.1: every page is drawn by the one ServicePage template (12 Dec
+ * design) from a section list (lib/servicePage/adapters). The page reads the
+ * listing's therapists in booking order and the newest posts on the server
+ * (lib/servicePageData) and is rebuilt at most once a minute; a read that
+ * fails drops its section. Metadata and JSON-LD are unchanged.
  */
 
 import { notFound } from 'next/navigation';
-import ConditionPageTemplate from '@/components/ConditionPageTemplate';
-import StaticPageTemplate from '@/components/StaticPageTemplate';
+import { ServicePage } from '@/components/templates/ServicePage';
 import { findConditionPage, CONDITION_SLUGS } from '@/data/conditions';
 import { findStaticPage, KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
+import { LOCATION_LAYOUTS } from '@/data/locationLayouts';
 import { JsonLd } from '@/lib/seo';
+import { getServicePageData } from '@/lib/servicePageData';
+import { locationPageOf, servicePageOf, simplePageOf } from '@/lib/servicePage/adapters';
 
-// Built at build time now that the content ships with the app. dynamicParams
-// stays false so a slug nobody wrote is a 404 rather than a render attempt.
-export const dynamic = 'force-static';
+// Built at build time, then rebuilt at most once a minute so the therapists
+// and posts stay current. dynamicParams stays false so a slug nobody wrote is
+// a 404 rather than a render attempt.
+export const revalidate = 60;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -86,12 +94,11 @@ export default async function ConditionPage({ params }) {
   if (!row?.content) {
     const stat = findStaticPage(conditionSlug);
     if (!stat) notFound();
-    return (
-      // Header.jsx is position:fixed and reserves no space of its own.
-      <div style={{ paddingTop: 64 }}>
-        <StaticPageTemplate page={stat} />
-      </div>
-    );
+    const layout = LOCATION_LAYOUTS[conditionSlug];
+    const page = layout
+      ? locationPageOf(stat, layout, await getServicePageData({ posts: false }))
+      : simplePageOf(stat);
+    return <ServicePage sections={page.sections} />;
   }
 
   const data = row.content;
@@ -121,13 +128,12 @@ export default async function ConditionPage({ params }) {
     ],
   };
 
+  const page = servicePageOf(row, await getServicePageData());
+
   return (
     <>
       <JsonLd data={jsonLd} />
-      {/* Header.jsx is position:fixed and reserves no space of its own. */}
-      <div style={{ paddingTop: 64 }}>
-        <ConditionPageTemplate data={data} />
-      </div>
+      <ServicePage sections={page.sections} />
     </>
   );
 }

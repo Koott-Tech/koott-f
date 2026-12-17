@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { LEGACY_CLASS, isLegacyPath, isReferencePath, legacyScopeScript } from '../legacyScope';
+import { SERVICE_PAGE_SLUGS } from '@/data/servicePageSlugs';
 
 // Story 1.1: the legacy style layer applies to every un-ported page and to no
 // reference page. These are the 11 reference pages' routes (the login sheet is
@@ -85,6 +86,18 @@ describe('legacyScope', () => {
     for (const p of ['/profile/contact', '/profile/receipts/r-1', '/profile/reportsx']) expect(isLegacyPath(p)).toBe(true);
   });
 
+  test('the 66 service pages drop the legacy layer (story 7.1); near-misses keep it', () => {
+    expect(SERVICE_PAGE_SLUGS).toHaveLength(66);
+    for (const slug of SERVICE_PAGE_SLUGS) {
+      expect(isLegacyPath(`/${slug}`)).toBe(false);
+      expect(isLegacyPath(`/${slug}/`)).toBe(false);
+      expect(isReferencePath(`/${slug}`)).toBe(false);
+    }
+    for (const p of ['/anxiety-treatment/x', '/anxiety-treatmentx', '/xanxiety-treatment', '/business/extra', '/counselling']) {
+      expect(isLegacyPath(p)).toBe(true);
+    }
+  });
+
   test('the inline head script agrees with isLegacyPath', () => {
     const script = legacyScopeScript();
     const run = (path) => {
@@ -100,5 +113,8 @@ describe('legacyScope', () => {
     expect(run('/payment/success')).toBe(false);
     expect(run('/auth/callback')).toBe(false);
     expect(run('/profile/receipts')).toBe(false);
+    expect(run('/anxiety-treatment')).toBe(false);
+    expect(run('/best-psychologist-in-kochi/')).toBe(false);
+    expect(run('/anxiety-treatmentx')).toBe(true);
   });
 });

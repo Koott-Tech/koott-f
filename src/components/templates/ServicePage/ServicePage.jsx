@@ -1,0 +1,96 @@
+/**
+ * ServicePage (templates, story 7.1): the condition, city and other ported
+ * pages, drawn from a section list (lib/servicePage/adapters) in the 12 Dec
+ * design. Presentational: it fetches nothing, so the server route and the 7.2
+ * builders' previews both render it. The root carries data-k-skin="dec12" so
+ * the roles take their 12 Dec values; it is a div because the route's
+ * PageShell is the page's <main>.
+ *
+ *   <ServicePage sections={[{ kind: 'hero', props }, { kind: 'text', props: { title, blocks } }, …]} />
+ *
+ * Section kinds: SECTION_KINDS. A "text" section's blocks: p, h3, numbered,
+ * darkList, quote, bio, hospitals, helpline, tiles, link (BLOCK_KINDS). An
+ * unknown kind is skipped.
+ */
+import { ContentTeasers } from '@/components/sections/ContentTeasers';
+import { CirclePhoto } from '@/components/sections/CirclePhoto';
+import { CtaBand } from '@/components/sections/CtaBand';
+import { DarkList } from '@/components/sections/DarkList';
+import { FaqSection } from '@/components/sections/FaqSection';
+import { FeaturedTherapistBio } from '@/components/sections/FeaturedTherapistBio';
+import { HelplineCard } from '@/components/sections/HelplineCard';
+import { HospitalAccordion } from '@/components/sections/HospitalAccordion';
+import { NumberedList } from '@/components/sections/NumberedList';
+import { PillLink } from '@/components/sections/PillLink';
+import { PlanGrid } from '@/components/sections/PlanGrid';
+import { QuoteCard } from '@/components/sections/QuoteCard';
+import { ReviewsRow } from '@/components/sections/ReviewsRow';
+import { ServiceHero } from '@/components/sections/ServiceHero';
+import { ShapeCardGrid } from '@/components/sections/ShapeCardGrid';
+import { StatTiles } from '@/components/sections/StatTiles';
+import { Steps } from '@/components/sections/Steps';
+import { SymptomChecklist } from '@/components/sections/SymptomChecklist';
+import { TextSection } from '@/components/sections/TextSection';
+import { TherapistRow } from '@/components/sections/TherapistRow';
+import { TileGrid } from '@/components/sections/TileGrid';
+import { VideoCard } from '@/components/sections/VideoCard';
+import styles from './ServicePage.module.css';
+
+function heroMedia(media) {
+  if (!media?.src) return null;
+  if (media.kind === 'circle') return <CirclePhoto src={media.src} alt={media.alt} />;
+  return <VideoCard src={media.src} title={media.title} />;
+}
+
+const SECTIONS = {
+  hero: (p) => <ServiceHero {...p} media={heroMedia(p.media)} />,
+  stats: (p) => <StatTiles {...p} />,
+  therapists: (p) => <TherapistRow {...p} />,
+  steps: (p) => <Steps {...p} />,
+  shapeCards: (p) => <ShapeCardGrid {...p} />,
+  plans: (p) => <PlanGrid {...p} />,
+  reviews: (p) => <ReviewsRow {...p} />,
+  band: (p) => <CtaBand {...p} />,
+  checklist: (p) => <SymptomChecklist {...p} />,
+  teasers: (p) => <ContentTeasers {...p} />,
+  faq: (p) => <FaqSection {...p} />,
+  text: ({ blocks = [], ...p }) => (
+    <TextSection {...p}>{blocks.map((b, i) => <Block key={`${b.kind}-${i}`} {...b} />)}</TextSection>
+  ),
+};
+
+const BLOCKS = {
+  p: ({ text }) => <p className={styles.para}>{text}</p>,
+  h3: ({ text }) => <h3 className={styles.sub}>{text}</h3>,
+  numbered: ({ items }) => <NumberedList items={items} />,
+  darkList: ({ title, intro, items }) => <DarkList title={title} intro={intro} items={items} />,
+  quote: ({ title, text, size }) => <QuoteCard title={title} text={text} size={size} />,
+  bio: ({ photo, lines, paragraphs }) => <FeaturedTherapistBio photo={photo} lines={lines} paragraphs={paragraphs} />,
+  hospitals: ({ items, label }) => <HospitalAccordion items={items} aria-label={label} />,
+  helpline: ({ kind, ...p }) => <HelplineCard {...p} />,
+  tiles: ({ items }) => <TileGrid items={items} />,
+  link: ({ label, href, tone, external }) => (
+    <PillLink href={href} tone={tone} external={external} className={styles.link}>{label}</PillLink>
+  ),
+};
+
+export const SECTION_KINDS = Object.keys(SECTIONS);
+export const BLOCK_KINDS = Object.keys(BLOCKS);
+
+function Block({ kind, ...props }) {
+  const draw = BLOCKS[kind];
+  return draw ? draw({ kind, ...props }) : null;
+}
+
+export function ServicePage({ sections = [] }) {
+  return (
+    <div className={styles.root} data-k-skin="dec12">
+      {sections.map((s, i) => {
+        const draw = SECTIONS[s?.kind];
+        return draw ? <div key={`${s.kind}-${i}`} className={styles.slot} data-section={s.kind}>{draw(s.props || {})}</div> : null;
+      })}
+    </div>
+  );
+}
+
+export default ServicePage;

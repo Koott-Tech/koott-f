@@ -3,9 +3,8 @@
  * card, kept in one place so no page maps a therapist differently (story 4.1,
  * requirement 2; CM-04).
  *
- *   toCard(p)      the old card's shape (components/TherapistCard, `cardFields`),
- *                  still drawn by the condition pages (ConditionPageTemplate)
- *                  until story 7.1 moves them to the shared card
+ *   toCard(p)      the old card's shape (components/TherapistCard, `cardFields`);
+ *                  the condition pages moved to the shared card in story 7.1
  *   toListCard(p)  the shared TherapistCard's shape (composites/TherapistCard),
  *                  drawn by Home and the therapist listing, plus what their
  *                  filters and search read (rawTags, expertise, methods, modes,

@@ -1,0 +1,31 @@
+/* ServicePage (templates, story 7.1): the condition and city pages on the
+   12 Dec Figma (Concern · Anxiety 10346:7579, Location · Kochi 10348:7507,
+   Location · Dubai 10367:7658), drawn at 402 and widened for tablets and
+   laptops (the Figma is phone-only). The root sits in data-k-skin="dec12".
+
+   Base rules for every section inside: Figtree, the global heading and
+   paragraph rules undone, links and buttons reset at zero weight so each
+   section's own class wins. Colours are tokens (styles/tokens.css) only. */
+.root{
+  --sp-pad:24px;
+  background:var(--k-neutral-0); color:var(--color-k-text-primary);
+  font-family:'Figtree',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+  /* The site header is fixed and keeps no room of its own. */
+  padding-top:64px;
+  overflow-x:clip;
+}
+.root *,.root *::before,.root *::after{box-sizing:border-box;}
+:where(.root) :where(button){font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
+:where(.root) :where(a){text-decoration:none;color:inherit;}
+:where(.root) :where(img){display:block;}
+:where(.root) :where(ul,ol){list-style:none;margin:0;padding:0;}
+.root :is(h1,h2,h3,h4,p,figure,blockquote,figcaption){font-family:inherit;margin:0;}
+:where(.root) :is(a,button,input,[tabindex="0"]):focus-visible{
+  outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;
+}
+.slot{display:contents;}
+/* A text section's own blocks (TextSection draws the column). */
+.para{font-size:16px;line-height:24px;color:var(--color-k-text-body);overflow-wrap:break-word;}
+.sub{padding-top:8px;font-size:18px;line-height:26px;font-weight:600;color:var(--color-k-text-primary);}
+.link{align-self:flex-start;}
