@@ -48,11 +48,14 @@ const APP = { header: 'all', footer: false, whatsapp: true };
 const ROUTES = [
   // Requirement 8: public pages.
   ...['/about-us', '/plans-pricing', '/faq', '/get-in-touch', '/blog', '/jobs', '/career', '/events', '/event-list',
-    '/counselling', '/assessments', '/better-parenting', '/anxiety-treatment', '/book-malayali-psychologists',
-    '/online-child-psychologist', '/privacy-policy', '/refund-policy', '/terms-and-conditions',
+    '/counselling', '/assessments', '/better-parenting', '/anxiety-treatment',
+    '/privacy-policy', '/refund-policy', '/terms-and-conditions',
     '/therapy-agreement', '/ads', '/kit', '/no-such-page-e2e'].map((path) => ({ path, ...PUBLIC })),
-  // The old listing address: the page sends visitors on to /online-child-psychologist.
-  { path: '/therapist-profile', at: '/online-child-psychologist', ...PUBLIC },
+  // Story 4.1: the listing draws Home's bar. The old child list is a 308 to it
+  // ("Child & teen"); the old listing address sends visitors there through it.
+  { path: '/book-malayali-psychologists', header: 'none', footer: true, whatsapp: true },
+  { path: '/online-child-psychologist', at: '/book-malayali-psychologists', header: 'none', footer: true, whatsapp: true },
+  { path: '/therapist-profile', at: '/book-malayali-psychologists', header: 'none', footer: true, whatsapp: true },
   // Requirement 9: Home draws its own bar.
   { path: '/', header: 'none', footer: true, whatsapp: true },
   // Requirement 11.

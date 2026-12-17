@@ -22,7 +22,7 @@ export const FIND_HELP = [
       { label: 'Psychiatrists', href: '/book-malayali-psychologists' },
       { label: 'Senior psychologists', href: '/book-malayali-psychologists' },
       { label: 'Couples therapists', href: '/online-couples-therapy' },
-      { label: 'Child and youth experts', href: '/online-child-psychologist' },
+      { label: 'Child and youth experts', href: '/book-malayali-psychologists?expertise=child-teen' },
     ],
   },
   {
@@ -48,7 +48,7 @@ export const FIND_HELP = [
       { label: 'Adult psychiatry', href: '/book-malayali-psychologists' },
       { label: 'Couples therapy', href: '/online-couples-therapy' },
       { label: 'Sex therapy', href: '/sexual-intimacy-issues' },
-      { label: 'Child & teen counselling', href: '/online-child-psychologist' },
+      { label: 'Child & teen counselling', href: '/book-malayali-psychologists?expertise=child-teen' },
       { label: 'Better parenting', href: '/better-parenting' },
       { label: 'Psychometric assessments', href: '/assessments' },
     ],

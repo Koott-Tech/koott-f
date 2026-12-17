@@ -48,6 +48,9 @@ describe('sitemap', () => {
     expect(urls).toContain(`${SITE}/service-page/dr-aswathy-balan`);
     expect(urls.filter((u) => u.endsWith('/service-page/irene-mariam'))).toHaveLength(1);
     expect(urls.some((u) => u.includes('/online-child-psychologist/'))).toBe(false);
+    // The old child list is a 308 to the listing (story 4.1): not submitted.
+    expect(urls).not.toContain(`${SITE}/online-child-psychologist`);
+    expect(urls).toContain(`${SITE}/book-malayali-psychologists`);
     expect(urls).not.toContain(`${SITE}/service-page/`);
   });
 

@@ -1,9 +1,9 @@
 {
   "about": "Style guard allow-list (story 1.1): per file, how many raw hex colours, !important and <style dangerouslySetInnerHTML> it may still hold. It may only shrink: lower it with `node scripts/lint/style-guard.mjs --prune` when code gets cleaner; never raise a number or add a file. src/lib/__tests__/styleGuard.test.js fails if the totals grow.",
   "totals": {
-    "no-raw-colour": 2316,
-    "no-important": 3249,
-    "no-injected-style": 51
+    "no-raw-colour": 2167,
+    "no-important": 3056,
+    "no-injected-style": 50
   },
   "files": {
     "src/app/ads/page.js": {
@@ -53,17 +53,10 @@
     "src/app/not-found.jsx": {
       "no-raw-colour": 4
     },
-    "src/app/online-child-psychologist/OnboardingModal.jsx": {
-      "no-raw-colour": 19
-    },
     "src/app/online-child-psychologist/[slug]/page.js": {
       "no-raw-colour": 118,
       "no-important": 22,
       "no-injected-style": 2
-    },
-    "src/app/online-child-psychologist/page.js": {
-      "no-raw-colour": 99,
-      "no-important": 126
     },
     "src/app/payment/success/page.js": {
       "no-raw-colour": 56
@@ -152,11 +145,6 @@
     "src/components/BlogTeaser.jsx": {
       "no-raw-colour": 9,
       "no-important": 69,
-      "no-injected-style": 1
-    },
-    "src/components/BookMalayaliPsychologists.jsx": {
-      "no-raw-colour": 8,
-      "no-important": 26,
       "no-injected-style": 1
     },
     "src/components/CareerDetail.jsx": {
@@ -319,10 +307,6 @@
       "no-raw-colour": 5,
       "no-important": 19,
       "no-injected-style": 1
-    },
-    "src/components/TherapistFinderParts.jsx": {
-      "no-raw-colour": 23,
-      "no-important": 41
     },
     "src/components/TherapistProfile.jsx": {
       "no-raw-colour": 41,

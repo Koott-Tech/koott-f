@@ -285,7 +285,7 @@ export const SERVICES = {
       lead: 'Sessions built around younger clients, with parents kept in the loop.',
       bullets: ['Child and adolescent psychologists', 'School, friendship and family concerns'],
       price: 'Starting from ₹749 onwards',
-      href: '/online-child-psychologist',
+      href: '/book-malayali-psychologists?expertise=child-teen',
       image: 'https://images.unsplash.com/photo-1758273240331-745ccab011a2?auto=format&fit=crop&w=900&q=70',
       imageAlt: 'A therapist talking with a young girl',
     },

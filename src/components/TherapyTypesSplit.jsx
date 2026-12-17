@@ -233,7 +233,7 @@ export default function TherapyTypesSplit({ therapyType = "individual", cmsData 
               }}
               onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#012f23')}
               onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#025545')}
-                  onClick={() => router.push('/online-child-psychologist')}
+                  onClick={() => router.push('/book-malayali-psychologists?expertise=child-teen')}
             >
               {currentContent.buttonText || "Get started"}
             </button>

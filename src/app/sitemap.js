@@ -26,7 +26,7 @@ export default async function sitemap() {
     "/counselling",
     "/get-in-touch",
     "/jobs",
-    "/online-child-psychologist",
+    // /online-child-psychologist is a 308 to the listing with "Child & teen" (story 4.1).
     "/blog",
     "/faq",
     "/events",
@@ -40,7 +40,7 @@ export default async function sitemap() {
     (route) => ({
       url: `${baseUrl}${route}`,
       changeFrequency: "monthly",
-      priority: route === "" ? 1.0 : route === "/blog" || route === "/online-child-psychologist" ? 0.9 : 0.7,
+      priority: route === "" ? 1.0 : route === "/blog" ? 0.9 : 0.7,
     })
   );
 

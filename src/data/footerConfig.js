@@ -39,7 +39,7 @@ export const DEFAULT_FOOTER = {
         { label: 'Psychiatrists', href: '/book-malayali-psychologists' },
         { label: 'Senior Psychologists', href: '/book-malayali-psychologists' },
         { label: 'Couples Therapists', href: '/online-couples-therapy' },
-        { label: 'Child and Youth Experts', href: '/online-child-psychologist' },
+        { label: 'Child and Youth Experts', href: '/book-malayali-psychologists?expertise=child-teen' },
       ],
     },
     {
@@ -66,7 +66,7 @@ export const DEFAULT_FOOTER = {
         { label: 'Adult Psychiatry', href: '/book-malayali-psychologists' },
         { label: 'Couples Therapy', href: '/online-couples-therapy' },
         { label: 'Sex Therapy', href: '/sexual-intimacy-issues' },
-        { label: 'Child & Teen Counselling', href: '/online-child-psychologist' },
+        { label: 'Child & Teen Counselling', href: '/book-malayali-psychologists?expertise=child-teen' },
         { label: 'Better Parenting', href: '/better-parenting' },
         { label: 'Psychometric Assessments', href: '/assessments' },
       ],

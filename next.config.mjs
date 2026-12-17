@@ -121,21 +121,19 @@ const nextConfig = {
         destination: '/about-us',
         permanent: true,
       },
+      // The old child-psychologist list and its aliases are the therapist listing
+      // with "Child & teen" ticked (story 4.1, requirement 11): one 308 each.
+      // The bare typo comes before the typo rule below, so it is one hop too;
+      // the profiles under /online-child-psychologist/<slug> stay (D3).
+      { source: '/online-child-psychologist', destination: '/book-malayali-psychologists?expertise=child-teen', permanent: true },
+      { source: '/online-child-psycologist', destination: '/book-malayali-psychologists?expertise=child-teen', permanent: true },
       {
         source: '/online-child-psycologist/:path*',
         destination: '/online-child-psychologist/:path*',
         permanent: true,
       },
-      {
-        source: '/psychologists',
-        destination: '/online-child-psychologist',
-        permanent: true,
-      },
-      {
-        source: '/psychologists/',
-        destination: '/online-child-psychologist',
-        permanent: true,
-      },
+      { source: '/psychologists', destination: '/book-malayali-psychologists?expertise=child-teen', permanent: true },
+      { source: '/psychologists/', destination: '/book-malayali-psychologists?expertise=child-teen', permanent: true },
 
       // ----- koott.in URLs that this app serves under a different path -------
       // All of these are live, indexed URLs on the Wix site. Keeping them alive
