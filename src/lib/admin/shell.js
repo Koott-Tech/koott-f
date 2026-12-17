@@ -3,38 +3,34 @@
  * (admin redesign S1.2). AdminShell (src/components/admin/AdminShell.jsx) reads
  * these; the nav itself is in ./nav.js.
  */
-import { dashboardFor, signInUrl } from '@/lib/staffRoles';
+import { PORTAL_ROLES, dashboardFor, signInUrl } from '@/lib/staffRoles';
 import { matchNavTitle, matchHiddenRoute } from './nav';
 
 /**
- * Who may open each area. /admin is shared; /superadmin is Finance,
- * Psychologist and its CMS; /marketing is the marketing dashboard, which
- * admins and superadmins may open too (the API allows the same three roles).
+ * Who may open an area (a portal: 'admin', 'finance', …): PORTAL_ROLES in
+ * lib/staffRoles, the one list src/proxy.js checks on the server too (story
+ * 16.1). An unknown area is treated as /admin.
  */
-export const AREA_ROLES = {
-  admin: ['admin', 'superadmin'],
-  superadmin: ['superadmin'],
-  marketing: ['marketing', 'admin', 'superadmin'],
-};
+export const areaRoles = (area) => PORTAL_ROLES[`/${area}`] || PORTAL_ROLES['/admin'];
 
 /**
  * Whether the shell may show its pages yet.
  * Returns { status: 'loading' } while auth loads, { status: 'redirect', to }
  * for someone who may not be here, and { status: 'allow' } otherwise.
- * - Signed out: to the home page, which has the sign-in. /marketing opens
- *   the sign-in popup there and comes back to the page afterwards
- *   (signInUrl(pathname)), as it did before the shell.
- * - Signed in with another role: to that role's own dashboard, or home.
+ * - Signed out (the proxy normally sends them to /staff-login first): the
+ *   site's Log In popup, coming back to the page afterwards
+ *   (signInUrl(pathname)), for every area.
+ * - Signed in with another role: to that role's own dashboard, or home; never
+ *   back to the area that just turned them away.
  */
 export function shellAccess({ isLoading, isAuthenticated, role, area = 'admin', pathname = '' }) {
   if (isLoading) return { status: 'loading' };
-  if (!isAuthenticated) return { status: 'redirect', to: area === 'marketing' ? signInUrl(pathname || '/marketing') : '/' };
-  const roles = AREA_ROLES[area] || AREA_ROLES.admin;
-  if (!roles.includes(role)) {
+  const portal = PORTAL_ROLES[`/${area}`] ? `/${area}` : '/admin';
+  if (!isAuthenticated) return { status: 'redirect', to: signInUrl(pathname || portal) };
+  if (!areaRoles(area).includes(role)) {
     const home = dashboardFor(role);
-    // Never send someone back to the area that just turned them away.
-    const to = home && !home.startsWith(`/${area}`) ? home : '/';
-    return { status: 'redirect', to };
+    const refused = (path) => path === portal || path.startsWith(`${portal}/`);
+    return { status: 'redirect', to: home && !refused(home) ? home : '/' };
   }
   return { status: 'allow' };
 }
@@ -56,14 +52,29 @@ export function isCmsEditorPath(pathname) {
 /**
  * The top bar's title for a path: the nav item that owns it and its group
  * (matchNavTitle, so titleRoles count),
- * else a hidden route (the kit pages). Anything else (an old URL) gets a
- * plain fallback.
+ * else a hidden route (the kit pages, Blog review). Anything else (an
+ * unknown address) gets its portal's name (PORTAL_TITLES).
  */
 export function pageTitleFor(pathname, role) {
   const hit = matchNavTitle(pathname, role);
   if (hit) return { title: hit.item.label, group: hit.group, href: hit.item.href };
   const hidden = matchHiddenRoute(pathname, role);
   if (hidden) return { title: hidden.label, group: hidden.group ?? null, href: hidden.href };
-  const fallback = /^\/marketing(\/|$)/.test(pathname || '') ? 'Marketing' : 'Admin';
-  return { title: fallback, group: null, href: null };
+  const portal = (pathname || '').split('/')[1];
+  return { title: PORTAL_TITLES[portal] || 'Admin', group: null, href: null };
 }
+
+/**
+ * The top bar's title on a page no menu item owns (an unknown address), by
+ * portal: the names the old layouts showed in their bars.
+ */
+export const PORTAL_TITLES = {
+  admin: 'Admin',
+  superadmin: 'Admin',
+  marketing: 'Marketing',
+  finance: 'Finance',
+  hr: 'HR',
+  operations: 'Operations',
+  staff: 'Tasks',
+  psychologist: 'Psychologist',
+};

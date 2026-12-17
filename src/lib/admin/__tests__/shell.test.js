@@ -1,21 +1,66 @@
-import { AREA_ROLES, shellAccess, isCmsEditorPath, pageTitleFor } from '@/lib/admin/shell';
+import { areaRoles, shellAccess, isCmsEditorPath, pageTitleFor, PORTAL_TITLES } from '@/lib/admin/shell';
+import * as shell from '@/lib/admin/shell';
+import { DASHBOARD_BY_ROLE, PORTAL_ROLES, dashboardFor, signInUrl } from '@/lib/staffRoles';
 
 const signedIn = (role, area) => shellAccess({ isLoading: false, isAuthenticated: true, role, area });
 
+/** Every staff role, and some that are not. */
+const ROLES = [...Object.keys(DASHBOARD_BY_ROLE), 'client', 'therapist', undefined];
+/** Every area the shell serves (each portal that has a layout with the shell). */
+const AREAS = ['admin', 'superadmin', 'marketing', 'finance', 'hr', 'operations', 'staff', 'psychologist'];
+
 describe('shellAccess', () => {
+  it('reads who may open an area from PORTAL_ROLES, the list src/proxy.js uses (16.1)', () => {
+    expect(shell.AREA_ROLES).toBeUndefined();
+    for (const area of AREAS) expect(areaRoles(area)).toBe(PORTAL_ROLES[`/${area}`]);
+    expect(areaRoles('nowhere')).toBe(PORTAL_ROLES['/admin']);
+  });
+
+  // Today's gates, written out: the shells let in exactly these (and no one else).
+  const ALLOWED = {
+    admin: ['admin', 'superadmin'],
+    superadmin: ['superadmin'],
+    marketing: ['marketing', 'admin', 'superadmin'],
+    finance: ['finance', 'admin', 'superadmin'],
+    hr: ['hr', 'admin', 'superadmin'],
+    operations: ['operations', 'admin', 'superadmin'],
+    staff: ['staff', 'admin', 'superadmin'],
+    psychologist: ['psychologist', 'superadmin'],
+  };
+
+  it.each(AREAS)('/%s: every role × this area, allowed exactly as PORTAL_ROLES says; the rest go to their own dashboard', (area) => {
+    expect([...PORTAL_ROLES[`/${area}`]].sort()).toEqual([...ALLOWED[area]].sort());
+    for (const role of ROLES) {
+      const got = signedIn(role, area);
+      if (ALLOWED[area].includes(role)) {
+        expect([role, got]).toEqual([role, { status: 'allow' }]);
+      } else {
+        const home = dashboardFor(role);
+        expect([role, got]).toEqual([role, { status: 'redirect', to: home || '/' }]);
+        // Never back to the area that refused them.
+        expect(got.to === `/${area}` || got.to.startsWith(`/${area}/`)).toBe(false);
+      }
+    }
+  });
+
   it('waits while auth loads, whoever it turns out to be', () => {
-    expect(shellAccess({ isLoading: true, isAuthenticated: false, role: undefined, area: 'admin' })).toEqual({ status: 'loading' });
-    expect(shellAccess({ isLoading: true, isAuthenticated: true, role: 'client', area: 'superadmin' })).toEqual({ status: 'loading' });
+    for (const area of AREAS) {
+      expect(shellAccess({ isLoading: true, isAuthenticated: false, role: undefined, area })).toEqual({ status: 'loading' });
+      expect(shellAccess({ isLoading: true, isAuthenticated: true, role: 'client', area })).toEqual({ status: 'loading' });
+    }
   });
 
-  it('sends a signed-out visitor home, to the sign-in', () => {
-    expect(shellAccess({ isLoading: false, isAuthenticated: false, role: undefined, area: 'admin' })).toEqual({ status: 'redirect', to: '/' });
-    expect(shellAccess({ isLoading: false, isAuthenticated: false, role: 'superadmin', area: 'superadmin' })).toEqual({ status: 'redirect', to: '/' });
-  });
-
-  it('lets admins and superadmins into /admin', () => {
-    expect(signedIn('admin', 'admin')).toEqual({ status: 'allow' });
-    expect(signedIn('superadmin', 'admin')).toEqual({ status: 'allow' });
+  it('sends a signed-out visitor to the Log In popup, coming back to the page, for every area', () => {
+    for (const area of AREAS) {
+      expect(shellAccess({ isLoading: false, isAuthenticated: false, area, pathname: `/${area}/x?y=1` }))
+        .toEqual({ status: 'redirect', to: signInUrl(`/${area}/x?y=1`) });
+      expect(shellAccess({ isLoading: false, isAuthenticated: false, role: 'superadmin', area }))
+        .toEqual({ status: 'redirect', to: signInUrl(`/${area}`) });
+    }
+    expect(shellAccess({ isLoading: false, isAuthenticated: false, area: 'marketing', pathname: '/marketing/blogs' }))
+      .toEqual({ status: 'redirect', to: '/?login=1&next=%2Fmarketing%2Fblogs' });
+    expect(shellAccess({ isLoading: false, isAuthenticated: false, area: 'admin' }))
+      .toEqual({ status: 'redirect', to: '/?login=1&next=%2Fadmin' });
   });
 
   it('lets only superadmins into /superadmin; an admin goes to /admin', () => {
@@ -23,16 +68,18 @@ describe('shellAccess', () => {
     expect(signedIn('admin', 'superadmin')).toEqual({ status: 'redirect', to: '/admin' });
   });
 
-  it("sends other staff to their own dashboard, and anyone else home", () => {
-    expect(signedIn('finance', 'admin')).toEqual({ status: 'redirect', to: '/finance' });
-    expect(signedIn('psychologist', 'superadmin')).toEqual({ status: 'redirect', to: '/psychologist' });
-    expect(signedIn('client', 'admin')).toEqual({ status: 'redirect', to: '/' });
-    expect(signedIn(undefined, 'admin')).toEqual({ status: 'redirect', to: '/' });
+  it('keeps admins out of /psychologist, as the old layout did (hasRole psychologist)', () => {
+    expect(signedIn('admin', 'psychologist')).toEqual({ status: 'redirect', to: '/admin' });
+    expect(signedIn('superadmin', 'psychologist')).toEqual({ status: 'allow' });
   });
 
-  it('lets marketing, admins and superadmins into /marketing', () => {
-    for (const role of ['marketing', 'admin', 'superadmin']) expect(signedIn(role, 'marketing')).toEqual({ status: 'allow' });
-    expect(AREA_ROLES.marketing).toEqual(['marketing', 'admin', 'superadmin']);
+  it('sends other staff to their own dashboard, and anyone else home', () => {
+    expect(signedIn('finance', 'admin')).toEqual({ status: 'redirect', to: '/finance' });
+    expect(signedIn('psychologist', 'superadmin')).toEqual({ status: 'redirect', to: '/psychologist' });
+    expect(signedIn('hr', 'finance')).toEqual({ status: 'redirect', to: '/hr' });
+    expect(signedIn('staff', 'operations')).toEqual({ status: 'redirect', to: '/staff' });
+    expect(signedIn('client', 'admin')).toEqual({ status: 'redirect', to: '/' });
+    expect(signedIn(undefined, 'admin')).toEqual({ status: 'redirect', to: '/' });
   });
 
   it('keeps marketing out of /admin and /superadmin: back to /marketing', () => {
@@ -40,22 +87,9 @@ describe('shellAccess', () => {
     expect(signedIn('marketing', 'superadmin')).toEqual({ status: 'redirect', to: '/marketing' });
   });
 
-  it('sends other roles away from /marketing to their own dashboard, or home', () => {
-    expect(signedIn('hr', 'marketing')).toEqual({ status: 'redirect', to: '/hr' });
-    expect(signedIn('operations', 'marketing')).toEqual({ status: 'redirect', to: '/operations' });
-    expect(signedIn('client', 'marketing')).toEqual({ status: 'redirect', to: '/' });
-  });
-
-  it('sends a signed-out visitor on /marketing to the sign-in popup, coming back to the page', () => {
-    expect(shellAccess({ isLoading: false, isAuthenticated: false, area: 'marketing', pathname: '/marketing/blogs' }))
-      .toEqual({ status: 'redirect', to: '/?login=1&next=%2Fmarketing%2Fblogs' });
-    expect(shellAccess({ isLoading: false, isAuthenticated: false, area: 'marketing' }))
-      .toEqual({ status: 'redirect', to: '/?login=1&next=%2Fmarketing' });
-  });
-
   it('treats an unknown area as /admin', () => {
     expect(signedIn('admin', 'nowhere')).toEqual({ status: 'allow' });
-    expect(AREA_ROLES.superadmin).toEqual(['superadmin']);
+    expect(signedIn('hr', 'nowhere')).toEqual({ status: 'redirect', to: '/hr' });
   });
 });
 
@@ -126,5 +160,18 @@ describe('pageTitleFor', () => {
   it('falls back for pages outside the nav', () => {
     expect(pageTitleFor('/admin/no-such-page', 'admin')).toEqual({ title: 'Admin', group: null, href: null });
     expect(pageTitleFor('/superadmin/finance', 'admin')).toEqual({ title: 'Admin', group: null, href: null });
+  });
+
+  it('titles the portals that joined the shell (16.1): menu items, then the portal\'s name', () => {
+    expect(pageTitleFor('/hr/teams', 'hr')).toEqual({ title: 'Teams', group: 'People', href: '/hr/teams' });
+    expect(pageTitleFor('/operations', 'operations')).toEqual({ title: 'Today', group: null, href: '/operations' });
+    expect(pageTitleFor('/finance/doctors/p1', 'finance')).toMatchObject({ title: 'Doctors', group: null });
+    expect(pageTitleFor('/psychologist/blog-review', 'psychologist')).toMatchObject({ title: 'Blog review', group: null });
+    expect(pageTitleFor('/hr/teams', 'admin')).toMatchObject({ title: 'Teams', group: 'People' });
+    const NAMES = { finance: 'Finance', hr: 'HR', operations: 'Operations', staff: 'Tasks', psychologist: 'Psychologist', marketing: 'Marketing', admin: 'Admin', superadmin: 'Admin' };
+    expect(PORTAL_TITLES).toEqual(NAMES);
+    for (const [portal, title] of Object.entries(NAMES)) {
+      expect(pageTitleFor(`/${portal}/nope`, portal === 'superadmin' ? 'superadmin' : portal)).toEqual({ title, group: null, href: null });
+    }
   });
 });

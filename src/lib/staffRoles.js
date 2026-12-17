@@ -69,9 +69,9 @@ export function staffDestination(role, from) {
 /**
  * Who may open each staff portal, by its first path segment (story 10.3, SF-04): the
  * Next server refuses everyone else before any of the page is sent (src/proxy.js), with
- * the role koott-b reads from the account. The same roles the portals' own shells let in
- * (lib/admin/shell AREA_ROLES, DashboardShell, the finance and therapist layouts, which
- * let a superadmin in through hasRole) and koott-b's routes allow.
+ * the role koott-b reads from the account. The one list: the staff shell checks the same
+ * roles in the browser (lib/admin/shell shellAccess, story 16.1), and koott-b's routes
+ * allow them.
  */
 const ALL_STAFF = Object.keys(DASHBOARD_BY_ROLE);
 export const PORTAL_ROLES = {

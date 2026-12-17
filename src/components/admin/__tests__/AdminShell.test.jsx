@@ -92,11 +92,11 @@ describe('AdminShell', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('sends a signed-out visitor home and an admin away from /superadmin', () => {
+  it('sends a signed-out visitor to the Log In popup (coming back here) and an admin away from /superadmin', () => {
     mockAuth = authAs(null);
     const { unmount } = render(<AdminShell area="admin"><p>secret</p></AdminShell>);
     expect(screen.queryByText('secret')).not.toBeInTheDocument();
-    expect(replace).toHaveBeenCalledWith('/');
+    expect(replace).toHaveBeenCalledWith('/?login=1&next=%2Fadmin%2Fbookings');
     unmount();
 
     replace.mockClear();
