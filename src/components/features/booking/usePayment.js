@@ -20,6 +20,7 @@ import { RAZORPAY_THEME_COLOUR } from '@/styles/paymentTheme';
 import { ageFromYear } from '@/components/features/login/AboutYouForm';
 import { TYPE_LABEL, bookingForBody, itemKindOf, readType } from './constants';
 import { confirmPayment, loadRazorpay } from './payment';
+import { holdLeft } from './holdClock';
 
 export function usePayment({
   therapist, name, unitPrice, slot, plan, kind, about, verified, accountPhone, sessionMode, sessionPlace, who, someone,
@@ -38,7 +39,7 @@ export function usePayment({
   const [blockedPlan, setBlockedPlan] = useState(null);
   const [payFailed, setPayFailed] = useState(null);
   const [heldUntil, setHeldUntil] = useState(null);
-  const [heldLeft, setHeldLeft] = useState('');
+  const [held, setHeld] = useState({ until: null, left: '' });
   const [payStage, setPayStage] = useState(null); // 'order' | 'opening' | 'confirming'
   const [pkgMode, setPkgMode] = useState(null);
   const [pkgErr, setPkgErr] = useState('');
@@ -71,20 +72,22 @@ export function usePayment({
     }
   }, []);
 
-  // The hold's countdown on the payment-failed screen, to the real expiry of the lock.
+  /* The hold strip's countdown on the Failed state, to the real expiry of the lock
+     (story 4.3: holdClock; '' at 00:00, so the strip goes at once). */
   useEffect(() => {
     if (!payFailed || !heldUntil) return undefined;
+    let id = null;
     const tick = () => {
-      const left = new Date(heldUntil).getTime() - Date.now();
-      if (left <= 0) { setHeldLeft(''); return; }
-      const m = Math.floor(left / 60000);
-      const sec = Math.floor((left % 60000) / 1000);
-      setHeldLeft(`${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`);
+      const left = holdLeft(heldUntil, Date.now());
+      setHeld({ until: heldUntil, left });
+      if (!left && id) { clearInterval(id); id = null; }
     };
     tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    id = setInterval(tick, 1000);
+    return () => { if (id) clearInterval(id); };
   }, [payFailed, heldUntil]);
+  // Only this failure's own hold counts (a closed state or another order shows none).
+  const heldLeft = payFailed && heldUntil && held.until === heldUntil ? held.left : '';
 
   const applyCoupon = useCallback(async (amount) => {
     const code = couponText.trim().toUpperCase();
@@ -146,7 +149,8 @@ export function usePayment({
       });
       if (order && order.success === false) throw Object.assign(new Error(order.message), { code: order.code });
       const o = order?.data ?? order;
-      if (o?.slotHeldUntil) setHeldUntil(o.slotHeldUntil);
+      // Each order's own hold (story 4.3): an order with none shows no strip.
+      setHeldUntil(o?.slotHeldUntil || null);
 
       setPayStage('opening');
       await razorpayReady;
@@ -286,10 +290,15 @@ export function usePayment({
     if (pendingPay && user) { setPendingPay(false); pay(); }
   }, [pendingPay, user, pay]);
 
+  /* The Failed state's ways on (story 4.3). Try again: closes it and pays again
+     through the same pay() path (a new order; koott-b replaces this client's earlier
+     hold on the slot). closeFailed (the header's Back, Esc): closes it onto Review;
+     nothing is sent, and paying from Review makes a new order with what it shows. */
   const retryPayment = () => { setPayFailed(null); pay(); };
+  const closeFailed = useCallback(() => { setPayFailed(null); }, []);
 
   return {
-    pay, paying, payErr, payBlocked, payFailed, heldLeft, payStage, retryPayment,
+    pay, paying, payErr, payBlocked, payFailed, heldLeft, payStage, retryPayment, closeFailed,
     pkgMode, pkgErr, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession,
     paidDone, setPendingPay,
     coupon, couponText, setCouponText, couponState, couponErr, setCouponErr, applyCoupon, removeCoupon,
