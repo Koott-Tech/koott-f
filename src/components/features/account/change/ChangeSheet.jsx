@@ -23,7 +23,7 @@
  * "Moved to <day>, <time>" in the client's zone, a switch with today's toast.
  */
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { clientApi } from '@/lib/api/client';
 import { clearClientReads } from '@/lib/api/useApi';
 import { Sheet } from '@/components/primitives/Sheet';
@@ -53,6 +53,22 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
     clearClientReads();
     onChanged?.();
   }, [onChanged]);
+
+  // A step that replaces the control in focus (Change Date & Time, Cancel this
+  // session, Send a request…) would drop focus to the page behind; it goes to the
+  // dialog instead, so Tab and screen readers stay in the sheet (3.11).
+  const bodyRef = useRef(null);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!isOpen || !el || typeof MutationObserver === 'undefined') return undefined;
+    const keep = () => {
+      const dialog = el.closest('[role="dialog"]');
+      if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
+    };
+    const watch = new MutationObserver(keep);
+    watch.observe(el, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [isOpen]);
 
   if (!session) return null;
 
@@ -137,7 +153,7 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
       title={title}
       description={sessionLine(session)}
     >
-      <div data-change-sheet="" data-step={view.step}>{body}</div>
+      <div ref={bodyRef} data-change-sheet="" data-step={view.step}>{body}</div>
     </Sheet>
   );
 }
