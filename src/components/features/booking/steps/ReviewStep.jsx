@@ -32,12 +32,14 @@ const Chevron = () => <span className={s.chev}><Icon name="chevron-right" size={
  * price row, Mode with its icon and length, a split Date | Time row with the zone
  * chip and the end time; each row opens its edit sheet. Then the coupon card, the
  * Bill (Plan Total, pack discount, coupon, "Govt. Taxes" when GST is on, Total,
- * "You saved"), and Good to know with the hours from lib/policy.
+ * "You saved"), and Good to know with the hours from lib/policy. `coupon` is the code
+ * kept (the card); the bill's coupon line follows `bill` only (H89: while a kept code
+ * is re-checked for a new plan, the bill carries no coupon).
  */
 export function ReviewStep({
   name, photo, role, initials, onTherapist,
   kind, plan, planName, pkgMode, slot, tz, zone, sessionPlace, sessionMode, clinicAddress,
-  bill, coupon, onCoupon, onRemoveCoupon, onEdit,
+  bill, coupon, couponNote = '', onCoupon, onRemoveCoupon, onEdit,
 }) {
   const minutes = SESSION_MINUTES[kind] || 50;
   const sessions = bill.sessions;
@@ -117,6 +119,8 @@ export function ReviewStep({
           <Chevron />
         </button>
       ))}
+      {/* H89: a kept code that no longer holds for the plan now chosen, in koott-b's words. */}
+      {!pkgMode && couponNote && <p className={s.couponNote} role="status" data-coupon-note="">{couponNote}</p>}
 
       <Bill total={inr(bill.total)} saved={bill.saved > 0 ? `You saved ${inr(bill.saved)} on this booking` : null}>
         <PriceRow
@@ -124,10 +128,10 @@ export function ReviewStep({
           detail={sessions > 1 ? `(${sessions} session x ${inr(bill.unit)})` : null}
           value={inr(bill.planTotal)}
           strong
-          rule={bill.packDiscount > 0 || coupon || bill.taxMode !== 'off' ? 'dashed' : undefined}
+          rule={bill.packDiscount > 0 || bill.couponDiscount > 0 || bill.taxMode !== 'off' ? 'dashed' : undefined}
         />
         {bill.packDiscount > 0 && <PriceRow label="Pack discount" value={`− ${inr(bill.packDiscount)}`} tone="discount" tag />}
-        {coupon && <PriceRow label="Coupon" value={`− ${inr(bill.couponDiscount)}`} tone="discount" tag />}
+        {bill.couponDiscount > 0 && <PriceRow label="Coupon" value={`− ${inr(bill.couponDiscount)}`} tone="discount" tag />}
         {bill.taxMode !== 'off' && <PriceRow label="Govt. Taxes" value={inr(bill.taxAmount)} tone="muted" tag />}
       </Bill>
 

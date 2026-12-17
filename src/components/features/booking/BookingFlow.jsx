@@ -238,7 +238,8 @@ export default function BookingFlow({ slug }) {
             onTherapist={() => f.router.push('/book-malayali-psychologists')}
             kind={kind} plan={plan} planName={planName} pkgMode={pkgMode} slot={slot} tz={tz} zone={zone}
             sessionPlace={f.sessionPlace} sessionMode={f.sessionMode} clinicAddress={clinicAddress}
-            bill={bill} coupon={f.coupon} onCoupon={() => f.setCouponOpen(true)} onRemoveCoupon={f.removeCoupon}
+            bill={bill} coupon={f.heldCoupon} couponNote={f.couponNote}
+            onCoupon={() => { f.setCouponNote(''); f.setCouponOpen(true); }} onRemoveCoupon={f.removeCoupon}
             onEdit={f.openEdit}
           />
           {f.payErr && <p className={b.error}>{f.payErr}</p>}
@@ -257,7 +258,7 @@ export default function BookingFlow({ slug }) {
               Chat with us
             </Button>
           ) : (
-            <Button size="lg" fullWidth className={b.payButton} isDisabled={f.paying || !payReady} onPress={f.pay}>
+            <Button size="lg" fullWidth className={b.payButton} isDisabled={f.paying || !payReady || f.couponChecking} onPress={f.pay}>
               {f.paying ? 'Starting payment…' : `Pay ${inr(bill.total)}`}
               <span className={`${b.sheen} km-loop-sheen`} aria-hidden="true" />
             </Button>

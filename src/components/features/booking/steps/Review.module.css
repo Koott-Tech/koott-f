@@ -140,3 +140,11 @@ button.coupon { cursor: pointer; }
 .gtkLine::before { content: ''; flex: none; width: 4px; height: 12px; border-radius: var(--radius-k-full); background: var(--color-k-border-strong); }
 .terms { margin: var(--spacing-k-4) 0 0; color: var(--color-k-text-tertiary); font-size: var(--text-k-caption); line-height: var(--text-k-caption--line-height); }
 .terms a { color: var(--k-green-700); text-decoration: underline; text-underline-offset: 2px; }
+
+/* H89: a kept code dropped after a plan change, in koott-b's words (the coupon sheet's error look). */
+.couponNote {
+  margin: 0;
+  color: var(--color-k-text-error);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
