@@ -22,7 +22,8 @@
  * sheet, the ⋮ menu), so the lime primary, forest label and black-60 scrim reach them.
  *
  * Live, the same calls and bodies as before: /clients/profile, /clients/sessions,
- * /clients/packages; the note at /clients/sessions/:id/note; the calendar file and
+ * /clients/packages (a failed sessions or packs read shows StateBlock's error with Try
+ * again in place of those two blocks, story 5.1); the note at /clients/sessions/:id/note; the calendar file and
  * link at /clients/sessions/:id/calendar(.ics). The three change actions open the
  * session's own page, where "Reschedule or cancel" leads to the 24-hour rules (5.2
  * brings a sheet). Log out signs out and goes Home.
@@ -35,6 +36,7 @@ import { clientApi } from '@/lib/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { PackCard, packValidity } from '@/components/composites/PackCard';
 import { SessionCard } from '@/components/composites/SessionCard';
+import { StateBlock } from '@/components/composites/StateBlock';
 import { Avatar } from '@/components/primitives/Avatar';
 import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
@@ -152,25 +154,46 @@ export default function Account() {
   const browserTz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || IST, []);
   const tz = profile?.time_zone || browserTz;
 
+  /* The profile is an extra: without it the name falls back to the signed-in user's, as
+     before. The sessions and packs are not (story 5.1): if either read fails, the two
+     blocks they fill become one StateBlock error, never "No session booked yet", and
+     Try again re-runs both (not the profile). */
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    clientApi.getProfile().catch(() => null).then((p) => {
+      if (live) setProfile(p?.data?.client || p?.data?.profile || p?.data || null);
+    });
+    return () => { live = false; };
+  }, []);
+
   useEffect(() => {
     let live = true;
     (async () => {
       try {
-        const [p, s, k] = await Promise.all([
-          clientApi.getProfile().catch(() => null),
-          clientApi.getSessions({ page: 1, limit: 50 }).catch(() => null),
-          clientApi.getClientPackages().catch(() => null),
+        const [s, k] = await Promise.all([
+          clientApi.getSessions({ page: 1, limit: 50 }),
+          clientApi.getClientPackages(),
         ]);
         if (!live) return;
-        setProfile(p?.data?.client || p?.data?.profile || p?.data || null);
         setSession(nextSessionOf(s?.data?.sessions || s?.data || [], Date.now()));
         // The endpoint answers with data.clientPackages; the other two names are older shapes.
         setPack(openPackOf(k?.data?.clientPackages || k?.data?.packages || k?.data || []));
+      } catch {
+        if (live) setFailed(true);
       } finally {
         if (live) setLoading(false);
       }
     })();
     return () => { live = false; };
+  }, [attempt]);
+
+  const retry = useCallback(() => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
   }, []);
 
   const fullName = nameOf(profile) || nameOf(user) || user?.email || 'Your account';
@@ -253,8 +276,11 @@ export default function Account() {
             {/* On a laptop these two become the main column; on a phone the wrapper is
                 display:contents, so they sit straight in the body's column. */}
             <div className={styles.main}>
+              {/* 3 and 4 could not be read (story 5.1): the error, with Try again. */}
+              {failed && !loading ? <StateBlock state="error" onRetry={retry} /> : null}
+
               {/* 3 — session pack */}
-              {loading && !pack ? <Skeleton shape="block" className={styles.skeleton} /> : pack ? (
+              {failed && !loading ? null : loading && !pack ? <Skeleton shape="block" className={styles.skeleton} /> : pack ? (
                 <PackCard
                   total={packTotal || packLeft}
                   left={packLeft}
@@ -264,7 +290,7 @@ export default function Account() {
               ) : null}
 
               {/* 4 — the next session */}
-              {loading && !session ? <Skeleton shape="block" className={styles.skeleton} /> : session ? (
+              {failed && !loading ? null : loading && !session ? <Skeleton shape="block" className={styles.skeleton} /> : session ? (
                 <div className={styles.next}>
                   <SessionCard
                     variant="next"

@@ -25,11 +25,12 @@
  * without a method the words say "the account you paid from", as before.
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { goBack } from '@/lib/clientJourney';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api/client';
 import { Bill, PriceRow } from '@/components/composites/Bill';
+import { StateBlock } from '@/components/composites/StateBlock';
 import { MoneyCard } from '@/components/composites/MoneyCard';
 import { Copy } from '@/components/composites/SessionCard';
 import { Avatar } from '@/components/primitives/Avatar';
@@ -63,10 +64,11 @@ export function refundMark(r) {
 /** The booking a refund belongs to: the session's id, shortened; copy takes it whole. */
 const bookingOf = (r) => String(r.session_id || r.id);
 
-/** The client's refunds, once, after hydration: 'loading' | 'ready' | 'error'. */
+/** The client's refunds, after hydration: 'loading' | 'ready' | 'error'; retry reads again (5.1). */
 function useRefunds() {
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -80,8 +82,12 @@ function useRefunds() {
       }
     })();
     return () => { live = false; };
+  }, [attempt]);
+  const retry = useCallback(() => {
+    setStatus('loading');
+    setAttempt((n) => n + 1);
   }, []);
-  return { rows, status };
+  return { rows, status, retry };
 }
 
 function HelpButton({ glass = false }) {
@@ -97,7 +103,7 @@ function HelpButton({ glass = false }) {
 
 export default function Refunds() {
   const router = useRouter();
-  const { rows, status } = useRefunds();
+  const { rows, status, retry } = useRefunds();
   const open = rows.filter(isOpen);
   const closed = rows.filter((r) => !isOpen(r));
 
@@ -131,7 +137,7 @@ export default function Refunds() {
               <Skeleton shape="block" className={shell.skeleton} />
             </div>
           )}
-          {status === 'error' && <div className={shell.note} role="alert"><p className={shell.noteText}>We couldn’t load your refunds just now.</p></div>}
+          {status === 'error' && <StateBlock state="error" onRetry={retry} />}
           {status === 'ready' && rows.length === 0 && <div className={shell.note}><p className={shell.noteText}>No refunds on your account.</p></div>}
 
           {open.length > 0 && <h2 className={styles.group}>In progress</h2>}
@@ -173,7 +179,7 @@ function Timeline({ refund }) {
 
 export function RefundDetails({ refundId }) {
   const router = useRouter();
-  const { rows, status: readStatus } = useRefunds();
+  const { rows, status: readStatus, retry } = useRefunds();
   const r = readStatus === 'ready' ? rows.find((x) => String(x.id) === String(refundId)) || null : null;
   const status = readStatus === 'ready' && !r ? 'missing' : readStatus;
   // Story 3.12: back through in-app history, else Refunds.
@@ -191,9 +197,9 @@ export function RefundDetails({ refundId }) {
           <div className={shell.body}>
             {status === 'loading'
               ? <div aria-busy="true" aria-label="Loading your refund"><Skeleton shape="block" className={shell.skeleton} /></div>
-              : (
-                <div className={shell.note} role={status === 'error' ? 'alert' : undefined}>
-                  <p className={shell.noteText}>{status === 'missing' ? 'We couldn’t find that refund.' : 'We couldn’t load that refund just now.'}</p>
+              : status === 'error' ? <StateBlock state="error" onRetry={retry} /> : (
+                <div className={shell.note}>
+                  <p className={shell.noteText}>We couldn’t find that refund.</p>
                 </div>
               )}
           </div>

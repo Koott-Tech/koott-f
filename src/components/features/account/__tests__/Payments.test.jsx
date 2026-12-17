@@ -111,7 +111,8 @@ test('loading, then an error with Try again, which runs the one read again', asy
   render(<Payments />);
   expect(screen.getByLabelText('Loading your payments')).toHaveAttribute('aria-busy', 'true');
   await act(async () => { fail(new Error('down')); });
-  expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load your payments just now.');
+  expect(screen.getByRole('alert')).toHaveTextContent("We couldn't load this. Try again, or chat with us."); // StateBlock's error (story 5.1)
+  expect(screen.queryByText('No payments yet. Sessions you book and pay for will show here.')).not.toBeInTheDocument();
   api.getPayments.mockResolvedValueOnce({ data: { payments: [row()] } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
   expect(api.getPayments).toHaveBeenCalledTimes(2);

@@ -158,6 +158,36 @@ describe('the next session card', () => {
   });
 });
 
+describe('a read that fails (story 5.1)', () => {
+  test('sessions or packs fail: one error block with Try again, never "No session booked yet"; Try again re-runs those two only', async () => {
+    api.getProfile.mockResolvedValue({ data: { client: PROFILE } });
+    api.getSessions.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 500 })).mockResolvedValue({ data: { sessions: [NEXT] } });
+    api.getClientPackages.mockResolvedValue({ data: { clientPackages: [PACK] } });
+    await act(async () => { render(<Account />); });
+    expect(document.querySelector('[data-state="error"]')).toBeInTheDocument();
+    expect(screen.getByText("We couldn't load this. Try again, or chat with us.")).toBeInTheDocument();
+    expect(screen.queryByText('No session booked yet.')).toBeNull();
+    expect(document.querySelector('[data-pack-card]')).toBeNull();
+    // Who you are still shows (the profile read did not fail).
+    expect(screen.getByRole('heading', { level: 1, name: 'Asha Menon' })).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
+    expect(api.getSessions).toHaveBeenCalledTimes(2);
+    expect(api.getClientPackages).toHaveBeenCalledTimes(2);
+    expect(api.getProfile).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-state="error"]')).toBeNull();
+    expect(document.querySelector('[data-pack-card]')).toBeInTheDocument();
+  });
+
+  test('a failed profile read alone keeps the old fallback, no error block', async () => {
+    api.getProfile.mockRejectedValue(new Error('down'));
+    api.getSessions.mockResolvedValue({ data: { sessions: [NEXT] } });
+    api.getClientPackages.mockResolvedValue({ data: { clientPackages: [PACK] } });
+    await act(async () => { render(<Account />); });
+    expect(document.querySelector('[data-state="error"]')).toBeNull();
+    expect(document.querySelector('[data-pack-card]')).toBeInTheDocument();
+  });
+});
+
 describe('the helpers', () => {
   test('prettyPhone prints an Indian mobile as the design does', () => {
     expect(prettyPhone('+919876543210')).toBe('(+91) 98765 43210');

@@ -117,13 +117,18 @@ describe('Refunds', () => {
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 
-  test('loading, then an error', async () => {
+  test('loading, then StateBlock\'s error (never "No refunds"), and Try again reads again (story 5.1)', async () => {
     let fail;
     api.getRefunds.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
     render(<Refunds />);
     expect(screen.getByLabelText('Loading your refunds')).toHaveAttribute('aria-busy', 'true');
     await act(async () => { fail(new Error('down')); });
-    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load your refunds just now.');
+    expect(screen.getByRole('alert')).toHaveTextContent("We couldn't load this. Try again, or chat with us.");
+    expect(screen.queryByText('No refunds on your account.')).not.toBeInTheDocument();
+    api.getRefunds.mockResolvedValueOnce({ data: { refunds: [] } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
+    expect(api.getRefunds).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('No refunds on your account.')).toBeInTheDocument();
   });
 });
 
@@ -200,10 +205,15 @@ describe('Refund details', () => {
     expect(screen.getByText('We couldn’t find that refund.')).toBeInTheDocument();
   });
 
-  test('a failed read', async () => {
-    api.getRefunds.mockRejectedValue(new Error('down'));
+  test('a failed read: StateBlock\'s error with Try again (story 5.1)', async () => {
+    api.getRefunds.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce({ data: { refunds: [OPEN] } });
     await open(OPEN_ID);
-    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load that refund just now.');
+    expect(screen.getByRole('alert')).toHaveTextContent("We couldn't load this. Try again, or chat with us.");
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
+    expect(api.getRefunds).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('[data-state="error"]')).toBeNull();
+    expect(screen.queryByText('We couldn’t find that refund.')).not.toBeInTheDocument();
+    expect(screen.getByText('Refund on its way')).toBeInTheDocument();
   });
 });
 

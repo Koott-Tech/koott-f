@@ -30,6 +30,7 @@ import { useRouter } from 'next/navigation';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { clientApi } from '@/lib/api/client';
 import { SessionCard } from '@/components/composites/SessionCard';
+import { StateBlock } from '@/components/composites/StateBlock';
 import { Button } from '@/components/primitives/Button';
 import { IconButton } from '@/components/primitives/IconButton';
 import { Segment, Segmented, SegmentedList } from '@/components/primitives/Segmented';
@@ -76,6 +77,7 @@ export default function MySessions() {
   const [rows, setRows] = useState([]);
   const [refunds, setRefunds] = useState([]);
   const [status, setStatus] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState(0);
   const [tab, setTab] = useState('upcoming');
   const [rating, setRating] = useState({});
@@ -103,6 +105,12 @@ export default function MySessions() {
       }
     })();
     return () => { live = false; };
+  }, [attempt]);
+
+  // Story 5.1: a failed read is StateBlock's error; Try again puts the skeleton back.
+  const retry = useCallback(() => {
+    setStatus('loading');
+    setAttempt((n) => n + 1);
   }, []);
 
   const { upcoming, past } = useMemo(() => splitSessions(rows, now), [rows, now]);
@@ -185,7 +193,7 @@ export default function MySessions() {
       return <div className={styles.list}><Skeleton shape="block" className={styles.skeleton} /><Skeleton shape="block" className={styles.skeleton} /></div>;
     }
     if (status === 'error') {
-      return <div className={styles.note}><p className={styles.noteText}>We couldn’t load your sessions just now. Please refresh to try again.</p></div>;
+      return <StateBlock state="error" onRetry={retry} />;
     }
     if (list.length === 0) {
       return (

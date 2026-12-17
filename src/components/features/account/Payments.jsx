@@ -26,6 +26,7 @@ import { goBack } from '@/lib/clientJourney';
 import { useRouter } from 'next/navigation';
 import { clientApi } from '@/lib/api/client';
 import { MoneyCard } from '@/components/composites/MoneyCard';
+import { StateBlock } from '@/components/composites/StateBlock';
 import { Button } from '@/components/primitives/Button';
 import { IconButton } from '@/components/primitives/IconButton';
 import { Skeleton } from '@/components/primitives/Skeleton';
@@ -106,12 +107,7 @@ export default function Payments() {
             </div>
           )}
 
-          {status === 'error' && (
-            <div className={styles.note} role="alert">
-              <p className={styles.noteText}>We couldn’t load your payments just now.</p>
-              <Button kind="secondary" size="sm" onPress={retry}>Try again</Button>
-            </div>
-          )}
+          {status === 'error' && <StateBlock state="error" onRetry={retry} />}
 
           {status === 'ready' && rows.length === 0 && (
             <div className={styles.note}>

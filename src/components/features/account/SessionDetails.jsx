@@ -38,6 +38,7 @@ import { useRouter } from 'next/navigation';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { clientApi } from '@/lib/api/client';
 import { Bill, PriceRow } from '@/components/composites/Bill';
+import { StateBlock } from '@/components/composites/StateBlock';
 import { PackCard, packValidity } from '@/components/composites/PackCard';
 import { SessionCard } from '@/components/composites/SessionCard';
 import { Avatar } from '@/components/primitives/Avatar';
@@ -103,6 +104,7 @@ export default function SessionDetails({ sessionId }) {
   const [invoiceBusy, setInvoiceBusy] = useState(false);
   const [invoiceError, setInvoiceError] = useState('');
   const [status, setStatus] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
   const [stars, setStars] = useState(0);
   const [rated, setRated] = useState(false);
   const [rateBusy, setRateBusy] = useState(false);
@@ -137,12 +139,18 @@ export default function SessionDetails({ sessionId }) {
         const packs = k?.data?.clientPackages || k?.data?.packages || [];
         const group = s.package_group_id || s.package_id;
         setPack((Array.isArray(packs) ? packs : []).find((p) => p.id === group || p.package_id === s.package_id) || null);
-      } catch {
-        if (live) setStatus('error');
+      } catch (err) {
+        // Story 5.1: koott-b's 404 is "not found", not a failed read.
+        if (live) setStatus(err?.status === 404 ? 'missing' : 'error');
       }
     })();
     return () => { live = false; };
-  }, [sessionId]);
+  }, [sessionId, attempt]);
+
+  const retry = useCallback(() => {
+    setStatus('loading');
+    setAttempt((n) => n + 1);
+  }, []);
 
   /* This session's receipt, from the client's receipts. Its own loading and error
      states, and a retry, so View invoice never just does nothing. */
@@ -234,9 +242,11 @@ export default function SessionDetails({ sessionId }) {
             <IconButton icon="chevron-left" aria-label="Go back" onPress={toSessions} />
           </div>
           <div className={shell.body}>
-            {status === 'loading' ? <Skeleton shape="block" className={shell.skeleton} /> : (
+            {status === 'loading' ? <Skeleton shape="block" className={shell.skeleton} /> : status === 'error' ? (
+              <StateBlock state="error" onRetry={retry} />
+            ) : (
               <div className={shell.note}>
-                <p className={shell.noteText}>{status === 'missing' ? 'We couldn’t find that session.' : 'We couldn’t load that session just now.'}</p>
+                <p className={shell.noteText}>We couldn’t find that session.</p>
               </div>
             )}
           </div>

@@ -180,10 +180,21 @@ describe('what goes wrong', () => {
     await act(async () => { render(<SessionDetails sessionId="nope" />); });
     expect(screen.getByText('We couldn’t find that session.')).toBeInTheDocument();
   });
-  test('a failed load keeps today’s words', async () => {
-    api.getSession.mockRejectedValue(new Error('down'));
+  test('koott-b\'s 404 is "not found", not a failed read (story 5.1)', async () => {
+    api.getSession.mockRejectedValue(Object.assign(new Error('Session not found'), { status: 404 }));
+    api.getReceipts.mockResolvedValue({ data: { receipts: [] } });
+    await act(async () => { render(<SessionDetails sessionId="gone" />); });
+    expect(screen.getByText('We couldn’t find that session.')).toBeInTheDocument();
+    expect(document.querySelector('[data-state="error"]')).toBeNull();
+  });
+  test('a failed load is StateBlock\'s error; Try again reads it again (story 5.1)', async () => {
+    api.getSession.mockRejectedValueOnce(Object.assign(new Error('down'), { status: 500 }));
     api.getReceipts.mockResolvedValue({ data: { receipts: [] } });
     await act(async () => { render(<SessionDetails sessionId="x" />); });
-    expect(screen.getByText('We couldn’t load that session just now.')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent("We couldn't load this. Try again, or chat with us.");
+    api.getSession.mockResolvedValueOnce({ data: null });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
+    expect(api.getSession).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('We couldn’t find that session.')).toBeInTheDocument();
   });
 });
