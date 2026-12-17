@@ -1,0 +1,100 @@
+/* The listing's "Resume your booking" (story 4.1): the shared TherapistCard's
+   shape (Figma card 10388:8267: white, a 1px border-default edge, 24 radius, 6
+   padding, the sm shadow; stat tiles neutral-25, 8 radius, Figtree 12/16 label
+   over 14/18 value). Tokens only. */
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  width: 100%;
+  padding: 6px;
+  border: var(--k-stroke-default) solid var(--color-k-border-default);
+  border-radius: 24px;
+  background: var(--k-neutral-0);
+  box-shadow: var(--shadow-k-sm);
+  font-family: var(--font-k-sans);
+  color: var(--color-k-text-primary);
+  text-align: left;
+}
+.card * { box-sizing: border-box; }
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-12);
+  border-radius: 18px;
+  background: var(--color-k-surface-lime-soft);
+}
+.photo {
+  flex: none;
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  object-fit: cover;
+  object-position: 50% 12%;
+  background: var(--k-neutral-0);
+}
+.initials {
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-k-text-brand);
+}
+.who { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.pill {
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--k-neutral-0);
+  color: var(--color-k-text-brand);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.name { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.09px; }
+.role { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--color-k-text-tertiary); }
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: var(--color-k-text-tertiary);
+  cursor: pointer;
+}
+.close svg { stroke: currentColor; stroke-width: 2; stroke-linecap: round; fill: none; }
+.close:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: -4px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0;
+  padding: 0 8px;
+}
+.tile {
+  min-width: 0;
+  padding: var(--spacing-k-8);
+  border-radius: var(--radius-k-8);
+  background: var(--k-neutral-25);
+}
+.tile dt { margin: 0; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-k-text-tertiary); }
+.tile dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; line-height: 18px; color: var(--color-k-text-primary); overflow-wrap: anywhere; }
+.sub { display: block; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-k-text-tertiary); }
+.tile dd.isNext { color: var(--color-k-status-success-text); }
+.tile dd.isWarn { color: var(--color-k-status-warning-text); }
+
+.foot { padding: 0 8px 8px; }

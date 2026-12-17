@@ -1,0 +1,166 @@
+// The therapist listing (story 4.1, requirement 15), at 390 and 1280 on the
+// production build with the mock backend: the bare URL shows every fixture
+// therapist; a chip opens the sheet on its pane; ticking then closing changes
+// nothing; Apply filters the list, writes the URL, counts the chip and turns
+// "Filters" green; Clear All then Apply empties the URL; a reload keeps the
+// filters; nobody matching shows the empty state; Home's applied filters ride
+// "View all therapists"; /lp's Book link applies its concern; the old child
+// list is one 308 to "Child & teen"; axe at both widths.
+//
+// "Load more" (12 a batch, focus on the first new card) and the error state
+// (Try again, Chat with us) are Listing.test.jsx's: the server reads the list
+// from the shared HTTP mock, so a 30-therapist or failing list would change
+// Home's journeys running beside this one. Here the six fixtures show the end line.
+
+import { expect, test } from '@playwright/test';
+import { scanScreen } from './support/axe.mjs';
+import { startJourney, unexpectedMisses } from './support/journey.mjs';
+
+const LISTING = '/book-malayali-psychologists';
+const CHILD = `${LISTING}?expertise=child-teen`;
+const ALL = ['Meera Nair', 'Arjun Varma', 'Lakshmi Pillai', 'Rahul Menon', 'Anjali Thomas', 'Joseph Kurian'];
+
+const names = (page) => page.locator('[data-therapist-grid] [data-therapist-card]').evaluateAll(
+  (cards) => cards.map((c) => c.querySelector('[class*="name"]')?.textContent?.trim()),
+);
+const search = (page) => new URL(page.url()).search;
+
+for (const width of [390, 1280]) {
+  test.describe(`the therapist listing at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`chips, the staged sheet and filters in the URL at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      const chips = page.locator('[data-listing] [data-filter-chip-row]');
+      const sheet = page.getByRole('dialog', { name: 'Filters' });
+
+      await test.step('the bare URL: every therapist, Any everywhere, the hidden h1, the end line', async () => {
+        await page.goto(LISTING);
+        await expect.poll(() => names(page)).toEqual(ALL);
+        await expect(page.getByRole('heading', { level: 1, name: 'Find your malayali psychologist' })).toHaveCount(1);
+        await expect(page.getByText('That’s everyone for now')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
+        await expect(chips.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('data-active', '');
+        await expect(page.getByRole('searchbox', { name: 'Search for a therapist or a concern' })).toHaveAttribute('placeholder', 'Search for therapists');
+        await scanScreen(page, `Listing @${width}`);
+      });
+
+      await test.step('a chip opens the sheet on its pane; ticking then closing changes nothing', async () => {
+        await chips.getByRole('button', { name: 'Expertise' }).click();
+        await expect(sheet).toBeVisible();
+        await expect(sheet.getByRole('tab')).toHaveText(['Conditions', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
+        await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
+        await sheet.locator('label', { hasText: 'Child & teen' }).click();
+        await page.keyboard.press('Escape');
+        await expect(sheet).toBeHidden();
+        expect(await names(page)).toEqual(ALL);
+        expect(search(page)).toBe('');
+      });
+
+      await test.step('Apply filters the list, writes the URL, counts the chip, greens "Filters"', async () => {
+        await chips.getByRole('button', { name: 'Expertise' }).click();
+        await expect(sheet.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search for therapists');
+        await sheet.locator('label', { hasText: 'Child & teen' }).click();
+        await scanScreen(page, `Listing · filter sheet @${width}`, { include: '[role="dialog"]' });
+        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await expect(sheet).toBeHidden();
+        await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
+        await expect.poll(() => search(page)).toBe('?expertise=child-teen');
+        await expect(chips.getByRole('button', { name: 'Expertise · 1' })).toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
+      });
+
+      await test.step('a reload keeps the filters', async () => {
+        await page.reload();
+        await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
+        await expect(chips.getByRole('button', { name: 'Expertise · 1' })).toBeVisible();
+      });
+
+      await test.step('nobody matches: the empty state; its button clears every filter', async () => {
+        await chips.getByRole('button', { name: 'Filters' }).click();
+        // "Filters" opens on the first pane with something applied.
+        await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
+        await sheet.getByRole('tab', { name: 'Conditions' }).click();
+        await sheet.locator('label', { hasText: /^Anxiety$/ }).click();
+        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await expect(page.getByText('No therapists match these filters.')).toBeVisible();
+        await expect.poll(() => search(page)).toBe('?condition=anxiety&expertise=child-teen');
+        await scanScreen(page, `Listing · empty @${width}`);
+        await page.getByRole('button', { name: 'Clear all filters' }).click();
+        await expect.poll(() => names(page)).toEqual(ALL);
+        await expect.poll(() => search(page)).toBe('');
+      });
+
+      await test.step('Clear All then Apply empties the URL', async () => {
+        await chips.getByRole('button', { name: 'Expertise' }).click();
+        await sheet.locator('label', { hasText: 'Child & teen' }).click();
+        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await expect.poll(() => search(page)).toBe('?expertise=child-teen');
+        await chips.getByRole('button', { name: 'Filters' }).click();
+        await sheet.getByRole('button', { name: 'Clear All' }).click();
+        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await expect(sheet).toBeHidden();
+        await expect.poll(() => search(page)).toBe('');
+        await expect.poll(() => names(page)).toEqual(ALL);
+      });
+
+      await test.step('unknown parameters and values are ignored (Any)', async () => {
+        await page.goto(`${LISTING}?tab=psychiatrists&preset=english&language=Klingon`);
+        await expect.poll(() => names(page)).toEqual(ALL);
+        await expect(chips.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('data-active', '');
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+
+    test(`Home's filters, /lp's concern and the old child list land filtered at ${width}`, async ({ page, baseURL, request }) => {
+      const { api } = await startJourney(page, { baseURL });
+      const chips = page.locator('[data-listing] [data-filter-chip-row]');
+
+      await test.step('Home: Apply a filter, then "View all therapists" carries it', async () => {
+        await page.goto('/');
+        await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
+        const homeChips = page.getByRole('group', { name: 'Filters' }).first();
+        await homeChips.getByRole('button', { name: 'Availability' }).click();
+        const sheet = page.getByRole('dialog', { name: 'Filters' });
+        await sheet.locator('label', { hasText: /^Today$/ }).click();
+        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await expect(sheet).toBeHidden();
+        const onHome = await page.locator('[data-therapist-card]').evaluateAll(
+          (cards) => cards.map((c) => c.querySelector('[class*="name"]')?.textContent?.trim()),
+        );
+        await page.getByRole('link', { name: 'View all therapists' }).click();
+        await expect(page).toHaveURL(/\/book-malayali-psychologists\?availability=today$/);
+        await expect.poll(() => names(page)).toEqual(onHome);
+        await expect(chips.getByRole('button', { name: 'Availability · 1' })).toBeVisible();
+      });
+
+      await test.step('/lp/anxiety-treatment: its Book links apply the concern', async () => {
+        await page.goto('/lp/anxiety-treatment');
+        const link = page.locator(`a[href="${LISTING}?concern=anxiety"]`).first();
+        await expect(link).toBeAttached();
+        await page.goto(`${LISTING}?concern=anxiety`);
+        await expect.poll(() => names(page)).toEqual(['Meera Nair', 'Rahul Menon']);
+        await expect(chips.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
+      });
+
+      await test.step('the old child list and its aliases: one 308 each to "Child & teen"', async () => {
+        for (const from of ['/online-child-psychologist', '/online-child-psycologist', '/psychologists']) {
+          const res = await request.get(from, { maxRedirects: 0 });
+          expect(res.status(), from).toBe(308);
+          expect(res.headers().location, from).toBe(CHILD);
+        }
+        // The typo rule still carries profile paths on to the profiles (D3).
+        const typo = await request.get('/online-child-psycologist/someone', { maxRedirects: 0 });
+        expect(typo.headers().location).toBe('/online-child-psychologist/someone');
+        await page.goto('/online-child-psychologist');
+        await expect(page).toHaveURL(new RegExp(`${CHILD.replace('?', '\\?')}$`));
+        await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}

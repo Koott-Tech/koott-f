@@ -114,13 +114,15 @@ export function useBookingDraft() {
   return { draft, slotState, suggestion, dismiss, takeSuggestion, seeOtherTimes };
 }
 
-export default function ResumeBookingCard({
-  draft, slotState = 'ok', suggestion = null, onDismiss, onTakeSuggestion, onSeeOtherTimes,
-}) {
-  const [popupOpen, setPopupOpen] = useState(false);
+/**
+ * What a resume card says for a draft (shared by this card and the listing's
+ * token-styled one, features/listing ResumeCard; story 4.1): the therapist,
+ * the four tiles' texts, whether the held time is gone (`warn`), the time to
+ * offer instead (`next`) and the lost time's label for the popup.
+ */
+export function resumeLines({ draft, slotState = 'ok', suggestion = null }) {
   const t = draft.therapist || {};
   const initials = (t.name || '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-
   const lost = slotState === 'passed' ? draft.previousSlot : draft.slot; // the time that no longer stands
   let dateText = draft.slot ? dateOf(draft.slot.startsAt) : '—';
   let timeText = draft.slot ? timeOf(draft.slot.startsAt) : '—';
@@ -138,6 +140,31 @@ export default function ResumeBookingCard({
   } else if (slotState === 'taken') {
     timeText = 'No longer available';
   }
+  return {
+    therapist: t,
+    initials,
+    kindText: KIND_LABEL[draft.kind] || '—',
+    priceText: draft.price != null ? inr(draft.price) : '—',
+    planLabel: draft.planLabel || '',
+    dateText,
+    timeText,
+    warn,
+    next,
+    dateMarked: Boolean(next || slotState === 'passed'),
+    lostLabel: lost ? `${dateOf(lost.startsAt)}, ${timeOf(lost.startsAt)}` : '',
+    suggestDate: suggestion ? dateOf(suggestion.startsAt) : '',
+    suggestTime: suggestion ? timeOf(suggestion.startsAt) : '',
+    continueHref: `/book/${draft.slug}?resume=1`,
+  };
+}
+
+export default function ResumeBookingCard({
+  draft, slotState = 'ok', suggestion = null, onDismiss, onTakeSuggestion, onSeeOtherTimes,
+}) {
+  const [popupOpen, setPopupOpen] = useState(false);
+  const r = resumeLines({ draft, slotState, suggestion });
+  const t = r.therapist;
+  const { initials, dateText, timeText, warn, next } = r;
   const tone = next ? 'is-next' : 'is-warn';
 
   return (
@@ -195,9 +222,9 @@ export default function ResumeBookingCard({
         {popupOpen && (
           <SlotUnavailablePopup
             reason={slotState}
-            lostLabel={lost ? `${dateOf(lost.startsAt)}, ${timeOf(lost.startsAt)}` : ''}
-            suggestDate={suggestion ? dateOf(suggestion.startsAt) : ''}
-            suggestTime={suggestion ? timeOf(suggestion.startsAt) : ''}
+            lostLabel={r.lostLabel}
+            suggestDate={r.suggestDate}
+            suggestTime={r.suggestTime}
             onTake={onTakeSuggestion}
             onSeeOthers={onSeeOtherTimes}
             onClose={() => setPopupOpen(false)}

@@ -1,0 +1,147 @@
+/* The therapist listing (story 4.1), the 12 Dec Figma listing 7858:80302: a
+   white page; the top bar (72, sticky); the search pill (48, neutral-50, 16
+   from the edges on a phone); the chip row (12 / 16 padding, sticky under the
+   bar); the cards 24 apart. Tokens only. The page sits in PageShell's marketing
+   column (1200, gutters 16 / 24 / 24); the sticky bands paint their white to
+   the window's edges. */
+
+.root {
+  /* The bar's height: the chip row sticks right under it. */
+  --listing-bar: 72px;
+  background: var(--k-neutral-0);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-bottom: var(--spacing-k-64);
+  font-family: var(--font-k-sans);
+  color: var(--color-k-text-primary);
+}
+
+/* A band that is white to the window's edges, though the page is a column. */
+.bar,
+.chipRow {
+  background: var(--k-neutral-0);
+  box-shadow: 0 0 0 100vmax var(--k-neutral-0);
+  clip-path: inset(0 -100vmax);
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 0;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── the search (Figma 7858:80302: 48 tall, a full pill on neutral-50) ── */
+.search { padding-top: var(--spacing-k-8); }
+.searchField {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  height: 48px;
+  padding: 0 var(--spacing-k-16);
+  border-radius: 9999px;
+  background: var(--color-k-surface-quiet);
+  color: var(--color-k-text-disabled);
+  cursor: text;
+}
+.searchField:focus-within {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.searchIcon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.67;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.searchField input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  appearance: none;
+  color: var(--color-k-text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.searchField input::placeholder { color: var(--color-k-text-tertiary); }
+.searchField input::-webkit-search-cancel-button { appearance: none; }
+
+/* ── the chip row (Figma 10213:7186), sticky under the bar. Its scroller pads
+      the chips 16 in: the row reaches 16 past the column, so the first chip
+      lines up with the search and the chips scroll out past the gutter. ── */
+.chipRow {
+  position: sticky;
+  top: var(--listing-bar);
+  z-index: 10;
+  margin-inline: calc(-1 * var(--spacing-k-16));
+}
+
+/* ── the list ── */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-24);
+  padding-top: var(--spacing-k-8);
+}
+.results { display: contents; }
+.skeletons,
+.pendingOnly > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-k-24);
+}
+@media (min-width: 768px) {
+  .skeletons,
+  .pendingOnly > * {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    justify-items: center;
+  }
+}
+
+/* A filtered URL, before the browser has applied it (listingState
+   pendingScript): skeletons, never the unfiltered list. */
+.pendingOnly { display: none; }
+:global(html[data-listing-pending]) .pendingOnly { display: block; }
+:global(html[data-listing-pending]) .results { display: none; }
+
+.more {
+  display: flex;
+  justify-content: center;
+}
+.end {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-k-text-tertiary);
+}

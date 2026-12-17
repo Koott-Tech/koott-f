@@ -1,0 +1,305 @@
+'use client';
+
+/**
+ * The therapist listing, /book-malayali-psychologists (story 4.1; R4, PG-02,
+ * UX-08). Built to the 12 Dec Figma: the listing frame 7858:80302 (the top bar,
+ * "Search for therapists", the chip row, the shared therapist cards), the chip
+ * row 10213:7186 and the filter sheet 10213:7218 / 10214:11203.
+ *
+ * Top to bottom: the shared TopBar (sticky), the page's one h1 (today's text,
+ * visually hidden), the search, the FilterChipRow (sticky under the bar),
+ * "Resume your booking" when this browser has a draft, the TherapistGrid, then
+ * "Load more" or the end-of-list line. The chips open one staged FilterSheet
+ * with seven panes (Conditions, Expertise, Approaches, Languages, Availability,
+ * Price, Mode).
+ *
+ * Data (AD-5, AD-6): the server sends the list, the admin's "Booking-page
+ * order" and the vocabularies inside the page (lib/listingTherapists), the same
+ * HTML for every visitor; without them the browser reads the list through
+ * lib/api (useApi). Filtering is in the browser.
+ *
+ * URL (EX-11, requirement 5): every applied filter and the search live in the
+ * query string (lib/filters/listingUrl). The server HTML is the unfiltered
+ * list; a filtered URL shows skeletons until the browser has applied it (the
+ * page's inline script, listingState pendingScript). Each Apply writes the URL
+ * with router.replace (no new history entry, no scroll).
+ */
+
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { UNSAFE_PortalProvider } from 'react-aria';
+import { track } from '@/analytics';
+import { publicApi } from '@/lib/api/public';
+import { useApi } from '@/lib/api/useApi';
+import { applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
+import { useHydrated } from '@/lib/useHydrated';
+import { therapistSlug } from '@/lib/therapistSlug';
+import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
+import { LISTING_PATH, listingHref, parseListingSearch } from '@/lib/filters/listingUrl';
+import { matchesFilters } from '@/lib/filters/therapistFilters';
+import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
+import { FilterChipRow } from '@/components/composites/FilterChipRow';
+import { FilterSheet, countIn, isEmptySelection } from '@/components/composites/FilterSheet';
+import { StateBlock } from '@/components/composites/StateBlock';
+import { TopBar } from '@/components/composites/TopBar';
+import { Button } from '@/components/primitives/Button';
+import { TherapistGrid } from '@/components/sections/TherapistGrid';
+import { CardListSkeleton } from '@/components/skeletons/Skeletons';
+import { SiteMenu } from '@/components/site/SiteMenu';
+import { useFrameSession } from '@/components/site/useFrameSession';
+import AuthModal from '@/components/AuthModal';
+import { useBookingDraft } from '@/components/ResumeBookingCard';
+import { ResumeCard } from './ResumeCard';
+import { BATCH, CHIPS, PENDING_ATTR, buildPanes, eventValue, urlSelection } from './listingState';
+import s from './Listing.module.css';
+
+/** The page's one h1: today's text (kept for search engines), visually hidden (F6). */
+export const LISTING_H1 = 'Find your malayali psychologist';
+export const EMPTY_TEXT = 'No therapists match these filters.';
+export const END_TEXT = 'That’s everyone for now';
+
+/** The bar's laptop links on this page (Home's point at Home's own sections). */
+const BAR_LINKS = [
+  { href: LISTING_PATH, label: 'Find a therapist', route: true },
+  { href: '/#how', label: 'How it works', route: true },
+  { href: '/blog', label: 'Blog', route: true },
+  { href: '/about-us', label: 'About Koott', route: true },
+];
+
+/** The order is refreshed in the browser past this age (its server copy lives a minute). */
+const ORDER_STALE_MS = 2 * 60 * 1000;
+/** The search is written to the URL (and search_used sent) once typing pauses this long. */
+const SEARCH_SETTLE_MS = 600;
+
+const NO_URL = { selection: {}, query: '', concern: '' };
+
+const listOf = (res) => res?.data?.psychologists || res?.psychologists || (Array.isArray(res?.data) ? res.data : null);
+
+/**
+ * Reports the URL's query string (useSearchParams: right on a client-side
+ * navigation too, where window.location still shows the page left behind).
+ * Inside its own Suspense, so only this reader waits for the browser: the
+ * cards stay in the server HTML.
+ */
+function UrlReader({ onSearch }) {
+  const search = useSearchParams().toString();
+  useLayoutEffect(() => { onSearch(search); }, [search, onSearch]);
+  return null;
+}
+
+export default function Listing({ initial = null }) {
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const skinRef = useRef(null);
+  const gridRef = useRef(null);
+
+  /* ── data: the server's copy, else the browser's (lib/api useApi) ── */
+  const serverList = Array.isArray(initial?.list) ? initial.list : null;
+  const [orderStale] = useState(() => !initial?.order || (typeof window !== 'undefined' && Date.now() - (initial?.at || 0) > ORDER_STALE_MS));
+  const listRead = useApi(serverList ? null : publicApi.therapists.all);
+  const orderRead = useApi(hydrated && (!serverList || orderStale) ? publicApi.therapists.order : null, { list: 'booking' });
+  const list = serverList || listOf(listRead.data);
+  const order = useMemo(() => orderFromList(orderRead.data?.data?.order || initial?.order), [orderRead.data, initial?.order]);
+  const waitingForOrder = !serverList && !orderRead.data && !orderRead.error;
+  let status = 'ready';
+  if (!list) status = listRead.error ? 'error' : 'loading';
+  else if (waitingForOrder) status = 'loading';
+  const rows = useMemo(() => (list ? applyTherapistOrder(list, order) : []), [list, order]);
+  const cards = useMemo(() => rows.map(toListCard), [rows]);
+  const retry = useCallback(() => { listRead.mutate(); }, [listRead]);
+
+  /* ── filters: the URL's until the visitor changes them ── */
+  const panes = useMemo(() => buildPanes(cards, initial?.vocab), [cards, initial?.vocab]);
+  const [urlSearch, setUrlSearch] = useState(null); // null until the browser has read the URL
+  const fromUrl = useMemo(() => (urlSearch === null ? NO_URL : parseListingSearch(urlSearch)), [urlSearch]);
+  const [own, setOwn] = useState(null); // { applied, query } once changed here
+  const applied = useMemo(() => (own ? own.applied : urlSelection(fromUrl, panes)), [own, fromUrl, panes]);
+  const query = own ? own.query : fromUrl.query;
+  const [sheet, setSheet] = useState({ open: false, on: null });
+  const [reveal, setReveal] = useState(null);
+
+  // The inline script hid the grid for a filtered URL; the URL is applied now.
+  useLayoutEffect(() => {
+    if (urlSearch !== null) document.documentElement.removeAttribute(PENDING_ATTR);
+  }, [urlSearch]);
+
+  const writeUrl = useCallback((nextApplied, nextQuery) => {
+    router.replace(listingHref(nextApplied, nextQuery), { scroll: false });
+  }, [router]);
+
+  const expertiseLabel = useMemo(() => labelsOf(panes.find((p) => p.id === 'expertise')?.options), [panes]);
+  const visible = useMemo(() => cards.filter((c) => {
+    const availability = order?.availability?.get(String(c.id)) || null;
+    return matchesFilters({ ...c, availability }, applied) && matchesSearch(c, query, expertiseLabel);
+  }), [cards, order, applied, query, expertiseLabel]);
+
+  /* ── the first batch, then "Load more" (Q7: 12 a time) ── */
+  const filterKey = listingHref(applied, query);
+  const [shown, setShown] = useState(BATCH);
+  const [shownFor, setShownFor] = useState(filterKey);
+  if (shownFor !== filterKey) {
+    setShownFor(filterKey);
+    setShown(BATCH);
+  }
+  const focusFrom = useRef(null);
+  useEffect(() => {
+    if (focusFrom.current === null) return;
+    const el = gridRef.current?.querySelector(`[data-grid-item="${focusFrom.current}"]`);
+    focusFrom.current = null;
+    el?.focus({ preventScroll: true });
+  }, [shown]);
+  const loadMore = () => {
+    focusFrom.current = shown;
+    setShown((n) => n + BATCH);
+  };
+
+  /* ── analytics: one list view per page view; one filter_applied per changed pane ── */
+  const viewSent = useRef(false);
+  useEffect(() => {
+    if (status !== 'ready' || viewSent.current) return;
+    viewSent.current = true;
+    track('counsellor_list_view', { count: rows.length });
+  }, [status, rows.length]);
+
+  const applyFilters = (next, changed) => {
+    setOwn({ applied: next, query });
+    writeUrl(next, query);
+    changed.forEach((id) => track('filter_applied', { filter: id, value: eventValue(next, id, panes) }));
+    // An active chip that is off-screen comes into view (requirement 3).
+    const chip = CHIPS.find((c) => changed.includes(c.id) && countIn(next, c.id) > 0);
+    if (chip) setReveal({ id: chip.id });
+  };
+  const clearAll = () => {
+    const changed = Object.keys(applied);
+    setOwn({ applied: {}, query: '' });
+    writeUrl({}, '');
+    changed.forEach((id) => track('filter_applied', { filter: id, value: 'Any' }));
+  };
+
+  /* The search: the list narrows as the visitor types; the URL and search_used
+     follow once typing pauses. */
+  const searchTimer = useRef(0);
+  const onQuery = (v) => {
+    setOwn({ applied, query: v });
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = window.setTimeout(() => {
+      writeUrl(applied, v);
+      if (v.trim()) track('search_used', { length: v.trim().length });
+    }, SEARCH_SETTLE_MS);
+  };
+  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
+
+  /* ── the bar's menu and login (the page draws its own bar: PageShell header="none") ── */
+  const session = useFrameSession();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const logIn = () => {
+    if (session.kind === 'client') router.push('/profile/sessions');
+    else if (session.kind === 'staff') router.push(session.dashboard);
+    else setLoginOpen(true);
+  };
+
+  /* ── "Resume your booking" (this browser's unfinished booking) ── */
+  const booking = useBookingDraft();
+  const showDraft = Boolean(booking.draft && rows.some((t) => therapistSlug(t) === booking.draft.slug));
+
+  const chips = CHIPS.map((c) => ({ ...c, count: countIn(applied, c.id) }));
+  const anyApplied = !isEmptySelection(applied);
+  const pending = status === 'loading' || urlSearch === null;
+  const items = visible.slice(0, shown).map((c) => ({
+    therapist: c,
+    nextAt: order?.nextAt?.get(String(c.id)) || null,
+    slotsOnDay: order?.slotsOnDay?.get(String(c.id)) ?? null,
+    profileHref: profileHref(c),
+    bookHref: bookHref(c),
+  }));
+
+  let state = 'ready';
+  if (status === 'error') state = 'error';
+  else if (status === 'loading') state = 'loading';
+  else if (urlSearch !== null && visible.length === 0) state = 'empty';
+
+  return (
+    <div className={s.root}>
+      <Suspense fallback={null}><UrlReader onSearch={setUrlSearch} /></Suspense>
+      <div className={s.page} data-k-skin="dec12" ref={skinRef} data-listing="">
+        <TopBar
+          className={s.bar}
+          links={BAR_LINKS}
+          onMenu={() => setMenuOpen(true)}
+          onLogIn={logIn}
+          signedInClient={session.kind === 'client'}
+        />
+        <h1 className={s.visuallyHidden}>{LISTING_H1}</h1>
+
+        <div className={s.search}>
+          <label className={s.searchField}>
+            <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
+            </svg>
+            <input
+              type="search"
+              className="ph-no-capture"
+              value={query}
+              placeholder="Search for therapists"
+              aria-label="Search for a therapist or a concern"
+              onChange={(e) => onQuery(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <FilterChipRow
+          chips={chips}
+          onOpen={(on) => setSheet({ open: true, on })}
+          filtersActive={anyApplied}
+          reveal={reveal}
+          className={s.chipRow}
+        />
+
+        <section className={s.list} aria-label="Therapists" ref={gridRef}>
+          {/* Server HTML for a filtered URL: these until the browser has applied it. */}
+          <div className={s.pendingOnly} aria-hidden="true"><CardListSkeleton count={3} /></div>
+          <div className={s.results}>
+            <StateBlock
+              state={state}
+              skeleton={<div className={s.skeletons}><CardListSkeleton count={3} /></div>}
+              busyLabel="Loading therapists"
+              empty={{ icon: 'search-md', text: EMPTY_TEXT, action: { label: 'Clear all filters', onPress: clearAll } }}
+              onRetry={retry}
+            >
+              <TherapistGrid
+                items={items}
+                hintFirst
+                lead={showDraft && !pending ? <ResumeCard {...booking} /> : null}
+              />
+              {visible.length > shown ? (
+                <div className={s.more}>
+                  <Button kind="quiet" onPress={loadMore}>Load more</Button>
+                </div>
+              ) : null}
+              {visible.length > 0 && visible.length <= shown ? (
+                <p className={s.end} data-listing-end="">{END_TEXT}</p>
+              ) : null}
+            </StateBlock>
+          </div>
+        </section>
+
+        {/* Overlays portal into the scope, so they take its 12 Dec look (story 1.6). */}
+        <UNSAFE_PortalProvider getContainer={() => skinRef.current}>
+          <FilterSheet
+            isOpen={sheet.open}
+            onOpenChange={(open) => setSheet((v) => ({ ...v, open }))}
+            panes={panes}
+            applied={applied}
+            openOn={sheet.on}
+            onApply={applyFilters}
+            searchPlaceholder="Search for therapists"
+          />
+        </UNSAFE_PortalProvider>
+      </div>
+
+      <SiteMenu isOpen={menuOpen} onOpenChange={setMenuOpen} onLogIn={() => setLoginOpen(true)} />
+      {loginOpen ? <AuthModal open={loginOpen} onClose={() => setLoginOpen(false)} /> : null}
+    </div>
+  );
+}

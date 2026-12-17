@@ -27,7 +27,7 @@ const frameOf = (Layout) => {
 // footer and WhatsApp on.
 const PUBLIC = [
   'about-us', 'plans-pricing', 'faq', 'get-in-touch', 'blog', 'jobs', 'career', 'events', 'event-list',
-  'counselling', 'assessments', 'better-parenting', '[conditionSlug]', 'book-malayali-psychologists',
+  'counselling', 'assessments', 'better-parenting', '[conditionSlug]',
   'online-child-psychologist', 'therapist-profile', 'members-area', 'privacy-policy', 'refund-policy',
   'terms-and-conditions', 'therapy-agreement', 'ads', 'kit', 'conditions',
 ];
@@ -76,6 +76,15 @@ describe('Home and /lp draw their own top bar (requirements 9, 13)', () => {
     expect(source).toMatch(/<button type="button" className=\{css\.burger\} data-lp-burger="" aria-label="Menu" onClick=/);
     expect(source).toMatch(/<button type="button" className=\{css\.login\} onClick=\{logIn\}>Log In<\/button>/);
     expect(source).not.toMatch(/href="\/profile" className=\{css\.login\}/);
+  });
+});
+
+describe('the therapist listing (story 4.1)', () => {
+  test('/book-malayali-psychologists: the marketing column, no site header (it draws Home\'s bar), footer, WhatsApp', () => {
+    const { type, props } = frameOf(layout('book-malayali-psychologists'));
+    expect(type).toBe(PageShell);
+    expect(props).toMatchObject({ frame: 'marketing', header: 'none' });
+    for (const p of ['footer', 'whatsapp', 'phoneHeader']) expect(props[p]).toBeUndefined();
   });
 });
 

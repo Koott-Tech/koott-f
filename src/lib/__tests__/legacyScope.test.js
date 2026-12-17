@@ -26,7 +26,7 @@ const LEGACY = [
   '/faq',
   '/blog',
   '/blog/some-post',
-  '/book-malayali-psychologists',
+  '/book-malayali-psychologists/extra',
   '/pricing',
   '/contact',
   '/anxiety',
@@ -63,6 +63,13 @@ describe('legacyScope', () => {
     expect(isLegacyPath('/kits')).toBe(true);
   });
 
+  test('the therapist listing drops the legacy layer (story 4.1)', () => {
+    for (const p of ['/book-malayali-psychologists', '/book-malayali-psychologists/']) {
+      expect(isLegacyPath(p)).toBe(false);
+      expect(isReferencePath(p)).toBe(false);
+    }
+  });
+
   test('the inline head script agrees with isLegacyPath', () => {
     const script = legacyScopeScript();
     const run = (path) => {
@@ -74,5 +81,6 @@ describe('legacyScope', () => {
     for (const p of REFERENCE) expect(run(p)).toBe(false);
     for (const p of LEGACY) expect(run(p)).toBe(true);
     expect(run('/kit')).toBe(false);
+    expect(run('/book-malayali-psychologists')).toBe(false);
   });
 });

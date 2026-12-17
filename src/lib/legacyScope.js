@@ -41,6 +41,7 @@ export const isReferencePath = (pathname) => REFERENCE_PATHS.some((re) => re.tes
  */
 export const DS_PATHS = [
   /^\/kit\/?$/, // The public kit (noindex, unlinked)
+  /^\/book-malayali-psychologists\/?$/, // The therapist listing (story 4.1)
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */

@@ -1,0 +1,150 @@
+/** @jest-environment jsdom */
+import '@testing-library/jest-dom';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { track } from '../../../../analytics';
+import { sheetManager } from '@/components/primitives/Sheet';
+import { useApi } from '../../../../lib/api/useApi';
+import Listing, { EMPTY_TEXT, END_TEXT, LISTING_H1 } from '../Listing';
+
+// Story 4.1: the listing with the server's list passed in (the journey,
+// e2e/journeys/listing.journey.mjs, walks it on the production build). Here:
+// the URL's filters, Apply writing the URL and the events, 12 a batch with
+// "Load more", the end line, the empty and the error states.
+
+const replace = jest.fn();
+jest.mock('../../../../analytics', () => ({ track: jest.fn(), identifyUser: jest.fn(), resetUser: jest.fn(), identifyVisitor: jest.fn() }));
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn(), replace, prefetch: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+jest.mock('../../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: null, isAuthenticated: () => false, isLoading: false, login: jest.fn(), logout: jest.fn() }),
+  useOptionalAuth: () => null,
+}));
+jest.mock('../../../../lib/api/useApi', () => ({ useApi: jest.fn(() => ({ data: undefined, error: undefined, isLoading: false, mutate: jest.fn() })) }));
+
+const person = (i, over = {}) => ({
+  id: `t${i}`, first_name: `P${String(i).padStart(2, '0')}`, last_name: 'Nair', name: `P${String(i).padStart(2, '0')} Nair`,
+  designation: 'Psychologist', price: 1500, languages: ['Malayalam', 'English'], area_of_expertise: ['anxiety'], expertise: [], ...over,
+});
+const initial = (list) => ({
+  list,
+  order: list.map((p) => ({ id: p.id, nextAvailableAt: null, slotsOnDay: null, availability: { today: true, tomorrow: true, thisWeek: true } })),
+  at: Date.now(),
+  vocab: { condition: [{ value: 'anxiety', label: 'Anxiety', sortOrder: 1, isActive: true }], expertise: [], method: [] },
+});
+const THREE = [person(1), person(2, { languages: ['Malayalam', 'Hindi'] }), person(3, { designation: 'Child Psychologist' })];
+
+const names = () => screen.queryAllByText(/^P\d\d Nair$/).map((n) => n.textContent);
+const chips = () => screen.getByRole('group', { name: 'Filters' });
+
+beforeAll(() => {
+  window.scrollTo = jest.fn();
+  Element.prototype.scrollTo = jest.fn();
+  window.HTMLMediaElement.prototype.pause = () => {};
+  window.HTMLMediaElement.prototype.load = () => {};
+  if (!window.matchMedia) window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  global.fetch = jest.fn(() => new Promise(() => {}));
+});
+afterEach(() => {
+  sheetManager.closeAll();
+  track.mockClear();
+  replace.mockClear();
+  window.history.replaceState(null, '', '/');
+});
+
+test('the bare URL: every therapist, the hidden h1, the end line, one list view', async () => {
+  window.history.replaceState(null, '', '/book-malayali-psychologists');
+  render(<Listing initial={initial(THREE)} />);
+  expect(screen.getByRole('heading', { level: 1, name: LISTING_H1 })).toBeInTheDocument();
+  await waitFor(() => expect(names()).toEqual(['P01 Nair', 'P02 Nair', 'P03 Nair']));
+  expect(screen.getByText(END_TEXT)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  expect(track.mock.calls.filter(([n]) => n === 'counsellor_list_view')).toEqual([['counsellor_list_view', { count: 3 }]]);
+});
+
+test('the URL\'s filters apply; unknown ones are ignored', async () => {
+  window.history.replaceState(null, '', '/book-malayali-psychologists?language=hindi&tab=all&preset=x');
+  render(<Listing initial={initial(THREE)} />);
+  await waitFor(() => expect(names()).toEqual(['P02 Nair']));
+  expect(within(chips()).getByRole('button', { name: 'Language · 1' })).toHaveAttribute('data-active');
+});
+
+test('expertise=child-teen: the child specialists', async () => {
+  window.history.replaceState(null, '', '/book-malayali-psychologists?expertise=child-teen');
+  render(<Listing initial={initial(THREE)} />);
+  await waitFor(() => expect(names()).toEqual(['P03 Nair']));
+});
+
+test('Apply writes the URL (replace, no scroll) and one filter_applied per changed pane', async () => {
+  window.history.replaceState(null, '', '/book-malayali-psychologists');
+  render(<Listing initial={initial(THREE)} />);
+  await userEvent.click(within(chips()).getByRole('button', { name: 'Language' }));
+  const sheet = await screen.findByRole('dialog', { name: 'Filters' });
+  expect(within(sheet).getByRole('tab', { name: 'Languages' })).toHaveAttribute('aria-selected', 'true');
+  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Conditions', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
+  await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Hindi' }));
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
+  expect(names()).toEqual(['P02 Nair']);
+  expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists?language=Hindi', { scroll: false });
+  expect(track.mock.calls.filter(([n]) => n === 'filter_applied')).toEqual([['filter_applied', { filter: 'language', value: 'Hindi' }]]);
+});
+
+test('nobody matches: the empty state; its button clears every filter and sends Any', async () => {
+  window.history.replaceState(null, '', '/book-malayali-psychologists?language=Hindi&expertise=child-teen');
+  render(<Listing initial={initial(THREE)} />);
+  await waitFor(() => expect(screen.getByText(EMPTY_TEXT)).toBeInTheDocument());
+  await userEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+  expect(names()).toHaveLength(3);
+  expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists', { scroll: false });
+  expect(track.mock.calls.filter(([n]) => n === 'filter_applied').map(([, p]) => p.value)).toEqual(['Any', 'Any']);
+});
+
+test('12 a batch: "Load more" adds the next 12 and focuses the first new card; then the end line', async () => {
+  const many = Array.from({ length: 30 }, (_, i) => person(i + 1));
+  window.history.replaceState(null, '', '/book-malayali-psychologists');
+  render(<Listing initial={initial(many)} />);
+  await waitFor(() => expect(names()).toHaveLength(12));
+  expect(screen.queryByText(END_TEXT)).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+  expect(names()).toHaveLength(24);
+  expect(document.activeElement).toHaveAttribute('data-grid-item', '12');
+  await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+  expect(names()).toHaveLength(30);
+  expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  expect(screen.getByText(END_TEXT)).toBeInTheDocument();
+});
+
+test('the search narrows the list as you type; the URL and search_used (length only) once typing pauses', async () => {
+  jest.useFakeTimers();
+  try {
+    window.history.replaceState(null, '', '/book-malayali-psychologists');
+    render(<Listing initial={initial(THREE)} />);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.type(screen.getByRole('searchbox', { name: 'Search for a therapist or a concern' }), 'p02');
+    expect(names()).toEqual(['P02 Nair']);
+    expect(track.mock.calls.filter(([n]) => n === 'search_used')).toEqual([]);
+    act(() => { jest.advanceTimersByTime(700); });
+    expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists?q=p02', { scroll: false });
+    expect(track.mock.calls.filter(([n]) => n === 'search_used')).toEqual([['search_used', { length: 3 }]]);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('the list could not be read: the error state; Try again reads it again', async () => {
+  const mutate = jest.fn();
+  useApi.mockImplementation((fn) => (fn ? { data: undefined, error: new Error('down'), isLoading: false, mutate } : { data: undefined, error: undefined, mutate: jest.fn() }));
+  try {
+    window.history.replaceState(null, '', '/book-malayali-psychologists');
+    render(<Listing initial={null} />);
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(mutate).toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: /Chat with us/ })).toBeInTheDocument();
+  } finally {
+    useApi.mockImplementation(() => ({ data: undefined, error: undefined, isLoading: false, mutate: jest.fn() }));
+  }
+});

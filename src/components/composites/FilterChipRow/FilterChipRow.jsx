@@ -78,7 +78,8 @@ export function FilterChipRow({
     let to = row.scrollLeft;
     if (left - pad < row.scrollLeft) to = left - pad;
     else if (right + pad > row.scrollLeft + row.clientWidth) to = right + pad - row.clientWidth;
-    if (to !== row.scrollLeft) row.scrollTo({ left: Math.max(0, to) });
+    to = Math.max(0, to);
+    if (to !== row.scrollLeft) row.scrollTo({ left: to });
   }, [reveal]);
   return (
     <div className={clsx(styles.row, className)} role="group" aria-label={ariaLabel} data-filter-chip-row="">
