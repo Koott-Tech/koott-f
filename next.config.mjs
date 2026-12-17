@@ -207,8 +207,9 @@ const nextConfig = {
       { source: '/copy-of-better-you', destination: '/', permanent: true },
 
       // ----- admin redesign S1.2: superadmins use the shared pages at /admin
-      // /superadmin keeps Finance, Psychologist and its own CMS pages. These
-      // old URLs only wrapped the /admin pages; temporary (307) while the
+      // /superadmin has no pages of its own left (16.1 K1 moved Finance and
+      // Psychologist to their portals). These old URLs only wrapped the /admin
+      // pages; temporary (307) while the
       // admin is being redesigned, so browsers do not cache them for good.
       { source: '/superadmin', destination: '/admin', permanent: false },
       // Before the catch-all below, so the old superadmin link takes one hop.
@@ -223,6 +224,12 @@ const nextConfig = {
       // (?status=, ?open=, ?parentingPage=) passes through.
       { source: '/superadmin/assessments', destination: '/admin/assessments', permanent: false },
       { source: '/superadmin/better-parenting', destination: '/admin/better-parenting', permanent: false },
+      // Story 16.1 (K1): /finance and /psychologist are in the staff shell, and
+      // superadmins may open both (PORTAL_ROLES), so the superadmin copies, which
+      // only re-exported those pages, go. Every path (and the portal home) is
+      // one 307 to the portal's own page; the query passes through.
+      { source: '/superadmin/finance/:path*', destination: '/finance/:path*', permanent: false },
+      { source: '/superadmin/psychologist/:path*', destination: '/psychologist/:path*', permanent: false },
 
       // ----- admin redesign: pages that moved (Phases 3 and 6). The query is
       // passed through, so old links keep their filters and drawer ids.

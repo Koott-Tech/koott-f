@@ -133,7 +133,7 @@ describe('isCmsEditorPath', () => {
 describe('pageTitleFor', () => {
   it("names the page and its group from the nav", () => {
     expect(pageTitleFor('/admin/bookings/123', 'admin')).toEqual({ title: 'Bookings', group: 'Clients & sessions', href: '/admin/bookings' });
-    expect(pageTitleFor('/superadmin/finance/tds', 'superadmin')).toMatchObject({ title: 'TDS', group: 'Finance' });
+    expect(pageTitleFor('/finance/tds', 'superadmin')).toMatchObject({ title: 'TDS', group: 'Finance' });
   });
 
   it('titles the kit pages from the hidden routes', () => {

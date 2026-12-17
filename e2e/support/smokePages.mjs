@@ -937,52 +937,55 @@ export const ADMIN_PAGES = [
   { path: '/admin/kit/table', title: 'Table demo', heading: 'Table demo' },
 ];
 
+// The superadmin's Finance and Psychologist items open the portals' own pages
+// (story 16.1, K1; /superadmin/finance/* and /superadmin/psychologist/* are
+// 307s), with the superadmin's menu and its labels as titles.
 export const FINANCE_PAGES = [
   {
-    path: '/superadmin/finance',
+    path: '/finance',
     title: 'Finance overview',
     heading: 'Finance overview',
     shows: 'Total sessions',
     api: { 'GET /finance/forecast': FORECAST },
   },
-  { path: '/superadmin/finance/targets', title: 'Targets & forecast', shows: 'Sales so far', api: { 'GET /finance/forecast': FORECAST } },
+  { path: '/finance/targets', title: 'Targets & forecast', shows: 'Sales so far', api: { 'GET /finance/forecast': FORECAST } },
   {
-    path: '/superadmin/finance/sessions',
+    path: '/finance/sessions',
     title: 'Session revenue',
     heading: 'Session revenue',
     shows: 'Asha Menon',
     api: { 'GET /finance/sessions': { sessions: [SESSION], total: 1 } },
   },
-  { path: '/superadmin/finance/payouts', title: 'Payouts', heading: 'Payouts & Payments', shows: 'Pending payouts' },
-  { path: '/superadmin/finance/doctors', title: 'Therapist earnings', heading: 'Therapist earnings', shows: 'Date range' },
-  { path: '/superadmin/finance/groups', title: 'Group earnings', heading: 'Therapist groups', table: 'Group performance', shows: 'Group A', api: GROUPS_API },
-  { path: '/superadmin/finance/expenses', title: 'Expenses', heading: 'Expense Management', shows: 'Razorpay settlements' },
-  { path: '/superadmin/finance/income', title: 'Income', heading: 'Income', shows: 'No income entries in this period.', api: { 'GET /finance/income': { income: [] } } },
+  { path: '/finance/payouts', title: 'Payouts', heading: 'Payouts & Payments', shows: 'Pending payouts' },
+  { path: '/finance/doctors', title: 'Therapist earnings', heading: 'Therapist earnings', shows: 'Date range' },
+  { path: '/finance/groups', title: 'Group earnings', heading: 'Therapist groups', table: 'Group performance', shows: 'Group A', api: GROUPS_API },
+  { path: '/finance/expenses', title: 'Expenses', heading: 'Expense Management', shows: 'Razorpay settlements' },
+  { path: '/finance/income', title: 'Income', heading: 'Income', shows: 'No income entries in this period.', api: { 'GET /finance/income': { income: [] } } },
   {
-    path: '/superadmin/finance/profit-loss',
+    path: '/finance/profit-loss',
     title: 'Profit & loss',
     shows: 'Revenue from operations',
     api: { 'GET /finance/reports/profit-loss': PROFIT_LOSS, 'GET /finance/expense-groups': { categories: [], groups: [], editable: true } },
   },
-  { path: '/superadmin/finance/balance-sheet', title: 'Balance sheet', shows: 'Balance Sheet as at', api: { 'GET /finance/reports/balance-sheet': BALANCE_SHEET } },
-  { path: '/superadmin/finance/assets', title: 'Fixed assets', heading: 'Fixed Assets', shows: 'Things bought to use for years' },
-  { path: '/superadmin/finance/tds', title: 'TDS', shows: 'TDS deducted', api: { 'GET /finance/tds': TDS } },
+  { path: '/finance/balance-sheet', title: 'Balance sheet', shows: 'Balance Sheet as at', api: { 'GET /finance/reports/balance-sheet': BALANCE_SHEET } },
+  { path: '/finance/assets', title: 'Fixed assets', heading: 'Fixed Assets', shows: 'Things bought to use for years' },
+  { path: '/finance/tds', title: 'TDS', shows: 'TDS deducted', api: { 'GET /finance/tds': TDS } },
 ].map((p) => ({ role: 'superadmin', ...p }));
 
 export const PSYCHOLOGIST_PAGES = [
-  { path: '/superadmin/psychologist', title: 'Psychologist overview', shows: 'Total sessions', api: { 'GET /psychologists/sessions': { sessions: [MY_SESSION] } } },
+  { path: '/psychologist', title: 'Psychologist overview', shows: 'Total sessions', api: { 'GET /psychologists/sessions': { sessions: [MY_SESSION] } } },
   {
-    path: '/superadmin/psychologist/sessions',
+    path: '/psychologist/sessions',
     title: 'My sessions',
     heading: 'Sessions',
     shows: 'Asha',
     api: { 'GET /psychologists/sessions': { sessions: [MY_SESSION] }, 'GET /psychologists/private-notes/status': { hasPassword: false } },
   },
-  { path: '/superadmin/psychologist/assessments', title: 'My assessments', heading: 'Assessments', shows: 'No assessment sessions', api: { 'GET /psychologists/sessions': { sessions: [] } } },
-  { path: '/superadmin/psychologist/availability', title: 'Availability', heading: 'Availability', shows: 'Recurring blocks' },
-  { path: '/superadmin/psychologist/messages', title: 'Messages', heading: 'Messages', shows: 'No conversations yet', api: { 'GET /messages/conversations': { conversations: [] } } },
+  { path: '/psychologist/assessments', title: 'My assessments', heading: 'Assessments', shows: 'No assessment sessions', api: { 'GET /psychologists/sessions': { sessions: [] } } },
+  { path: '/psychologist/availability', title: 'Availability', heading: 'Availability', shows: 'Recurring blocks' },
+  { path: '/psychologist/messages', title: 'Messages', heading: 'Messages', shows: 'No conversations yet', api: { 'GET /messages/conversations': { conversations: [] } } },
   {
-    path: '/superadmin/psychologist/notifications',
+    path: '/psychologist/notifications',
     title: 'Notifications',
     shows: 'Session booked',
     api: {
@@ -992,7 +995,7 @@ export const PSYCHOLOGIST_PAGES = [
       'GET /notifications/unread-count': { unread_count: 1 },
     },
   },
-  { path: '/superadmin/psychologist/settings', title: 'Settings', heading: 'Calendar & Availability', shows: 'Google Calendar' },
+  { path: '/psychologist/settings', title: 'Settings', heading: 'Calendar & Availability', shows: 'Google Calendar' },
 ].map((p) => ({ role: 'superadmin', ...p }));
 
 /**
@@ -1112,5 +1115,20 @@ export const PSYCHOLOGIST_ROLE_PAGES = [
   { path: '/psychologist/tasks', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', api: TASKS_API('p1') },
   { path: '/psychologist/training', title: 'Training', heading: 'Training', shows: 'Safeguarding basics', api: TRAINING_API },
   { path: '/psychologist/settings', title: 'Settings', heading: 'Calendar & Availability', shows: 'Google Calendar' },
+  // Off the psychologist's menu (9.3, OQ-6), open by address: titles from the superadmin's items.
+  { path: '/psychologist/assessments', title: 'My assessments', heading: 'Assessments', shows: 'No assessment sessions', api: { 'GET /psychologists/sessions': { sessions: [] } } },
+  { path: '/psychologist/availability', title: 'Availability', heading: 'Availability', shows: 'Recurring blocks' },
+  { path: '/psychologist/messages', title: 'Messages', heading: 'Messages', shows: 'No conversations yet', api: { 'GET /messages/conversations': { conversations: [] } } },
+  {
+    path: '/psychologist/notifications',
+    title: 'Notifications',
+    shows: 'Session booked',
+    api: {
+      'GET /notifications': {
+        notifications: [{ id: 'n1', title: 'Session booked', message: 'Asha Menon booked a session.', type: 'info', is_read: false, created_at: CREATED }],
+      },
+      'GET /notifications/unread-count': { unread_count: 1 },
+    },
+  },
   { path: '/psychologist/blog-review', title: 'Blog review' },
 ].map((p) => ({ role: 'psychologist', ...p }));

@@ -11,8 +11,17 @@ import { DASHBOARD_BY_ROLE, PORTAL_ROLES } from '@/lib/staffRoles';
 const ROLES = Object.keys(DASHBOARD_BY_ROLE);
 
 const allItems = NAV_GROUPS.flatMap((g) => g.items);
-/** The hrefs that sit in two groups (each seen by different roles). */
-const SHARED_HREFS = ['/marketing/blog-calendar', '/marketing/event-results'];
+/**
+ * The hrefs that sit in two groups (each seen by different roles): marketing's
+ * two (S7.3), and since 16.1 (K1) the superadmin's Finance and Psychologist
+ * items, which open the finance and psychologist roles' own pages.
+ */
+const SHARED_HREFS = [
+  '/finance', '/finance/assets', '/finance/balance-sheet', '/finance/doctors', '/finance/expenses', '/finance/groups',
+  '/finance/income', '/finance/payouts', '/finance/profit-loss', '/finance/sessions', '/finance/targets', '/finance/tds',
+  '/marketing/blog-calendar', '/marketing/event-results',
+  '/psychologist', '/psychologist/sessions', '/psychologist/settings',
+];
 const appDir = path.join(__dirname, '../../../app');
 
 /** A page for an href, also inside route groups such as app/marketing/(shell)/. */
@@ -104,9 +113,13 @@ describe('admin nav config', () => {
     expect(matchNav('/admin/', 'admin').item.label).toBe('Home');
     expect(matchNav('/admin/bookings/abc', 'admin')).toMatchObject({ group: 'Clients & sessions', item: { label: 'Bookings' } });
     expect(matchNav('/admin/therapist-groups', 'admin').item.label).toBe('Groups');
-    expect(matchNav('/superadmin/finance/tds', 'superadmin').item.label).toBe('TDS');
-    expect(matchNav('/superadmin/finance', 'superadmin').item.label).toBe('Finance overview');
-    expect(matchNav('/superadmin/finance', 'admin')).toBeNull();
+    expect(matchNav('/finance/tds', 'superadmin').item.label).toBe('TDS');
+    expect(matchNav('/finance', 'superadmin').item.label).toBe('Finance overview');
+    expect(matchNav('/finance', 'admin')).toBeNull();
+    // The superadmin's overviews own their own path only (16.1, K1).
+    expect(matchNav('/finance/receipts', 'superadmin')).toBeNull();
+    expect(matchNav('/psychologist/tasks', 'superadmin')).toBeNull();
+    expect(matchNav('/finance/doctors/p1', 'superadmin').item.label).toBe('Therapist earnings');
     expect(matchNav('/staff', 'admin')).toBeNull();
   });
 
@@ -135,6 +148,8 @@ describe('matchNavTitle', () => {
     expect(flatNavFor('admin').map((i) => i.href)).not.toContain('/admin/roles');
     expect(matchNavTitle('/admin/roles', 'admin').item.label).toBe('Roles & access');
     expect(matchNavTitle('/admin/roles', 'superadmin').group).toBe('Team');
+    // Admins may open /finance (PORTAL_ROLES): the finance role's title, no item.
+    expect(matchNavTitle('/finance', 'admin')).toMatchObject({ group: null, item: { label: 'Dashboard' } });
     expect(matchNavTitle('/superadmin/finance', 'admin')).toBeNull();
     expect(matchNavTitle('/admin/inbox', 'admin')).toBeNull();
   });
@@ -418,5 +433,36 @@ describe('each portal role\'s own menu (16.1)', () => {
     expect(matchHiddenRoute('/psychologist/blog-review', 'psychologist').label).toBe('Blog review');
     expect(matchHiddenRoute('/psychologist/blog-review', 'superadmin').label).toBe('Blog review');
     expect(matchHiddenRoute('/psychologist/blog-review', 'admin')).toBeNull();
+  });
+});
+
+// Story 16.1 (K1): the superadmin's Finance and Psychologist items are the
+// portals' own pages; /superadmin/finance/* and /superadmin/psychologist/* are
+// 307s (next.config.mjs). Labels, order and icons unchanged; no item added.
+describe('the superadmin Finance and Psychologist items open the portals (16.1, K1)', () => {
+  test('Finance: the same twelve labels, in order, at /finance/*', () => {
+    const group = navFor('superadmin').find((g) => g.id === 'finance');
+    expect(group.items.map((i) => [i.label, i.href])).toEqual([
+      ['Finance overview', '/finance'], ['Targets & forecast', '/finance/targets'], ['Session revenue', '/finance/sessions'],
+      ['Payouts', '/finance/payouts'], ['Therapist earnings', '/finance/doctors'], ['Group earnings', '/finance/groups'],
+      ['Expenses', '/finance/expenses'], ['Income', '/finance/income'], ['Profit & loss', '/finance/profit-loss'],
+      ['Balance sheet', '/finance/balance-sheet'], ['Fixed assets', '/finance/assets'], ['TDS', '/finance/tds'],
+    ]);
+    // Receipts, Users and Salaries stay out of the superadmin's menu (held).
+    const hrefs = flatNavFor('superadmin').map((i) => i.href);
+    for (const h of ['/finance/receipts', '/finance/users', '/finance/salaries', '/finance/tasks']) expect(hrefs).not.toContain(h);
+    expect(hrefs.some((h) => h.startsWith('/superadmin'))).toBe(false);
+  });
+
+  test('superadmins get a title on the portal pages outside their menu; psychologists on the four by address', () => {
+    expect(matchNavTitle('/finance/receipts', 'superadmin')).toMatchObject({ group: null, item: { label: 'Receipts' } });
+    expect(matchNavTitle('/finance/targets', 'superadmin')).toMatchObject({ group: 'Finance', item: { label: 'Targets & forecast' } });
+    expect(matchNavTitle('/finance/targets', 'finance')).toMatchObject({ group: null, item: { label: 'Targets & Forecast' } });
+    expect(matchNavTitle('/psychologist', 'psychologist').item.label).toBe('Dashboard');
+    expect(matchNavTitle('/psychologist/sessions/3', 'psychologist').item.label).toBe('Sessions');
+    expect(matchNavTitle('/psychologist/messages', 'psychologist')).toMatchObject({ group: 'Psychologist', item: { label: 'Messages' } });
+    expect(matchNavTitle('/psychologist/assessments', 'psychologist').item.label).toBe('My assessments');
+    expect(matchNav('/psychologist/messages', 'psychologist')).toBeNull();
+    expect(matchNavTitle('/psychologist', 'superadmin').item.label).toBe('Psychologist overview');
   });
 });

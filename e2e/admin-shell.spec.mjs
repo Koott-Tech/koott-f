@@ -11,9 +11,11 @@ import {
   BETTER_PARENTING_API,
   BLOG_CALENDAR_API,
   EVENT_RESULTS_API,
+  FINANCE_PAGES,
   MARKETING_API,
   MARKETING_HIGHLIGHTS,
   MARKETING_TRAFFIC,
+  PSYCHOLOGIST_PAGES,
   TASK,
 } from './support/smokePages.mjs';
 
@@ -270,6 +272,52 @@ test('9.2: /superadmin/assessments and /superadmin/better-parenting are one 307 
       await expect(page).toHaveURL((url) => `${url.pathname}${url.search}` === to);
       await expect(page.locator('main').getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
       await expect(topBarTitle(page)).toHaveText(heading);
+      await expect(page.locator('main').getByText(shows).first()).toBeVisible();
+    }
+    expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+// Story 16.1 (K1): the superadmin's Finance and Psychologist pages are the
+// portals' own; each old /superadmin URL is one 307 to the portal page, query kept
+// (next.config.mjs, beside the S1.2 and 9.2 superadmin moves).
+test('16.1: /superadmin/finance/* and /superadmin/psychologist/* are one 307 to the portal page, query kept', async ({ browser }, testInfo) => {
+  const tab = await openAs(browser, testInfo, 'superadmin');
+  try {
+    const { page } = tab;
+    const pathOf = (u) => {
+      const url = new URL(u, 'http://app.invalid');
+      return `${url.pathname}${url.search}`;
+    };
+    const FORECAST_API = FINANCE_PAGES.find((p) => p.path === '/finance/targets').api;
+    const SESSIONS_API = PSYCHOLOGIST_PAGES.find((p) => p.path === '/psychologist/sessions').api;
+    tab.setApi({ ...FORECAST_API, ...SESSIONS_API });
+    for (const [from, to, title, shows] of [
+      ['/superadmin/finance/targets', '/finance/targets', 'Targets & forecast', 'Sales so far'],
+      ['/superadmin/psychologist/sessions?x=1', '/psychologist/sessions?x=1', 'My sessions', 'Asha'],
+      ['/superadmin/finance', '/finance', 'Finance overview', 'Total sessions'],
+      ['/superadmin/psychologist', '/psychologist', 'Psychologist overview', 'Total sessions'],
+    ]) {
+      const first = await page.request.get(from, { maxRedirects: 0 });
+      expect(first.status(), from).toBe(307);
+      expect(pathOf(first.headers().location), from).toBe(to);
+      // The target answers the page itself: exactly one hop.
+      const second = await page.request.get(to, { maxRedirects: 0 });
+      expect(second.status(), to).toBe(200);
+
+      const res = await page.goto(from);
+      let req = res.request();
+      let hops = 0;
+      while (req.redirectedFrom()) {
+        req = req.redirectedFrom();
+        hops += 1;
+      }
+      expect(hops, `${from} takes one redirect`).toBe(1);
+      await expect(page).toHaveURL((url) => `${url.pathname}${url.search}` === to);
+      await expect(topBarTitle(page)).toHaveText(title);
+      await expect(page.getByRole('complementary', { name: 'Side menu' }).getByRole('link', { name: title, exact: true })).toHaveAttribute('aria-current', 'page');
       await expect(page.locator('main').getByText(shows).first()).toBeVisible();
     }
     expect(tab.errors, 'no uncaught or console errors').toEqual([]);

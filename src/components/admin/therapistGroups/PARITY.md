@@ -7,7 +7,7 @@ membership), `ListingPatternEditor` (booking-page order) and
 `/hr/therapist-groups` (which shares it, and now loads BoardUI's sheet
 itself) render `TherapistGroupsPage` from this folder.
 
-**`/finance/groups` (and `/superadmin/finance/groups`) render `GroupsReport`
+**`/finance/groups` (which `/superadmin/finance/groups` redirects to since story 16.1) renders `GroupsReport`
 too** since the Finance restyle (Phase 5), so `TherapistGroupsReport`,
 `TherapistGroupsManager` and `ListingPatternEditor` are no longer rendered;
 they were removed in Phase 6.

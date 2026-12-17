@@ -258,36 +258,43 @@ export const NAV_GROUPS = [
     ],
   },
   {
+    // Story 16.1 (K1): the superadmin's Finance and Psychologist items open the
+    // portals' own pages (/superadmin/finance/* and /superadmin/psychologist/*
+    // are 307s to them in next.config.mjs). The overviews own their own path
+    // only, so a portal page outside this menu (Receipts, Tasks) has no active
+    // item and takes its title from the portal role's menu.
     id: 'finance',
     label: 'Finance',
     roles: SUPERADMIN,
     items: [
-      { label: 'Finance overview', href: '/superadmin/finance', icon: RiLineChartLine },
-      { label: 'Targets & forecast', href: '/superadmin/finance/targets', icon: RiFocus3Line },
-      { label: 'Session revenue', href: '/superadmin/finance/sessions', icon: RiCalendar2Line },
-      { label: 'Payouts', href: '/superadmin/finance/payouts', icon: RiWallet3Line },
-      { label: 'Therapist earnings', href: '/superadmin/finance/doctors', icon: RiUserStarLine },
-      { label: 'Group earnings', href: '/superadmin/finance/groups', icon: RiGroup2Line },
-      { label: 'Expenses', href: '/superadmin/finance/expenses', icon: RiReceiptLine },
-      { label: 'Income', href: '/superadmin/finance/income', icon: RiArrowUpCircleLine },
-      { label: 'Profit & loss', href: '/superadmin/finance/profit-loss', icon: RiFundsLine },
-      { label: 'Balance sheet', href: '/superadmin/finance/balance-sheet', icon: RiScales3Line },
-      { label: 'Fixed assets', href: '/superadmin/finance/assets', icon: RiBuilding2Line },
-      { label: 'TDS', href: '/superadmin/finance/tds', icon: RiBankLine },
+      { label: 'Finance overview', href: '/finance', icon: RiLineChartLine, exact: true },
+      { label: 'Targets & forecast', href: '/finance/targets', icon: RiFocus3Line },
+      { label: 'Session revenue', href: '/finance/sessions', icon: RiCalendar2Line },
+      { label: 'Payouts', href: '/finance/payouts', icon: RiWallet3Line },
+      { label: 'Therapist earnings', href: '/finance/doctors', icon: RiUserStarLine },
+      { label: 'Group earnings', href: '/finance/groups', icon: RiGroup2Line },
+      { label: 'Expenses', href: '/finance/expenses', icon: RiReceiptLine },
+      { label: 'Income', href: '/finance/income', icon: RiArrowUpCircleLine },
+      { label: 'Profit & loss', href: '/finance/profit-loss', icon: RiFundsLine },
+      { label: 'Balance sheet', href: '/finance/balance-sheet', icon: RiScales3Line },
+      { label: 'Fixed assets', href: '/finance/assets', icon: RiBuilding2Line },
+      { label: 'TDS', href: '/finance/tds', icon: RiBankLine },
     ],
   },
   {
+    // A psychologist opens the four pages outside its own menu by address
+    // (9.3, OQ-6): titleRoles gives them their title there.
     id: 'psychologist',
     label: 'Psychologist',
     roles: SUPERADMIN,
     items: [
-      { label: 'Psychologist overview', href: '/superadmin/psychologist', icon: RiDashboardLine },
-      { label: 'My sessions', href: '/superadmin/psychologist/sessions', icon: RiVideoChatLine },
-      { label: 'My assessments', href: '/superadmin/psychologist/assessments', icon: RiFileList3Line },
-      { label: 'Availability', href: '/superadmin/psychologist/availability', icon: RiTimeLine },
-      { label: 'Messages', href: '/superadmin/psychologist/messages', icon: RiMessage3Line },
-      { label: 'Notifications', href: '/superadmin/psychologist/notifications', icon: RiNotification3Line },
-      { label: 'Settings', href: '/superadmin/psychologist/settings', icon: RiSettings3Line },
+      { label: 'Psychologist overview', href: '/psychologist', icon: RiDashboardLine, exact: true, titleRoles: PSYCHOLOGIST },
+      { label: 'My sessions', href: '/psychologist/sessions', icon: RiVideoChatLine, titleRoles: PSYCHOLOGIST },
+      { label: 'My assessments', href: '/psychologist/assessments', icon: RiFileList3Line, titleRoles: PSYCHOLOGIST },
+      { label: 'Availability', href: '/psychologist/availability', icon: RiTimeLine, titleRoles: PSYCHOLOGIST },
+      { label: 'Messages', href: '/psychologist/messages', icon: RiMessage3Line, titleRoles: PSYCHOLOGIST },
+      { label: 'Notifications', href: '/psychologist/notifications', icon: RiNotification3Line, titleRoles: PSYCHOLOGIST },
+      { label: 'Settings', href: '/psychologist/settings', icon: RiSettings3Line, titleRoles: PSYCHOLOGIST },
     ],
   },
 

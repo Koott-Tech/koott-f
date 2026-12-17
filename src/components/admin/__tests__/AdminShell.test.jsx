@@ -79,11 +79,15 @@ describe('AdminShell', () => {
 
   it('shows superadmins the Finance and Psychologist groups', () => {
     mockAuth = authAs('superadmin');
-    mockPath = '/superadmin/finance';
-    render(<AdminShell area="superadmin"><p>finance</p></AdminShell>);
+    // Their Finance items open the portal's own pages (16.1, K1).
+    mockPath = '/finance';
+    render(<AdminShell area="finance"><p>finance</p></AdminShell>);
     expect(screen.getByRole('group', { name: 'Finance' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Psychologist' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Finance overview', current: 'page' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Finance overview', current: 'page' })).toHaveAttribute('href', '/finance');
+    expect(screen.getByRole('link', { name: 'Psychologist overview' })).toHaveAttribute('href', '/psychologist');
+    // Their own menu, not the finance role's.
+    expect(screen.queryByRole('link', { name: 'Receipts' })).not.toBeInTheDocument();
   });
 
   it('keeps the page back and shows a skeleton while auth loads', () => {

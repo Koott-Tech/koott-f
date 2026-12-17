@@ -6,7 +6,6 @@
  */
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { RiArrowRightLine, RiFocus3Line } from '@remixicon/react';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
 import { StatCard } from '@/components/admin/kit';
@@ -17,8 +16,8 @@ const inr = (n) => (n == null ? '—' : `₹${Math.round(Number(n) || 0).toLocal
 const monthName = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
 export default function ForecastTargetCard({ from, to }) {
-  const pathname = usePathname() || '';
-  const href = pathname.startsWith('/superadmin') ? '/superadmin/finance/targets' : '/finance/targets';
+  // One Finance portal for every role that may open it (story 16.1, K1).
+  const href = '/finance/targets';
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   useEffect(() => {

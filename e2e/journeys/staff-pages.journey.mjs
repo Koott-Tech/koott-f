@@ -63,10 +63,22 @@ test.describe('the server checks staff pages', () => {
     });
 
     await test.step('every portal is checked; the public pages and /staff-login are not', async () => {
-      for (const path of ['/superadmin/finance', '/finance', '/hr', '/marketing', '/operations', '/psychologist', '/staff', '/tasks/open?id=t1']) {
+      for (const path of ['/superadmin/nope', '/finance', '/finance/targets', '/hr', '/marketing', '/operations', '/psychologist', '/psychologist/sessions', '/staff', '/tasks/open?id=t1', '/tasks/nope']) {
         const res = await request.get(path, { maxRedirects: 0 });
         expect(res.status(), path).toBe(307);
         expect(locationOf(res), path).toBe(`/staff-login?next=${encodeURIComponent(path)}`);
+      }
+      // Story 16.1 (K1): the superadmin's old Finance and Psychologist URLs are a
+      // next.config.mjs redirect to the portal page, which runs before src/proxy.js;
+      // the portal page itself is then checked as above.
+      for (const [path, to] of [['/superadmin/finance', '/finance'], ['/superadmin/psychologist/sessions?x=1', '/psychologist/sessions?x=1']]) {
+        const res = await request.get(path, { maxRedirects: 0 });
+        expect(res.status(), path).toBe(307);
+        expect(locationOf(res), path).toBe(to);
+        const next = await request.get(to, { maxRedirects: 0 });
+        expect(next.status(), to).toBe(307);
+        expect(locationOf(next), to).toBe(`/staff-login?next=${encodeURIComponent(to)}`);
+        expect(await next.text(), to).not.toContain('admin-main');
       }
       for (const path of ['/', '/staff-login', '/marketing/login']) {
         expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);

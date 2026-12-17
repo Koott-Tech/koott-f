@@ -5,12 +5,11 @@ import { Spinner } from '@/components/board/base/spinner/spinner';
 import { cx } from '@/lib/board/cx';
 
 /**
- * Shared look for role pages restyled to the BoardUI kit outside the admin
- * shell (admin redesign Phase 5): Finance (/finance/* and
- * /superadmin/finance/*) and the psychologist dashboard (/psychologist/* and
- * /superadmin/psychologist/*). The role's own layout loads BoardUI's sheet
- * (@/styles/board/admin.css); each page wraps itself in KitPage, which is its
- * own BoardRoot.
+ * Shared look for role pages restyled to the BoardUI kit (admin redesign
+ * Phase 5): Finance (/finance/*) and the psychologist dashboard
+ * (/psychologist/*), in the staff shell since story 16.1. The portal's layout
+ * loads BoardUI's sheet (@/styles/board/admin.css, once per portal: CM-21);
+ * each page wraps itself in KitPage, which is its own BoardRoot.
  *
  * Native <input> / <select> keep their handlers; FIELD gives them BoardUI's
  * input look (the grey fill and focus ring of board/base/input).

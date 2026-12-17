@@ -3,9 +3,10 @@
 import '@/styles/board/admin.css';
 import AdminShell from '@/components/admin/AdminShell';
 
-// /superadmin keeps Finance, Psychologist and the superadmin CMS pages; the
-// pages it shares with admins are at /admin/* (next.config.js redirects the
-// old /superadmin/admin/* URLs). The shell lets superadmins in only.
+// /superadmin has no pages of its own left: the shared ones are at /admin/*,
+// and Finance and Psychologist are the portals' own /finance/* and
+// /psychologist/* (story 16.1, K1); next.config.mjs redirects the old URLs.
+// The layout stays for its not-found screen. The shell lets superadmins in only.
 export default function SuperAdminLayout({ children }) {
   return <AdminShell area="superadmin">{children}</AdminShell>;
 }
