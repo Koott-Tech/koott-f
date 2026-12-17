@@ -9,8 +9,8 @@
 //     them: each gets one scale as its text, background and border colour, from
 //     the page's own variables (the pages draw no purple classes of their own
 //     today; any element that does is compared too);
-//   - the text, background and border colours of the page's first 40 visible
-//     headings, links and buttons.
+//   - the text, background and border colours of the page's first 60 visible
+//     headings, links and buttons (those both loads show).
 import { expect, test } from '@playwright/test';
 import { openAs } from './support/smoke.mjs';
 import { ADMIN_PAGES } from './support/smokePages.mjs';
@@ -49,7 +49,7 @@ const readColours = (page) => page.evaluate(() => {
 
   const sample = [...document.querySelectorAll('h1, h2, h3, a, button')]
     .filter((el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getClientRects().length)
-    .slice(0, 40)
+    .slice(0, 60)
     .map((el) => [`${el.tagName.toLowerCase()} ${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}`, pick(el)]);
   return { legacy: document.documentElement.classList.contains('legacy'), root, probes, classed, sample };
 });
@@ -97,8 +97,18 @@ test.describe('a public page after a staff page draws the same colours (story 9.
       expect(after.root).toEqual(first.root);
       expect(after.probes).toEqual(first.probes);
       expect(after.classed).toEqual(first.classed);
-      expect(after.sample).toEqual(first.sample);
-      expect(first.sample.length).toBeGreaterThan(5);
+      // The same element (by its words and their order) draws the same colours. A
+      // hint shown on one load and not the other only shifts the list, so compare
+      // the elements both loads show.
+      const keyed = (list) => {
+        const seen = {};
+        return Object.fromEntries(list.map(([k, v]) => [`${k} #${(seen[k] = (seen[k] || 0) + 1)}`, v]));
+      };
+      const a = keyed(first.sample);
+      const b = keyed(after.sample);
+      const both = Object.keys(a).filter((k) => k in b);
+      expect(both.length).toBeGreaterThan(20);
+      expect(Object.fromEntries(both.map((k) => [k, b[k]]))).toEqual(Object.fromEntries(both.map((k) => [k, a[k]])));
     });
   }
 });

@@ -4,6 +4,7 @@
 // run stays fast. See smokePages.mjs for an entry's fields.
 import { expect, test } from '@playwright/test';
 import { routeApi, signIn, watchErrors } from './mockBackend.mjs';
+import { OLD_GREENS, oldGreenEntry } from './oldGreenPages.mjs';
 
 /** A fresh context with the project's settings (baseURL, viewport, time zone). */
 export async function newContext(browser, testInfo, extra = {}) {
@@ -36,6 +37,53 @@ export async function openAs(browser, testInfo, role, extra) {
 /** The top bar's title (pages have a <header> of their own inside <main>). */
 export const topBarTitle = (page) => page.locator('header:not(#admin-main header) h1');
 
+/**
+ * Every visible element that draws an old Koott green (story 9.1, req 5): its
+ * computed text colour (where it has text), background colour and image, border
+ * and outline colours (where drawn), box-shadow, and SVG fill and stroke. Images,
+ * video, canvas and frames are skipped (their pixels aren't colours we set).
+ * Returns ['div.some-class background-color #025545', ...].
+ */
+export async function oldGreenOffenders(page) {
+  return page.evaluate((greens) => {
+    const tests = Object.entries(greens).map(([hex, [r, g, b]]) => [hex, new RegExp(`rgba?\\(${r},\\s*${g},\\s*${b}(?:,\\s*(?!0\\))[\\d.]+)?\\)`)]);
+    const match = (v) => (v && v !== 'none' ? tests.find(([, re]) => re.test(v))?.[0] : undefined);
+    const hasText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    const out = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.closest('img, video, picture, canvas, iframe, object, embed')) continue;
+      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      const box = el.getBoundingClientRect();
+      if (!box.width && !box.height) continue;
+      const cs = getComputedStyle(el);
+      const props = ['background-color', 'background-image', 'box-shadow'];
+      if (hasText(el) || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) props.push('color');
+      for (const side of ['top', 'right', 'bottom', 'left']) {
+        if (cs.getPropertyValue(`border-${side}-style`) !== 'none' && parseFloat(cs.getPropertyValue(`border-${side}-width`)) > 0) props.push(`border-${side}-color`);
+      }
+      if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) props.push('outline-color');
+      if (el instanceof SVGElement) props.push('fill', 'stroke');
+      for (const prop of props) {
+        const hex = match(cs.getPropertyValue(prop));
+        if (!hex) continue;
+        const cls = typeof el.className === 'string' ? el.className : el.getAttribute('class') || '';
+        out.push(`${el.tagName.toLowerCase()}${cls ? `.${cls.trim().split(/\s+/).slice(0, 4).join('.')}` : ''} ${prop} ${hex}`);
+      }
+    }
+    return out;
+  }, OLD_GREENS);
+}
+
+/** Fail on an old green, unless the page is on OLD_GREEN_PAGES (and then it must still draw one). */
+function expectNoOldGreen(entry, found) {
+  const listed = oldGreenEntry(entry);
+  if (listed) {
+    expect(found.length, `${entry.path} no longer draws an old green: remove it from OLD_GREEN_PAGES (e2e/support/oldGreenPages.mjs)`).toBeGreaterThan(0);
+  } else {
+    expect([...new Set(found)].slice(0, 15), `${entry.path} draws an old green (#025545, #189E4F, #012F23); staff pages use the shared green (story 9.1)`).toEqual([]);
+  }
+}
+
 /** The checks every page gets. */
 export async function checkPage(page, entry) {
   const main = page.locator('main');
@@ -55,13 +103,16 @@ export async function checkPage(page, entry) {
   } else if (entry.shows) {
     await expect(main.getByText(entry.shows).first()).toBeVisible();
   }
+  const found = await oldGreenOffenders(page);
   if (entry.drawer) {
     const sep = entry.path.includes('?') ? '&' : '?';
     await page.goto(`${entry.path}${sep}${entry.drawer.query}`);
     const dialog = entry.drawer.name ? page.getByRole('dialog', { name: entry.drawer.name }) : page.getByRole('dialog').first();
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Couldn’t load', { exact: false })).toHaveCount(0);
+    found.push(...await oldGreenOffenders(page));
   }
+  expectNoOldGreen(entry, found);
 }
 
 const label = (entry) => `${entry.path}${entry.role && entry.role !== 'admin' ? ` (${entry.role})` : ''}${entry.drawer ? ` + ?${entry.drawer.query.split('=')[0]}=` : ''}`;

@@ -148,7 +148,7 @@ const ONBOARDING = {
 
 const THERAPIST_GROUPS = {
   ready: true,
-  groups: [{ id: 'g1', name: 'Group A', color: '#189E4F' }],
+  groups: [{ id: 'g1', name: 'Group A', color: '#2563EB' }],
   therapists: [{ id: 'p1', name: 'Ravi Rao', designation: 'Clinical psychologist', active: true, groupId: 'g1' }],
 };
 const GROUPS_REPORT = {
@@ -159,7 +159,7 @@ const GROUPS_REPORT = {
     {
       id: 'g1',
       name: 'Group A',
-      color: '#189E4F',
+      color: '#2563EB',
       therapistCount: 1,
       sessions: 1,
       revenue: 1500,
@@ -900,6 +900,10 @@ export const ADMIN_PAGES = [
     drawer: { query: 'entry=e1' },
     api: { 'GET /leads/access-log': { entries: [LOG_ENTRY], pagination: { page: 1, limit: 50, total: 1 } } },
   },
+
+  /* The BoardUI kit (every part, story 9.1's old-green probe walks it) */
+  { path: '/admin/kit', title: 'BoardUI kit', heading: 'BoardUI kit' },
+  { path: '/admin/kit/table', title: 'Table demo', heading: 'Table demo' },
 ];
 
 export const FINANCE_PAGES = [
