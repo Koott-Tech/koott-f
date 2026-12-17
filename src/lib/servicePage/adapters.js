@@ -39,7 +39,7 @@ export const FRAME_COPY = {
 /** Today's closing band on the ported pages (StaticPageTemplate), kept. */
 export const SIMPLE_CLOSING = 'Talk to a licensed Malayali psychologist who understands your language and context.';
 export const SIMPLE_CLOSING_ACTION = 'View Therapists';
-/** Today's hero button on the ported pages. Figma draws "Find my therapist" (held, H103). */
+/** Today's hero button on the ported pages. Figma draws "Find my therapist" (held, H108). */
 export const SIMPLE_HERO_ACTION = 'Book Now';
 
 /** The verifier the city frames draw (a placeholder, as the plan holds). */

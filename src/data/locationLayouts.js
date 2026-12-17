@@ -9,8 +9,8 @@
  *   Dubai  /malayalam-online-counselling-in-dubai   frame 10367:7658
  *
  * FRAME_HEADINGS are headings the frames draw that the scrape folded into the
- * text or lost ("Conclusion Opting for therapy…"): held for copy review (H108).
- * DROPPED lists the data each layout leaves out on purpose (held, H105/H106).
+ * text or lost ("Conclusion Opting for therapy…"): held for copy review (H111).
+ * `dropped` lists the data each layout leaves out on purpose (held, H110, H112).
  */
 
 import { splitTitled } from '@/lib/servicePage/adapters';
