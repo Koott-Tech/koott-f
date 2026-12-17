@@ -152,15 +152,15 @@
 .initials { font-size: 36px; font-weight: 600; color: var(--ink-soft); }
 
 .intro { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: var(--spacing-k-20); padding: 0 var(--pad); text-align: center; }
-.name { font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -.24px; color: var(--ink); }
-.role { font-size: 14px; font-weight: 400; line-height: 20px; color: var(--ink-soft); }
+.name { font-size: 20px; font-weight: 600; line-height: 26px; letter-spacing: -.1px; color: var(--ink); }
+.role { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-mute); }
 .reg {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   width: 100%;
-  margin-top: 28px;
+  margin-top: 24px; /* Figma 7858:80653: the band 24 under the role */
   padding: 6px var(--spacing-k-12) 6px 6px;
   background: var(--k-warm-neutral-100);
   font-size: 11px;
@@ -205,10 +205,10 @@
 .joined { border-top: 0; padding-top: 8px; }
 .secHead { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-k-12); padding: 0 var(--pad); }
 .h2 { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.09px; color: var(--ink); }
-/* Links and labels in green-700, not Figma's lime-600: lime-600 on white is 2.96:1
-   and text-brand under the skin 4.44:1; green-700 is 5.1:1 (WCAG AA). */
-.link { align-self: flex-start; margin-left: var(--pad); font-size: 14px; font-weight: 600; line-height: 18px; color: var(--k-green-700); }
-.see { font-size: 14px; font-weight: 600; line-height: 18px; color: var(--k-green-700); }
+/* Links and labels in Figma's lime-600 (Figma fidelity, 17 Dec: the designer's pick,
+   though lime-600 on white reads 2.96:1; the axe rise is logged in the 3.2 Status). */
+.link { align-self: flex-start; margin-left: var(--pad); font-size: 14px; font-weight: 600; line-height: 18px; color: var(--k-lime-600); }
+.see { font-size: 14px; font-weight: 600; line-height: 18px; color: var(--k-lime-600); }
 
 /* audio intro */
 .meet { display: flex; flex-direction: column; align-items: center; padding: 0 var(--pad); }
@@ -396,7 +396,7 @@
 .articles { display: flex; flex-direction: column; gap: var(--spacing-k-12); padding: 0 var(--pad); }
 .mCard { display: flex; align-items: center; gap: 14px; padding: var(--spacing-k-12) var(--spacing-k-12) var(--spacing-k-12) var(--spacing-k-16); border-radius: var(--radius-k-16); background: var(--color-k-surface-card); border: 1px solid var(--line); }
 .mText { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.mType { font-size: 11px; font-weight: 600; line-height: 16px; letter-spacing: .55px; text-transform: uppercase; color: var(--k-green-700); }
+.mType { font-size: 11px; font-weight: 600; line-height: 16px; letter-spacing: .55px; text-transform: uppercase; color: var(--k-lime-600); }
 .mTitle { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); }
 .mMeta { font-size: 12px; line-height: 16px; color: var(--ink-mute); }
 .mThumb { flex: none; border-radius: var(--radius-k-10); object-fit: cover; }

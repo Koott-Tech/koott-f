@@ -135,7 +135,7 @@ it('one h1, the tabs, and the book bar', async () => {
   const nav = screen.getByRole('navigation', { name: 'Profile sections' });
   expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Overview', 'About', 'Media', 'Availability']);
   expect(screen.getByText('Next available in')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Book session' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: "Play Meera's voice intro" })).toBeInTheDocument();
   expect(screen.getByText('Hear Meera')).toBeInTheDocument();
 });

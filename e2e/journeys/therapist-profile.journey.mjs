@@ -45,7 +45,7 @@ for (const width of [390, 1280]) {
         await expect(nav.getByRole('button')).toHaveText(['Overview', 'About', 'Media', 'Availability']);
         await expect(page.getByText('Next available in')).toBeVisible();
         await expect(page.getByText(/^Today, \d{1,2}:\d{2} [AP]M$/)).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Book session' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Book a session' })).toBeVisible();
         await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'turning');
         await scanScreen(page, `Therapist profile @${width}`, { include: '[data-therapist-profile]' });
       });

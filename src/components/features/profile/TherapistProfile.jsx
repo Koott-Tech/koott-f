@@ -17,7 +17,7 @@
  *   About         About {first}, See how {first} works, You might be wondering
  *   Media         Articles / Videos / Podcasts (hidden with none)
  *   Availability  today and the next two days (IST) and their free times
- *   book bar      Next available in · {day, time}, and Book session
+ *   book bar      Next available in · {day, time}, and Book a session
  *
  * A block is drawn only when there is something to put in it. Until therapists
  * publish their own, stories and media come from data/demoProfileMedia
@@ -660,7 +660,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
                   </div>
                   <button type="button" className={styles.book} onClick={() => book()}>
                     <span className={clsx(styles.sheen, 'km-loop-sheen')} aria-hidden="true" />
-                    <span className={styles.bookLabel}>Book session</span>
+                    <span className={styles.bookLabel}>Book a session</span>
                   </button>
                 </>
               ) : (

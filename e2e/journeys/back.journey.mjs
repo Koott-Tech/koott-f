@@ -118,7 +118,7 @@ for (const width of [390, 1280]) {
         await page.locator(`a[href="${PROFILE}"]`).first().click();
         await expect(page).toHaveURL((u) => u.pathname === PROFILE);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meera Nair');
-        await page.getByRole('button', { name: 'Book session' }).first().click();
+        await page.getByRole('button', { name: 'Book a session' }).first().click();
         await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
         await page.getByRole('button', { name: 'Back', exact: true }).click();
         await expect(page).toHaveURL((u) => u.pathname === PROFILE);
@@ -172,7 +172,7 @@ for (const width of [390, 1280]) {
 
       await test.step("booking's review: Back closes the edit sheet and keeps the step; the next Back leaves booking", async () => {
         await page.goto(PROFILE);
-        await page.getByRole('button', { name: 'Book session' }).first().click();
+        await page.getByRole('button', { name: 'Book a session' }).first().click();
         await page.getByRole('button', { name: 'Individual therapy' }).click();
         await page.getByRole('button', { name: /^3 sessions/ }).click();
         await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();

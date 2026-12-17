@@ -42,7 +42,7 @@ describe('TherapistProfile and bookable', () => {
   it('offers booking when `bookable` is missing', async () => {
     global.fetch = fakeFetch();
     const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/neeraja-s-mahesh" />);
-    expect(screen.getByRole('button', { name: 'Book session' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
     await waitFor(() => expect(container.querySelector('a[href^="/book/"]')).not.toBeNull());
     expect(screen.getByRole('button', { name: 'Availability' })).toBeInTheDocument();
     expect(screen.queryByText('Not taking new bookings')).toBeNull();
@@ -54,7 +54,7 @@ describe('TherapistProfile and bookable', () => {
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     await new Promise((r) => { setTimeout(r, 20); });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Neeraja S Mahesh');
-    expect(screen.queryByRole('button', { name: 'Book session' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Book a session' })).toBeNull();
     expect(container.querySelector('a[href^="/book"]')).toBeNull();
     expect(screen.queryByText(/₹/)).toBeNull();
     expect(screen.getByText('Not taking new bookings')).toBeInTheDocument();

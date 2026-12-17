@@ -326,8 +326,8 @@ for (const width of [390, 1280]) {
         await escapeBackTo(page, viewer, tile);
       });
 
-      await test.step('Book session → type → plan → time → mode → Booking for → Review, keys only', async () => {
-        await tabTo(page, page.getByRole('button', { name: 'Book session' }));
+      await test.step('Book a session → type → plan → time → mode → Booking for → Review, keys only', async () => {
+        await tabTo(page, page.getByRole('button', { name: 'Book a session' }));
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(new RegExp(`/book/${THERAPIST_SLUG}`));
         await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
