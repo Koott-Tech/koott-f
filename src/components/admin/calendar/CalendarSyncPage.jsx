@@ -11,6 +11,7 @@ import BoardRoot from '@/components/admin/BoardRoot';
 import { AdminTable, textColumn, useDebouncedValue, useUrlFilters } from '@/components/admin/kit';
 import { peopleApi, tasksApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
+import { useDashBase } from '@/lib/dashBase';
 import { STATES, askLabel, connectTaskBody, countsOf, filterTherapists, stateOf, therapistsOf } from './calendarFormat';
 
 /** The URL filters: ?state=needs_reconnect,not_connected and ?q=. */
@@ -40,13 +41,13 @@ function loadPeople(force) {
 }
 
 /**
- * CalendarSyncPage (admin): /admin/calendar (admin redesign S3.5). Every
- * active therapist's Google Calendar connection, as a table with the state
- * filter in the URL and a one-click "Ask to connect / reconnect" task. The
- * HR page (/hr/calendar) keeps components/hr/CalendarSyncPage.jsx, the same
- * data and task in the HR dashboard's style. "Open" goes to the therapist's
- * drawer on the Therapists page. Must sit inside <Suspense> (it reads the
- * URL); wraps itself in its own BoardRoot.
+ * CalendarSyncPage: /admin/calendar (admin redesign S3.5) and /hr/calendar
+ * (story 9.2, one page for both). Every active therapist's Google Calendar
+ * connection, as a table with the state filter in the URL and a one-click
+ * "Ask to connect / reconnect" task. "Open" goes to the therapist's drawer
+ * on the Therapists page of the dashboard it is opened in (useDashBase:
+ * /hr/therapists for HR, /admin/therapists for admins). Must sit inside
+ * <Suspense> (it reads the URL); wraps itself in its own BoardRoot.
  */
 export default function CalendarSyncPage() {
   return (
@@ -58,6 +59,7 @@ export default function CalendarSyncPage() {
 
 function CalendarBody() {
   const router = useRouter();
+  const base = useDashBase();
   const f = useUrlFilters(SCHEMA);
   const [state, setState] = useState({ rows: null, error: null, loading: true });
   const [tick, setTick] = useState({ n: 0, force: false });
@@ -202,7 +204,7 @@ function CalendarBody() {
         columns={cols}
         getRowId={(p) => p.key}
         rowLabel={(p) => p.name}
-        onRowClick={(p) => router.push(`/admin/therapists?therapist=${encodeURIComponent(p.id)}`)}
+        onRowClick={(p) => router.push(`${base}/therapists?therapist=${encodeURIComponent(p.id)}`)}
         primaryAction={(p) =>
           p.calendar === 'connected'
             ? null
@@ -211,7 +213,7 @@ function CalendarBody() {
               : { label: sending === p.key ? 'Sending…' : askLabel(p), isDisabled: Boolean(sending), onAction: () => ask(p) }
         }
         rowActions={(p) => [
-          { id: 'open', label: 'Open therapist', icon: RiEyeLine, onAction: () => router.push(`/admin/therapists?therapist=${encodeURIComponent(p.id)}`) },
+          { id: 'open', label: 'Open therapist', icon: RiEyeLine, onAction: () => router.push(`${base}/therapists?therapist=${encodeURIComponent(p.id)}`) },
           p.calendar !== 'connected' && !sent[p.key]
             ? { id: 'ask', label: askLabel(p), icon: RiMailSendLine, onAction: () => ask(p) }
             : null,

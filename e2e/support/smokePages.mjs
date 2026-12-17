@@ -972,7 +972,7 @@ export const DASHBOARD_PAGES = [
   { path: '/hr/onboarding', role: 'hr', heading: 'Therapist onboarding', table: 'Therapist onboarding', shows: 'Ravi Rao', api: ONBOARDING_API },
   { path: '/hr/therapists', role: 'hr', heading: 'Therapists', table: 'Therapists', shows: 'Ravi Rao', api: THERAPISTS_API },
   { path: '/hr/therapist-groups', role: 'hr', heading: 'Therapist groups', table: 'Therapists and their groups', shows: 'Ravi Rao', api: GROUPS_API },
-  { path: '/hr/calendar', role: 'hr', shows: 'Ravi Rao', api: PEOPLE_API },
+  { path: '/hr/calendar', role: 'hr', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   { path: '/hr/training', role: 'hr', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },
   { path: '/hr/careers', role: 'hr', heading: 'Job postings', table: 'Job postings', shows: 'Child psychologist', api: CAREERS_API },
   { path: '/hr/applications', role: 'hr', heading: 'Job applications', table: 'Job applications', shows: 'Meera Pillai', api: APPLICATIONS_API },

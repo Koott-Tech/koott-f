@@ -20,6 +20,7 @@ jest.mock('../../../../lib/api/staff', () => ({
 }));
 
 const mockPush = jest.fn();
+let mockPathname = '/admin/calendar';
 jest.mock('next/navigation', () => {
   const React = require('react');
   const listeners = new Set();
@@ -40,7 +41,7 @@ jest.mock('next/navigation', () => {
       const search = React.useSyncExternalStore(subscribe, () => window.location.search);
       return React.useMemo(() => new URLSearchParams(search), [search]);
     },
-    usePathname: () => '/admin/calendar',
+    usePathname: () => mockPathname,
     useRouter: () => ({ push: mockPush, replace: jest.fn() }),
   };
 });
@@ -59,6 +60,7 @@ const PEOPLE = [
 const go = (url) => window.history.replaceState(null, '', url);
 
 beforeEach(() => {
+  mockPathname = '/admin/calendar';
   go('/admin/calendar');
   clearCalendarCache();
   mockPeople.list.mockReset().mockResolvedValue({ people: PEOPLE });
@@ -115,4 +117,15 @@ test('a row click opens the therapist on the Therapists page', async () => {
   const table = await screen.findByRole('table', { name: 'Calendar sync' });
   fireEvent.click(await within(table).findByText('Zara Ali'));
   expect(mockPush).toHaveBeenCalledWith('/admin/therapists?therapist=1');
+});
+
+test('on /hr/calendar a row click and Open therapist stay in the HR dashboard', async () => {
+  mockPathname = '/hr/calendar';
+  go('/hr/calendar');
+  render(<CalendarSyncPage />);
+  const table = await screen.findByRole('table', { name: 'Calendar sync' });
+  fireEvent.click(await within(table).findByText('Zara Ali'));
+  expect(mockPush).toHaveBeenCalledWith('/hr/therapists?therapist=1');
+  expect(mockPush.mock.calls.every(([url]) => !url.startsWith('/admin'))).toBe(true);
+  expect(mockPeople.list).toHaveBeenCalledTimes(1);
 });
