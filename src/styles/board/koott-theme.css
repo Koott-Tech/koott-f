@@ -1,82 +1,55 @@
 /* ---------------------------------------------------------------------------
- * Koott theme for BoardUI (admin redesign S0.3)
+ * Koott theme for BoardUI (admin redesign S0.3; shared green, story 9.1)
  *
  * Loaded after theme.css by admin.css, so every value here wins. BoardUI's own
  * files stay close to what the CLI wrote; Koott's choices live here.
  *
- * This sheet is only imported by the admin layouts, but once loaded it stays
+ * Colours come from the one token file, src/styles/tokens.css (DESIGN.md ›
+ * Colors › Shared with BoardUI): the accent ramp is the shared green
+ * (accent-700 is green-700 #2E7D5A), the neutrals are the shared neutrals and
+ * the text roles and focus ring read the shared roles. Only values change here;
+ * every name stays BoardUI's.
+ *
+ * This sheet is only imported by the staff layouts, but once loaded it stays
  * in the page after a client-side navigation to a public page. So nothing in
  * the @theme block may give a name the site also uses a different value:
- *   - purple, violet and indigo are the site's Koott greens (src/app/globals.css)
- *     and are repeated here exactly;
+ *   - the site's own purple, violet and indigo aliases (the old greens) live
+ *     in src/styles/legacy.css, scoped to .legacy. This file does not repeat
+ *     them: inside BoardUI those scales draw the shared green (bottom of this
+ *     file), scoped so they end with the staff page;
  *   - fonts, shadows, slate-200 and blue-400 go back to Tailwind's defaults,
  *     which is what the site uses.
- * New names (accent-*, neutral-*, status-*) are only used by BoardUI.
+ * New names (accent-*, neutral-*, status-*) are only used by staff screens.
  * --------------------------------------------------------------------------- */
 
 @theme {
-  /* ----- The site's Koott greens, copied from src/app/globals.css ---------- */
-  --color-purple-50: #f2fff1;
-  --color-purple-100: #d7fec5;
-  --color-purple-200: #d7fec5;
-  --color-purple-300: #189e4f;
-  --color-purple-400: #189e4f;
-  --color-purple-500: #189e4f;
-  --color-purple-600: #025545;
-  --color-purple-700: #025545;
-  --color-purple-800: #012f23;
-  --color-purple-900: #012f23;
-  --color-violet-50: #f2fff1;
-  --color-violet-100: #d7fec5;
-  --color-violet-200: #d7fec5;
-  --color-violet-300: #189e4f;
-  --color-violet-400: #189e4f;
-  --color-violet-500: #189e4f;
-  --color-violet-600: #025545;
-  --color-violet-700: #025545;
-  --color-violet-800: #012f23;
-  --color-violet-900: #012f23;
-  --color-indigo-50: #f2fff1;
-  --color-indigo-100: #d7fec5;
-  --color-indigo-200: #d7fec5;
-  --color-indigo-300: #189e4f;
-  --color-indigo-400: #189e4f;
-  --color-indigo-500: #189e4f;
-  --color-indigo-600: #025545;
-  --color-indigo-700: #025545;
-  --color-indigo-800: #012f23;
-  --color-indigo-900: #012f23;
+  /* ----- Accent: the shared green, step for step ---------------------------- */
+  --color-accent-50:  var(--k-green-50);
+  --color-accent-100: var(--k-green-100);
+  --color-accent-200: var(--k-green-200);
+  --color-accent-300: var(--k-green-300);
+  --color-accent-400: var(--k-green-400);
+  --color-accent-500: var(--k-green-500);
+  --color-accent-600: var(--k-green-600);
+  --color-accent-700: var(--k-green-700);
+  --color-accent-800: var(--k-green-800);
+  --color-accent-900: var(--k-green-900);
+  --color-accent-950: var(--k-green-950);
 
-  /* ----- Accent: Koott green ------------------------------------------------
-   * Built in OKLCH around #025545 (hue 174), which is the 700 step. White text
-   * needs 600 or darker (600 is 5.0:1 on white, 700 is 8.8:1).               */
-  --color-accent-50:  #ecfdf7;
-  --color-accent-100: #dbf6ed;
-  --color-accent-200: #c4e9de;
-  --color-accent-300: #a3d6c6;
-  --color-accent-400: #78b8a6;
-  --color-accent-500: #519986;
-  --color-accent-600: #317b68;
-  --color-accent-700: #025545;
-  --color-accent-800: #004033;
-  --color-accent-900: #003127;
-  --color-accent-950: #001d16;
-
-  /* ----- Neutrals tinted toward the Koott green (the site uses no neutral-*).
-   * 100 and 200 keep BoardUI's lighter steps (#f7f7f7, #ebebeb): they fill inputs. */
-  --color-neutral-25:  #f9fdfb;
-  --color-neutral-50:  #f7fbfa;
-  --color-neutral-100: #f6f8f7;
-  --color-neutral-200: #ebeeed;
-  --color-neutral-300: #cfd6d4;
-  --color-neutral-400: #9ca3a0;
-  --color-neutral-500: #646a68; /* 4.7:1 on the field fill (neutral-200), 5.5:1 on white */
-  --color-neutral-600: #4e5452;
-  --color-neutral-700: #3c4140;
-  --color-neutral-800: #222726;
-  --color-neutral-900: #141817;
-  --color-neutral-925: #0e1311;
-  --color-neutral-950: #070b0a;
+  /* ----- Neutrals: the shared neutrals, step for step ----------------------- */
+  --color-neutral-25:  var(--k-neutral-25);
+  --color-neutral-50:  var(--k-neutral-50);
+  --color-neutral-100: var(--k-neutral-100);
+  --color-neutral-200: var(--k-neutral-200);
+  --color-neutral-300: var(--k-neutral-300);
+  --color-neutral-400: var(--k-neutral-400);
+  --color-neutral-500: var(--k-neutral-500);
+  --color-neutral-600: var(--k-neutral-600);
+  --color-neutral-700: var(--k-neutral-700);
+  --color-neutral-800: var(--k-neutral-800);
+  --color-neutral-900: var(--k-neutral-900);
+  --color-neutral-925: #0e1311; /* tokens.css has no 925 step: today's value kept */
+  --color-neutral-950: var(--k-neutral-950);
 
   /* ----- Back to Tailwind's defaults, which the site uses ------------------ */
   --color-slate-200: oklch(92.9% 0.013 255.508);
@@ -92,7 +65,7 @@
 
   /* ----- Booking status -----------------------------------------------------
    * One pair per status, for chips and row markers: bg-status-upcoming-bg
-   * text-status-upcoming-text. Every text colour is 4.5:1 or more on its bg. */
+   * text-status-upcoming-text. */
   --color-status-upcoming-bg:        var(--color-sky-50);
   --color-status-upcoming-text:      var(--color-sky-800);
   --color-status-upcoming-dot:       var(--color-sky-500);
@@ -111,19 +84,25 @@
 }
 
 /* Semantic overrides. These sit on :root like BoardUI's own and only name
- * tokens the site does not use. */
+ * tokens the site does not use. Each reads a shared role (DESIGN.md › Shared
+ * with BoardUI); pairs that miss WCAG AA are logged, not re-picked, in
+ * src/lib/__tests__/staffGreenContrast.test.js (the user's rule of 18 Dec). */
 :root {
-  /* BoardUI's secondary and tertiary text fail WCAG AA on white with these
-   * neutrals (tertiary would be 2.6:1), so both move one step darker. Placeholders sit on the
-   * grey field fill, which is why neutral-500 is a little darker than an even ramp. */
-  --color-text-secondary:   var(--color-neutral-600); /* 7.7:1 */
-  --color-text-tertiary:    var(--color-neutral-500); /* 5.5:1 */
-  --color-text-placeholder: var(--color-neutral-500);
+  --color-text-secondary:   var(--color-k-text-secondary);
+  --color-text-tertiary:    var(--color-k-text-tertiary);
+  --color-text-placeholder: var(--color-k-text-tertiary);
 
-  /* The primary button carries white text, so it starts at 600, not 500. */
-  --gradient-button-primary-default: linear-gradient(180deg, var(--color-accent-600) 0%, var(--color-accent-700) 100%);
-  --gradient-button-primary-hover:   linear-gradient(180deg, var(--color-accent-700) 0%, var(--color-accent-800) 100%);
-  --gradient-button-primary-active:  linear-gradient(180deg, var(--color-accent-800) 0%, var(--color-accent-900) 100%);
+  /* DESIGN.md's table: the focus ring reads focus-ring (green-300). */
+  --color-border-focus-ring: var(--color-k-focus-ring);
+
+  /* The primary button: green-700→800, 800→900, 900→950 (flatter than the site's). */
+  --gradient-button-primary-default: linear-gradient(180deg, var(--color-accent-700) 0%, var(--color-accent-800) 100%);
+  --gradient-button-primary-hover:   linear-gradient(180deg, var(--color-accent-800) 0%, var(--color-accent-900) 100%);
+  --gradient-button-primary-active:  linear-gradient(180deg, var(--color-accent-900) 0%, var(--color-accent-950) 100%);
+
+  /* Danger: red-600 → red-700. tokens.css has no other red steps, so hover,
+   * active and disabled keep BoardUI's values (theme.css). */
+  --gradient-button-danger-default: linear-gradient(180deg, var(--k-red-600) 0%, var(--k-red-700) 100%);
 }
 
 /* ---------------------------------------------------------------------------
@@ -153,4 +132,51 @@
   line-height: revert-layer !important;
   letter-spacing: revert-layer !important;
   font-weight: revert-layer !important;
+}
+
+/* BoardUI's "purple" colours (status-purple, ticket-detail-low, docs-file-chip,
+ * Chip and Badge color="purple", calendar events, charts) and Tailwind's
+ * purple/violet/indigo classes draw the shared green of the same role on staff
+ * pages, where src/styles/legacy.css would give them the old greens (every staff
+ * route wears <html class="legacy">). By role: the old palest green (50) →
+ * green-50, the old mint (100, 200) → green-100 and green-200, the old bright
+ * green (300-500) → green-600, the old dark green (600, 700) → green-700, the
+ * old deepest green (800, 900) → green-950.
+ *
+ * Set on .board-root and on the page root while a .board-root is in it: theme.css
+ * declares the semantic colours on :root, where they resolve, and dialogs portal
+ * to <body>. Once the staff page is gone (a client-side move to a public page)
+ * :has() stops matching and the site's own values are back. :is() keeps the rule
+ * if a browser can't read :has(). */
+:is(.board-root, :root:has(.board-root)) {
+  --color-purple-50: var(--k-green-50);
+  --color-purple-100: var(--k-green-100);
+  --color-purple-200: var(--k-green-200);
+  --color-purple-300: var(--k-green-600);
+  --color-purple-400: var(--k-green-600);
+  --color-purple-500: var(--k-green-600);
+  --color-purple-600: var(--k-green-700);
+  --color-purple-700: var(--k-green-700);
+  --color-purple-800: var(--k-green-950);
+  --color-purple-900: var(--k-green-950);
+  --color-violet-50: var(--k-green-50);
+  --color-violet-100: var(--k-green-100);
+  --color-violet-200: var(--k-green-200);
+  --color-violet-300: var(--k-green-600);
+  --color-violet-400: var(--k-green-600);
+  --color-violet-500: var(--k-green-600);
+  --color-violet-600: var(--k-green-700);
+  --color-violet-700: var(--k-green-700);
+  --color-violet-800: var(--k-green-950);
+  --color-violet-900: var(--k-green-950);
+  --color-indigo-50: var(--k-green-50);
+  --color-indigo-100: var(--k-green-100);
+  --color-indigo-200: var(--k-green-200);
+  --color-indigo-300: var(--k-green-600);
+  --color-indigo-400: var(--k-green-600);
+  --color-indigo-500: var(--k-green-600);
+  --color-indigo-600: var(--k-green-700);
+  --color-indigo-700: var(--k-green-700);
+  --color-indigo-800: var(--k-green-950);
+  --color-indigo-900: var(--k-green-950);
 }
