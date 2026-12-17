@@ -48,6 +48,10 @@ import BoardRoot from '@/components/admin/BoardRoot';
 import { clearSavedViewsCache } from '@/components/admin/kit';
 import KitTableDemo from '../KitTableDemo';
 
+// Each step filters and redraws 1,000 rows: CPU work, so the wait is the work's own
+// time on a loaded machine (a full run under load passed 3 s), not a speed check.
+const WAIT = 10000;
+
 beforeEach(() => {
   window.history.replaceState(null, '', '/admin/kit/table');
   clearSavedViewsCache();
@@ -56,20 +60,20 @@ beforeEach(() => {
 
 test('loads 50 of 1,000 fake bookings; search narrows to nothing and shows the empty state', async () => {
   render(<BoardRoot><KitTableDemo /></BoardRoot>);
-  expect(await screen.findByText('Showing 50 of 1,000 bookings', {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(await screen.findByText('Showing 50 of 1,000 bookings', {}, { timeout: WAIT })).toBeInTheDocument();
   expect(document.querySelectorAll('tr[data-row-index]')).toHaveLength(50);
 
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search bookings' }), { target: { value: 'nobody-matches-this' } });
-  expect(await screen.findByText('No bookings match these filters.', {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(await screen.findByText('No bookings match these filters.', {}, { timeout: WAIT })).toBeInTheDocument();
   expect(window.location.search).toContain('search=nobody-matches-this');
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-  expect(await screen.findByText('Showing 50 of 1,000 bookings', {}, { timeout: 3000 })).toBeInTheDocument();
+  expect(await screen.findByText('Showing 50 of 1,000 bookings', {}, { timeout: WAIT })).toBeInTheDocument();
   expect(screen.getByRole('searchbox', { name: 'Search bookings' })).toHaveValue('');
 
   // No admin calls but the saved views list.
   expect(mockCalls.every((name) => name === 'listViews')).toBe(true);
-}, 15000); // renders 1,000 rows: slow on a busy machine
+}, 30000); // renders 1,000 rows: slow on a busy machine
 
 test('?booking= opens the drawer with details and fixture history', async () => {
   window.history.replaceState(null, '', '/admin/kit/table?booking=BK-0042');
