@@ -1,5 +1,5 @@
 import {
-  JOIN_EARLY_MS, hasInAppHistory, joinLabel, matchesConcern, packLeftToBook, pendingLoginAction, profileTabPath, therapistProfileHref,
+  JOIN_EARLY_MS, backStep, goBack, hasInAppHistory, joinLabel, matchesConcern, packLeftToBook, pendingLoginAction, profileTabPath, therapistProfileHref,
 } from '@/lib/clientJourney';
 
 const params = (q) => new URLSearchParams(q);
@@ -134,5 +134,59 @@ describe('joinLabel (Account / session details Join button)', () => {
   it('falls back to Join Session with no start time', () => {
     expect(joinLabel({ at: null })).toBe('Join Session');
     expect(joinLabel({ at: new Date('nope') })).toBe('Join Session');
+  });
+});
+
+describe('backStep and goBack (story 3.12: Back always stays in Koott)', () => {
+  const origin = 'https://www.koott.in';
+  const win = (extra) => ({ location: { origin, href: `${origin}/profile/sessions/s1` }, document: { referrer: '' }, history: { state: null }, ...extra });
+  const router = () => ({ back: jest.fn(), replace: jest.fn(), push: jest.fn() });
+
+  it('with in-app history: one step back', () => {
+    const w = win({ navigation: { canGoBack: true } });
+    expect(backStep(w, '/profile/sessions')).toBe('back');
+    const r = router();
+    goBack(r, '/profile/sessions', w);
+    expect(r.back).toHaveBeenCalledTimes(1);
+    expect(r.replace).not.toHaveBeenCalled();
+    expect(r.push).not.toHaveBeenCalled();
+  });
+
+  it('with no history (a fresh tab): the fallback, with a replace', () => {
+    const w = win({ navigation: { canGoBack: false } });
+    expect(backStep(w, '/profile/sessions')).toBe('/profile/sessions');
+    const r = router();
+    goBack(r, '/profile/sessions', w);
+    expect(r.replace).toHaveBeenCalledWith('/profile/sessions');
+    expect(r.back).not.toHaveBeenCalled();
+    expect(r.push).not.toHaveBeenCalled();
+  });
+
+  it('arriving from another site (outside referrer, no Navigation API): the fallback', () => {
+    const w = win({ document: { referrer: 'https://l.wa.me/' } });
+    expect(backStep(w, '/book-malayali-psychologists')).toBe('/book-malayali-psychologists');
+    const r = router();
+    goBack(r, '/book-malayali-psychologists', w);
+    expect(r.replace).toHaveBeenCalledWith('/book-malayali-psychologists');
+    // A Koott referrer counts as in-app history.
+    expect(backStep(win({ document: { referrer: `${origin}/` } }), '/x')).toBe('back');
+  });
+
+  it('a fallback that is not a Koott path goes Home, never another site', () => {
+    const w = win({ navigation: { canGoBack: false } });
+    expect(backStep(w, 'https://evil.example/phish')).toBe('/');
+    expect(backStep(w, '//evil.example')).toBe('/');
+    expect(backStep(w, '/\\evil.example')).toBe('/');
+    expect(backStep(w, 'javascript:alert(1)')).toBe('/');
+    expect(backStep(w, undefined)).toBe('/');
+    expect(backStep(w, `${origin}/profile?x=1`)).toBe('/profile?x=1');
+    const r = router();
+    goBack(r, 'https://evil.example/phish', w);
+    expect(r.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('does nothing without a window or router (server)', () => {
+    expect(() => goBack(null, '/', null)).not.toThrow();
+    expect(backStep(null, '/profile')).toBe('/');
   });
 });

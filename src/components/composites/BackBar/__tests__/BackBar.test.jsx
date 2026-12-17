@@ -7,10 +7,13 @@ import { BackBar, HelpAction, backTarget } from '../BackBar';
 // Story 2.1, requirement 5: 56 tall, Back (named "Back") to the target it is
 // given and never off Koott, the title, an optional right action.
 
+// Story 3.12: with no in-app history (jsdom: no Navigation API, no referrer),
+// Back replaces the page with its target.
 const mockPush = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
+const mockBack = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ replace: mockPush, back: mockBack }) }));
 
-beforeEach(() => mockPush.mockClear());
+beforeEach(() => { mockPush.mockClear(); mockBack.mockClear(); });
 
 describe('BackBar', () => {
   test('Back, the title and the action', () => {
@@ -36,6 +39,18 @@ describe('BackBar', () => {
     expect(backTarget('/\\evil.example', 'https://www.koott.in')).toBe('/');
     expect(backTarget(undefined, 'https://www.koott.in')).toBe('/');
     expect(backTarget('/profile/sessions?tab=past', 'https://www.koott.in')).toBe('/profile/sessions?tab=past');
+  });
+
+  test('with in-app history, Back goes one step back', async () => {
+    window.navigation = { canGoBack: true };
+    try {
+      render(<BackBar title="Receipts" backHref="/profile" />);
+      await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+      expect(mockBack).toHaveBeenCalledTimes(1);
+      expect(mockPush).not.toHaveBeenCalled();
+    } finally {
+      delete window.navigation;
+    }
   });
 
   test('no action: only Back and the title', () => {

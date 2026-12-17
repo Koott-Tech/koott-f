@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/primitives/Button';
 import { IconButton } from '@/components/primitives/IconButton';
+import { goBack } from '@/lib/clientJourney';
 import { whatsappUrl } from '@/lib/contact';
 import { safeReturnPath } from '@/lib/returnUrl';
 import styles from './BackBar.module.css';
@@ -34,15 +35,16 @@ export function HelpAction({ label = 'Help' }) {
  *   <BackBar title="Personal details" backHref="/profile" />
  *   <BackBar title="Session details" backHref="/profile/sessions" action={<HelpAction />} />
  *
- * Back goes to `backHref`, and only ever to a page on Koott (anything else
- * goes to Home).
+ * Back (story 3.12, lib/clientJourney's goBack): one step back when there is
+ * in-app history, else to `backHref` with a replace, and only ever to a page on
+ * Koott (anything else goes to Home).
  */
 export function BackBar({ title, backHref, action, className }) {
   const router = useRouter();
   return (
     <div className={clsx(styles.bar, className)} data-back-bar="">
       <div className={styles.start}>
-        <IconButton icon="arrow-left" aria-label="Back" onPress={() => router.push(backTarget(backHref))} />
+        <IconButton icon="arrow-left" aria-label="Back" onPress={() => goBack(router, backTarget(backHref))} />
       </div>
       <div className={styles.title}>{title}</div>
       <div className={styles.end}>{action}</div>

@@ -5,6 +5,8 @@
  */
 
 import { profileSlug } from '@/lib/therapistSlug';
+import { safeReturnPath } from '@/lib/returnUrl';
+import { sheetHistory } from '@/lib/sheetHistory';
 
 /** The pages that exist under app/profile/. Anything else in ?tab= just shows Account. */
 export const PROFILE_TABS = new Set([
@@ -96,3 +98,31 @@ export const hasInAppHistory = (win) => {
     return false;
   }
 };
+
+/**
+ * Where a page's own Back goes (story 3.12; EX-13, UX-20): 'back' when there is
+ * in-app history, else the screen's fallback, which is always a Koott path
+ * (lib/returnUrl's check; anything else becomes Home).
+ */
+export const backStep = (win, fallback) => {
+  if (hasInAppHistory(win)) return 'back';
+  const origin = win?.location?.origin;
+  return (origin && safeReturnPath(fallback, origin)) || '/';
+};
+
+/**
+ * The one rule for every reference page's back button and BackBar: back one
+ * step when there is in-app history, else to `fallback` with a replace, so a
+ * second Back does not loop. If a sheet's history entry is still on top
+ * (lib/sheetHistory), it is popped first, so the decision is made on the
+ * page's own entry.
+ *
+ *   goBack(router, '/profile');
+ */
+export function goBack(router, fallback, win = typeof window === 'undefined' ? null : window) {
+  if (!win || !router) return;
+  if (sheetHistory.stepOff(() => goBack(router, fallback, win))) return;
+  const to = backStep(win, fallback);
+  if (to === 'back') router.back();
+  else router.replace(to);
+}
