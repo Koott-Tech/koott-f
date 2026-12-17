@@ -41,7 +41,6 @@ describe('the client screens open links only through it', () => {
     'components/features/account/MySessions.jsx',
     'components/features/account/SessionDetails.jsx',
     'components/features/account/Account.jsx',
-    'components/ClientDashboard.jsx',
     'components/features/account/Receipts.jsx',
   ];
   it.each(SCREENS)('%s: no window.open of its own; the meeting link is checked where it is read', (file) => {

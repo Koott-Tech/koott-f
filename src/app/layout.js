@@ -530,7 +530,7 @@ export default async function RootLayout({ children }) {
         {/* Position:fixed overlay - NEVER affects layout flow, prevents CLS */}
         {/* The loader these pages share: the inline script above holds it over
             the first paint, and LogoLoader holds it while a client page fetches
-            what it needs (/profile, /dashboard, the service pages). */}
+            what it needs (/profile, the service pages). */}
         <div id="initial-loader">
           <div className="loading-logo"></div>
         </div>

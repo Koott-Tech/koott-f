@@ -10,19 +10,17 @@
  * guards the pages and gets out of the way. Each account screen wears it inside
  * its site frame through AccountFrame (story 2.1).
  *
- * ?preview opens the dashboard's state switch, which draws from fixtures rather
- * than anyone's sessions; it is for looking at the design, so it does not ask for
- * a login.
+ * Every account screen asks for a login (story 5.2 removed /dashboard's ?preview,
+ * the fixtures switch that skipped it).
  *
  * The sidebar shell this replaced (legacy-layout.jsx) was removed once the 2.0
  * screens covered it; it is in git history should any of its behaviour be wanted back.
  */
 
 import { Suspense, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { AccountSkeleton } from '@/components/skeletons/Skeletons';
-import { previewFromParams } from '@/lib/dashboardPreview';
 
 /**
  * The site header is fixed and reserves no space of its own, hence the 63px.
@@ -47,17 +45,12 @@ const Shell = ({ wide, children }) => (
 function ProfileGuard({ wide, children }) {
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
-  // Only a preview that really draws from fixtures skips the login.
-  const previewing = previewFromParams(useSearchParams()) !== '';
-
   useEffect(() => {
-    if (previewing || authLoading || user) return;
+    if (authLoading || user) return;
     // The header opens its sign-in modal when it sees this.
     try { localStorage.setItem('auth_error', 'Please log in to view your profile.'); } catch (_) { /* private mode */ }
     router.replace('/');
-  }, [user, router, authLoading, previewing]);
-
-  if (previewing) return <Shell wide={wide}>{children}</Shell>;
+  }, [user, router, authLoading]);
 
   if (authLoading || !user) {
     return <Shell wide={wide}><AccountSkeleton /></Shell>;

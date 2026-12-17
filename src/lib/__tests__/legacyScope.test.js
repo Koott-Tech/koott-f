@@ -32,7 +32,6 @@ const LEGACY = [
   '/anxiety',
   '/profile/packages/extra',
   '/profile/sessions/abc/extra',
-  '/dashboard',
   '/payment-success',
   '/service-page',
   '/conditions',

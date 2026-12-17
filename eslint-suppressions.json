@@ -9,11 +9,6 @@
       "count": 2
     }
   },
-  "src/app/dashboard/page.js": {
-    "react-hooks/rules-of-hooks": {
-      "count": 1
-    }
-  },
   "src/app/finance/page.js": {
     "@next/next/no-html-link-for-pages": {
       "count": 1
@@ -30,11 +25,6 @@
     }
   },
   "src/components/CareerDetail.jsx": {
-    "@next/next/no-html-link-for-pages": {
-      "count": 3
-    }
-  },
-  "src/components/ClientDashboard.jsx": {
     "@next/next/no-html-link-for-pages": {
       "count": 3
     }

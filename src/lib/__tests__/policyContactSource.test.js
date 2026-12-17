@@ -44,11 +44,8 @@ const NOT_SUPPORT = {
   '+91-95671-61611': ['lib/seo.js'],
   '+918606040400': ['lib/seo.js'],
   // National helplines on the crisis screens (Tele-MANAS, KIRAN).
-  '1800 891 4416': ['components/ClientDashboard.jsx'],
-  '18008914416': ['components/ClientDashboard.jsx'],
   '1800-599-0019': ['data/screeners.js'],
   // Input placeholders, demo records and a format example in a comment.
-  '+91 98470 00000': ['app/dashboard/page.js'],
   '+91 98765 43210': ['components/admin/events/eventsData.js'],
   '98765 43210': ['components/features/login/PhoneOtpFlow.jsx', 'components/primitives/PhoneField/PhoneField.jsx'],
   '9876543210': ['app/kit/FormsKit.jsx', 'components/UserModal.jsx', 'components/admin/bookings/forms/ManualBookingForm.jsx', 'components/admin/clients/ClientForm.jsx'],
@@ -84,7 +81,8 @@ describe('lib/policy', () => {
   });
 
   test('the pricing data, the cancel sheet and the Home FAQ import lib/policy', () => {
-    for (const file of ['data/pricingPlans.js', 'components/ClientDashboard.jsx', 'components/features/home/Home.jsx']) {
+    // The cancel sheet moved from ClientDashboard to the change sheet (story 5.2).
+    for (const file of ['data/pricingPlans.js', 'components/features/account/change/ChangeSteps.jsx', 'components/features/home/Home.jsx']) {
       expect(FILES.find((f) => f.file === file).text).toMatch(/from '@\/lib\/policy'/);
     }
   });

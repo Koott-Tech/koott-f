@@ -10,7 +10,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { captureException } from '@/lib/observability';
 import PublicError from '@/app/error';
 import ProfileError from '@/app/profile/error';
-import DashboardError from '@/app/dashboard/error';
 import AdminError from '@/app/admin/error';
 import SuperadminError from '@/app/superadmin/error';
 import FinanceError from '@/app/finance/error';
@@ -40,7 +39,6 @@ beforeEach(() => captureException.mockClear());
 const siteScreens = [
   ['public (app/error.js)', PublicError],
   ['account /profile', ProfileError],
-  ['account /dashboard', DashboardError],
 ];
 const staffScreens = [
   ['/admin', AdminError], ['/superadmin', SuperadminError], ['/finance', FinanceError], ['/hr', HrError],

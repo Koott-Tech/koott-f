@@ -98,7 +98,7 @@ describe('client and app screens (requirements 11, 12, 14)', () => {
     expect(frameOf(layout('book')).props).toMatchObject({ phoneHeader: false, footer: false, whatsapp: false });
   });
 
-  test.each(['dashboard', 'payment', 'auth'])('/%s: solid header at every width, WhatsApp, no footer', (segment) => {
+  test.each(['payment', 'auth'])('/%s: solid header at every width, WhatsApp, no footer', (segment) => {
     const { type, props } = frameOf(layout(segment));
     expect(type).toBe(PageShell);
     expect(props).toMatchObject({ footer: false });

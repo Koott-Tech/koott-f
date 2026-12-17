@@ -134,6 +134,9 @@ const nextConfig = {
       },
       { source: '/psychologists', destination: '/book-malayali-psychologists?expertise=child-teen', permanent: true },
       { source: '/psychologists/', destination: '/book-malayali-psychologists?expertise=child-teen', permanent: true },
+      // The client's old dashboard (story 5.2, D10): its reschedule and cancel live in
+      // the change sheet on the session now. One 308; the query (?session) rides along.
+      { source: '/dashboard', destination: '/profile/sessions', permanent: true },
 
       // ----- koott.in URLs that this app serves under a different path -------
       // All of these are live, indexed URLs on the Wix site. Keeping them alive

@@ -1,7 +1,7 @@
 /* The ⋮ menu (story 3.7; Figma 10229:16659 "More"): a white 16-radius card with
    the md shadow, rows of 12 padding split by hairlines, 16 icons, 14/20 medium in
    text-body. Cancel Booking sits on surface-quiet, as drawn (in text-secondary, so it
-   still reads: it works, through /dashboard's 24-hour rules). Tokens only. The rule
+   still reads: it works, through the change sheet's 24-hour rules). Tokens only. The rule
    that restyles IconButton carries two classes (Turbopack loads primitives' CSS later). */
 
 .trigger.trigger {
