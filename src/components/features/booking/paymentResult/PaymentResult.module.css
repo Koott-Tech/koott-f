@@ -85,7 +85,8 @@
   line-height: var(--text-k-caption--line-height);
 }
 .support a {
-  color: var(--color-k-text-brand);
+  /* green-700, not the 12 Dec text/brand (#5E8300 is 4.44:1 on white); no Figma frame draws this line. */
+  color: var(--k-green-700);
   font-weight: 500;
   white-space: nowrap;
 }
