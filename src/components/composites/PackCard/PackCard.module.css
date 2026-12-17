@@ -99,4 +99,7 @@
   margin-left: auto;
   padding: 0 var(--spacing-k-8) 0 var(--spacing-k-12);
   gap: var(--spacing-k-4);
+  /* Flat, as drawn (10229:16534, 10098:9625; 17 Dec fidelity): no shadow, no edge. */
+  border-color: transparent;
+  box-shadow: none;
 }
