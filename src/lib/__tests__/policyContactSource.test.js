@@ -10,7 +10,8 @@ import {
   CANCELLATION_RULE, CANCEL_REFUND_LINE, CANCEL_WINDOW_HOURS, REFUND_RULE, RESCHEDULE_LINE, packValidityLine,
 } from '@/lib/policy';
 import {
-  SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DIGITS, SUPPORT_PHONE_INTL, SUPPORT_TEL, SUPPORT_WHATSAPP, whatsappUrl,
+  OPERATIONS_WHATSAPP, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DIGITS, SUPPORT_PHONE_INTL, SUPPORT_TEL, SUPPORT_WHATSAPP,
+  operationsWhatsappUrl, whatsappUrl,
 } from '@/lib/contact';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
 import { PRICING_DEFAULTS } from '@/data/pricingPlans';
@@ -107,6 +108,19 @@ describe('lib/contact', () => {
     expect(SUPPORT_EMAIL).toBe('care@koott.in');
     expect(whatsappUrl()).toBe('https://wa.me/918606040400');
     expect(whatsappUrl('Hi Koott')).toBe('https://wa.me/918606040400?text=Hi%20Koott');
+  });
+
+  // Story 5.2: the late step's "Talk to Operations on WhatsApp" (was ClientDashboard's own).
+  test('Operations\' WhatsApp: NEXT_PUBLIC_OPERATIONS_WHATSAPP, else the support number', () => {
+    expect(process.env.NEXT_PUBLIC_OPERATIONS_WHATSAPP || '').toBe('');
+    expect(OPERATIONS_WHATSAPP).toBe(SUPPORT_WHATSAPP);
+    expect(operationsWhatsappUrl("Hi Koott, I'd like")).toBe("https://wa.me/918606040400?text=Hi%20Koott%2C%20I'd%20like");
+    jest.isolateModules(() => {
+      process.env.NEXT_PUBLIC_OPERATIONS_WHATSAPP = '+91 90000 00000';
+      // eslint-disable-next-line global-require
+      expect(require('../contact').operationsWhatsappUrl('x')).toBe('https://wa.me/919000000000?text=x');
+      delete process.env.NEXT_PUBLIC_OPERATIONS_WHATSAPP;
+    });
   });
 
   test('the footer shows the support contact', () => {

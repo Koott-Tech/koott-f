@@ -27,6 +27,18 @@ export function whatsappUrl(text?: string): string {
   return `https://wa.me/${SUPPORT_WHATSAPP}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
 
+/**
+ * Operations' WhatsApp, for a change only the team can make (story 5.2's late step;
+ * was ClientDashboard's OPS_WHATSAPP): NEXT_PUBLIC_OPERATIONS_WHATSAPP, digits only,
+ * and the support number until it is set.
+ */
+export const OPERATIONS_WHATSAPP = String(process.env.NEXT_PUBLIC_OPERATIONS_WHATSAPP || '').replace(/\D/g, '') || SUPPORT_WHATSAPP;
+
+/** https://wa.me/<Operations>, with a prefilled message when given. */
+export function operationsWhatsappUrl(text?: string): string {
+  return `https://wa.me/${OPERATIONS_WHATSAPP}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+}
+
 export const CONTACT = {
   phone: SUPPORT_PHONE,
   phoneIntl: SUPPORT_PHONE_INTL,
