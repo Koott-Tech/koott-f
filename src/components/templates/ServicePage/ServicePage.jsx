@@ -39,7 +39,7 @@ import styles from './ServicePage.module.css';
 function heroMedia(media) {
   if (!media?.src) return null;
   if (media.kind === 'circle') return <CirclePhoto src={media.src} alt={media.alt} />;
-  return <VideoCard src={media.src} title={media.title} />;
+  return <VideoCard src={media.src} title={media.title} loading="eager" />;
 }
 
 const SECTIONS = {

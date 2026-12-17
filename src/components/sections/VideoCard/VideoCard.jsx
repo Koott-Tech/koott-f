@@ -11,11 +11,11 @@
 import clsx from 'clsx';
 import styles from './VideoCard.module.css';
 
-export function VideoCard({ src, title = '', width = 402, height = 468, rounded = false }) {
+export function VideoCard({ src, title = '', width = 402, height = 468, rounded = false, loading = 'lazy' }) {
   if (!src) return null;
   return (
     <figure className={clsx(styles.card, rounded && styles.rounded)} style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}>
-      <img src={src} alt={title} title={title || undefined} loading="lazy" className={styles.img} style={{ width: '100%', height: '100%' }} />
+      <img src={src} alt={title} title={title || undefined} loading={loading} className={styles.img} style={{ width: '100%', height: '100%' }} />
     </figure>
   );
 }

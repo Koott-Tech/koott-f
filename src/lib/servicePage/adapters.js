@@ -167,6 +167,8 @@ export function servicePageOf(row, { therapists = null, posts = null } = {}) {
           present(helps.items) && { kind: 'darkList', items: helps.items },
           // The teasers carry the final line; without them it stays here.
           !present(posts) && c.finalCta?.text && { kind: 'p', text: c.finalCta.text },
+          // The frame repeats the lime band's line here as the pull quote (10347:8020).
+          c.ctaBand?.text && { kind: 'quote', text: c.ctaBand.text, size: 'lg' },
           c.finalCta?.cta && { kind: 'link', label: c.finalCta.cta.label, href: find, tone: 'dark' },
         ]),
       }, present(helps.items) || present(c.finalCta?.cta)),
