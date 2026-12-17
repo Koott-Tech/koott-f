@@ -15,7 +15,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding-bottom: var(--spacing-k-64);
+  padding-bottom: var(--spacing-k-32);
   font-family: var(--font-k-sans);
   color: var(--color-k-text-primary);
 }
@@ -47,12 +47,12 @@
   border: 0;
 }
 
-/* ── the search (Figma 7858:80302: 48 tall, a full pill on neutral-50) ── */
-.search { padding-top: var(--spacing-k-8); }
+/* ── the search (Figma 7858:80302 node 10295:7244: right under the bar, 48
+      tall, a full pill on surface/quiet, a 16 icon 6 from the 14/18 text) ── */
 .searchField {
   display: flex;
   align-items: center;
-  gap: var(--spacing-k-8);
+  gap: var(--spacing-k-6);
   height: 48px;
   padding: 0 var(--spacing-k-16);
   border-radius: 9999px;
@@ -66,8 +66,8 @@
 }
 .searchIcon {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.67;
@@ -77,7 +77,7 @@
 .searchField input {
   flex: 1;
   min-width: 0;
-  height: 20px;
+  height: 18px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -88,7 +88,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  line-height: 20px;
+  line-height: 18px;
 }
 .searchField input::placeholder { color: var(--color-k-text-tertiary); }
 .searchField input::-webkit-search-cancel-button { appearance: none; }
@@ -103,12 +103,12 @@
   margin-inline: calc(-1 * var(--spacing-k-16));
 }
 
-/* ── the list ── */
+/* ── the list (Figma "Find a therapist": 32 above and below, cards 24 apart) ── */
 .list {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-k-24);
-  padding-top: var(--spacing-k-8);
+  padding-top: var(--spacing-k-32);
 }
 .results { display: contents; }
 .skeletons,
