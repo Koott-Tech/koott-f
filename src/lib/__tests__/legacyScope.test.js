@@ -70,6 +70,14 @@ describe('legacyScope', () => {
     }
   });
 
+  test('the payment result and the sign-in return page drop the legacy layer (story 4.2)', () => {
+    for (const p of ['/payment/success', '/payment/failure/', '/auth/callback']) {
+      expect(isLegacyPath(p)).toBe(false);
+      expect(isReferencePath(p)).toBe(false);
+    }
+    for (const p of ['/payment', '/payment/other', '/auth/callback/x']) expect(isLegacyPath(p)).toBe(true);
+  });
+
   test('the inline head script agrees with isLegacyPath', () => {
     const script = legacyScopeScript();
     const run = (path) => {
@@ -82,5 +90,7 @@ describe('legacyScope', () => {
     for (const p of LEGACY) expect(run(p)).toBe(true);
     expect(run('/kit')).toBe(false);
     expect(run('/book-malayali-psychologists')).toBe(false);
+    expect(run('/payment/success')).toBe(false);
+    expect(run('/auth/callback')).toBe(false);
   });
 });
