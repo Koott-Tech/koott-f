@@ -70,7 +70,7 @@ export default function RazorpaySettlementPanel({ compact = false, onSaved, refr
         </div>
       )}
       {summary && summary.ready === false && (
-        <p className="mt-2 text-caption-1-regular text-amber-800">Recording settlements needs the database update (RUN_PENDING_0027.sql).</p>
+        <p className="mt-2 text-caption-1-regular text-status-yellow-text">Recording settlements needs the database update (RUN_PENDING_0027.sql).</p>
       )}
       {!compact && summary?.recent?.length > 0 && (
         <TableScroll className="-mx-4 mt-4 sm:-mx-5">
@@ -91,7 +91,7 @@ export default function RazorpaySettlementPanel({ compact = false, onSaved, refr
                   <td>{r.date ? new Date(`${r.date}T00:00:00`).toLocaleDateString('en-IN') : '—'}</td>
                   <td>{r.gross == null ? '—' : inr2(r.gross)}</td>
                   <td>{r.received == null ? '—' : inr2(r.received)}</td>
-                  <td className="font-medium text-amber-800">{inr2(r.fee)}</td>
+                  <td className="font-medium text-status-yellow-text">{inr2(r.fee)}</td>
                   <td className="font-mono">{r.reference_number || '—'}</td>
                   <td className="capitalize">{r.approval_status}</td>
                 </tr>

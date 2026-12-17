@@ -5,7 +5,7 @@ import { psychologistApi } from "@/lib/api/staff";
 import { useNotification } from "../../../contexts/NotificationContext";
 import AvailabilityModal from "../../../components/AvailabilityModal";
 import RecurringBlockModal from "../../../components/RecurringBlockModal";
-import WheelPagination from "../../../components/ui/wheel-pagination";
+import { Pagination } from "@/components/board/base/pagination/pagination";
 import {
   RiAddLine,
   RiCalendarCloseLine,
@@ -139,7 +139,7 @@ export default function PsychologistAvailability() {
   };
 
   const handlePageChange = (page) => {
-    setCurrentPage(page + 1); // WheelPagination is 0-indexed, API is 1-indexed
+    setCurrentPage(page); // Pagination is 1-indexed, like the API
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -658,13 +658,7 @@ export default function PsychologistAvailability() {
         {/* Pagination */}
         {totalPages > 1 && availability.length > 0 && (
           <div className="mt-4 flex justify-center overflow-x-auto border-t border-separator-border pt-4">
-            <WheelPagination
-              totalPages={totalPages}
-              visibleCount={7}
-              currentPage={currentPage - 1} // Convert 1-indexed to 0-indexed
-              onPageChange={handlePageChange}
-              className="bg-background-full"
-            />
+            <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
           </div>
         )}
       </Section>

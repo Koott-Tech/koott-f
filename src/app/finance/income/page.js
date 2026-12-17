@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/admin/kit/RowMenu';
 import { EmptyState, StatCard } from '@/components/admin/kit';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TEXTAREA, TableScroll } from '@/components/finance/financeUi';
 
@@ -331,8 +331,8 @@ export default function FinanceIncome() {
             <div className="bg-background-full rounded-2xl shadow-2xl max-w-lg w-full max-h-[95vh] overflow-hidden flex flex-col border border-separator-border/80">
               <div className="flex items-center justify-between px-6 py-4 border-b border-separator-border bg-background-secondary-default/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-sky-50 flex items-center justify-center">
-                    <Edit className="h-4 w-4 text-sky-800" />
+                  <div className="w-9 h-9 rounded-xl bg-status-cyan-background flex items-center justify-center">
+                    <Edit className="h-4 w-4 text-status-cyan-text" />
                   </div>
                   <div className="text-body-regular font-semibold text-text-primary tracking-tight">Edit Income Entry</div>
                 </div>
@@ -392,7 +392,7 @@ export default function FinanceIncome() {
               {/* Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-separator-border bg-background-secondary-default/50">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-status-rose-background flex items-center justify-center">
                     <AlertTriangle className="h-5 w-5 text-text-destructive" />
                   </div>
                   <div className="text-body-regular font-semibold text-text-primary tracking-tight">Delete Income Entry</div>

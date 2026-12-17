@@ -6,7 +6,7 @@ import { useNotification } from "../../contexts/NotificationContext";
 import { RiErrorWarningLine } from "@remixicon/react";
 import { EmptyState, StatCard } from "@/components/admin/kit";
 import { KitPage, PageSpinner, Section } from "@/components/admin/kit/pageUi";
-import DateRangePicker from "@/components/ui/date-range-picker";
+import DateRangePicker from "@/components/admin/kit/RangePresetPicker";
 import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
 import { sessionBookingCreatedIstYmd } from "@/lib/sessionBookedAt";

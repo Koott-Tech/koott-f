@@ -9,7 +9,7 @@ import { Edit, Calendar, Eye, User } from 'lucide-react';
 import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
-import DateRangePicker from '@/components/ui/date-range-picker';
+import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
 import {
@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/admin/kit/RowMenu';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE } from '@/components/finance/financeUi';
 
 /** Rupee-prefixed amount field for commission editing — unified focus ring and layout */
@@ -495,10 +495,10 @@ export default function FinanceDoctors() {
                         <div className="flex flex-wrap items-stretch gap-y-3 text-body-regular min-w-0">
                           {[
                             { label: 'Total Sessions', value: doctor.total_sessions_finance ?? doctor.total_sessions ?? 0, valueClass: 'text-text-primary' },
-                            { label: 'Upcoming', value: doctor.upcoming_sessions ?? doctor.pending_sessions ?? 0, valueClass: 'text-amber-800' },
+                            { label: 'Upcoming', value: doctor.upcoming_sessions ?? doctor.pending_sessions ?? 0, valueClass: 'text-status-yellow-text' },
                             { label: 'Completed', value: doctor.completed_sessions || 0, valueClass: 'text-accent-700' },
-                            { label: 'Company Earnings', value: formatAmount(doctor.total_commission_to_company), valueClass: 'text-sky-800' },
-                            { label: 'Pending Payout', value: formatAmount(doctor.pending_payout), valueClass: 'text-orange-800' },
+                            { label: 'Company Earnings', value: formatAmount(doctor.total_commission_to_company), valueClass: 'text-status-cyan-text' },
+                            { label: 'Pending Payout', value: formatAmount(doctor.pending_payout), valueClass: 'text-status-orange-text' },
                             { label: 'Not Yet Due', value: formatAmount(doctor.not_due_payout ?? doctor.payout_not_due), valueClass: 'text-accent-700' },
                           ].map((item, index, arr) => (
                             <div key={item.label} className="flex items-stretch">
@@ -721,7 +721,7 @@ export default function FinanceDoctors() {
                           <label className="block text-caption-1-regular font-medium text-text-secondary mb-2">
                             Individual Session
                           </label>
-                          <div className="bg-sky-50 p-2 rounded mb-2">
+                          <div className="bg-status-cyan-background p-2 rounded mb-2">
                             <div className="text-caption-1-regular text-text-secondary">Session Price (from Admin Profile):</div>
                             <div className="text-body-regular font-semibold text-text-primary">
                               ₹{doctor.individual_session_price ? doctor.individual_session_price.toLocaleString('en-IN') : 'Not Set'}
@@ -750,7 +750,7 @@ export default function FinanceDoctors() {
                                     <div className="text-body-regular font-medium text-text-primary mb-1">
                                       {pkg.name || `${pkg.session_count} Session Package`}
                                     </div>
-                                    <div className="bg-sky-50 p-2 rounded">
+                                    <div className="bg-status-cyan-background p-2 rounded">
                                       <div className="text-caption-1-regular text-text-secondary">Full Package Price (from Admin Profile):</div>
                                       <div className="text-body-regular font-semibold text-text-primary">
                                         ₹{pkg.price.toLocaleString('en-IN')} (Full Package)
@@ -940,8 +940,8 @@ export default function FinanceDoctors() {
                           <span className="text-body-regular font-semibold text-text-primary">{selectedDoctor.total_sessions_finance ?? selectedDoctor.total_sessions ?? 0}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
-                          <span className="text-caption-1-regular text-amber-800">Upcoming:</span>
-                          <span className="text-body-regular font-semibold text-amber-800">{selectedDoctor.upcoming_sessions ?? selectedDoctor.pending_sessions ?? 0}</span>
+                          <span className="text-caption-1-regular text-status-yellow-text">Upcoming:</span>
+                          <span className="text-body-regular font-semibold text-status-yellow-text">{selectedDoctor.upcoming_sessions ?? selectedDoctor.pending_sessions ?? 0}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
                           <span className="text-caption-1-regular text-accent-700">Completed:</span>
@@ -959,16 +959,16 @@ export default function FinanceDoctors() {
                           <span className="text-body-regular font-medium text-text-primary">{formatAmount(selectedDoctor.total_revenue)}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
-                          <span className="text-caption-1-regular text-orange-800">Pending Payout:</span>
-                          <span className="text-body-regular font-medium text-orange-800">{formatAmount(selectedDoctor.pending_payout)}</span>
+                          <span className="text-caption-1-regular text-status-orange-text">Pending Payout:</span>
+                          <span className="text-body-regular font-medium text-status-orange-text">{formatAmount(selectedDoctor.pending_payout)}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
                           <span className="text-caption-1-regular text-accent-700">Not Yet Due:</span>
                           <span className="text-body-regular font-medium text-accent-700">{formatAmount(selectedDoctor.not_due_payout ?? selectedDoctor.payout_not_due)}</span>
                         </div>
                         <div className="flex justify-between bg-background-full border border-separator-border rounded-lg px-3 py-2">
-                          <span className="text-caption-1-regular text-sky-800">Company Earnings:</span>
-                          <span className="text-body-regular font-medium text-sky-800">{formatAmount(selectedDoctor.total_commission_to_company)}</span>
+                          <span className="text-caption-1-regular text-status-cyan-text">Company Earnings:</span>
+                          <span className="text-body-regular font-medium text-status-cyan-text">{formatAmount(selectedDoctor.total_commission_to_company)}</span>
                         </div>
                       </div>
                     </div>

@@ -9,11 +9,11 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/admin/kit/RowMenu';
 import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
-import WheelPagination from '@/components/ui/wheel-pagination';
-import DateRangePicker from '@/components/ui/date-range-picker';
+import { Pagination } from '@/components/board/base/pagination/pagination';
+import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import AdminEditSessionModal from '@/components/AdminEditSessionModal';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
@@ -228,10 +228,10 @@ export default function FinanceSessionsPage() {
       case 'completed': return 'bg-accent-100 text-accent-700';
       case 'cancelled':
       case 'canceled':
-      case 'refunded': return 'bg-rose-100 text-rose-800';
+      case 'refunded': return 'bg-status-rose-background text-status-rose-text';
       case 'no_show':
-      case 'noshow': return 'bg-amber-50 text-orange-800';
-      case 'rescheduled': return 'bg-amber-50 text-amber-800';
+      case 'noshow': return 'bg-status-orange-background text-status-orange-text';
+      case 'rescheduled': return 'bg-status-yellow-background text-status-yellow-text';
       case 'booked':
         return isTimePassed() ? 'bg-background-tertiary-default text-text-secondary' : 'bg-accent-700/10 text-accent-700';
       default: return 'bg-background-tertiary-default text-text-primary';
@@ -578,17 +578,17 @@ export default function FinanceSessionsPage() {
                   const typeLabel = deriveSessionType(booking);
                   const typeKey = deriveSessionTypeKey(booking);
                   const typeColour = typeLabel.startsWith('Couple')
-                    ? 'bg-pink-100 text-pink-700'
+                    ? 'bg-status-rose-background text-status-rose-text'
                     : typeLabel.startsWith('Package') || typeLabel.includes('(Package)')
                       ? 'bg-accent-50 text-accent-700'
                       : typeLabel === 'Assessment' ? 'bg-accent-50 text-accent-700'
-                      : typeLabel === 'Discovery'  ? 'bg-sky-50 text-sky-800'
+                      : typeLabel === 'Discovery'  ? 'bg-status-cyan-background text-status-cyan-text'
                       : 'bg-accent-50 text-accent-700';
                   const paymentLabel = derivePaymentMethod(booking);
                   const paymentColour = paymentLabel === 'Manual' || paymentLabel === 'Admin'
-                    ? 'bg-amber-50 text-orange-800'
+                    ? 'bg-status-orange-background text-status-orange-text'
                     : paymentLabel === 'Free'
-                      ? 'bg-sky-50 text-sky-800'
+                      ? 'bg-status-cyan-background text-status-cyan-text'
                       : 'bg-accent-50 text-accent-700';
                   const clientEmail = booking.client?.user?.email || booking.client?.email || booking.client_email || null;
                   const clientPhone = booking.client?.phone_number || booking.client_phone || null;
@@ -614,7 +614,7 @@ export default function FinanceSessionsPage() {
                               ? <span title="Payment verified" className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-accent-50 text-accent-700 border border-accent-200">
                                   <CheckCircle className="h-2.5 w-2.5" />
                                 </span>
-                              : <span title="Pending verification" className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-amber-50 text-amber-800 border border-yellow-200">
+                              : <span title="Pending verification" className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-status-yellow-background text-status-yellow-text border border-status-yellow-background">
                                   <Clock className="h-2.5 w-2.5" />
                                 </span>
                           )}
@@ -690,13 +690,7 @@ export default function FinanceSessionsPage() {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-center pt-2">
-            <WheelPagination
-              totalPages={totalPages}
-              visibleCount={7}
-              currentPage={currentPage - 1}
-              onPageChange={(page) => handlePageChange(page + 1)}
-              className=""
-            />
+            <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
           </div>
         )}
 
@@ -972,9 +966,9 @@ export default function FinanceSessionsPage() {
 
                     {/* Manual Booking Payment Details — shown for all manual sessions */}
                     {isManualSession(selectedSession) && (
-                      <div className="rounded-xl border border-yellow-200 bg-amber-50/40 p-4">
+                      <div className="rounded-xl border border-status-yellow-background bg-status-yellow-background/40 p-4">
                         <div className="flex items-center gap-2 mb-3">
-                          <div className="text-caption-1-regular font-semibold text-amber-800 uppercase tracking-wider" role="heading" aria-level={3}>Manual Booking — Payment Details</div>
+                          <div className="text-caption-1-regular font-semibold text-status-yellow-text uppercase tracking-wider" role="heading" aria-level={3}>Manual Booking — Payment Details</div>
                           {selectedSession.payment_verified && (
                             <span className="inline-flex items-center gap-1 text-caption-2-regular font-semibold text-accent-700 bg-accent-100 border border-accent-200 rounded-full px-2 py-0.5">
                               <CheckCircle className="h-3 w-3" /> Verified
@@ -983,7 +977,7 @@ export default function FinanceSessionsPage() {
                         </div>
                         {/* Fallback when no payment record linked */}
                         {!selectedSession.payment && !selectedSession.receipt_url && (
-                          <p className="text-body-regular text-amber-800/70 italic">No payment record linked to this manual booking.</p>
+                          <p className="text-body-regular text-status-yellow-text/70 italic">No payment record linked to this manual booking.</p>
                         )}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {selectedSession.payment?.payment_method && (
@@ -1049,7 +1043,7 @@ export default function FinanceSessionsPage() {
                                 href={selectedSession.payment?.receipt_url || selectedSession.receipt_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-yellow-200 bg-background-full hover:bg-amber-50 hover:border-yellow-300 text-body-regular text-amber-800 font-medium transition-colors"
+                                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-status-yellow-background bg-background-full hover:bg-status-yellow-background hover:border-status-yellow-background text-body-regular text-status-yellow-text font-medium transition-colors"
                               >
                                 <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                                 View Payment Proof
@@ -1072,7 +1066,7 @@ export default function FinanceSessionsPage() {
                             <div className="flex items-center gap-2">
                               <div className="text-caption-1-regular font-semibold text-text-secondary uppercase tracking-wider" role="heading" aria-level={3}>Commission Split</div>
                               {selectedSession?.commission_split?.source === 'calculated' && !isEditingCommission && (
-                                <span className="text-caption-1-regular bg-amber-50 text-amber-800 border border-yellow-200 rounded px-1.5 py-0.5 font-medium">estimated</span>
+                                <span className="text-caption-1-regular bg-status-yellow-background text-status-yellow-text border border-status-yellow-background rounded px-1.5 py-0.5 font-medium">estimated</span>
                               )}
                               {selectedSession?.commission_split?.source === 'commission_history' && !isEditingCommission && (
                                 <span className="text-caption-1-regular bg-accent-50 text-accent-700 border border-accent-200 rounded px-1.5 py-0.5 font-medium">overridden</span>
@@ -1131,7 +1125,7 @@ export default function FinanceSessionsPage() {
                             </div>
                             <div>
                               <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1.5">Therapist wallet</p>
-                              <div className={`bg-background-full border rounded-lg px-3 py-2 text-body-regular font-medium ${isEditingCommission ? 'border-yellow-300 text-amber-800 bg-amber-50/50' : 'border-separator-border text-text-primary'}`}>
+                              <div className={`bg-background-full border rounded-lg px-3 py-2 text-body-regular font-medium ${isEditingCommission ? 'border-status-yellow-background text-status-yellow-text bg-status-yellow-background/50' : 'border-separator-border text-text-primary'}`}>
                                 {liveDocWallet == null ? '—' : `₹${liveDocWallet.toLocaleString('en-IN')}`}
                                 {isEditingCommission && <span className="text-caption-1-regular ml-1 opacity-60">(preview)</span>}
                               </div>
@@ -1156,7 +1150,7 @@ export default function FinanceSessionsPage() {
                                 ) : selectedSession.is_first_session ? (
                                   <span className="text-accent-700">🟢 First Session</span>
                                 ) : (
-                                  <span className="text-sky-800">🔵 Follow-up</span>
+                                  <span className="text-status-cyan-text">🔵 Follow-up</span>
                                 )}
                               </div>
                             </div>

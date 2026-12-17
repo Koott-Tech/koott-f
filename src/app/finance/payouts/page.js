@@ -8,7 +8,7 @@ import { Eye, Check, User, Loader2, CheckCircle } from 'lucide-react';
 import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
-import DateRangePicker from '@/components/ui/date-range-picker';
+import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
 import { exportFinanceRowsToExcel } from '@/lib/financeExcelExport';
@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/admin/kit/RowMenu';
 import { CARD, FIELD, FIELD_SM, FinancePage, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
 import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
 import { EmptyState, StatCard } from '@/components/admin/kit';
@@ -90,26 +90,26 @@ function displaySessionStatus(row) {
 
 const STATUS_STYLES = {
   completed: 'bg-accent-100 text-accent-700',
-  pending: 'bg-amber-50 text-amber-800',
+  pending: 'bg-status-yellow-background text-status-yellow-text',
   booked: 'bg-accent-100 text-accent-700',
   rescheduled: 'bg-background-tertiary-default text-text-secondary',
-  no_show: 'bg-amber-50 text-amber-800',
-  noshow: 'bg-amber-50 text-amber-800',
-  cancelled: 'bg-rose-100 text-rose-800',
-  refunded: 'bg-rose-50 text-text-destructive',
+  no_show: 'bg-status-yellow-background text-status-yellow-text',
+  noshow: 'bg-status-yellow-background text-status-yellow-text',
+  cancelled: 'bg-status-rose-background text-status-rose-text',
+  refunded: 'bg-status-rose-background text-text-destructive',
   on_hold: 'bg-background-tertiary-default text-text-secondary',
 };
 
 const PAYOUT_STYLES = {
   paid: { cls: 'bg-accent-100 text-accent-700', label: 'Paid' },
-  pending: { cls: 'bg-amber-50 text-amber-800', label: 'Pending' },
+  pending: { cls: 'bg-status-yellow-background text-status-yellow-text', label: 'Pending' },
   not_due: { cls: 'bg-background-tertiary-default text-text-secondary', label: 'Not due' },
-  void: { cls: 'bg-rose-50 text-text-destructive', label: 'Void' },
+  void: { cls: 'bg-status-rose-background text-text-destructive', label: 'Void' },
 };
 
 const SOURCE_STYLES = {
-  admin: { cls: 'bg-sky-50 text-sky-800', label: 'Admin' },
-  admin_manual: { cls: 'bg-sky-50 text-sky-800', label: 'Admin' },
+  admin: { cls: 'bg-status-cyan-background text-status-cyan-text', label: 'Admin' },
+  admin_manual: { cls: 'bg-status-cyan-background text-status-cyan-text', label: 'Admin' },
   razorpay: { cls: 'bg-accent-100 text-accent-700', label: 'Razorpay' },
   platform: { cls: 'bg-accent-100 text-accent-700', label: 'Razorpay' },
   koott: { cls: 'bg-accent-100 text-accent-700', label: 'Razorpay' },
@@ -866,7 +866,7 @@ export default function FinancePayouts() {
 
         {/* Summary Cards */}
         {!isPendingFastList && <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Pending payout" value={`₹${pendingTotal.toLocaleString('en-IN')}`} valueClassName="text-orange-800" className={activeTab === 'pending' ? 'ring-2 ring-inset ring-orange-200' : ''} />
+          <StatCard label="Pending payout" value={`₹${pendingTotal.toLocaleString('en-IN')}`} valueClassName="text-status-orange-text" className={activeTab === 'pending' ? 'ring-2 ring-inset ring-status-orange-background' : ''} />
           <StatCard label="Completed payout" value={`₹${completedTotal.toLocaleString('en-IN')}`} valueClassName="text-accent-700" className={activeTab === 'completed' ? 'ring-2 ring-inset ring-accent-200' : ''} />
           <StatCard label="Pending sessions" value={pendingSessions} />
           <StatCard label="Completed sessions" value={completedSessions} />
@@ -1146,7 +1146,7 @@ export default function FinancePayouts() {
                     <p className="mt-1">
                       <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${
                         activeTab === 'pending' 
-                          ? 'bg-amber-50 text-amber-800'
+                          ? 'bg-status-yellow-background text-status-yellow-text'
                           : 'bg-accent-100 text-accent-700'
                       }`}>
                         {activeTab === 'pending' ? 'Pending Payout' : 'Paid'}
@@ -1162,7 +1162,7 @@ export default function FinancePayouts() {
                     Loading full session breakdown...
                   </div>
                 ) : selectedPayoutProfileError ? (
-                  <div className="rounded-lg border border-yellow-200 bg-amber-50 px-4 py-3 text-body-regular text-amber-800">
+                  <div className="rounded-lg border border-status-yellow-background bg-status-yellow-background px-4 py-3 text-body-regular text-status-yellow-text">
                     {selectedPayoutProfileError}. Showing payout-only rows.
                   </div>
                 ) : null}
@@ -1230,7 +1230,7 @@ export default function FinancePayouts() {
                             const isDeleting = deletingDetailRowId === rowId;
                             const rowTone = idx % 2 === 0 ? 'bg-background-full' : 'bg-background-tertiary-default/70';
                             return (
-                              <tr key={rowId} className={`${rowTone} transition-colors hover:bg-sky-50/80`}>
+                              <tr key={rowId} className={`${rowTone} transition-colors hover:bg-status-cyan-background/80`}>
                                 <td className="whitespace-nowrap text-text-secondary tabular-nums">{idx + 1}</td>
                                 <td className="whitespace-nowrap">
                                   <div className="text-text-primary">{fmtDate(session.session_date)}</div>

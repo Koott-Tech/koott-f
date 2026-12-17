@@ -177,7 +177,7 @@ function ExpenseHeadings({ onChanged }) {
     <details className={`${CARD} p-4 print:hidden`}>
       <summary className="cursor-pointer text-body-semibold text-text-primary">Expense headings</summary>
       <p className="text-caption-1-regular text-text-secondary mt-1 mb-3">Each expense category goes under one P&amp;L heading. Headings are guessed from the category name; pick another to change it.</p>
-      {!d.editable && <p className="text-caption-1-regular text-amber-800 mb-2">Changing headings needs the database update (RUN_PENDING_0029.sql).</p>}
+      {!d.editable && <p className="text-caption-1-regular text-status-yellow-text mb-2">Changing headings needs the database update (RUN_PENDING_0029.sql).</p>}
       {msg && <p className="text-caption-1-regular text-text-destructive mb-2">{msg}</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {d.categories.map((c) => (

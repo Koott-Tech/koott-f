@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@/components/admin/kit/RowMenu';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, Pill, TABLE, TEXTAREA, TableScroll } from '@/components/finance/financeUi';
 import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
 import { EmptyState } from '@/components/admin/kit';
@@ -734,7 +734,7 @@ export default function FinanceExpenses() {
                     <label className={`block mb-1 ${LABEL}`}>Status</label>
                     <span className={`inline-flex px-2 py-1 text-caption-1-regular font-medium rounded-full ${
                       (viewingExpense.status === 'approved' || viewingExpense.approval_status === 'approved') ? 'bg-accent-100 text-accent-700' :
-                      (viewingExpense.status === 'pending' || viewingExpense.approval_status === 'pending') ? 'bg-amber-50 text-amber-800' :
+                      (viewingExpense.status === 'pending' || viewingExpense.approval_status === 'pending') ? 'bg-status-yellow-background text-status-yellow-text' :
                       'bg-background-tertiary-default text-text-primary'
                     }`}>
                       {viewingExpense.status || viewingExpense.approval_status || 'Pending'}

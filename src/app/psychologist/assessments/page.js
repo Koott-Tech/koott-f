@@ -27,7 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/admin/kit/RowMenu";
 import SessionCompletionModal from "../../../components/SessionCompletionModal";
 import SessionDetailsModal from "../../../components/SessionDetailsModal";
 import ScheduleAssessmentSessionModal from "../../../components/ScheduleAssessmentSessionModal";
@@ -457,7 +457,7 @@ export default function PsychologistAssessments() {
                         >
                           {completingSessions.has(session.id) ? (
                             <>
-                              <div className="h-4 w-4 mr-2 border-2 border-gray-600 border-t-transparent rounded-full animate-spin" />
+                              <div className="h-4 w-4 mr-2 border-2 border-separator-border-strong border-t-transparent rounded-full animate-spin" />
                               Completing...
                             </>
                           ) : (
@@ -484,7 +484,7 @@ export default function PsychologistAssessments() {
                     )}
                     <DropdownMenuItem 
                       onClick={() => handleDeleteAssessmentSession(session)} 
-                      className="cursor-pointer text-red-600"
+                      className="cursor-pointer text-text-destructive"
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       Delete

@@ -97,7 +97,7 @@ export default function FixedAssetsPage() {
                       <td className="whitespace-nowrap text-text-secondary">{yrs(a.useful_life_months)}</td>
                       <td className="text-right tabular-nums">{inr(a.accumulated_depreciation)}</td>
                       <td className="text-right tabular-nums font-medium">{inr(a.book_value, { dash: false })}</td>
-                      <td className="whitespace-nowrap">{a.disposed_date ? <span className="text-text-secondary">Sold / scrapped {fmtDate(a.disposed_date)}</span> : a.fully_depreciated ? <span className="text-amber-800">Fully depreciated</span> : <span className="text-accent-700">In use · {inr(a.monthly_depreciation)}/month</span>}</td>
+                      <td className="whitespace-nowrap">{a.disposed_date ? <span className="text-text-secondary">Sold / scrapped {fmtDate(a.disposed_date)}</span> : a.fully_depreciated ? <span className="text-status-yellow-text">Fully depreciated</span> : <span className="text-accent-700">In use · {inr(a.monthly_depreciation)}/month</span>}</td>
                       <td className="text-right whitespace-nowrap">
                         <Button variant="ghost" size="xs" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${a.name}`} onClick={() => setForm({ mode: 'edit', ...a, cost: String(a.cost), salvage_value: String(a.salvage_value), useful_life_months: String(a.useful_life_months) })} />
                         {!a.disposed_date && <Button variant="ghost" size="xs" iconOnly leadingIcon={RiInboxUnarchiveLine} aria-label={`Sell or scrap ${a.name}`} title="Sold / scrapped" onClick={() => setForm({ mode: 'dispose', ...a, disposed_date: todayIST(), disposal_amount: '0' })} />}

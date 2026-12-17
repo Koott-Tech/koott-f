@@ -309,7 +309,7 @@ function TargetEditor({ range, kind, ready, months, onSaved }) {
         For {multi ? `${monthName(range.from)} – ${monthName(range.to)} (${n} months)` : monthName(range.from, { month: 'long', year: 'numeric' })}. Saving replaces the targets for {multi ? 'these months' : 'this month'}.
       </p>
       {!ready ? (
-        <p className="text-body-regular text-amber-800">Targets need the database update first (RUN_PENDING_0028.sql). The forecast works without it.</p>
+        <p className="text-body-regular text-status-yellow-text">Targets need the database update first (RUN_PENDING_0028.sql). The forecast works without it.</p>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); if (amount !== '' && amt >= 0) save(false); }} className="flex flex-wrap items-end gap-3">
           <label className="block">

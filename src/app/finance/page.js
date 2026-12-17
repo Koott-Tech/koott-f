@@ -13,7 +13,7 @@ import { financeApi, cachedRequest } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import DateRangePicker from '@/components/ui/date-range-picker';
+import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
 import ForecastTargetCard from '@/components/finance/ForecastTargetCard';
@@ -784,7 +784,7 @@ export default function FinanceDashboard() {
         {/* Row 1: Session Status Counts */}
         <section aria-label="Sessions" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           <StatCard label="Total sessions" value={stats.total_sessions || 0} />
-          <StatCard label="Pending" value={stats.pending_sessions || 0} valueClassName="text-amber-800" />
+          <StatCard label="Pending" value={stats.pending_sessions || 0} valueClassName="text-status-yellow-text" />
           <StatCard label="Completed" value={stats.completed_sessions || 0} valueClassName="text-accent-700" />
           <StatCard label="Rescheduled" value={stats.rescheduled_sessions || 0} />
           <StatCard label="No show" value={stats.no_show_sessions || 0} valueClassName="text-text-destructive" />
@@ -806,7 +806,7 @@ export default function FinanceDashboard() {
 
         {/* Row 3: Payouts, Refunds and Expenses */}
         <section aria-label="Payouts, refunds and expenses" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Pending payout" value={`₹${Math.round(stats.pending_payouts || 0).toLocaleString('en-IN')}`} valueClassName="text-orange-800" />
+          <StatCard label="Pending payout" value={`₹${Math.round(stats.pending_payouts || 0).toLocaleString('en-IN')}`} valueClassName="text-status-orange-text" />
           <StatCard label="Payout" value={`₹${Math.round(stats.payout || 0).toLocaleString('en-IN')}`} valueClassName="text-accent-700" />
           <StatCard label="Refund" value={`₹${Math.round(stats.refund_total || 0).toLocaleString('en-IN')}`} valueClassName="text-text-destructive" />
           <StatCard label="Total expenses" value={`₹${Math.round(stats.total_expenses || 0).toLocaleString('en-IN')}`} valueClassName="text-text-destructive" />
@@ -826,7 +826,7 @@ export default function FinanceDashboard() {
             <StatCard
               label="Razorpay fees (this period)"
               value={`₹${Math.round(stats.razorpay_fees_recorded || 0).toLocaleString('en-IN')}`}
-              valueClassName="text-amber-800"
+              valueClassName="text-status-yellow-text"
               hint={`Recorded as expenses · expected ₹${Math.round(stats.razorpay_fees || 0).toLocaleString('en-IN')}${stats.razorpay_fees_estimated > 0 ? ` (part estimated at ${stats.razorpay_fee_percent ?? 2.36}%)` : ''}`}
             />
             <StatCard label="Expected from Razorpay" value={`₹${Math.round(Math.max(0, (stats.revenue_razorpay || 0) - (stats.razorpay_fees || 0))).toLocaleString('en-IN')}`} hint="After fees, settled in a few days" />
@@ -1088,12 +1088,12 @@ export default function FinanceDashboard() {
                               Completed
                             </span>
                           ) : session.status === 'refunded' ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-caption-1-regular font-medium bg-rose-100 text-rose-800">
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-caption-1-regular font-medium bg-status-rose-background text-status-rose-text">
                               <RefreshCcw className="h-3 w-3 mr-1" />
                               Refunded
                             </span>
                           ) : session.status === 'pending' || session.status === 'booked' ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-full text-caption-1-regular font-medium bg-amber-50 text-amber-800">
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-caption-1-regular font-medium bg-status-yellow-background text-status-yellow-text">
                               <Clock className="h-3 w-3 mr-1" />
                               {session.status === 'booked' ? 'Booked' : 'Pending'}
                             </span>

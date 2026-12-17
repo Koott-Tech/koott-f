@@ -42,7 +42,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/admin/kit/RowMenu";
 
 import SessionCompletionModal from "../../../components/SessionCompletionModal";
 import SessionDetailsModal from "../../../components/SessionDetailsModal";
@@ -51,10 +51,10 @@ import PrivateNotePasswordModal from "../../../components/PrivateNotePasswordMod
 import PrivateNotesUnlockPrompt from "../../../components/PrivateNotesUnlockPrompt";
 import { hasPrivateNotes as sessionHasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import ScheduleAssessmentSessionModal from "../../../components/ScheduleAssessmentSessionModal";
-import WheelPagination from "../../../components/ui/wheel-pagination";
+import { Pagination } from "@/components/board/base/pagination/pagination";
 // Removed RescheduleRequestPopup import - reschedule requests are handled on rescheduling page
 import { useNotification } from "../../../contexts/NotificationContext";
-import DateRangePicker from "@/components/ui/date-range-picker";
+import DateRangePicker from "@/components/admin/kit/RangePresetPicker";
 import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
 import { sessionBookedAtIso, sessionBookingCreatedIstYmd } from "@/lib/sessionBookedAt";
@@ -619,7 +619,7 @@ export default function PsychologistSessions() {
         : filteredCompleted.length;
 
   const handlePageChange = (newPage) => {
-    setCurrentPage(newPage + 1); // WheelPagination uses 0-indexed, we use 1-indexed
+    setCurrentPage(newPage); // Pagination is 1-indexed, like the API
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -942,10 +942,10 @@ export default function PsychologistSessions() {
                               <DropdownMenuSeparator />
                               
                               {session.status !== 'completed' && session.status !== 'cancelled' && session.status !== 'no_show' && session.status !== 'noshow' && (
-                                <DropdownMenuItem onClick={() => handleMarkAsNoShow(session.id)} disabled={markingNoShowSessions.has(session.id)} className="cursor-pointer text-orange-600">
+                                <DropdownMenuItem onClick={() => handleMarkAsNoShow(session.id)} disabled={markingNoShowSessions.has(session.id)} className="cursor-pointer text-status-orange-text">
                                   {markingNoShowSessions.has(session.id) ? (
                                     <span className="flex items-center gap-2">
-                                      <span className="h-4 w-4 border-2 border-orange-400 border-t-transparent rounded-full animate-spin" /> 
+                                      <span className="h-4 w-4 border-2 border-status-orange-text border-t-transparent rounded-full animate-spin" /> 
                                       Marking...
                                     </span>
                                   ) : (
@@ -977,13 +977,7 @@ export default function PsychologistSessions() {
         </TableScroll>
         {totalSessions > sessionsPerPage && (
           <div className="flex justify-center overflow-x-auto border-t border-separator-border px-4 py-4">
-            <WheelPagination
-              totalPages={totalPages}
-              visibleCount={7}
-              currentPage={currentPage - 1}
-              onPageChange={handlePageChange}
-              className="bg-background-full"
-            />
+            <Pagination page={currentPage} totalPages={totalPages} onChange={handlePageChange} />
           </div>
         )}
       </div>
