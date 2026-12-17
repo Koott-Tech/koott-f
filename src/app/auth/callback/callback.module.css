@@ -1,0 +1,29 @@
+/* Google sign-in's return page (story 4.2): a full-screen loading state on the
+   Spinner primitive and the failure on StateBlock, in the app frame. Tokens only. */
+.screen {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - 64px); /* under the app frame's solid header */
+  padding: var(--spacing-k-24) var(--spacing-k-16);
+  background: var(--color-k-surface-page);
+  color: var(--color-k-icon-brand);
+  font-family: var(--font-k-sans);
+}
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-k-16);
+}
+.words {
+  margin: 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.block {
+  width: 100%;
+  max-width: 400px;
+}

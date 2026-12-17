@@ -18,6 +18,9 @@ import { completeGoogleSignIn, hasFreshOAuthResult } from '@/lib/api/auth';
 import { isClientContactComplete } from '@/lib/contactValidation';
 import { callbackRedirect, safeReturnPath } from '@/lib/returnUrl';
 import { announceSignInResult, canHandOff, isAttemptId } from '@/lib/googleSignInChannel';
+import { Spinner } from '@/components/primitives/Spinner';
+import { StateBlock } from '@/components/composites/StateBlock';
+import css from './callback.module.css';
 
 const NO_SESSION = 'No active session found. Please log in again.';
 const NOT_CONFIGURED = 'Authentication configuration error. Please try again.';
@@ -35,10 +38,10 @@ export default function AuthCallback() {
 
 function AuthCallbackFallback() {
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-indigo-600 mx-auto"></div>
-        <p className="mt-4 text-gray-600">Processing authentication...</p>
+    <div className={css.screen} data-k-skin="dec12">
+      <div className={css.waiting}>
+        <Spinner size={24} />
+        <p className={css.words}>Processing authentication...</p>
       </div>
     </div>
   );
@@ -167,22 +170,28 @@ function AuthCallbackContent() {
   // Don't show any UI on success - just redirect silently
   // Only show error UI if there's an actual error
   if (!showError) {
-    return null; // Return nothing while processing, will redirect on success
+    // No words while processing (story 4.2): the spinner alone, named for screen readers; will redirect on success
+    return (
+      <div className={css.screen} data-k-skin="dec12">
+        <Spinner size={24} label="Processing authentication" />
+      </div>
+    );
   }
 
   // Only show UI for errors
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="text-center px-4">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-4">
-          <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </div>
-        <p className="text-lg font-medium text-gray-900 mb-2">Authentication Failed</p>
-        <p className="text-gray-600 mb-4">{status || 'An error occurred during authentication.'}</p>
-        <p className="text-sm text-gray-500">Redirecting to home page...</p>
-      </div>
+    <div className={css.screen} data-k-skin="dec12">
+      <StateBlock
+        state="empty"
+        className={css.block}
+        empty={{
+          icon: 'x-close',
+          tone: 'error',
+          title: 'Authentication Failed',
+          text: status || 'An error occurred during authentication.',
+          note: 'Redirecting to home page...',
+        }}
+      />
     </div>
   );
 }
