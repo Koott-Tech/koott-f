@@ -68,11 +68,13 @@ export async function installMockBackend(target, { appOrigin, overrides = {} } =
       try { body = req.postDataJSON(); } catch { body = null; }
       // allHeaders(): headers() leaves the Cookie header out.
       const out = api.handle({ method: req.method(), url: href, body, headers: await req.allHeaders() });
+      // A file (a receipt's PDF, story 5.1) goes as its bytes, typed by its own header.
+      const file = Buffer.isBuffer(out.body);
       return route.fulfill({
         status: out.status,
-        contentType: 'application/json',
+        contentType: file ? (out.headers?.['Content-Type'] || 'application/octet-stream') : 'application/json',
         headers: { ...cors, ...(out.headers || {}) },
-        body: JSON.stringify(out.body),
+        body: file ? out.body : JSON.stringify(out.body),
       });
     }
 

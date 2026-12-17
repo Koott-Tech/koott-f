@@ -117,6 +117,9 @@ export function emailLogin(ctx) {
 export function profile(ctx) {
   const { user } = sessionUserOf(ctx);
   if (!user) return ctx.raw(401, { success: false, code: 'UNAUTHORIZED', message: 'Access token required' });
+  // What Personal details saved (PUT /clients/profile, story 5.1) reads back here too.
+  const changes = ctx.state.profileChanges;
+  if (changes && user.role === 'client') return { user: { ...user, profile: { ...(user.profile || {}), ...changes } } };
   return { user };
 }
 

@@ -20,7 +20,7 @@ import {
 import { assessmentList, betterParentingList, careerList, counsellingList } from './fixtures/pages.mjs';
 import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
-  followUp, rescheduleSession, sessionById,
+  downloadReceipt, followUp, rescheduleSession, sessionById, submitFeedback, updateClientProfile,
 } from './fixtures/client.mjs';
 import {
   createAccount, emailLogin, forgotPassword, googleLogin, logout, profile, sendCode, verifyCode,
@@ -93,7 +93,8 @@ export const ROUTES = [
   ['GET', '/careers', () => careerList()],
 
   // The signed-in client's account.
-  ['GET', '/clients/profile', () => clientProfile()],
+  ['GET', '/clients/profile', (ctx) => clientProfile(ctx.state)],
+  ['PUT', '/clients/profile', (ctx) => updateClientProfile(ctx)],
   ['GET', '/clients/sessions', (ctx) => clientSessions(ctx.state, ctx.query)],
   ['GET', '/clients/sessions/:id', (ctx) => {
     const s = sessionById(ctx.params.id, ctx.state);
@@ -102,10 +103,12 @@ export const ROUTES = [
   ['GET', '/clients/sessions/:id/calendar', (ctx) => ({ google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=Koott+session+${ctx.params.id}`, ics: null })],
   ['PUT', '/clients/sessions/:id/cancel', (ctx) => cancelSession(ctx)],
   ['PUT', '/clients/sessions/:id/reschedule', (ctx) => rescheduleSession(ctx)],
+  ['POST', '/clients/sessions/:id/feedback', (ctx) => submitFeedback(ctx)],
   ['GET', '/clients/refunds', (ctx) => clientRefunds(ctx.state)],
   ['GET', '/clients/payments', () => clientPayments()],
   ['GET', '/clients/packages', () => clientPackages()],
   ['GET', '/clients/receipts', () => clientReceipts()],
+  ['GET', '/clients/receipts/:id/download', (ctx) => downloadReceipt(ctx)],
   ['GET', '/clients/follow-up', () => followUp()],
 
   // Phone sign-in (the login sheet, the booking flow's number check).

@@ -7,6 +7,10 @@
 //   clientPackages()    GET /clients/packages
 //   clientReceipts()    GET /clients/receipts
 //   followUp()          GET /clients/follow-up
+//   updateClientProfile() PUT /clients/profile                (story 5.1: changes `state`)
+//   downloadReceipt()   GET /clients/receipts/:id/download    (story 5.1: a PDF, or a legacy link)
+//   submitFeedback()    POST /clients/sessions/:id/feedback   (story 5.1: changes `state`)
+//   serverError()       a 500 for any read a test breaks on purpose (story 5.1's error states)
 //   cancelSession()     PUT /clients/sessions/:id/cancel      (journeys: changes `state`)
 //   rescheduleSession() PUT /clients/sessions/:id/reschedule  (journeys: changes `state`)
 // All dates are literals around clock.mjs's FIXED_NOW (Tue 8 Dec 2026, 10:00 IST).
@@ -139,6 +143,11 @@ export const SESSIONS = [
     price: 1200,
     amount: 1200,
     created_at: '2026-10-10T13:00:00.000Z',
+    // What Reports shows (story 5.1). koott-b answers a client the summary and the report
+    // only: summary_notes and the private part of session_notes never reach /api/clients
+    // (koott-b utils/privateNotes, answersWithoutPrivateNotes).
+    summary: 'We talked about sleep and the week ahead, and planned two short evening walks.',
+    report: 'Keep the sleep diary for two weeks. Next session: review the diary together.',
   }),
 ];
 
@@ -160,7 +169,7 @@ const CANCELLED_STATUSES = ['cancelled', 'canceled'];
  * that has ended (start + 50 min) by `now`, nearest first; another value matches
  * the status exactly, most recent first. Without one, the fixed order.
  */
-export const clientSessions = (state, { status } = {}, now = FIXED_NOW_MS) => {
+export const clientSessions = (state, { status, page, limit } = {}, now = FIXED_NOW_MS) => {
   let sessions = sessionsNow(state);
   if (status === 'upcoming') {
     sessions = sessions
@@ -171,7 +180,11 @@ export const clientSessions = (state, { status } = {}, now = FIXED_NOW_MS) => {
   } else if (status) {
     sessions = sessions.filter((s) => s.status === status).sort((a, b) => startMs(b) - startMs(a));
   }
-  return { sessions, pagination: { page: 1, limit: 100, total: sessions.length } };
+  // koott-b pages the list (page, limit): Reports asks five at a time (story 5.1).
+  const total = sessions.length;
+  const size = Number(limit) > 0 ? Number(limit) : 100;
+  const at = Number(page) > 0 ? Number(page) : 1;
+  return { sessions: sessions.slice((at - 1) * size, at * size), pagination: { page: at, limit: size, total } };
 };
 
 /* Story 3.6's gate states (My sessions on the 12 Dec design). Overrides only, so every
@@ -203,8 +216,26 @@ export const clientSessionsWithNote = (ctx) => clientSessions({
   sessionChanges: { ...(ctx.state.sessionChanges || {}), [SESSION_ID]: { client_note: NEXT_SESSION_NOTE } },
 }, ctx.query);
 
-/** GET /clients/profile → data */
-export const clientProfile = () => ({ client: CLIENT_PROFILE });
+/** GET /clients/profile → data (with what PUT /clients/profile saved, story 5.1) */
+export const clientProfile = (state = {}) => ({ client: { ...CLIENT_PROFILE, ...(state.profileChanges || {}) } });
+
+/**
+ * PUT /clients/profile — as koott-b's clientController.updateProfile: only first_name,
+ * last_name and phone_number (and client_message) are kept; child_name and child_age are
+ * dropped. Every body is logged in state.profileUpdates, so a journey can compare what
+ * Personal details sent. A missing first name is not refused by koott-b; the form checks it.
+ */
+export function updateClientProfile(ctx) {
+  const body = ctx.body || {};
+  ctx.state.profileUpdates = [...(ctx.state.profileUpdates || []), body];
+  const kept = Object.fromEntries(['first_name', 'last_name', 'phone_number', 'client_message']
+    .filter((k) => body[k] !== undefined).map((k) => [k, k === 'last_name' ? String(body[k] || '').trim() : body[k]]));
+  ctx.state.profileChanges = { ...(ctx.state.profileChanges || {}), ...kept };
+  return ctx.raw(200, { success: true, message: 'Profile updated successfully', data: clientProfile(ctx.state).client });
+}
+
+/** A 500 as koott-b answers an unexpected failure (story 5.1's error states, by override). */
+export const serverError = (ctx) => ctx.raw(500, { success: false, message: 'Internal server error' });
 
 /** Story 3.5's gate state: the same client living in London (the zone she set on
  *  Personal details, koott-b's clients.time_zone). An override only. */
@@ -474,6 +505,98 @@ export const clientReceipts = () => [
     has_receipt_details: true,
   },
 ];
+
+/** A receipt kept from before on-demand PDFs: a stored file (koott-b answers its link). */
+export const LEGACY_RECEIPT = {
+  id: 'r9a8b7c6-7777-4061-c007-000000000002',
+  receipt_id: 'r9a8b7c6-7777-4061-c007-000000000002',
+  session_id: 'f5c6d739-3333-4c2d-9e03-000000000005',
+  receipt_number: 'KT-2026-00917',
+  session_date: '2026-10-14',
+  session_time: '19:30:00',
+  psychologist_name: 'Arjun Varma',
+  amount: 1200,
+  transaction_id: 'pay_Lg2KdW9sP4cR7t',
+  payment_date: '2026-10-10T13:00:00.000Z',
+  status: 'completed',
+  session_type: 'individual',
+  package_session_count: null,
+  file_url: 'https://files.koott.test/receipts/KT-2026-00917.pdf',
+  has_receipt_details: false,
+};
+
+/** GET /clients/receipts with the legacy receipt too (story 5.1, by override). */
+export const clientReceiptsWithLegacy = () => [...clientReceipts(), LEGACY_RECEIPT];
+
+/** A one-page PDF: what GET /clients/receipts/:id/download answers for a new receipt. */
+export const RECEIPT_PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+
+/**
+ * GET /clients/receipts/:id/download — as koott-b's receiptController.downloadReceipt:
+ * a receipt built on request answers the PDF itself; a legacy one (a stored file) answers
+ * { downloadUrl }; another id 404 "Receipt not found". Each download is logged in
+ * state.receiptDownloads.
+ */
+export function downloadReceipt(ctx) {
+  const r = [...clientReceipts(), LEGACY_RECEIPT].find((x) => x.id === ctx.params.id);
+  if (!r) return ctx.raw(404, { success: false, message: 'Receipt not found' });
+  ctx.state.receiptDownloads = [...(ctx.state.receiptDownloads || []), r.id];
+  if (r.file_url) return ctx.raw(200, { success: true, message: 'Download URL generated', data: { downloadUrl: r.file_url } });
+  return ctx.raw(200, RECEIPT_PDF, {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `attachment; filename="${r.receipt_number}.pdf"`,
+  });
+}
+
+/**
+ * POST /clients/sessions/:id/feedback — as koott-b's submitSessionFeedback: a rating
+ * (1 to 5) is required, the words are optional; a session that already has feedback is
+ * refused. The session then carries both (state), so Reports shows "Feedback Submitted".
+ */
+export function submitFeedback(ctx) {
+  const s = sessionById(ctx.params.id, ctx.state);
+  if (!s) return ctx.raw(404, { success: false, message: 'Session not found' });
+  const { feedback, rating } = ctx.body || {};
+  if (rating === undefined || rating === null || rating === '') return ctx.raw(400, { success: false, message: 'Rating is required' });
+  const value = Number(rating);
+  if (!Number.isInteger(value) || value < 1 || value > 5) return ctx.raw(400, { success: false, message: 'Rating must be between 1 and 5' });
+  if (s.feedback || s.rating) return ctx.raw(400, { success: false, message: 'Feedback already submitted for this session' });
+  const patch = { rating: value, ...(feedback ? { feedback: String(feedback).trim() } : {}) };
+  ctx.state.sessionChanges = { ...(ctx.state.sessionChanges || {}), [s.id]: { ...(ctx.state.sessionChanges?.[s.id] || {}), ...patch } };
+  return ctx.raw(200, { success: true, message: 'Feedback submitted successfully', data: { ...s, ...patch } });
+}
+
+/**
+ * GET /clients/packages with a plan bought on /pricing (story 8.2's koott-b shape):
+ * `plan_id`, `plan_name`, `expires_at`, no therapist yet, no catalogue `package`. By
+ * override only, so Account's pack card keeps the therapist pack.
+ */
+export const clientPackagesWithPlan = () => ({
+  clientPackages: [
+    {
+      id: 'e1a4b7c0-4444-4d3e-8f04-000000000002',
+      package_id: null,
+      plan_id: '5b0c9d8e-8888-4a1b-9c08-000000000001',
+      plan_name: 'Care plan · 4 sessions',
+      plan_slug: 'care-plan-4',
+      plan_therapist_types: [],
+      psychologist_id: null,
+      psychologist: null,
+      total_sessions: 4,
+      remaining_sessions: 4,
+      remaining_sessions_for_booking: 4,
+      completed_sessions: 0,
+      validity_days: 60,
+      valid_until: '2027-02-05T06:30:00.000Z',
+      expires_at: '2027-02-05T06:30:00.000Z',
+      purchased_at: '2026-12-07T06:30:00.000Z',
+      total_amount: 5200,
+      currency: 'INR',
+      package: null,
+    },
+    ...clientPackages().clientPackages,
+  ],
+});
 
 /** GET /clients/follow-up → data: no suggestion, so Home shows no follow-up sheet. */
 export const followUp = () => ({ suggest: false });
