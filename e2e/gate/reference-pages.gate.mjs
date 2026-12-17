@@ -15,7 +15,7 @@ import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
 import {
   CANCELLED_SESSION_ID, OPEN_REFUND_ID, RATE_SESSION_ID, REFUND_ID, SESSION_ID, SINGLE_SESSION_ID,
-  clientPaymentsEveryBadge, clientProfileAbroad, clientRefundsCouponNoMethod, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionToRate,
+  clientPaymentsEveryBadge, clientProfileAbroad, clientRefundsCouponNoMethod, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionById, sessionToRate,
 } from '../support/mock/fixtures/client.mjs';
 import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
@@ -749,6 +749,16 @@ const MY_SESSIONS_STATES = [
       await sheet.getByRole('textbox').fill('I have been feeling overwhelmed lately, and I find it hard to focus.');
       await advance(p);
     },
+  },  /* Story 5.2: the next card's ⋮ menu open (Account's menu; Figma 10229:16659). */
+  {
+    id: 'my-sessions-menu',
+    name: 'My sessions · ⋮ menu open',
+    capture: (p) => p, // the screen: the menu pops over the page
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Session options' }).click();
+      await p.getByRole('menu', { name: 'Session options' }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
   },
 ];
 
@@ -808,6 +818,59 @@ const SESSION_DETAILS_STATES = [
     act: async (p) => {
       await p.getByRole('button', { name: 'Session options' }).click();
       await p.getByRole('menu', { name: 'Session options' }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+  },
+  /* Story 5.2: the change sheet over Session details (new states; no Figma frame draws
+     its steps, H97): the choices, the time (booking's slot step), the cancel rule, and
+     the late step for a session tonight. */
+  {
+    id: 'session-details-change-choices',
+    name: 'Session details · change sheet, choices',
+    path: `/profile/sessions/${SESSION_ID}`,
+    capture: (p) => p,
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Reschedule or cancel' }).click();
+      await p.getByRole('dialog', { name: 'Manage your session' }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+  },
+  {
+    id: 'session-details-change-time',
+    name: 'Session details · change sheet, date and time',
+    path: `/profile/sessions/${SESSION_ID}`,
+    capture: (p) => p,
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Reschedule or cancel' }).click();
+      await p.getByRole('button', { name: /Change Date & Time/ }).click();
+      const sheet = p.getByRole('dialog', { name: 'Reschedule Session' });
+      await sheet.getByRole('button', { name: /^FRI 11 December/ }).click();
+      await sheet.getByRole('button', { name: '7:30 PM', exact: true }).click();
+      await advance(p);
+    },
+  },
+  {
+    id: 'session-details-change-cancel',
+    name: 'Session details · change sheet, cancel',
+    path: `/profile/sessions/${SESSION_ID}`,
+    capture: (p) => p,
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Reschedule or cancel' }).click();
+      await p.getByRole('button', { name: 'Cancel this session' }).click();
+      await p.getByRole('dialog', { name: 'Update your session' }).waitFor({ state: 'visible' });
+      await advance(p);
+    },
+  },
+  {
+    id: 'session-details-change-late',
+    name: 'Session details · change sheet, less than 24 hours',
+    path: `/profile/sessions/${SESSION_ID}`,
+    overrides: { [`GET /clients/sessions/${SESSION_ID}`]: () => ({ session: { ...sessionById(SESSION_ID), scheduled_date: '2026-12-08', scheduled_time: '20:00:00' } }) },
+    capture: (p) => p,
+    act: async (p) => {
+      await p.getByRole('button', { name: 'Reschedule or cancel' }).click();
+      await p.getByRole('button', { name: 'Cancel this session' }).click();
+      await p.getByRole('dialog', { name: 'Cancel this session?' }).waitFor({ state: 'visible' });
       await advance(p);
     },
   },
