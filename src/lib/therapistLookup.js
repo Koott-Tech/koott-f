@@ -76,3 +76,25 @@ export async function therapistSlugExists(slug) {
   const want = String(slug || '').toLowerCase();
   return list.some((t) => therapistSlug(t) === want);
 }
+
+/**
+ * The public record an old link names by id or by slug (story 4.2: /therapist-profile
+ * ?doctor=<id or slug>), in this order: the list's row with that id; the record
+ * findTherapistBySlug resolves for it as a slug; the list's row whose old name slug
+ * moves elsewhere (redirectSlug). Returns { therapist } or { slug } (an old name
+ * slug's profile slug) when found, null when the backend answered and no one
+ * matches, undefined when it could not be told (the list unread, or by-slug down
+ * with no match).
+ */
+export async function findTherapistByIdOrSlug(value) {
+  const want = String(value || '').trim();
+  if (!want) return null;
+  const list = await therapistList();
+  const byId = list ? list.find((t) => t?.id !== undefined && String(t.id) === want) : null;
+  if (byId) return { therapist: byId };
+  const bySlug = await findTherapistBySlug(want.toLowerCase());
+  if (bySlug) return { therapist: bySlug };
+  const moved = list ? redirectSlug(list, want.toLowerCase()) : null;
+  if (moved) return { slug: moved };
+  return bySlug === null && list !== null ? null : undefined;
+}
