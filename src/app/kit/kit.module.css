@@ -449,3 +449,17 @@
 
 /* Story 3.3: a column the width Booking draws its steps at (370). */
 .bookingCol { width: 100%; max-width: 370px; }
+
+/* Story 4.1: the listing's parts (ListingKit). */
+.listingDemo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-16);
+  background: var(--color-k-surface-page);
+}
+.listingDemo .filterDemo { max-width: 260px; }
+.listingDemoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-k-8);
+}

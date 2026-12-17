@@ -33,7 +33,9 @@
  * Props: `isOpen`, `onOpenChange(open)`, `panes` ({ id, label, options:
  * { value, label }[], searchable? }[]), `applied`, `openOn`, `onApply(next,
  * changedIds)`, `title` ("Filters"), `clearLabel` ("Clear All"), `applyLabel`
- * ("Apply Filter").
+ * ("Apply Filter"), `searchPlaceholder` (story 4.1: the in-pane search's
+ * visible placeholder; default "Search <pane>", which is also always its
+ * accessible name).
  */
 
 import clsx from 'clsx';
@@ -73,6 +75,7 @@ export function FilterSheet({
   title = 'Filters',
   clearLabel = 'Clear All',
   applyLabel = 'Apply Filter',
+  searchPlaceholder = null,
 }) {
   const uid = useId();
   const [draft, setDraft] = useState(() => normaliseSelection(applied));
@@ -172,7 +175,7 @@ export function FilterSheet({
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder={`Search ${current.label.toLowerCase()}`}
+                  placeholder={searchPlaceholder || `Search ${current.label.toLowerCase()}`}
                   aria-label={`Search ${current.label.toLowerCase()}`}
                 />
               </label>

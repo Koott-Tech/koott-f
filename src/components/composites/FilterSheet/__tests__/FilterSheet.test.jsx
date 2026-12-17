@@ -17,7 +17,7 @@ const PANES = [
   { id: 'price', label: 'Price', options: 'abcdefgh'.split('').map((v) => ({ value: v, label: `Band ${v}` })) },
 ];
 
-function Harness({ initial = {}, openOn = null, onApply = () => {} }) {
+function Harness({ initial = {}, openOn = null, onApply = () => {}, searchPlaceholder }) {
   const [open, setOpen] = useState(false);
   const [applied, setApplied] = useState(initial);
   return (
@@ -31,6 +31,7 @@ function Harness({ initial = {}, openOn = null, onApply = () => {} }) {
         applied={applied}
         openOn={openOn}
         onApply={(next, changed) => { setApplied(next); onApply(next, changed); }}
+        searchPlaceholder={searchPlaceholder}
       />
     </>
   );
@@ -108,4 +109,16 @@ describe('FilterSheet', () => {
     expect(within(dialog).getByRole('tab', { name: 'Languages' })).toHaveAttribute('aria-selected', 'true');
     expect(within(dialog).getByRole('tab', { name: 'Languages' })).toHaveFocus();
   });
+
+  // Story 4.1: the listing's pane search shows Figma's placeholder; its name stays the pane's.
+  test('searchPlaceholder changes the visible placeholder only; no match says so', async () => {
+    render(<Harness openOn="price" searchPlaceholder="Search for therapists" />);
+    const dialog = await open();
+    const box = within(dialog).getByRole('searchbox', { name: 'Search price' });
+    expect(box).toHaveAttribute('placeholder', 'Search for therapists');
+    await userEvent.type(box, 'zzz');
+    expect(within(dialog).queryAllByRole('checkbox')).toHaveLength(0);
+    expect(within(dialog).getByText('Nothing matches “zzz”.')).toBeInTheDocument();
+  });
 });
+

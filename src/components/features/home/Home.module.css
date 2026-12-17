@@ -30,30 +30,10 @@
   clip-path:inset(50%);white-space:nowrap;border:0;
 }
 
-/* ───────── the bar (hero and fixed) ───────── */
-.topbar{
-  position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;
-  align-self:stretch;height:90px;padding:0 16px;
-}
-.burger{display:flex;width:24px;height:24px;color:var(--k-forest);}
-/* Story 3.11: a 44 × 44 hit area around the small mark (WCAG 2.5.8); it draws nothing.
-   Padding with an equal negative margin, not a positioned ::after: a positioned
-   burger changes how Linux Chromium rasters the bar's logo and Log In on the
-   sticky bar at 900 and 1024 (gate, 4-5 px). */
-.burger{box-sizing:content-box;padding:10px;margin:-10px;}
-.burger svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;}
-.logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
-/* The laptop links; hidden on phones, where the menu carries them. */
-.nav{display:none;}
-.login{
-  display:inline-flex;align-items:center;justify-content:center;height:33px;padding:0 12px;
-  border-radius:9999px;background:var(--k-neutral-0);border:1px solid var(--line);
-  color:var(--ink);font-size:14px;font-weight:500;line-height:18px;white-space:nowrap;
-}
-.burger:focus-visible,.login:focus-visible,.logo:focus-visible,.nav a:focus-visible{
-  outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;border-radius:var(--radius-k-8);
-}
-.login:focus-visible{border-radius:9999px;}
+/* ───────── the bar (hero and fixed) ─────────
+   The bar itself is the shared TopBar (composites, story 4.1); Home sets only its
+   hero height and its gutters (below, at 768 and 1100). */
+.topbar{height:90px;padding:0 16px;}
 
 /* ───────── hero ───────── */
 .hero{
@@ -392,19 +372,6 @@
     --home-edge:max(var(--home-gutter),calc((100% - var(--home-page)) / 2));
   }
   .topbar{padding-left:var(--home-edge);padding-right:var(--home-edge);}
-  /* The bar is wide enough for the menu's links, so the menu button is not needed. */
-  .burger{display:none;}
-  .logo{position:static;transform:none;margin-right:auto;}
-  .nav{
-    display:flex;align-items:center;gap:32px;position:absolute;left:50%;top:50%;
-    transform:translate(-50%,-50%);
-  }
-  .nav a{
-    color:var(--k-neutral-700);font-size:15px;font-weight:500;line-height:20px;white-space:nowrap;
-    transition:color .15s ease;
-  }
-  .nav a:hover{color:var(--ink);}
-  .login{height:38px;padding:0 18px;font-size:15px;}
   .headline{margin-top:40px;font-size:56px;line-height:64px;letter-spacing:-.84px;}
   .heroStats{margin-top:64px;}
   .finder,.floatSearch,.floatChips .chipRow{max-width:calc(var(--home-page) + 2 * var(--home-gutter));}

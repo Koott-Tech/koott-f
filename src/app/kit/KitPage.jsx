@@ -17,6 +17,7 @@ import { StateBlock } from '@/components/composites/StateBlock';
 import { FormsKit } from './FormsKit';
 import { SiteFrameKit } from './SiteFrameKit';
 import { ReferenceKit } from './ReferenceKit';
+import { ListingKit } from './ListingKit';
 import { Dec12Kit } from './Dec12Kit';
 import { BookingKit } from './BookingKit';
 import { AccountKit } from './AccountKit';
@@ -336,6 +337,7 @@ export default function KitPage() {
       <ToastRegion />
     </main>
     <ReferenceKit />
+    <ListingKit />
     <BookingKit />
     <AccountKit />
     </>

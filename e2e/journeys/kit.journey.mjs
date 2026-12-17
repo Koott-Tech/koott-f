@@ -959,6 +959,84 @@ for (const width of [390, 1280]) {
   });
 }
 
+// Story 4.1 adds, at 390 and 1280, the listing's parts: TopBar (Home's bar, shared),
+// FilterChipRow's filtersActive and reveal, FilterSheet's searchPlaceholder on the
+// listing's seven panes, and the TherapistGrid section.
+for (const width of [390, 1280]) {
+  test.describe(`kit page listing parts at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`TopBar, FilterChipRow props, the listing sheet and TherapistGrid at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const demo = page.getByTestId('listing-demo');
+      await expect(demo).toHaveAttribute('data-k-skin', 'dec12');
+      await demo.scrollIntoViewIfNeeded();
+
+      await test.step('TopBar: 72 tall; the menu mark on phones, the links on a laptop; Log In', async () => {
+        const bar = demo.locator('[data-top-bar]');
+        expect((await bar.boundingBox()).height).toBe(72);
+        await expect(bar.getByRole('button', { name: 'Log in' })).toBeVisible();
+        await expect(bar.getByRole('link', { name: 'Koott home' })).toBeVisible();
+        if (width < 1100) {
+          await expect(bar.getByRole('button', { name: 'Menu' })).toBeVisible();
+          await expect(bar.getByRole('link', { name: 'How it works' })).toBeHidden();
+        } else {
+          await expect(bar.getByRole('button', { name: 'Menu' })).toBeHidden();
+          await expect(bar.getByRole('link', { name: 'How it works' })).toBeVisible();
+        }
+      });
+
+      await test.step('FilterChipRow: Filters green with no chip active; reveal scrolls the Price chip into the row', async () => {
+        const row = demo.getByRole('group', { name: 'Filters, a condition applied (example)' });
+        await expect(row.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
+        await expect(row.getByRole('button', { name: 'Expertise' })).not.toHaveAttribute('data-active', '');
+        const scroller = row.locator('> div').first();
+        expect(await scroller.evaluate((el) => el.scrollLeft)).toBe(0);
+        await demo.getByRole('button', { name: 'Show the Price chip' }).click();
+        await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+        const chip = await row.getByRole('button', { name: 'Price · 1' }).boundingBox();
+        const box = await scroller.boundingBox();
+        expect(chip.x + chip.width).toBeLessThanOrEqual(box.x + box.width + 1);
+      });
+
+      await test.step('FilterSheet: seven panes in the rail order; the pane search shows Figma\'s placeholder', async () => {
+        await demo.getByRole('button', { name: 'Open the listing sheet' }).click();
+        const sheet = page.getByRole('dialog', { name: 'Filters' });
+        await expect(sheet).toBeVisible();
+        expect(await sheet.evaluate((el) => Boolean(el.closest('[data-k-skin="dec12"]')))).toBe(true);
+        await expect(sheet.getByRole('tab')).toHaveText(['Conditions', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
+        await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
+        const search = sheet.getByRole('searchbox', { name: 'Search expertise' });
+        await expect(search).toHaveAttribute('placeholder', 'Search for therapists');
+        await search.fill('child');
+        await expect(sheet.getByRole('checkbox')).toHaveCount(1);
+        await search.fill('zzz');
+        await expect(sheet.getByText('Nothing matches “zzz”.')).toBeVisible();
+        const record = await scanScreen(page, `Kit · listing sheet @${width}`, { include: '[role="dialog"]' });
+        expect(record.violations.filter((v) => !v.exception), 'axe violations in the listing sheet').toEqual([]);
+        await page.keyboard.press('Escape');
+        await expect(sheet).toBeHidden();
+      });
+
+      await test.step('TherapistGrid: two cards, one column on phones, side by side on a laptop', async () => {
+        const grid = demo.getByRole('list', { name: 'Therapists (example)' });
+        const cells = grid.locator('[data-grid-item]');
+        await expect(cells).toHaveCount(2);
+        await cells.first().scrollIntoViewIfNeeded();
+        const a = await cells.nth(0).boundingBox();
+        const b = await cells.nth(1).boundingBox();
+        if (width < 768) expect(b.y).toBeGreaterThan(a.y + a.height - 1);
+        else expect(Math.round(b.y)).toBe(Math.round(a.y));
+        expect(a.width).toBeLessThanOrEqual(362);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}
+
 for (const width of [390, 1280]) {
   test.describe(`kit page account composites at ${width}`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });

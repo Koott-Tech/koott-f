@@ -58,6 +58,7 @@ import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
 import { staffDestination } from '@/lib/staffRoles';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { FilterChipRow } from '@/components/composites/FilterChipRow';
+import { TopBar } from '@/components/composites/TopBar';
 import { FilterSheet, countIn, isEmptySelection } from '@/components/composites/FilterSheet';
 import { Button } from '@/components/primitives/Button';
 import { PRICE_BANDS } from '@/lib/filters/priceBands';
@@ -214,32 +215,6 @@ function Search({ query, onQuery }) {
         onChange={(e) => onQuery(e.target.value)}
       />
     </label>
-  );
-}
-
-/** The bar: menu · logo · (laptop links) · Log In. Drawn in the hero and in the fixed bar. */
-function Bar({ onMenu, onLogIn, signedInClient }) {
-  return (
-    <div className={s.topbar}>
-      <button type="button" className={s.burger} onClick={onMenu} aria-label="Menu">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h18M3 15.5h18" /></svg>
-      </button>
-      <Link href="/" className={s.logo} aria-label="Koott home">
-        <Logo size="bar" label="" />
-      </Link>
-      {/* The Figma is phone-only: on a laptop the menu's main links sit in the bar. */}
-      <nav className={s.nav} aria-label="Main">
-        <a href="#therapists">Find a therapist</a>
-        <a href="#how">How it works</a>
-        <Link href="/blog">Blog</Link>
-        <Link href="/about-us">About Koott</Link>
-      </nav>
-      {/* Figma writes "Log In"; the name stays "Log in" (the login journeys' and
-          the site header's), which a screen reader says the same way. */}
-      <button type="button" className={s.login} onClick={onLogIn} aria-label={signedInClient ? undefined : 'Log in'}>
-        {signedInClient ? 'My sessions' : 'Log In'}
-      </button>
-    </div>
   );
 }
 
@@ -542,7 +517,7 @@ export default function Home({ initial = null }) {
     if (signedInClient) router.push('/profile/sessions');
     else { authFromProfile.current = false; setAuthOpen(true); }
   };
-  const bar = <Bar onMenu={() => setMenuOpen(true)} onLogIn={logIn} signedInClient={signedInClient} />;
+  const bar = <TopBar onMenu={() => setMenuOpen(true)} onLogIn={logIn} signedInClient={signedInClient} className={s.topbar} />;
 
   return (
     <div className={s.root}>

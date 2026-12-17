@@ -19,11 +19,17 @@
  * primitive (a toggle).
  *
  * Props: `chips` ({ id, label, count }[]), `onOpen(id | null)`, `filtersLabel`
- * ("Filters"), `showFilters` (true), `aria-label` ("Filters"), `className`.
+ * ("Filters"), `showFilters` (true), `aria-label` ("Filters"), `className`,
+ * `filtersActive` (story 4.1; null): turns "Filters" green when a pane with no
+ * chip of its own is applied (the listing's Conditions, Approaches, Mode);
+ * null leaves it to the chips' counts. `reveal` (story 4.1; null): { id } of a chip to scroll into view inside the
+ * row, e.g. the first newly active chip after an Apply. Each new object
+ * scrolls once; the page does not move.
  * Colours are roles: inside data-k-skin="dec12" the active border is lime.
  */
 
 import clsx from 'clsx';
+import { useEffect, useRef } from 'react';
 import styles from './FilterChipRow.module.css';
 
 /** "Expertise · 2" when the chip has applied values, else its label. */
@@ -52,11 +58,31 @@ export function FilterChipRow({
   showFilters = true,
   className,
   'aria-label': ariaLabel = 'Filters',
+  reveal = null,
+  filtersActive = null,
 }) {
-  const anyActive = chips.some((c) => c.count > 0);
+  const anyActive = filtersActive ?? chips.some((c) => c.count > 0);
+  const scrollRef = useRef(null);
+
+  /* Bring one chip fully into the row's view (sideways only, so the page never
+     jumps), with the row's own padding kept beside it. */
+  useEffect(() => {
+    const row = scrollRef.current;
+    if (!reveal?.id || !row) return;
+    const chip = row.querySelector(`[data-chip="${CSS.escape(String(reveal.id))}"]`);
+    if (!chip) return;
+    const pad = 16;
+    const box = chip.getBoundingClientRect();
+    const left = box.left - row.getBoundingClientRect().left + row.scrollLeft;
+    const right = left + box.width;
+    let to = row.scrollLeft;
+    if (left - pad < row.scrollLeft) to = left - pad;
+    else if (right + pad > row.scrollLeft + row.clientWidth) to = right + pad - row.clientWidth;
+    if (to !== row.scrollLeft) row.scrollTo({ left: Math.max(0, to) });
+  }, [reveal]);
   return (
     <div className={clsx(styles.row, className)} role="group" aria-label={ariaLabel} data-filter-chip-row="">
-      <div className={styles.scroll}>
+      <div className={styles.scroll} ref={scrollRef}>
         {showFilters && (
           <>
             <button

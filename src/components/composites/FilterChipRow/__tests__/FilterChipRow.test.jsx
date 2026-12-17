@@ -49,4 +49,26 @@ describe('FilterChipRow', () => {
     expect(chipText('Expertise', undefined)).toBe('Expertise');
     expect(chipText('Language', 3)).toBe('Language · 3');
   });
+
+  // Story 4.1: an active chip off-screen is brought into view on Apply (`reveal`).
+  test('reveal scrolls the row sideways to the chip, once per object; none by default', () => {
+    const { container, rerender } = render(<FilterChipRow chips={CHIPS} onOpen={() => {}} />);
+    const row = container.querySelector('[data-filter-chip-row] > div');
+    row.scrollTo = jest.fn();
+    Object.defineProperty(row, 'clientWidth', { value: 200, configurable: true });
+    row.getBoundingClientRect = () => ({ left: 0, width: 200 });
+    const price = container.querySelector('[data-chip="price"]');
+    price.getBoundingClientRect = () => ({ left: 400, width: 80 });
+    rerender(<FilterChipRow chips={CHIPS} onOpen={() => {}} />);
+    expect(row.scrollTo).not.toHaveBeenCalled();
+    rerender(<FilterChipRow chips={CHIPS} onOpen={() => {}} reveal={{ id: 'price' }} />);
+    expect(row.scrollTo).toHaveBeenCalledWith({ left: 296 });
+  });
+
+  test('filtersActive turns Filters green with no chip active (a pane with no chip of its own)', () => {
+    render(<FilterChipRow chips={CHIPS} onOpen={() => {}} filtersActive />);
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active');
+    expect(screen.getByRole('button', { name: 'Expertise' })).not.toHaveAttribute('data-active');
+  });
 });
+
