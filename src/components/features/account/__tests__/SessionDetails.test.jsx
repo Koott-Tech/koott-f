@@ -146,23 +146,42 @@ describe('rating', () => {
 describe('an upcoming session', () => {
   const booked = { ...fromPack, status: 'booked', scheduled_date: '2026-12-10', scheduled_time: '18:00:00', rating: null, google_meet_link: 'https://meet.google.com/abc-defg-hij' };
 
-  test('✕ closes to My sessions; no rate block; Reschedule or cancel stays', async () => {
+  test('✕ closes to My sessions; no rate block; Reschedule or cancel opens the change sheet here (story 5.2)', async () => {
     await open(booked, { packs: [PACK] });
     expect(screen.getByRole('heading', { level: 1, name: 'Session Booked' })).toBeInTheDocument();
     expect(screen.queryByText('How was your session?')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Reschedule or cancel' }));
-    expect(mockPush).toHaveBeenCalledWith('/dashboard');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(mockReplace).toHaveBeenCalledWith('/profile/sessions');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reschedule or cancel' })); });
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByRole('heading', { name: 'Manage your session' })).toBeInTheDocument();
+    expect(within(sheet).getByText('Meera Nair · Thu, 10 Dec 2026 · 6:00 pm')).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
-  test('the ⋮ menu lists the four actions, and Cancel Booking goes to /dashboard', async () => {
+  test('the ⋮ menu lists the four actions, and Cancel Booking opens the sheet at cancelling', async () => {
     await open(booked, { packs: [PACK] });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Session options' })); });
     const menu = screen.getByRole('menu', { name: 'Session options' });
     expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Change therapist', 'Cancel Booking']);
     await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Cancel Booking' })); });
-    expect(mockPush).toHaveBeenCalledWith('/dashboard');
+    await act(async () => { jest.advanceTimersByTime(20); });
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Update your session' })).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  test('after a change the session is read again, the page staying', async () => {
+    api.cancelSession = jest.fn().mockResolvedValue({ success: true, message: 'Your session is cancelled and ₹1,100 is refunded. It usually reaches your account in 5–7 working days.' });
+    await open(booked, { packs: [PACK] });
+    expect(api.getSession).toHaveBeenCalledTimes(1);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reschedule or cancel' })); });
+    await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel this session' })); });
+    await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel this session' })); });
+    await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, cancel' })); });
+    expect(api.cancelSession).toHaveBeenCalledWith(booked.id);
+    expect(api.getSession).toHaveBeenCalledTimes(2);
+    expect(within(screen.getByRole('dialog')).getByRole('status')).toHaveTextContent('₹1,100 is refunded');
+    delete api.cancelSession;
   });
 
   test('no follow-up and no private notes on an upcoming session', async () => {

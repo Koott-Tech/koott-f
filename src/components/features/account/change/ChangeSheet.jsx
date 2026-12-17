@@ -12,7 +12,8 @@
  *   change.open(session)               the choices ("Reschedule or cancel")
  *   change.open(session, 'cancel')     straight at a choice (the ⋮ menu's keys:
  *                                      'reschedule' | 'change-therapist' | 'cancel')
- *   {change.sheet}                     inside the page's 12 Dec root (its portal)
+ *   {change.sheet}                     inside the page's 12 Dec root (its portal), with
+ *                                      the page's toast region
  *
  * Steps: choices → time (→ approval) | cancel | switch → switch-time, and the late step
  * (inside 24 hours, a request already with the team, or a change only the team can
@@ -26,7 +27,7 @@ import { useCallback, useRef, useState } from 'react';
 import { clientApi } from '@/lib/api/client';
 import { clearClientReads } from '@/lib/api/useApi';
 import { Sheet } from '@/components/primitives/Sheet';
-import { showToast } from '@/components/primitives/Toast';
+import { ToastRegion, showToast } from '@/components/primitives/Toast';
 import { clientTimeZone } from '@/lib/sessionSlots';
 import {
   approvalReason, firstStep, kindOfMenuKey, lateCopy, movedToast, rescheduleBody, sessionLine, slotKindOf, switchBody,
@@ -157,17 +158,24 @@ export function useChangeSheet({ onChanged, timeZone } = {}) {
     else setTarget(next);
   }, []);
   const close = useCallback(() => setTarget((t) => (t ? { ...t, open: false } : t)), []);
-  const sheet = target ? (
-    <ChangeSheet
-      key={target.n}
-      session={target.session}
-      kind={target.kind}
-      isOpen={target.open}
-      onClose={close}
-      onChanged={onChanged}
-      timeZone={timeZone}
-    />
-  ) : null;
+  // The toast after a move or a switch shows in the page's own region (nothing is
+  // drawn until there is one).
+  const sheet = (
+    <>
+      {target ? (
+        <ChangeSheet
+          key={target.n}
+          session={target.session}
+          kind={target.kind}
+          isOpen={target.open}
+          onClose={close}
+          onChanged={onChanged}
+          timeZone={timeZone}
+        />
+      ) : null}
+      <ToastRegion />
+    </>
+  );
   return { open, close, sheet, isOpen: Boolean(target?.open) };
 }
 

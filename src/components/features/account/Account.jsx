@@ -14,12 +14,12 @@
  *                  that is not IST), the meeting link, a note to the therapist (the
  *                  NOTES block once saved), Join inside its window, and the ⋮ menu
  *                  (SessionMenu: Add to calendar, Reschedule, Change therapist, Cancel
- *                  Booking)
+ *                  Booking: the last three open the change sheet here, story 5.2)
  *   the rest       Personal details, Payments, Self Help & Assessments, Time zone; then
  *                  Log out in its own grey card (A2)
  *
  * The root carries data-k-skin="dec12" and every overlay portals inside it (the note
- * sheet, the ⋮ menu), so the lime primary, forest label and black-60 scrim reach them.
+ * sheet, the ⋮ menu, the change sheet), so the lime primary, forest label and black-60 scrim reach them.
  *
  * Live, the same calls and bodies as before: /clients/profile, /clients/sessions,
  * /clients/packages (a failed sessions or packs read shows StateBlock's error with Try
@@ -50,6 +50,7 @@ import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import SessionNote from './SessionNote';
 import { SessionMenu } from './SessionMenu';
+import { useChangeSheet } from './change/ChangeSheet';
 import { placeOf, startOf, useCalendarActions } from './shared';
 import shell from './account.module.css';
 import styles from './AccountScreen.module.css';
@@ -218,12 +219,13 @@ export default function Account() {
     setSession((s) => (s ? { ...s, client_note: value } : s));
   }, []);
 
-  /* Reschedule / Change therapist / Cancel Booking go to this session's own page (its
-     "Reschedule or cancel"), as before, rather than keeping a second copy of the 24-hour
-     rules here. 5.2 brings a sheet. */
-  const goToSession = useCallback(() => {
-    router.push(session?.id ? `/profile/sessions/${session.id}` : '/profile/sessions');
-  }, [router, session?.id]);
+  /* Story 5.2: Reschedule / Change therapist / Cancel Booking open the change sheet on
+     this page (the URL stays); after a change the next session and the pack are read
+     again, quietly. */
+  const reread = useCallback(() => setAttempt((n) => n + 1), []);
+  const change = useChangeSheet({ onChanged: reread, timeZone: tz });
+  const openChange = change.open;
+  const menuChange = useCallback((key) => openChange(session, key), [openChange, session]);
   // Opened straight from a link there is no in-app page to go back to, so Home (story 3.12's rule).
   const toBack = useCallback(() => goBack(router, '/'), [router]);
 
@@ -301,7 +303,7 @@ export default function Account() {
                     place={place}
                     note={takesNote ? <SessionNote session={session} onSaved={noteSaved} /> : null}
                     primary={primary}
-                    menu={<SessionMenu calendar={calendar} onChange={goToSession} />}
+                    menu={<SessionMenu calendar={calendar} onChange={menuChange} />}
                   />
                   {calendar.busy && <span role="status" className={styles.status}>{calendar.busy === 'ics' ? 'Downloading…' : 'Opening…'}</span>}
                   {calendar.error && <span role="alert" className={styles.error}>{calendar.error}</span>}
@@ -346,6 +348,7 @@ export default function Account() {
             </div>
           </div>
         </div>
+        {change.sheet}
       </div>
     </UNSAFE_PortalProvider>
   );

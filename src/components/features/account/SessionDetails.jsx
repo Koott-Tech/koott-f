@@ -20,10 +20,12 @@
  *   billing          Bill: fee, coupon, Total paid, and what the coupon saved
  *   invoice          downloads this session's receipt (or the receipts list for a pack)
  *   reference        booking id and when it was booked
- *   Reschedule or cancel   /dashboard, where the 24-hour rules live (5.2 brings a sheet)
+ *   Reschedule or cancel   the change sheet (story 5.2; also from the ⋮ menu's Reschedule,
+ *                    Change therapist and Cancel Booking); the page reads the session
+ *                    again after a change
  *
  * The root carries data-k-skin="dec12" and every overlay portals inside it (the note
- * sheet, the ⋮ menu), so the lime primary, forest label and black-60 scrim reach them.
+ * sheet, the ⋮ menu, the change sheet), so the lime primary, forest label and black-60 scrim reach them.
  *
  * Live, the same calls and bodies as before: /clients/sessions/:id, /clients/packages,
  * /clients/receipts (+ /receipts/:id/download), the calendar file and link at
@@ -55,6 +57,7 @@ import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import SessionNote from './SessionNote';
 import { SessionMenu } from './SessionMenu';
+import { useChangeSheet } from './change/ChangeSheet';
 import { CopyButton, kindOf, minutesOf, nameOf, photoOf, placeOf, refOf, startOf, useCalendarActions } from './shared';
 import shell from './account.module.css';
 import styles from './SessionDetails.module.css';
@@ -152,6 +155,14 @@ export default function SessionDetails({ sessionId }) {
     setAttempt((n) => n + 1);
   }, []);
 
+  /* Story 5.2: Reschedule or cancel, and the ⋮ menu's Reschedule, Change therapist and
+     Cancel Booking, open the change sheet on this page; after a change the session is
+     read again (quietly: the page stays). */
+  const reread = useCallback(() => setAttempt((n) => n + 1), []);
+  const change = useChangeSheet({ onChanged: reread, timeZone: tz });
+  const openChange = change.open;
+  const menuChange = useCallback((key) => openChange(session, key), [openChange, session]);
+
   /* This session's receipt, from the client's receipts. Its own loading and error
      states, and a retry, so View invoice never just does nothing. */
   const loadReceipt = useCallback(async () => {
@@ -230,9 +241,6 @@ export default function SessionDetails({ sessionId }) {
 
   // Story 3.12: back through in-app history, else My sessions.
   const toSessions = useCallback(() => goBack(router, '/profile/sessions'), [router]);
-  /* Reschedule, Change therapist and Cancel Booking go where their 24-hour rules and
-     popups live today (/dashboard), as "Reschedule or cancel" does; 5.2 brings a sheet. */
-  const menuChange = useCallback(() => router.push('/dashboard'), [router]);
 
   if (status === 'loading' || status === 'error' || status === 'missing') {
     return (
@@ -432,15 +440,15 @@ export default function SessionDetails({ sessionId }) {
                 </div>
               </div>
 
-              {/* Until 5.2's sheet lands, the way to move or cancel stays here too. */}
               {!over && state !== 'cancelled' && (
-                <Button kind="secondary" size="lg" fullWidth onPress={() => router.push('/dashboard')}>
+                <Button kind="secondary" size="lg" fullWidth onPress={() => openChange(session)}>
                   Reschedule or cancel
                 </Button>
               )}
             </div>
           </div>
         </div>
+        {change.sheet}
       </div>
     </UNSAFE_PortalProvider>
   );

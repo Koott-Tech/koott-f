@@ -9,11 +9,11 @@
  *   Add to calendar ›   a submenu: Apple / Outlook (.ics) and Google Calendar, the
  *                       same server calls as before (useCalendarActions)
  *   Reschedule, Change therapist, Cancel Booking
- *                       `onChange(key)`: until 5.2's sheet lands, the page sends each
- *                       to where the 24-hour rules live today (/dashboard)
+ *                       `onChange(key)`: the page opens the change sheet at that
+ *                       choice (story 5.2, change/ChangeSheet useChangeSheet)
  *
- * Session details uses it first; My sessions' next card and Account (3.5) put it in
- * SessionCard's `menu` slot too, and 5.2 swaps `onChange` for its sheet.
+ * Session details, Account (3.5) and My sessions' next card (5.2) put it in
+ * SessionCard's `menu` slot.
  */
 
 import { Menu, MenuItem, MenuTrigger, Popover, SubmenuTrigger } from 'react-aria-components';

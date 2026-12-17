@@ -140,13 +140,17 @@ describe('the next session card', () => {
     expect(screen.getByRole('button', { name: /Your note to your therapist: Running a little late\./ })).toBeInTheDocument();
   });
 
-  test('the ⋮ menu keeps its four rows; the change actions open the session', async () => {
+  test('the ⋮ menu keeps its four rows; Cancel Booking opens the change sheet here (story 5.2)', async () => {
     await open();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Session options' })); });
     const menu = screen.getByRole('menu', { name: 'Session options' });
     expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Add to calendar', 'Reschedule', 'Change therapist', 'Cancel Booking']);
-    await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Reschedule' })); });
-    expect(mockPush).toHaveBeenCalledWith(`/profile/sessions/${NEXT.id}`);
+    await act(async () => { fireEvent.click(within(menu).getByRole('menuitem', { name: 'Cancel Booking' })); });
+    await act(async () => { jest.advanceTimersByTime(20); });
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByRole('heading', { name: 'Update your session' })).toBeInTheDocument();
+    expect(within(sheet).getByText('Meera Nair · Thu, 10 Dec 2026 · 6:00 pm')).toBeInTheDocument();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   test('no session ahead: "No session booked yet." and Book a session', async () => {

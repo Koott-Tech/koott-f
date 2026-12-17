@@ -10,18 +10,21 @@
  *   refunds banner   only when the client has one open; it opens /profile/refunds
  *   tabs             Upcoming · Past (Segmented)
  *   cards            SessionCard: the next session in full (IST first, the meeting
- *                    link, a note, Join, View Details); every other one compact, with
+ *                    link, a note, Join, View Details, and the ⋮ menu: story 5.2,
+ *                    Figma 8064:26300); every other one compact, with
  *                    a footer that rates, shows the rating, says what was refunded,
  *                    or nothing
  *
  * The root carries data-k-skin="dec12" and every sheet portals inside it (the note
- * sheet), so the lime primary, forest label and black-60 scrim reach them.
+ * sheet, the ⋮ menu, the change sheet), so the lime primary, forest label and
+ * black-60 scrim reach them.
  *
  * Live: the client's own sessions (/clients/sessions), their refunds
  * (/clients/refunds) and the rating they leave (/clients/sessions/:id/feedback), the
- * same calls and bodies as before. Reschedule and cancel are not here: their 24-hour
- * rules and popups live at /dashboard (5.2 brings them in a sheet); View Details
- * leads to the session, which links on to it.
+ * same calls and bodies as before. The next card's ⋮ menu (SessionMenu, Account's)
+ * adds it to a calendar, and its Reschedule, Change therapist and Cancel Booking open
+ * the change sheet here, the URL staying (story 5.2); the list is read again after a
+ * change. No other card has the menu; View Details stays (A4).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -42,7 +45,9 @@ import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import SessionNote from './SessionNote';
 import { RefundsBanner } from './RefundsBanner';
-import { kindOf, nameOf, photoOf, placeOf, startOf, statusOf } from './shared';
+import { SessionMenu } from './SessionMenu';
+import { useChangeSheet } from './change/ChangeSheet';
+import { kindOf, nameOf, photoOf, placeOf, startOf, statusOf, useCalendarActions } from './shared';
 import styles from './account.module.css';
 
 /** The link the client joins on. Different bookings carry it under different names. */
@@ -115,6 +120,16 @@ export default function MySessions() {
 
   const { upcoming, past } = useMemo(() => splitSessions(rows, now), [rows, now]);
 
+  /* Story 5.2: the next card's ⋮ menu (Account's): Add to calendar, and the change
+     sheet at Reschedule, Change therapist or Cancel Booking; after a change the list
+     is read again, quietly. */
+  const next = upcoming[0] || null;
+  const calendar = useCalendarActions(next?.id);
+  const reread = useCallback(() => setAttempt((n) => n + 1), []);
+  const change = useChangeSheet({ onChanged: reread, timeZone: tz });
+  const openChange = change.open;
+  const menuChange = useCallback((key) => openChange(next, key), [openChange, next]);
+
   const openRefunds = useMemo(
     () => refunds.filter((r) => OPEN_REFUND.includes(String(r.status || '').toLowerCase())),
     [refunds],
@@ -163,6 +178,7 @@ export default function MySessions() {
           place={place}
           note={<SessionNote session={s} onSaved={(v) => noteSaved(s.id, v)} />}
           primary={primary}
+          menu={<SessionMenu calendar={calendar} onChange={menuChange} />}
           onViewDetails={() => open(s.id)}
         />
       );
@@ -245,6 +261,7 @@ export default function MySessions() {
             </Segmented>
           </div>
         </div>
+        {change.sheet}
       </div>
     </UNSAFE_PortalProvider>
   );
