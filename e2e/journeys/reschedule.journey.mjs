@@ -69,6 +69,10 @@ test('reschedule a session', async ({ page, baseURL }) => {
   await test.step('Session details shows the new time; My sessions too', async () => {
     await expect(page.locator('[data-session-clock]').first()).toContainText('Fri 11 Dec, 7:30 PM');
     await expect(page).toHaveURL(new RegExp(`/profile/sessions/${SESSION_ID}$`));
+    // react-aria's Button announces its loading state through its live announcer, by
+    // the button's id; that node outlives the closed sheet for 7 s and axe reads it as
+    // an unnamed image. Scan once it has cleared (the toast has gone by then too).
+    await expect.poll(() => page.locator('[data-live-announcer] [role="img"]').count(), { timeout: 12_000 }).toBe(0);
     await scanScreen(page, 'Session details · moved');
     await page.goto('/profile/sessions');
     await expect(card('Fri 11 Dec, 7:30 PM')).toBeVisible();
