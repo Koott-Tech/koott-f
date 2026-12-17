@@ -65,6 +65,9 @@
   box-shadow: var(--shadow-k-xs);
 }
 .round svg { width: 20px; height: 20px; }
+/* Story 3.11: a 44 × 44 hit area around the button (WCAG 2.5.8); it draws nothing. */
+.round, .meetPlay { position: relative; }
+.round::after, .meetPlay::after, .moreRound::after { content: ''; position: absolute; inset: min(0px, calc((100% - var(--spacing-k-tap-min)) / 2)); }
 .pill {
   display: inline-flex;
   align-items: center;

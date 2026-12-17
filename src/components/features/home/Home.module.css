@@ -36,6 +36,9 @@
   align-self:stretch;height:90px;padding:0 16px;
 }
 .burger{display:flex;width:24px;height:24px;color:var(--k-forest);}
+/* Story 3.11: a 44 × 44 hit area around the small mark (WCAG 2.5.8); it draws nothing. */
+.burger{position:relative;}
+.burger::after{content:"";position:absolute;inset:min(0px,calc((100% - var(--spacing-k-tap-min)) / 2));}
 .burger svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;}
 .logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
 /* The laptop links; hidden on phones, where the menu carries them. */

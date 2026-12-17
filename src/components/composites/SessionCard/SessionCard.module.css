@@ -120,6 +120,12 @@
   cursor: pointer;
 }
 .copy svg { width: 16px; height: 16px; }
+/* Story 3.11: a 44 × 44 hit area around the 16 mark (WCAG 2.5.8; as Session details'
+   copy); it draws nothing. Beside the meeting link it stops at the 8 gap, so it never
+   covers the link (38 × 44 there). */
+.copy { position: relative; }
+.copy::after { content: ''; position: absolute; inset: -14px; }
+.whenRow .copy::after { left: calc(-1 * var(--spacing-k-8)); }
 .copied { color: var(--color-k-text-brand); }
 
 /* ── compact: the footer (rate, your rating, refunded) ── */

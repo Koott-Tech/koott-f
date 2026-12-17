@@ -56,6 +56,9 @@
   font-size:14px;font-weight:500;line-height:16px;color:var(--k-ref-landing-ink);
 }
 .burger{display:flex;width:24px;height:24px;}
+/* Story 3.11: a 44 × 44 hit area around the small mark (WCAG 2.5.8); it draws nothing. */
+.burger{position:relative;}
+.burger::after{content:"";position:absolute;inset:min(0px,calc((100% - var(--spacing-k-tap-min)) / 2));}
 .burger svg{width:24px;height:24px;}
 
 /* ───────── hero (col gap 24, pad 16/16/40) ───────── */

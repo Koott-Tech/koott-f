@@ -252,7 +252,9 @@
   color: var(--k-neutral-0);
   cursor: pointer;
 }
-.clear::after { content: ''; position: absolute; inset: -10px; }
+/* A 44 × 44 hit area around the 20 mark (story 3.11, WCAG 2.5.8; was 40). It overlaps only
+   the picked day's corner, and that card does nothing when pressed. */
+.clear::after { content: ''; position: absolute; inset: -12px; }
 .pickedWrap { position: relative; display: inline-flex; padding: 8px 8px 0 0; }
 
 .more {
