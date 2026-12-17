@@ -389,15 +389,9 @@ export const messagesApi = {
 };
 
 // Payment API
+// No client cash call: POST /payment/cash is staff-only (story 12.1; koott-b answers a
+// client 403 CASH_STAFF_ONLY, which this profile would also read as a sign-out).
 export const paymentApi = {
-  // Create cash payment
-  async createCashPayment(paymentData) {
-    return apiRequest('/payment/cash', {
-      method: 'POST',
-      body: JSON.stringify(paymentData),
-    });
-  },
-
   // Create payment order
   async createPaymentOrder(paymentData) {
     return apiRequest('/payment/create-order', {

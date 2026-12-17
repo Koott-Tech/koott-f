@@ -5,14 +5,17 @@ import AuthModal from '@/components/AuthModal';
 import QuickContactModal from '@/components/QuickContactModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotification } from '@/contexts/NotificationContext';
+import { Button } from '@/components/primitives/Button';
 import { availabilityApi, clientApi, paymentApi, checkoutApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
+import { whatsappUrl } from '@/lib/contact';
 import { isClientContactComplete } from '@/lib/contactValidation';
+import { chatToBookText, orderRefusal } from '@/lib/orderRefusal';
 import { useRouter } from 'next/navigation';
 
 export default function AssessmentBookingModal({ open, onClose, assessment, doctorIds = [] }) {
   const { user, isAuthenticated, hasRole } = useAuth();
-  const { showError, showWarning, showSuccess } = useNotification();
+  const { showError, showWarning } = useNotification();
   const router = useRouter();
 
   const [showAuth, setShowAuth] = useState(false);
@@ -25,7 +28,8 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
   const [availabilityMap, setAvailabilityMap] = useState({}); // { [date]: Array<{ time, doctorId }> }
   const [loading, setLoading] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('online'); // 'online' or 'cash'
+  // Story 12.1: a client always pays online; only Koott staff record cash
+  // (POST /payment/cash answers a client 403 CASH_STAFF_ONLY).
 
   // Helper function to format dates as YYYY-MM-DD using local formatting (IST)
   const dateStr = (d) => {
@@ -372,25 +376,16 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
         clientPhone: clientProfile?.phone_number,
         assessmentSessionId: slotReservation.data.assessmentSessionId,
         assessmentType: 'assessment',
-        paymentMethod: paymentMethod // 'online' or 'cash'
       };
 
-      // If cash payment, handle directly without Razorpay checkout
-      if (paymentMethod === 'cash') {
-        const cashPaymentResponse = await paymentApi.createCashPayment(paymentData);
-        if (cashPaymentResponse.success) {
-          showSuccess('Assessment booked successfully! Payment will be collected in cash.', 'Booking Successful');
-          onClose();
-          // Refresh page or reload data
-          window.location.reload();
-        } else {
-          showError(cashPaymentResponse.message || 'Failed to process cash payment. Please try again.', 'Payment Error');
-        }
-        setIsBooking(false);
-        return;
+      let paymentResponse;
+      try {
+        paymentResponse = await paymentApi.createPaymentOrder(paymentData);
+      } catch (orderError) {
+        if (showOrderRefusal(orderError)) return;
+        throw orderError;
       }
-
-      const paymentResponse = await paymentApi.createPaymentOrder(paymentData);
+      if (!paymentResponse?.success && showOrderRefusal(paymentResponse)) return;
 
       if (paymentResponse.success) {
         console.log('✅ Payment response successful, opening Razorpay checkout...');
@@ -608,6 +603,33 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
     }
   };
 
+  /* create-order's refusals (story 12.1), read by code with koott-b's message:
+     no price → chat, and no retry (the modal closes so the message is seen);
+     the hold gone → pick a time again; another amount → the message. */
+  const showOrderRefusal = (answer) => {
+    const refusal = orderRefusal(answer);
+    if (!refusal) return false;
+    if (refusal.action === 'chat') {
+      onClose?.();
+      showError(refusal.message, 'Booking Error', {
+        duration: 0,
+        actions: (
+          <Button kind="quiet" iconStart="message-circle-01" href={whatsappUrl(chatToBookText())} target="_blank" rel="noopener noreferrer">
+            Chat with us
+          </Button>
+        ),
+      });
+    } else if (refusal.action === 'pickTime') {
+      showError(refusal.message, 'Slot Unavailable');
+      setSelectedDate(null);
+      setSelectedTime(null);
+      setSelectedSlot(null);
+    } else {
+      showError(refusal.message, 'Booking Error');
+    }
+    return true;
+  };
+
   const handleBook = async () => {
     // 1) Auth check first → show login/signup popup if needed
     if (!isAuthenticated || !user) {
@@ -694,39 +716,6 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
           
           {/* Right side - Calendar */}
           <div className="flex flex-col space-y-4">
-            {/* Payment Method Selection - Only show if cash payment is allowed */}
-            {assessment?.allow_cash_payment && selectedDate && selectedTime && (
-              <div className="rounded-lg border border-gray-200 bg-white p-4">
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Payment Method</label>
-                <div className="flex gap-4">
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="online"
-                      checked={paymentMethod === 'online'}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="text-purple-600"
-                    />
-                    <span className="text-sm">Online Payment</span>
-                  </label>
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value="cash"
-                      checked={paymentMethod === 'cash'}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="text-purple-600"
-                    />
-                    <span className="text-sm">Cash Payment</span>
-                  </label>
-                </div>
-                {paymentMethod === 'cash' && (
-                  <p className="text-xs text-gray-500 mt-2">Payment will be collected in cash at the time of session.</p>
-                )}
-              </div>
-            )}
             <div className="rounded-2xl border border-gray-200 bg-white p-4">
               {/* Calendar header */}
               <div className="flex items-center justify-between mb-3">
