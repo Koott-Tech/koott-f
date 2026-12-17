@@ -48,9 +48,10 @@ test('one h1, no injected stylesheet, and the plan is the shared PlanCard with t
   expect(container.querySelector('style')).toBeNull();
   const plan = container.querySelector('[data-plan-card]');
   expect(plan).toHaveTextContent('Starting from₹599/ session');
-  expect(screen.getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', '/book-malayali-psychologists');
+  // The listing with this page's concern (story 4.1, requirement 10).
+  expect(screen.getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', '/book-malayali-psychologists?concern=anxiety');
   // The other plans are the "Also available" rows, as before.
-  expect(screen.getByRole('link', { name: 'Psychiatry' })).toHaveAttribute('href', '/book-malayali-psychologists');
+  expect(screen.getByRole('link', { name: 'Psychiatry' })).toHaveAttribute('href', '/book-malayali-psychologists?concern=anxiety');
 });
 
 test('another condition draws its own plans', async () => {
