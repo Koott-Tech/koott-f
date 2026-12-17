@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { confirmSession, endServerSession, signOutOfSupabase } from '@/lib/api/auth';
 import { clearAuthData, loadAuthData, storeAuthData } from '@/lib/api/session';
+import { clearClientReads } from '@/lib/api/useApi';
 import { identifyUser, resetUser, identifyVisitor } from '@/analytics';
 import { setUser as setTrackedUser } from '@/lib/observability';
 
@@ -51,6 +52,7 @@ export function AuthProvider({ children }) {
       setIsConfirming(false);
       if (check.status === 'ended') {
         clearAuthData();
+        clearClientReads();
         setUser(null);
         setIsRemembered(false);
         resetUser();
@@ -101,6 +103,8 @@ export function AuthProvider({ children }) {
     setIsRemembered(false);
     setIsConfirming(false);
     clearAuthData();
+    // Story 5.1: the cached account reads go with the user.
+    clearClientReads();
     resetUser();
     setTrackedUser(null);
     // Story 10.1: also sign out of Supabase, so a Supabase session left in this

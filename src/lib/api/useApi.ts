@@ -15,7 +15,7 @@
  * (lib/api/tags).
  */
 
-import useSWR, { preload, type SWRConfiguration, type SWRResponse } from 'swr';
+import useSWR, { mutate, preload, type SWRConfiguration, type SWRResponse } from 'swr';
 import type { ApiError } from './errors';
 import { apiKey, type ApiRead } from './read';
 
@@ -37,4 +37,14 @@ export function useApi<P, T>(
 /** Start a read before the component that shows it mounts (same cache as useApi). */
 export function prefetchApi<P, T>(fn: ApiRead<P, T>, params?: P): Promise<T> {
   return preload(apiKey(fn, params), () => fn(params as P));
+}
+
+/**
+ * Forget every signed-in client's read in the shared cache (story 5.1): on log out,
+ * and when koott-b says the session ended, so the next person on this browser never
+ * sees the last one's sessions, packages, receipts or reports, not even for a moment.
+ * Public and staff reads stay. Nothing is fetched again until a screen asks.
+ */
+export function clearClientReads(): Promise<unknown> {
+  return mutate((key) => Array.isArray(key) && key[0] === 'client', undefined, { revalidate: false });
 }

@@ -4,7 +4,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import { read, apiKey } from '@/lib/api/read';
-import { useApi } from '@/lib/api/useApi';
+import { clearClientReads, useApi } from '@/lib/api/useApi';
 
 function Reader({ fn, params, label }) {
   const { data, error } = useApi(fn, params);
@@ -59,5 +59,23 @@ describe('useApi', () => {
     expect(screen.getByText('off: loading')).toBeTruthy();
     expect(await screen.findByText('on: error We couldn’t load this.')).toBeTruthy();
     expect(impl).toHaveBeenCalledTimes(1);
+  });
+
+  // Story 5.1: log out forgets the signed-in client's reads (the default cache, as the
+  // app uses it), and only those.
+  it('clearClientReads drops the client reads and keeps the public ones', async () => {
+    const mine = jest.fn(async () => ['receipt-1']);
+    const everyone = jest.fn(async () => ['Meera']);
+    const fnMine = read('client', '/clients/receipts', mine);
+    const fnAll = read('public', '/public/psychologists', everyone);
+    const first = render(<><Reader fn={fnMine} label="mine" /><Reader fn={fnAll} label="all" /></>);
+    expect(await screen.findByText('mine: receipt-1')).toBeTruthy();
+    expect(await screen.findByText('all: Meera')).toBeTruthy();
+    first.unmount();
+    await clearClientReads();
+    mine.mockImplementation(() => new Promise(() => {})); // the next read never answers
+    render(<><Reader fn={fnMine} label="mine" /><Reader fn={fnAll} label="all" /></>);
+    expect(screen.getByText('mine: loading')).toBeTruthy(); // nothing kept from before
+    expect(screen.getByText('all: Meera')).toBeTruthy(); // still cached
   });
 });

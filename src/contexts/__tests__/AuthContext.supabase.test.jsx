@@ -14,6 +14,8 @@ const mockAuth = {
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn(() => ({ auth: mockAuth })) }));
 jest.mock('../../analytics', () => ({ identifyUser: jest.fn(), resetUser: jest.fn(), identifyVisitor: jest.fn() }));
 jest.mock('../../lib/observability', () => ({ setUser: jest.fn() }));
+const mockClearClientReads = jest.fn();
+jest.mock('../../lib/api/useApi', () => ({ clearClientReads: (...a) => mockClearClientReads(...a) }));
 
 function LogOutButton() {
   const { logout, user } = useAuth();
@@ -46,6 +48,8 @@ describe('AuthContext and Supabase', () => {
     await act(async () => { await new Promise((r) => { setTimeout(r, 0); }); });
     expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('authToken')).toBeNull();
+    // Story 5.1: the cached account reads (sessions, packages, receipts) go too.
+    expect(mockClearClientReads).toHaveBeenCalledTimes(1);
   });
 
   it('never asks Supabase for or refreshes a session on load', async () => {

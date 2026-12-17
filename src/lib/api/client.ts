@@ -11,6 +11,7 @@
  */
 
 import { ApiError } from './errors';
+import { read } from './read';
 import { apiUrl, appRequest as apiRequest, request } from './request';
 import { hasSession } from './session';
 
@@ -350,6 +351,24 @@ export const clientApi = {
     const timestamp = Date.now();
     return apiRequest(`/clients/receipts/order/${orderId}?_t=${timestamp}`);
   },
+};
+
+/**
+ * The client's list reads, named for useApi (AD-8; story 5.1): the same calls as the
+ * clientApi methods they wrap (same paths, parameters and answers), keyed in the shared
+ * SWR cache by section + path + parameters. Log out forgets them (useApi's
+ * clearClientReads).
+ *
+ *   const { data, error, isLoading, mutate } = useApi(clientReads.packages);
+ *   useApi(clientReads.sessions, { status: 'completed', page: 2, limit: 5 });
+ */
+export const clientReads = {
+  /** GET /clients/packages (getClientPackages) */
+  packages: read('client', '/clients/packages', () => clientApi.getClientPackages()),
+  /** GET /clients/receipts (getReceipts) */
+  receipts: read('client', '/clients/receipts', () => clientApi.getReceipts()),
+  /** GET /clients/sessions?status&page&limit (getSessions) */
+  sessions: read('client', '/clients/sessions', (params: { status?: string; page?: number; limit?: number } = {}) => clientApi.getSessions(params)),
 };
 
 // Messages API
