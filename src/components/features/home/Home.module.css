@@ -65,8 +65,10 @@
   content:"";position:absolute;left:-30%;right:-30%;top:-40px;height:286px;border-radius:0 0 50% 50%;
   background:color-mix(in srgb,var(--k-neutral-0) 35%,transparent);pointer-events:none;
 }
+/* Figma fidelity (17 Dec): the curve's crown sits 14 px lower, as the frame draws it
+   (crown 377, the search 424 in 7858:79928); the hero clips the rest. */
 .hero::after{
-  content:"";position:absolute;left:-10%;right:-10%;bottom:-1px;height:28px;
+  content:"";position:absolute;left:-10%;right:-10%;bottom:-15px;height:28px;
   border-radius:50% 50% 0 0 / 27px 27px 0 0;background:var(--color-k-surface-page);pointer-events:none;
 }
 .headline{
@@ -81,10 +83,11 @@
 .heroStat{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;}
 .heroStatIcon{width:20px;height:20px;fill:var(--k-khaki-300);}
 .statCut{fill:var(--color-k-surface-warm);stroke:var(--color-k-surface-warm);}
-.heroStatText{font-size:11px;font-weight:500;line-height:13px;color:var(--ink-mute);}
+/* Figma draws the stat words in text/tertiary at 80% (#878E89 on the warm hero). */
+.heroStatText{font-size:11px;font-weight:500;line-height:13px;color:color-mix(in srgb,var(--color-k-text-tertiary) 80%,transparent);}
 
 /* ───────── search and filters ───────── */
-.finder{position:relative;z-index:1;padding-top:37px;}
+.finder{position:relative;z-index:1;padding-top:34px;}
 .finderSearch{padding:0 16px;}
 .search{
   display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:9999px;
@@ -168,45 +171,45 @@
 /* ───────── why people trust Koott ───────── */
 .trust{padding:40px 16px 0;}
 .trustPanel{
-  display:flex;flex-direction:column;align-items:stretch;gap:24px;padding:32px 20px 24px;
-  border-radius:32px;corner-shape:var(--k-corner);background:var(--color-k-surface-warm);overflow:hidden;
+  display:flex;flex-direction:column;align-items:stretch;gap:32px;padding:32px 20px 24px;
+  border-radius:24px;corner-shape:var(--k-corner);overflow:hidden;
+  background:linear-gradient(180deg,var(--color-k-surface-warm) 0%,var(--k-ref-trust-foot) 100%);
 }
-.trustHead{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.trustHead{display:flex;flex-direction:column;align-items:center;gap:10px;}
 .trustHeading{
   margin:0;text-align:center;font-size:24px;font-weight:600;line-height:32px;letter-spacing:-.24px;color:var(--k-neutral-700);
 }
 .ornament{
-  display:block;align-self:center;width:120px;height:16px;flex:none;
-  fill:none;stroke:var(--k-ornament);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  display:block;align-self:center;flex:none;object-fit:cover;
 }
 .ornament.isFlipped{transform:scaleY(-1);}
 .trustPoints{display:flex;flex-direction:column;gap:20px;}
-.point{display:flex;align-items:center;gap:14px;}
+.point{display:flex;align-items:flex-start;gap:14px;}
 .pointTile{
   flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
-  border-radius:9999px;background:var(--k-neutral-0);box-shadow:var(--shadow-k-xs);
+  border-radius:9999px;background:var(--k-neutral-0);box-shadow:inset 0 0 0 1px var(--k-neutral-100),var(--shadow-k-xs);
 }
-.pointTile svg{width:20px;height:20px;fill:none;stroke:var(--k-lime-500);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.pointTile svg{width:20px;height:20px;fill:var(--k-lime-500);}
 .pointText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
-.pointTitle{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);}
-.pointBody{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
+.pointTitle{font-size:16px;font-weight:600;line-height:24px;color:var(--color-k-text-body);}
+.pointBody{font-size:14px;font-weight:400;line-height:20px;color:var(--color-k-text-tertiary);}
 .trustStats{display:flex;gap:10px;}
 .trustStat{
   flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:14px 16px;
-  border-radius:20px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+  border-radius:16px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
 }
-.trustValue{display:flex;align-items:center;gap:4px;font-size:18px;font-weight:600;line-height:24px;color:var(--ink);}
-.trustStar{width:16px;height:16px;fill:var(--k-amber-star);}
+.trustValue{display:flex;align-items:center;gap:4px;font-size:18px;font-weight:700;line-height:24px;letter-spacing:-.09px;color:var(--color-k-text-body);}
+.trustStar{width:13.624px;height:13.624px;fill:var(--k-amber-star);}
 .trustLabel{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-soft);}
 /* The reviews scroll sideways, as they do in the Figma. */
 .reviews{
   display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;
-  margin:0 -20px;padding:0 20px;scroll-snap-type:x mandatory;
+  margin:0 -20px;padding:0 20px;scroll-padding-inline:20px;scroll-snap-type:x mandatory;
 }
 .reviews::-webkit-scrollbar{display:none;}
 .review{
-  flex:none;width:272px;display:flex;flex-direction:column;gap:12px;padding:16px;
-  border-radius:20px;corner-shape:var(--k-corner);background:var(--k-neutral-0);scroll-snap-align:start;
+  flex:none;width:272px;min-height:166px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:16px;
+  border-radius:16px;corner-shape:var(--k-corner);background:var(--k-neutral-0);scroll-snap-align:start;
 }
 .reviewTop{display:flex;align-items:center;gap:8px;min-height:16px;}
 .stars{display:flex;gap:2px;}
@@ -215,11 +218,11 @@
 .reviewText{margin:0;font-size:14px;font-weight:400;line-height:20px;color:var(--k-neutral-700);}
 .reviewBy{display:flex;align-items:center;gap:8px;min-width:0;}
 .reviewAvatar{
-  flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9999px;
-  background:var(--color-k-surface-lime-soft);box-shadow:var(--shadow-k-xs);
-  font-size:12px;font-weight:600;line-height:16px;color:var(--color-k-text-brand);
+  flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9999px;
+  background:var(--k-neutral-50);box-shadow:inset 0 0 0 1px var(--k-neutral-0),var(--shadow-k-xs);
+  font-size:12px;font-weight:600;line-height:16px;color:var(--color-k-text-secondary);
 }
-.reviewName{font-size:14px;font-weight:600;line-height:20px;color:var(--ink);}
+.reviewName{font-size:14px;font-weight:500;line-height:18px;color:var(--color-k-text-primary);}
 .reviewMeta{min-width:0;font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
 /* ───────── how it works ───────── */
