@@ -37,8 +37,8 @@ async function waitForPage(page, anchor) {
 
 const PAGES = [
   { id: 'home', name: 'Home', path: '/', ready: (p) => p.getByText('Meera Nair', { exact: true }) },
-  // linuxThreshold: a gate exception (follow-up to 3.2), see linuxRasterNoise below.
-  { id: 'therapist-profile', name: 'Therapist profile', path: `/service-page/${THERAPIST_SLUG}`, streamed: true, linuxThreshold: { 390: 0.015 }, ready: (p) => p.getByRole('heading', { name: 'Meera Nair' }) },
+  // rasterThreshold: a gate exception (follow-up to 3.2), see rasterNoise below.
+  { id: 'therapist-profile', name: 'Therapist profile', path: `/service-page/${THERAPIST_SLUG}`, streamed: true, rasterThreshold: { 390: 0.015 }, ready: (p) => p.getByRole('heading', { name: 'Meera Nair' }) },
   { id: 'booking', name: 'Booking', path: `/book/${THERAPIST_SLUG}`, client: true, ready: (p) => p.getByText('Meera Nair') },
   { id: 'account', name: 'Account', path: '/profile', client: true, ready: (p) => p.getByRole('heading', { level: 1, name: 'Asha Menon' }) },
   { id: 'my-sessions', name: 'My sessions', path: '/profile/sessions', client: true, ready: (p) => p.getByText('Meera Nair') },
@@ -53,21 +53,24 @@ const PAGES = [
 ];
 
 /**
- * Gate exception, Linux only, one shot: Therapist profile @ 390 (follow-up to 3.2).
+ * Gate exception, one shot on both platforms: Therapist profile @ 390 (follow-up
+ * to 3.2; Linux since d24192a, macOS since the 17 Dec rework).
  * The fixed book bar is its own composited layer ("overlaps other composited
- * content"). On Linux Chromium the anti-aliased left edge of its "Book session"
- * pill and the bolt icon beside "Today, 10:25 AM" raster in one of several ways,
+ * content"). Chromium rasters the anti-aliased left edge of its "Book session"
+ * pill and the bolt icon beside "Today, 10:25 AM" in one of several ways,
  * depending on which parts of that layer's left raster tile (x < 256) were
  * re-rastered before the capture. Each way is up to 7 levels in one channel on
  * 11 to 32 edge pixels; the layout, the clock and the data are the same in every
  * run (no animation is running, the backdrop blur computes to none, an opaque
- * bar still varies, a longer wait does not help). A per-pixel `threshold` of
- * 0.015 (YIQ; the widest variant seen needs 0.0104) takes these and still fails
- * any change of more than about 4 levels of brightness anywhere in the shot;
- * maxDiffPixels stays 0. macOS draws it one way every run and keeps threshold 0.
+ * bar still varies, a longer wait does not help). On macOS it shows only under
+ * load (6 of 48 with 12 workers: the same 12 px and 32 px variants, x 148-244,
+ * y 789-820, at most 6 levels; 0 of 20 with 4 workers). A per-pixel `threshold`
+ * of 0.015 (YIQ; the widest variant seen needs 0.0104) takes these and still
+ * fails any change of more than about 4 levels of brightness anywhere in the
+ * shot; maxDiffPixels stays 0 and nothing is masked. Every other shot keeps 0.
  */
-function linuxRasterNoise(pg, width) {
-  const t = process.platform === 'linux' && pg.linuxThreshold && pg.linuxThreshold[width];
+function rasterNoise(pg, width) {
+  const t = pg.rasterThreshold && pg.rasterThreshold[width];
   return t ? { threshold: t } : {};
 }
 
@@ -88,7 +91,7 @@ for (const pg of PAGES) {
         // The report-only CSP (story 10.2) would have blocked nothing on this page.
         expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
         // Linux masks the cards' concern-chip marquee (see platformScreenshotOptions).
-        await expect(target).toHaveScreenshot(`${pg.id}-${width}.png`, { ...platformScreenshotOptions(page), ...linuxRasterNoise(pg, width) });
+        await expect(target).toHaveScreenshot(`${pg.id}-${width}.png`, { ...platformScreenshotOptions(page), ...rasterNoise(pg, width) });
       });
     }
   });
