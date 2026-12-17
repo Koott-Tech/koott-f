@@ -1,5 +1,7 @@
 /* "A little about you" (story 3.4; Figma 7858:85266 at 402): the shared Input and
-   Select look (56 tall, radius 12, quiet fill), 20 between fields. Tokens only. */
+   Select (56 tall, quiet fill, 1 px border), 20 between fields. Figma fidelity
+   (17 Dec): radius 16, labels in text-tertiary, and the field with focus white with
+   Figma's 3 px neutral-300 border in place of the shared outline and glow. Tokens only. */
 
 .form {
   display: flex;
@@ -49,4 +51,16 @@
   padding-right: var(--spacing-k-40);
   color: var(--color-k-text-tertiary);
   cursor: default;
+}
+
+/* Figma's fields (7858:85631 / 85636): radius 16; the text stays 17 from the edge
+   whatever the border's width. */
+.form label { color: var(--color-k-text-tertiary); }
+.form .box { border-radius: var(--radius-k-16); }
+.form .box[data-focus-visible] {
+  padding: 0 14px;
+  border: 3px solid var(--k-neutral-300);
+  background: var(--color-k-surface-card);
+  outline: none;
+  box-shadow: none;
 }

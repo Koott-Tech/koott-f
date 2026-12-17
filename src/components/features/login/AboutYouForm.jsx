@@ -22,6 +22,7 @@
 
 import { useMemo } from 'react';
 import { Icon } from '@/components/primitives/Icon';
+import clsx from 'clsx';
 import { Input } from '@/components/primitives/Input';
 import { Select } from '@/components/primitives/Select';
 import { fieldStyles } from '@/components/primitives/Field';
@@ -82,13 +83,13 @@ export default function AboutYouForm({ value, onChange, contact = '', emailLocke
       value={v.email}
       onChange={set('email')}
       isReadOnly={emailLocked}
-      inputClassName={emailLocked ? styles.fixed : undefined}
+      inputClassName={clsx(styles.box, emailLocked && styles.fixed)}
     />
   );
 
   return (
     <div className={styles.form} data-about-you="">
-      <Input label="Your name" autoComplete="name" placeholder="Ananya" value={v.name} onChange={set('name')} />
+      <Input label="Your name" autoComplete="name" placeholder="Ananya" value={v.name} onChange={set('name')} inputClassName={styles.box} />
       <div className={styles.year}>
         <Select
           label="Year of birth"
@@ -96,6 +97,7 @@ export default function AboutYouForm({ value, onChange, contact = '', emailLocke
           items={years}
           selectedKey={ageOk ? v.year : null}
           onSelectionChange={set('year')}
+          triggerClassName={styles.box}
           isRequired
           isInvalid={age != null && !ageOk}
           valueText={(item) => (
@@ -116,11 +118,12 @@ export default function AboutYouForm({ value, onChange, contact = '', emailLocke
         items={GENDER_ITEMS}
         selectedKey={v.gender || null}
         onSelectionChange={set('gender')}
+        triggerClassName={styles.box}
       />
       {showEmail && (emailLocked ? <Locked>{email}</Locked> : email)}
       {contact && (
         <Locked>
-          <Input label="Contact number" value={contact} isReadOnly inputClassName={styles.fixed} />
+          <Input label="Contact number" value={contact} isReadOnly inputClassName={clsx(styles.box, styles.fixed)} />
         </Locked>
       )}
     </div>

@@ -164,6 +164,8 @@
 
 /* ── Code step: six boxes, radius 16 (OtpField: empty boxes quiet, filled white);
    the focused one white with a thick grey ring ── */
+/* Figma 7858:84877: the wrong-code line sits 24 under the boxes. */
+.otp.otp { gap: var(--spacing-k-24); }
 .otp :global(input) {
   border-radius: var(--radius-k-16);
 }
