@@ -179,7 +179,8 @@ test('a new post with every field filled sends each field as before', async ({ b
   await addAll(page, 'Meta keywords (SEO)', NEW_POST.meta_keywords, NEW_POST.remove_meta_keyword);
   const index = page.getByRole('checkbox', { name: 'Index in search engines' });
   await expect(index).toBeChecked();
-  await index.click();
+  // Clicked by its words: BoardUI's checkbox draws its own box over a hidden input (16.3b).
+  await page.getByText('Index in search engines', { exact: true }).click();
   await expect(index).not.toBeChecked();
 
   await page.getByRole('button', { name: 'Create', exact: true }).click();
@@ -308,7 +309,8 @@ test('Marketing: a new post and an edit send the same calls and go back to /mark
   await choose(page, 'Status', 'Draft');
   await chip(page, 'children').locator('xpath=ancestor-or-self::*[.//button][1]').locator('button').first().click();
   await openSettings(page, 'SEO');
-  await page.getByRole('checkbox', { name: 'Index in search engines' }).click();
+  await page.getByText('Index in search engines', { exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'Index in search engines' })).not.toBeChecked();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page).toHaveURL(/\/marketing\/blogs$/);
   const puts = sent(requests, 'PUT', `/blogs/admin/${RICH.id}`);

@@ -517,6 +517,7 @@ const APPLICATIONS_API = {
 };
 const LEAD_SOURCES_API = { 'GET /leads/sources': LEAD_SOURCES };
 const BLOGS_API = { 'GET /blogs/admin': { blogs: [BLOG], pagination: { page: 1, limit: 200, total: 1 } } };
+const BLOG_EDIT_API = { 'GET /blogs/admin/b1': { ...BLOG, content: '<p>Small steps for calmer nights.</p>', tags: ['sleep'], categories: ['Parenting'] } };
 const EVENT_PAGES_API = { 'GET /event-pages/admin': { pages: [EVENT_PAGE], pagination: { page: 1, limit: 200, total: 1 } } };
 // S7.3: koott-b blogCalendarController.calendar and leadsController.eventResults.
 export const BLOG_CALENDAR_API = {
@@ -870,6 +871,9 @@ export const ADMIN_PAGES = [
     drawer: { query: 'blog=b1', name: 'Helping your child sleep' },
     api: BLOGS_API,
   },
+  // Story 16.3b: the blog editor (one page; /marketing re-exports it).
+  { path: '/admin/blogs/new', title: 'Blogs', shows: 'New Post' },
+  { path: '/admin/blogs/b1/edit', title: 'Blogs', shows: 'Published', api: BLOG_EDIT_API },
   {
     path: '/admin/careers',
     title: 'Careers',
@@ -1037,6 +1041,8 @@ export const DASHBOARD_PAGES = [
   { path: '/marketing/pages', role: 'marketing', title: 'Edit pages', heading: 'Edit pages', table: 'Site pages', shows: 'Home', api: MARKETING_API },
   { path: '/marketing/lead-sources', role: 'marketing', title: 'Lead sources', heading: 'Lead sources', table: 'Leads by source', shows: 'Booking form', api: LEAD_SOURCES_API },
   { path: '/marketing/blogs', role: 'marketing', title: 'Blog', heading: 'Blog posts', table: 'Blog posts', shows: 'Helping your child sleep', api: BLOGS_API },
+  { path: '/marketing/blogs/new', role: 'marketing', title: 'Blog', shows: 'New Post' },
+  { path: '/marketing/blogs/b1/edit', role: 'marketing', title: 'Blog', shows: 'Published', api: BLOG_EDIT_API },
   { path: '/marketing/events-cms', role: 'marketing', title: 'Event pages', heading: 'Event pages', table: 'Event pages', shows: 'Parenting workshop', api: EVENT_PAGES_API },
   { path: '/marketing/event-registrations', role: 'marketing', title: 'Event registrations', heading: 'Event registrations', table: 'Event registrations', shows: 'Lakshmi Nair', api: EVENTS_API },
   { path: '/marketing/blog-calendar', role: 'marketing', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },

@@ -1,7 +1,7 @@
 {
   "about": "Style guard allow-list (story 1.1): per file, how many raw hex colours, !important and <style dangerouslySetInnerHTML> it may still hold. It may only shrink: lower it with `node scripts/lint/style-guard.mjs --prune` when code gets cleaner; never raise a number or add a file. src/lib/__tests__/styleGuard.test.js fails if the totals grow.",
   "totals": {
-    "no-raw-colour": 1153,
+    "no-raw-colour": 1085,
     "no-important": 1535,
     "no-injected-style": 25
   },
@@ -57,23 +57,12 @@
       "no-important": 4,
       "no-injected-style": 4
     },
-    "src/components/BlogEditor.module.css": {
-      "no-raw-colour": 24
-    },
-    "src/components/BlogPreviewOverlay.jsx": {
-      "no-raw-colour": 5
-    },
     "src/components/ChildSpecSessionSelect.jsx": {
       "no-raw-colour": 10
     },
     "src/components/CustomSelect.jsx": {
       "no-raw-colour": 15,
       "no-important": 1
-    },
-    "src/components/DocumentStyleEditor.jsx": {
-      "no-raw-colour": 44,
-      "no-important": 89,
-      "no-injected-style": 1
     },
     "src/components/ErrorBoundary.jsx": {
       "no-raw-colour": 3
@@ -159,6 +148,11 @@
     "src/components/WhatsAppWidget.jsx": {
       "no-raw-colour": 5,
       "no-important": 12,
+      "no-injected-style": 1
+    },
+    "src/components/admin/blogs/DocumentStyleEditor.jsx": {
+      "no-raw-colour": 5,
+      "no-important": 89,
       "no-injected-style": 1
     },
     "src/components/admin/marketing/EditPagesPage.jsx": {

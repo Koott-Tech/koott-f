@@ -1,26 +1,59 @@
 'use client';
 
 import { BLOG_BODY_IMAGE_MAX_WIDTH } from '@/constants/heroTypography';
-import { getBlogDocumentEditorTypographyCss } from '../constants/blogContentTypographyCss';
+import { getBlogDocumentEditorTypographyCss } from '@/constants/blogContentTypographyCss';
 import { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  Bold, 
-  Italic, 
-  Underline,
-  Link as LinkIcon,
-  Heading1,
-  Heading2,
-  Heading3,
-  List,
-  ListOrdered,
-  Image as ImageIcon,
-  Quote,
-  Type,
-  X,
-  Check,
-  Trash2
-} from 'lucide-react';
+import {
+  RiArrowDownSLine,
+  RiBold,
+  RiDeleteBinLine,
+  RiDoubleQuotesL,
+  RiH1,
+  RiH2,
+  RiH3,
+  RiImageLine,
+  RiItalic,
+  RiLink,
+  RiListOrdered2,
+  RiListUnordered,
+  RiText,
+  RiUnderline,
+} from '@remixicon/react';
+import { Button } from '@/components/board/base/buttons/button';
+import { FIELD, FIELD_SM } from '@/components/admin/kit/pageUi';
+import { cx } from '@/lib/board/cx';
+import { ButtonGroup, MENU, MENU_ITEM, MenuOption, ToolButton, ToolDivider, pressProps } from './editorUi';
+
+/** The floating toolbar's colour pickers, in BoardUI's control border. */
+const COLOUR_INPUT = 'size-8 shrink-0 cursor-pointer rounded-lg border border-border-button-default bg-background-full p-0';
+
+/*
+ * What this editor writes INTO a post's HTML: inline styles and classes on the
+ * blocks it makes. They are part of the saved post, not the editor's look, so
+ * they stay as they were (story 16.3b: the output is unchanged, held by
+ * __tests__/documentStyleEditorOutput.test.jsx), and they are the only colours
+ * this file holds: the staff source check (src/__tests__/staffNoRawColours.test.js)
+ * names each one as written into posts. The editor's own screen uses BoardUI
+ * tokens only.
+ */
+
+/** setBlockType('quote'): the blockquote's inline style. */
+const QUOTE_STYLE = { borderLeft: '4px solid #d1d5db', color: '#4b5563' };
+
+/** setBlockType('code'): the pre's inline background. */
+const CODE_BACKGROUND = '#f3f4f6';
+
+/** insertDivider(): the hr's inline style. */
+const DIVIDER_CSS = 'border: none; border-top: 1px solid #e5e7eb; margin: 1.5rem 0;';
+
+/** The slash menu's quote and code blocks. */
+const SLASH_QUOTE_HTML = '<blockquote class="border-l-4 border-gray-300 pl-4 italic my-4">Quote</blockquote>';
+const SLASH_CODE_HTML = '<pre class="bg-gray-100 p-4 rounded-lg overflow-x-auto my-4"><code>Code block</code></pre>';
+
+/** The highlight picker's first colour (what a highlight writes until another is picked). */
+const DEFAULT_HIGHLIGHT = '#fde047';
+
 
 /**
  * Google Docs-style document editor
@@ -56,6 +89,8 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
   onToolbarStateChange,
   /** When set (e.g. "[data-blog-cms-editor]"), all editor styles are scoped to this selector so the CMS does not rely on global CSS. */
   scopeSelector = '',
+  /** The writing surface's accessible name (defaults to the placeholder). */
+  ariaLabel = '',
 }, ref) {
   const sel = scopeSelector ? `${scopeSelector} .document-editor` : '.document-editor';
   const useScopedStylesOnly = Boolean(scopeSelector);
@@ -1529,12 +1564,12 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
         el.style.fontSize = '1.125rem';
         el.style.fontWeight = '600';
       } else if (blockType === 'quote') {
-        el.style.borderLeft = '4px solid #d1d5db';
+        el.style.borderLeft = QUOTE_STYLE.borderLeft;
         el.style.paddingLeft = '1rem';
         el.style.fontStyle = 'italic';
-        el.style.color = '#4b5563';
+        el.style.color = QUOTE_STYLE.color;
       } else if (blockType === 'code') {
-        el.style.background = '#f3f4f6';
+        el.style.background = CODE_BACKGROUND;
         el.style.padding = '1rem';
         el.style.borderRadius = '6px';
         el.style.overflowX = 'auto';
@@ -1899,10 +1934,10 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
           block.innerHTML = '<ol><li>List item</li></ol>';
           break;
         case 'quote':
-          block.innerHTML = '<blockquote class="border-l-4 border-gray-300 pl-4 italic my-4">Quote</blockquote>';
+          block.innerHTML = SLASH_QUOTE_HTML;
           break;
         case 'code':
-          block.innerHTML = '<pre class="bg-gray-100 p-4 rounded-lg overflow-x-auto my-4"><code>Code block</code></pre>';
+          block.innerHTML = SLASH_CODE_HTML;
           break;
         case 'image':
           setSlashMenu({ visible: false, position: { top: 0, left: 0 } });
@@ -1995,7 +2030,7 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
       const range = selection.getRangeAt(0);
       const hr = document.createElement('hr');
       hr.className = 'document-editor-hr';
-      hr.style.cssText = 'border: none; border-top: 1px solid #e5e7eb; margin: 1.5rem 0;';
+      hr.style.cssText = DIVIDER_CSS;
       range.deleteContents();
       range.insertNode(hr);
       const p = document.createElement('p');
@@ -2031,103 +2066,60 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
   }), [computeToolbarState, formatText, runWithSelection, setBlockType, setAlignment, applyFontSize, applyFontFamily, applyTextColor, applyHighlight, insertChecklist, insertBlock, insertImageAtSelection, insertImageByUrl, undo, redo, insertDivider, handleAddLink, saveSelection, restoreSelection]);
 
   const blockOptions = [
-    { type: 'p', label: 'Paragraph', icon: Type },
-    { type: 'h1', label: 'Heading 1', icon: Heading1 },
-    { type: 'h2', label: 'Heading 2', icon: Heading2 },
-    { type: 'h3', label: 'Heading 3', icon: Heading3 },
-    { type: 'h4', label: 'Heading 4', icon: Type },
-    { type: 'ul', label: 'Bullet list', icon: List },
-    { type: 'ol', label: 'Numbered list', icon: ListOrdered },
-    { type: 'quote', label: 'Quote', icon: Quote },
-    { type: 'code', label: 'Code Block', icon: Type },
-    { type: 'image', label: 'Image', icon: ImageIcon },
+    { type: 'p', label: 'Paragraph', icon: RiText },
+    { type: 'h1', label: 'Heading 1', icon: RiH1 },
+    { type: 'h2', label: 'Heading 2', icon: RiH2 },
+    { type: 'h3', label: 'Heading 3', icon: RiH3 },
+    { type: 'h4', label: 'Heading 4', icon: RiText },
+    { type: 'ul', label: 'Bullet list', icon: RiListUnordered },
+    { type: 'ol', label: 'Numbered list', icon: RiListOrdered2 },
+    { type: 'quote', label: 'Quote', icon: RiDoubleQuotesL },
+    { type: 'code', label: 'Code Block', icon: RiText },
+    { type: 'image', label: 'Image', icon: RiImageLine },
   ];
 
   const blockTypeLabels = { '': 'Paragraph', p: 'Paragraph', h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', h4: 'Heading 4', quote: 'Quote', code: 'Code' };
   const blockTypeOptions = ['', 'h1', 'h2', 'h3', 'h4', 'quote', 'code'];
   const fontSizeOptions = [12, 14, 16, 18, 20, 24, 32];
 
+  // The floating toolbar (on a selection): BoardUI buttons and menus. Its
+  // place on screen is computed, so only that stays inline.
   const floatingToolbarEl = toolbarPosition.visible && (
     <div
       ref={toolbarRef}
+      className="board-root flex max-w-[95vw] flex-wrap items-center gap-1 rounded-xl border border-separator-border bg-background-full p-2 font-sans shadow-lg"
       style={{
         position: 'fixed',
         top: `${toolbarPosition.top}px`,
         left: `${toolbarPosition.left}px`,
         transform: toolbarPosition.above !== false ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
         zIndex: 9999,
-        background: '#fff',
-        border: '1px solid #e5e7eb',
-        borderRadius: 8,
-        boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)',
-        padding: 8,
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 4,
-        maxWidth: '95vw'
       }}
     >
       {/* Block type – custom dropdown */}
-      <div style={{ position: 'relative' }}>
-        <button
-          type="button"
-          style={{
-            height: 32,
-            padding: '0 8px',
-            fontSize: 14,
-            border: '1px solid #e5e7eb',
-            borderRadius: 6,
-            cursor: 'pointer',
-            background: '#fff',
-            minWidth: 100,
-            textAlign: 'left',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 4
-          }}
+      <div className="relative">
+        <Button
+          variant="secondary"
+          size="small"
+          trailingIcon={RiArrowDownSLine}
+          className="min-w-[100px] justify-between"
           title="Block type"
-          onMouseDown={(e) => { e.preventDefault(); setFloatingSizeMenuOpen(false); setFloatingBlockMenuOpen(prev => !prev); }}
+          aria-haspopup="listbox"
+          aria-expanded={floatingBlockMenuOpen}
+          {...pressProps(() => { setFloatingSizeMenuOpen(false); setFloatingBlockMenuOpen(prev => !prev); })}
         >
-          <span>{blockTypeLabels[lastToolbarStateRef.current?.blockType ?? 'p'] ?? 'Paragraph'}</span>
-          <span style={{ color: '#9ca3af', fontSize: 10 }}>▾</span>
-        </button>
+          {blockTypeLabels[lastToolbarStateRef.current?.blockType ?? 'p'] ?? 'Paragraph'}
+        </Button>
         {floatingBlockMenuOpen && (
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: '100%',
-              marginTop: 4,
-              padding: '4px 0',
-              background: '#fff',
-              border: '1px solid #e5e7eb',
-              borderRadius: 6,
-              boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
-              zIndex: 10001,
-              minWidth: 120
-            }}
-          >
+          <div role="listbox" aria-label="Block type" className={cx(MENU, 'absolute left-0 top-full z-[10001] mt-1')}>
             {blockTypeOptions.map((v) => (
-              <button
+              <MenuOption
                 key={v || 'p'}
-                type="button"
-                style={{
-                  width: '100%',
-                  padding: '6px 12px',
-                  textAlign: 'left',
-                  fontSize: 14,
-                  border: 'none',
-                  background: 'transparent',
-                  cursor: 'pointer'
-                }}
-                onMouseDown={(e) => { e.preventDefault(); setBlockTypeFromTooltip(v || 'p'); }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = '#f3f4f6'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                selected={(lastToolbarStateRef.current?.blockType ?? 'p') === (v || 'p')}
+                onChoose={() => setBlockTypeFromTooltip(v || 'p')}
               >
                 {blockTypeLabels[v] ?? 'Paragraph'}
-              </button>
+              </MenuOption>
             ))}
           </div>
         )}
@@ -2138,156 +2130,91 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
         const ol = getOlContainingToolbarSelection();
         if (ol) listStart = Math.max(1, parseInt(ol.getAttribute('start'), 10) || 1);
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ fontSize: 12, color: '#6b7280' }}>Start:</span>
+          <label className="flex items-center gap-1 text-caption-1-regular text-text-secondary">
+            <span>Start:</span>
             <input
               type="number"
               min={1}
               value={listStart}
               onChange={(e) => setOrderedListStart(e.target.value)}
               onMouseDown={(e) => e.preventDefault()}
-              style={{
-                width: 48,
-                padding: '4px 6px',
-                fontSize: 13,
-                border: '1px solid #e5e7eb',
-                borderRadius: 6
-              }}
+              className={cx(FIELD_SM, 'w-12')}
               title="List start number"
             />
-          </div>
+          </label>
         );
       })()}
       {/* Font size – custom dropdown */}
-      <div style={{ position: 'relative' }}>
-        <button
-          type="button"
-          style={{
-            height: 32,
-            padding: '0 8px',
-            fontSize: 14,
-            border: '1px solid #e5e7eb',
-            borderRadius: 6,
-            cursor: 'pointer',
-            background: '#fff',
-            width: 64,
-            textAlign: 'left'
-          }}
+      <div className="relative">
+        <Button
+          variant="secondary"
+          size="small"
+          trailingIcon={RiArrowDownSLine}
+          className="w-16 justify-between"
           title="Font size"
-          onMouseDown={(e) => { e.preventDefault(); setFloatingBlockMenuOpen(false); setFloatingSizeMenuOpen(prev => !prev); }}
+          aria-haspopup="listbox"
+          aria-expanded={floatingSizeMenuOpen}
+          {...pressProps(() => { setFloatingBlockMenuOpen(false); setFloatingSizeMenuOpen(prev => !prev); })}
         >
-          Size ▾
-        </button>
+          Size
+        </Button>
         {floatingSizeMenuOpen && (
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: '100%',
-              marginTop: 4,
-              padding: '4px 0',
-              background: '#fff',
-              border: '1px solid #e5e7eb',
-              borderRadius: 6,
-              boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)',
-              zIndex: 10001,
-              minWidth: 80
-            }}
-          >
+          <div role="listbox" aria-label="Font size" className={cx(MENU, 'absolute left-0 top-full z-[10001] mt-1 min-w-[80px]')}>
             {fontSizeOptions.map((px) => (
-              <button
+              <MenuOption
                 key={px}
-                type="button"
-                style={{
-                  width: '100%',
-                  padding: '6px 12px',
-                  textAlign: 'left',
-                  fontSize: 14,
-                  border: 'none',
-                  background: 'transparent',
-                  cursor: 'pointer'
-                }}
-                onMouseDown={(e) => { e.preventDefault(); applyFontSize(px); setFloatingSizeMenuOpen(false); }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = '#f3f4f6'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                onChoose={() => { applyFontSize(px); setFloatingSizeMenuOpen(false); }}
               >
                 {px}px
-              </button>
+              </MenuOption>
             ))}
           </div>
         )}
       </div>
-      <div style={{ width: 1, height: 24, background: '#e5e7eb', margin: '0 2px' }} />
-      <button
-        type="button"
-        onClick={() => formatText('bold')}
-        style={{ padding: 8, background: 'transparent', border: 'none', borderRadius: 6, cursor: 'pointer' }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = '#f3f4f6'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-        title="Bold"
-      ><Bold size={16} /></button>
-      <button
-        type="button"
-        onClick={() => formatText('italic')}
-        style={{ padding: 8, background: 'transparent', border: 'none', borderRadius: 6, cursor: 'pointer' }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = '#f3f4f6'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-        title="Italic"
-      ><Italic size={16} /></button>
-      <button
-        type="button"
-        onClick={() => formatText('underline')}
-        style={{ padding: 8, background: 'transparent', border: 'none', borderRadius: 6, cursor: 'pointer' }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = '#f3f4f6'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-        title="Underline"
-      ><Underline size={16} /></button>
-      <div style={{ width: 1, height: 24, background: '#e5e7eb', margin: '0 2px' }} />
-      <button
-        type="button"
-        onClick={handleAddLink}
-        style={{ padding: 8, background: 'transparent', border: 'none', borderRadius: 6, cursor: 'pointer' }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = '#f3f4f6'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-        title="Link"
-      ><LinkIcon size={16} /></button>
+      <ToolDivider />
+      <ButtonGroup>
+        <ToolButton icon={RiBold} label="Bold" onClick={() => formatText('bold')} />
+        <ToolButton icon={RiItalic} label="Italic" onClick={() => formatText('italic')} />
+        <ToolButton icon={RiUnderline} label="Underline" onClick={() => formatText('underline')} />
+      </ButtonGroup>
+      <ToolDivider />
+      <ToolButton icon={RiLink} label="Link" grouped={false} onClick={handleAddLink} />
       <input
         type="color"
-        style={{ width: 32, height: 32, padding: 0, border: '1px solid #e5e7eb', borderRadius: 6, cursor: 'pointer' }}
+        className={COLOUR_INPUT}
         title="Text color"
+        aria-label="Text color"
         onMouseDown={(e) => e.preventDefault()}
         onChange={(e) => applyTextColor(e.target.value)}
       />
       <input
         type="color"
-        style={{ width: 32, height: 32, padding: 0, border: '1px solid #e5e7eb', borderRadius: 6, cursor: 'pointer' }}
+        className={COLOUR_INPUT}
         title="Highlight"
-        defaultValue="#fde047"
+        aria-label="Highlight"
+        defaultValue={DEFAULT_HIGHLIGHT}
         onMouseDown={(e) => e.preventDefault()}
         onChange={(e) => applyHighlight(e.target.value)}
       />
-      <div style={{ width: 1, height: 24, background: '#e5e7eb', margin: '0 2px' }} />
-      <button
-        type="button"
+      <ToolDivider />
+      <ToolButton
+        icon={RiImageLine}
+        label="Insert image"
+        grouped={false}
         onClick={() => { setToolbarPosition(prev => ({ ...prev, visible: false })); insertImageAtSelection(); }}
-        style={{ padding: 8, background: 'transparent', border: 'none', borderRadius: 6, cursor: 'pointer' }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = '#f3f4f6'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-        title="Insert image"
-      ><ImageIcon size={16} /></button>
+      />
       {selectedText === '[Image]' && (
         <>
-          <div style={{ width: 1, height: 24, background: '#e5e7eb', margin: '0 2px' }} />
-          <button
-            type="button"
-            onClick={() => removeSelectedImage()}
-            style={{ padding: 8, background: 'transparent', border: 'none', borderRadius: 6, cursor: 'pointer', color: '#dc2626' }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = '#fef2f2'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#dc2626'; }}
+          <ToolDivider />
+          <Button
+            variant="danger"
+            size="small"
+            iconOnly
+            leadingIcon={RiDeleteBinLine}
             title="Remove image"
-          >
-            <Trash2 size={16} />
-          </button>
+            aria-label="Remove image"
+            onClick={() => removeSelectedImage()}
+          />
         </>
       )}
     </div>
@@ -2300,17 +2227,11 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
 
       {/* Insert image bar - hidden when parent provides its own (e.g. blog sidebar) */}
       {!hideInsertImageBar && (
-        <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200">
-          <button
-            type="button"
-            onClick={insertImageAtSelection}
-            className="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg border border-gray-300 transition-colors"
-            title="Insert image at cursor"
-          >
-            <ImageIcon className="h-4 w-4" />
-            <span>Insert image</span>
-          </button>
-          <span className="text-xs text-gray-400">or type / and choose Image</span>
+        <div className="mb-2 flex items-center gap-2 border-b border-separator-border pb-2">
+          <Button variant="secondary" size="small" leadingIcon={RiImageLine} onClick={insertImageAtSelection} title="Insert image at cursor">
+            Insert image
+          </Button>
+          <span className="text-caption-1-regular text-text-tertiary">or type / and choose Image</span>
         </div>
       )}
 
@@ -2318,56 +2239,61 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
       {contextMenu.visible && (
         <div
           ref={contextMenuRef}
-          className="fixed z-[100] bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[180px]"
+          role="menu"
+          className={cx(MENU, 'fixed z-[100] min-w-[180px]')}
           style={{ left: contextMenu.x, top: contextMenu.y }}
         >
           {contextMenu.onImage && (
             <>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setContextMenu(prev => ({ ...prev, visible: false }));
                   setImageLinkByWrapperRef();
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 flex items-center gap-2"
+                className={MENU_ITEM}
               >
-                <LinkIcon className="h-4 w-4 text-gray-600" />
+                <RiLink aria-hidden className="size-4 text-foreground-icon-secondary" />
                 Add / edit image link
               </button>
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   setContextMenu(prev => ({ ...prev, visible: false }));
                   removeImageByWrapperRef();
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 flex items-center gap-2 text-red-600"
+                className={cx(MENU_ITEM, 'text-text-destructive')}
               >
-                <Trash2 className="h-4 w-4 text-red-600" />
+                <RiDeleteBinLine aria-hidden className="size-4 text-foreground-icon-error" />
                 Remove image
               </button>
             </>
           )}
-          {contextMenu.onImage && <div className="border-t border-gray-100 my-1" />}
+          {contextMenu.onImage && <div role="separator" className="my-1 border-t border-separator-border" />}
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setContextMenu(prev => ({ ...prev, visible: false }));
               handleAddLink();
             }}
-            className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 flex items-center gap-2"
+            className={MENU_ITEM}
           >
-            <LinkIcon className="h-4 w-4 text-gray-600" />
+            <RiLink aria-hidden className="size-4 text-foreground-icon-secondary" />
             Add link
           </button>
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setContextMenu(prev => ({ ...prev, visible: false }));
               insertImageAtSelection();
             }}
-            className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 flex items-center gap-2"
+            className={MENU_ITEM}
           >
-            <ImageIcon className="h-4 w-4 text-gray-600" />
+            <RiImageLine aria-hidden className="size-4 text-foreground-icon-secondary" />
             Insert image
           </button>
         </div>
@@ -2375,52 +2301,50 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
 
       {/* Link Dialog - portaled so it stays on top when opened from floating toolbar */}
       {linkDialog.visible && typeof document !== 'undefined' && createPortal(
-        <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-4"
+        <div
+          className="board-root min-w-[300px] rounded-xl border border-separator-border bg-background-full p-4 font-sans shadow-lg"
           style={{
             position: 'fixed',
             top: `${linkDialogPosition.top}px`,
             left: `${linkDialogPosition.left}px`,
             transform: 'translate(-50%, 0)',
-            minWidth: '300px',
             zIndex: 10000
           }}
         >
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <input
               type="text"
               placeholder="Link text"
+              aria-label="Link text"
               value={linkDialog.text}
               onChange={(e) => setLinkDialog(prev => ({ ...prev, text: e.target.value }))}
-              className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded"
+              className={cx(FIELD, 'w-full')}
             />
             <input
               type="text"
               placeholder="URL"
+              aria-label="URL"
               value={linkDialog.url}
               onChange={(e) => setLinkDialog(prev => ({ ...prev, url: e.target.value }))}
-              className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded"
+              className={cx(FIELD, 'w-full')}
               onKeyDown={(e) => e.key === 'Enter' && handleSaveLink()}
               autoFocus
             />
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="small"
                 onClick={() => {
                   linkElementRef.current = null;
                   linkRangeRef.current = null;
                   setLinkDialog({ visible: false, url: '', text: '', isEdit: false });
                 }}
-                className="px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded"
               >
                 Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveLink}
-                className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
-              >
+              </Button>
+              <Button size="small" onClick={handleSaveLink}>
                 {linkDialog.isEdit ? 'Update' : 'Add'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>,
@@ -2430,7 +2354,8 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
       {/* Slash Menu */}
       {slashMenu.visible && (
         <div
-          className="slash-menu absolute z-50 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden"
+          role="menu"
+          className={cx(MENU, 'slash-menu absolute z-50 min-w-[180px]')}
           style={{
             top: `${slashMenu.position.top}px`,
             left: `${slashMenu.position.left}px`
@@ -2442,10 +2367,11 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
               <button
                 key={option.type}
                 type="button"
+                role="menuitem"
                 onClick={() => insertBlock(option.type)}
-                className="w-full px-4 py-2 text-left hover:bg-gray-100 flex items-center gap-2"
+                className={MENU_ITEM}
               >
-                <Icon className="h-4 w-4 text-gray-600" />
+                <Icon aria-hidden className="size-4 text-foreground-icon-secondary" />
                 <span>{option.label}</span>
               </button>
             );
@@ -2453,18 +2379,19 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
         </div>
       )}
 
-      {/* Editor Styles – scoped when scopeSelector set (blog CMS uses no global CSS) */}
+      {/* Editor Styles – scoped when scopeSelector set (blog CMS uses no global CSS).
+          The writing surface's colours are BoardUI's (links in the shared green). */}
       <style dangerouslySetInnerHTML={{
         __html: `
           ${getBlogDocumentEditorTypographyCss(sel)}
           ${sel} a,
           ${sel} .document-editor-link {
-            color: #025545 !important;
+            color: var(--color-accent-700) !important;
             text-decoration: underline !important;
           }
           ${sel} a:hover,
           ${sel} .document-editor-link:hover {
-            color: #012f23 !important;
+            color: var(--color-accent-900) !important;
           }
           ${sel} .doc-editor-img-block,
           ${sel} .document-editor-image-wrapper {
@@ -2528,9 +2455,9 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
             padding: 6px 10px !important;
             margin: 0 !important;
             font-size: 12px !important;
-            color: #374151 !important;
-            background: rgba(243, 244, 246, 0.95) !important;
-            border-top: 1px solid #e5e7eb !important;
+            color: var(--color-text-secondary) !important;
+            background: var(--color-background-tertiary-default) !important;
+            border-top: 1px solid var(--color-separator-border) !important;
             cursor: grab !important;
             user-select: none !important;
             -webkit-user-select: none !important;
@@ -2542,10 +2469,10 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
             width: 16px !important;
             height: 16px !important;
             z-index: 3 !important;
-            border: 2px solid #ffffff !important;
+            border: 2px solid var(--color-background-full) !important;
             border-radius: 50% !important;
-            background: #025545 !important;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+            background: var(--color-accent-700) !important;
+            box-shadow: var(--shadow-sm) !important;
             cursor: ew-resize !important;
             opacity: 0 !important;
             transition: opacity 0.12s ease !important;
@@ -2557,7 +2484,7 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
             opacity: 1 !important;
           }
           ${sel} .doc-editor-img-block.doc-editor-img-resizing {
-            outline: 2px solid #025545 !important;
+            outline: 2px solid var(--color-accent-700) !important;
             outline-offset: 2px !important;
             cursor: ew-resize !important;
             user-select: none !important;
@@ -2582,11 +2509,11 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
           }
           ${useScopedStylesOnly ? `
           ${sel} blockquote {
-            border-left: 4px solid #d1d5db !important;
+            border-left: 4px solid var(--color-neutral-300) !important;
             padding-left: 1rem !important;
             font-style: italic !important;
             margin: 1rem 0 !important;
-            color: #374151 !important;
+            color: var(--color-text-secondary) !important;
           }
           ${sel} img {
             margin-top: 1rem !important;
@@ -2594,7 +2521,7 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
           }
           ${sel}:empty::before {
             content: attr(data-placeholder);
-            color: #9ca3af;
+            color: var(--color-text-placeholder);
             pointer-events: none;
           }
           ` : ''}
@@ -2606,6 +2533,9 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
         ref={editorRef}
         contentEditable
         suppressContentEditableWarning
+        role="textbox"
+        aria-multiline="true"
+        aria-label={ariaLabel || placeholder}
         onInput={handleInput}
         onPaste={handlePaste}
         onMouseUp={(e) => { saveSelection(); handleSelection(e); }}
@@ -2618,14 +2548,14 @@ const DocumentStyleEditor = forwardRef(function DocumentStyleEditor({
         onDragOver={handleImageDragOver}
         onDrop={handleImageDrop}
         onDragEnd={handleImageDragEnd}
-        className={`document-editor w-full text-gray-800 focus:outline-none ${
+        className={`document-editor w-full text-text-primary focus:outline-none ${
           useScopedStylesOnly
             ? 'min-h-[8rem] p-0'
             : `min-h-[500px] p-8 [&_p]:mb-4 [&_p]:leading-relaxed [&_p]:text-base
-          [&_blockquote]:border-l-4 [&_blockquote]:border-gray-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4 [&_blockquote]:text-gray-700
+          [&_blockquote]:border-l-4 [&_blockquote]:border-neutral-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4 [&_blockquote]:text-text-secondary
           [&_a]:underline [&_a]:cursor-pointer
           [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-lg [&_img]:my-4 [&_img]:shadow-sm
-          [&:empty]:before:content-[attr(data-placeholder)] [&:empty]:before:text-gray-400 [&:empty]:before:pointer-events-none`
+          [&:empty]:before:content-[attr(data-placeholder)] [&:empty]:before:text-text-placeholder [&:empty]:before:pointer-events-none`
         }`}
         data-placeholder={placeholder}
         style={{

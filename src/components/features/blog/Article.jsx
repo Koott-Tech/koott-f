@@ -5,7 +5,7 @@
  * psychologist" band, the people's cards, and "Keep reading".
  *
  * Presentational and synchronous, with no hooks, so the page (server) and the
- * staff editor's preview (BlogPreviewOverlay, client) draw the same thing from
+ * staff editor's preview (admin/blogs/BlogPreview, client) draw the same thing from
  * the same post. What the post does not carry is left out: no reviewer chip or
  * card without 6.4's verified_by, no key points without key_points, no contents
  * list under two headings, no "Keep reading" without related posts.

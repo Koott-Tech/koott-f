@@ -7,7 +7,7 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { BLOG_CATEGORY_PAGES } from '@/data/blogCategories';
-import BlogEditor from '@/components/BlogEditor';
+import BlogEditor from '../BlogEditor';
 import { BLOG_CATEGORY_SUGGESTIONS, categorySuggestions } from '../blogForm';
 
 describe('categorySuggestions', () => {

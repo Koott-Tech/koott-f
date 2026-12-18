@@ -13,7 +13,7 @@
  */
 import { act, createRef } from 'react';
 import { fireEvent, render } from '@testing-library/react';
-import DocumentStyleEditor from '@/components/DocumentStyleEditor';
+import DocumentStyleEditor from '../DocumentStyleEditor';
 import fixture from '../../../../../e2e/support/fixtures/editors/blogs.json';
 
 const IMAGE_BLOCK = '<div class="doc-editor-img-block" data-width="60%"><img src="/design/blog/reading-table.webp" alt="A reading table" width="800" height="600"></div>';
