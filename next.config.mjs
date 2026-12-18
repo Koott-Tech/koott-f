@@ -172,7 +172,10 @@ const nextConfig = {
       { source: '/event-details/positive-parenting-workshop', destination: '/events/positive-parenting-workshop-march', permanent: true },
       { source: '/event-details/:slug', destination: '/events/:slug', permanent: true },
 
-      // Wix pricing plans; sessions are priced and booked per therapist here.
+      // Wix pricing plans. The plans page itself (indexed on koott.in) lands on
+      // Pricing in one hop (story 8.2, requirement 8); it must stay before the
+      // wildcard, which sends every other /pricing-plans/* path to the listing.
+      { source: '/pricing-plans/plans-pricing', destination: '/plans-pricing', permanent: true },
       { source: '/pricing-plans/:path*', destination: '/book-malayali-psychologists', permanent: true },
 
       // The old MyKoott child-therapy template resolves the same CMS rows as the
