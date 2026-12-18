@@ -1,9 +1,9 @@
 /** @jest-environment node */
 /**
  * Story D6.2 (decision U2): koott.in's blog pages answer at their own addresses,
- * read through the mock backend in SEO mode (koott.in's recorded 166 posts, 86
+ * read through the mock backend in SEO mode (koott.in's recorded 170 posts, 86
  * categories, with their tags), as the SEO check's :5998 answers.
- *   /blog/page/N                      20 a page; 166 posts → 9 pages
+ *   /blog/page/N                      20 a page; 170 posts → 9 pages
  *   /blog/categories/<c>/page/N       3 a page
  *   /blog/tags/<t>[/page/N]           3 a page, noindex
  * Self canonical; past the end or a bad N a 404; /page/1 a 308 to the base;
@@ -79,6 +79,13 @@ describe('/blog/categories/<c>/page/N', () => {
     await expect(categoryPageMeta(params({ slug, n: 'x' }))).rejects.toEqual(NOT_FOUND);
     await expect(categoryPageMeta(params({ slug, n: '1' }))).rejects.toEqual(MOVED(`/blog/categories/${slug}`));
   });
+});
+
+test('/blog/categories/adhd/page/2 answers (D8: the 170-post fixture has koott.in\'s 4 ADHD posts)', async () => {
+  expect(seoCategory('adhd').posts).toHaveLength(4);
+  const m = await categoryPageMeta(params({ slug: 'adhd', n: '2' }));
+  expect(m.alternates.canonical).toBe('/blog/categories/adhd/page/2');
+  await expect(categoryPageMeta(params({ slug: 'adhd', n: '3' }))).rejects.toEqual(NOT_FOUND);
 });
 
 describe('/blog/tags/<t>', () => {

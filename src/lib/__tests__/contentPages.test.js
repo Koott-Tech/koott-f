@@ -82,7 +82,9 @@ describe('the recorded content (e2e/seo/fixtures/content.json)', () => {
       return false;
     });
     expect(missing.map((e) => e.url)).toEqual([]);
-    expect(content.counts).toEqual({ posts: 166, categories: 86, authors: 31, events: 3, jobs: 9 });
+    // D8: rebuilt from the 170-post bundle (D0.3 recapture): 4 posts and 3 authors more than the
+    // 10 Dec capture (166 / 31); the baseline's own 165 posts and 25 authors are all still here.
+    expect(content.counts).toEqual({ posts: 170, categories: 86, authors: 34, events: 3, jobs: 9 });
   });
 
   it('is served in the SEO modes; without a mode behind the blog, event and job fixtures (stories 6.2, 6.3)', () => {
@@ -105,7 +107,7 @@ describe('the recorded content (e2e/seo/fixtures/content.json)', () => {
     // posts a page at a time, as koott-b does (the sitemap reads them).
     expect(plain.handle({ url: '/api/blogs?limit=200' }).body).toEqual({ success: true, data: blogList({ limit: '200' }) });
     const page = (n) => seo.handle({ url: `/api/blogs?limit=100&page=${n}` }).body.data;
-    expect(page(1).pagination).toEqual({ page: 1, limit: 100, total: 166, totalPages: 2 });
+    expect(page(1).pagination).toEqual({ page: 1, limit: 100, total: 170, totalPages: 2 });
     expect([...page(1).blogs, ...page(2).blogs].map((b) => b.slug).sort()).toEqual(
       seoContent().posts.filter((p) => p.status === 'published').map((p) => p.slug).sort(),
     );
@@ -120,7 +122,8 @@ describe('the recorded content (e2e/seo/fixtures/content.json)', () => {
     expect(post).not.toHaveProperty('category_slugs');
 
     const cat = api.handle({ url: '/api/blogs/categories/adhd' }).body.data;
-    expect(cat.category).toMatchObject({ slug: 'adhd', label: 'ADHD', seo_title: 'ADHD', post_count: 2 });
+    // D8: the two new ADHD posts of the 170-post bundle make 4, as koott-b has (so /page/2 answers).
+    expect(cat.category).toMatchObject({ slug: 'adhd', label: 'ADHD', seo_title: 'ADHD', post_count: 4 });
     expect(Object.keys(cat.posts[0]).sort()).toHaveLength(14);
 
     const author = api.handle({ url: '/api/blogs/authors/4e860a11-2ebd-425b-a82d-5d5759d7d67422890' }).body.data;
