@@ -42,6 +42,7 @@ describe('servicePageFromCms', () => {
   test('the hero is the page\'s h1 (its title), the hero image a circle', () => {
     const [hero] = servicePageFromCms(assessment).sections;
     expect(hero.props.title).toBe('ADHD assessment for children');
+    expect(hero.props.actions).toEqual([{ label: 'Get started', href: '/book-malayali-psychologists', tone: 'dark' }]);
     expect(hero.props.media).toEqual({ kind: 'circle', src: assessment.hero_image_url, alt: '' });
     expect(servicePageFromCms({ slug: 'adhd-test' }).sections[0].props.title).toBe('adhd test');
   });

@@ -29,6 +29,7 @@ export const CMS_SECTIONS = ['assessments', 'better-parenting'];
 
 /** The old sections' own words, kept (copy review before production). */
 export const CMS_COPY = {
+  heroAction: 'Get started',
   therapistsTitle: 'Your journey to a happier, calmer home begins here.',
   more: 'View More',
   howTitle: "Start Your Child's Therapy Journey Towards a Happier, Calmer Home",
@@ -107,6 +108,8 @@ export function servicePageFromCms(row, { section = 'assessments', therapists = 
         title,
         subtitle: compact([text(d.hero_subtext), ...points, text(d.hero_cta_text)]),
         verifier: null,
+        // The old hero's "Get started" opened the old match quiz (GuideModal); it now opens the listing (held).
+        actions: [{ label: CMS_COPY.heroAction, href: LISTING, tone: 'dark' }],
         media: hero ? { kind: 'circle', src: normalizeImageUrlWithSize(hero, 600, 80), alt: '' } : null,
       }, 'hero'),
       // The assessment card (AssessmentInfoCard): the CMS's words where it has them, today's otherwise,
