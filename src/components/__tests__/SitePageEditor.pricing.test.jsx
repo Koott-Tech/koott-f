@@ -19,9 +19,11 @@ jest.mock('../../contexts/AuthContext', () => ({ useOptionalAuth: () => ({ user:
 jest.mock('../KoottHome', () => () => null);
 jest.mock('../features/about', () => ({ AboutPage: () => null }));
 jest.mock('../features/faq', () => ({ FaqPage: () => null }));
-jest.mock('../PricingPage', () => function PricingPage({ content }) {
-  return <div data-testid="preview">{content.intro?.title} | {(content.plans || []).map((p) => p.name).join(', ')} | {content.fine}</div>;
-});
+jest.mock('../features/pricing', () => ({
+  Pricing: function Pricing({ intro, plans, fine }) {
+    return <div data-testid="preview">{intro?.title} | {(plans || []).map((p) => p.name).join(', ')} | {fine}</div>;
+  },
+}));
 
 const OLD_STORED = {
   intro: { title: 'Stored title', lead: 'Stored lead' },

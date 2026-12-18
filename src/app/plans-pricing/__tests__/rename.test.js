@@ -4,6 +4,8 @@
 // recorded by the mock after the 2xx write) → koott-f's POST /api/revalidate
 // expires that tag → the next server render of /plans-pricing shows the new name.
 jest.mock('next/cache', () => ({ revalidateTag: jest.fn(), revalidatePath: jest.fn() }));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => '/plans-pricing' }));
+jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => ({ user: null }), useAuth: () => ({ user: null, login: () => {}, isRemembered: true }) }));
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { revalidateTag } from 'next/cache';
@@ -26,7 +28,7 @@ beforeEach(() => {
 afterEach(() => { global.fetch = realFetch; });
 afterAll(() => { process.env = ENV; });
 
-const names = (html) => [...html.matchAll(/<h2 class="kpp-name">([^<]*)<\/h2>/g)].map((m) => m[1]);
+const names = (html) => [...html.matchAll(/<h2 class="name">([^<]*)<\/h2>/g)].map((m) => m[1]);
 
 test('rename through the staff API → revalidate carries plans → the next render shows the new name', async () => {
   expect(names(renderToStaticMarkup(await PlansPricingPage()))).toEqual(['Single Session', '3 Session Pack', 'Well being', 'Well Being +', 'Wellbeing', 'Wellbeing +']);

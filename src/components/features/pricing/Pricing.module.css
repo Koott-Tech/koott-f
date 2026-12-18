@@ -1,0 +1,103 @@
+/* Pricing (story 8.2): the page body inside PageShell's marketing frame (1200),
+   and the plan checkout sheet. Tokens only. No Figma frame draws Pricing or a plan
+   checkout: the parts are Figma's own (PageHead, PlanCard, Sheet, Bill, Button),
+   and the colours below are the roles Figma uses for the same kind of element
+   elsewhere (secondary text, the brand link #5E8300 = text/brand in the 12 Dec
+   skin, Booking's Booked tick on lime-50, the warning amber of Payment failed). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-24);
+  padding-bottom: var(--spacing-k-64);
+  font-family: var(--font-k-sans);
+  color: var(--color-k-text-primary);
+}
+.head { padding-bottom: 0; }
+
+.state { margin: var(--spacing-k-16) 0; }
+
+.fine {
+  max-width: 640px;
+  margin: var(--spacing-k-8) auto 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+  text-align: center;
+}
+.link {
+  color: var(--color-k-text-brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The checkout sheet. */
+.review { display: flex; flex-direction: column; gap: var(--spacing-k-16); }
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-4);
+  padding: var(--spacing-k-16);
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-16);
+  background: var(--color-k-surface-card);
+}
+.summaryName {
+  margin: 0;
+  font-size: var(--text-k-body-lg-medium);
+  line-height: var(--text-k-body-lg-medium--line-height);
+  font-weight: 600;
+  color: var(--color-k-text-primary);
+}
+.summaryFacts {
+  margin: 0;
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+  color: var(--color-k-text-secondary);
+}
+.error {
+  margin: 0;
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+  color: var(--color-k-status-error-text);
+}
+
+.outcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-k-12);
+  padding: var(--spacing-k-16) 0 var(--spacing-k-8);
+  text-align: center;
+}
+.tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-k-full);
+  background: var(--k-lime-50);
+  color: var(--k-lime-olive);
+}
+.failMark {
+  background: var(--color-k-status-warning-bg);
+  color: var(--color-k-status-warning-text);
+  font-size: var(--text-k-heading);
+  font-weight: 700;
+}
+.outcomeTitle {
+  margin: 0;
+  font-size: var(--text-k-heading);
+  line-height: var(--text-k-heading--line-height);
+  font-weight: 600;
+  color: var(--color-k-text-primary);
+}
+.outcomeText {
+  margin: 0;
+  max-width: 320px;
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+  color: var(--color-k-text-secondary);
+}
+.actions { display: flex; flex-direction: column; gap: var(--spacing-k-12); width: 100%; }

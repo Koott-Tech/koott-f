@@ -13,7 +13,7 @@ jest.mock('../../lib/api/staff', () => ({ cmsPagesApi: { answer: (...a) => mockA
 jest.mock('../KoottHome', () => () => null);
 jest.mock('../features/about', () => ({ AboutPage: () => null }));
 jest.mock('../features/faq', () => ({ FaqPage: () => null }));
-jest.mock('../PricingPage', () => () => null);
+jest.mock('../features/pricing', () => ({ Pricing: () => null }));
 
 const draft = {
   copyright: '© Koott Care 2027',

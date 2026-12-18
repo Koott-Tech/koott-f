@@ -12,8 +12,10 @@
  *   plans only on a database without migration 0047). Prices and every word
  *   are koott-b's; nothing here fills one in.
  * - koott-b did not answer (network, timeout, 5xx, wrong shape):
- *   - during `next build`: `{ ready: false, plans: [] }` with one warn, so a
- *     build with no backend (CI) still finishes;
+ *   - during `next build`: `{ ready: false, plans: [], unavailable: true }` with
+ *     one warn, so a build with no backend (CI) still finishes; the page shows
+ *     the intro and StateBlock's error with Try again (story 8.2) until the first
+ *     revalidation that reaches koott-b;
  *   - otherwise it throws, so Next keeps serving the last page it made (ISR
  *     keeps its last good copy) instead of caching a page with no plans.
  *
@@ -47,7 +49,7 @@ function shapeOf(body) {
   return { ready: true, plans: data.plans.filter(isObject) };
 }
 
-/** @returns {Promise<{ ready: boolean, plans: import('@/lib/api/types').Plan[] }>} */
+/** @returns {Promise<{ ready: boolean, plans: import('@/lib/api/types').Plan[], unavailable?: true }>} */
 export async function readPlans() {
   let reason;
   let status = 0;
@@ -61,7 +63,7 @@ export async function readPlans() {
     status = err?.status ?? 0;
   }
   getLogger().warn({ event: 'plans_unavailable', reason, status, building: building() }, 'Plans: koott-b did not answer');
-  if (building()) return { ready: false, plans: [] };
+  if (building()) return { ready: false, plans: [], unavailable: true };
   throw new PlansUnavailableError(reason);
 }
 

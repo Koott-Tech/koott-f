@@ -3,10 +3,16 @@
 // (GET /api/plans through lib/plans, tagged `plans`, revalidated, not dynamic)
 // and its intro and fine print from site_pricing, rendered as the server
 // renders it with fetch answered by the mock backend (koott-b 8.1-B's shapes,
-// seeded from 0047 = the plans the page showed before). The text must be what
-// the page showed before 8.1, card for card (EXPECTED_CARDS was taken from the
-// old src/data/pricingPlans.js PRICING_PLANS). The rename → revalidate → new
-// render path is in rename.test.js (node: the revalidate route needs Request).
+// seeded from 0047 = the plans the page showed before). The rename → revalidate
+// → new render path is in rename.test.js (node: the revalidate route needs Request).
+//
+// Story 8.2, requirements 1 and 2: the page is on PageHead and PlanGrid's PlanCard
+// grid with today's words (EXPECTED_CARDS was taken from the old
+// src/data/pricingPlans.js PRICING_PLANS); only the buttons follow koott-b's
+// `buyable`: a buyable plan's "Buy Now" opens the checkout, the per-session card
+// keeps "Buy Now" to the listing, and a plan that can't be bought online says
+// "Ask about this plan" and opens WhatsApp (the four seeded wellbeing plans have
+// no sessions yet, so they are not buyable: H38 / the story's held question 6).
 
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
@@ -14,14 +20,19 @@ import PlansPricingPage, * as route from '@/app/plans-pricing/page';
 import { PRICING_DEFAULTS } from '@/data/pricingPlans';
 import { createMockApi } from '../../../../e2e/support/mock/api.mjs';
 
-/** What each card said before 8.1: name, price line, note, features, button. */
+// Signed out, as every visitor is in the server's HTML (AuthModal reads useAuth).
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }), usePathname: () => '/plans-pricing' }));
+jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => ({ user: null, isLoading: false }), useAuth: () => ({ user: null, isLoading: false, login: () => {}, isRemembered: true }) }));
+
+const ASK = 'Ask about this plan';
+/** What each card says: name, price line, note, features, button (today's words; 8.2 changes only the buttons). */
 const EXPECTED_CARDS = [
-  ['Single Session', '₹749 per session', '50 minute session', ['Counselling or Psychotherapy', 'One 50-minute session', 'Choose your own therapist'], 'Buy Now'],
-  ['3 Session Pack', 'Contact us', 'Three sessions', ['Three counselling sessions', 'Use them at your own pace'], 'Ask about this plan'],
-  ['Well being', '₹4,999', 'Valid for 45 days', ['With a junior psychologist', 'Valid for 45 days', 'Koottukaari'], 'Buy Now'],
-  ['Well Being +', '₹7,499', 'Valid for 90 days', ['Valid for 90 days', 'Koottukaari'], 'Buy Now'],
-  ['Wellbeing', '₹6,999', 'Valid for 45 days', ['With a junior psychologist', 'Valid for 45 days', 'Koottukaari +'], 'Buy Now'],
-  ['Wellbeing +', '₹9,999', 'Valid for 90 days', ['With a senior psychologist', 'Valid for 90 days', 'Koottukaari +'], 'Buy Now'],
+  ['Single Session', '₹749per session', '50 minute session', ['Counselling or Psychotherapy', 'One 50-minute session', 'Choose your own therapist'], 'Buy Now'],
+  ['3 Session Pack', 'Contact us', 'Three sessions', ['Three counselling sessions', 'Use them at your own pace'], ASK],
+  ['Well being', '₹4,999', 'Valid for 45 days', ['With a junior psychologist', 'Valid for 45 days', 'Koottukaari'], ASK],
+  ['Well Being +', '₹7,499', 'Valid for 90 days', ['Valid for 90 days', 'Koottukaari'], ASK],
+  ['Wellbeing', '₹6,999', 'Valid for 45 days', ['With a junior psychologist', 'Valid for 45 days', 'Koottukaari +'], ASK],
+  ['Wellbeing +', '₹9,999', 'Valid for 90 days', ['With a senior psychologist', 'Valid for 90 days', 'Koottukaari +'], ASK],
 ];
 /** Only the Wellbeing card was highlighted. */
 const HIGHLIGHTED = ['Wellbeing'];
@@ -31,8 +42,8 @@ const ENV = { ...process.env };
 let api;
 let calls;
 
-function useMock({ fail = false, answer } = {}) {
-  api = api || createMockApi({});
+function useMock({ fail = false, answer, switches } = {}) {
+  api = api || createMockApi({ switches });
   calls = [];
   global.fetch = jest.fn(async (url, init = {}) => {
     const u = String(url);
@@ -54,13 +65,13 @@ beforeEach(() => {
 afterEach(() => { global.fetch = realFetch; });
 afterAll(() => { process.env = ENV; });
 
-const cards = () => screen.getAllByRole('article');
+const cards = () => [...document.querySelectorAll('[data-plan-card]')];
 const cardText = (card) => [
   within(card).getByRole('heading', { level: 2 }).textContent,
-  card.querySelector('.kpp-price').textContent,
-  card.querySelector('.kpp-note')?.textContent ?? null,
-  within(card).getAllByRole('listitem').map((li) => li.textContent),
-  within(card).getByRole('link').textContent,
+  card.querySelector('.price').textContent,
+  card.querySelector('.note')?.textContent ?? null,
+  [...card.querySelectorAll('.include')].map((li) => li.textContent),
+  within(card).getByRole(/Buy Now/.test(card.textContent) && !card.querySelector('a') ? 'button' : 'link').textContent,
 ];
 
 describe('/plans-pricing', () => {
@@ -77,12 +88,29 @@ describe('/plans-pricing', () => {
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([PRICING_DEFAULTS.intro.title]);
     expect(screen.getByText(PRICING_DEFAULTS.intro.lead)).toBeInTheDocument();
     expect(cards().map(cardText)).toEqual(EXPECTED_CARDS);
-    expect(cards().filter((c) => c.classList.contains('is-on')).map((c) => within(c).getByRole('heading').textContent)).toEqual(HIGHLIGHTED);
-    for (const link of screen.getAllByRole('link', { name: /Buy Now|Ask about this plan/ })) {
-      expect(link).toHaveAttribute('href', '/book-malayali-psychologists');
+    expect(cards().filter((c) => c.hasAttribute('data-highlight')).map((c) => within(c).getByRole('heading').textContent)).toEqual(HIGHLIGHTED);
+    // The per-session card keeps Buy Now to the list (sessions are priced per therapist).
+    expect(screen.getByRole('link', { name: 'Buy Now' })).toHaveAttribute('href', '/book-malayali-psychologists');
+    // A plan that can't be bought online opens WhatsApp (lib/contact), in a new tab, never the list.
+    for (const link of screen.getAllByRole('link', { name: ASK })) {
+      expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400\?text=/);
+      expect(link).toHaveAttribute('target', '_blank');
     }
-    expect(document.querySelector('.kpp-fine').textContent).toBe(PRICING_DEFAULTS.fine);
+    expect(document.querySelector('[data-pricing] > p:last-of-type').textContent).toBe(PRICING_DEFAULTS.fine);
     expect(screen.getByRole('link', { name: 'refund policy' })).toHaveAttribute('href', '/refund-policy');
+    // The 12 Dec skin, on the page's own root.
+    expect(document.querySelector('[data-pricing]')).toHaveAttribute('data-k-skin', 'dec12');
+  });
+
+  test('a buyable plan (koott-b says so) gets a Buy Now button, not a link', async () => {
+    useMock({ switches: { buyablePlans: true } });
+    render(await PlansPricingPage());
+    const care = cards().find((c) => c.textContent.includes('Care Pack (e2e)'));
+    expect(within(care).getByRole('button', { name: 'Buy Now' })).toBeInTheDocument();
+    expect(within(care).queryByRole('link')).toBeNull();
+    expect(cardText(care)).toEqual(['Care Pack (e2e)', '₹4,500', 'Valid for 60 days', ['Three sessions with one therapist', 'Valid for 60 days'], 'Buy Now']);
+    // The seeded six are the same, in front of it.
+    expect(cards().slice(0, 6).map(cardText)).toEqual(EXPECTED_CARDS);
   });
 
   test('reads GET /api/plans with the plans tag and site_pricing with the pages tag, both for 300 s, no cookie', async () => {
@@ -120,14 +148,17 @@ describe('/plans-pricing', () => {
     useMock({ answer: { success: true, message: 'Plans', data: { ready: false, plans: [] } } });
     render(await PlansPricingPage());
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(PRICING_DEFAULTS.intro.title);
-    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    expect(cards()).toHaveLength(0);
   });
 
-  test('koott-b down: the render throws (ISR keeps the last good page); during next build it renders with no cards', async () => {
+  test('koott-b down: the render throws (ISR keeps the last good page); during next build the intro and StateBlock\'s error, never an empty page', async () => {
     useMock({ fail: true });
     await expect(PlansPricingPage()).rejects.toThrow('Plans unavailable');
     process.env.NEXT_PHASE = 'phase-production-build';
     render(await PlansPricingPage());
-    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    expect(cards()).toHaveLength(0);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(PRICING_DEFAULTS.intro.title);
+    expect(screen.getByText("We couldn't load this. Try again, or chat with us.")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

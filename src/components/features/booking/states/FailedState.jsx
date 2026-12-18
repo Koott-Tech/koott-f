@@ -19,6 +19,10 @@ const BADGE = (
   </svg>
 );
 
+/** The Failed state's words (story 4.2, 3.3's note); Pricing's checkout sheet says the same (story 8.2). */
+export const FAILED_TITLE = 'Payment didn\u2019t go through';
+export const FAILED_TEXT = 'No money was taken. If your bank deducted anything, it is usually returned within 5 to 7 working days.';
+
 /**
  * Payment didn't go through: Figma 10280:31873 ("12 · Payment failed"; stories 4.2, 4.3).
  * The warm band, the soft amber badge on its edge, the centred heading and note; in
@@ -42,8 +46,8 @@ export function FailedState({
       <span className={s.failBand} aria-hidden="true" />
       <span className={s.failBadge}>{BADGE}</span>
       <div className={s.failText}>
-        <h1 ref={headingRef} tabIndex={-1} className={s.failH}>Payment didn&rsquo;t go through</h1>
-        <p className={s.failP}>No money was taken. If your bank deducted anything, it is usually returned within 5 to 7 working days.</p>
+        <h1 ref={headingRef} tabIndex={-1} className={s.failH}>{FAILED_TITLE}</h1>
+        <p className={s.failP}>{FAILED_TEXT}</p>
       </div>
       {!retryHref && slotText && (
         <div className={s.failSlot}>

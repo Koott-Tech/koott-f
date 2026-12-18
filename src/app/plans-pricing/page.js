@@ -1,14 +1,16 @@
 /**
- * /plans-pricing — the page body is PricingPage. The plans are koott-b data
- * (story 8.1: GET /api/plans through lib/plans, cached 300 s under the `plans`
- * tag, cleared by every staff change on /admin/plans); the intro and the fine
- * print are edited in "Pages → Pricing" (site-config `site_pricing`, read by
- * lib/pageContent under the `pages` tag) over the defaults in
- * data/pricingPlans.js. A `plans` list stored in `site_pricing` is ignored.
- * The page is the same for every visitor: revalidated, never dynamic (AD-5).
+ * /plans-pricing — a thin route (story 8.2, requirement 1): the body is
+ * features/pricing (PageHead, PlanGrid's PlanCard grid, the fine print, the plan
+ * checkout). The plans are koott-b data (story 8.1: GET /api/plans through
+ * lib/plans, cached 300 s under the `plans` tag, cleared by every staff change on
+ * /admin/plans); the intro and the fine print are edited in "Pages → Pricing"
+ * (site-config `site_pricing`, read by lib/pageContent under the `pages` tag) over
+ * the defaults in data/pricingPlans.js. A `plans` list stored in `site_pricing`
+ * is ignored. The page is the same for every visitor: revalidated, never dynamic
+ * (AD-5); who is signed in is known only in the browser.
  */
 
-import PricingPage from '@/components/PricingPage';
+import { Pricing } from '@/components/features/pricing';
 import { mergeSiteContent } from '@/lib/siteContent';
 import { readPageContent } from '@/lib/pageContent';
 import { readPlans } from '@/lib/plans';
@@ -35,7 +37,7 @@ export const metadata = {
 };
 
 export default async function PlansPricingPage() {
-  const [stored, { plans }] = await Promise.all([readPageContent('site_pricing'), readPlans()]);
+  const [stored, { plans, unavailable }] = await Promise.all([readPageContent('site_pricing'), readPlans()]);
   const { intro, fine } = mergeSiteContent(PRICING_DEFAULTS, stored);
-  return <PricingPage content={{ intro, plans, fine }} />;
+  return <Pricing intro={intro} plans={plans} fine={fine} unavailable={Boolean(unavailable)} />;
 }

@@ -59,6 +59,7 @@ export const DS_PATHS = [
   /^\/members-area\/[^/]+\/profile\/?$/, // A blog author's page (story 6.2)
   /^\/jobs(\/[^/]+)?\/?$/, // Careers and a job's page, on ServicePage's base (story 6.3)
   /^\/events(\/[^/]+)?\/?$/, // Events and an event's page, on ServicePage's base (story 6.3)
+  /^\/plans-pricing\/?$/, // Pricing, on PageHead, PlanGrid and PlanCard (story 8.2)
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */

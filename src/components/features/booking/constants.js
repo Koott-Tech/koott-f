@@ -14,7 +14,16 @@ export const STEP_EVENT = ['type', 'time', 'plan', 'about', 'review'];
 
 /** package_type -> { kind, sessions } (lib/sessionSlots packageKind) */
 export const readType = (p) => packageKind(p);
-export const itemKindOf = (p) => (p && readType(p).sessions > 1 ? 'package' : 'session');
+/**
+ * The funnel's item kinds (koott-b analytics/registry.js ITEM_KIND; story 8.2 adds
+ * `plan`, a Pricing plan bought on its own or a session booked from one).
+ */
+export const ITEM_KIND = Object.freeze({ session: 'session', package: 'package', plan: 'plan' });
+/** A session booked from a Pricing plan already bought counts as a package booking (as 4.2 sends it). */
+export const itemKindOf = (p) => {
+  if (p?.fromPlan) return ITEM_KIND.package;
+  return p && readType(p).sessions > 1 ? ITEM_KIND.package : ITEM_KIND.session;
+};
 
 // A stored number worth using (sign-up leaves a bare "+91" when none was given).
 export const usablePhone = (p) => (String(p || '').replace(/\D/g, '').length >= 8 ? String(p).trim() : '');

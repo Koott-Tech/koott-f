@@ -22,7 +22,7 @@ import { AboutPage } from '@/components/features/about';
 import { aboutFromStored } from '@/lib/aboutContent';
 // FAQ's preview is the page through the same mapping the site uses (story 6.1).
 import { FaqPage } from '@/components/features/faq';
-import PricingPage from '@/components/PricingPage';
+import { Pricing } from '@/components/features/pricing';
 // The footer's preview is the new footer through the same mapping the site uses (story 2.2).
 import { SiteFooterView, footerContent } from '@/components/site/SiteFooter';
 import { HOME_DEFAULTS } from '@/data/koottHomeContent';
@@ -257,7 +257,7 @@ const FOOTER_SECTIONS = [
 function PricingPreview({ content }) {
   const { data } = useApi(publicApi.plans.list);
   const plans = data?.data?.plans || [];
-  return <PricingPage content={{ ...content, plans }} />;
+  return <Pricing intro={content?.intro} fine={content?.fine} plans={plans} preview />;
 }
 
 /** In place of the old Plans section: where plans are edited (a link for admins, who may open it). */
