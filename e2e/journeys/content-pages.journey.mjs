@@ -19,10 +19,15 @@
 // /blog/<slug>, 25 author pages) at zero differences, from the journeys' mock
 // (its blog falls back to koott.in's recorded posts, categories and authors),
 // and a sample of them on the new frame with one h1 and the post's text in the
-// server's HTML. 6.3 adds its own.
+// server's HTML. 6.3 adds its 15 (/jobs and 9 roles; /event-list and /workshops,
+// which now take one 308 to /events and are held to live's /event-list entry
+// with /events as their own canonical (LANDING_ALIASES); 3 /event-details/<slug>
+// landing on /events/<slug>) at zero differences, the old addresses' single 308
+// hops, and the two pages' server HTML the same with and without the session.
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { LANDING_ALIASES } from '../seo/expectations.mjs';
 import { extractParity, parityDiffs } from '../seo/parity.mjs';
 import { MOCK_ORIGIN } from '../support/mock/api.mjs';
 import { E2E_REVALIDATE_SECRET } from '../support/mock/env.mjs';
@@ -78,6 +83,61 @@ test('the 6.2 pages (the blog) as the server sends them match the parity fixture
     }
   }
   expect(diffs, 'differences from the parity fixture').toEqual([]);
+});
+
+test('the 6.3 pages (careers and events) as the server sends them match the parity fixture (live koott.in)', async ({ request }) => {
+  const pages = FIXTURE.pages.filter((p) => p.story === '6.3');
+  expect(pages).toHaveLength(15);
+  const aliasOf = Object.fromEntries(Object.entries(LANDING_ALIASES).map(([landing, live]) => [live, landing]));
+  const diffs = [];
+  for (const fixture of pages) {
+    // /event-list moved: it lands on /events, which stands for it, and is its own canonical.
+    const moved = aliasOf[fixture.landing];
+    const want = moved ? { ...fixture, landing: moved, canonical: moved, og: { ...fixture.og, url: moved } } : fixture;
+    const res = await request.get(want.url);
+    if (res.status() !== 200) { diffs.push(`${want.url}: status ${res.status()}`); continue; }
+    if (new URL(res.url()).pathname !== encodeURI(want.landing) && decodeURIComponent(new URL(res.url()).pathname) !== want.landing) {
+      diffs.push(`${want.url}: landed on ${new URL(res.url()).pathname}; fixture ${want.landing}`);
+    }
+    const held = want.held || {};
+    for (const d of parityDiffs(want, extractParity(await res.text()))) {
+      if (!Object.keys(held).some((field) => d.startsWith(`${field}:`))) diffs.push(`${want.url} ${d}`);
+    }
+  }
+  expect(diffs, 'differences from the parity fixture').toEqual([]);
+});
+
+test('the 6.3 old addresses take exactly one 308 each', async ({ request }) => {
+  const hops = [
+    ['/career', '/jobs'],
+    ['/career/consultant-psychologist', '/jobs'],
+    ['/event-list', '/events'],
+    ['/workshops', '/events'],
+  ];
+  for (const [from, to] of hops) {
+    const res = await request.get(from, { maxRedirects: 0 });
+    expect(res.status(), from).toBe(308);
+    expect(new URL(res.headers().location, 'http://x').pathname, from).toBe(to);
+    const next = await request.get(to, { maxRedirects: 0 });
+    expect(next.status(), `${to} answers itself`).toBe(200);
+  }
+});
+
+test('/jobs and /events wear the new frame, keep one h1 and send the same HTML signed in or not', async ({ browser, baseURL, request }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const [path, h1] of [['/jobs', 'Careers at Koott'], ['/events', 'Upcoming Mental Health Workshops'], ['/jobs/e2e-consultant-psychologist', 'Consultant Psychologist']]) {
+    await test.step(path, async () => {
+      expect((await page.goto(path)).status()).toBe(200);
+      await expect(page.locator(ROOT)).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+      const plain = await (await request.get(path)).text();
+      const withCookie = await (await request.get(path, { headers: { cookie: `${SESSION_COOKIE}=e2e-token` } })).text();
+      expect(bodyOf(withCookie)).toBe(bodyOf(plain));
+    });
+  }
+  await context.close();
 });
 
 test('the 6.2 pages wear the new frame, keep one h1 (live\u2019s) and carry the post in the server HTML', async ({ browser, baseURL, request }) => {

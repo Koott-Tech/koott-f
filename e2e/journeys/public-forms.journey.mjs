@@ -1,5 +1,6 @@
 // Story 12.2 (koott-f half, requirement 4): the public forms' relays. /get-in-touch posts to
-// /api/contact and today's event page posts to /api/events/workshop-register; each Next
+// /api/contact and /api/events/workshop-register (kept for koott-b, H123; story 6.3
+// took the event page's form away) relay to koott-b; each Next
 // route calls koott-b (here the HTTP mock, which the Next server reaches directly) with
 // `x-koott-relay` (the journeys' test secret) and the X-Forwarded-For the visitor's request
 // arrived with, so koott-b's limits count the visitor. When koott-b refuses (429, or the
@@ -115,43 +116,37 @@ test('contact: koott-b answers 429 → its line, typed text kept', async ({ page
   expectRelayHeaders(calls[0]);
 });
 
-// ---- the event page → /api/events/workshop-register → koott-b -------------------------
+// ---- /api/events/workshop-register → koott-b -------------------------------------------
+// Story 6.3 took the old event page's form away (registration is now the signed-in
+// user's, events.journey.mjs); the route stays until koott-b retires it (H123), so its
+// relay is checked here by posting to it as the old form did.
 
-async function register(page, { email }) {
-  await page.goto(`/events/${WORKSHOP_EVENT_SLUG}`);
-  await page.getByRole('button', { name: 'Register', exact: true }).first().click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  await dialog.locator('#modal-fullName').fill('Journey Parent');
-  await dialog.locator('#modal-email').fill(email);
-  await dialog.locator('#modal-phone').fill('9000000002');
-  await dialog.getByRole('button', { name: 'Submit registration' }).click();
-  return dialog;
-}
+const WORKSHOP_BODY = (email) => ({
+  fullName: 'Journey Parent', email, countryCode: '+91', phone: '9000000002', eventSlug: WORKSHOP_EVENT_SLUG,
+});
 
-test('workshop: the registration reaches koott-b with the relay headers; the success view shows', async ({ page, baseURL, request }) => {
-  const { api } = await startJourney(page, { baseURL });
+const postWorkshop = (request, email) => request.post('/api/events/workshop-register', {
+  data: WORKSHOP_BODY(email), headers: { 'X-Forwarded-For': VISITOR_XFF },
+});
+
+test('workshop: the registration reaches koott-b with the relay headers; the route answers success', async ({ request }) => {
+  await setSwitches(request, OFF);
   const email = 'workshop-ok@e2e.test';
-  const dialog = await register(page, { email });
-  await expect(dialog.locator('#register-success-title')).toBeVisible();
-
+  const res = await postWorkshop(request, email);
+  expect(res.status()).toBe(200);
+  expect((await res.json()).success).not.toBe(false);
   const calls = await relayed(request, '/events/workshop-register', email);
   expect(calls).toHaveLength(1);
   expectRelayHeaders(calls[0]);
-  expect(calls[0].body).toEqual({
-    fullName: 'Journey Parent', email, countryCode: '+91', phone: '9000000002', eventSlug: WORKSHOP_EVENT_SLUG,
-  });
-  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+  expect(calls[0].body).toEqual(WORKSHOP_BODY(email));
 });
 
-test('workshop: koott-b answers 429 → its line in the form, typed text kept', async ({ page, baseURL, request }) => {
-  await startJourney(page, { baseURL });
+test('workshop: koott-b answers 429 → the route passes its status and line on', async ({ request }) => {
   await setSwitches(request, { workshopRateLimited: true });
   const email = 'workshop-429@e2e.test';
-  const dialog = await register(page, { email });
-  await expect(dialog.getByRole('alert').filter({ hasText: RATE_LIMITED_MESSAGE })).toBeVisible();
-  await expect(dialog.locator('#modal-email')).toHaveValue(email);
-  await expect(dialog.locator('#register-success-title')).toHaveCount(0);
+  const res = await postWorkshop(request, email);
+  expect(res.status()).toBe(429);
+  expect((await res.json()).message).toBe(RATE_LIMITED_MESSAGE);
   const calls = await relayed(request, '/events/workshop-register', email);
   expect(calls).toHaveLength(1);
   expectRelayHeaders(calls[0]);

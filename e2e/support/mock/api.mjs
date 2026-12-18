@@ -18,7 +18,7 @@ import {
   psychologistPackages, psychologistRange, psychologistSlots,
 } from './fixtures/therapists.mjs';
 import { assessmentList, betterParentingList, cmsPageBySlug, counsellingList } from './fixtures/pages.mjs';
-import { applyToJob, careerBySlug, careerList } from './fixtures/careers.mjs';
+import { JOBS, NO_TEAM_JOB, applyToJob, careerBySlug, careerList } from './fixtures/careers.mjs';
 import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   downloadReceipt, followUp, requestChange, rescheduleSession, sessionById, submitFeedback, switchTherapist,
@@ -127,7 +127,8 @@ export const ROUTES = [
   // Story 6.3: jobs with koott-b 6.4's team (fixtures/careers.mjs); a job it does not
   // have is looked up in koott.in's recorded ones, so the E6 parity journey reads every
   // live /jobs/<slug>. Both applications (the job's and 6.4's general one).
-  ['GET', '/careers', () => careerList()],
+  // The `careersNoTeam` switch adds a role with no team (careers.journey: All only).
+  ['GET', '/careers', (ctx) => careerList(ctx.state.switches.careersNoTeam ? [...JOBS, NO_TEAM_JOB] : JOBS)],
   ['GET', '/careers/slug/:slug', (ctx) => {
     const j = careerBySlug(ctx.params.slug);
     return j ? ctx.raw(200, { success: true, message: 'Career retrieved successfully', data: j }) : notFound(ctx, 'Career not found');
