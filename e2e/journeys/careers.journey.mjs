@@ -66,7 +66,13 @@ test('a role with no team shows under All only', async ({ page, baseURL, request
   await page.goto('/jobs');
   await expect(roles(page)).toHaveCount(6);
   for (const team of ['Clinical', 'Care team', 'Builders']) {
-    await page.getByRole('tab', { name: team }).click();
+    // A click that lands before the tabs hydrate does nothing (seen on Linux under
+    // amd64 emulation: "All" stayed selected), so click until the tab is selected.
+    const tab = page.getByRole('tab', { name: team });
+    await expect(async () => {
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(page.getByRole('tabpanel').getByRole('heading', { name: 'Operations Intern' })).toHaveCount(0);
   }
   await setSwitches(request, { careersNoTeam: false });

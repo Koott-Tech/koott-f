@@ -99,6 +99,9 @@ for (const width of [390, 1280]) {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
 
     test(`every part, axe and keyboard at ${width}`, async ({ page, baseURL }) => {
+      // One axe scan of the whole kit: 15 s on macOS, past 120 s on Linux under
+      // amd64 emulation (post-deploy run, 18 Dec).
+      test.setTimeout(300_000);
       const { api } = await startJourney(page, { baseURL });
 
       await test.step('the kit loads: noindex, no canonical', async () => {
