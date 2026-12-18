@@ -114,9 +114,38 @@ export const EDITED_FOOTER = (() => {
 })();
 
 /**
- * GET /site-config/:key → data: nothing stored, so each part keeps its shipped
- * default; site_footer answers EDITED_FOOTER while the `editedFooter` switch is on.
+ * The edited FAQ and About pages (story 6.1, requirement 3): with the mock's
+ * `editedFaq` / `editedAbout` switch on, site_faq / site_about answer these, as
+ * staff would publish them from "Pages → FAQ" / "Pages → About". The About
+ * edit also carries a field with no v3 block (story.title) and an unsafe
+ * founder photo, which the page leaves out.
  */
-export const siteConfig = (key, state = {}) => (
-  key === 'site_footer' && state.switches?.editedFooter ? { key, data: EDITED_FOOTER } : { key, data: null }
-);
+export const EDITED_FAQ = {
+  intro: { title: 'Frequently Asked Questions', lead: 'Edited intro line (e2e).' },
+  items: [
+    { q: 'Edited question one (e2e)?', a: 'Edited answer one (e2e).' },
+    { q: 'Edited question two (e2e)?', a: 'Edited answer two (e2e).' },
+    { q: 'A row with no answer (e2e)?', a: '' },
+  ],
+};
+
+export const EDITED_ABOUT = {
+  mission: { title: 'Edited mission line (e2e).' },
+  story: { title: 'A field with no v3 block (e2e)' },
+  leadership: {
+    title: 'Edited team heading (e2e)',
+    founder: { name: 'Faisal Vysam Purath', role: 'CEO and Founder', photo: 'javascript:alert(1)' },
+  },
+};
+
+/**
+ * GET /site-config/:key → data: nothing stored, so each part keeps its shipped
+ * default; site_footer, site_faq and site_about answer their edited copies
+ * while their switch is on.
+ */
+const EDITED = { site_footer: ['editedFooter', EDITED_FOOTER], site_faq: ['editedFaq', EDITED_FAQ], site_about: ['editedAbout', EDITED_ABOUT] };
+
+export const siteConfig = (key, state = {}) => {
+  const [flag, data] = EDITED[key] ?? [];
+  return flag && state.switches?.[flag] ? { key, data } : { key, data: null };
+};
