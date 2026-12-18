@@ -64,6 +64,8 @@ async function fillContact(page, { email }) {
 
 async function expectContactKept(page, email) {
   await expect(page.locator('#c-name')).toHaveValue('Journey Visitor');
+  await expect(page.locator('#c-phone')).toHaveValue('9000000001');
+  await expect(page.locator('#c-reason')).toContainText('General enquiry');
   await expect(page.locator('#c-email')).toHaveValue(email);
   await expect(page.locator('#c-msg')).toHaveValue('A test enquiry from the journeys.');
 }
@@ -72,9 +74,11 @@ test('contact: the enquiry reaches koott-b with the relay headers; the visitor i
   const { api } = await startJourney(page, { baseURL });
   const email = 'contact-ok@e2e.test';
   await fillContact(page, { email });
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('button', { name: 'Send message' }).click();
+  // Story 6.1: the thanks line and "Chat with us" replace the form.
   await expect(page.getByRole('status').filter({ hasText: 'Thanks — we’ll get back to you shortly.' })).toBeVisible();
-  await expect(page.locator('#c-name')).toHaveValue('');
+  await expect(page.getByRole('link', { name: 'Chat with us' })).toHaveAttribute('href', 'https://wa.me/918606040400');
+  await expect(page.locator('#c-name')).toHaveCount(0);
 
   const calls = await relayed(request, '/leads/inbound', email);
   expect(calls).toHaveLength(1);
@@ -90,8 +94,9 @@ test('contact: koott-b does not save the lead → "We couldn’t send that just 
   await setSwitches(request, { leadsDown: true });
   const email = 'contact-down@e2e.test';
   await fillContact(page, { email });
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'We couldn’t send that just now.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send message' }).click();
+  // Story 6.1: the route's line with today's care@koott.in, in the block above the button.
+  await expect(page.getByRole('alert').filter({ hasText: 'We couldn’t send that just now. Please email care@koott.in.' })).toBeVisible();
   await expectContactKept(page, email);
   expect(await relayed(request, '/leads/inbound', email)).toHaveLength(1);
 });
@@ -101,8 +106,8 @@ test('contact: koott-b answers 429 → its line, typed text kept', async ({ page
   await setSwitches(request, { leadsRateLimited: true });
   const email = 'contact-429@e2e.test';
   await fillContact(page, { email });
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await expect(page.getByRole('status').filter({ hasText: RATE_LIMITED_MESSAGE })).toBeVisible();
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: RATE_LIMITED_MESSAGE })).toBeVisible();
   await expectContactKept(page, email);
   const calls = await relayed(request, '/leads/inbound', email);
   expect(calls).toHaveLength(1);

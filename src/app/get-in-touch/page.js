@@ -1,4 +1,4 @@
-import ContactPage from '@/components/ContactPage';
+import { ContactPage } from '@/components/features/contact';
 import { buildMetadata, PAGE_SEO } from '@/lib/seo';
 
 export const metadata = buildMetadata(PAGE_SEO.contact);
@@ -12,4 +12,3 @@ export default function GetInTouch() {
     </>
   );
 }
-

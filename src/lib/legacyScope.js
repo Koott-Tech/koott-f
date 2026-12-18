@@ -53,6 +53,7 @@ export const DS_PATHS = [
   /^\/(assessments|better-parenting)(\/[^/]+)?\/?$/, // The CMS indexes and pages, on ServicePage (story 7.2)
   /^\/(privacy-policy|terms-and-conditions|refund-policy|therapy-agreement)\/?$/, // The legal pages, on LegalLayout (story 6.1)
   /^\/faq\/?$/, // FAQ, on PageHead and FaqSection (story 6.1)
+  /^\/get-in-touch\/?$/, // Contact, on ContactChannels and the form card (story 6.1)
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */

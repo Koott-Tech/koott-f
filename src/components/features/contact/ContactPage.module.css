@@ -1,0 +1,15 @@
+/* /get-in-touch (story 6.1): Phase 1 contact.html — the PageHead (padding
+   32/8, 56/16 from 1024; display 600 32/40, 40/48 from 768; the line
+   t-body-lg in the secondary colour), then the grid 24 apart, .8fr / 1.2fr and
+   48 apart from 1024, in a section with room below. */
+.root{padding-bottom:56px;color:var(--color-k-text-primary);}
+.head{display:flex;flex-direction:column;gap:12px;padding:32px 0 8px;}
+.headTitle{margin:0;font-size:32px;line-height:40px;font-weight:600;letter-spacing:-0.02em;color:var(--color-k-text-primary);}
+.lead{margin:0;max-width:620px;font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.grid{display:grid;gap:24px;align-items:start;padding-top:24px;}
+@media (min-width:768px){ .headTitle{font-size:40px;line-height:48px;} }
+@media (min-width:1024px){
+  .root{padding-bottom:80px;}
+  .head{padding:56px 0 16px;}
+  .grid{grid-template-columns:.8fr 1.2fr;gap:48px;padding-top:32px;}
+}
