@@ -753,7 +753,11 @@ const MY_SESSIONS_STATES = [
   {
     id: 'my-sessions-menu',
     name: 'My sessions · ⋮ menu open',
-    capture: (p) => p, // the screen: the menu pops over the page
+    // The open menu itself (its popover, border to border). The whole screen drew the
+    // next card's bottom-right corner one of two ways from load to load at 1400 (17 px,
+    // 2 loads in 10, at any worker count; not the menu's position, its animation or a
+    // partial repaint). The card is the my-sessions shots' subject; this state's is the menu.
+    capture: (p) => p.locator('[data-trigger="MenuTrigger"]').filter({ has: p.getByRole('menu', { name: 'Session options' }) }),
     act: async (p) => {
       await p.getByRole('button', { name: 'Session options' }).click();
       await menuOpen(p.getByRole('menu', { name: 'Session options' }));
