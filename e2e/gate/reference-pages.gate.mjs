@@ -141,7 +141,8 @@ const HOME_STATES = [
     name: 'Home · FAQ second question open',
     maskRing: true,
     act: async (p) => {
-      await p.getByRole('button', { name: 'Can I reschedule or cancel?' }).click();
+      // D2.4's FAQ shows one category at a time (General first); its second question.
+      await p.getByRole('button', { name: 'Who are the psychologists on Koott?' }).click();
       await toTop(p);
     },
   },
@@ -1056,8 +1057,9 @@ const LISTING_STATES = [
     act: async (p) => {
       await openListingSheet(p);
       const sheet = p.getByRole('dialog', { name: 'Filters' });
-      await sheet.locator('label', { hasText: /^Anxiety$/ }).click();
-      await sheet.locator('label', { hasText: /^Depression$/ }).click();
+      // D5.1 removed the Conditions pane; the shared sheet (D2.6) opens on Concerns, as Home's does.
+      await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
+      await sheet.locator('label', { hasText: 'Depressive disorders' }).click();
       await advance(p);
     },
     capture: (p) => p,
