@@ -398,13 +398,14 @@
 
 /* faq */
 .faq { display: flex; flex-direction: column; gap: var(--spacing-k-4); padding: 0 var(--pad); }
-.faqRow { display: flex; flex-direction: column; gap: var(--spacing-k-8); padding: var(--spacing-k-16) 0; border-bottom: 1px solid var(--line); }
+.faqRow { display: flex; flex-direction: column; padding: var(--spacing-k-16) 0; border-bottom: 1px solid var(--line); }
 .faqH { font: inherit; }
 .q { display: flex; align-items: center; gap: var(--spacing-k-12); width: 100%; text-align: left; font-size: 16px; font-weight: 500; line-height: 24px; color: var(--ink); }
 .q span { flex: 1; }
-.q svg { flex: none; width: 20px; height: 20px; color: var(--ink-mute); transition: transform var(--km-dur-swap) var(--km-ease-out); }
-.isOpen .q svg { transform: rotate(180deg); }
-.a { font-size: 14px; line-height: 20px; color: var(--ink-soft); }
+/* The chevron turns on .km-turn; the answer opens on .km-collapse, its 8 px
+   above inside the collapsing box (D7b, MO2 gap 14). */
+.q svg { flex: none; width: 20px; height: 20px; color: var(--ink-mute); }
+.a { padding-top: var(--spacing-k-8); font-size: 14px; line-height: 20px; color: var(--ink-soft); }
 
 /* media */
 .media { gap: var(--spacing-k-20); padding: 40px 0 24px; }
@@ -504,7 +505,6 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
   .bar::before,
   .pill,
   .tab i,
-  .q svg,
   .moreRound img { transition: none; }
 }
 

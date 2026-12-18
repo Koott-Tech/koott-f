@@ -15,7 +15,6 @@
 .chip:focus-visible,.qRow:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 .list{display:flex;flex-direction:column;gap:8px;}
 .q{display:flex;flex-direction:column;padding:18px 18px 18px 20px;border-radius:20px;corner-shape:var(--k-corner);background:var(--k-neutral-0);}
-.q.isOpen{gap:10px;}
 .qHeading{margin:0;font:inherit;}
 .qRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-radius:8px;}
 .qText{flex:1 0 0;min-width:0;font-size:16px;font-weight:500;line-height:22px;color:var(--k-neutral-900);}
@@ -23,7 +22,8 @@
   flex:none;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;
   background:var(--k-warm-surface);font-size:18px;font-weight:500;line-height:20px;color:var(--k-neutral-900);
 }
-.answer{margin:0;font-size:15px;font-weight:400;line-height:22px;color:var(--k-neutral-600);}
+/* The 10 above the answer sits inside the collapsing box, so it opens with it. */
+.answer{margin:0;padding-top:10px;font-size:15px;font-weight:400;line-height:22px;color:var(--k-neutral-600);}
 @media (min-width:768px){
   .section{padding:72px var(--home-gutter,32px);align-items:center;}
   .chips,.list{width:100%;max-width:var(--home-content,744px);margin:0;}

@@ -9,6 +9,10 @@
  * Figma draws it, and one opens at a time.
  *
  * Props: `groups` ([{ id, label, items: [{ q, a }] }]; homeFaqGroups() by default).
+ *
+ * Motion (D7b, MO2 gap 14): an answer opens and closes on .km-collapse (grid
+ * rows over 240 ms, the text fading with it; closed answers are inert and
+ * hidden from assistive tech) and the + / − crosses over on .km-swap.
  */
 
 import { useId, useState } from 'react';
@@ -56,10 +60,14 @@ export default function HomeFaq({ groups = DEFAULT_GROUPS }) {
                   onClick={() => setOpen(isOpen ? -1 : i)}
                 >
                   <span className={s.qText}>{f.q}</span>
-                  <span className={s.toggle} aria-hidden="true">{isOpen ? '−' : '+'}</span>
+                  <span className={s.toggle} aria-hidden="true">
+                    <span className="km-swap" key={isOpen ? 'open' : 'shut'}>{isOpen ? '−' : '+'}</span>
+                  </span>
                 </button>
               </h3>
-              <p className={s.answer} id={answerId} hidden={!isOpen}>{f.a}</p>
+              <div className="km-collapse" data-open={isOpen} id={answerId} aria-hidden={!isOpen} inert={!isOpen}>
+                <div><p className={s.answer}>{f.a}</p></div>
+              </div>
             </div>
           );
         })}

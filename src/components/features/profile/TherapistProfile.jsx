@@ -76,7 +76,7 @@ const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.67, strokeLinec
 const I = {
   back: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 15 7.5 10l5-5" {...S} /></svg>,
   share: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.5 10v3.5c0 1.4 0 2.1-.27 2.64a2.5 2.5 0 0 1-1.1 1.09c-.53.27-1.23.27-2.63.27h-7c-1.4 0-2.1 0-2.64-.27a2.5 2.5 0 0 1-1.09-1.1C2.5 15.6 2.5 14.9 2.5 13.5V10M13.33 5.83 10 2.5m0 0L6.67 5.83M10 2.5v10" {...S} /></svg>,
-  chevDown: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" {...S} /></svg>,
+  chevDown: <svg viewBox="0 0 20 20" aria-hidden="true" className="km-turn"><path d="m5 7.5 5 5 5-5" {...S} /></svg>,
   arrowRight: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.33 8h9.34m0 0L8 3.33M12.67 8 8 12.67" {...S} strokeWidth={1.33} /></svg>,
   play: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.3v11.4l9.2-5.7-9.2-5.7Z" fill="currentColor" /></svg>,
   pause: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5h2.6v11H6.5zM10.9 4.5h2.6v11h-2.6z" fill="currentColor" /></svg>,
@@ -541,7 +541,12 @@ export default function TherapistProfile({ therapist, bookHref }) {
                             <span>{f.q}</span>{I.chevDown}
                           </button>
                         </h3>
-                        {openFaq === i && f.a && <p className={styles.a}>{f.a}</p>}
+                        {/* D7b (MO2 gap 14): opens and closes on .km-collapse; the chevron turns on .km-turn. */}
+                        {f.a && (
+                          <div className="km-collapse" data-open={openFaq === i} aria-hidden={openFaq !== i} inert={openFaq !== i}>
+                            <div><p className={styles.a}>{f.a}</p></div>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
