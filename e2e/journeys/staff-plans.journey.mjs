@@ -23,14 +23,21 @@ import { scanScreen } from './support/axe.mjs';
 const WHATS_NEW_VERSION = readFileSync(new URL('../../src/components/admin/tour/tours.js', import.meta.url), 'utf8')
   .match(/WHATS_NEW_VERSION = '([^']+)'/)[1];
 
-/** What each Pricing card said before 8.1 (the old PRICING_PLANS, rendered). */
+/**
+ * What each Pricing card said before 8.1 (the old PRICING_PLANS, rendered). Story
+ * 8.2 moved the page onto PlanCard and changed only the buttons: the four wellbeing
+ * plans have no sessions yet, so they can't be bought online and say "Ask about this
+ * plan" (WhatsApp). The cards are compared as the first six: a parallel plan journey
+ * may add its made-up buyable plans after them (the mock's buyablePlans switch).
+ */
+const ASK = 'Ask about this plan';
 const CARDS_BEFORE_8_1 = [
-  ['Single Session', '₹749 per session', '50 minute session', ['Counselling or Psychotherapy', 'One 50-minute session', 'Choose your own therapist'], 'Buy Now'],
-  ['3 Session Pack', 'Contact us', 'Three sessions', ['Three counselling sessions', 'Use them at your own pace'], 'Ask about this plan'],
-  ['Well being', '₹4,999', 'Valid for 45 days', ['With a junior psychologist', 'Valid for 45 days', 'Koottukaari'], 'Buy Now'],
-  ['Well Being +', '₹7,499', 'Valid for 90 days', ['Valid for 90 days', 'Koottukaari'], 'Buy Now'],
-  ['Wellbeing', '₹6,999', 'Valid for 45 days', ['With a junior psychologist', 'Valid for 45 days', 'Koottukaari +'], 'Buy Now'],
-  ['Wellbeing +', '₹9,999', 'Valid for 90 days', ['With a senior psychologist', 'Valid for 90 days', 'Koottukaari +'], 'Buy Now'],
+  ['Single Session', '₹749per session', '50 minute session', ['Counselling or Psychotherapy', 'One 50-minute session', 'Choose your own therapist'], 'Buy Now'],
+  ['3 Session Pack', 'Contact us', 'Three sessions', ['Three counselling sessions', 'Use them at your own pace'], ASK],
+  ['Well being', '₹4,999', 'Valid for 45 days', ['With a junior psychologist', 'Valid for 45 days', 'Koottukaari'], ASK],
+  ['Well Being +', '₹7,499', 'Valid for 90 days', ['Valid for 90 days', 'Koottukaari'], ASK],
+  ['Wellbeing', '₹6,999', 'Valid for 45 days', ['With a junior psychologist', 'Valid for 45 days', 'Koottukaari +'], ASK],
+  ['Wellbeing +', '₹9,999', 'Valid for 90 days', ['With a senior psychologist', 'Valid for 90 days', 'Koottukaari +'], ASK],
 ];
 const ORDER = ['Single Session', '3 Session Pack', 'Well being', 'Well Being +', 'Wellbeing', 'Wellbeing +', 'Family Pack (e2e)', 'Starter Pack (e2e)'];
 
@@ -111,15 +118,15 @@ test.describe('Plans (story 8.1)', () => {
     const res = await page.goto('/plans-pricing');
     expect(res.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose your pricing plan');
-    const cards = await page.locator('article.kpp-card').evaluateAll((els) => els.map((c) => [
+    const cards = await page.locator('[data-plan-card]').evaluateAll((els) => els.slice(0, 6).map((c) => [
       c.querySelector('h2').textContent,
-      c.querySelector('.kpp-price').textContent,
-      c.querySelector('.kpp-note')?.textContent ?? null,
-      [...c.querySelectorAll('li')].map((li) => li.textContent),
-      c.querySelector('a').textContent,
+      c.querySelector('[data-plan-price]').textContent,
+      c.querySelector('[data-plan-note]')?.textContent ?? null,
+      [...c.querySelectorAll('[data-plan-include]')].map((li) => li.textContent),
+      c.querySelector('a, button').textContent,
     ]));
     expect(cards).toEqual(CARDS_BEFORE_8_1);
-    await expect(page.locator('article.kpp-card.is-on h2')).toHaveText(['Wellbeing']);
+    await expect(page.locator('[data-plan-card][data-highlight] h2')).toHaveText(['Wellbeing']);
     await expect(page.getByText('Family Pack (e2e)')).toHaveCount(0);
   });
 

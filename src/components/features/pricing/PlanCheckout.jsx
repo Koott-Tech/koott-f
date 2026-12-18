@@ -11,7 +11,7 @@
  *   paying      Pay says "Starting payment…" while the order is made and Razorpay opens
  *   confirming  "Payment received — confirming…" (Booking's words) while koott-b confirms
  *   ready       "Your plan is ready", "Valid until <date>", "Book a session", "See my plans"
- *   pending     paid, confirm not answered: the plan is added by the webhook
+ *   pending     paid, confirm not answered: "Payment received" (the webhook adds the plan, H82)
  *   failed      "Payment didn't go through" with "Try again"; nothing was granted
  *
  * A PRICE_NOT_SET refusal shows koott-b's message and "Chat with us" in place of Pay.
@@ -43,7 +43,8 @@ export function planFacts(plan) {
 export const askAboutText = (name) => (name ? `Hi Koott, I'd like to know about the ${name} plan.` : "Hi Koott, I'd like to know about your plans.");
 
 export const READY_TITLE = 'Your plan is ready';
-export const PENDING_TEXT = 'Your payment went through. We are adding the plan to your account, and it will be in My plans in a few minutes.';
+export const PENDING_TITLE = 'Payment received';
+export const PENDING_TEXT = 'We are adding the plan to your account. It will be in My plans in a few minutes.';
 
 const TICK = (
   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
@@ -66,7 +67,7 @@ export function PlanCheckout({ checkout }) {
     body = (
       <div className={s.outcome} data-plan-checkout="ready">
         <span className={s.tick}>{TICK}</span>
-        <h3 className={s.outcomeTitle}>{READY_TITLE}</h3>
+        <h3 className={s.outcomeTitle}>{stage === 'ready' ? READY_TITLE : PENDING_TITLE}</h3>
         <p className={s.outcomeText}>{stage === 'ready' ? (valid || plan?.name) : PENDING_TEXT}</p>
       </div>
     );

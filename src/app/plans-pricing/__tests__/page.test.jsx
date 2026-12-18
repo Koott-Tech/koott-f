@@ -68,9 +68,9 @@ afterAll(() => { process.env = ENV; });
 const cards = () => [...document.querySelectorAll('[data-plan-card]')];
 const cardText = (card) => [
   within(card).getByRole('heading', { level: 2 }).textContent,
-  card.querySelector('.price').textContent,
-  card.querySelector('.note')?.textContent ?? null,
-  [...card.querySelectorAll('.include')].map((li) => li.textContent),
+  card.querySelector('[data-plan-price]').textContent,
+  card.querySelector('[data-plan-note]')?.textContent ?? null,
+  [...card.querySelectorAll('[data-plan-include]')].map((li) => li.textContent),
   within(card).getByRole(/Buy Now/.test(card.textContent) && !card.querySelector('a') ? 'button' : 'link').textContent,
 ];
 

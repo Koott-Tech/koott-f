@@ -50,16 +50,16 @@ export function PlanCard({
       <div className={styles.top}>
         {name ? <H className={styles.name}>{name}</H> : null}
         {label ? <span className={styles.label}>{label}</span> : null}
-        <span className={styles.price}>
+        <span className={styles.price} data-plan-price="">
           <span className={styles.value}>{shown}</span>
           {unit ? <span className={styles.unit}>{unit}</span> : null}
         </span>
-        {note ? <p className={styles.note}>{note}</p> : null}
+        {note ? <p className={styles.note} data-plan-note="">{note}</p> : null}
       </div>
       <div className={styles.body}>
         <div className={styles.includes}>
           {includes.map((t) => (
-            <span className={styles.include} key={t}><Check />{t}</span>
+            <span className={styles.include} key={t} data-plan-include=""><Check />{t}</span>
           ))}
         </div>
         {cta ? <PlanCta cta={cta} /> : null}
