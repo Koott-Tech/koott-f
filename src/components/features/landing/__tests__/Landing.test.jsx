@@ -93,3 +93,26 @@ test('the WhatsApp link keeps its number and message', async () => {
   expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=Hi%20Koott%2C%20I%20would%20like%20to%20know%20about%20/);
   expect(wa).toHaveAttribute('target', '_blank');
 });
+
+test('FAQ: all closed at first; a question opens its answer on .km-collapse and closes it again (D8)', async () => {
+  await draw();
+  const faqs = (anxiety.content.faqs || []).slice(0, 6);
+  expect(faqs.length).toBeGreaterThan(1);
+  const box = (f) => screen.getByText(f.a).closest('.km-collapse');
+  const row = (f) => screen.getByRole('button', { name: f.q });
+  for (const f of faqs) {
+    expect(row(f)).toHaveAttribute('aria-expanded', 'false');
+    expect(box(f)).toHaveAttribute('data-open', 'false');
+    expect(box(f)).toHaveAttribute('aria-hidden', 'true');
+  }
+  await userEvent.click(row(faqs[0]));
+  expect(row(faqs[0])).toHaveAttribute('aria-expanded', 'true');
+  expect(row(faqs[0])).toHaveAttribute('aria-controls', box(faqs[0]).id);
+  expect(box(faqs[0])).toHaveAttribute('data-open', 'true');
+  expect(box(faqs[0])).not.toHaveAttribute('inert');
+  await userEvent.click(row(faqs[1]));
+  expect(box(faqs[0])).toHaveAttribute('data-open', 'false');
+  expect(box(faqs[1])).toHaveAttribute('data-open', 'true');
+  await userEvent.click(row(faqs[1]));
+  expect(box(faqs[1])).toHaveAttribute('data-open', 'false');
+});

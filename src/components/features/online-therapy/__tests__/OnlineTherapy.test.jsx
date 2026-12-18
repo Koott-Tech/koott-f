@@ -75,10 +75,13 @@ test('the sections, in the Figma order', () => {
   ]);
 });
 
-test('a filter chip opens the sheet on its pane; Apply opens the listing with the choice in the URL (Q4)', async () => {
+test('the shared filter (D2.6, D8): Concerns · Expertise · Language · Availability; a chip opens its pane; Apply opens the listing with the choice in the URL (Q4)', async () => {
   const user = userEvent.setup();
   render(<OnlineTherapy initial={initial} />);
-  await user.click(within(screen.getByRole('group', { name: 'Filters' })).getByRole('button', { name: 'Expertise' }));
+  const row = within(screen.getByRole('group', { name: 'Filters' }));
+  for (const name of ['Concerns', 'Expertise', 'Language', 'Availability']) expect(row.getByRole('button', { name })).toBeInTheDocument();
+  expect(row.queryByRole('button', { name: 'Price' })).toBeNull();
+  await user.click(row.getByRole('button', { name: 'Concerns' }));
   expect(screen.getByRole('dialog', { name: 'Filters' })).toHaveAttribute('data-open-on', 'expertise');
   await user.click(screen.getByRole('button', { name: 'Apply Filter' }));
   expect(push).toHaveBeenCalledWith('/book-malayali-psychologists?expertise=anxiety&price=under-1000');
@@ -95,24 +98,30 @@ test('each topic card links to its condition page; a chip picks its card', async
   expect(chips.getByRole('button', { name: 'Anxiety' })).toHaveAttribute('aria-pressed', 'false');
 });
 
+// An answer sits in a .km-collapse (D8): open, or closed (inert and hidden from assistive tech).
+const isShown = (text) => {
+  const box = screen.getByText(text).closest('.km-collapse');
+  return box.getAttribute('data-open') === 'true' && box.getAttribute('aria-hidden') === 'false' && !box.hasAttribute('inert');
+};
+
 test('FAQ: each tab shows its own questions, the first open; a question opens and closes', async () => {
   const user = userEvent.setup();
   render(<OnlineTherapy initial={initial} />);
   const panel = () => screen.getByRole('tabpanel');
   const first = FAQ_TABS[0].items;
   expect(within(panel()).getByRole('button', { name: first[0].q })).toHaveAttribute('aria-expanded', 'true');
-  expect(screen.getByText(first[0].a)).toBeInTheDocument();
+  expect(isShown(first[0].a)).toBe(true);
   await user.click(within(panel()).getByRole('button', { name: first[1].q }));
-  expect(screen.getByText(first[1].a)).toBeInTheDocument();
-  expect(screen.queryByText(first[0].a)).toBeNull();
+  expect(isShown(first[1].a)).toBe(true);
+  expect(isShown(first[0].a)).toBe(false);
   await user.click(within(panel()).getByRole('button', { name: first[1].q }));
-  expect(screen.queryByText(first[1].a)).toBeNull();
+  expect(isShown(first[1].a)).toBe(false);
 
   await user.click(screen.getByRole('tab', { name: 'Cost' }));
   expect(screen.getByRole('tab', { name: 'Cost' })).toHaveAttribute('aria-selected', 'true');
   const cost = FAQ_TABS[2].items;
   expect(within(panel()).getAllByRole('button').map((b) => b.textContent.replace(/[+−]$/, ''))).toEqual(cost.map((f) => f.q));
-  expect(screen.getByText(cost[0].a)).toBeInTheDocument();
+  expect(isShown(cost[0].a)).toBe(true);
 
   // Arrow keys move between the tabs.
   await user.keyboard('{ArrowLeft}');

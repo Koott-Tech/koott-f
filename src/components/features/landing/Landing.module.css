@@ -251,7 +251,8 @@
   display:flex;align-items:center;gap:12px;width:100%;padding:16px 0;text-align:left;
   font-size:14px;font-weight:500;line-height:20px;color:var(--ink);
 }
-.faqRow span{flex:1;min-width:0;}
+.faqRow > span:first-child{flex:1;min-width:0;}
+.faqSign{flex:none;display:flex;}
 .faqRow svg{flex:none;width:20px;height:20px;}
 .faqItem + .faqItem{border-top:1px solid var(--line);}
 .faqA{padding:0 0 16px;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}

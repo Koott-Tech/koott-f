@@ -312,12 +312,13 @@
 .faqTab.isOn{background:var(--k-neutral-800);color:var(--k-neutral-0);}
 .faqTab:focus-visible{border-radius:9999px;}
 .faqList{width:100%;border-top:1px solid var(--line);}
-.q{display:flex;flex-direction:column;gap:10px;padding:22px 0;border-bottom:1px solid var(--line);}
+.q{display:flex;flex-direction:column;padding:22px 0;border-bottom:1px solid var(--line);}
 .qHead{font:inherit;}
 .qRow{display:flex;align-items:center;gap:16px;width:100%;text-align:left;color:var(--ink);font-weight:500;}
 .qText{flex:1;min-width:0;font-size:18px;line-height:24px;}
 .qSign{flex:none;font-size:24px;line-height:30px;letter-spacing:-.24px;}
-.qA{font-size:16px;font-weight:400;line-height:24px;color:var(--ink-soft);}
+/* The 10 above the answer sits inside the collapsing box, so it opens with it (D8). */
+.qA{margin:0;padding-top:10px;font-size:16px;font-weight:400;line-height:24px;color:var(--ink-soft);}
 
 @media (prefers-reduced-motion:reduce){
   .topicChip,.dot{transition-duration:1ms;}

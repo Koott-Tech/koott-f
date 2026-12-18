@@ -12,7 +12,9 @@
  *   hero          the bar (menu · logo · Log In), the page's one h1, "Find my
  *                 therapist", three ticks, the round sofa-call illustration
  *   trust         Home's cream panel: points, two numbers, curated reviews (3.13)
- *   therapists    "Therapists who get it", the shared FilterChipRow (Q4: a choice
+ *   therapists    "Therapists who get it", the one therapist filter Home and the
+ *                 listing draw (composites/TherapistFilters, D2.6, D8: Filters ·
+ *                 Concerns · Expertise · Language · Availability; Q4: a choice
  *                 opens the listing with it in the URL), three TherapistCards from
  *                 the list Home reads, "See all therapists"
  *   topics        "Therapy can help with": chips over a scroll-snap row of cards,
@@ -32,7 +34,6 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { UNSAFE_PortalProvider } from 'react-aria';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
@@ -40,19 +41,14 @@ import AuthModal from '@/components/features/login/AuthModal';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { useFrameSession } from '@/components/site/useFrameSession';
 import { TherapistCard } from '@/components/composites/TherapistCard';
-import { FilterChipRow } from '@/components/composites/FilterChipRow';
-import { FilterSheet } from '@/components/composites/FilterSheet';
+import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
 import { applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
-import { profileSlug, therapistSlug } from '@/lib/therapistSlug';
-import { bookHref, profileHref } from '@/lib/therapistCards';
+import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { useHydrated } from '@/lib/useHydrated';
 import { relativeDate } from '@/lib/relativeDate';
 import { nextIstDays } from '@/lib/nextAvailable';
 import { whatsappUrl } from '@/lib/contact';
-import { PRICE_BANDS } from '@/lib/filters/priceBands';
-import { AVAILABILITY_OPTIONS, expertiseOptions, languageOptions } from '@/lib/filters/therapistFilters';
 import { LISTING_PATH, listingHref } from '@/lib/filters/listingUrl';
-import { track } from '@/analytics';
 import {
   FAQ_TABS, FAQ_TITLE, HELP, HERO, HOW_TITLE, OUTCOMES, OUTCOMES_HEAD, STEPS, STORIES, STORIES_TITLE,
   THERAPISTS, TOPICS, TOPICS_HEAD, TRUST_POINTS, TRUST_STATS,
@@ -64,14 +60,8 @@ const ART = '/design/home2';
 const OWN = '/design/online-therapy';
 /** Cards drawn on the page; "See all therapists" has the rest. */
 const CARD_COUNT = 3;
-
-/* The chips, in Home's order, and the sheet's rail labels. */
-const CHIPS = [
-  { id: 'expertise', label: 'Expertise', pane: 'Expertise' },
-  { id: 'language', label: 'Language', pane: 'Languages' },
-  { id: 'availability', label: 'Availability', pane: 'Availability' },
-  { id: 'price', label: 'Price', pane: 'Price' },
-];
+/** Nothing is applied on this page: a choice opens the listing (Q4). */
+const EMPTY = Object.freeze({});
 
 const ICONS = {
   clinical: <path fillRule="evenodd" clipRule="evenodd" d="M9.76186 0.907025C9.91995 0.884182 10.0805 0.884182 10.2386 0.907025C10.4208 0.933352 10.5903 0.997397 10.7249 1.04825L10.761 1.06185L15.338 2.77811C15.8528 2.97032 16.305 3.13912 16.6531 3.44597C16.9577 3.71441 17.1924 4.05298 17.3368 4.43244C17.5018 4.8662 17.5011 5.34879 17.5003 5.89833L17.5002 9.99989C17.5002 12.3554 16.2191 14.3192 14.8343 15.7619C13.4403 17.2142 11.8452 18.24 11.0018 18.7321L10.9677 18.7521C10.8137 18.8425 10.614 18.9598 10.3497 19.0165C10.1335 19.0628 9.86697 19.0628 9.65075 19.0165C9.38649 18.9598 9.18671 18.8425 9.0328 18.7521L8.99864 18.7321C8.15522 18.24 6.56019 17.2142 5.1661 15.7619C3.7813 14.3192 2.50022 12.3554 2.50022 9.99989L2.50011 5.89833C2.49931 5.3488 2.49861 4.8662 2.66367 4.43244C2.80806 4.05298 3.0427 3.71441 3.34729 3.44597C3.69548 3.13912 4.1476 2.97032 4.66242 2.77811L9.23945 1.06185L9.27552 1.04825C9.41014 0.997398 9.57967 0.933352 9.76186 0.907025ZM13.5061 8.08926C13.8316 7.76382 13.8316 7.23618 13.5061 6.91074C13.1807 6.58531 12.6531 6.58531 12.3276 6.91074L9.16687 10.0715L8.08946 8.99408C7.76402 8.66864 7.23638 8.66864 6.91095 8.99408C6.58551 9.31952 6.58551 9.84715 6.91095 10.1726L8.57761 11.8393C8.90305 12.1647 9.43069 12.1647 9.75613 11.8393L13.5061 8.08926Z" />,
@@ -79,32 +69,6 @@ const ICONS = {
   language: <><path d="M7.49998 2.5C7.49998 2.03976 7.12688 1.66667 6.66665 1.66667C6.20641 1.66667 5.83331 2.03976 5.83331 2.5V3.33333H1.66665C1.20641 3.33333 0.833314 3.70643 0.833314 4.16667C0.833314 4.6269 1.20641 5 1.66665 5H8.56593C8.17812 6.64558 7.52632 8.16394 6.6467 9.51082C5.90559 8.81513 5.27709 7.98704 4.93428 7.17567C4.75516 6.75172 4.26627 6.55325 3.84232 6.73237C3.41837 6.91149 3.2199 7.40038 3.39902 7.82433C3.86047 8.9165 4.68384 9.98413 5.64565 10.8546C4.46033 12.2554 2.9922 13.4107 1.29579 14.2537C0.883638 14.4586 0.715565 14.9587 0.920385 15.3709C1.12521 15.783 1.62536 15.9511 2.03751 15.7463C3.9676 14.7871 5.63241 13.4674 6.96963 11.8698C7.30862 12.0865 7.65192 12.2741 7.9918 12.4268C8.41162 12.6154 8.90484 12.428 9.09346 12.0082C9.28207 11.5884 9.09464 11.0951 8.67483 10.9065C8.44154 10.8017 8.20537 10.6753 7.97049 10.5308C9.06106 8.89132 9.84611 7.02473 10.2735 5H11.6666C12.1269 5 12.5 4.6269 12.5 4.16667C12.5 3.70643 12.1269 3.33333 11.6666 3.33333H9.59707C9.58721 3.33316 9.57737 3.33316 9.56756 3.33333H7.49998V2.5Z" /><path fillRule="evenodd" clipRule="evenodd" d="M14.2936 7.75672C13.9502 7.59089 13.5498 7.59089 13.2064 7.75672C12.9077 7.90097 12.7457 8.15232 12.6653 8.28758C12.581 8.42929 12.4945 8.61019 12.4096 8.78789L10.0166 13.7914C10.0112 13.8021 10.006 13.8129 10.0011 13.8238L8.41488 17.1404C8.21631 17.5556 8.39191 18.0532 8.80711 18.2517C9.22231 18.4503 9.71986 18.2747 9.91844 17.8595L11.286 15H16.2139L17.5815 17.8595C17.7801 18.2747 18.2777 18.4503 18.6929 18.2517C19.1081 18.0532 19.2837 17.5556 19.0851 17.1404L17.4989 13.8238C17.494 13.8129 17.4888 13.8021 17.4834 13.7914L15.0904 8.78789C15.0055 8.61022 14.919 8.42928 14.8347 8.28758C14.7542 8.15232 14.5923 7.90097 14.2936 7.75672ZM13.75 9.84807L15.4168 13.3333H12.0831L13.75 9.84807Z" /></>,
 };
 const STAR = <path d="M7.37659 1.0358C7.13839 0.922229 6.86164 0.922229 6.62344 1.0358C6.41751 1.13399 6.30397 1.30446 6.24672 1.39798C6.18752 1.49466 6.12676 1.61782 6.06754 1.73786L4.81003 4.28545L1.99716 4.69659C1.86475 4.71591 1.72889 4.73574 1.61869 4.76224C1.51208 4.78788 1.31496 4.84332 1.1581 5.0089C0.97663 5.20045 0.891287 5.46365 0.925832 5.72524C0.955694 5.95136 1.08277 6.11192 1.15405 6.19524C1.22774 6.28136 1.32612 6.37714 1.422 6.47049L3.45654 8.45214L2.97648 11.2511C2.95382 11.3831 2.93057 11.5185 2.92162 11.6315C2.91296 11.7409 2.90459 11.9455 3.0135 12.1461C3.13948 12.378 3.36341 12.5406 3.62291 12.5888C3.84727 12.6303 4.03935 12.5591 4.14064 12.5171C4.24537 12.4736 4.36695 12.4097 4.48546 12.3473L7.00001 11.0249L9.51458 12.3473C9.63308 12.4097 9.75466 12.4736 9.85939 12.5171C9.96068 12.5591 10.1528 12.6303 10.3771 12.5888C10.6366 12.5406 10.8606 12.378 10.9865 12.1461C11.0954 11.9455 11.0871 11.7409 11.0784 11.6315C11.0695 11.5185 11.0462 11.3831 11.0236 11.2512L10.5435 8.45214L12.5781 6.47047C12.6739 6.37713 12.7723 6.28135 12.846 6.19524C12.9173 6.11192 13.0443 5.95136 13.0742 5.72524C13.1087 5.46365 13.0234 5.20045 12.8419 5.0089C12.6851 4.84332 12.488 4.78788 12.3813 4.76224C12.2711 4.73574 12.1353 4.71591 12.0029 4.69658L9.19 4.28545L7.93251 1.73791C7.87328 1.61786 7.81251 1.49467 7.75331 1.39798C7.69606 1.30446 7.58252 1.13399 7.37659 1.0358Z" />; /* Figma star-01 (solid) */
-
-// Slugs ("bipolar-disorder") become "Bipolar Disorder"; written-out labels stay (as Home).
-const titleCase = (v) => (/[A-Z ]/.test(String(v || '')) ? String(v) : String(v || '')
-  .replace(/[-_]+/g, ' ')
-  .replace(/\b\w/g, (c) => c.toUpperCase())
-  .replace(/\bAdhd\b/i, 'ADHD')
-  .replace(/\bOcd\b/i, 'OCD'));
-
-/** A public list row → the card's shape (as Home maps it). */
-const toCard = (p) => {
-  const tags = Array.isArray(p.area_of_expertise) ? p.area_of_expertise : [];
-  return {
-    id: p.id,
-    slug: therapistSlug(p),
-    pageSlug: profileSlug(p),
-    name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
-    role: p.designation || p.specialist_category || '',
-    photo: p.cover_image_url || p.profile_picture_url || null,
-    voice: p.voice_intro_url || null,
-    years: Number(p.experience_years) || 0,
-    price: Number(p.individual_session_price || p.price) || 0,
-    languages: Array.isArray(p.languages) && p.languages.length ? p.languages : ['Malayalam', 'English'],
-    tags: tags.map(titleCase),
-    expertise: Array.isArray(p.expertise) ? p.expertise.map(String) : [],
-  };
-};
 
 /** "Anxiety · 6 sessions" — whatever the review has. */
 const reviewMeta = (r) => [
@@ -177,7 +141,6 @@ export default function OnlineTherapy({ initial = null }) {
   const skinRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
-  const [sheet, setSheet] = useState({ open: false, on: null });
   const [faqTab, setFaqTab] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
   const tabRefs = useRef([]);
@@ -191,29 +154,25 @@ export default function OnlineTherapy({ initial = null }) {
   const rawOrder = initial?.order;
   const rawList = initial?.list;
   const order = useMemo(() => orderFromList(rawOrder), [rawOrder]);
-  const all = useMemo(() => (rawList ? applyTherapistOrder(rawList, order).map(toCard) : []), [rawList, order]);
+  const all = useMemo(() => (rawList ? applyTherapistOrder(rawList, order).map(toListCard) : []), [rawList, order]);
   const cards = all.slice(0, CARD_COUNT);
   const faces = all.filter((c) => c.photo).slice(0, 3);
   const reviews = Array.isArray(initial?.reviews) ? initial.reviews : [];
   // The next four days in IST, after hydration only (the visitor's clock, not the server's).
   const days = useMemo(() => (hydrated ? nextIstDays(4) : null), [hydrated]);
 
-  /* The filter sheet's panes, as Home builds them. Applying opens the listing with
-     the choice in its URL (Q4); nothing is applied on this page. */
-  const panes = useMemo(() => {
-    const by = {
-      expertise: expertiseOptions(initial?.expertise, all),
-      language: languageOptions(all),
-      availability: AVAILABILITY_OPTIONS,
-      price: PRICE_BANDS.map(({ value, label }) => ({ value, label })),
-    };
-    return CHIPS.map((c) => ({ id: c.id, label: c.pane, options: by[c.id] }));
-  }, [all, initial?.expertise]);
-  const chips = CHIPS.map((c) => ({ id: c.id, label: c.label, count: 0 }));
-  const applyFilters = (next, changed) => {
-    changed.forEach((id) => track('filter_applied', { filter: id, value: (next[id] || []).join(',') }));
-    router.push(listingHref(next));
-  };
+  /* The filter's panes, Home's and the listing's own (D2.6, D8): Concerns from
+     koott-b's Expertise vocabulary (+ Child & teen), Expertise from the listed
+     therapists' roles and degrees, and the rest. Applying opens the listing with
+     the choice in its URL (Q4); nothing is applied on this page. TherapistFilters
+     sends filter_applied. */
+  const vocab = initial?.vocab || null;
+  const legacyExpertise = initial?.expertise || null;
+  const panes = useMemo(
+    () => buildFilterPanes(all, vocab || { expertise: legacyExpertise }),
+    [all, vocab, legacyExpertise],
+  );
+  const applyFilters = (next) => router.push(listingHref(next));
 
   const topicRow = useRef(null);
   const storyRow = useRef(null);
@@ -341,7 +300,13 @@ export default function OnlineTherapy({ initial = null }) {
         <section className={s.therapists} id="therapists" aria-labelledby="ot-therapists">
           <div className={s.sectionHead}>
             <h2 className={s.title} id="ot-therapists">{THERAPISTS.title}</h2>
-            <FilterChipRow chips={chips} onOpen={(on) => setSheet({ open: true, on })} className={s.chipRow} />
+            <TherapistFilters
+              panes={panes}
+              applied={EMPTY}
+              onApply={applyFilters}
+              getPortalContainer={() => skinRef.current}
+              className={s.chipRow}
+            />
           </div>
           {cards.length > 0 ? (
             <div className={s.cards}>
@@ -530,27 +495,22 @@ export default function OnlineTherapy({ initial = null }) {
                   <h3 className={s.qHead}>
                     <button type="button" className={s.qRow} aria-expanded={open} aria-controls={id} onClick={() => setOpenFaq(open ? -1 : i)}>
                       <span className={s.qText}>{f.q}</span>
-                      <span className={s.qSign} aria-hidden="true">{open ? '−' : '+'}</span>
+                      <span className={s.qSign} aria-hidden="true">
+                        <span className="km-swap" key={open ? 'open' : 'shut'}>{open ? '−' : '+'}</span>
+                      </span>
                     </button>
                   </h3>
-                  {open && <p className={s.qA} id={id}>{f.a}</p>}
+                  {/* Motion as Home's FAQ (D7b, D8): .km-collapse opens and closes the
+                      answer; closed answers are inert and hidden from assistive tech. */}
+                  <div className="km-collapse" data-open={open} id={id} aria-hidden={!open} inert={!open}>
+                    <div><p className={s.qA}>{f.a}</p></div>
+                  </div>
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* The filter sheet portals into the scope, so it takes its 12 Dec look (story 1.6). */}
-        <UNSAFE_PortalProvider getContainer={() => skinRef.current}>
-          <FilterSheet
-            isOpen={sheet.open}
-            onOpenChange={(open) => setSheet((v) => ({ ...v, open }))}
-            panes={panes}
-            applied={{}}
-            openOn={sheet.on}
-            onApply={applyFilters}
-          />
-        </UNSAFE_PortalProvider>
       </div>
 
       {/* The site menu (story 2.1): its Log in opens this page's login sheet. */}

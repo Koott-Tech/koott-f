@@ -418,15 +418,25 @@ export default function Landing({ page }) {
               <h2 className={css.h2}>Questions, answered</h2>
             </div>
             <div>
-              {faqs.map((f, i) => (
-                <div className={css.faqItem} key={f.q}>
-                  <button type="button" className={css.faqRow} aria-expanded={openFaq === i}
-                    onClick={() => setOpenFaq(openFaq === i ? -1 : i)}>
-                    <span>{f.q}</span>{openFaq === i ? I.minus : I.plus}
-                  </button>
-                  {openFaq === i && <p className={css.faqA}>{f.a}</p>}
-                </div>
-              ))}
+              {/* Motion as Home's FAQ (D7b, D8): the answer opens and closes on
+                  .km-collapse (closed answers are inert and hidden from assistive
+                  tech) and the + / − crosses over on .km-swap. */}
+              {faqs.map((f, i) => {
+                const isOpen = openFaq === i;
+                const answerId = `lp-faq-${i}`;
+                return (
+                  <div className={css.faqItem} key={f.q}>
+                    <button type="button" className={css.faqRow} aria-expanded={isOpen} aria-controls={answerId}
+                      onClick={() => setOpenFaq(isOpen ? -1 : i)}>
+                      <span>{f.q}</span>
+                      <span className={`km-swap ${css.faqSign}`} key={isOpen ? 'open' : 'shut'} aria-hidden="true">{isOpen ? I.minus : I.plus}</span>
+                    </button>
+                    <div className="km-collapse" data-open={isOpen} id={answerId} aria-hidden={!isOpen} inert={!isOpen}>
+                      <div><p className={css.faqA}>{f.a}</p></div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}
