@@ -1,7 +1,7 @@
 /**
  * Skeleton screens for the client 2.0 pages. Only the home page has a preloader;
  * everywhere else the page's own shape shows straight away, in grey, while its data
- * loads. Built on the shared `.km-skeleton` shimmer (app/motion.css), which stops
+ * loads. Built on the shared `.km-skeleton` pulse (app/motion.css), which stops
  * under reduced motion. Server-safe: no hooks, no client code.
  */
 

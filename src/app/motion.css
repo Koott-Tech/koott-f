@@ -56,6 +56,8 @@
   --km-dur-booked-morph: 400ms;
   /* Home's hero: the turning line's crossfade (D2.5; on a token in D7b). */
   --km-dur-hero-line: 600ms;
+  /* Loading placeholders: one opacity pulse, there and back (D7b). */
+  --km-dur-pulse: 1400ms;
 }
 
 /* ── Feedback ───────────────────────────────────────────────────────────── */
@@ -275,10 +277,16 @@
 .km-spin {
   animation: km-spin 800ms linear infinite;
 }
+/* Skeletons: one opacity pulse for every placeholder (D7b, MO2 gap 20; it was
+   three shimmers). .km-skeleton draws the fill too (the route skeletons);
+   .km-pulse only pulses, for a placeholder with its own fill (the Skeleton
+   primitive). Opacity only, so nothing repaints a gradient every frame. */
 .km-skeleton {
-  background: linear-gradient(90deg, #f0f2f1 0%, #e4e8e6 50%, #f0f2f1 100%);
-  background-size: 200% 100%;
-  animation: km-shimmer 1.4s linear infinite;
+  background: #f0f2f1;
+}
+.km-skeleton,
+.km-pulse {
+  animation: km-pulse var(--km-dur-pulse) ease-in-out infinite alternate;
 }
 
 /* ── Loops (story 1.6) ─────────────────────────────────────────────────────
@@ -320,7 +328,7 @@
 @keyframes km-rise-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes km-swap-in { from { opacity: 0; filter: blur(2px); } }
 @keyframes km-spin { to { transform: rotate(360deg); } }
-@keyframes km-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes km-pulse { from { opacity: 1; } to { opacity: 0.55; } }
 @keyframes km-marquee { to { transform: translate3d(calc(var(--km-marquee-distance, 300) * -1px), 0, 0); } }
 @keyframes km-sheen {
   0%, 78% { transform: translateX(0) skewX(-25deg); opacity: 0; }
@@ -357,14 +365,15 @@
   .km-collapse { transition: none; }
   .km-turn { transition: none; }
   .km-spin { animation-duration: 2.4s; }
-  .km-skeleton { animation: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   /* Loops: the one switch that stills every loop on the loop tokens (story 1.6). */
   .km-loop-ring,
   .km-loop-marquee,
-  .km-loop-sheen {
+  .km-loop-sheen,
+  .km-skeleton,
+  .km-pulse {
     animation: none;
   }
 }

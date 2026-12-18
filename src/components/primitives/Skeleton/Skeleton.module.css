@@ -1,9 +1,9 @@
-/* Skeleton skin (story 1.3; DESIGN.md › skeleton): quiet fill, 1.4s opacity
-   pulse, static under reduced motion. */
+/* Skeleton skin (story 1.3; DESIGN.md › skeleton): quiet fill. Its opacity
+   pulse is the shared .km-pulse (app/motion.css, --km-dur-pulse; D7b), still
+   under reduced motion. */
 .skeleton {
   display: block;
   background: var(--color-k-surface-quiet);
-  animation: pulse 1.4s ease-in-out infinite alternate;
 }
 
 .line {
@@ -24,11 +24,3 @@
   border-radius: var(--radius-k-control);
 }
 
-@keyframes pulse {
-  from { opacity: 1; }
-  to { opacity: 0.55; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
-}

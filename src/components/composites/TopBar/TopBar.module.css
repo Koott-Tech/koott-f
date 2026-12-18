@@ -86,7 +86,7 @@
     font-weight: 500;
     line-height: 20px;
     white-space: nowrap;
-    transition: color .15s ease;
+    transition: color var(--km-dur-hover) var(--km-ease-hover);
   }
   .nav a:hover { color: var(--color-k-text-primary); }
   .login { height: 38px; padding: 0 18px; font-size: 15px; }

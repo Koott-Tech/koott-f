@@ -37,14 +37,17 @@
   display: flex;
   flex-direction: column;
   border-bottom: var(--k-stroke-default) solid var(--color-k-border-default);
-  animation: itemIn var(--km-dur-sheet) var(--km-ease-out) both;
-  animation-delay: calc(90ms + var(--i, 0) * 35ms);
+  /* D7b (MO2 gap 20): on the tokens. 240 ms each, 45 ms apart, the first two
+     steps (90 ms) behind the drawer as before. */
+  animation: itemIn var(--km-dur-enter) var(--km-ease-out) both;
+  animation-delay: calc((var(--i, 0) + 2) * var(--km-stagger));
 }
 .item:last-child { border-bottom: 0; }
 
 @keyframes itemIn {
   from { opacity: 0; transform: translate3d(calc(-1 * var(--spacing-k-12)), 0, 0); }
 }
+@keyframes itemFade { from { opacity: 0; } }
 
 .row {
   display: flex;
@@ -155,7 +158,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .item { animation: none; }
+  /* Keep the fade, drop the slide and the stagger (MOTION.md rule 7). */
+  .item { animation-name: itemFade; animation-delay: 0ms; }
   .chevron,
   .subwrap { transition: none; }
 }

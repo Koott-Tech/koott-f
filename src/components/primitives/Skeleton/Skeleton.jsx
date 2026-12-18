@@ -21,7 +21,7 @@ export function Skeleton({ shape = 'line', width, height, size, className }) {
     if (width !== undefined) style.width = width;
     if (height !== undefined) style.height = height;
   }
-  return <span aria-hidden="true" className={clsx(styles.skeleton, styles[shape], className)} style={style} />;
+  return <span aria-hidden="true" className={clsx(styles.skeleton, 'km-pulse', styles[shape], className)} style={style} />;
 }
 
 export default Skeleton;

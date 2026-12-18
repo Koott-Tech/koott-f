@@ -48,6 +48,7 @@ for something people see all day.
 | `--km-ease-curtain` | `cubic-bezier(0.76, 0, 0.18, 1)` | The splash curtain lift; reuse it for the Booked → Session details lift |
 | `--km-dur-curtain` | 1100ms | The splash curtain's lift |
 | `--km-dur-hero-line` | 600ms | Home hero: the turning line's crossfade (`ms.heroLine`) |
+| `--km-dur-pulse` | 1400ms | Skeletons: the one opacity pulse (`.km-skeleton`, `.km-pulse`; `ms.pulse`) |
 
 JS names (`src/lib/motion.js`): `ms.ringTurn`, `marqueeSpeed`, `ms.sheen`,
 `ease.curtain` / `easeCss.curtain`, `ms.curtain`. `src/lib/__tests__/motionTokens.test.js`
@@ -79,7 +80,7 @@ Tailwind's own `ease-out`/`ease-in-out` are weak curves. In Tailwind, write
 | Accordion / expandable | `km-collapse` + `data-open` | n/a |
 | Chevron that turns | `km-turn` | n/a |
 | Spinner | `km-spin` | n/a |
-| Skeleton | `km-skeleton` | n/a |
+| Skeleton | `km-skeleton` (fill + pulse), or `km-pulse` on a placeholder with its own fill | n/a |
 | Rotating ring (profile avatar) | `km-loop-ring` on the gradient layer | n/a |
 | Marquee row (two identical sets in a track) | `km-loop-marquee` + `--km-marquee-distance` | n/a |
 | Sheen across a button | `km-loop-sheen` on the band + `--km-sheen-distance` | n/a |
