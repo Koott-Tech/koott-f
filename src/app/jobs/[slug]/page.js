@@ -1,5 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation';
-import CareerDetail from '@/components/CareerDetail';
+import { JobPage as JobView } from '@/components/features/careers/JobPage';
 import { decodeSlug } from '@/lib/decodeSlug';
 import { loadJob, jobMetadata } from '@/lib/careerSeo';
 import { jobPostingJsonLd, JsonLd } from '@/lib/seo';
@@ -40,9 +40,9 @@ export default async function JobPage(props) {
   return (
     <>
       <JsonLd data={jobPostingJsonLd(job, `/jobs/${job.slug}`)} />
-      {/* The role is loaded here already: handing it over puts its title (the
-          page's one h1) and body in the first HTML. */}
-      <CareerDetail slug={job.slug} job={job} />
+      {/* The role is drawn on the server (story 6.3): its title (the page's one
+          h1) and body are in the first HTML. */}
+      <JobView job={job} />
     </>
   );
 }

@@ -7,12 +7,23 @@
  *   <JobList jobs={[{ slug, title, tags: [{ label, tone: 'team' | 'plain' }] }]} />
  *
  * `headingLevel` (default 3): the level of each role's title. Drawn nothing without jobs.
+ * JobTags draws a role's tags on their own (the job page).
  */
 import Link from 'next/link';
 import clsx from 'clsx';
 import styles from './JobList.module.css';
 
 export const jobHref = (slug) => `/jobs/${encodeURIComponent(slug)}`;
+
+/** A role's tags alone (the job page's head): the team in lime, the rest grey. */
+export function JobTags({ tags = [], className }) {
+  if (!tags?.length) return null;
+  return (
+    <span className={clsx(styles.tags, className)}>
+      {tags.map((t) => <span key={t.label} className={clsx(styles.tag, t.tone === 'team' && styles.team)}>{t.label}</span>)}
+    </span>
+  );
+}
 
 export function JobList({ jobs = [], headingLevel = 3, className }) {
   if (!jobs.length) return null;
@@ -24,13 +35,7 @@ export function JobList({ jobs = [], headingLevel = 3, className }) {
           <Link href={jobHref(j.slug)} className={styles.row}>
             <span className={styles.text}>
               <H className={styles.title}>{j.title}</H>
-              {j.tags?.length ? (
-                <span className={styles.tags}>
-                  {j.tags.map((t) => (
-                    <span key={t.label} className={clsx(styles.tag, t.tone === 'team' && styles.team)}>{t.label}</span>
-                  ))}
-                </span>
-              ) : null}
+              <JobTags tags={j.tags} />
             </span>
             <img className={styles.arrow} src="/design/careers/arrow-right.svg" alt="" width={22} height={22} style={{ width: 22, height: 22 }} />
           </Link>

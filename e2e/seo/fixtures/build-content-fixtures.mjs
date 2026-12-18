@@ -61,7 +61,7 @@ function bodyHtml(blocks, n = BODY_BLOCKS) {
   return out.join('\n');
 }
 
-/** Job sections as the markdown-ish `description` CareerDetail renders ("## ", "1. ", "- "). */
+/** Job sections as the markdown-ish `description` the job page renders (lib/careers/description) ("## ", "1. ", "- "). */
 function jobMarkdown(sections) {
   return sections.map((s) => {
     const parts = (s.blocks || []).map((b) => {

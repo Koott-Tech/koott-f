@@ -1,0 +1,60 @@
+/* Careers on the 12 Dec design (story 6.3; Figma Careers v2 10312:10072, drawn
+   at 402; wider screens keep the phone's columns, centred). Colours are
+   tokens (styles/tokens.css) only. */
+
+/* "Open roles" (10312:10123): white, 72 / 24, 20 apart; the heading 600 28/34. */
+.roles{display:flex;flex-direction:column;align-items:center;gap:20px;padding:72px var(--sp-pad, 24px);background:var(--k-neutral-0);}
+.roles > *{width:100%;max-width:720px;}
+.rolesTitle{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.42px;text-align:center;color:var(--color-k-text-primary);scroll-margin-top:80px;}
+.rolesTitle:focus{outline:none;}
+.rolesTitle:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:4px;}
+
+/* The team chips (Figma's chip: 12 / 18, 600 14/21, round; the chosen one forest). */
+.chipsWrap{display:flex;flex-direction:column;align-items:center;gap:20px;}
+.chips.chips{display:flex;flex-wrap:wrap;justify-content:center;align-self:center;gap:8px;padding:0;border-radius:0;background:none;}
+.chips .chip{
+  height:auto;padding:12px 18px;border-radius:999px;background:var(--color-k-surface-quiet);
+  font-size:14px;line-height:21px;font-weight:600;color:var(--color-k-text-body);box-shadow:none;
+}
+.chips .chip[data-selected]{background:var(--k-forest);color:var(--color-k-text-on-dark);box-shadow:none;}
+@media (hover: hover){.chips .chip[data-hovered]:not([data-selected]){color:var(--color-k-text-primary);}}
+.panel{width:100%;outline:none;}
+.panel[data-focus-visible]{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
+
+/* "Don't see your role?" (10312:10197): forest, 72 / 28, 16 apart. */
+.band{display:flex;flex-direction:column;align-items:center;gap:16px;padding:72px 28px;background:var(--k-forest);text-align:center;}
+.bandTitle{max-width:600px;font-size:32px;line-height:37px;font-weight:600;letter-spacing:-0.64px;color:var(--color-k-text-on-dark);}
+.bandText{max-width:600px;font-size:16px;line-height:24px;color:var(--k-white-72);}
+.bandEmail{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--k-lime-300);overflow-wrap:anywhere;}
+.band .bandPill{border:0;color:var(--color-k-text-primary);}
+
+/* The application form (in a Sheet). */
+.form{display:flex;flex-direction:column;gap:16px;}
+.formError{font-size:14px;line-height:21px;color:var(--color-k-text-error);}
+.sent{display:flex;flex-direction:column;align-items:center;gap:16px;padding:8px 0;text-align:center;}
+.sentIcon{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:999px;background:var(--k-lime-120);color:var(--k-lime-800);}
+.sentLine{font-size:16px;line-height:24px;color:var(--color-k-text-body);}
+
+/* The job page (Phase 1 job.html on the 12 Dec look): the reading column 720. */
+.job{display:flex;flex-direction:column;width:100%;max-width:768px;margin:0 auto;padding:0 var(--sp-pad, 24px) 48px;}
+.back{display:flex;align-items:center;gap:8px;min-height:56px;align-self:flex-start;font-size:16px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.back:hover{color:var(--k-forest);}
+.head{display:flex;flex-direction:column;gap:16px;padding:8px 0 24px;border-bottom:1px solid var(--color-k-border-default);}
+.jobTitle{font-size:32px;line-height:37px;font-weight:600;letter-spacing:-0.64px;color:var(--color-k-text-primary);overflow-wrap:break-word;}
+.jobBody{padding-top:24px;}
+.applyCard{
+  position:sticky;bottom:12px;z-index:10;display:flex;align-items:center;gap:12px;margin-top:32px;padding:8px;
+  border-radius:20px;background:var(--k-neutral-0);box-shadow:inset 0 0 0 1px var(--color-k-border-default),var(--shadow-k-md);
+}
+.applyInfo{display:none;flex:1;min-width:0;flex-direction:column;gap:4px;}
+.applyName{font-size:16px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.applyMeta{font-size:12px;line-height:17px;color:var(--color-k-text-body);}
+.applyAction{flex:1;display:flex;}
+.applyAction > *{flex:1;}
+@media (min-width:768px){
+  .applyCard{padding:12px 12px 12px 20px;}
+  .applyInfo{display:flex;}
+  .applyAction{flex:none;}
+}
+
+.visuallyHidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
