@@ -231,6 +231,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
     hasMedia && ['media', 'Media'],
   ].filter(Boolean);
   const hasAbout = bio || videos.length > 0 || faqList.length > 0;
+  const tabIndex = tabs.findIndex(([k]) => k === tab);
 
   /* ── sticky top: the name pill, and scroll-spy for the tabs ── */
   const px = (n) => (Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0);
@@ -364,9 +365,12 @@ export default function TherapistProfile({ therapist, bookHref }) {
               {tabs.map(([key, label]) => (
                 <button type="button" key={key} className={clsx(styles.tab, tab === key && styles.isOn)}
                   aria-current={tab === key ? 'true' : undefined} onClick={() => goTo(key)}>
-                  <span>{label}</span><i aria-hidden="true" />
+                  <span>{label}</span>
                 </button>
               ))}
+              {/* D7b (MO2 gap 19): one indicator that slides under the current tab. */}
+              <i className={styles.tabInd} aria-hidden="true" data-on={tabIndex >= 0 || undefined}
+                style={{ '--k-i': Math.max(0, tabIndex), '--k-n': tabs.length }} />
             </nav>
 
             {/* ── Overview ── */}
@@ -419,6 +423,8 @@ export default function TherapistProfile({ therapist, bookHref }) {
                 <Head>Can help you with</Head>
                 {segments.length > 1 && (
                   <div className={styles.segmented} role="group" aria-label="Kind of session">
+                    <span className={styles.segThumb} aria-hidden="true"
+                      style={{ '--k-i': Math.max(0, segments.indexOf(shownSegment)), '--k-n': segments.length }} />
                     {segments.map((s) => (
                       <button type="button" key={s.key} className={clsx(styles.seg, shownSegment?.key === s.key && styles.isOn)}
                         aria-pressed={shownSegment?.key === s.key}
@@ -428,7 +434,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
                     ))}
                   </div>
                 )}
-                <div className={styles.chips}>
+                <div className={clsx(styles.chips, 'km-swap')} key={shownSegment?.key || 'all'}>
                   {chips.map((c) => (
                     <button key={c} type="button" className={styles.chip} aria-haspopup="dialog" onClick={() => setConcernOpen(c)}>
                       {concernLabel(c)}
@@ -560,6 +566,8 @@ export default function TherapistProfile({ therapist, bookHref }) {
               <section className={clsx(styles.block, styles.media)} data-sec="media" ref={(el) => { secs.current.media = el; }}>
                 <Head>Media</Head>
                 <div className={styles.segmented} role="group" aria-label="Media">
+                  <span className={styles.segThumb} aria-hidden="true"
+                    style={{ '--k-i': Math.max(0, mediaKinds.findIndex(([k]) => k === shownKind)), '--k-n': mediaKinds.length }} />
                   {mediaKinds.map(([k, label]) => (
                     <button type="button" key={k} className={clsx(styles.seg, shownKind === k && styles.isOn)}
                       aria-pressed={shownKind === k} onClick={() => setMediaKind(k)}>
@@ -568,7 +576,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
                   ))}
                 </div>
                 {shownKind === 'article' ? (
-                  <div className={styles.articles} key="article">
+                  <div className={clsx(styles.articles, 'km-swap')} key="article">
                     {mediaShown.map((m) => {
                       const body = (
                         <>
@@ -586,7 +594,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
                     })}
                   </div>
                 ) : (
-                  <div className={styles.grid} key={shownKind}>
+                  <div className={clsx(styles.grid, 'km-swap')} key={shownKind}>
                     {mediaShown.map((m) => {
                       const playing = m.type === 'podcast' && listening === m.url;
                       const time = durationOf(m);

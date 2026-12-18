@@ -44,7 +44,7 @@ export function JobsExplorer({ jobs = [], team: initialTeam = null, copy }) {
       {jobs.length ? (
         <Segmented selectedKey={team || ALL_TEAMS.id} onSelectionChange={choose} className={styles.chipsWrap}>
           <SegmentedList aria-label={copy.chipsLabel} className={styles.chips}>
-            {CHIPS.map((c) => <Segment key={c.id} id={c.id} className={styles.chip}>{c.label}</Segment>)}
+            {CHIPS.map((c) => <Segment key={c.id} id={c.id} className={styles.chip} thumb={false}>{c.label}</Segment>)}
           </SegmentedList>
           {CHIPS.map((c) => {
             const shown = filterJobs(jobs, c.id === ALL_TEAMS.id ? null : c.id);

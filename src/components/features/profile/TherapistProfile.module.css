@@ -203,9 +203,22 @@
 }
 .tab { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 var(--spacing-k-12); }
 .tab span { font-size: 16px; font-weight: 500; line-height: 20px; color: var(--ink-mute); white-space: nowrap; }
-.tab i { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--k-lime-500); opacity: 0; transition: opacity var(--km-dur-swap) var(--km-ease-out); }
 .tab.isOn span { font-weight: 600; color: var(--ink); }
-.tab.isOn i { opacity: 1; }
+/* D7b (MO2 gap 19): one indicator under the tabs (equal widths, 4 apart) that
+   slides to the current one (--k-i of --k-n): transform only. */
+.tabInd {
+  position: absolute;
+  left: var(--pad);
+  bottom: 0;
+  width: calc((100% - 2 * var(--pad) - (var(--k-n) - 1) * var(--spacing-k-4)) / var(--k-n));
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--k-lime-500);
+  opacity: 0;
+  transform: translateX(calc(var(--k-i) * (100% + var(--spacing-k-4))));
+  transition: transform var(--km-dur-swap) var(--km-ease-in-out), opacity var(--km-dur-swap) var(--km-ease-out);
+}
+.tabInd[data-on] { opacity: 1; }
 
 /* ── sections: a white block, 8 px warm-light breaks between them ── */
 .overview { padding: 32px 0 56px; }
@@ -321,9 +334,24 @@
 .moreRound.isOpen img { transform: rotate(180deg); }
 
 /* segmented (Can help, Media) */
-.segmented { display: flex; gap: var(--spacing-k-4); margin: 0 var(--pad); padding: var(--spacing-k-4); border-radius: var(--radius-k-full); background: var(--color-k-surface-input); }
-.seg { flex: 1 1 0; min-width: 0; height: 32px; padding: 0 var(--spacing-k-8); border-radius: var(--radius-k-full); font-size: 14px; font-weight: 600; line-height: 18px; color: var(--ink-soft); white-space: nowrap; }
-.seg.isOn { background: var(--color-k-surface-card); color: var(--ink); box-shadow: var(--shadow-k-xs); }
+.segmented { position: relative; isolation: isolate; display: flex; gap: var(--spacing-k-4); margin: 0 var(--pad); padding: var(--spacing-k-4); border-radius: var(--radius-k-full); background: var(--color-k-surface-input); }
+.seg { position: relative; flex: 1 1 0; min-width: 0; height: 32px; padding: 0 var(--spacing-k-8); border-radius: var(--radius-k-full); font-size: 14px; font-weight: 600; line-height: 18px; color: var(--ink-soft); white-space: nowrap; }
+.seg.isOn { color: var(--ink); }
+/* D7b (MO2 gap 19): the white pill is one thumb that slides to the chosen
+   segment (--k-i of --k-n, equal widths, 4 apart): transform only. */
+.segThumb {
+  position: absolute;
+  z-index: -1;
+  top: var(--spacing-k-4);
+  bottom: var(--spacing-k-4);
+  left: var(--spacing-k-4);
+  width: calc((100% - 2 * var(--spacing-k-4) - (var(--k-n) - 1) * var(--spacing-k-4)) / var(--k-n));
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-xs);
+  transform: translateX(calc(var(--k-i) * (100% + var(--spacing-k-4))));
+  transition: transform var(--km-dur-swap) var(--km-ease-in-out);
+}
 
 /* chips */
 .chips { display: flex; flex-wrap: wrap; gap: var(--spacing-k-8); padding: 0 var(--pad); }
@@ -504,8 +532,9 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
   .tabs,
   .bar::before,
   .pill,
-  .tab i,
+  .segThumb,
   .moreRound img { transition: none; }
+  .tabInd { transition-property: opacity; }
 }
 
 /* ── tablet: one wider column ── */

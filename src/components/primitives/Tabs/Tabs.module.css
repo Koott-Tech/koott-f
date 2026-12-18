@@ -35,8 +35,9 @@
   color: var(--color-k-text-primary);
   font-weight: 600;
 }
-.tab[data-selected]::after {
-  content: '';
+/* The indicator (D7b, MO2 gap 19): react-aria's SelectionIndicator, in the
+   selected tab; when the selection moves it slides across (translate only). */
+.indicator {
   position: absolute;
   left: 0;
   right: 0;
@@ -44,6 +45,7 @@
   height: 2px;
   border-radius: var(--radius-k-full);
   background: var(--color-k-border-brand);
+  transition: translate var(--km-dur-swap) var(--km-ease-in-out);
 }
 
 @media (hover: hover) {
@@ -69,5 +71,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab { transition: none; }
+  .tab,
+  .indicator { transition: none; }
 }

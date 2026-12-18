@@ -27,8 +27,8 @@ export function EventsTabs({ tab: initialTab = 'upcoming', labels, upcoming, pas
   return (
     <Segmented selectedKey={tab} onSelectionChange={choose} className={styles.tabsWrap}>
       <SegmentedList aria-label={labels.tabsLabel} className={styles.tabs}>
-        <Segment id="upcoming" className={styles.tab}>{labels.upcoming}</Segment>
-        <Segment id="past" className={styles.tab}>{labels.past}</Segment>
+        <Segment id="upcoming" className={styles.tab} thumbClassName={styles.tabThumb}>{labels.upcoming}</Segment>
+        <Segment id="past" className={styles.tab} thumbClassName={styles.tabThumb}>{labels.past}</Segment>
       </SegmentedList>
       <TabPanel id="upcoming" className={styles.panel}>{upcoming}</TabPanel>
       <TabPanel id="past" className={styles.panel}>{past}</TabPanel>

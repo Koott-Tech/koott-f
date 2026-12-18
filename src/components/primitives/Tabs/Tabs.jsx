@@ -1,7 +1,11 @@
 'use client';
 
 import clsx from 'clsx';
-import { Tab as AriaTab, TabList as AriaTabList, TabPanel as AriaTabPanel, Tabs as AriaTabs } from 'react-aria-components';
+import {
+  Tab as AriaTab, TabList as AriaTabList, TabPanel as AriaTabPanel, Tabs as AriaTabs,
+  SelectionIndicator, composeRenderProps,
+} from 'react-aria-components';
+import { canSlide } from '@/lib/canSlide';
 import styles from './Tabs.module.css';
 
 /**
@@ -17,6 +21,11 @@ import styles from './Tabs.module.css';
  *     <TabPanel id="about">…</TabPanel>
  *     <TabPanel id="reviews">…</TabPanel>
  *   </Tabs>
+ *
+ * Motion (D7b, MO2 gap 19): the 2px indicator slides from the old tab to the
+ * new one (react-aria SelectionIndicator, `translate` over 200 ms), and a panel
+ * fades in with .km-swap when it is shown. Under reduced motion the indicator
+ * moves at once and the panel keeps its fade.
  */
 export function Tabs({ className, ...rest }) {
   return <AriaTabs className={clsx(styles.tabs, className)} {...rest} />;
@@ -26,12 +35,23 @@ export function TabList({ className, ...rest }) {
   return <AriaTabList className={clsx(styles.list, className)} {...rest} />;
 }
 
-export function Tab({ className, ...rest }) {
-  return <AriaTab className={clsx(styles.tab, className)} {...rest} />;
+export function Tab({ className, children, ...rest }) {
+  const slide = canSlide();
+  return (
+    <AriaTab className={clsx(styles.tab, className)} {...rest}>
+      {composeRenderProps(children, (c) => (
+        <>
+          {c}
+          {slide ? <SelectionIndicator className={styles.indicator} /> : null}
+        </>
+      ))}
+    </AriaTab>
+  );
 }
 
+/** A tab's panel (also Segmented's): it fades in with .km-swap each time it is shown. */
 export function TabPanel({ className, ...rest }) {
-  return <AriaTabPanel className={clsx(styles.panel, className)} {...rest} />;
+  return <AriaTabPanel className={clsx(styles.panel, 'km-swap', className)} {...rest} />;
 }
 
 export default Tabs;

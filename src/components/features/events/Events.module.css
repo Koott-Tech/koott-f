@@ -13,6 +13,8 @@
 .tabsWrap{display:flex;flex-direction:column;align-items:center;gap:28px;width:100%;max-width:600px;}
 .tabs.tabs{align-self:center;gap:4px;padding:4px;border-radius:999px;background:var(--color-k-surface-quiet);}
 .tabs .tab{height:auto;padding:10px 20px;border-radius:999px;font-size:14px;line-height:1.5;font-weight:600;color:var(--k-neutral-500);}
-.tabs .tab[data-selected]{background:var(--k-neutral-0);box-shadow:var(--shadow-k-sm);color:var(--color-k-text-primary);}
+.tabs .tab[data-selected]{color:var(--color-k-text-primary);}
+/* The chosen pill is the Segmented thumb, so it slides between the two (D7b). */
+.tabThumb{background:var(--k-neutral-0);box-shadow:var(--shadow-k-sm);}
 .panel{width:100%;outline:none;}
 .panel[data-focus-visible]{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
