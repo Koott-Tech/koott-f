@@ -147,7 +147,8 @@ export const DEFAULT_FOOTER = {
   ],
 
   copyright: '© Koott 2026',
-  sitemap: { label: 'Sitemap', href: '/sitemap.xml' },
+  // The HTML sitemap page (D6.4b); the XML for search engines stays at /sitemap.xml.
+  sitemap: page('sitemap', 'Sitemap'),
 
   crisis:
     'If you or someone you know is in immediate danger or facing a serious mental health crisis, '

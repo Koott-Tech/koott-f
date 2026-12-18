@@ -52,6 +52,11 @@ export default async function sitemap() {
     ...SERVICE_PAGES.map((s) => `/services/${s.slug}`),
     // The five treatment-approach pages (D6.4b); there is no hub.
     ...APPROACHES.map((a) => `/treatment-approaches/${a.slug}`),
+    // The Resources pages and the HTML sitemap (D6.4b).
+    "/content-library",
+    "/videos",
+    "/support-kit",
+    "/site-map",
   ].map(
     (route) => ({
       url: `${baseUrl}${route}`,

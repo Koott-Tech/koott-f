@@ -92,15 +92,14 @@ describe('SiteMenu', () => {
     ]);
   });
 
-  test('Blog holds Articles and Assessments; Videos waits for its page (sitePages)', async () => {
+  test('Blog holds Articles, Videos (live since D6.4b) and Assessments', async () => {
     const { menu } = await openMenu();
     await userEvent.click(within(menu).getByRole('button', { name: 'Blog' }));
     const group = within(menu).getByRole('button', { name: 'Blog' }).nextElementSibling;
     const links = within(group).getAllByRole('link');
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Articles', '/blog'], ['Assessments', '/assessments'],
+      ['Articles', '/blog'], ['Videos', '/videos'], ['Assessments', '/assessments'],
     ]);
-    expect(within(menu).queryByRole('link', { name: 'Videos' })).toBeNull();
   });
 
   test("Therapy types expands to Menu2's four links", async () => {

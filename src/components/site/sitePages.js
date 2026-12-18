@@ -7,15 +7,15 @@
  * a page is built (D6.4), set its `live` to true here and point `href` at its
  * address; the menu and the footer then show it.
  *
- *   SITE_PAGES.videos            { href: '/videos', live: false }
+ *   SITE_PAGES.videos            { href: '/videos', live: true }   (D6.4b)
  *   page('about', 'About')       { label: 'About', href: '/about-us', live: true }
  *   liveOnly(links)              the links whose page is live
- *   isLiveHref('/videos?x=1')    false until SITE_PAGES.videos is live
+ *   isLiveHref('/videos?x=1')    false while SITE_PAGES.videos is not live
  */
 
 /*
- * Addresses of pages that are not built yet (live: false) are placeholders:
- * D6.4 confirms each one when it builds the page.
+ * Every page is live since D6.4b. A page added later that is not built yet
+ * takes live: false, and its address is a placeholder until it is.
  */
 export const SITE_PAGES = Object.freeze({
   // Experts (SEO doc 2a): the role pages, live since D6.4a (app/experts/[role], data/experts).
@@ -61,17 +61,19 @@ export const SITE_PAGES = Object.freeze({
   careers: { href: '/jobs', live: true },
   contact: { href: '/get-in-touch', live: true },
   faq: { href: '/faq', live: true },
-  // Resources (2g; the menu's Blog group too)
-  contentLibrary: { href: '/content-library', live: false },
+  // Resources (2g; the menu's Blog group too): live since D6.4b (app/content-library, videos, support-kit).
+  contentLibrary: { href: '/content-library', live: true },
   articles: { href: '/blog', live: true },
-  videos: { href: '/videos', live: false },
-  supportKit: { href: '/support-kit', live: false },
+  videos: { href: '/videos', live: true },
+  supportKit: { href: '/support-kit', live: true },
   // Links (2h), and the three extra policies kept in the bottom row (FT1)
   therapyAgreement: { href: '/agreement', live: true }, // koott.in's own path (U1, D6.1)
   refundPolicy: { href: '/refundpolicy', live: true }, // koott.in's own path (U1, D6.1)
   privacyPolicy: { href: '/privacy-policy', live: true },
   terms: { href: '/terms-and-conditions', live: true },
-  sitemap: { href: '/sitemap.xml', live: true },
+  // The HTML sitemap (D6.4b, app/site-map): not /sitemap, which Next reserves for the
+  // metadata route app/sitemap.js (/sitemap.xml, still the search engines' sitemap).
+  sitemap: { href: '/site-map', live: true },
 });
 
 const pathOf = (href) => String(href).split(/[?#]/)[0].replace(/(.)\/+$/, '$1');

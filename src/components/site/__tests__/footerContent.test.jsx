@@ -259,19 +259,22 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
       ...DEFAULT_CONTENT.legal, ...DEFAULT_CONTENT.policies,
     ];
     for (const l of all) expect(isLiveHref(l.href)).toBe(true);
-    for (const hidden of ['/videos', '/support-kit']) {
-      expect(all.some((l) => l.href === hidden)).toBe(false);
+    // D6.4b: the Resources pages and the HTML sitemap are live too.
+    for (const href of ['/content-library', '/videos', '/support-kit', '/site-map']) {
+      expect(all.some((l) => l.href === href)).toBe(true);
     }
   });
 
-  test('a stored link to a page not live yet is left out; a section left empty is not drawn', () => {
+  test('stored links to live pages are kept (every page is live since D6.4b); a section left empty is not drawn', () => {
     const c = footerContent({
       columns: [
         { heading: 'Resources', links: [{ label: 'Videos', href: '/videos' }, { label: 'Articles', href: '/blog' }] },
-        { heading: 'Services', links: [{ label: 'Support Kit', href: '/support-kit?x=1' }] },
+        { heading: 'Services', links: [{ label: 'Bad', href: 'javascript:alert(1)' }] },
       ],
     });
-    expect(c.findHelp).toEqual([{ title: 'Resources', links: [{ label: 'Articles', href: '/blog', kind: 'page' }] }]);
+    expect(c.findHelp).toEqual([{ title: 'Resources', links: [
+      { label: 'Videos', href: '/videos', kind: 'page' }, { label: 'Articles', href: '/blog', kind: 'page' },
+    ] }]);
   });
 
   test('Locations links carry their tag: the stored one, else today\'s for that address', () => {

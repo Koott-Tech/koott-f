@@ -20,7 +20,9 @@
  *
  * D6.4b adds the Services pages' kinds: serviceCards (the hub's cards) and
  * checkCard ("Who should take …?"); serviceTiles takes `look="feature"` and
- * conditionChips `arrows` for the service template (Figma 10455:8062).
+ * conditionChips `arrows` for the service template (Figma 10455:8062); and
+ * the Resources pages' videoStories (/videos, the StoryViewer grid) and
+ * linkColumns (/sitemap).
  */
 import { Fragment } from 'react';
 import { ContentTeasers } from '@/components/sections/ContentTeasers';
@@ -35,6 +37,7 @@ import { FaqSection } from '@/components/sections/FaqSection';
 import { FeaturedTherapistBio } from '@/components/sections/FeaturedTherapistBio';
 import { HelplineCard } from '@/components/sections/HelplineCard';
 import { HospitalAccordion } from '@/components/sections/HospitalAccordion';
+import { LinkColumns } from '@/components/sections/LinkColumns';
 import { NumberedList } from '@/components/sections/NumberedList';
 import { PillLink } from '@/components/sections/PillLink';
 import { PlanGrid } from '@/components/sections/PlanGrid';
@@ -54,6 +57,7 @@ import { TileGrid } from '@/components/sections/TileGrid';
 import { TopicRow } from '@/components/sections/TopicRow';
 import { VideoCard } from '@/components/sections/VideoCard';
 import { VideoEmbed } from '@/components/sections/VideoEmbed';
+import { VideoStories } from '@/components/sections/VideoStories';
 import { WhyPanel } from '@/components/sections/WhyPanel';
 import styles from './ServicePage.module.css';
 
@@ -89,6 +93,9 @@ const SECTIONS = {
   // D6.4b: the Services hub (10454:8075) and the service template (10455:8062).
   serviceCards: (p) => <ServiceCards {...p} />,
   checkCard: (p) => <CheckCard {...p} />,
+  // D6.4b: the Resources pages (/videos, /sitemap).
+  videoStories: (p) => <VideoStories {...p} />,
+  linkColumns: (p) => <LinkColumns {...p} />,
   text: ({ blocks = [], ...p }) => (
     <TextSection {...p}>{blocks.map((b, i) => <Block key={`${b.kind}-${i}`} {...b} />)}</TextSection>
   ),

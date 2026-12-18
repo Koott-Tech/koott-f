@@ -40,7 +40,7 @@ test('the footer preview is the new footer with the edited content, mapped as on
   expect(p.getByRole('link', { name: 'Work with us' })).toHaveAttribute('href', '/jobs?from=join');
   // The defaults show today's words (D1.3); the unsafe sitemap link falls back to today's.
   expect(p.getByRole('link', { name: 'About Us' })).toHaveAttribute('href', '/about-us');
-  expect(p.getByRole('link', { name: 'Sitemap' })).toHaveAttribute('href', '/sitemap.xml');
+  expect(p.getByRole('link', { name: 'Sitemap' })).toHaveAttribute('href', '/site-map'); // the HTML sitemap since D6.4b
   expect(preview.innerHTML).not.toMatch(/javascript:/);
   expect(document.querySelector('.kf, footer.kf')).toBeNull();
   expect(mockAnswer).toHaveBeenCalledWith('/site_footer/content', expect.objectContaining({ cache: 'no-store' }));

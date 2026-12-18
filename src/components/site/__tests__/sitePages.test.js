@@ -5,7 +5,7 @@ import { ABOUT_LINKS, BLOG_LINKS, MENU_LINKS, menuItems } from '../links';
 
 test('page() gives the words, address and live flag; an unknown page throws', () => {
   expect(page('about', 'About')).toEqual({ label: 'About', href: '/about-us', live: true });
-  expect(page('videos', 'Videos')).toEqual({ label: 'Videos', href: SITE_PAGES.videos.href, live: false });
+  expect(page('videos', 'Videos')).toEqual({ label: 'Videos', href: '/videos', live: true }); // live since D6.4b
   expect(() => page('nope', 'Nope')).toThrow(/no page "nope"/);
 });
 
@@ -13,15 +13,17 @@ test('liveOnly keeps links with no flag or live: true, unless their address is a
   expect(liveOnly([{ label: 'a' }, { label: 'b', live: true }, { label: 'c', live: false }, null]).map((l) => l.label))
     .toEqual(['a', 'b']);
   expect(liveOnly([{ label: 'v', href: '/videos?from=x', live: true }, { label: 'b', href: '/blog' }]).map((l) => l.label))
-    .toEqual(['b']);
+    .toEqual(['v', 'b']); // /videos is live since D6.4b
   expect(liveOnly(undefined)).toEqual([]);
 });
 
-test('isLiveHref: false only for the address of a page not live yet (any query, hash or trailing slash)', () => {
-  expect(isLiveHref('/videos')).toBe(false);
-  expect(isLiveHref('/videos/?a=1#b')).toBe(false);
+test('isLiveHref: every footer and menu page is live since D6.4b; any query, hash or trailing slash', () => {
+  expect(Object.values(SITE_PAGES).every((p) => p.live)).toBe(true);
+  expect(isLiveHref('/videos')).toBe(true);
+  expect(isLiveHref('/videos/?a=1#b')).toBe(true);
   expect(isLiveHref('/experts/consultant-psychologist')).toBe(true); // live since D6.4a
-  expect(isLiveHref('/support-kit')).toBe(false);
+  expect(isLiveHref('/support-kit')).toBe(true);
+  expect(isLiveHref('/site-map')).toBe(true);
   expect(isLiveHref('/blog')).toBe(true);
   expect(isLiveHref('/some-other-page')).toBe(true);
   expect(isLiveHref(null)).toBe(false);
@@ -44,14 +46,14 @@ test('every live page is a site address', () => {
 test('menuItems drops pages that are not live and groups left empty', () => {
   const items = menuItems();
   const blog = items.find((i) => i.label === 'Blog');
-  expect(blog.children.map((c) => c.label)).toEqual(['Articles', 'Assessments']);
+  expect(blog.children.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments']); // Videos live since D6.4b
   expect(BLOG_LINKS.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments']);
   expect(items.find((i) => i.label === 'About Koott').children).toEqual(ABOUT_LINKS);
   const custom = menuItems([{ label: 'Empty', children: [{ label: 'x', href: '/x', live: false }] }, MENU_LINKS[0]]);
   expect(custom.map((i) => i.label)).toEqual(['Find a therapist']);
 });
 
-test('a live page in a group shows in the menu (as Videos will once D6.4 switches it on in SITE_PAGES)', () => {
-  const on = [{ label: 'Blog', children: [...BLOG_LINKS, { label: 'Podcasts', href: '/podcasts', live: true }] }];
-  expect(menuItems(on)[0].children.map((c) => c.label)).toEqual(['Articles', 'Assessments', 'Podcasts']);
+test('a live page in a group shows in the menu; one flagged not live is left out', () => {
+  const on = [{ label: 'Blog', children: [...BLOG_LINKS, { label: 'Podcasts', href: '/podcasts', live: true }, { label: 'Soon', href: '/soon', live: false }] }];
+  expect(menuItems(on)[0].children.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments', 'Podcasts']);
 });

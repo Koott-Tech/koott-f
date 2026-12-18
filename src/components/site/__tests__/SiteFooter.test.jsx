@@ -37,7 +37,7 @@ describe('SiteFooter', () => {
     expect(footer.querySelector('h1')).toBeNull();
   });
 
-  test('every DEFAULT_FOOTER link whose page is live has its place; the others are hidden', () => {
+  test('every DEFAULT_FOOTER link has its place: every page is live since D6.4b', () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
     const links = within(footer).getAllByRole('link').map((a) => ({ text: norm(a.textContent), name: a.getAttribute('aria-label'), href: a.getAttribute('href') }));
@@ -49,7 +49,8 @@ describe('SiteFooter', () => {
     const shown = (l) => links.some((a) => a.href === l.href && a.text === norm(l.label));
     expect(all.filter((l) => l.live !== false && !shown(l))).toEqual([]);
     expect(all.filter((l) => l.live === false && shown(l))).toEqual([]);
-    expect(all.filter((l) => l.live === false).length).toBeGreaterThan(0);
+    expect(all.filter((l) => l.live === false)).toEqual([]);
+    expect(links).toContainEqual(expect.objectContaining({ text: norm('Sitemap'), href: '/site-map' }));
     for (const s of DEFAULT_FOOTER.socials) {
       expect(links).toContainEqual(expect.objectContaining({ name: s.label, href: s.href }));
     }

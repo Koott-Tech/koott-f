@@ -22,10 +22,13 @@ const aboutLinks = DEFAULT_FOOTER.lowerColumns[0].links;
 /** About Koott: About Us, Events, Careers. */
 export const KOOTT_LINKS = aboutLinks.filter((l) => !SUPPORT_PAGE_PATHS.includes(l.href));
 
-/** Then Contact us and FAQ's, then the sitemap (a file, not a page: a plain link, drawn with the Links). */
+/**
+ * Then Contact us and FAQ's, then the sitemap, drawn with the Links: the HTML
+ * sitemap page since D6.4b (a page link; it was the /sitemap.xml file, a plain link).
+ */
 export const SUPPORT_LINKS = [
   ...aboutLinks.filter((l) => SUPPORT_PAGE_PATHS.includes(l.href)),
-  { ...DEFAULT_FOOTER.sitemap, plain: true },
+  { ...DEFAULT_FOOTER.sitemap, sitemap: true },
 ];
 
 const isBottomPolicy = (l) => BOTTOM_POLICY_LABELS.some((b) => b.toLowerCase() === l.label.toLowerCase());

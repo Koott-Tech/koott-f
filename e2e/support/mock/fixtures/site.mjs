@@ -105,8 +105,8 @@ export const SEEDED_FOOTER = {
       L('Personality Disorder', '/personality-disorder-management'), L("Women's health", '/womens-mental-health'), L('View more', '/counselling'),
     ] },
     { heading: 'Resources', links: [
-      L('Content Library', '/content-library', false), L('Articles', '/blog'), L('Videos', '/videos', false),
-      L('Free Assessments', '/assessments'), L('Support Kit', '/support-kit', false),
+      L('Content Library', '/content-library'), L('Articles', '/blog'), L('Videos', '/videos'),
+      L('Free Assessments', '/assessments'), L('Support Kit', '/support-kit'),
     ] },
   ],
   lowerColumns: [
@@ -125,7 +125,7 @@ export const SEEDED_FOOTER = {
     { icon: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/company/koott-in/' },
   ],
   copyright: '© Koott 2026',
-  sitemap: { label: 'Sitemap', href: '/sitemap.xml' },
+  sitemap: { label: 'Sitemap', href: '/site-map', live: true },
   crisis: 'If you or someone you know is in immediate danger or facing a serious mental health crisis, please don\'t face it alone. Reach out to a trusted person and contact a helpline or visit the nearest hospital for immediate support.',
   helpline: 'For urgent mental health support, call Tele-MANAS: 1-800-891-4416.',
   marks: [{ icon: 'hipaa', label: 'HIPAA' }, { icon: 'certified', label: 'CERTIFIED' }],

@@ -106,6 +106,13 @@ export const therapists = {
   details: (id: string) =>
     request<Envelope<TherapistDetails> | null>(`/public/psychologists/${id}/details`, { profile: 'body' }),
 
+  /**
+   * GET /public/psychologists/:id/details on the server, cached (tag `therapists`),
+   * the body whatever the status (D6.4b: /videos reads each therapist's videos).
+   */
+  detailsRead: (id: string, o?: ReadOptions) =>
+    request<Envelope<TherapistDetails> | null>(`/public/psychologists/${enc(id)}/details`, { ...readOptions(o, TAG.therapists), profile: 'body' }),
+
   /** GET /public/psychologists/:id/packages — throws on a non-2xx answer. */
   packages: read('public', '/public/psychologists/:id/packages', (id: string) =>
     request<Envelope<TherapistPackages>>(`/public/psychologists/${id}/packages`)),

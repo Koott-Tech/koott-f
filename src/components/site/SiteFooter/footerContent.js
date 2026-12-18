@@ -18,7 +18,8 @@
  *   join                           under "About Koott" (see above)
  *   socials                        the social icons (instagram, facebook, youtube, linkedin)
  *   copyright                      the bottom row's first item
- *   sitemap                        the last of "Links" (a plain link)
+ *   sitemap                        the last of "Links" (the /site-map page since D6.4b;
+ *                                  a stored /sitemap.xml stays a plain link to the file)
  *   crisis, helpline               the two notice lines
  * Not shown (held, story 2.2 Notes): brand.email / phone / whatsapp (they come
  * from lib/contact), the second-row headings, a third or later second-row column.
@@ -50,7 +51,7 @@ export const SOCIAL_ICONS = ['instagram', 'facebook', 'youtube', 'linkedin'];
 /** Second-row links that belong under "Support" (by path). */
 export const SUPPORT_PATHS = ['/get-in-touch', '/faq'];
 
-/** The sitemap is a file, not a page: a plain link. */
+/** The XML sitemap is a file, not a page: a plain link (the HTML one, /site-map, is a page, D6.4b). */
 const PLAIN_PATHS = new Set(['/sitemap.xml']);
 
 /**
@@ -114,7 +115,7 @@ const asView = (list) => list
   .filter((l) => l.live !== false && isLiveHref(l.href))
   .map((l) => ({ label: l.label, href: l.href, kind: l.plain ? 'plain' : 'page', ...(l.tag ? { tag: l.tag } : {}) }));
 
-const DEFAULT_SUPPORT_PAGES = asView(SUPPORT_LINKS.filter((l) => !l.plain));
+const DEFAULT_SUPPORT_PAGES = asView(SUPPORT_LINKS.filter((l) => !l.sitemap));
 
 /** Today's footer, as the view draws it: live links only, sections with none left out. */
 export const DEFAULT_CONTENT = Object.freeze({
@@ -180,7 +181,7 @@ export function footerContent(stored) {
   const joins = join && !koottPages.some((l) => l.href === join.href) ? [join] : [];
   const storedSitemap = link(cfg.sitemap);
   const sitemap = storedSitemap
-    ? { ...storedSitemap, kind: storedSitemap.kind === 'external' ? 'external' : 'plain' }
+    ? storedSitemap
     : DEFAULT_CONTENT.support[DEFAULT_CONTENT.support.length - 1];
 
   const brand = cfg.brand && typeof cfg.brand === 'object' ? cfg.brand : {};
