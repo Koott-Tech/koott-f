@@ -22,6 +22,8 @@ test('the Locations hub: one h1, Home › Locations, countries with their city l
   expect(within(countries).queryByText('Australia')).not.toBeInTheDocument();
   const tiles = screen.getByRole('heading', { level: 2, name: 'Our Mental Health Services' }).closest('section');
   expect(within(tiles).getByRole('link', { name: 'Couple Therapy' })).toHaveAttribute('href', '/online-couples-therapy');
-  expect(within(tiles).queryByRole('link', { name: 'Elderly Care' })).not.toBeInTheDocument();
+  // D6.4b: the service pages are live, so every tile links to its page.
+  expect(within(tiles).getByRole('link', { name: 'Elderly Care' })).toHaveAttribute('href', '/services/elderly-care');
+  expect(within(tiles).getByRole('link', { name: 'Individual Therapy' })).toHaveAttribute('href', '/services/individual-therapy');
   expect(screen.getByRole('link', { name: 'Explore Countries' })).toHaveAttribute('href', '#countries');
 });

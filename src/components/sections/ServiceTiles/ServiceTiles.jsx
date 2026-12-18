@@ -8,31 +8,42 @@
  *
  * A tile with `href` is a link (its page is live); one without is plain text,
  * so no tile leads to a page that is not built yet. Draws nothing without items.
+ *
+ * `look="feature"` (D6.4b, the service template's "What is …?", Figma
+ * 10455:8134): on white, the line under the heading is the section's text, and
+ * the tiles take Figma's tints in turn (lime, violet, cream, blue) with the
+ * shape on a white tile and the 18 px label. `id` sets the section's anchor.
  */
+import clsx from 'clsx';
 import Link from 'next/link';
 import { ShapeTile } from '../ExpertCards';
 import styles from './ServiceTiles.module.css';
 
-export function ServiceTiles({ title, subtitle, items = [] }) {
+const TINTS = ['lime', 'violet', 'cream', 'blue'];
+
+export function ServiceTiles({ title, subtitle, items = [], look, id }) {
   const tiles = (items || []).filter((i) => i?.label);
   if (!tiles.length) return null;
+  const feature = look === 'feature';
+  const headId = feature ? 'feature-tiles-title' : 'service-tiles-title';
   return (
-    <section className={styles.section} aria-labelledby="service-tiles-title">
+    <section className={clsx(styles.section, feature && styles.feature)} aria-labelledby={headId} id={id}>
       <div className={styles.head}>
-        <h2 id="service-tiles-title" className={styles.title}>{title}</h2>
+        <h2 id={headId} className={styles.title}>{title}</h2>
         {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
       </div>
       <ul className={styles.tiles}>
-        {tiles.map((t) => {
+        {tiles.map((t, i) => {
+          const tint = feature ? styles[TINTS[i % TINTS.length]] : null;
           const inner = (
             <>
-              <ShapeTile tile={t.tile} size={48} />
+              <ShapeTile tile={t.tile} size={48} tone={feature ? 'white' : undefined} />
               <span className={styles.label}>{t.label}</span>
             </>
           );
           return (
             <li key={t.label}>
-              {t.href ? <Link href={t.href} className={styles.tile}>{inner}</Link> : <div className={styles.tile}>{inner}</div>}
+              {t.href ? <Link href={t.href} className={clsx(styles.tile, tint)}>{inner}</Link> : <div className={clsx(styles.tile, tint)}>{inner}</div>}
             </li>
           );
         })}

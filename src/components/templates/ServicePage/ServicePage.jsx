@@ -17,9 +17,14 @@
  * D6.4a adds the marketing hubs' kinds: expertCards, whyPanel, countries,
  * serviceTiles, and the hero's `media: { kind: 'team' }` (TeamArt) and
  * `{ kind: 'art', src }` (the round art with the hub's room around it).
+ *
+ * D6.4b adds the Services pages' kinds: serviceCards (the hub's cards) and
+ * checkCard ("Who should take …?"); serviceTiles takes `look="feature"` and
+ * conditionChips `arrows` for the service template (Figma 10455:8062).
  */
 import { Fragment } from 'react';
 import { ContentTeasers } from '@/components/sections/ContentTeasers';
+import { CheckCard } from '@/components/sections/CheckCard';
 import { CirclePhoto } from '@/components/sections/CirclePhoto';
 import { ConditionChips } from '@/components/sections/ConditionChips';
 import { CountryList } from '@/components/sections/CountryList';
@@ -35,6 +40,7 @@ import { PillLink } from '@/components/sections/PillLink';
 import { PlanGrid } from '@/components/sections/PlanGrid';
 import { QuoteCard } from '@/components/sections/QuoteCard';
 import { ReviewsRow } from '@/components/sections/ReviewsRow';
+import { ServiceCards } from '@/components/sections/ServiceCards';
 import { ServiceHero } from '@/components/sections/ServiceHero';
 import { ServiceTiles } from '@/components/sections/ServiceTiles';
 import { ShapeCardGrid } from '@/components/sections/ShapeCardGrid';
@@ -80,6 +86,9 @@ const SECTIONS = {
   whyPanel: (p) => <WhyPanel {...p} />,
   countries: (p) => <CountryList {...p} />,
   serviceTiles: (p) => <ServiceTiles {...p} />,
+  // D6.4b: the Services hub (10454:8075) and the service template (10455:8062).
+  serviceCards: (p) => <ServiceCards {...p} />,
+  checkCard: (p) => <CheckCard {...p} />,
   text: ({ blocks = [], ...p }) => (
     <TextSection {...p}>{blocks.map((b, i) => <Block key={`${b.kind}-${i}`} {...b} />)}</TextSection>
   ),

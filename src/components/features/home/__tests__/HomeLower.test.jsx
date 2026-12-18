@@ -38,12 +38,17 @@ describe('homeContent (D2.4)', () => {
     const by = Object.fromEntries(SERVICES.map((x) => [x.key, x]));
     expect(serviceHref(by.couple)).toBe('/online-couples-therapy');
     expect(serviceHref(by.assessment)).toBe('/assessments');
-    expect(serviceHref(by.individual)).toBe('/book-malayali-psychologists');
-    expect(serviceHref(by.child)).toBe('/book-malayali-psychologists?expertise=child-teen');
-    expect(serviceHref(by.psychiatry)).toBe('/book-malayali-psychologists?q=Psychiatrist');
-    // D6.4 switches a page on in SITE_PAGES; the card follows.
-    const pages = { ...SITE_PAGES, individualTherapy: { href: '/services/individual-therapy', live: true } };
-    expect(serviceHref(by.individual, pages)).toBe('/services/individual-therapy');
+    // D6.4b: the six service pages are live in SITE_PAGES; the cards follow.
+    expect(serviceHref(by.individual)).toBe('/services/individual-therapy');
+    expect(serviceHref(by.child)).toBe('/services/child-and-teen-care');
+    expect(serviceHref(by.psychiatry)).toBe('/services/psychiatry-care');
+    expect(serviceHref(by.sexual)).toBe('/services/sexual-care');
+    expect(serviceHref(by.parenting)).toBe('/services/parenting-support');
+    expect(serviceHref(by.elderly)).toBe('/services/elderly-care');
+    // A page switched off falls back to the listing (filtered where it can be).
+    const off = { ...SITE_PAGES, childTeenCare: { ...SITE_PAGES.childTeenCare, live: false }, psychiatryCare: { ...SITE_PAGES.psychiatryCare, live: false } };
+    expect(serviceHref(by.child, off)).toBe('/book-malayali-psychologists?expertise=child-teen');
+    expect(serviceHref(by.psychiatry, off)).toBe('/book-malayali-psychologists?q=Psychiatrist');
   });
 
   test('the FAQ: the FAQ page’s categories; the reschedule answer in lib/policy’s words', () => {

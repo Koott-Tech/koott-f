@@ -82,10 +82,10 @@ export const SEEDED_FOOTER = {
       L('Parenting Specialists', '/experts/parenting-specialists'), L('Geriatric (Elderly) Specialist', '/experts/geriatric-specialist'),
     ] },
     { heading: 'Services', links: [
-      L('Individual Therapy', '/services/individual-therapy', false), L('Couple Therapy', '/online-couples-therapy'),
-      L('Psychiatry Care', '/services/psychiatry-care', false), L('Child & Teen Care', '/services/child-and-teen-care', false),
-      L('Sexual Care', '/services/sexual-care', false), L('Parenting Support', '/services/parenting-support', false),
-      L('Elderly Care', '/services/elderly-care', false), L('Psychological Assessments', '/assessments'),
+      L('Individual Therapy', '/services/individual-therapy'), L('Couple Therapy', '/online-couples-therapy'),
+      L('Psychiatry Care', '/services/psychiatry-care'), L('Child & Teen Care', '/services/child-and-teen-care'),
+      L('Sexual Care', '/services/sexual-care'), L('Parenting Support', '/services/parenting-support'),
+      L('Elderly Care', '/services/elderly-care'), L('Psychological Assessments', '/assessments'),
     ] },
     { heading: 'Locations', links: [
       T('Calicut', '/best-online-psychologist-in-kozhikode', true, 'Offline coming soon'),

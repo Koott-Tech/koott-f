@@ -1,5 +1,6 @@
 import { CONDITION_SLUGS } from '@/data/conditions';
 import { EXPERT_ROLES } from '@/data/experts';
+import { SERVICE_PAGES } from '@/data/services';
 import { KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
 import { publicApi } from '@/lib/api/public';
 import { postHref } from '@/lib/blog/postHref';
@@ -45,6 +46,9 @@ export default async function sitemap() {
     ...EXPERT_ROLES.map((r) => `/experts/${r.slug}`),
     // The Locations hub (D6.4a); the city pages are listed with the ported pages below.
     "/locations",
+    // The Services hub and its six service pages (D6.4b).
+    "/services",
+    ...SERVICE_PAGES.map((s) => `/services/${s.slug}`),
   ].map(
     (route) => ({
       url: `${baseUrl}${route}`,

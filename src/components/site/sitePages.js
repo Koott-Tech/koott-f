@@ -31,14 +31,14 @@ export const SITE_PAGES = Object.freeze({
   calicut: { href: '/best-online-psychologist-in-kozhikode', live: true },
   kochi: { href: '/best-psychologist-in-kochi', live: true },
   locations: { href: '/locations', live: true }, // the hub, live since D6.4a (app/locations)
-  // Services (2c)
-  individualTherapy: { href: '/services/individual-therapy', live: false },
+  // Services (2c): the six service pages, live since D6.4b (app/services/[service], data/services).
+  individualTherapy: { href: '/services/individual-therapy', live: true },
   coupleTherapy: { href: '/online-couples-therapy', live: true },
-  psychiatryCare: { href: '/services/psychiatry-care', live: false },
-  childTeenCare: { href: '/services/child-and-teen-care', live: false },
-  sexualCare: { href: '/services/sexual-care', live: false },
-  parentingSupport: { href: '/services/parenting-support', live: false },
-  elderlyCare: { href: '/services/elderly-care', live: false },
+  psychiatryCare: { href: '/services/psychiatry-care', live: true },
+  childTeenCare: { href: '/services/child-and-teen-care', live: true },
+  sexualCare: { href: '/services/sexual-care', live: true },
+  parentingSupport: { href: '/services/parenting-support', live: true },
+  elderlyCare: { href: '/services/elderly-care', live: true },
   assessments: { href: '/assessments', live: true },
   // Treatment approaches (2d), D6.4.
   evidenceBased: { href: '/treatment-approaches/evidence-based-psychotherapy', live: false },

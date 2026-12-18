@@ -11,6 +11,15 @@
 a.tile:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 .label{font-size:16px;line-height:22px;font-weight:600;color:var(--k-neutral-900);overflow-wrap:break-word;}
 
+/* look="feature" (D6.4b): Figma 10455:8134 "What is …?". */
+.feature{background:var(--k-neutral-0);}
+.feature .tile{gap:16px;min-height:156px;padding:22px 18px;}
+.feature .label{font-size:18px;line-height:24px;}
+.lime{background:var(--k-lime-50);}
+.violet{background:var(--k-violet-25);}
+.cream{background:var(--k-cream-100);}
+.blue{background:var(--k-blue-60);}
+
 @media (min-width:1024px){
   .tiles{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px;}
 }

@@ -16,13 +16,14 @@ import Link from 'next/link';
 import { inrRounded } from '@/lib/format';
 import styles from './ExpertCards.module.css';
 
-export function ShapeTile({ tile, size = 56 }) {
+/** `tone="white"` (D6.4b): the 48 px tile on white, for coloured cards (Figma 10455:8138). */
+export function ShapeTile({ tile, size = 56, tone }) {
   if (tile === 'pill') {
     return (
       <span className={size === 48 ? styles.pillTileSm : styles.pillTile} aria-hidden="true"><span className={styles.pill} /></span>
     );
   }
-  const src = size === 48 ? `/design/hubs/tile48-${tile}.svg` : `/design/hubs/tile-${tile}.svg`;
+  const src = size === 48 ? `/design/hubs/tile48${tone === 'white' ? 'w' : ''}-${tile}.svg` : `/design/hubs/tile-${tile}.svg`;
   return <Image className={styles.tile} src={src} alt="" width={size} height={size} style={{ width: size, height: size }} unoptimized />;
 }
 

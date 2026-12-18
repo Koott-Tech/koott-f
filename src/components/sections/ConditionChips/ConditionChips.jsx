@@ -8,11 +8,16 @@
  *     more={{ label: 'and more', href: '/counselling' }} />
  *
  * Draws nothing without items: a heading above nothing is not drawn.
+ *
+ * `arrows` (D6.4b, the service template's "Concerns We Support", Figma
+ * 10455:8191): each chip ends on Figma's 16 px arrow.
  */
+import Image from 'next/image';
 import Link from 'next/link';
+import clsx from 'clsx';
 import styles from './ConditionChips.module.css';
 
-export function ConditionChips({ title, subtitle, items = [], more = null }) {
+export function ConditionChips({ title, subtitle, items = [], more = null, arrows = false }) {
   const chips = (items || []).filter((i) => i?.label && i?.href);
   if (!chips.length) return null;
   const all = more?.label && more?.href ? [...chips, more] : chips;
@@ -26,7 +31,12 @@ export function ConditionChips({ title, subtitle, items = [], more = null }) {
       ) : null}
       <ul className={styles.chips}>
         {all.map((c) => (
-          <li key={c.href}><Link href={c.href} className={styles.chip}>{c.label}</Link></li>
+          <li key={c.href}>
+            <Link href={c.href} className={clsx(styles.chip, arrows && styles.arrowed)}>
+              {c.label}
+              {arrows ? <Image src="/design/hubs/chip-arrow.svg" alt="" width={16} height={16} style={{ width: 16, height: 16 }} unoptimized /> : null}
+            </Link>
+          </li>
         ))}
       </ul>
     </section>

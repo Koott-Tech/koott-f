@@ -245,12 +245,17 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
     expect(DEFAULT_CONTENT.findHelp[0].links.map((l) => l.href)).toEqual(EXPERT_ROLES.map((r) => `/experts/${r.slug}`));
     // …and the Locations hub ("View All Locations").
     expect(DEFAULT_CONTENT.findHelp.find((g) => g.title === 'Locations').links.map((l) => l.href)).toContain('/locations');
+    // D6.4b: the six service pages, with Couple Therapy and Assessments, are live.
+    expect(DEFAULT_CONTENT.findHelp.find((g) => g.title === 'Services').links.map((l) => l.href)).toEqual([
+      '/services/individual-therapy', '/online-couples-therapy', '/services/psychiatry-care', '/services/child-and-teen-care',
+      '/services/sexual-care', '/services/parenting-support', '/services/elderly-care', '/assessments',
+    ]);
     const all = [
       ...DEFAULT_CONTENT.findHelp.flatMap((g) => g.links), ...DEFAULT_CONTENT.koott, ...DEFAULT_CONTENT.support,
       ...DEFAULT_CONTENT.legal, ...DEFAULT_CONTENT.policies,
     ];
     for (const l of all) expect(isLiveHref(l.href)).toBe(true);
-    for (const hidden of ['/services/individual-therapy', '/videos', '/support-kit']) {
+    for (const hidden of ['/videos', '/support-kit']) {
       expect(all.some((l) => l.href === hidden)).toBe(false);
     }
   });
@@ -259,7 +264,7 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
     const c = footerContent({
       columns: [
         { heading: 'Resources', links: [{ label: 'Videos', href: '/videos' }, { label: 'Articles', href: '/blog' }] },
-        { heading: 'Services', links: [{ label: 'Psychiatry Care', href: '/services/psychiatry-care?x=1' }] },
+        { heading: 'Services', links: [{ label: 'Support Kit', href: '/support-kit?x=1' }] },
       ],
     });
     expect(c.findHelp).toEqual([{ title: 'Resources', links: [{ label: 'Articles', href: '/blog', kind: 'page' }] }]);
