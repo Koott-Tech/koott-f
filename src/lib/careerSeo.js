@@ -4,6 +4,15 @@ import { decodeSlug } from '@/lib/decodeSlug';
 import { buildMetadata } from '@/lib/seo';
 
 /**
+ * A job slug with koott.in's en/em dash made plain ("psychiatrist-—-part-time" →
+ * "psychiatrist-part-time"): the slug a role written here is stored under. Used by
+ * the job page and by /career/<dashed slug> (app/career/[slug]/route.js, story U1).
+ */
+export function cleanJobSlug(slug) {
+  return String(slug || '').toLowerCase().replace(/[–—]/g, '-').replace(/-{2,}/g, '-').replace(/^-|-$/g, '');
+}
+
+/**
  * One opening by slug, for the job page's HTML and metadata: koott-b's
  * GET /api/careers/slug/:slug (the koott.in jobs since the story 15.2 backup,
  * whose slugs keep the live page's dash: "psychiatrist-—-part-time"). A role the

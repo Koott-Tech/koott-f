@@ -162,7 +162,11 @@ const nextConfig = {
       // Story 6.3: one address each. /career was a copy of /jobs; /event-list is now
       // /events (its live title, description and h1 moved with it).
       { source: '/career', destination: '/jobs', permanent: true },
-      { source: '/career/:slug', destination: '/jobs/:slug', permanent: true },
+      // A slug with koott.in's en or em dash (%E2%80%93, %E2%80%94; redirects match
+      // the path as sent, percent-encoded) is left to app/career/[slug]/route.js,
+      // which sends it in one 308 to wherever the role is stored, dashed or plain
+      // (story U1, item 9). Every other slug goes straight to /jobs as before.
+      { source: '/career/:slug((?:[^/%]|%(?![Ee]2%80%9[34]))+)', destination: '/jobs/:slug', permanent: true },
       { source: '/event-list', destination: '/events', permanent: true },
 
       // Wix event pages.

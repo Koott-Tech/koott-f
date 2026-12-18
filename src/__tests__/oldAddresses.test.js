@@ -269,6 +269,25 @@ describe('the 307s that became 308s (item 8)', () => {
   });
 });
 
+describe('/career/<slug> (item 9)', () => {
+  test('a plain slug: one 308 to /jobs/<slug>, as story 6.3 left it', () => {
+    expect(answerOf('/career/seo-executive-intern').hops.map((h) => [h.status, h.location]))
+      .toEqual([[308, '/jobs/seo-executive-intern']]);
+  });
+
+  test.each([
+    '/career/psychiatrist-%E2%80%94-part-time',
+    '/career/child-behavioural-therapist-%E2%80%93-remote',
+    '/career/clinical-psychologist-%e2%80%94--part-time',
+  ])('%s: no config redirect; the redirect-only route answers it (one 308 to where the role is)', (p) => {
+    expect(answerOf(p)).toEqual({ hops: [], lands: p, route: { kind: 'data', file: 'src/app/career/[slug]/route.js' } });
+  });
+
+  test('a slug with another encoded character still takes the config rule', () => {
+    expect(answerOf('/career/a%20b').hops.map((h) => h.location)).toEqual(['/jobs/a%20b']);
+  });
+});
+
 describe('the assessment questionnaires are held (user decision 18 Dec: port before go-live)', () => {
   test.each(['/assessments/big-five', '/assessments/dass-21', '/assessments/kalyana-raman'])('%s has no redirect', (p) => {
     expect(redirectOf(p)).toBeNull();

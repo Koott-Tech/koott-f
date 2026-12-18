@@ -26,9 +26,15 @@ test('no file under src/ links to /career or /event-list', () => {
   expect(hits).toEqual([]);
 });
 
-test('the route folders are gone', () => {
-  expect(fs.existsSync(path.join(SRC, 'app/career'))).toBe(false);
+test('no page is left under /career or /event-list (/career/<dashed slug> is a redirect-only route, U1)', () => {
   expect(fs.existsSync(path.join(SRC, 'app/event-list'))).toBe(false);
+  const files = [];
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((d) => {
+    const p = path.join(dir, d.name);
+    if (d.isDirectory()) { if (d.name !== '__tests__') walk(p); } else files.push(path.relative(SRC, p));
+  });
+  walk(path.join(SRC, 'app/career'));
+  expect(files).toEqual([path.join('app', 'career', '[slug]', 'route.js')]);
 });
 
 test('next.config.mjs moves each with one permanent redirect, and /workshops straight to /events', () => {
@@ -37,7 +43,9 @@ test('next.config.mjs moves each with one permanent redirect, and /workshops str
     .map(([, source, destination, permanent]) => ({ source, destination, permanent: permanent === 'true' }));
   const to = (source) => rules.filter((r) => r.source === source).map((r) => [r.destination, r.permanent]);
   expect(to('/career')).toEqual([['/jobs', true]]);
-  expect(to('/career/:slug')).toEqual([['/jobs/:slug', true]]);
+  // Every slug but one with an en or em dash (those go to app/career/[slug]/route.js, U1).
+  expect(to('/career/:slug((?:[^/%]|%(?![Ee]2%80%9[34]))+)')).toEqual([['/jobs/:slug', true]]);
+  expect(rules.filter((r) => r.source.startsWith('/career/'))).toHaveLength(1);
   expect(to('/event-list')).toEqual([['/events', true]]);
   expect(to('/workshops')).toEqual([['/events', true]]);
   // No rule sends anything on to /career or /event-list (that would be a second hop).

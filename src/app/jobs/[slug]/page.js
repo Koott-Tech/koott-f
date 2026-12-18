@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { JobPage as JobView } from '@/components/features/careers/JobPage';
 import { decodeSlug } from '@/lib/decodeSlug';
-import { loadJob, jobMetadata } from '@/lib/careerSeo';
+import { cleanJobSlug, loadJob, jobMetadata } from '@/lib/careerSeo';
 import { jobPostingJsonLd, JsonLd } from '@/lib/seo';
 
 // Built once per role and kept for 5 minutes; nothing is built at `next build`.
@@ -10,17 +10,15 @@ export async function generateStaticParams() { return []; }
 
 // koott.in's job URLs put an em/en dash in the slug ("psychiatrist-—-part-time"),
 // and the koott.in jobs keep it (story 15.2): they answer at that URL. A role
-// stored with a plain-hyphen slug is reached from a dashed URL by one 308.
-function cleanSlug(slug) {
-  return String(slug || '').toLowerCase().replace(/[–—]/g, '-').replace(/-{2,}/g, '-').replace(/^-|-$/g, '');
-}
+// stored with a plain-hyphen slug is reached from a dashed URL by one 308
+// (cleanJobSlug, lib/careerSeo).
 
 /** The role at `slug`, or one 308 to the plain-hyphen slug it is stored under, or null. */
 async function jobOrRedirect(rawSlug) {
   const slug = decodeSlug(rawSlug);
   const job = await loadJob(slug);
   if (job) return job;
-  const clean = cleanSlug(slug);
+  const clean = cleanJobSlug(slug);
   if (clean && clean !== slug && (await loadJob(clean))) permanentRedirect(`/jobs/${clean}`);
   return null;
 }
