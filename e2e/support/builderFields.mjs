@@ -40,8 +40,12 @@ export async function choose(page, control, option) {
   if ((await control.evaluate((el) => el.tagName)) === 'SELECT') {
     await control.selectOption({ label: option });
   } else {
-    await control.click();
-    await page.getByRole('option', { name: option, exact: true }).click();
+    // BoardUI's list closes when the panel scrolls under it (a picture just
+    // uploaded above can still be settling), so open it again until the pick lands.
+    await expect(async () => {
+      if (!(await page.getByRole('listbox').isVisible())) await control.click();
+      await page.getByRole('option', { name: option, exact: true }).click({ timeout: 2000 });
+    }).toPass({ timeout: 15000 });
   }
   await expect.poll(() => shown(control)).toBe(option);
 }

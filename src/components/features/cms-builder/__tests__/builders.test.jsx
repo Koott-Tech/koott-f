@@ -1,11 +1,12 @@
 /** @jest-environment jsdom */
 // Story 7.2: the admin builders preview the real ServicePage template with the
 // draft (the public page's mapping); each section still opens its editor; the
-// save request is the builder's form, unchanged.
+// save request is the builder's form, unchanged. Story 16.3c: the builders
+// moved to components/admin/{assessmentPages,betterParenting}/builder, same props.
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import AssessmentsPageBuilder from '@/components/AssessmentsPageBuilder';
-import BetterParentingPageBuilder from '@/components/BetterParentingPageBuilder';
+import BetterParentingPageBuilder from '@/components/admin/betterParenting/builder/BetterParentingBuilder';
 import { previewSections } from '@/components/features/cms-builder/CmsPagePreview';
 import { servicePageFromCms } from '@/lib/servicePage/cmsAdapter';
 import { createMockApi } from '../../../../../e2e/support/mock/api.mjs';
@@ -22,6 +23,7 @@ beforeAll(() => {
   window.HTMLMediaElement.prototype.pause = () => {};
   window.HTMLMediaElement.prototype.load = () => {};
   Element.prototype.scrollTo = function scrollTo() {};
+  if (!window.ResizeObserver) window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   if (!window.matchMedia) window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
 beforeEach(() => {
