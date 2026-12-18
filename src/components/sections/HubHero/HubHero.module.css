@@ -25,3 +25,9 @@
 .blue .curve{bottom:-157px;}
 .wordmark{display:flex;justify-content:center;line-height:0;}
 .kicker{font-size:16px;line-height:24px;color:var(--k-blue-700-figma);}
+
+/* tone="warm", Careers v2 (Figma 10312:10073, story 6.3). */
+.warm{background:var(--k-warm-surface);}
+.warm .copy{padding:32px 28px 20px;}
+.warm .art{padding:16px 28px;}
+.warm .circle{width:300px;height:300px;border-radius:150px;background:var(--k-cream-100);}

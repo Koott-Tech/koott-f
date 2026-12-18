@@ -1,1 +1,2 @@
-export { PillLink, default } from './PillLink';
+export { PillLink, pillClass, default } from './PillLink';
+export { PillButton } from './PillButton';

@@ -13,3 +13,11 @@
 .cardTitle{font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
 .body{font-size:13px;line-height:19px;color:var(--color-k-text-secondary);}
 @media (min-width:768px){ .list{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
+/* look="careers" (Figma 10312:10105, story 6.3). */
+.careers{gap:16px;background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-warm-surface) 100%);}
+.careers .head{padding-bottom:12px;}
+.careers .card{padding:24px 22px;box-shadow:var(--shadow-k-sm);}
+.careers .cardTitle{font-size:20px;line-height:26px;letter-spacing:-0.1px;}
+.careers .body{font-size:14px;line-height:21px;}
+@media (min-width:1024px){ .careers .list{grid-template-columns:repeat(3,minmax(0,1fr));} }

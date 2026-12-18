@@ -15,6 +15,10 @@
  * up), the headline as Figma's wordmark picture (`wordmark={{ src, width,
  * height }}`, `title` its alt text) and a `kicker` line under it in blue-700.
  * `titleId` (default "hub-title") names the headline, for two heroes on a page (the kit).
+ *
+ * Careers v2's look (Figma 10312:10073, story 6.3): `tone="warm"` (surface-warm,
+ * copy 32 / 28 / 20, the 300 px circle on cream with the team photo framed as
+ * Figma frames it: `art.position`, an object-position).
  */
 import clsx from 'clsx';
 import styles from './HubHero.module.css';
@@ -22,9 +26,10 @@ import styles from './HubHero.module.css';
 export function HubHero({ title, lead, art, headingLevel = 2, tone, kicker, wordmark, titleId = 'hub-title', children }) {
   const H = headingLevel ? `h${headingLevel}` : 'p';
   const blue = tone === 'blue';
-  const size = blue ? 260 : 280;
+  const warm = tone === 'warm';
+  const size = blue ? 260 : warm ? 300 : 280;
   return (
-    <section className={clsx(styles.hero, blue && styles.blue)} aria-labelledby={titleId}>
+    <section className={clsx(styles.hero, blue && styles.blue, warm && styles.warm)} aria-labelledby={titleId}>
       <div className={styles.copy}>
         <H id={titleId} className={wordmark?.src ? styles.wordmark : styles.title}>
           {wordmark?.src
@@ -38,7 +43,7 @@ export function HubHero({ title, lead, art, headingLevel = 2, tone, kicker, word
       {art?.src ? (
         <div className={styles.art}>
           <span className={styles.circle}>
-            <img src={art.src} alt={art.alt || ''} width={size} height={size} style={{ width: size, height: size }} fetchPriority="high" />
+            <img src={art.src} alt={art.alt || ''} width={size} height={size} style={{ width: size, height: size, ...(art.position ? { objectPosition: art.position } : {}) }} fetchPriority="high" />
           </span>
         </div>
       ) : null}

@@ -151,6 +151,15 @@
   --k-white-40: #FFFFFF66;
   --k-white-20: #FFFFFF33;
   --k-veil: #0D140FB3; /* rgba(13,20,15,.70) */
+  /* Story 6.3, Careers v2 and Events (Figma 10312:10072, 10355:7671, 10359:7619 / 8100). */
+  --k-lime-800: #466300; /* Figma color-lime-800: a job's team tag */
+  --k-sage-200: #CFE0D6; /* the Live card's "Started at" line (no variable) */
+  --k-stone-300: #D1D9D4; /* the events timeline's rail (no variable) */
+  --k-stone-350: #C9CFCB; /* the timeline's later dots' ring (no variable) */
+  --k-poster-lime: #F1F5DC; /* the events hero's covers (no variable), back right */
+  --k-poster-green: #E3F7DC; /* back left */
+  --k-poster-lilac: #FAF4FE; /* middle right */
+  --k-poster-cream: #FFF9E7; /* middle left */
 
   /* ── Colour roles (what components and pages pick) ── */
   --color-k-surface-page: var(--k-neutral-25);

@@ -1,0 +1,11 @@
+/* JobList (Figma 10312:10123): rows 20 / 0 between 1 px hairlines, title 600
+   18/24, tags 6 apart (5 / 12, 600 12/17, round), the arrow 22. */
+.list{display:flex;flex-direction:column;width:100%;border-top:1px solid var(--color-k-border-default);}
+.item{border-bottom:1px solid var(--color-k-border-default);}
+.row{display:flex;align-items:center;gap:12px;padding:20px 0;color:var(--color-k-text-primary);}
+.text{display:flex;flex-direction:column;gap:10px;flex:1 0 0;min-width:0;}
+.title{font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);overflow-wrap:break-word;}
+.tags{display:flex;flex-wrap:wrap;gap:6px;}
+.tag{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:var(--k-neutral-50);font-size:12px;line-height:17px;font-weight:600;color:var(--k-neutral-700);}
+.team{background:var(--k-lime-120);color:var(--k-lime-800);}
+.arrow{flex:none;}
