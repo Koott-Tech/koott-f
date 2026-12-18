@@ -10,10 +10,19 @@
 // Preview, the page's actions), its settings column and its document at 390,
 // the preview's bar (6.2's article under it is the public page, scanned by
 // the blog journeys), and the editor at 1280.
+//
+// 16.3c, the Better Parenting and Assessment page builders: the same checks on
+// the bar (Back, Hide Editor, View Live) and the panel (Basic Settings, Page
+// Elements, Cancel, Save Changes) at 390, a section opened and closed by
+// keyboard (focus goes to its heading, then back to its button), the Hero,
+// Assigned Doctors and SEO editors scanned, the preview (7.2's ServicePage,
+// scanned by the public journeys) shown with no .board-root above it, and the
+// builder at 1280 with the panel beside the preview.
 
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { openAs } from '../support/smoke.mjs';
+import { THERAPISTS } from '../support/mock/fixtures/therapists.mjs';
 import { scanScreen } from './support/axe.mjs';
 
 const PHONE = { viewport: { width: 390, height: 844 } };
@@ -277,5 +286,103 @@ test('blog editor at 1280: the bar, the settings and the document fit beside the
     expect(tab.errors).toEqual([]);
   } finally {
     await tab.close();
+  }
+});
+
+/* ---- 16.3c: the Better Parenting and Assessment page builders ------------ */
+
+const fixture = (name) => JSON.parse(readFileSync(new URL(`../support/fixtures/editors/${name}.json`, import.meta.url), 'utf8')).record;
+const BP = fixture('betterParenting');
+const AS = fixture('assessments');
+const THERAPIST_LIST = { 'GET /public/psychologists': { psychologists: THERAPISTS.slice(0, 3) } };
+const BUILDER_APIS = {
+  'better-parenting': { ...THERAPIST_LIST, [`GET /better-parenting/admin/${BP.id}`]: BP },
+  assessments: { ...THERAPIST_LIST, [`GET /assessments/admin/${AS.id}`]: AS },
+};
+
+/** The builder's bar and panel (the preview beside them is the public page). */
+const BUILDER = '#admin-main [data-builder-bar], #admin-main aside';
+
+/** [kind, path, the panel's title, the sections scanned on an edit, the controls that must take focus] */
+const BUILDER_SCREENS = [
+  ['better-parenting', '/admin/better-parenting/create', 'Better Parenting - Page Builder', [], 18],
+  ['better-parenting', `/admin/better-parenting/edit/${BP.id}`, 'Better Parenting - Page Builder', [['Hero Section', 'Edit Hero Section'], ['SEO Settings', 'SEO Settings']], 18],
+  ['assessments', '/admin/assessments/create', 'Page Builder', [], 20],
+  ['assessments', `/admin/assessments/edit/${AS.id}`, 'Page Builder', [['Hero Section', 'Edit Hero Section'], ['Assigned Doctors', 'Assign Doctors for Assessment Booking'], ['SEO Settings', 'SEO Settings']], 20],
+];
+
+for (const [kind, path, panel, sections, controls] of BUILDER_SCREENS) {
+  test(`${kind} builder ${path} as admin at 390: no sideways scroll, every control by keyboard with a ring and a name, axe`, async ({ browser }, testInfo) => {
+    const tab = await open(browser, testInfo, 'admin', PHONE, BUILDER_APIS[kind]);
+    const { page } = tab;
+    const words = kind === 'assessments' ? 'assessment' : 'better parenting';
+    const edit = path.includes('/edit/') ? 'edit' : 'new';
+    try {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 2, name: panel })).toBeVisible();
+      if (edit === 'edit') await expect(page.getByRole('textbox', { name: 'Slug', exact: true })).toHaveValue(kind === 'assessments' ? AS.slug : BP.slug);
+      expect(await noSidewaysScroll(page), 'no sideways page scroll').toBe(true);
+      await page.locator('#admin-main').focus();
+      const walked = await walkForm(page, 150, BUILDER);
+      expect(walked.length, 'every control in the bar and the panel takes focus').toBeGreaterThanOrEqual(controls);
+      expect(walked.filter((c) => !c.ring).map((c) => `${c.what} ${c.name}`), 'focused controls show a ring').toEqual([]);
+      expect(walked.filter((c) => !c.name).map((c) => c.what), 'every control has a name').toEqual([]);
+      await scanSettled(page, `Staff editors · ${words} ${edit} · 390`);
+
+      // A section by keyboard: focus goes to its heading, Close Editor gives it back.
+      for (const [button, title] of sections) {
+        const opener = page.getByRole('button', { name: button, exact: true });
+        await opener.focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('heading', { level: 3, name: title, exact: true })).toBeFocused();
+        expect(await noSidewaysScroll(page), `${button}: no sideways page scroll`).toBe(true);
+        const inside = await walkForm(page, 150, '#admin-main aside');
+        expect(inside.filter((c) => !c.ring).map((c) => `${c.what} ${c.name}`), `${button}: focused controls show a ring`).toEqual([]);
+        expect(inside.filter((c) => !c.name).map((c) => c.what), `${button}: every control has a name`).toEqual([]);
+        await scanSettled(page, `Staff editors · ${words} ${edit} ${button} · 390`);
+        const close = page.getByRole('button', { name: 'Close Editor', exact: true });
+        await close.focus();
+        await page.keyboard.press('Enter');
+        await expect(opener).toBeFocused();
+      }
+
+      // Hide Editor shows the preview: the public page, with no .board-root above it.
+      await page.getByRole('button', { name: 'Hide Editor', exact: true }).click();
+      const preview = page.locator('#admin-main [data-public-preview]');
+      await expect(preview.locator('[data-k-skin="dec12"]')).toBeVisible();
+      expect(await preview.evaluate((el) => el.closest('.board-root, main')?.tagName), 'no .board-root between the preview and main').toBe('MAIN');
+      expect(await noSidewaysScroll(page), 'no sideways page scroll on the preview').toBe(true);
+      await page.getByRole('button', { name: 'Show Editor', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 2, name: panel })).toBeVisible();
+      expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+    } finally {
+      await tab.close();
+    }
+  });
+}
+
+test('page builders at 1280: the panel beside the preview, inside the shell', async ({ browser }, testInfo) => {
+  for (const [role, kind, path, panel] of [
+    ['admin', 'better-parenting', `/admin/better-parenting/edit/${BP.id}`, 'Better Parenting - Page Builder'],
+    ['marketing', 'assessments', `/marketing/assessments/edit/${AS.id}`, 'Page Builder'],
+    ['marketing', 'assessments', '/marketing/assessments/create', 'Page Builder'],
+  ]) {
+    const tab = await open(browser, testInfo, role, DESKTOP, BUILDER_APIS[kind]);
+    const { page } = tab;
+    try {
+      await page.goto(path);
+      const aside = page.getByRole('complementary', { name: panel });
+      await expect(aside).toBeVisible();
+      const preview = page.locator('#admin-main [data-public-preview]');
+      await expect(preview.locator('[data-k-skin="dec12"]')).toBeVisible();
+      expect(await noSidewaysScroll(page), `${path}: no sideways page scroll`).toBe(true);
+      const [a, p] = [await aside.boundingBox(), await preview.boundingBox()];
+      expect(p.x, `${path}: the preview sits beside the panel`).toBeGreaterThanOrEqual(a.x + a.width - 1);
+      await expect(page.getByRole('link', { name: kind === 'assessments' ? 'Back to Assessments' : 'Back to Better Parenting' }))
+        .toHaveAttribute('href', kind === 'assessments' ? '/marketing/assessments' : '/admin/better-parenting');
+      expect(tab.errors).toEqual([]);
+    } finally {
+      await tab.close();
+    }
   }
 });
