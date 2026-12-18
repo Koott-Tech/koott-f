@@ -18,6 +18,9 @@
  * listing's therapists in booking order and the newest posts on the server
  * (lib/servicePageData) and is rebuilt at most once a minute; a read that
  * fails drops its section. Metadata and JSON-LD are unchanged.
+ *
+ * D6.3 (18 Dec): the condition pages follow the Concern template (10346:7579)
+ * with four cards of the therapists whose Concerns match the page.
  */
 
 import { notFound } from 'next/navigation';
@@ -128,7 +131,8 @@ export default async function ConditionPage({ params }) {
     ],
   };
 
-  const page = servicePageOf(row, await getServicePageData());
+  // D6.3: the therapists whose Concerns match the page's concern (the listing's ?concern=).
+  const page = servicePageOf(row, await getServicePageData({ concern: conditionSlug }));
 
   return (
     <>

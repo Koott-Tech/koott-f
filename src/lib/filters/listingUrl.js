@@ -106,13 +106,18 @@ function toParams(search) {
 const CONCERN_SUFFIX = /-(treatment|therapy|therapists?|counsel+ing|counsel+ors?|recovery)$/;
 const CONCERN_PREFIX = /^(counsel+ing|therapy|treatment)-for-/;
 
+/** A condition page's slug → the concern it names ("counselling-for-trauma" → "trauma"); '' for none. */
+export function concernOfSlug(slug) {
+  return String(slug || '').trim().toLowerCase().replace(CONCERN_PREFIX, '').replace(CONCERN_SUFFIX, '');
+}
+
 /**
  * The listing with a condition page's concern (/lp/<slug>'s Book links, story
  * 4.1 requirement 10): /book-malayali-psychologists?concern=anxiety. The
  * listing applies it as the concern it names (D5.1), else ignores it.
  */
 export function concernHref(slug) {
-  const concern = String(slug || '').trim().toLowerCase().replace(CONCERN_PREFIX, '').replace(CONCERN_SUFFIX, '');
+  const concern = concernOfSlug(slug);
   if (!concern) return LISTING_PATH;
   return `${LISTING_PATH}?${new URLSearchParams({ [CONCERN_PARAM]: concern })}`;
 }
