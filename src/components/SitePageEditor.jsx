@@ -16,7 +16,9 @@ import { useEffect, useState } from 'react';
 import { Field, Fields, ListEditor, tidy, CMS_FIELDS_CSS } from '@/components/cms/CmsFields';
 import { mergeSiteContent } from '@/lib/siteContent';
 import KoottHome from '@/components/KoottHome';
-import AboutPage from '@/components/AboutPage';
+// About's preview is About v3 through the same mapping the site uses (story 6.1).
+import { AboutPage } from '@/components/features/about';
+import { aboutFromStored } from '@/lib/aboutContent';
 // FAQ's preview is the page through the same mapping the site uses (story 6.1).
 import { FaqPage } from '@/components/features/faq';
 import PricingPage from '@/components/PricingPage';
@@ -257,7 +259,7 @@ const FOOTER_SECTIONS = [
 
 export const SITE_PAGES = {
   home: { key: 'site_home', label: 'Home', path: '/', defaults: HOME_DEFAULTS, sections: HOME_SECTIONS, Preview: ({ content }) => <KoottHome content={content} /> },
-  about: { key: 'site_about', label: 'About us', path: '/about-us', defaults: ABOUT_DEFAULTS, sections: ABOUT_SECTIONS, Preview: ({ content }) => <AboutPage content={content} /> },
+  about: { key: 'site_about', label: 'About us', path: '/about-us', defaults: ABOUT_DEFAULTS, sections: ABOUT_SECTIONS, Preview: ({ content }) => <AboutPage content={aboutFromStored(content)} /> },
   faq: { key: 'site_faq', label: 'FAQ', path: '/faq', defaults: FAQ_DEFAULTS, sections: FAQ_SECTIONS, Preview: ({ content }) => <FaqPage content={faqFromStored(content)} /> },
   pricing: { key: 'site_pricing', label: 'Plans & pricing', path: '/plans-pricing', defaults: PRICING_DEFAULTS, sections: PRICING_SECTIONS, Preview: ({ content }) => <PricingPage content={content} /> },
   footer: { key: 'site_footer', label: 'Footer', path: null, defaults: DEFAULT_FOOTER, sections: FOOTER_SECTIONS, Preview: ({ content }) => <SiteFooterView content={footerContent(content)} /> },

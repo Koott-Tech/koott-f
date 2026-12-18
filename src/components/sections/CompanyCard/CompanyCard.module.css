@@ -1,0 +1,16 @@
+/* CompanyCard (story 6.1; Figma 10307:8536): 28 at the sides, 64 below; the
+   card white, 1 px border-default, radius 24, padding 23 21 20, 16 between
+   parts; the name 18/24 600, the address 16/24 secondary 4 below; the divider;
+   rows 16 apart: the label 13/19 secondary, the value 16/24 600 (phone and
+   directions underlined). */
+.wrap{padding:0 28px 64px;background:var(--k-neutral-0);}
+.card{display:flex;flex-direction:column;gap:16px;max-width:720px;margin:0 auto;padding:23px 21px 20px;border:1px solid var(--color-k-border-default);border-radius:24px;}
+.address{display:flex;flex-direction:column;gap:4px;}
+.name{font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.lines{display:flex;flex-direction:column;font-style:normal;font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.divider{height:1px;margin:0;border:0;background:var(--color-k-border-default);}
+.rows{display:flex;flex-direction:column;gap:16px;margin:0;}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.label{font-size:13px;line-height:19px;color:var(--color-k-text-secondary);}
+.value{margin:0;font-size:16px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);text-align:right;overflow-wrap:anywhere;}
+.underline{text-decoration:underline;text-underline-offset:3px;}

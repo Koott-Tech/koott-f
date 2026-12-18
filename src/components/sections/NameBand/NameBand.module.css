@@ -1,0 +1,13 @@
+/* NameBand (story 6.1; Figma 10183:13932): forest, 72 above and below, 28 at
+   the sides, 16 between; "means company" 24/30 600 white beside the lime
+   wordmark (8 apart, the mark 6.7 down); the line 16/24 white-72; the white
+   900 x 220 ellipses that curve its top and bottom edges. */
+.band{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:72px 28px;overflow:hidden;background:var(--k-forest);text-align:center;isolation:isolate;}
+.band::before,.band::after{content:"";position:absolute;left:-61.94%;width:223.88%;height:220px;border-radius:50%;background:var(--k-neutral-0);z-index:-1;}
+.band::before{top:-198.6px;}
+.band::after{bottom:-198.6px;}
+@media (min-width:768px){ .band::before,.band::after{left:-10%;width:120%;} }
+.ml{display:block;}
+.means{display:flex;align-items:flex-start;gap:8px;font-size:24px;line-height:30px;font-weight:600;color:var(--k-neutral-0);}
+.word{display:block;margin-top:6.7px;}
+.line{max-width:346px;font-size:16px;line-height:24px;color:var(--k-white-72);}

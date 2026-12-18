@@ -6,10 +6,13 @@
  *
  *   <ShapeCardGrid title="…" subtitle="…" items={[{ title, body }]} />
  *   <ShapeCardGrid items={…} aria-label="…" />      no heading: the band follows the text above it
+ *   <ShapeCardGrid … float />                       story 6.1 (About's "What you can count on"): the
+ *                                                   shapes float (FloatAccent: the star turns, the rest bob)
  *
  * Drawn nothing without items.
  */
 import clsx from 'clsx';
+import { FloatAccent } from '../FloatAccent';
 import styles from './ShapeCardGrid.module.css';
 
 const SHAPES = ['circle', 'star', 'half', 'pill'];
@@ -23,7 +26,7 @@ export function ShapeIcon({ shape = 'circle' }) {
   );
 }
 
-export function ShapeCardGrid({ title, subtitle, items = [], 'aria-label': ariaLabel }) {
+export function ShapeCardGrid({ title, subtitle, items = [], 'aria-label': ariaLabel, float = false }) {
   if (!items.length) return null;
   const id = title ? `shape-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}` : undefined;
   return (
@@ -37,7 +40,11 @@ export function ShapeCardGrid({ title, subtitle, items = [], 'aria-label': ariaL
       <ul className={styles.list}>
         {items.map((it, i) => (
           <li key={`${it.title}-${i}`} className={styles.card}>
-            <ShapeIcon shape={SHAPES[i % SHAPES.length]} />
+            {float ? (
+              <FloatAccent kind={SHAPES[i % SHAPES.length] === 'star' ? 'turn' : 'bob'} index={i}>
+                <ShapeIcon shape={SHAPES[i % SHAPES.length]} />
+              </FloatAccent>
+            ) : <ShapeIcon shape={SHAPES[i % SHAPES.length]} />}
             <div className={styles.text}>
               <h3 className={styles.cardTitle}>{it.title}</h3>
               {it.body ? <p className={styles.body}>{it.body}</p> : null}

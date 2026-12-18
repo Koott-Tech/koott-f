@@ -1,0 +1,12 @@
+/* JoinCard (story 6.1; Figma 10183:14297): 72 above and below, 24 at the
+   sides; cream-100, radius 24; the art 240 tall (the picture 200 square at
+   21.73% / 12.22%); the text 8 below it, 24 in: title 24/30 600, the line
+   16/24 secondary 14 below, the pill 14 below that (15 / 28), 32 under it. */
+.section{padding:72px 24px;background:var(--k-neutral-0);}
+.card{display:flex;flex-direction:column;max-width:720px;margin:0 auto;border-radius:24px;background:var(--k-cream-100);overflow:hidden;}
+.art{position:relative;display:block;height:240px;}
+.art img{position:absolute;left:50%;top:12.22%;transform:translateX(-50%);}
+.text{display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 24px 32px;text-align:center;}
+.title{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);}
+.body{max-width:306px;font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.cta.cta{min-height:54px;padding:15px 28px;}

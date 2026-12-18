@@ -1,0 +1,22 @@
+/* TeamList (story 6.1; Figma 10183:13996): 64 above and below, 24 at the sides;
+   heading 28/34 600, the line 16/24 secondary 8 below; the founder card 24
+   below (warm, radius 20, padding 16; avatar 56, radius 16; name 18/24 600, role
+   13/19 secondary, 14 from the avatar); the rows 24 below, 16 in, 18 above and
+   below each, a border-default hairline between; name 16/24 600, role 12/16 500
+   secondary. */
+.section{padding:64px 24px;background:var(--k-neutral-0);}
+.column{display:flex;flex-direction:column;gap:24px;max-width:720px;margin:0 auto;}
+.head{display:flex;flex-direction:column;gap:8px;}
+.title{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.42px;color:var(--color-k-text-primary);}
+.lead{font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.founder{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;background:var(--color-k-surface-warm);}
+.avatar{display:block;flex:none;width:56px;height:56px;border-radius:16px;overflow:hidden;background:var(--k-lime-120);}
+.avatar img{object-fit:cover;object-position:top center;}
+.who{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.founderName{font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.founderRole{font-size:13px;line-height:19px;color:var(--color-k-text-secondary);}
+.list{display:flex;flex-direction:column;padding:0 16px;}
+.row{display:flex;align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid var(--color-k-border-default);}
+.row:last-child{border-bottom:0;}
+.name{font-size:16px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.role{font-size:12px;line-height:16px;font-weight:500;color:var(--color-k-text-secondary);}

@@ -129,6 +129,18 @@
   /* The Concerns hub (story 7.2, frame 10312:10463); Figma's variables there. */
   --k-blue-400: #65AFFF; /* Figma color-blue-400: the blue pill shape */
   --k-pink-100: #FFE3ED; /* Figma color-pink-100: the "Couples and marriage" card */
+  /* About v3 (story 6.1, frame 10183:13858); read from the frame where Figma names no variable. */
+  --k-warm-150: #F2F1E9; /* the big stats' numerals, the advisors' chips, the founder note's band */
+  --k-scrim-0: #1E1E1E00; /* the reel cards' scrim, top */
+  --k-scrim-90: #1E1E1EE6; /* the reel cards' scrim, bottom */
+  --k-scrim-45: #1E1E1E73; /* the reel cards' duration chip */
+  --k-lime-sage: #D5F1B6; /* the journal pill's gradient start */
+  --k-lime-sage-0: #E1F2CF00; /* the journal pill's gradient end */
+  --k-lime-glow: #B6F815; /* the 2019 sticker's border */
+  --k-white-soft: #FEFEFE; /* the gallery's edge fades */
+  --k-white-30: #FFFFFF4D; /* the gallery photos' inner light */
+  --k-forest-10: #032B211A; /* the paper's shadow */
+  --k-cool-400: #9CA3AF; /* the story's disabled previous chevron */
   /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */
   --k-mint-25: #F0FBED;
   --k-mint-75: #EAF3ED;

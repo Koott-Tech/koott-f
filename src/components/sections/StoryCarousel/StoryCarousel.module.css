@@ -1,0 +1,43 @@
+/* StoryCarousel (story 6.1; Figma 10183:14601): warm, 72 above and below, 28
+   between parts; the label (8 px lime-500 dot, 12/16 500) and the headline
+   28/34 600 20 below it (violet-500 "What if", lime-500 question); the stack
+   440 tall, the top card 280 wide at 37 / 45 (white, radius 12, padding 8 8 18,
+   the photo 236 tall radius 6, the caption 18/24 bold forest and 13/19); two
+   cards behind turned -5.86° and 5°; the 68 sticker turned -9° (149° gradient
+   #96CA2C 18.9% → #76A405 90.8%, a 2 px #B6F815 ring, "2019" 17 bold white);
+   the controls: 40 px previous (the chevron #9CA3AF while it cannot move) and
+   next (white, border, shadow xs), the pager 8 px dots 8 apart (forest, then
+   #CDD3CF) and "1 / 3" 12/16 500. */
+.section{display:flex;flex-direction:column;gap:28px;padding:72px 24px;background:var(--color-k-surface-warm);}
+.statement{display:flex;flex-direction:column;gap:20px;width:100%;max-width:720px;margin:0 auto;}
+.label{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;font-weight:500;color:var(--color-k-text-primary);}
+.labelDot{width:8px;height:8px;border-radius:50%;background:var(--k-lime-500);}
+.headline{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.42px;color:var(--color-k-text-primary);}
+.whatIf{color:var(--k-violet-500);}
+.question{color:var(--k-lime-500);}
+.stack{position:relative;width:354px;max-width:100%;height:440px;margin:0 auto;}
+.deck{position:absolute;inset:0;pointer-events:none;}
+.polaroid{display:flex;flex-direction:column;gap:10px;width:280px;padding:8px 8px 18px;border-radius:12px;background:var(--k-neutral-0);box-shadow:var(--shadow-k-sm);}
+.deck .polaroid{position:absolute;left:37px;top:47px;}
+.deck .caption{visibility:hidden;}
+.backRight{transform:rotate(5deg);}
+.backLeft{transform:rotate(-5.86deg);}
+.photo{display:block;height:236px;border-radius:6px;overflow:hidden;background:var(--k-lime-120);}
+.photo img{object-fit:cover;}
+.caption{display:flex;flex-direction:column;gap:2px;padding:0 8px;}
+.capTitle{font-size:18px;line-height:24px;font-weight:700;color:var(--k-forest);}
+.capBody{font-size:13px;line-height:19px;color:var(--color-k-text-secondary);}
+.rail{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;}
+.rail::-webkit-scrollbar{display:none;}
+.slide{flex:none;width:100%;height:100%;padding-top:45px;display:flex;align-items:flex-start;justify-content:center;scroll-snap-align:center;}
+.stickerAt{position:absolute;left:264.6px;top:29.5px;pointer-events:none;}
+.sticker{display:grid;place-items:center;width:68px;height:68px;border:2px solid var(--k-lime-glow);border-radius:50%;background:linear-gradient(149deg,var(--k-lime-500) 18.9%,var(--k-lime-600) 90.8%);transform:rotate(-9deg);font-size:17px;line-height:1;font-weight:700;color:var(--k-neutral-0);pointer-events:none;}
+.controls{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:720px;margin:0 auto;}
+.arrow{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--color-k-border-default);border-radius:50%;background:transparent;color:var(--k-neutral-900);}
+.arrow:disabled{color:var(--k-cool-400);cursor:default;}
+.next{background:var(--k-neutral-0);box-shadow:var(--shadow-k-xs);}
+.pager{display:flex;align-items:center;gap:12px;}
+.dots{display:flex;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--k-neutral-300);}
+.dot[data-current]{background:var(--k-forest);}
+.count{font-size:12px;line-height:16px;font-weight:500;color:var(--color-k-text-body);}

@@ -1,0 +1,8 @@
+/* FloatAccent (story 6.1): a 4 px bob (the 1.6 scale's --km-ease-in-out) or a
+   slow turn; still under reduced motion. */
+.float{display:inline-flex;flex:none;}
+.bob{animation:bob 5s var(--km-ease-in-out) infinite;}
+.turn{animation:turn 24s linear infinite;}
+@keyframes bob{0%,100%{transform:translate3d(0,0,0);}50%{transform:translate3d(0,-4px,0);}}
+@keyframes turn{to{transform:rotate(360deg);}}
+@media (prefers-reduced-motion: reduce){ .bob,.turn{animation:none;} }

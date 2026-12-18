@@ -1,3 +1,12 @@
 .card{position:relative;width:100%;overflow:hidden;margin:0;}
 .img{object-fit:cover;object-position:top center;}
 .rounded{border-radius:24px;}
+/* The reel (story 6.1; About 10183:14574): 168 x 238.4, radius 16, a 100 px scrim
+   from #1E1E1E00 to #1E1E1EE6 with a 3.8 px blur, the 50 px play mark in the middle,
+   the chip 12/16 500 white on #1E1E1E73 (blur 5) at 12/12, the title 16/21 600 white
+   at 14 from the left, 16 from the bottom. */
+.reel{border-radius:16px;background:var(--k-lime-120);}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:100px;background:linear-gradient(180deg,var(--k-scrim-0) 0%,var(--k-scrim-90) 100%);backdrop-filter:blur(3.8px);-webkit-backdrop-filter:blur(3.8px);}
+.duration{position:absolute;top:12px;left:12px;padding:3px 8px;border-radius:999px;background:var(--k-scrim-45);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);font-size:12px;line-height:16px;font-weight:500;color:var(--k-neutral-0);}
+.play{position:absolute;left:50%;top:calc(50% - 25px);width:50px;height:50px;margin-left:-25px;border-radius:50%;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);}
+.caption{position:absolute;left:14px;right:14px;bottom:16px;font-size:16px;line-height:21px;font-weight:600;color:var(--k-neutral-0);}

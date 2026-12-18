@@ -114,9 +114,9 @@ describe('legacyScope', () => {
     for (const p of ['/privacy-policyx', '/refund-policy/x', '/refundpolicy', '/agreement']) expect(isLegacyPath(p)).toBe(true);
   });
 
-  test('FAQ and Contact drop the legacy layer (story 6.1)', () => {
-    for (const p of ['/faq', '/faq/', '/get-in-touch', '/get-in-touch/']) expect(isLegacyPath(p)).toBe(false);
-    for (const p of ['/faqs', '/faq/x', '/get-in-touchx', '/contact-us']) expect(isLegacyPath(p)).toBe(true);
+  test('About, FAQ and Contact drop the legacy layer (story 6.1)', () => {
+    for (const p of ['/about-us', '/about-us/', '/faq', '/faq/', '/get-in-touch', '/get-in-touch/']) expect(isLegacyPath(p)).toBe(false);
+    for (const p of ['/about', '/about-us/x', '/faqs', '/faq/x', '/get-in-touchx', '/contact-us']) expect(isLegacyPath(p)).toBe(true);
   });
 
   test('the inline head script agrees with isLegacyPath', () => {

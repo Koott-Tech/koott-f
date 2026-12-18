@@ -1,0 +1,6 @@
+/* BigStat (story 6.1; Figma 10183:13951): 170 tall, clipped; the numeral Bold
+   128/160, -3.2 px, #F2F1E9, at -6; the label 24/30 600 at 120 / 55, 220 wide. */
+.stat{position:relative;height:170px;overflow:hidden;}
+.value{position:absolute;left:-6px;top:0;font-size:128px;line-height:160px;font-weight:700;letter-spacing:-3.2px;color:var(--k-warm-150);white-space:nowrap;}
+.label{position:absolute;left:120px;top:55px;width:220px;font-size:24px;line-height:30px;font-weight:600;color:var(--color-k-text-primary);}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
