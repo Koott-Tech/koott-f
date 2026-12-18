@@ -44,7 +44,8 @@ export function AboutPage({ content = ABOUT_V3 }) {
 
       <section className={styles.reels} aria-labelledby="reels-title">
         <h2 id="reels-title" className={styles.sectionTitle}>{c.reels.title}</h2>
-        <ul className={styles.reelRow}>
+        {/* The row scrolls sideways on phones: it takes focus so the arrow keys can move it. */}
+        <ul className={styles.reelRow} tabIndex={0} aria-label={c.reels.title}>
           {c.reels.items.map((r, i) => (
             <li key={`reel-${i}`} className={styles.reel}>
               <VideoCard reel src={r.src} caption={r.title} duration={r.duration} width={168} height={238.4} />
