@@ -203,8 +203,11 @@ describe('SiteHeader: hides on scroll down, back on scroll up', () => {
     await scrollTo(0);
     await scrollTo(400);
     expect(header.className).toMatch(/hidden/);
+    // D7a: <html> says so, for the bars pinned under it.
+    expect(document.documentElement).toHaveAttribute('data-k-header-hidden');
     await scrollTo(300);
     expect(header.className).not.toMatch(/hidden/);
+    expect(document.documentElement).not.toHaveAttribute('data-k-header-hidden');
 
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
     await scrollTo(800);

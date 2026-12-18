@@ -41,6 +41,21 @@
   justify-content: space-between;
   padding: var(--spacing-k-4) var(--pad) var(--spacing-k-12);
 }
+/* D7a (MO2 gap 7): from 768 the bar and the tabs are pinned under the site
+   header (--top). When the header slides away (SiteHeader marks <html> with
+   data-k-header-hidden) they slide up with it, by its height, on its duration
+   and curve: transform only, never `top`. The bar is always pinned by then; the
+   tabs only once stuck (data-stuck, lib/useStuck), so in the flow they never
+   move. On phones --top is 0 and nothing moves. */
+.bar,
+.tabs {
+  transition: transform var(--km-dur-enter) var(--km-ease-out);
+}
+:global(html[data-k-header-hidden]) .bar,
+:global(html[data-k-header-hidden]) .tabs[data-stuck] {
+  transform: translateY(calc(-1 * var(--top)));
+}
+.stuckMark { display: block; height: 0; }
 .bar::before {
   content: '';
   position: absolute;
@@ -472,6 +487,8 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sheen { display: none; }
+  .bar,
+  .tabs,
   .bar::before,
   .pill,
   .tab i,

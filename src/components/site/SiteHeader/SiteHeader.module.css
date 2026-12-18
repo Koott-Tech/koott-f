@@ -10,8 +10,10 @@
   height: var(--spacing-k-header-height);
   font-family: var(--font-k-sans);
   color: var(--color-k-text-primary);
+  /* D7a (MO2 gap 7): hiding slides it fully out (transform only, so the blur on
+     this layer is never on a fading layer); what is pinned under it (the
+     profile's bar and tabs) slides up with it on the same duration and curve. */
   transition:
-    opacity var(--km-dur-enter) var(--km-ease-out),
     transform var(--km-dur-enter) var(--km-ease-out),
     visibility var(--km-dur-enter);
 }
@@ -42,8 +44,7 @@
 
 /* Not just see-through: a hidden header must not catch taps. */
 .hidden {
-  opacity: 0;
-  transform: translateY(calc(-1 * var(--spacing-k-8)));
+  transform: translateY(-100%);
   visibility: hidden;
   pointer-events: none;
 }
@@ -206,9 +207,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .header,
+  /* Rule 7: no slide, the fade stays. */
+  .header {
+    transition:
+      opacity var(--km-dur-enter) var(--km-ease-out),
+      visibility var(--km-dur-enter);
+  }
   .link { transition: none; }
-  .hidden { transform: none; }
+  .hidden { transform: none; opacity: 0; }
   .popover[data-entering],
   .popover[data-exiting] { animation: none; }
 }

@@ -20,6 +20,12 @@ import { Logo } from '@/components/primitives/Logo';
 export const HEADER_VARIANTS = ['solid', 'transparent'];
 
 
+/**
+ * On <html> while the fixed header is slid away (D7a, MO2 gap 7): what is pinned
+ * under it (the profile's bar and tabs) slides up with it, in its own CSS.
+ */
+export const HEADER_HIDDEN_ATTR = 'data-k-header-hidden';
+
 /** Always shown this near the top; moves under this many px are jitter (KoottHeader's values). */
 const TOP_SAFE = 90;
 const NUDGE = 6;
@@ -132,7 +138,9 @@ function AccountMenu({ session, onOpenChange, onLogOut }) {
  * Log out). The account slot keeps its width, so the swap moves nothing.
  *
  * It hides while the page scrolls down and comes back on scroll up, never
- * while the menu, the account menu or the login popup is open.
+ * while the menu, the account menu or the login popup is open. Hiding slides it
+ * fully up (translateY(-100%)) and marks <html> with data-k-header-hidden, so a
+ * bar pinned under it can slide up with it (D7a).
  *
  *   <SiteHeader />                          solid, fixed to the top (pages keep room for it, as today)
  *   <SiteHeader variant="transparent" />    over a dark hero
@@ -153,6 +161,12 @@ export function SiteHeader({ variant = 'solid', position = 'fixed', preview, cla
   const fixed = position === 'fixed';
 
   const hidden = useHideOnScroll(fixed, menuOpen || accountOpen || loginOpen);
+  useEffect(() => {
+    if (!fixed) return undefined;
+    const root = document.documentElement;
+    root.toggleAttribute(HEADER_HIDDEN_ATTR, hidden);
+    return () => root.removeAttribute(HEADER_HIDDEN_ATTR);
+  }, [fixed, hidden]);
   const openLogin = useCallback(() => setLoginOpen(true), []);
   useLoginLink(fixed && !preview, openLogin);
 
