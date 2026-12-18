@@ -10,6 +10,9 @@
  * card without 6.4's verified_by, no key points without key_points, no contents
  * list under two headings, no "Keep reading" without related posts.
  *
+ * Tags (D8): as koott.in, the post's tags follow its text ("Tags", then a pill
+ * link to each /blog/tags/<slug>, lib/blog/tags tagsOfPost); none, none drawn.
+ *
  *   <Article post={post} related={[card, card]} />
  *
  * `post` is koott-b's GET /blogs/slug/:slug answer (with or without 0042 / 0050).
@@ -20,11 +23,13 @@ import { ArticleToc } from '@/components/sections/ArticleToc';
 import { AuthorBioCard } from '@/components/sections/AuthorBioCard';
 import { CtaBand } from '@/components/sections/CtaBand';
 import { KeyPoints } from '@/components/sections/KeyPoints';
+import { PillLink } from '@/components/sections/PillLink';
 import { PostList } from '@/components/sections/PostList';
 import base from '@/components/templates/ServicePage/ServicePage.module.css';
 import { POST_COPY } from '@/data/blogHub';
 import { authorOf, bioLine, keyPointsOf, primaryCategory, reviewerOf } from '@/lib/blog/articleFields';
 import { bodyOf, splitLead } from '@/lib/blog/blocks';
+import { tagsOfPost } from '@/lib/blog/tags';
 import { tocFromBlocks, tocFromHtml } from '@/lib/blog/toc';
 import { toRows } from './cards';
 import styles from './Blog.module.css';
@@ -51,6 +56,21 @@ function splitAtCta(part) {
   return [{ kind: 'blocks', blocks: part.blocks.slice(0, at) }, { kind: 'blocks', blocks: part.blocks.slice(at + 1) }];
 }
 
+/** The post's tags, each a pill link to its tag page (D8). */
+function PostTags({ tags }) {
+  if (!tags.length) return null;
+  return (
+    <nav className={styles.tags} aria-labelledby="post-tags-title">
+      <p id="post-tags-title" className={styles.tagsTitle}>{POST_COPY.tags}</p>
+      <ul className={styles.tagList}>
+        {tags.map((t) => (
+          <li key={t.slug}><PillLink href={t.href} tone="outline" size="sm">{t.label}</PillLink></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function Article({ post, related = [] }) {
   const author = authorOf(post);
   const reviewer = reviewerOf(post);
@@ -60,6 +80,7 @@ export function Article({ post, related = [] }) {
   const { lead, rest } = points.length ? splitLead(body) : { lead: null, rest: body };
   const [before, after] = splitAtCta(rest);
   const crumbs = [{ label: POST_COPY.blog, href: '/blog' }, ...(category ? [{ label: category.label, href: category.href }] : [])];
+  const tags = <PostTags tags={tagsOfPost(post)} />;
   const relatedRows = toRows(related).filter((r) => r.slug !== post.slug).slice(0, 2);
   const cta = (
     <CtaBand
@@ -83,11 +104,13 @@ export function Article({ post, related = [] }) {
         {lead ? <Part part={lead} /> : null}
         <KeyPoints points={points} title={POST_COPY.keyPoints} />
         <Part part={before} />
+        {after ? null : tags}
       </div>
       {cta}
       {after ? (
         <div className={`${styles.column} ${styles.body}`}>
           <Part part={after} />
+          {tags}
         </div>
       ) : null}
       {author || reviewer ? (

@@ -43,6 +43,7 @@ export const POST_COPY = {
   ctaAction: 'Talk to a psychologist',
   ctaHref: '/book-malayali-psychologists',
   related: 'Keep reading',
+  tags: 'Tags', // D8: koott.in's "Tags:" under a post
 };
 
 /**

@@ -24,3 +24,7 @@
 .listHead{padding-top:24px;}
 .listBody{padding-bottom:56px;}
 .afterCta{padding-top:48px;}
+/* A post's tags (D8), after its text as on koott.in: the label, then wrapped pill links. */
+.tags{display:flex;flex-direction:column;gap:12px;padding-top:8px;}
+.tagsTitle{margin:0;font-size:14px;font-weight:600;line-height:20px;color:var(--k-neutral-700);}
+.tagList{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;}

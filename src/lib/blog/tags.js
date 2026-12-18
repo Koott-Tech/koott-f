@@ -11,8 +11,9 @@
  *   tagSlug("Children's Mental Health")   'children-s-mental-health'
  *   resolveTag('adhd', posts)              { slug: 'adhd', label: 'ADHD', posts: [...] }
  *   postsWithTag(posts, tag)               the posts that carry it, newest first
+ *   tagsOfPost(post)                       the post's own tags as { slug, label, href }, in its order (D8)
  */
-import { findBlogTag } from '@/data/blogTags';
+import { BLOG_TAGS, findBlogTag } from '@/data/blogTags';
 import { newestFirst } from '@/lib/blog/page';
 
 /** A label as Wix slugs it: lower case, every run of other characters one dash. */
@@ -46,4 +47,34 @@ export function postHasTag(post, tag) {
 /** The posts that carry the tag, newest first. */
 export function postsWithTag(posts, tag) {
   return (Array.isArray(posts) ? posts : []).filter((p) => postHasTag(p, tag)).sort(newestFirst);
+}
+
+/**
+ * The tags a post carries, as its page lists them (D8; koott.in shows "Tags:"
+ * under every post, each a link to /blog/tags/<slug>): its labels in its own
+ * order, then any recorded tag that lists the post but whose label it lacks.
+ * A label goes to koott.in's tag with that exact label (the one that lists this
+ * post when two share it), else to its label's slug, unless that slug is a
+ * different koott.in tag's (the link would open the wrong tag). Each tag once.
+ * @returns {{ slug: string, label: string, href: string }[]}
+ */
+export function tagsOfPost(post) {
+  if (!post) return [];
+  const out = [];
+  const seen = new Set();
+  const add = (slug, label) => {
+    if (!slug || seen.has(slug)) return;
+    seen.add(slug);
+    out.push({ slug, label, href: `/blog/tags/${slug}` });
+  };
+  const listsPost = (t) => Array.isArray(t.posts) && t.posts.includes(post.slug);
+  for (const label of labelsOf(post)) {
+    if (!label) continue;
+    const known = BLOG_TAGS.find((t) => t.label === label && listsPost(t)) || BLOG_TAGS.find((t) => t.label === label);
+    if (known) { add(known.slug, known.label); continue; }
+    const slug = tagSlug(label);
+    if (!findBlogTag(slug)) add(slug, label);
+  }
+  if (post.slug) BLOG_TAGS.filter(listsPost).forEach((t) => add(t.slug, t.label));
+  return out;
 }
