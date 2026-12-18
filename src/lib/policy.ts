@@ -50,3 +50,6 @@ export const refundOnItsWayLine = (amount: string, account: string): string => `
 
 /** "₹1,200 was sent back to your UPI account on 03 Dec 2026." */
 export const refundSentLine = (amount: string, account: string, day: string): string => `${amount} was sent back to ${account} on ${day}.`;
+
+/** A cancelled event's refund line (story 6.3; Figma "Event detail" states 10359:8100). */
+export const EVENT_CANCELLED_REFUND_LINE = 'If you paid, your refund follows our refund policy.';

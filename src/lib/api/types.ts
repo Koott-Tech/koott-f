@@ -177,16 +177,37 @@ export interface BlogTopic {
   categories?: string[];
 }
 
+/** A job (koott-b 6.4 adds `team`; null when HR set none). */
+export type CareerTeam = 'clinical' | 'care' | 'builders';
+
 export interface Career extends Open {
   id?: string | number;
   slug: string;
   title: string;
+  team?: CareerTeam | null;
 }
 
+/** An event page (koott-b 0042 times; 6.4 adds the cancelled state). */
 export interface EventPage extends Open {
   id?: string | number;
   slug: string;
   title?: string;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  cancelled?: boolean;
+  cancelled_at?: string | null;
+}
+
+/**
+ * The signed-in user's registration for one event (koott-b 6.4,
+ * GET/POST/DELETE /events/:slug/registration). `joinUrl` is the event's session
+ * link: koott-b sends it only to its registered user, and koott-f keeps it in
+ * the browser's memory only (never in the page HTML, a URL or storage).
+ */
+export interface EventRegistration {
+  registered: boolean;
+  registeredAt: string | null;
+  joinUrl: string | null;
 }
 
 export interface CmsPage extends Open {

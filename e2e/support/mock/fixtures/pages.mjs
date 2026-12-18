@@ -3,11 +3,9 @@
 //   assessmentList()        GET /assessments        (assessmentsController.getAllAssessments)
 //   betterParentingList()   GET /better-parenting   (betterParentingController.getAllBetterParenting)
 //   cmsPageBySlug(section, slug, { preview })  GET /assessments/:slug, /better-parenting/:slug (story 7.2)
-//   careerList()            GET /careers            (careerController.getAllCareers)
-// The /assessments, /better-parenting, /jobs, /career and /ads pages ask for these
+// The /assessments, /better-parenting and /ads pages ask for these
 // from the browser; the frame walk (frame.journey.mjs) only needs them answered.
-// The SEO check's content (fixtures/seoContent.mjs, SEO_CONTENT_ROUTES) still
-// answers /careers first in its own modes.
+// Jobs are fixtures/careers.mjs's (story 6.3).
 
 const pagination = { page: 1, limit: 10, total: 0, totalPages: 0 };
 
@@ -87,4 +85,3 @@ export function cmsPageBySlug(section, slug, { preview = false } = {}) {
 }
 
 /** GET /careers → data */
-export const careerList = () => ({ careers: [], pagination });

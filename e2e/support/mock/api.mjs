@@ -17,7 +17,8 @@ import {
   psychologistBySlug, psychologistCacheVersion, psychologistDetails, psychologistList, psychologistOrder,
   psychologistPackages, psychologistRange, psychologistSlots,
 } from './fixtures/therapists.mjs';
-import { assessmentList, betterParentingList, careerList, cmsPageBySlug, counsellingList } from './fixtures/pages.mjs';
+import { assessmentList, betterParentingList, cmsPageBySlug, counsellingList } from './fixtures/pages.mjs';
+import { applyToJob, careerBySlug, careerList } from './fixtures/careers.mjs';
 import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   downloadReceipt, followUp, requestChange, rescheduleSession, sessionById, submitFeedback, switchTherapist,
@@ -40,7 +41,7 @@ import {
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
 import { validateCoupon } from './fixtures/coupons.mjs';
 import { inboundLead, workshopRegister } from './fixtures/publicForms.mjs';
-import { workshopEventPage } from './fixtures/events.mjs';
+import { eventPageBySlug, eventPageList, eventRegistration } from './fixtures/events.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 import {
   blogAuthor, blogCategories, blogCategory, blogPost, blogTopic, blogTopics, hubBlogList,
@@ -123,7 +124,16 @@ export const ROUTES = [
     const row = cmsPageBySlug('better-parenting', ctx.params.slug);
     return row ? ctx.raw(200, { success: true, message: 'Page retrieved', data: row }) : notFound(ctx, 'Page not found');
   }],
+  // Story 6.3: jobs with koott-b 6.4's team (fixtures/careers.mjs); a job it does not
+  // have is looked up in koott.in's recorded ones, so the E6 parity journey reads every
+  // live /jobs/<slug>. Both applications (the job's and 6.4's general one).
   ['GET', '/careers', () => careerList()],
+  ['GET', '/careers/slug/:slug', (ctx) => {
+    const j = careerBySlug(ctx.params.slug);
+    return j ? ctx.raw(200, { success: true, message: 'Career retrieved successfully', data: j }) : notFound(ctx, 'Career not found');
+  }],
+  ['POST', '/careers/apply', (ctx) => applyToJob(ctx)],
+  ['POST', '/careers/slug/:slug/apply', (ctx) => applyToJob(ctx)],
 
   // The signed-in client's account.
   ['GET', '/clients/profile', (ctx) => clientProfile(ctx.state)],
@@ -205,8 +215,17 @@ export const ROUTES = [
   // The public forms koott-f's own routes relay (story 12.2): the Next server calls these.
   ['POST', '/leads/inbound', (ctx) => inboundLead(ctx)],
   ['POST', '/events/workshop-register', (ctx) => workshopRegister(ctx)],
-  // The one event page the workshop journey opens (koott-b's eventPagesController body).
-  ['GET', '/event-pages/public/:slug', (ctx) => workshopEventPage(ctx.params.slug) || notFound(ctx, 'Event page not found')],
+  // Story 6.3: events in koott-b 6.4's shape, each state (fixtures/events.mjs; a slug it
+  // does not have is looked up in koott.in's recorded events), and the signed-in
+  // registration (GET / POST / DELETE, kept in state per mock instance).
+  ['GET', '/event-pages/public', (ctx) => ctx.raw(200, { success: true, message: 'OK', data: eventPageList(ctx.query) })],
+  ['GET', '/event-pages/public/:slug', (ctx) => {
+    const row = eventPageBySlug(ctx.params.slug);
+    return row ? ctx.raw(200, { success: true, message: 'OK', data: row }) : notFound(ctx, 'Event page not found');
+  }],
+  ['GET', '/events/:slug/registration', (ctx) => eventRegistration(ctx)],
+  ['POST', '/events/:slug/registration', (ctx) => eventRegistration(ctx)],
+  ['DELETE', '/events/:slug/registration', (ctx) => eventRegistration(ctx)],
 
   // Koott's own analytics (the browser batches events here): accepted and dropped.
   ['POST', '/analytics/events', () => ({})],
@@ -224,7 +243,8 @@ const or404 = (ctx, message, what) => (data) => (data ? found(ctx, message, data
  * koott-b answers them after migration 0042 and the Wix backup loader
  * (fixtures/seoContent.mjs). Both SEO modes serve them (with or without 0041).
  * Without a mode, the blog's paths answer story 6.2's fixture first
- * (fixtures/blog.mjs), then these records; events and jobs stay unmocked.
+ * (fixtures/blog.mjs), and events and jobs story 6.3's (fixtures/events.mjs,
+ * careers.mjs), then these records.
  */
 export const SEO_CONTENT_ROUTES = [
   ['GET', '/blogs', (ctx) => found(ctx, 'Blogs retrieved successfully', seoBlogList(ctx.query))],

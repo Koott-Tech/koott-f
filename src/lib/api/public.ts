@@ -254,6 +254,14 @@ export const careers = {
   /** POST /careers/slug/:slug/apply — the Response (the form reads status and message). */
   apply: (slug: string, form: unknown) =>
     request<Response>(`/careers/slug/${enc(slug)}/apply`, { method: 'POST', headers: SEND_JSON, body: JSON.stringify(form), profile: 'response' }),
+
+  /**
+   * POST /careers/apply (koott-b 6.4, Q25): an application with no role, "Don't see
+   * your role?" on /jobs. The same body as `apply`; 201 `{ received: true }`,
+   * 400 / 429 with koott-b's line. The Response, as `apply`.
+   */
+  applyGeneral: (form: unknown) =>
+    request<Response>('/careers/apply', { method: 'POST', headers: SEND_JSON, body: JSON.stringify(form), profile: 'response' }),
 };
 
 // ---- content pages for SEO (story 15.2) --------------------------------------

@@ -559,3 +559,39 @@ export const analyticsApi = {
     });
   },
 };
+
+/**
+ * The signed-in user's registration for an event (koott-b 6.4, story 6.3 req 8):
+ * GET, POST and DELETE /events/:slug/registration with the session cookie, never
+ * cached. Each resolves to `{ registered, registeredAt, joinUrl }` (and koott-b's
+ * `message`); a refusal throws an ApiError with koott-b's status, `code`
+ * (NOT_A_USER_ACCOUNT, EVENT_CANCELLED, EVENT_ENDED, RATE_LIMITED) and line.
+ * Browser only: the event page's registration card calls these after it
+ * hydrates, so the page's HTML is the same for everyone. `joinUrl` stays in the
+ * card's memory; nothing writes it to a URL or to storage.
+ */
+const registrationPath = (slug: string) => `/events/${encodeURIComponent(slug)}/registration`;
+const registrationOf = (json: any) => {
+  const d = json?.data || {};
+  return {
+    registered: Boolean(d.registered),
+    registeredAt: d.registeredAt ?? null,
+    joinUrl: typeof d.joinUrl === 'string' && d.joinUrl ? d.joinUrl : null,
+    message: typeof json?.message === 'string' ? json.message : null,
+  };
+};
+
+export const eventRegistrationApi = {
+  /** GET: the signed-in user's registration (registered false when there is none). */
+  async get(slug: string) {
+    return registrationOf(await request(registrationPath(slug), { cache: 'no-store' }));
+  },
+  /** POST: register the signed-in user (201, or 200 when already registered). */
+  async register(slug: string) {
+    return registrationOf(await request(registrationPath(slug), { method: 'POST', cache: 'no-store' }));
+  },
+  /** DELETE: cancel the signed-in user's registration. */
+  async cancel(slug: string) {
+    return registrationOf(await request(registrationPath(slug), { method: 'DELETE', cache: 'no-store' }));
+  },
+};
