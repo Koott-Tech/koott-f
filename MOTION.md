@@ -39,7 +39,8 @@ for something people see all day.
 | `--km-dur-sheet` | 400ms | Bottom sheets, side drawers |
 | `--km-dur-toast` | 400ms | Toasts (plain `ease`) |
 | `--km-dur-exit` | 150ms | Every exit. Leaving is quicker than arriving |
-| `--km-dur-page` | 220ms | Route fade |
+| `--km-dur-page` | 220ms | Route change: the new page's fade in (after the old page's 150 ms `--km-dur-exit` fade out) |
+| `--km-page-shift` | 12px | Route change: the slide between listing, profile and booking (`pageShift`) |
 | `--km-stagger` | 45ms | Step between items in a group |
 | `--km-dur-ring-turn` | 8000ms | Profile ring: one turn per 8 s (`.km-loop-ring`) |
 | `--km-marquee-speed` | 30 (px per second, unitless; Figma 361 px / 12 s, story 3.15) | Card concern marquee (`.km-loop-marquee`; TherapistCard's drift reads `marqueeSpeed`) |
@@ -81,7 +82,7 @@ Tailwind's own `ease-out`/`ease-in-out` are weak curves. In Tailwind, write
 | Rotating ring (profile avatar) | `km-loop-ring` on the gradient layer | n/a |
 | Marquee row (two identical sets in a track) | `km-loop-marquee` + `--km-marquee-distance` | n/a |
 | Sheen across a button | `km-loop-sheen` on the band + `--km-sheen-distance` | n/a |
-| Route change | `app/template.js` (fade only) | n/a |
+| Route change | `app/template.js`: React `<ViewTransition>` (class `k-page`) + the `::view-transition` rules in `motion.css`; the direction from `lib/pageTransition`. Fixed bars hold still with their own `view-transition-name` | n/a |
 | Rare success moment | n/a | `presets.pop` |
 | Drag, swipe, gestures | n/a | `spring.gentle` |
 

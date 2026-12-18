@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ease, easeCss, marqueeSpeed, ms } from '@/lib/motion';
+import { ease, easeCss, marqueeSpeed, ms, pageShift } from '@/lib/motion';
 
 const css = fs.readFileSync(path.join(process.cwd(), 'src/app/motion.css'), 'utf8');
 const root = css.match(/:root\s*{([\s\S]*?)\n}/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
@@ -21,6 +21,7 @@ function mirrorOf(name) {
   if (name.startsWith('--km-dur-')) return { js: ms[camel(name.slice('--km-dur-'.length))], css: (v) => Number(v.replace(/ms$/, '')) };
   if (name === '--km-stagger') return { js: ms.stagger, css: (v) => Number(v.replace(/ms$/, '')) };
   if (name === '--km-marquee-speed') return { js: marqueeSpeed, css: Number };
+  if (name === '--km-page-shift') return { js: pageShift, css: (v) => Number(v.replace(/px$/, '')) };
   if (name.startsWith('--km-ease-')) return { js: easeCss[camel(name.slice('--km-ease-'.length))], css: (v) => v };
   return { js: undefined, css: (v) => v };
 }

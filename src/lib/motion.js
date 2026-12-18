@@ -56,6 +56,9 @@ export const ms = {
 /** The card concern marquee's speed, px per second (--km-marquee-speed). */
 export const marqueeSpeed = 30; // Figma: 361 px per 12 s (story 3.15)
 
+/** The page transition's slide between listing, profile and booking, px (--km-page-shift; D1.4). */
+export const pageShift = 12;
+
 /** The same durations in seconds, for motion/react. */
 export const sec = Object.fromEntries(Object.entries(ms).map(([k, v]) => [k, v / 1000]));
 

@@ -14,6 +14,8 @@
   right: var(--spacing-k-20);
   bottom: var(--spacing-k-40);
   z-index: 50;
+  /* Held still while the page changes (D1.4; app/motion.css). */
+  view-transition-name: k-whatsapp;
 }
 
 .root[data-hidden] { display: none; }

@@ -81,6 +81,9 @@
   background: var(--k-ref-paybar-veil);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
+  /* Held still while the page changes (D1.4; app/motion.css); from 1024 it is
+     part of the column and moves with the page. */
+  view-transition-name: k-bottom-bar;
 }
 
 /* The Pay button's sheen: the TherapistCard band (.km-loop-sheen) on a 2 s loop. */
@@ -115,6 +118,7 @@
     padding: 0 var(--spacing-k-24);
   }
   .layout .column { margin: 0; }
+  .bar { view-transition-name: none; }
   .layout.isSingle { grid-template-columns: minmax(0, 402px); }
   .aside {
     display: block;

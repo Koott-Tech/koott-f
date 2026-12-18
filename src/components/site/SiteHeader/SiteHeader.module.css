@@ -24,6 +24,8 @@
   left: 0;
   right: 0;
   z-index: 60;
+  /* Held still while the page changes (D1.4; app/motion.css). */
+  view-transition-name: k-site-header;
 }
 .static { position: relative; }
 

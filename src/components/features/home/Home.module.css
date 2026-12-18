@@ -88,6 +88,7 @@
   position:fixed;top:0;left:0;right:0;z-index:6;
   transform:translate(0,-100%) translateZ(0);opacity:0;will-change:transform,opacity;
   transition:transform 420ms var(--km-ease-drawer),opacity 260ms var(--km-ease-out);
+  view-transition-name:k-home-bar; /* held still while the page changes (D1.4; app/motion.css) */
 }
 .float:not([data-bar="rest"]){transform:translate(0,0) translateZ(0);opacity:1;}
 .floatTop{position:relative;z-index:2;padding-bottom:12px;background:var(--color-k-surface-page);}

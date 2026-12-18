@@ -32,7 +32,8 @@
   --km-dur-sheet: 400ms;    /* bottom sheets, side drawers */
   --km-dur-toast: 400ms;
   --km-dur-exit: 150ms;     /* every exit: leaving is quicker than arriving */
-  --km-dur-page: 220ms;     /* route change fade (app/template.js) */
+  --km-dur-page: 220ms;     /* route change: the new page's fade in (app/template.js) */
+  --km-page-shift: 12px;    /* route change: the slide between listing, profile and booking (D1.4) */
 
   /* Group entrances */
   --km-stagger: 45ms;
@@ -357,6 +358,100 @@
   .km-loop-ring,
   .km-loop-marquee,
   .km-loop-sheen {
+    animation: none;
+  }
+}
+
+/* ── Page transitions (D1.4, MO1) ──────────────────────────────────────────
+   app/template.js wraps every public and client page in React's
+   <ViewTransition> (class k-page) and, for a real change of page, writes the
+   move on <html> as data-k-page-nav (lib/pageTransition): fade, forward or back.
+   - Without the attribute nothing animates, so any other transition on a page
+     (filters, Suspense reveals, refreshes) swaps at once.
+   - The old page fades out over 150 ms (--km-dur-exit), then the new one fades
+     in over 220 ms (--km-dur-page). Forward and back also slide 12 px: forward
+     comes in from the right, back from the left.
+   - The parts named below hold still: the header, Home's floating bar, the Book
+     and Continue bars, the WhatsApp button (each names itself in its module).
+   - Opacity and transform only; nothing under prefers-reduced-motion.
+   - Staff pages get no <ViewTransition>; the theme toggle's own root override
+     lives in styles/board/globals.css, scoped to html.theme-transitioning. */
+
+/* Taps go through to the live page while a transition runs. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* The page swaps in place: the box itself never morphs or moves. */
+::view-transition-group(.k-page) {
+  animation: none;
+}
+::view-transition-old(.k-page),
+::view-transition-new(.k-page) {
+  animation: none;
+}
+html[data-k-page-nav]::view-transition-old(.k-page) {
+  animation: var(--km-dur-exit) var(--km-ease-out) both km-page-out;
+}
+html[data-k-page-nav]::view-transition-new(.k-page) {
+  animation: var(--km-dur-page) var(--km-ease-out) var(--km-dur-exit) both km-page-in;
+}
+/* A move that keeps the template (/profile → /profile/sessions, /blog/a → /blog/b)
+   is the boundary's update: one box, old and new paired. The group sits where the
+   new page is (scrolled to the top), so the old snapshot would show the wrong part
+   of the old page: it goes at once and the new page fades in, without the wait. */
+::view-transition-old(.k-page-update) {
+  display: none;
+}
+::view-transition-group(.k-page-update),
+::view-transition-new(.k-page-update) {
+  animation: none;
+}
+html[data-k-page-nav]::view-transition-new(.k-page-update) {
+  animation: var(--km-dur-page) var(--km-ease-out) both km-page-in;
+}
+html[data-k-page-nav="forward"]::view-transition-new(.k-page-update) { --km-page-from: var(--km-page-shift); }
+html[data-k-page-nav="back"]::view-transition-new(.k-page-update) { --km-page-from: calc(-1 * var(--km-page-shift)); }
+
+html[data-k-page-nav="forward"]::view-transition-old(.k-page) { --km-page-to: calc(-1 * var(--km-page-shift)); }
+html[data-k-page-nav="forward"]::view-transition-new(.k-page) { --km-page-from: var(--km-page-shift); }
+html[data-k-page-nav="back"]::view-transition-old(.k-page) { --km-page-to: var(--km-page-shift); }
+html[data-k-page-nav="back"]::view-transition-new(.k-page) { --km-page-from: calc(-1 * var(--km-page-shift)); }
+
+@keyframes km-page-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(var(--km-page-to, 0px)); }
+}
+@keyframes km-page-in {
+  from { opacity: 0; transform: translateX(var(--km-page-from, 0px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Held still: the new one is simply there, above the page, from the first frame. */
+::view-transition-group(k-site-header),
+::view-transition-group(k-home-bar),
+::view-transition-group(k-bottom-bar),
+::view-transition-group(k-whatsapp) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(k-site-header),
+::view-transition-old(k-home-bar),
+::view-transition-old(k-bottom-bar),
+::view-transition-old(k-whatsapp) {
+  display: none;
+}
+::view-transition-new(k-site-header),
+::view-transition-new(k-home-bar),
+::view-transition-new(k-bottom-bar),
+::view-transition-new(k-whatsapp) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-k-page-nav]::view-transition-old(.k-page),
+  html[data-k-page-nav]::view-transition-new(.k-page),
+  html[data-k-page-nav]::view-transition-new(.k-page-update) {
     animation: none;
   }
 }
