@@ -91,7 +91,7 @@ export default function SalaryCertificateForm({
           <div>
             <label className={LABEL_CLASS}>Payslip ID</label>
             <div className="flex gap-2">
-              <input
+              <input aria-label="Payslip ID"
                 className={INPUT}
                 placeholder="Auto-generated"
                 value={data.payslipId}
@@ -102,7 +102,7 @@ export default function SalaryCertificateForm({
           </div>
           <div>
             <label className={LABEL_CLASS}>Salary Date</label>
-            <input
+            <input aria-label="Salary Date"
               type="date"
               className={INPUT}
               value={data.salaryDateRaw}
@@ -118,7 +118,7 @@ export default function SalaryCertificateForm({
           </div>
           <div>
             <label className={LABEL_CLASS}>Salary Period</label>
-            <input
+            <input aria-label="Salary Period"
               className={INPUT}
               placeholder="Jul 2026"
               value={data.salaryPeriod}
@@ -135,7 +135,7 @@ export default function SalaryCertificateForm({
         <div className="mb-4 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
           <div className="sm:col-span-4">
             <label className={LABEL_CLASS}>Saved Employee</label>
-            <select
+            <select aria-label="Saved Employee"
               className={INPUT}
               value={selectedEmployeeKey}
               onChange={e => onSelectEmployee(e.target.value)}
@@ -163,35 +163,35 @@ export default function SalaryCertificateForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={LABEL_CLASS}>Employee Name</label>
-            <input className={INPUT} value={data.employeeName} onChange={e => updateField('employeeName', e.target.value)} />
+            <input aria-label="Employee Name" className={INPUT} value={data.employeeName} onChange={e => updateField('employeeName', e.target.value)} />
           </div>
           <div>
             <label className={LABEL_CLASS}>Designation</label>
-            <input className={INPUT} value={data.designation} onChange={e => updateField('designation', e.target.value)} />
+            <input aria-label="Designation" className={INPUT} value={data.designation} onChange={e => updateField('designation', e.target.value)} />
           </div>
           <div>
             <label className={LABEL_CLASS}>Employee Location</label>
-            <input className={INPUT} value={data.employeeLocation} onChange={e => updateField('employeeLocation', e.target.value)} />
+            <input aria-label="Employee Location" className={INPUT} value={data.employeeLocation} onChange={e => updateField('employeeLocation', e.target.value)} />
           </div>
           <div>
             <label className={LABEL_CLASS}>Employee ID</label>
-            <input className={INPUT} value={data.employeeId} onChange={e => updateField('employeeId', e.target.value)} />
+            <input aria-label="Employee ID" className={INPUT} value={data.employeeId} onChange={e => updateField('employeeId', e.target.value)} />
           </div>
           <div>
             <label className={LABEL_CLASS}>Employee Contact</label>
-            <input className={INPUT} value={data.employeeContact} onChange={e => updateField('employeeContact', e.target.value)} />
+            <input aria-label="Employee Contact" className={INPUT} value={data.employeeContact} onChange={e => updateField('employeeContact', e.target.value)} />
           </div>
           <div>
             <label className={LABEL_CLASS}>Working Days</label>
-            <input className={INPUT} type="number" min="0" value={data.workingDays} onChange={e => updateField('workingDays', e.target.value)} />
+            <input aria-label="Working Days" className={INPUT} type="number" min="0" value={data.workingDays} onChange={e => updateField('workingDays', e.target.value)} />
           </div>
           <div>
             <label className={LABEL_CLASS}>Mode of Payment</label>
-            <input className={INPUT} value={data.paymentMode} onChange={e => updateField('paymentMode', e.target.value)} />
+            <input aria-label="Mode of Payment" className={INPUT} value={data.paymentMode} onChange={e => updateField('paymentMode', e.target.value)} />
           </div>
           <div>
             <label className={LABEL_CLASS}>Email for sending</label>
-            <input className={INPUT} type="email" value={data.recipientEmail} onChange={e => updateField('recipientEmail', e.target.value)} />
+            <input aria-label="Email for sending" className={INPUT} type="email" value={data.recipientEmail} onChange={e => updateField('recipientEmail', e.target.value)} />
           </div>
         </div>
       </div>
@@ -207,6 +207,7 @@ export default function SalaryCertificateForm({
                   className={`${INPUT} col-span-2`}
                   type="number"
                   min="0"
+                  aria-label={row.label}
                   value={row.amount}
                   onChange={e => updateAmount('earnings', idx, e.target.value)}
                 />
@@ -225,6 +226,7 @@ export default function SalaryCertificateForm({
                   className={`${INPUT} col-span-2`}
                   type="number"
                   min="0"
+                  aria-label={row.label}
                   value={row.amount}
                   onChange={e => updateAmount('deductions', idx, e.target.value)}
                 />
@@ -290,26 +292,26 @@ export default function SalaryCertificateForm({
                 <div className="flex flex-col gap-3">
                   <div>
                     <label className={LABEL_CLASS}>Employee ID</label>
-                    <input className={INPUT} value={employeeEditor.employeeId || ''} onChange={e => updateEmployeeEditor('employeeId', e.target.value)} />
+                    <input aria-label="Employee ID" className={INPUT} value={employeeEditor.employeeId || ''} onChange={e => updateEmployeeEditor('employeeId', e.target.value)} />
                   </div>
                   <div>
                     <label className={LABEL_CLASS}>Name</label>
-                    <input className={INPUT} value={employeeEditor.employeeName || ''} onChange={e => updateEmployeeEditor('employeeName', e.target.value)} />
+                    <input aria-label="Name" className={INPUT} value={employeeEditor.employeeName || ''} onChange={e => updateEmployeeEditor('employeeName', e.target.value)} />
                   </div>
                   <div>
                     <label className={LABEL_CLASS}>Email</label>
-                    <input className={INPUT} type="email" value={employeeEditor.employeeContact || ''} onChange={e => {
+                    <input aria-label="Email" className={INPUT} type="email" value={employeeEditor.employeeContact || ''} onChange={e => {
                       updateEmployeeEditor('employeeContact', e.target.value);
                       updateEmployeeEditor('recipientEmail', e.target.value);
                     }} />
                   </div>
                   <div>
                     <label className={LABEL_CLASS}>Designation</label>
-                    <input className={INPUT} value={employeeEditor.designation || ''} onChange={e => updateEmployeeEditor('designation', e.target.value)} />
+                    <input aria-label="Designation" className={INPUT} value={employeeEditor.designation || ''} onChange={e => updateEmployeeEditor('designation', e.target.value)} />
                   </div>
                   <div>
                     <label className={LABEL_CLASS}>Location</label>
-                    <input className={INPUT} value={employeeEditor.employeeLocation || ''} onChange={e => updateEmployeeEditor('employeeLocation', e.target.value)} />
+                    <input aria-label="Location" className={INPUT} value={employeeEditor.employeeLocation || ''} onChange={e => updateEmployeeEditor('employeeLocation', e.target.value)} />
                   </div>
                   <div className="flex gap-2 pt-2">
                     <Button variant="secondary" className="flex-1" onClick={() => setEmployeeEditor(null)}>

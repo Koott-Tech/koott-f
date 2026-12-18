@@ -41,8 +41,7 @@ export function CameFromBox({ a, loading = false }) {
             <dl className="mt-1 space-y-1 text-body-regular text-text-secondary">
               <div className="flex flex-wrap items-center gap-2">
                 <dt className="sr-only">First found us</dt>
-                <dd className="font-semibold text-text-primary">{a.first || a.label}</dd>
-                <CameFromChip a={a} />
+                <dd className="flex flex-wrap items-center gap-2"><span className="font-semibold text-text-primary">{a.first || a.label}</span><CameFromChip a={a} /></dd>
               </div>
               {a.last && a.last !== a.first && (
                 <div><dt className="inline">Came back to book through: </dt><dd className="inline font-medium text-text-primary">{a.last}</dd></div>
@@ -52,9 +51,11 @@ export function CameFromBox({ a, loading = false }) {
               {a.leadSource?.source && (
                 <div><dt className="inline">As a lead: </dt><dd className="inline">{a.leadSource.source}{a.leadSource.detail ? ` · ${a.leadSource.detail}` : ''}</dd></div>
               )}
-              <div className="text-caption-1-regular text-text-tertiary">{FROM[a.from] || ''}{a.device ? ` · ${a.device}` : ''}</div>
             </dl>
           )}
+      {!loading && a?.label ? (
+        <div className="mt-1 text-caption-1-regular text-text-tertiary">{FROM[a.from] || ''}{a.device ? ` · ${a.device}` : ''}</div>
+      ) : null}
     </div>
   );
 }

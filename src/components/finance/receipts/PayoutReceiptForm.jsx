@@ -70,7 +70,7 @@ export function RecipientPicker({
         <div>
           <label className={LABEL_CLASS}>Therapist / saved email</label>
           <div className="flex gap-2">
-            <select
+            <select aria-label="Therapist / saved email"
               className={INPUT}
               value={selectedEmail || ''}
               disabled={calculatingSessions}
@@ -121,7 +121,7 @@ export function RecipientPicker({
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
         <div className="sm:col-span-2">
           <label className={LABEL_CLASS}>Save new name</label>
-          <input
+          <input aria-label="Save new name"
             className={INPUT}
             placeholder="Operations / accounts name"
             value={name}
@@ -130,7 +130,7 @@ export function RecipientPicker({
         </div>
         <div className="sm:col-span-2">
           <label className={LABEL_CLASS}>Save new email</label>
-          <input
+          <input aria-label="Save new email"
             className={INPUT}
             type="email"
             placeholder="accounts@koott.in"
@@ -227,7 +227,7 @@ export default function PayoutReceiptForm({
           <div>
             <label className={LABEL_CLASS}>Receipt No</label>
             <div className="flex gap-2">
-              <input
+              <input aria-label="Receipt No"
                 className={INPUT}
                 placeholder="Auto-generated"
                 value={data.receiptNo}
@@ -238,7 +238,7 @@ export default function PayoutReceiptForm({
           </div>
           <div>
             <label className={LABEL_CLASS}>Date</label>
-            <input
+            <input aria-label="Date"
               type="date"
               className={INPUT}
               value={data.dateRaw}
@@ -254,7 +254,7 @@ export default function PayoutReceiptForm({
           </div>
           <div>
             <label className={LABEL_CLASS}>TDS %</label>
-            <input
+            <input aria-label="TDS %"
               type="number"
               min="0"
               className={INPUT}
@@ -282,7 +282,7 @@ export default function PayoutReceiptForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={LABEL_CLASS}>Name</label>
-            <input
+            <input aria-label="Name"
               className={INPUT}
               placeholder="Dr. Thaniya K Leela"
               value={data.name}
@@ -291,7 +291,7 @@ export default function PayoutReceiptForm({
           </div>
           <div>
             <label className={LABEL_CLASS}>Designation</label>
-            <input
+            <input aria-label="Designation"
               className={INPUT}
               placeholder="Consultant Psychologist"
               value={data.designation}
@@ -300,7 +300,7 @@ export default function PayoutReceiptForm({
           </div>
           <div>
             <label className={LABEL_CLASS}>Location</label>
-            <input
+            <input aria-label="Location"
               className={INPUT}
               placeholder="Calicut, India"
               value={data.location}
@@ -309,7 +309,7 @@ export default function PayoutReceiptForm({
           </div>
           <div>
             <label className={LABEL_CLASS}>Email</label>
-            <input
+            <input aria-label="Email"
               className={INPUT}
               placeholder="name.koott@gmail.com"
               value={data.email}
@@ -328,7 +328,7 @@ export default function PayoutReceiptForm({
             <div key={idx} className="grid grid-cols-12 gap-2 items-end">
               <div className="col-span-12 sm:col-span-5">
                 <label className={LABEL_CLASS}>Type of Sessions</label>
-                <input
+                <input aria-label="Type of Sessions"
                   className={INPUT}
                   placeholder="Select or type new..."
                   list="payoutReceiptTypes"
@@ -339,7 +339,7 @@ export default function PayoutReceiptForm({
               </div>
               <div className="col-span-4 sm:col-span-2">
                 <label className={LABEL_CLASS}>Number</label>
-                <input
+                <input aria-label="Number"
                   type="number"
                   min="0"
                   className={INPUT}
@@ -349,7 +349,7 @@ export default function PayoutReceiptForm({
               </div>
               <div className="col-span-4 sm:col-span-2">
                 <label className={LABEL_CLASS}>Unit Price</label>
-                <input
+                <input aria-label="Unit Price"
                   type="number"
                   min="0"
                   className={INPUT}
@@ -359,7 +359,7 @@ export default function PayoutReceiptForm({
               </div>
               <div className="col-span-3 sm:col-span-2">
                 <label className={LABEL_CLASS}>Amount</label>
-                <input
+                <input aria-label="Amount"
                   type="number"
                   min="0"
                   className={INPUT}

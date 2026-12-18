@@ -413,7 +413,8 @@ export default function FinanceUsersPage() {
             description={<span className="capitalize">{selectedUser.role || 'User'}</span>}
           />
           <ModalBody>
-            <div className="flex flex-col gap-5 pt-2">
+            {/* Focusable, so the keyboard can scroll a long profile (axe: scrollable-region-focusable). */}
+            <div role="region" aria-label="User details" tabIndex={0} className="flex flex-col gap-5 rounded-lg pt-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
               <FieldGroup title="Basic Information">
                 <Field label="ID" mono>{selectedUser.id || '—'}</Field>
                 <Field label="Email">{selectedUser.email || 'Not provided'}</Field>
