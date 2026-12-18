@@ -1,0 +1,16 @@
+/* ServiceTiles (D6.4a): Figma 10457:8175 "Our Mental Health Services". Colours are tokens only. */
+.section{display:flex;flex-direction:column;align-items:center;gap:28px;padding:72px var(--sp-pad,24px);background:var(--k-warm-surface);}
+.head{display:flex;flex-direction:column;gap:12px;width:100%;max-width:720px;text-align:center;overflow-wrap:break-word;}
+.title{font-size:28px;line-height:34px;font-weight:600;color:var(--k-neutral-900);}
+.subtitle{font-size:16px;line-height:24px;color:var(--k-neutral-600);}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:720px;margin:0;padding:0;list-style:none;}
+.tile{
+  display:flex;flex-direction:column;align-items:flex-start;gap:14px;height:100%;min-height:124px;
+  padding:20px 18px;border-radius:24px;background:var(--k-neutral-0);
+}
+a.tile:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
+.label{font-size:16px;line-height:22px;font-weight:600;color:var(--k-neutral-900);overflow-wrap:break-word;}
+
+@media (min-width:1024px){
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px;}
+}

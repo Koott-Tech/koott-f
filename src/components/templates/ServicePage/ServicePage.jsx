@@ -14,13 +14,15 @@
  * video, VideoEmbed) and rows (a list of row links, TopicRow) (BLOCK_KINDS).
  * An unknown kind is skipped.
  *
- * D6.4a adds the marketing hubs' kinds: expertCards, whyPanel, and the
- * hero's `media: { kind: 'team' }` (TeamArt).
+ * D6.4a adds the marketing hubs' kinds: expertCards, whyPanel, countries,
+ * serviceTiles, and the hero's `media: { kind: 'team' }` (TeamArt) and
+ * `{ kind: 'art', src }` (the round art with the hub's room around it).
  */
 import { Fragment } from 'react';
 import { ContentTeasers } from '@/components/sections/ContentTeasers';
 import { CirclePhoto } from '@/components/sections/CirclePhoto';
 import { ConditionChips } from '@/components/sections/ConditionChips';
+import { CountryList } from '@/components/sections/CountryList';
 import { CtaBand } from '@/components/sections/CtaBand';
 import { DarkList } from '@/components/sections/DarkList';
 import { ExpertCards } from '@/components/sections/ExpertCards';
@@ -34,6 +36,7 @@ import { PlanGrid } from '@/components/sections/PlanGrid';
 import { QuoteCard } from '@/components/sections/QuoteCard';
 import { ReviewsRow } from '@/components/sections/ReviewsRow';
 import { ServiceHero } from '@/components/sections/ServiceHero';
+import { ServiceTiles } from '@/components/sections/ServiceTiles';
 import { ShapeCardGrid } from '@/components/sections/ShapeCardGrid';
 import { StatTiles } from '@/components/sections/StatTiles';
 import { Steps } from '@/components/sections/Steps';
@@ -53,11 +56,13 @@ function heroMedia(media) {
   if (media?.kind === 'team') return <TeamArt />;
   if (!media?.src) return null;
   if (media.kind === 'circle') return <CirclePhoto src={media.src} alt={media.alt} />;
+  // D6.4a: the Locations hub's round art, 8 above and 24 below (Figma 10457:8083).
+  if (media.kind === 'art') return <div className={styles.heroArt}><CirclePhoto src={media.src} alt={media.alt} /></div>;
   return <VideoCard src={media.src} title={media.title} loading="eager" />;
 }
 
 const SECTIONS = {
-  hero: (p) => <ServiceHero {...p} media={heroMedia(p.media)} />,
+  hero: (p) => <ServiceHero {...p} art={p.media?.kind} media={heroMedia(p.media)} />,
   stats: (p) => <StatTiles {...p} />,
   therapists: (p) => <TherapistRow {...p} />,
   steps: (p) => <Steps {...p} />,
@@ -70,9 +75,11 @@ const SECTIONS = {
   faq: (p) => <FaqSection {...p} />,
   // D6.3: the location template's "Conditions We Treat" (Figma 10459:8142).
   conditionChips: (p) => <ConditionChips {...p} />,
-  // D6.4a: the Experts hub (10456:8052).
+  // D6.4a: the marketing hubs (Experts 10456:8052, Locations 10457:8038).
   expertCards: (p) => <ExpertCards {...p} />,
   whyPanel: (p) => <WhyPanel {...p} />,
+  countries: (p) => <CountryList {...p} />,
+  serviceTiles: (p) => <ServiceTiles {...p} />,
   text: ({ blocks = [], ...p }) => (
     <TextSection {...p}>{blocks.map((b, i) => <Block key={`${b.kind}-${i}`} {...b} />)}</TextSection>
   ),

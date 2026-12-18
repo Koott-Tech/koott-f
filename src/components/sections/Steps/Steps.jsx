@@ -10,8 +10,8 @@
  * D6.4a (the marketing hubs' "How It Works", Figma 10456:8287, 10457:8213):
  * `visuals` names each card's picture in order, from 'shapes' (three shape
  * tiles), 'faces', 'days' and 'still' (default ['faces', 'days', 'still'],
- * the condition pages'); `tone="warm"` is the hubs' warm band (72 px above and
- * below, the 28 px heading).
+ * the condition pages'); `tone="warm"` is the Experts hub's warm band and
+ * `tone="hub"` the Locations hub's white one (72 px above and below, the 28 px heading).
  *
  * The pictures are decoration (hidden from assistive tech). Drawn nothing
  * without steps.
@@ -81,7 +81,7 @@ function Visual({ kind }) {
 export function Steps({ title, subtitle, video, steps = [], visuals = DEFAULT_VISUALS, tone }) {
   if (!steps.length) return null;
   return (
-    <section className={clsx(styles.section, tone === 'warm' && styles.warm)} aria-labelledby="steps-title">
+    <section className={clsx(styles.section, (tone === 'warm' || tone === 'hub') && styles[tone])} aria-labelledby="steps-title">
       <div className={styles.head}>
         <h2 id="steps-title" className={styles.title}>{title}</h2>
         {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}

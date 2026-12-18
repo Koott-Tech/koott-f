@@ -30,7 +30,7 @@ export const SITE_PAGES = Object.freeze({
   // Locations (2b): Calicut is the Kozhikode page (FT2 sizing).
   calicut: { href: '/best-online-psychologist-in-kozhikode', live: true },
   kochi: { href: '/best-psychologist-in-kochi', live: true },
-  locations: { href: '/locations', live: false },
+  locations: { href: '/locations', live: true }, // the hub, live since D6.4a (app/locations)
   // Services (2c)
   individualTherapy: { href: '/services/individual-therapy', live: false },
   coupleTherapy: { href: '/online-couples-therapy', live: true },

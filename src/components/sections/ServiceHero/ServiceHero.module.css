@@ -54,3 +54,5 @@
   .hub .title{font-size:40px;line-height:46px;}
   .hub .promises{width:auto;}
 }
+/* Locations hub (10457:8039): the round art, the white curve 108 px into its foot, centred. */
+.hubRound .curve{bottom:-111.93px;margin-left:0;}

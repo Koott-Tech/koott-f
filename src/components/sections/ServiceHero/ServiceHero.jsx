@@ -20,6 +20,9 @@
  *   <ServiceHero variant="hub" breadcrumb={[{ label: 'Home', href: '/' }, { label: 'Experts' }]}
  *     title="…" subtitle="…" actions={[…]} promises={['…']} media={<TeamArt />} />
  *
+ * `art` is the hero media's kind (ServicePage passes it): the Locations hub's
+ * round art ('art') sits the white curve higher (Figma 10457:8040).
+ *
  * The page's one h1 is `title`; `subtitle` may be a list of lines. Anything
  * missing is left out.
  */
@@ -30,7 +33,7 @@ import { PillLink } from '../PillLink';
 import { VerifiedByPill } from '../VerifiedByPill';
 import styles from './ServiceHero.module.css';
 
-export function ServiceHero({ variant = 'condition', breadcrumb = [], eyebrow, title, subtitle, verifier, actions = [], promises = [], media = null }) {
+export function ServiceHero({ variant = 'condition', breadcrumb = [], eyebrow, title, subtitle, verifier, actions = [], promises = [], media = null, art }) {
   const city = variant === 'city';
   const hub = variant === 'hub';
   const pills = actions.length ? (
@@ -50,7 +53,7 @@ export function ServiceHero({ variant = 'condition', breadcrumb = [], eyebrow, t
     </div>
   ) : null;
   return (
-    <section className={clsx(styles.hero, hub ? styles.hub : city ? styles.city : styles.condition)} aria-labelledby="service-title">
+    <section className={clsx(styles.hero, hub ? styles.hub : city ? styles.city : styles.condition, hub && art === 'art' && styles.hubRound)} aria-labelledby="service-title">
       <div className={styles.copy}>
         {city || hub || !breadcrumb?.length ? null : <Breadcrumb items={breadcrumb} />}
         {city && verifier ? <VerifiedByPill {...verifier} /> : null}

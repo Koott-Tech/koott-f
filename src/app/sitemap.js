@@ -43,6 +43,8 @@ export default async function sitemap() {
     // The Experts hub and its eight role pages (D6.4a).
     "/experts",
     ...EXPERT_ROLES.map((r) => `/experts/${r.slug}`),
+    // The Locations hub (D6.4a); the city pages are listed with the ported pages below.
+    "/locations",
   ].map(
     (route) => ({
       url: `${baseUrl}${route}`,

@@ -63,7 +63,9 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('link', { name: 'Psychological Assessments' })).toHaveAttribute('href', '/assessments');
     expect(screen.getByRole('link', { name: 'Free Assessments' })).toHaveAttribute('href', '/assessments');
     expect(screen.getAllByText('Offline coming soon')).toHaveLength(2);
-    expect(screen.queryByText('Worldwide')).toBeNull(); // its Locations hub is not live yet
+    // The Locations hub is live (D6.4a): "View All Locations" with its Worldwide tag.
+    expect(screen.getByRole('link', { name: 'View All Locations' })).toHaveAttribute('href', '/locations');
+    expect(screen.getByText('Worldwide')).toBeInTheDocument();
   });
 
   test('Links ends with the sitemap; "View more" is a chip; the three extra policies sit in the bottom row', () => {

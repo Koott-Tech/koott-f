@@ -33,3 +33,4 @@
 /* A list of row links (story 7.2: the CMS indexes' pages). */
 .rows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
 @media (min-width:768px){ .rows{grid-template-columns:repeat(2,minmax(0,1fr));} }
+.heroArt{display:flex;justify-content:center;padding:8px 0 24px;}

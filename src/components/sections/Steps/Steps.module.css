@@ -51,8 +51,9 @@
   .card{width:auto;}
 }
 
-/* D6.4a, the marketing hubs (10456:8287): the warm band, 72 px above and below, the 28 px heading,
+/* D6.4a, the marketing hubs (10456:8287 warm, 10457:8213 white `hub`): the band, 72 px above and below, the 28 px heading,
    and the first card's three shape tiles (52 / 62 / 52, 10 apart). */
-.warm{background:var(--k-warm-surface);padding:72px var(--sp-pad);gap:28px;}
-.warm .title{font-size:28px;line-height:34px;letter-spacing:0;color:var(--color-k-text-primary);}
+.warm,.hub{padding:72px var(--sp-pad);gap:28px;}
+.warm{background:var(--k-warm-surface);}
+:is(.warm,.hub) .title{font-size:28px;line-height:34px;letter-spacing:0;color:var(--color-k-text-primary);}
 .shapes{position:absolute;left:36px;top:39px;display:flex;align-items:center;gap:10px;}

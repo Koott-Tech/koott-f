@@ -243,12 +243,14 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
     expect(DEFAULT_CONTENT.findHelp.map((g) => g.title)).toEqual(['Experts', 'Services', 'Locations', 'Conditions', 'Resources']);
     // D6.4a: the eight Experts role pages are live.
     expect(DEFAULT_CONTENT.findHelp[0].links.map((l) => l.href)).toEqual(EXPERT_ROLES.map((r) => `/experts/${r.slug}`));
+    // …and the Locations hub ("View All Locations").
+    expect(DEFAULT_CONTENT.findHelp.find((g) => g.title === 'Locations').links.map((l) => l.href)).toContain('/locations');
     const all = [
       ...DEFAULT_CONTENT.findHelp.flatMap((g) => g.links), ...DEFAULT_CONTENT.koott, ...DEFAULT_CONTENT.support,
       ...DEFAULT_CONTENT.legal, ...DEFAULT_CONTENT.policies,
     ];
     for (const l of all) expect(isLiveHref(l.href)).toBe(true);
-    for (const hidden of ['/services/individual-therapy', '/videos', '/locations', '/support-kit']) {
+    for (const hidden of ['/services/individual-therapy', '/videos', '/support-kit']) {
       expect(all.some((l) => l.href === hidden)).toBe(false);
     }
   });

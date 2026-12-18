@@ -90,7 +90,7 @@ export const SEEDED_FOOTER = {
     { heading: 'Locations', links: [
       T('Calicut', '/best-online-psychologist-in-kozhikode', true, 'Offline coming soon'),
       T('Kochi', '/best-psychologist-in-kochi', true, 'Offline coming soon'),
-      T('View All Locations', '/locations', false, 'Worldwide'),
+      T('View All Locations', '/locations', true, 'Worldwide'),
     ] },
     { heading: 'Treatment Approaches', links: [
       L('Evidence-Based Psychotherapy', '/treatment-approaches/evidence-based-psychotherapy', false),
