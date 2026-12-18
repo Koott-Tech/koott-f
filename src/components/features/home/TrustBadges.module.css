@@ -1,0 +1,28 @@
+/* The trust badges (D2.5; Figma 10699:14615, drawn at 402): 41 above and below,
+   the badges wrapping 24 apart in a 138-tall box, each centred. Tokens only. */
+
+.band{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:41px 0;
+}
+.list{
+  display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:24px;
+  width:100%;min-height:138px;margin:0;padding:0;list-style:none;
+}
+.badge{display:flex;align-items:center;gap:4px;}
+
+/* Two classes outweigh the site's unlayered img{height:auto}; the size is inline. */
+.badge .laurel{display:block;flex:none;opacity:.2;}
+.badge .laurel.isFlipped{transform:scaleX(-1);}
+
+.body{display:flex;align-items:center;gap:4px;text-align:center;white-space:nowrap;}
+.body .award{display:block;flex:none;opacity:.8;object-fit:cover;}
+.value{
+  font-family:var(--font-barlow-semi-condensed),var(--font-k-sans),sans-serif;
+  font-size:20px;font-weight:600;line-height:14px;color:var(--k-neutral-600);
+}
+.label{
+  display:flex;flex-direction:column;
+  font-size:12px;font-weight:600;line-height:14px;color:var(--k-neutral-400);
+}
+.line{display:block;}

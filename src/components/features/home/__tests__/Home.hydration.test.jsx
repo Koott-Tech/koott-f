@@ -4,7 +4,7 @@
 // clock on 9 Dec and the zone UTC (a UTC server, or an ISR copy built the day
 // before), then hydrated with the clock on 10 Dec and the zone Asia/Kolkata.
 // Anything read from the clock or the zone during render (a card's "Next
-// available" / "Next available in", step 2's four days) would differ, and React
+// available" / "Next available in", a review's "2 weeks ago") would differ, and React
 // reports that through onRecoverableError / console.error (#418 in production).
 //
 // The clock moves with Jest's fake system time. The zone is the one whenLabel
@@ -93,11 +93,15 @@ it('hydrates the server HTML with no recoverable error when server and browser c
   spy.mockRestore();
   expect(errors).toEqual([]);
 
-  // Once hydrated: the browser's own "Next available" and four days.
+  // Once hydrated: the browser's own "Next available" and the review's age
+  // (25 Nov is 15 days before the browser's 10 Dec). The top of the page (D2.5)
+  // hydrates as the server drew it: one h1, the first hero line, the badges.
   const values = [...container.querySelectorAll('[data-therapist-card] .value')].map((n) => n.textContent);
   expect(values).toEqual(expect.arrayContaining([expect.stringMatching(/^Today, /), '30 min']));
-  const days = [...container.querySelectorAll('.dayD')].map((n) => n.textContent);
-  expect(days).toEqual(['11', '12', '13', '14']);
+  expect(container.textContent).toContain('2 weeks ago');
+  expect(container.querySelectorAll('h1')).toHaveLength(1);
+  expect(container.querySelector('[data-hero-line="on"]').textContent).toBe('Stress less');
+  expect(container.textContent).toContain('46k+');
   act(() => root.unmount());
   container.remove();
 });

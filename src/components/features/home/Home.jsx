@@ -10,12 +10,14 @@
  * page's own root carries data-k-skin="dec12", so the 12 Dec values apply here
  * only; the login sheet, the site menu and the follow-up sheet stay outside it.
  *
- * Blocks, top to bottom (the top restyled to "Home · redesign" 10639:9591 in
- * D2.1, with the 18 Dec SEO doc's words and order):
+ * Blocks, top to bottom (the top aligned to the confirmed frame 10699:12890 in
+ * D2.5, with the 18 Dec SEO doc's words and order):
  *   bar           menu · logo · Log In on white (10639:9607)
  *   hero          HomeHero: the sky card, the page's one h1 (the SEO doc's line)
  *                 in a frosted pill, the turning headline, Consult a therapist,
- *                 the pager and the hero numbers (homeContent HOME_STATS)
+ *                 and the pager under the card (10704:14787)
+ *   badges        TrustBadges: Expert Clinicians, 1M+, 46k+ between laurels
+ *                 (10699:14615; homeContent HOME_STATS 'badges')
  *   therapists    the list section (D2.3): its h2, the search and the chips
  *                 (homeChips: Filters / Concerns / Expertise / Language /
  *                 Availability), a card per therapist, soonest free time first;
@@ -81,9 +83,10 @@ import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
 import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
-import { homemadeApple } from '@/styles/homeFont';
+import { homeFontVariables } from '@/styles/homeFont';
 import FollowUpSheet from './FollowUpSheet';
 import HomeHero from './HomeHero';
+import TrustBadges from './TrustBadges';
 import RecognisedBy from './RecognisedBy';
 import PromiseCard from './PromiseCard';
 import WhatsAppBand from './WhatsAppBand';
@@ -448,12 +451,13 @@ export default function Home({ initial = null, sections = null }) {
   const bar = <TopBar onMenu={() => setMenuOpen(true)} onLogIn={logIn} signedInClient={signedInClient} className={s.topbar} />;
 
   return (
-    <div className={clsx(s.root, homemadeApple.variable)}>
+    <div className={clsx(s.root, homeFontVariables)}>
       <div className={s.page} data-k-skin="dec12" ref={skinRef}>
 
-        {/* ───────────────── bar and hero (D2.1, 10639:9591) ───────────────── */}
+        {/* ───────────────── bar, hero and trust badges (D2.5, 10699:12890) ───────────────── */}
         <header className={s.siteBar} ref={siteBarRef}>{bar}</header>
         <HomeHero onConsult={toList} />
+        <TrustBadges />
 
         {/* ───────────────── therapists (D2.3) ───────────────── */}
         <section className={s.listSection} id="therapists" ref={sectionRef} aria-labelledby="home-list">

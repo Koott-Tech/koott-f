@@ -1,12 +1,15 @@
 'use client';
 
 /**
- * Home's hero (D2.1; Figma 10639:9628 in 10639:9591 "Home · redesign").
+ * Home's hero (D2.1, D2.5; Figma "Hero" 10704:14787 in the confirmed frame 10699:12890).
  *
- * The 418-tall sky card: the page's one h1 in a frosted pill, the headline (its
- * first line in Homemade Apple, turning every 3 s through HERO_LINES with a soft
- * crossfade, H1b), and "Consult a therapist". Under the card, Figma's five-dot
- * pager follows the turning line, then the SEO doc's two hero numbers.
+ * The 418-tall sky card (sky only: the photo's hills sit below the card's edge):
+ * the page's one h1 in a frosted pill (the SEO doc's line, longer than Figma's
+ * "Kerala’s First Online Counselling Platform", so it may take two lines), the
+ * headline (a regular first line, turning every 3 s through HERO_LINES with a
+ * soft crossfade, H1b, over a bold "with koott"), and "Consult a therapist".
+ * Under the card, Figma's five-dot pager follows the turning line. The trust
+ * badges follow the hero (TrustBadges).
  *
  * Every line is drawn at once in one grid cell, so the headline keeps the size
  * of its longest line and nothing below it moves when the line changes; only
@@ -19,7 +22,7 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import clsx from 'clsx';
-import { HERO_LINES, HERO_LINE_MS, HERO_TAIL, HOME_H1, nextLine, statsFor } from './homeContent';
+import { HERO_LINES, HERO_LINE_MS, HERO_TAIL, HOME_H1, nextLine } from './homeContent';
 import s from './HomeHero.module.css';
 
 /** The index of the line on show: 0 on the server and the first paint, then turning. */
@@ -50,7 +53,6 @@ export function useTurningLine(count, everyMs) {
 
 export default function HomeHero({ onConsult }) {
   const on = useTurningLine(HERO_LINES.length, HERO_LINE_MS);
-  const stats = statsFor('hero');
   return (
     <section className={s.hero} aria-labelledby="home-h1">
       <div className={s.card}>
@@ -66,42 +68,35 @@ export default function HomeHero({ onConsult }) {
         />
         <div className={s.copy}>
           <h1 className={s.h1} id="home-h1">{HOME_H1}</h1>
-          <p className={s.headline}>
-            {/* One line read out: the one on show. The others are drawn (for the
-                size) but hidden from screen readers. */}
-            <span className={s.lines}>
-              {HERO_LINES.map((line, n) => (
-                <span
-                  key={line}
-                  className={clsx(s.line, n === on && s.isOn)}
-                  aria-hidden={n === on ? undefined : 'true'}
-                  data-hero-line={n === on ? 'on' : undefined}
-                  style={{ '--chars': line.length }}
-                >
-                  {line}
-                </span>
-              ))}
-            </span>
-            <span className={s.tail}>{HERO_TAIL}</span>
-          </p>
-          <div className={s.actions}>
-            <button type="button" className={s.consult} onClick={onConsult}>Consult a therapist</button>
+          <div className={s.body}>
+            <p className={s.headline}>
+              {/* One line read out: the one on show. The others are drawn (for the
+                  size) but hidden from screen readers. */}
+              <span className={s.lines}>
+                {HERO_LINES.map((line, n) => (
+                  <span
+                    key={line}
+                    className={clsx(s.line, n === on && s.isOn)}
+                    aria-hidden={n === on ? undefined : 'true'}
+                    data-hero-line={n === on ? 'on' : undefined}
+                    style={{ '--chars': line.length }}
+                  >
+                    {line}
+                  </span>
+                ))}
+              </span>
+              {' '}
+              <span className={s.tail}>{HERO_TAIL}</span>
+            </p>
+            <div className={s.actions}>
+              <button type="button" className={s.consult} onClick={onConsult}>Consult a therapist</button>
+            </div>
           </div>
         </div>
       </div>
       <div className={s.pager} aria-hidden="true">
         {HERO_LINES.map((line, n) => <i key={line} className={clsx(s.dot, n === on && s.isOn)} />)}
       </div>
-      {stats.length > 0 && (
-        <ul className={s.stats} aria-label="Koott in numbers">
-          {stats.map((st) => (
-            <li className={s.stat} key={st.id}>
-              <span className={s.statValue}>{st.value}</span>
-              <span className={s.statLabel}>{st.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

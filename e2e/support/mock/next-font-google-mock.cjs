@@ -15,8 +15,10 @@ const URLS = [
   // src/styles/fonts.js (story 1.1)
   'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap',
   'https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@100..900&display=swap',
-  // Home's hero script line (D2.1); no @fontsource package, so the offline build falls back
+  // src/styles/homeFont.js: the About card's caption (D2.4) and the trust badges'
+  // numbers (D2.5); no @fontsource package for either, so the offline build falls back
   'https://fonts.googleapis.com/css2?family=Homemade+Apple:wght@400&display=swap',
+  'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600&display=swap',
 ];
 
 // Turbopack reads only a plain object (this file require()s, so on its own it

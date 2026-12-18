@@ -1,6 +1,6 @@
-/* Home's hero (D2.1; Figma 10639:9628 in 10639:9591, drawn at 402). Colours are
-   tokens (styles/tokens.css). The page around it (Home.module.css) sets the
-   gutters from 768. */
+/* Home's hero (D2.1, D2.5; Figma 10704:14787 in 10699:12890, drawn at 402).
+   Colours are tokens (styles/tokens.css). The page around it (Home.module.css)
+   sets the gutters from 768. */
 
 .hero{display:flex;flex-direction:column;align-items:stretch;padding:4px 12px 0;}
 
@@ -16,41 +16,50 @@
   width:100%;height:612.973px;max-width:none;object-fit:cover;object-position:50% 0;pointer-events:none;
 }
 
+/* The pill sits 83 from the card's top (Figma 10704:14795); the headline and
+   button follow 20 below it, where Figma's centred copy block starts (132) when
+   the pill is one line. Figma's copy block is 322 wide (28 in from each side). */
 .copy{
-  position:absolute;left:24px;right:24px;top:63.8px;
-  display:flex;flex-direction:column;align-items:center;gap:16px;
+  position:absolute;left:28px;right:28px;top:83px;
+  display:flex;flex-direction:column;align-items:center;
   container-type:inline-size;
 }
+.body{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:20px;}
 
-/* The page's h1, drawn as Figma's frosted pill. */
+/* The page's h1, drawn as Figma's frosted pill: white 10% → 20% → 10%. */
 .h1{
   margin:0;padding:4px 8px;border-radius:8px;corner-shape:var(--k-corner);
-  background:color-mix(in srgb,var(--k-neutral-0) 10%,transparent);
+  background:linear-gradient(90deg,
+    color-mix(in srgb,var(--k-neutral-0) 10%,transparent),
+    color-mix(in srgb,var(--k-neutral-0) 20%,transparent) 47.118%,
+    color-mix(in srgb,var(--k-neutral-0) 10%,transparent));
   -webkit-backdrop-filter:blur(9.7px);backdrop-filter:blur(9.7px);
   font-size:14px;font-weight:600;line-height:21px;letter-spacing:0;text-align:center;
   color:color-mix(in srgb,var(--k-neutral-0) 90%,transparent);
   text-wrap:balance;
 }
 
+/* Figma's DS3 display-xl: 36/41, -2%; the first line Regular, "with koott" Bold. */
 .headline{
   margin:0;width:100%;display:flex;flex-direction:column;align-items:center;
   color:var(--k-neutral-0);text-align:center;text-shadow:var(--shadow-k-xs);
+  letter-spacing:-.02em;
   --hero-size:36px;--hero-leading:41px;
 }
 /* Every line in one cell: the cell keeps the longest line's box, so a change of
    line moves nothing. A line too wide for the card is set smaller so it stays on
-   one line (Homemade Apple runs about 0.6 em a letter). */
+   one line (Figtree Regular runs about 0.52 em a letter). */
 .lines{display:grid;width:100%;height:var(--hero-leading);place-items:center;}
 .line{
   grid-area:1 / 1;white-space:nowrap;
-  font-family:var(--font-homemade-apple),cursive;font-weight:400;
-  font-size:min(var(--hero-size),calc(100cqi / (var(--chars) * 0.6)));
+  font-weight:400;
+  font-size:min(var(--hero-size),calc(100cqi / (var(--chars) * 0.52)));
   line-height:var(--hero-leading);
   opacity:0;transition:opacity 600ms var(--km-ease-out);
 }
 .line.isOn{opacity:1;}
 .tail{
-  font-size:var(--hero-size);font-weight:700;line-height:var(--hero-leading);letter-spacing:-.02em;
+  font-size:var(--hero-size);font-weight:700;line-height:var(--hero-leading);
 }
 
 .actions{display:flex;padding-top:8px;}
@@ -64,21 +73,13 @@
 .consult:active{transform:scale(.97);}
 .consult:focus-visible{outline:var(--k-stroke-focus) solid var(--k-neutral-0);outline-offset:3px;}
 
-/* ── The pager under the card (10648:14306): it follows the turning line ── */
+/* ── The pager under the card (10704:14797): it follows the turning line ── */
 .pager{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 0 4px;}
 .dot{
   display:block;width:6px;height:6px;border-radius:3px;background:var(--k-neutral-250);
   transition:width 300ms var(--km-ease-out),background-color 300ms var(--km-ease-out);
 }
 .dot.isOn{width:18px;background:var(--k-forest);}
-
-/* ── The SEO doc's hero numbers (not drawn in the Figma frame) ── */
-.stats{
-  display:flex;justify-content:center;gap:12px;margin:0;padding:20px 4px 0;list-style:none;
-}
-.stat{flex:1;min-width:0;max-width:179px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;}
-.statValue{font-size:24px;font-weight:600;line-height:30px;letter-spacing:-.01em;color:var(--k-neutral-900);}
-.statLabel{font-size:13px;font-weight:500;line-height:18px;color:var(--k-neutral-500);}
 
 @media (prefers-reduced-motion:reduce){
   .line,.dot,.consult{transition:none;}

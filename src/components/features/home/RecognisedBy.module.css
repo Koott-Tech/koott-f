@@ -1,6 +1,6 @@
-/* "Recognised by" (D2.1, H7; Figma 10647:12006, drawn at 402): 56 above, 48
-   below, the heading, then the cards 152×128 on warm-light, radius 16, 12 apart
-   from a 16 gutter. Tokens only. */
+/* "Recognised by" (D2.1, D2.5, H7; Figma 10699:13757, drawn at 402): 56 above,
+   48 below, the heading, then the cards 152×128 on warm-light, radius 16, 12
+   apart from a 16 gutter, then the three-dot pager 24 below. Tokens only. */
 
 .section{
   display:flex;flex-direction:column;align-items:center;gap:24px;padding:56px 0 48px;
@@ -12,15 +12,38 @@
   letter-spacing:-.01em;color:var(--k-neutral-900);
 }
 
-.viewport{width:100%;overflow:hidden;}
+.slider{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:24px;}
+.viewport{width:100%;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .track{
   display:flex;gap:12px;width:max-content;margin:0;padding:0 16px;list-style:none;
   will-change:transform;
 }
-/* Stops under a pointer, with focus inside, or for good from the Pause button. */
-.viewport:hover .track,
-.viewport:focus-within .track,
-.viewport.isPaused .track{animation-play-state:paused;}
+/* Stops with focus inside, or once tapped (or the toggle pressed), and under a
+   mouse pointer (only where hover is real: a touch screen's tap leaves :hover
+   stuck, which would stop the strip from resuming). The pager's dots stop with
+   it, so they stay in step. */
+.slider:focus-within :is(.track,.dot),
+.slider.isPaused :is(.track,.dot){animation-play-state:paused;}
+@media (hover:hover){
+  .slider:hover :is(.track,.dot){animation-play-state:paused;}
+}
+
+/* ── Figma's pager (10699:13830): 6 × 6 dots, 6 apart; the one on is 18 wide.
+   Each dot runs on the marquee's own clock (one pass = one set's width at
+   --km-marquee-speed) and is on for its third of the pass. ── */
+.pager{display:flex;align-items:center;gap:6px;}
+.dot{
+  display:block;width:6px;height:6px;border-radius:3px;background:var(--k-neutral-250);
+  animation:k-recognised-dot calc(var(--km-marquee-distance, 300) / var(--km-marquee-speed) * 1s) linear infinite;
+  /* Dot n comes on n thirds into the pass. */
+  animation-delay:calc((var(--dots) - var(--dot)) / var(--dots) * var(--km-marquee-distance, 300) / var(--km-marquee-speed) * -1s);
+}
+@keyframes k-recognised-dot{
+  0%{width:18px;background:var(--k-forest);}
+  30%{width:18px;background:var(--k-forest);}
+  33.333%,97%{width:6px;background:var(--k-neutral-250);}
+  100%{width:18px;background:var(--k-forest);}
+}
 
 .card{
   flex:none;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
@@ -40,24 +63,28 @@
   font-size:12px;font-weight:500;line-height:16px;color:var(--k-neutral-600);
 }
 
-.pause{
+/* The keyboard's Pause/Play: hidden until it has focus, then shown under the pager. */
+.toggle{
+  position:absolute;left:50%;bottom:-36px;transform:translateX(-50%);
   display:inline-flex;align-items:center;height:28px;padding:0 12px;margin:0;
   border:var(--k-stroke-default) solid var(--color-k-border-default);border-radius:999px;background:var(--k-neutral-0);
-  font:inherit;font-size:12px;font-weight:500;line-height:16px;color:var(--k-neutral-600);cursor:pointer;
+  font:inherit;font-size:12px;font-weight:500;line-height:16px;color:var(--k-neutral-600);white-space:nowrap;cursor:pointer;
 }
-.pause:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
-
-.visuallyHidden{
-  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
-  clip-path:inset(50%);white-space:nowrap;border:0;
+.toggle:not(:focus-visible){
+  width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;border:0;
+  clip-path:inset(50%);
 }
+.toggle:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 
 /* Reduced motion: no loop (motion.css stills it), one set, scrolled by hand. */
 @media (prefers-reduced-motion:reduce){
   .viewport{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;}
   .viewport::-webkit-scrollbar{display:none;}
+  .viewport{cursor:auto;}
   .track [aria-hidden="true"]{display:none;}
-  .pause{display:none;}
+  .dot{animation:none;}
+  .dot:first-child{width:18px;background:var(--k-forest);}
+  .toggle{display:none;}
 }
 
 @media (min-width:768px){

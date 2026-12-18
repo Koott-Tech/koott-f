@@ -1,5 +1,5 @@
 /**
- * Home's words and lists (D2.1 top, D2.4 below the list; Figma 10639:9591 with the 18 Dec SEO
+ * Home's words and lists (D2.1/D2.5 top, D2.4 below the list; Figma 10699:12890 with the 18 Dec SEO
  * doc, which wins on text, headings and order). Plain data and small pure
  * helpers, so the tests read them without rendering the page.
  *
@@ -38,22 +38,31 @@ export const HOME_LIST_H2 = 'Find your Malayali Psychologist';
 export const nextLine = (i, count = HERO_LINES.length) => (count > 0 ? (i + 1) % count : 0);
 
 /**
- * The page's numbers, in one list (D2.1). `where` says which block draws it:
- * 'hero' under the hero card (the SEO doc's hero items iii–iv), 'trust' in
- * "Why people trust Koott" (Figma 10640:9656). Every one is a copy review item.
+ * The page's numbers, in one list (D2.1, D2.5). `where` says which block draws
+ * it: 'badges' the trust badges under the hero (Figma 10699:14615; the SEO doc's
+ * hero items iii–iv), 'trust' in "Why people trust Koott" (Figma 10640:9656).
+ * A badge's `label` is drawn on two lines, split at its first space; `icon`
+ * draws Figma's award badge in place of a number. Every number is a copy review item.
  */
 export const HOME_STATS = [
-  { id: 'lives', where: 'hero', value: '1 Million+', label: 'Lives impacted' }, // copy review
-  { id: 'sessions', where: 'hero', value: '46k+', label: 'Sessions completed' }, // copy review
+  { id: 'experts', where: 'badges', icon: 'award', label: 'Expert Clinicians' },
+  { id: 'lives', where: 'badges', value: '1M+', label: 'Lives impacted' }, // copy review: the SEO doc's "1 Million+"
+  { id: 'sessions', where: 'badges', value: '46k+', label: 'Sessions completed' }, // copy review: the SEO doc's 46k+ (Figma draws 32k+)
   { id: 'easy', where: 'trust', value: '92%', tag: 'Felt Easy', label: 'Opened up in first session' }, // copy review
   { id: 'rating', where: 'trust', value: '4.8/5', mark: 'google', label: 'Google Rating' }, // copy review
 ];
+
+/** A badge label's two lines: up to its first space, then the rest. */
+export const badgeLines = (label) => {
+  const at = String(label).indexOf(' ');
+  return at < 0 ? [String(label)] : [label.slice(0, at), label.slice(at + 1)];
+};
 
 /** The stats one block draws, in list order. */
 export const statsFor = (where, stats = HOME_STATS) => stats.filter((st) => st.where === where);
 
 /**
- * "Recognised by" (H7; Figma 10647:12006, the SEO doc's order). A logo is shown
+ * "Recognised by" (H7; Figma 10699:13757, the SEO doc's order). A logo is shown
  * only once it is `approved`: written proof of the recognition has been seen in
  * the copy review. Until then every flag stays false and the section is not
  * drawn. `src` is a file under public/; `mark` draws Figma's shield and a word

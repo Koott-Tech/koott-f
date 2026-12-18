@@ -3,11 +3,12 @@ import '@testing-library/jest-dom';
 import { act, render, screen } from '@testing-library/react';
 import HomeHero from '@/components/features/home/HomeHero';
 import RecognisedBy from '@/components/features/home/RecognisedBy';
+import TrustBadges from '@/components/features/home/TrustBadges';
 import {
-  HERO_LINES, HERO_LINE_MS, HOME_H1, HOME_STATS, RECOGNISED_LOGOS, nextLine, shownLogos, statsFor,
+  HERO_LINES, HERO_LINE_MS, HOME_H1, HOME_STATS, RECOGNISED_LOGOS, badgeLines, nextLine, shownLogos, statsFor,
 } from '@/components/features/home/homeContent';
 
-// D2.1: the top of the new Home (Figma 10639:9591, the 18 Dec SEO doc).
+// D2.1, D2.5: the top of the new Home (Figma 10699:12890, the 18 Dec SEO doc).
 
 let reduce = false;
 beforeEach(() => {
@@ -32,10 +33,16 @@ describe('homeContent', () => {
     expect(nextLine(4, 5)).toBe(0);
     expect(nextLine(0, 0)).toBe(0);
   });
-  test('the four numbers live in one list, two in the hero and two in trust', () => {
-    expect(HOME_STATS.map((st) => st.value)).toEqual(['1 Million+', '46k+', '92%', '4.8/5']);
-    expect(statsFor('hero').map((st) => st.id)).toEqual(['lives', 'sessions']);
+  test('the numbers live in one list: three badges under the hero, two in trust', () => {
+    expect(HOME_STATS.filter((st) => st.value).map((st) => st.value)).toEqual(['1M+', '46k+', '92%', '4.8/5']);
+    expect(statsFor('badges').map((st) => st.id)).toEqual(['experts', 'lives', 'sessions']);
     expect(statsFor('trust').map((st) => st.id)).toEqual(['easy', 'rating']);
+    expect(statsFor('hero')).toEqual([]);
+  });
+  test('badgeLines splits a label at its first space', () => {
+    expect(badgeLines('Sessions completed')).toEqual(['Sessions', 'completed']);
+    expect(badgeLines('Expert Clinicians')).toEqual(['Expert', 'Clinicians']);
+    expect(badgeLines('Verified')).toEqual(['Verified']);
   });
   test('no logo is approved yet, and only approved logos are shown', () => {
     expect(RECOGNISED_LOGOS.every((l) => l.approved === false)).toBe(true);
@@ -61,8 +68,15 @@ describe('HomeHero', () => {
     expect(document.querySelectorAll('[aria-hidden="true"][style]')).toHaveLength(HERO_LINES.length - 1);
     screen.getByRole('button', { name: 'Consult a therapist' }).click();
     expect(onConsult).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('1 Million+')).toBeInTheDocument();
-    expect(screen.getByText('46k+')).toBeInTheDocument();
+    // The numbers moved to TrustBadges; the pager follows the line.
+    expect(screen.queryByText('46k+')).toBeNull();
+    expect(document.querySelectorAll('section > div[aria-hidden="true"] > i')).toHaveLength(HERO_LINES.length);
+  });
+
+  test('one h1 only, and the headline reads as one sentence', () => {
+    render(<HomeHero onConsult={() => {}} />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(document.querySelector('p').textContent).toContain('with koott');
   });
 
   test('reduced motion: the first line stays', () => {
@@ -74,21 +88,44 @@ describe('HomeHero', () => {
   });
 });
 
+describe('TrustBadges', () => {
+  test('Expert Clinicians, 1M+ Lives impacted, 46k+ Sessions completed, each between two laurels', () => {
+    const { container } = render(<TrustBadges />);
+    const items = screen.getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual(['Expert Clinicians', '1M+Lives impacted', '46k+Sessions completed']);
+    expect(screen.queryByText('32k+')).toBeNull();
+    items.forEach((li) => expect(li.querySelectorAll('img[src*="laurel"]')).toHaveLength(2));
+    expect(container.querySelectorAll('img[src*="expert-badge"]')).toHaveLength(1);
+  });
+});
+
 describe('RecognisedBy', () => {
   test('not drawn while no logo is approved', () => {
     const { container } = render(<RecognisedBy />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  test('approved logos only, each read once, with a Pause button', () => {
+  test('approved logos only, each read once, under Figma\'s three-dot pager', () => {
     const logos = RECOGNISED_LOGOS.map((l) => ({ ...l, approved: l.id === 'ksum' || l.id === 'dpdp' }));
-    render(<RecognisedBy logos={logos} />);
+    const { container } = render(<RecognisedBy logos={logos} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Recognised by' })).toBeInTheDocument();
     const read = screen.getAllByRole('listitem').filter((li) => li.getAttribute('aria-hidden') !== 'true');
     expect(read.map((li) => li.textContent)).toEqual(['Kerala Startup Mission (KSUM)', 'DPDP ActDPDP']);
-    const pause = screen.getByRole('button', { name: /Pause/ });
-    expect(pause).toHaveAttribute('aria-pressed', 'false');
-    act(() => pause.click());
-    expect(screen.getByRole('button', { name: /Play/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelectorAll('[aria-hidden="true"] > i')).toHaveLength(3);
+  });
+
+  test('tapping the strip pauses and resumes it; the keyboard toggle does the same', () => {
+    const logos = RECOGNISED_LOGOS.map((l) => ({ ...l, approved: true }));
+    const { container } = render(<RecognisedBy logos={logos} />);
+    const strip = container.querySelector('[data-recognised-strip]');
+    const toggle = screen.getByRole('button', { name: 'Pause the logos' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    act(() => strip.click());
+    expect(screen.getByRole('button', { name: 'Play the logos' })).toHaveAttribute('aria-pressed', 'true');
+    act(() => strip.click());
+    expect(screen.getByRole('button', { name: 'Pause the logos' })).toHaveAttribute('aria-pressed', 'false');
+    act(() => toggle.click());
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });
