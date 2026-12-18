@@ -13,6 +13,7 @@
 import { expect, test } from '@playwright/test';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
+import { EVENT_SLUGS, REGISTERED } from '../support/mock/fixtures/events.mjs';
 import {
   CANCELLED_SESSION_ID, OPEN_REFUND_ID, RATE_SESSION_ID, REFUND_ID, SESSION_ID, SINGLE_SESSION_ID,
   clientPaymentsEveryBadge, clientProfileAbroad, clientRefundsCouponNoMethod, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionById, sessionToRate,
@@ -1223,3 +1224,30 @@ test.describe('Events', () => {
   }
 });
 
+const EVENT_SHOTS = [
+  { name: 'event-detail', slug: EVENT_SLUGS.upcoming, state: 'upcoming', registration: 'unknown' },
+  { name: 'event-detail-registered', slug: EVENT_SLUGS.upcoming, state: 'upcoming', registration: 'registered', client: true },
+  { name: 'event-detail-live', slug: EVENT_SLUGS.live, state: 'live', registration: 'registered', client: true },
+  { name: 'event-detail-ended', slug: EVENT_SLUGS.ended, state: 'ended', registration: 'unknown' },
+  { name: 'event-detail-cancelled', slug: EVENT_SLUGS.cancelled, state: 'cancelled', registration: 'unknown' },
+];
+
+for (const shot of EVENT_SHOTS) {
+  test.describe(shot.name, () => {
+    for (const width of WIDTHS) {
+      test(`${shot.name} @ ${width}px`, async ({ page, baseURL }) => {
+        const overrides = shot.client ? { [`GET /events/${shot.slug}/registration`]: REGISTERED } : undefined;
+        const api = await openForCapture(page, { path: `/events/${shot.slug}`, width, appOrigin: baseURL, client: Boolean(shot.client), overrides });
+        await page.locator(`[data-event-state="${shot.state}"]`).waitFor({ state: 'attached' });
+        await page.locator(`[data-registration="${shot.registration}"]`).waitFor({ state: 'attached' });
+        const anchor = page.getByRole('heading', { level: 1 });
+        await anchor.waitFor({ state: 'visible' });
+        await settle(page);
+        const root = await contentArea(page, anchor);
+        expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+        expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+        await expect(root).toHaveScreenshot(`${shot.name}-${width}.png`, platformScreenshotOptions(page));
+      });
+    }
+  });
+}
