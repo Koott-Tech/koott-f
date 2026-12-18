@@ -172,7 +172,10 @@ export default async function RootLayout({ children }) {
                   // The 'loaded' class fades the loader out (CSS, 300 ms). No inline
                   // styles: they'd differ from the server HTML and trip hydration.
                   if (body && body.classList) {
-                    body.classList.add('loaded');
+                    // On the next turn, as before 14.1 (0 ms: nothing a visitor can see),
+                    // so the class lands after the current task on every load; the gate's
+                    // settle (fake clock) then always draws the same frame.
+                    setTimeout(function() { body.classList.add('loaded'); }, 0);
                   } else {
                     // Still in <head>: the body isn't there yet, so try again on the next turn.
                     setTimeout(hideLoader, 0);
