@@ -1193,3 +1193,55 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+// Story 7.2 adds, at 390 and 1280, the hub parts (HubPartsKit): the hero with its
+// search box, the card carousel (the row by keyboard; from 768 its arrows by
+// keyboard), every topic-row shape, the WhatsApp nudge and the self-check band.
+for (const width of [390, 1280]) {
+  test.describe(`kit page hub parts at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`hub parts at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const kit = page.getByTestId('hub-parts-kit');
+      await kit.scrollIntoViewIfNeeded();
+      await expect(kit.locator('[data-k-skin="dec12"]')).toHaveCount(1);
+
+      await test.step('the parts and their words', async () => {
+        await expect(kit.getByRole('heading', { level: 2, name: 'Hub hero (example)' })).toBeVisible();
+        await expect(kit.getByRole('searchbox', { name: 'Search (example)' })).toBeVisible();
+        await expect(kit.getByRole('region', { name: 'Topic rows (example)' }).getByRole('link')).toHaveCount(17);
+        await expect(kit.getByRole('link', { name: 'Chat' })).toHaveAttribute('target', '_blank');
+        await expect(kit.getByRole('link', { name: /A self-check \(example\)/ })).toBeVisible();
+      });
+
+      await test.step('the carousel: the row scrolls by keyboard; from 768 the arrows work by keyboard', async () => {
+        const rail = kit.getByRole('list', { name: 'Card carousel (example)' });
+        await rail.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+        await rail.evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+        const next = kit.getByRole('button', { name: 'Next' });
+        const prev = kit.getByRole('button', { name: 'Previous' });
+        if (width < 768) {
+          await expect(next).toBeHidden();
+          return;
+        }
+        await expect(prev).toBeDisabled();
+        await next.focus();
+        await page.keyboard.press('Enter');
+        await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+        await expect(prev).toBeEnabled();
+      });
+
+      await test.step('axe: the hub parts', async () => {
+        const record = await scanScreen(page, `Kit · hub parts @${width}`, { include: '[data-testid="hub-parts-kit"]' });
+        expect(record.violations.filter((v) => !v.exception && v.impact === 'critical'), 'critical axe violations').toEqual([]);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}
