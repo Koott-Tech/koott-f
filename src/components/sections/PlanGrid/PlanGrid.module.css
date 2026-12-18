@@ -15,3 +15,10 @@
 .dark .body,.dark .from{color:var(--k-white-72);}
 .dark .amount{color:var(--k-lime-300);}
 @media (min-width:768px){ .list{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
+/* Story 8.2: the PlanCard grid (Pricing). */
+.cardSection{display:flex;flex-direction:column;gap:28px;}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:100%;margin:0;padding:0;list-style:none;}
+.cell{display:flex;min-width:0;}
+@media (min-width:768px){ .cards{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media (min-width:1024px){ .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;} }

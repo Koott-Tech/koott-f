@@ -7,11 +7,41 @@
  *   <PlanGrid title="…" subtitle="…" items={[{ name, body, from: 749 }]} />
  *
  * A plan without `from` shows no price. Drawn nothing without items.
+ *
+ * Story 8.2 (Pricing): `cards` draws the plans as 3.10's PlanCard instead, in a
+ * grid (one across, two from 768, three from 1024), each card its cell's height
+ * with its button at the bottom; no band, and no heading unless `title` is given
+ * (Pricing's h1 is PageHead's). Each entry is PlanCard's props plus a `key`.
+ *
+ *   <PlanGrid cards={[{ key: 'wellbeing', name: 'Wellbeing', price: 6999, … }]} />
  */
 import clsx from 'clsx';
+import { PlanCard } from '@/components/composites/PlanCard';
 import styles from './PlanGrid.module.css';
 
-export function PlanGrid({ title, subtitle, items = [] }) {
+function PlanCards({ title, subtitle, cards }) {
+  if (!cards.length) return null;
+  const list = (
+    <ul className={styles.cards}>
+      {cards.map(({ key, ...card }) => (
+        <li key={key} className={styles.cell}><PlanCard {...card} fill /></li>
+      ))}
+    </ul>
+  );
+  if (!title) return list;
+  return (
+    <section className={styles.cardSection} aria-labelledby="plans-title">
+      <div className={styles.head}>
+        <h2 id="plans-title" className={styles.title}>{title}</h2>
+        {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+      </div>
+      {list}
+    </section>
+  );
+}
+
+export function PlanGrid({ title, subtitle, items = [], cards }) {
+  if (cards) return <PlanCards title={title} subtitle={subtitle} cards={cards} />;
   if (!items.length) return null;
   return (
     <section className={styles.section} aria-labelledby="plans-title">

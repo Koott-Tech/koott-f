@@ -73,6 +73,18 @@ describe('service page sections', () => {
     expect(items[1]).not.toHaveTextContent('Starting from');
   });
 
+  test('plan cards (story 8.2): one PlanCard per entry in a list, no heading without a title, empty draws nothing', () => {
+    const { container, rerender } = render(<PlanGrid cards={[
+      { key: 'a', name: 'Single Session', label: '', price: 749, unit: 'per session', includes: ['One session'], cta: { label: 'Buy Now', href: '/x' } },
+      { key: 'b', name: 'Wellbeing', label: '', price: 'Contact us', unit: '', includes: [] },
+    ]} />);
+    expect(container.querySelectorAll('li [data-plan-card]')).toHaveLength(2);
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Single Session', 'Wellbeing']);
+    rerender(<PlanGrid cards={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   test('reviews: a dot per card, the current one marked, the row focusable', () => {
     render(<ReviewsRow title="Stories" items={[{ quote: 'q1', who: 'Divya, 37 years' }, { quote: 'q2', who: '' }]} />);
     expect(screen.getByText('Divya, 37 years')).toBeInTheDocument();
