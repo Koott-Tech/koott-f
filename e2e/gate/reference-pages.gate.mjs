@@ -1110,6 +1110,25 @@ for (const sp of SERVICE_PAGES) {
   });
 }
 
+// Story 6.1: About v3 at /about-us (Figma 10183:13858), all 7 widths. The
+// people's photos are today's (static.wixstatic.com, not loaded here: the
+// lime tile behind each shows); under reduced motion the gallery, the floating
+// accents and the stats stand still. "What you can count on" anchors the shot.
+test.describe('About', () => {
+  for (const width of WIDTHS) {
+    test(`About @ ${width}px`, async ({ page, baseURL }) => {
+      const api = await openForCapture(page, { path: '/about-us', width, appOrigin: baseURL });
+      const anchor = page.getByRole('heading', { level: 2, name: 'What you can count on' });
+      await anchor.waitFor({ state: 'visible' });
+      await settle(page);
+      const root = await contentArea(page, anchor);
+      expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+      await expect(root).toHaveScreenshot(`about-${width}.png`, platformScreenshotOptions(page));
+    });
+  }
+});
+
 // Story 7.2: the Concerns hub at /counselling (Figma 10312:10463), all 7 widths.
 // No therapist cards on the hub: the "Browse by topic" heading anchors the shot.
 test.describe('Concerns hub', () => {
