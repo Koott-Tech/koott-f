@@ -2,6 +2,7 @@
 .head{display:flex;flex-direction:column;gap:12px;max-width:720px;padding:0 8px;text-align:center;font-weight:600;}
 .eyebrow{font-size:14px;line-height:24px;color:var(--k-olive-650);}
 .title{font-size:28px;line-height:34px;letter-spacing:-0.42px;color:var(--color-k-text-primary);}
+.subtitle{font-size:16px;line-height:24px;font-weight:400;color:var(--color-k-text-secondary);}
 .grid{width:100%;max-width:1200px;}
 .more{
   display:inline-flex;align-items:center;gap:12px;padding:12px 16px 12px 12px;border-radius:999px;

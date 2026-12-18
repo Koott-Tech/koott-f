@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { Breadcrumb } from '../Breadcrumb';
+import { ConditionChips } from '../ConditionChips';
 import { ContentTeasers } from '../ContentTeasers';
 import { CtaBand } from '../CtaBand';
 import { DarkList } from '../DarkList';
@@ -36,7 +37,7 @@ describe('service page sections', () => {
       <StatTiles key="a" />, <Steps key="b" />, <ShapeCardGrid key="c" />, <PlanGrid key="d" />, <ReviewsRow key="e" />,
       <CtaBand key="f" />, <TextSection key="g" />, <NumberedList key="h" />, <DarkList key="i" />, <SymptomChecklist key="j" />,
       <ContentTeasers key="k" posts={null} />, <FaqSection key="l" />, <HospitalAccordion key="m" />, <HelplineCard key="n" />,
-      <TherapistRow key="o" therapists={null} title="T" />, <TileGrid key="p" />, <Breadcrumb key="q" />, <VerifiedByPill key="r" />,
+      <TherapistRow key="o" therapists={null} title="T" />, <TileGrid key="p" />, <Breadcrumb key="q" />, <VerifiedByPill key="r" />, <ConditionChips key="s" title="T" />,
     ];
     const { container } = render(<div>{empty}</div>);
     expect(container.firstChild).toBeEmptyDOMElement();
@@ -58,6 +59,20 @@ describe('service page sections', () => {
     expect(screen.getByText('Shuhaima Hanna Katti')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Book Now' })).toHaveAttribute('href', '/book-malayali-psychologists');
     expect(screen.getByRole('link', { name: 'Whatsapp Us' })).toHaveAttribute('target', '_blank');
+  });
+
+  test('ConditionChips (D6.3): a heading, the line, one link per chip and "and more"', () => {
+    render(<ConditionChips title="Conditions We Treat" subtitle="Line" items={[{ label: 'Anxiety', href: '/anxiety-treatment' }, { label: 'x' }]} more={{ label: 'and more', href: '/counselling' }} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Conditions We Treat' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Anxiety' })).toHaveAttribute('href', '/anxiety-treatment');
+    expect(screen.getByRole('link', { name: 'and more' })).toHaveAttribute('href', '/counselling');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  test('TherapistRow (D6.3): the subtitle line under the heading', () => {
+    render(<TherapistRow title="Meet Our Psychologists" subtitle="Qualified" therapists={[{ row: { id: 't1', name: 'Meera Nair' } }]} moreHref="/book-malayali-psychologists" moreLabel="See all therapists" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Meet Our Psychologists' }).nextElementSibling).toHaveTextContent('Qualified');
+    expect(screen.getByRole('link', { name: /See all therapists/ })).toHaveAttribute('href', '/book-malayali-psychologists');
   });
 
   test('PillLink: internal and external', () => {

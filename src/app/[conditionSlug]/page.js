@@ -20,7 +20,11 @@
  * fails drops its section. Metadata and JSON-LD are unchanged.
  *
  * D6.3 (18 Dec): the condition pages follow the Concern template (10346:7579)
- * with four cards of the therapists whose Concerns match the page.
+ * with four cards of the therapists whose Concerns match the page; the city
+ * pages follow the Location template (Kochi 10348:7507, Dubai 10367:7658, and
+ * for the cities without their own layout the marketing Dubai 10459:8025's
+ * "Conditions We Treat" and "Meet Our Psychologists"); the other ported pages
+ * keep the template's generic body (hero, their sections, closing band).
  */
 
 import { notFound } from 'next/navigation';
@@ -98,9 +102,9 @@ export default async function ConditionPage({ params }) {
     const stat = findStaticPage(conditionSlug);
     if (!stat) notFound();
     const layout = LOCATION_LAYOUTS[conditionSlug];
-    const page = layout
-      ? locationPageOf(stat, layout, await getServicePageData({ posts: false }))
-      : simplePageOf(stat);
+    // D6.3: every city page draws the location template's therapists; the other ported pages read nothing.
+    const data = layout || stat.group === 'LOCATION' ? await getServicePageData({ posts: false }) : {};
+    const page = layout ? locationPageOf(stat, layout, data) : simplePageOf(stat, data);
     return <ServicePage sections={page.sections} />;
   }
 

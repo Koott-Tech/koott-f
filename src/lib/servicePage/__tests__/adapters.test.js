@@ -1,8 +1,8 @@
-import { CONDITION_PAGES, findConditionPage } from '@/data/conditions';
+import { CONDITION_PAGES, CONDITION_SLUGS, findConditionPage } from '@/data/conditions';
 import { KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
 import { LOCATION_LAYOUTS } from '@/data/locationLayouts';
 import {
-  FRAME_COPY, SIMPLE_CLOSING, breadcrumbOf, cleanSections, isJunk, locationPageOf, menuLabel, paraBlocks,
+  CITY_CONDITIONS, FRAME_COPY, LOCATION_COPY, SIMPLE_CLOSING, breadcrumbOf, cleanSections, isJunk, locationPageOf, menuLabel, paraBlocks,
   pickerOf, servicePageOf, simplePageOf, splitFirstSentence, splitTitled, verifierOf,
 } from '../adapters';
 
@@ -227,5 +227,40 @@ describe('simplePageOf and locationPageOf (ported pages)', () => {
     const faq = out.sections.find((s) => s.kind === 'faq');
     expect(faq.props.items[0].a).toHaveLength(2);
     expect(out.sections[0].props.subtitle).toEqual([dubai.sections[0].paras[0], dubai.intro]);
+  });
+});
+
+describe('the city pages on the location template (D6.3)', () => {
+  const pages = Object.values(KOOTT_STATIC_PAGES);
+  const generic = pages.filter((p) => p.group === 'LOCATION' && !LOCATION_LAYOUTS[p.slug]);
+  const others = pages.filter((p) => p.group !== 'LOCATION');
+
+  test('every condition chip opens a live condition page; "and more" the conditions hub', () => {
+    for (const c of CITY_CONDITIONS) expect(CONDITION_SLUGS).toContain(c.href.slice(1));
+    const chips = simplePageOf(generic[0]).sections.find((s) => s.kind === 'conditionChips');
+    expect(chips.props).toMatchObject({ title: LOCATION_COPY.conditionsTitle, items: CITY_CONDITIONS, more: { label: 'and more', href: '/counselling' } });
+  });
+
+  test.each(generic.map((p) => [p.slug, p]))('%s: hero, its first section, the chips, the rest, the therapists, the band', (slug, page) => {
+    const k = kinds(simplePageOf(page, { therapists: THERAPISTS }));
+    expect(k[0]).toBe('hero');
+    expect(k[1]).toBe('text');
+    expect(k[2]).toBe('conditionChips');
+    expect(k.slice(-2)).toEqual(['therapists', 'band']);
+    const row = simplePageOf(page, { therapists: THERAPISTS }).sections.at(-2);
+    expect(row.props).toMatchObject({
+      title: LOCATION_COPY.therapistsTitle, subtitle: LOCATION_COPY.therapistsSubtitle,
+      therapists: THERAPISTS, moreHref: '/book-malayali-psychologists', moreLabel: 'See all therapists',
+    });
+    // No read, no therapists section.
+    expect(kinds(simplePageOf(page))).not.toContain('therapists');
+  });
+
+  test('the other ported pages keep the generic body: no chips, no therapists', () => {
+    for (const page of others) {
+      const k = kinds(simplePageOf(page, { therapists: THERAPISTS }));
+      expect(k).not.toContain('conditionChips');
+      expect(k).not.toContain('therapists');
+    }
   });
 });

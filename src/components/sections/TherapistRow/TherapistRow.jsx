@@ -7,6 +7,9 @@
  *   <TherapistRow eyebrow="…" title="…" therapists={[{ row, nextAt, slotsOnDay }]}
  *     moreHref="/book-malayali-psychologists?concern=anxiety" moreLabel="View More" />
  *
+ * `subtitle` (D6.3) is the line under the heading in the location template
+ * ("Meet Our Psychologists", Figma 10459:8238).
+ *
  * `therapists` are the API rows in booking order (lib/servicePageData); the
  * cards are built from them in the client grid.
  *
@@ -19,13 +22,14 @@ import styles from './TherapistRow.module.css';
 
 const FACES = ['/design/service/face-1.webp', '/design/service/face-5.webp', '/design/service/face-4.webp'];
 
-export function TherapistRow({ eyebrow, title, therapists = [], moreHref, moreLabel = 'View More' }) {
+export function TherapistRow({ eyebrow, title, subtitle, therapists = [], moreHref, moreLabel = 'View More' }) {
   if (!therapists?.length) return null;
   return (
     <section className={styles.section} aria-labelledby="therapists-title">
       <div className={styles.head}>
         {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
         <h2 id="therapists-title" className={styles.title}>{title}</h2>
+        {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
       </div>
       <div className={styles.grid}>
         <TherapistRowGrid entries={therapists} aria-label={title || 'Therapists'} />

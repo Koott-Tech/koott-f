@@ -8,7 +8,10 @@
  *   servicePageOf(row, { therapists, posts })    a condition page (data/conditions), frame 10346:7579
  *   locationPageOf(page, layout, { therapists }) a city page with its own layout (data/locationLayouts):
  *                                                Kochi 10348:7507, Dubai 10367:7658
- *   simplePageOf(page)                           every other ported page (data/koottStaticPages)
+ *   simplePageOf(page, { therapists })           every other ported page (data/koottStaticPages);
+ *                                                the other city pages take the location template's
+ *                                                "Conditions We Treat" and "Meet Our Psychologists"
+ *                                                (marketing Dubai 10459:8025, D6.3)
  *
  * `therapists` and `posts` are the server reads (lib/servicePageData): null
  * when they failed, and the section that shows them is dropped.
@@ -20,6 +23,7 @@
 import { CONDITION_MENU } from '@/data/conditions/menu';
 import { concernHref } from '@/lib/filters/listingUrl';
 import { whatsappUrl } from '@/lib/contact';
+import { SITE_PAGES } from '@/components/site/sitePages';
 
 export const LISTING = '/book-malayali-psychologists';
 
@@ -35,6 +39,43 @@ export const FRAME_COPY = {
   cityClosingAction: 'Chat',
   cityBandAction: 'Book a Session',
 };
+
+/**
+ * D6.3: the lines the location template (marketing Dubai 10459:8025) draws
+ * around data the city pages' own copy lacks. Frame copy, word for word.
+ * // copy review: every line here goes to the copy review before production.
+ */
+export const LOCATION_COPY = {
+  conditionsTitle: 'Conditions We Treat', // copy review
+  conditionsSubtitle: 'Professional support for a wide range of emotional, behavioural and relationship concerns.', // copy review
+  conditionsMore: 'and more', // copy review
+  therapistsTitle: 'Meet Our Psychologists', // copy review
+  therapistsSubtitle: 'Qualified and experienced Malayali professionals supporting you from wherever you are.', // copy review
+  therapistsMore: 'See all therapists', // copy review
+};
+
+/**
+ * The frame's condition chips, each sent to the live condition page that
+ * covers it (data/conditions; "Relationship Issues" → the couples page, as
+ * data/concernTargets sends "relationships"). The labels are the frame's.
+ * // copy review: the labels and their targets.
+ */
+export const CITY_CONDITIONS = [
+  { label: 'Anxiety', href: '/anxiety-treatment' },
+  { label: 'Depression', href: '/depression-treatment' },
+  { label: 'Stress & Burnout', href: '/burnout-recovery' },
+  { label: 'Panic Attacks', href: '/panic-attack-treatment' },
+  { label: 'Relationship Issues', href: '/online-couples-therapy' },
+  { label: 'Sleep Issues', href: '/sleep-disorder-treatment' },
+  { label: 'Addiction', href: '/addiction-treatment' },
+  { label: 'Mood Disorders', href: '/mood-disorder-treatment' },
+  { label: 'ADHD (Adults)', href: '/adhd-treatment' },
+];
+
+/** "and more": the conditions hub, while it is live (components/site/sitePages). */
+const conditionsMore = () => (SITE_PAGES.conditions?.live
+  ? { label: LOCATION_COPY.conditionsMore, href: SITE_PAGES.conditions.href }
+  : null);
 
 /** Today's closing band on the ported pages (StaticPageTemplate), kept. */
 export const SIMPLE_CLOSING = 'Talk to a licensed Malayali psychologist who understands your language and context.';
@@ -271,8 +312,16 @@ const cityClosing = () => sec('band', {
   action: { label: FRAME_COPY.cityClosingAction, href: whatsappUrl(), external: true },
 });
 
-/** Every ported page without its own layout: the hero, each section as text, the closing band. */
-export function simplePageOf(page) {
+/**
+ * Every ported page without its own layout: the hero, each section as text,
+ * the closing band. A city page (D6.3) follows the location template's order
+ * (10459:8025): its first section, "Conditions We Treat", the rest of its
+ * sections, "Meet Our Psychologists" (dropped when the read failed or was not
+ * made), then the WhatsApp band. The template's other parts (breadcrumb,
+ * promises, services with prices, steps, pricing, reviews, posts, FAQ) have
+ * no data on these pages and are left out.
+ */
+export function simplePageOf(page, { therapists = null } = {}) {
   if (!page) return { sections: [] };
   const city = page.group === 'LOCATION';
   const body = cleanSections(page.sections).map((s, i) => sec('text', {
@@ -281,10 +330,27 @@ export function simplePageOf(page) {
     'aria-label': s.heading ? undefined : page.title,
     blocks: [...paraBlocks(s.paras), ...s.cards.flatMap(cardBlocks)],
   }));
+  const [first, ...rest] = body;
   return {
     sections: compact([
       cityHero(page, { verifier: city ? CITY_VERIFIER : null }),
-      ...body,
+      ...(city ? [
+        first,
+        sec('conditionChips', {
+          title: LOCATION_COPY.conditionsTitle,
+          subtitle: LOCATION_COPY.conditionsSubtitle,
+          items: CITY_CONDITIONS,
+          more: conditionsMore(),
+        }),
+        ...rest,
+        sec('therapists', {
+          title: LOCATION_COPY.therapistsTitle,
+          subtitle: LOCATION_COPY.therapistsSubtitle,
+          therapists,
+          moreHref: LISTING,
+          moreLabel: LOCATION_COPY.therapistsMore,
+        }, present(therapists)),
+      ] : body),
       city ? cityClosing() : sec('band', {
         tone: 'dark',
         title: page.cta || SIMPLE_CLOSING,

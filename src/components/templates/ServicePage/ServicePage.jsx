@@ -17,6 +17,7 @@
 import { Fragment } from 'react';
 import { ContentTeasers } from '@/components/sections/ContentTeasers';
 import { CirclePhoto } from '@/components/sections/CirclePhoto';
+import { ConditionChips } from '@/components/sections/ConditionChips';
 import { CtaBand } from '@/components/sections/CtaBand';
 import { DarkList } from '@/components/sections/DarkList';
 import { FaqSection } from '@/components/sections/FaqSection';
@@ -59,6 +60,8 @@ const SECTIONS = {
   checklist: (p) => <SymptomChecklist {...p} />,
   teasers: (p) => <ContentTeasers {...p} />,
   faq: (p) => <FaqSection {...p} />,
+  // D6.3: the location template's "Conditions We Treat" (Figma 10459:8142).
+  conditionChips: (p) => <ConditionChips {...p} />,
   text: ({ blocks = [], ...p }) => (
     <TextSection {...p}>{blocks.map((b, i) => <Block key={`${b.kind}-${i}`} {...b} />)}</TextSection>
   ),
