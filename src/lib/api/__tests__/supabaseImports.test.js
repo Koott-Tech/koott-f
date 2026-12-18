@@ -38,10 +38,14 @@ describe('supabase-js stays in lib/api/auth', () => {
     expect(IMPORTS_SUPABASE.test(fs.readFileSync(path.join(src, 'lib/api/auth.ts'), 'utf8'))).toBe(true);
   });
 
-  it('lib/supabaseClient.js, lib/supabaseAdmin.js and the newsletter route are gone', () => {
+  it('lib/supabaseClient.js and lib/supabaseAdmin.js are gone; the newsletter route only relays to koott-b', () => {
     expect(fs.existsSync(path.join(src, 'lib/supabaseClient.js'))).toBe(false);
     expect(fs.existsSync(path.join(src, 'lib/supabaseAdmin.js'))).toBe(false);
-    expect(fs.existsSync(path.join(src, 'app/api/newsletter'))).toBe(false);
+    // Story U1 (no address stops working): POST /api/newsletter/subscribe answers
+    // again, as a relay to koott-b's sign-up. It holds no key and no supabase-js.
+    const relay = fs.readFileSync(path.join(src, 'app/api/newsletter/subscribe/route.js'), 'utf8');
+    expect(relay).not.toMatch(/supabase|SERVICE_ROLE/i);
+    expect(relay).toMatch(/publicApi\.relay\.newsletter/);
   });
 
   it('the check sees every way of importing it', () => {

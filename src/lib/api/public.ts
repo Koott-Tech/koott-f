@@ -371,6 +371,16 @@ export const relay = {
       method: 'POST', headers: { ...SEND_JSON, ...headers }, body: JSON.stringify(lead), timeout: 5000, profile: 'response',
     }),
 
+  /**
+   * POST /newsletter/subscribe (app/api/newsletter/subscribe, the old same-site
+   * address production's blog box posts to; story U1): the body as the visitor sent
+   * it (a string, unchanged), the relay's headers (lib/relayHeaders), the Response.
+   */
+  newsletter: (body: string, headers: Record<string, string>) =>
+    request<Response>('/newsletter/subscribe', {
+      method: 'POST', headers: { ...SEND_JSON, ...headers }, body, cache: 'no-store', profile: 'response',
+    }),
+
   /** POST /payment/webhook (app/api/payment/result): the Response. */
   paymentWebhook: (event: unknown) =>
     request<Response>('/payment/webhook', { method: 'POST', headers: SEND_JSON, body: JSON.stringify(event), profile: 'response' }),
