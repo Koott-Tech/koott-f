@@ -49,6 +49,10 @@ const SCANNED = [
   // 8.1: the plans screen and its route
   'components/admin/plans',
   'app/admin/plans',
+  // 16.3d: the event page editor (beside the event pages list) and its routes
+  'components/admin/eventPages',
+  'app/admin/events-cms',
+  'app/marketing/(shell)/events-cms',
 ];
 
 /*

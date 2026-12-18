@@ -31,8 +31,11 @@ import { cx } from '@/lib/board/cx';
 
 const SpinnerIcon = ({ className }) => <SpinnerGlyph size="sm" className={cx(className, 'text-current')} />;
 
-/** A link in a BoardUI button's look that moves inside the app (Next's client navigation). */
-function LinkButton({ href, children, ...props }) {
+/**
+ * A link in a BoardUI button's look that moves inside the app (Next's client
+ * navigation). Also the event page editor's (16.3d).
+ */
+export function LinkButton({ href, children, ...props }) {
   const router = useRouter();
   return (
     <ButtonLink

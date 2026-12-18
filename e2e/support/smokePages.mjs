@@ -520,6 +520,7 @@ const LEAD_SOURCES_API = { 'GET /leads/sources': LEAD_SOURCES };
 const BLOGS_API = { 'GET /blogs/admin': { blogs: [BLOG], pagination: { page: 1, limit: 200, total: 1 } } };
 const BLOG_EDIT_API = { 'GET /blogs/admin/b1': { ...BLOG, content: '<p>Small steps for calmer nights.</p>', tags: ['sleep'], categories: ['Parenting'] } };
 const EVENT_PAGES_API = { 'GET /event-pages/admin': { pages: [EVENT_PAGE], pagination: { page: 1, limit: 200, total: 1 } } };
+const EVENT_PAGE_EDIT_API = { 'GET /event-pages/admin/ep1': EVENT_PAGE };
 // S7.3: koott-b blogCalendarController.calendar and leadsController.eventResults.
 export const BLOG_CALENDAR_API = {
   'GET /blog-calendar': {
@@ -913,6 +914,9 @@ export const ADMIN_PAGES = [
     drawer: { query: 'eventPage=ep1', name: 'Parenting workshop' },
     api: EVENT_PAGES_API,
   },
+  // Story 16.3d: the event page editor (one page each; /marketing re-exports them).
+  { path: '/admin/events-cms/create', title: 'Event pages', heading: 'New event page' },
+  { path: '/admin/events-cms/ep1/edit', title: 'Event pages', shows: '/events/parenting-workshop', api: EVENT_PAGE_EDIT_API },
   // S7.3: kit lists; shapes from koott-b assessmentsController /
   // betterParentingController (select('*'), { assessments | pages, pagination }).
   // Story 9.2: the superadmin's menu links these /admin pages (the old
@@ -1067,6 +1071,8 @@ export const DASHBOARD_PAGES = [
   { path: '/marketing/blogs/new', role: 'marketing', title: 'Blog', shows: 'New Post' },
   { path: '/marketing/blogs/b1/edit', role: 'marketing', title: 'Blog', shows: 'Published', api: BLOG_EDIT_API },
   { path: '/marketing/events-cms', role: 'marketing', title: 'Event pages', heading: 'Event pages', table: 'Event pages', shows: 'Parenting workshop', api: EVENT_PAGES_API },
+  { path: '/marketing/events-cms/create', role: 'marketing', title: 'Event pages', heading: 'New event page' },
+  { path: '/marketing/events-cms/ep1/edit', role: 'marketing', title: 'Event pages', shows: '/events/parenting-workshop', api: EVENT_PAGE_EDIT_API },
   { path: '/marketing/event-registrations', role: 'marketing', title: 'Event registrations', heading: 'Event registrations', table: 'Event registrations', shows: 'Lakshmi Nair', api: EVENTS_API },
   { path: '/marketing/blog-calendar', role: 'marketing', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
   { path: '/marketing/blog-calendar?view=month', role: 'marketing', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
