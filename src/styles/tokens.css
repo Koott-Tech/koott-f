@@ -140,6 +140,9 @@
   --k-ring-lime: #B0E55B;
   --k-ring-yellow: #E3D663;
   --k-ring-amber: #FFCB6B;
+  /* Home (D2.1, frame 10639:9591), read from the frame where Figma names no variable. */
+  --k-sky-300: #8FBDE8; /* the hero card behind its sky photo */
+  --k-neutral-250: #D5DAD7; /* the pagers' idle dots */
   --k-scrim-0: #1E1E1E00; /* the reel cards' scrim, top */
   --k-scrim-90: #1E1E1EE6; /* the reel cards' scrim, bottom */
   --k-scrim-45: #1E1E1E73; /* the reel cards' duration chip */

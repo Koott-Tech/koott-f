@@ -30,44 +30,21 @@
   clip-path:inset(50%);white-space:nowrap;border:0;
 }
 
-/* ───────── the bar (hero and fixed) ─────────
+/* ───────── the bar (top and fixed) ─────────
    The bar itself is the shared TopBar (composites, story 4.1); Home sets only its
-   hero height and its gutters (below, at 768 and 1100). */
-.topbar{height:90px;padding:0 16px;}
-
-/* ───────── hero ───────── */
-.hero{
-  position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;
-  padding-bottom:75px;background:var(--color-k-surface-warm);
-}
-/* The soft lighter dome over the headline, and the white curve the page rises into. */
-.hero::before{
-  content:"";position:absolute;left:-30%;right:-30%;top:-40px;height:286px;border-radius:0 0 50% 50%;
-  background:color-mix(in srgb,var(--k-neutral-0) 35%,transparent);pointer-events:none;
-}
-/* Figma fidelity (17 Dec): the curve's crown sits 14 px lower, as the frame draws it
-   (crown 377, the search 424 in 7858:79928); the hero clips the rest. */
-.hero::after{
-  content:"";position:absolute;left:-10%;right:-10%;bottom:-15px;height:28px;
-  border-radius:50% 50% 0 0 / 27px 27px 0 0;background:var(--color-k-surface-page);pointer-events:none;
-}
-.headline{
-  position:relative;margin:26px 0 0;padding:0 24px;text-align:center;
-  font-size:32px;font-weight:600;line-height:40px;letter-spacing:-.48px;color:var(--k-neutral-700);
-}
-.headlineBrand{color:var(--k-lime-500);}
-.heroStats{
-  position:relative;display:flex;justify-content:center;gap:8px;width:100%;max-width:402px;
-  margin:65px 0 0;padding:0 16px;list-style:none;
-}
-.heroStat{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;}
-.heroStatIcon{width:20px;height:20px;fill:var(--k-khaki-300);}
-.statCut{fill:var(--color-k-surface-warm);stroke:var(--color-k-surface-warm);}
-/* Figma draws the stat words in text/tertiary at 80% (#878E89 on the warm hero). */
-.heroStatText{font-size:11px;font-weight:500;line-height:13px;color:color-mix(in srgb,var(--color-k-text-tertiary) 80%,transparent);}
+   height and its gutters (below, at 768 and 1100). D2.1: Figma's header
+   10639:9607 is 66 tall (16 round a 34 button) on white, over the hero card. */
+.topbar{height:66px;padding:0 16px;}
+.siteBar{background:var(--k-neutral-0);}
 
 /* ───────── search and filters ───────── */
-.finder{position:relative;z-index:1;padding-top:34px;}
+/* "Find your Malayali Psychologist" (10647:11386): 20 above, 24 at the sides,
+   24 down to the search. */
+.listH2{
+  margin:0;padding:20px 24px 0;text-align:center;
+  font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.01em;color:var(--k-neutral-900);
+}
+.finder{position:relative;z-index:1;padding-top:24px;}
 .finderSearch{padding:0 16px;}
 .search{
   display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:9999px;
@@ -174,14 +151,23 @@
 .pointText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .pointTitle{font-size:16px;font-weight:600;line-height:24px;color:var(--color-k-text-body);}
 .pointBody{font-size:14px;font-weight:400;line-height:20px;color:var(--color-k-text-tertiary);}
-.trustStats{display:flex;gap:10px;}
+.trustStats{display:flex;gap:12px;margin:0;padding:0;list-style:none;}
+/* The trust numbers (D2.1; Figma 10640:9656): white tiles 154 tall, radius 24. */
 .trustStat{
-  flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:14px 16px;
-  border-radius:16px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+  flex:1;min-width:0;min-height:154px;display:flex;flex-direction:column;gap:4px;padding:20px;
+  border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
 }
-.trustValue{display:flex;align-items:center;gap:4px;font-size:18px;font-weight:700;line-height:24px;letter-spacing:-.09px;color:var(--color-k-text-body);}
-.trustStar{width:13.624px;height:13.624px;fill:var(--k-amber-star);}
-.trustLabel{font-size:12px;font-weight:400;line-height:16px;color:var(--ink-soft);}
+.trustValue{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-bottom:6px;
+  font-size:32px;font-weight:600;line-height:44px;letter-spacing:-.03em;color:var(--k-neutral-900);white-space:nowrap;
+}
+.trustValue .trustMark{display:block;flex:none;width:29.671px;height:30.32px;}
+.trustTag{
+  display:inline-flex;align-items:center;padding:1px 6px;border-radius:8px;corner-shape:var(--k-corner);
+  background:var(--k-violet-25);color:var(--k-violet-500);
+  font-size:15px;font-weight:600;line-height:20px;letter-spacing:0;
+}
+.trustLabel{font-size:15px;font-weight:600;line-height:20px;color:var(--k-neutral-900);}
 /* The reviews scroll sideways, as they do in the Figma. */
 .reviews{
   display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;
@@ -325,8 +311,6 @@
 @media (min-width:768px){
   .root{--home-gutter:32px;--home-content:744px;--home-cardgap:24px;--home-cardmin:320px;}
   .topbar{padding:0 var(--home-gutter);}
-  .headline{font-size:44px;line-height:52px;letter-spacing:-.66px;}
-  .heroStats{max-width:560px;}
   .finder{max-width:calc(var(--home-content) + 2 * var(--home-gutter));margin:0 auto;}
   .finderSearch{padding:0 var(--home-gutter);}
   .finder .chipRow > div{padding-left:var(--home-gutter);padding-right:var(--home-gutter);}
@@ -373,8 +357,6 @@
     --home-edge:max(var(--home-gutter),calc((100% - var(--home-page)) / 2));
   }
   .topbar{padding-left:var(--home-edge);padding-right:var(--home-edge);}
-  .headline{margin-top:40px;font-size:56px;line-height:64px;letter-spacing:-.84px;}
-  .heroStats{margin-top:64px;}
   .finder,.floatSearch,.floatChips .chipRow{max-width:calc(var(--home-page) + 2 * var(--home-gutter));}
   .list{
     padding:32px var(--home-gutter) 56px;max-width:calc(var(--home-page) + 2 * var(--home-gutter));

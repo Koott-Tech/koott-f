@@ -10,17 +10,21 @@
  * page's own root carries data-k-skin="dec12", so the 12 Dec values apply here
  * only; the login sheet, the site menu and the follow-up sheet stay outside it.
  *
- * Blocks, top to bottom:
- *   hero          cream, the bar (menu · logo · Log In), "Find your calm with
- *                 koott", three trust stats; the page's one h1 is the Malayalam
- *                 line, visually hidden
+ * Blocks, top to bottom (the top restyled to "Home · redesign" 10639:9591 in
+ * D2.1, with the 18 Dec SEO doc's words and order):
+ *   bar           menu · logo · Log In on white (10639:9607)
+ *   hero          HomeHero: the sky card, the page's one h1 (the SEO doc's line)
+ *                 in a frosted pill, the turning headline, Consult a therapist,
+ *                 the pager and the hero numbers (homeContent HOME_STATS)
  *   finder        "Search for therapists" and the FilterChipRow; once scrolled
  *                 past, a fixed copy of the bar and the search follows the page:
  *                 with the chips while scrolling up, with a round filter button
  *                 while scrolling down
  *   therapists    a card per therapist, soonest free time first; View all therapists
  *   help          WhatsApp
- *   trust         cream panel, points, two numbers, curated reviews (koott-b 3.13)
+ *   trust         cream panel, points, the trust numbers (HOME_STATS), curated
+ *                 reviews (koott-b 3.13)
+ *   recognised    RecognisedBy: approved logos only; not drawn while none are
  *   how it works  three steps
  *   fit           "Is online therapy right for me?"
  *   FAQ           four questions
@@ -38,6 +42,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { track } from '@/analytics';
@@ -71,7 +76,11 @@ import { SiteMenu } from '@/components/site/SiteMenu';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { CANCELLATION_RULE, REFUND_RULE } from '@/lib/policy';
+import { homemadeApple } from '@/styles/homeFont';
 import FollowUpSheet from './FollowUpSheet';
+import HomeHero from './HomeHero';
+import RecognisedBy from './RecognisedBy';
+import { HOME_LIST_H2, statsFor } from './homeContent';
 import s from './Home.module.css';
 import { Logo } from '@/components/primitives/Logo';
 
@@ -93,35 +102,6 @@ const CHIPS = [
   { id: 'language', label: 'Language', pane: 'Languages' },
   { id: 'availability', label: 'Availability', pane: 'Availability' },
   { id: 'price', label: 'Price', pane: 'Price' },
-];
-
-/* The hero's three trust stats (Figma 7858:79928). Icons drawn here, filled with
-   the khaki the frame uses. */
-const HERO_STATS = [
-  {
-    label: ['Expert', 'Clinicians only'],
-    icon: (
-      <>
-        <circle cx="10" cy="8" r="6" />
-        <path d="m6.2 12.6-2 4.4 2.6-.5 1.2 2.3 1.6-4.2M13.8 12.6l2 4.4-2.6-.5-1.2 2.3-1.6-4.2" />
-        <path className={s.statCut} d="m10 4.6 1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3 1-2.1Z" />
-      </>
-    ),
-  },
-  {
-    label: ['Trusted by', '100k+ users'],
-    icon: <path d="M10 17.2c-.3 0-.6-.1-.8-.3C5.4 13.6 2.5 11 2.5 7.6 2.5 5.3 4.3 3.5 6.6 3.5c1.4 0 2.6.7 3.4 1.7.8-1 2-1.7 3.4-1.7 2.3 0 4.1 1.8 4.1 4.1 0 3.4-2.9 6-6.7 9.3-.2.2-.5.3-.8.3Z" />,
-  },
-  {
-    label: ['32k+ Sessions', 'completed'],
-    icon: (
-      <>
-        <path d="M4.5 2.5h7.2c.7 0 1.3.6 1.3 1.3v4.4a5 5 0 0 0-3.6 8.3H4.5c-.7 0-1.3-.6-1.3-1.3V3.8c0-.7.6-1.3 1.3-1.3Z" />
-        <circle cx="13.6" cy="13.4" r="4.1" />
-        <path className={s.statCut} d="M13.6 11.4v2.2l1.4.9" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-      </>
-    ),
-  },
 ];
 
 // Figma "Trust" in 7858:79928 (10183:9417). Words kept from 3.1 except the first point's title;
@@ -408,6 +388,12 @@ export default function Home({ initial = null }) {
       scrollToY(mark.getBoundingClientRect().top + window.scrollY);
     });
   }, [closeFollowUp]);
+  /* "Consult a therapist": the search at the top of the screen, the list under it. */
+  const toList = useCallback(() => {
+    const mark = finderRef.current;
+    if (!mark) return;
+    scrollToY(mark.getBoundingClientRect().top + window.scrollY);
+  }, []);
   const tz = useMemo(clientTimeZone, []);
 
   const cards = useMemo(() => rows.map(toListCard), [rows]);
@@ -521,31 +507,16 @@ export default function Home({ initial = null }) {
   const bar = <TopBar onMenu={() => setMenuOpen(true)} onLogIn={logIn} signedInClient={signedInClient} className={s.topbar} />;
 
   return (
-    <div className={s.root}>
+    <div className={clsx(s.root, homemadeApple.variable)}>
       <div className={s.page} data-k-skin="dec12" ref={skinRef}>
 
-        {/* ───────────────── hero ───────────────── */}
-        <header className={s.hero}>
-          {bar}
-          {/* The page's one h1 is today's line (kept for search engines), visually
-              hidden; the drawn headline is not a heading. */}
-          <h1 className={s.visuallyHidden}>കൂടെയുണ്ടാവും കൂട്ടായി</h1>
-          <p className={s.headline}>
-            Find your calm
-            <br />
-            with <span className={s.headlineBrand}>koott</span>
-          </p>
-          <ul className={s.heroStats}>
-            {HERO_STATS.map((st) => (
-              <li className={s.heroStat} key={st.label.join(' ')}>
-                <svg className={s.heroStatIcon} viewBox="0 0 20 20" aria-hidden="true">{st.icon}</svg>
-                <span className={s.heroStatText}>{st.label[0]}<br />{st.label[1]}</span>
-              </li>
-            ))}
-          </ul>
-        </header>
+        {/* ───────────────── bar and hero (D2.1, 10639:9591) ───────────────── */}
+        <header className={s.siteBar}>{bar}</header>
+        <HomeHero onConsult={toList} />
 
         {/* ───────────────── search and filters ───────────────── */}
+        {/* The list's heading (H1: a visible h2; Figma 10647:11386). */}
+        <h2 className={s.listH2} id="home-list">{HOME_LIST_H2}</h2>
         <div className={s.finder} ref={finderRef}>
           <div className={s.finderSearch}>
             <Search query={query} onQuery={setQuery} />
@@ -649,19 +620,21 @@ export default function Home({ initial = null }) {
                 </div>
               ))}
             </div>
-            <div className={s.trustStats}>
-              <div className={s.trustStat}>
-                <span className={s.trustValue}>32k+</span>
-                <span className={s.trustLabel}>sessions so far</span>
-              </div>
-              <div className={s.trustStat}>
-                <span className={s.trustValue}>
-                  <svg className={s.trustStar} viewBox="0 0 14 14" aria-hidden="true"><path d="M7.37659 1.0358C7.13839 0.922229 6.86164 0.922229 6.62344 1.0358C6.41751 1.13399 6.30397 1.30446 6.24672 1.39798C6.18752 1.49466 6.12676 1.61782 6.06754 1.73786L4.81003 4.28545L1.99716 4.69659C1.86475 4.71591 1.72889 4.73574 1.61869 4.76224C1.51208 4.78788 1.31496 4.84332 1.1581 5.0089C0.97663 5.20045 0.891287 5.46365 0.925832 5.72524C0.955694 5.95136 1.08277 6.11192 1.15405 6.19524C1.22774 6.28136 1.32612 6.37714 1.422 6.47049L3.45654 8.45214L2.97648 11.2511C2.95382 11.3831 2.93057 11.5185 2.92162 11.6315C2.91296 11.7409 2.90459 11.9455 3.0135 12.1461C3.13948 12.378 3.36341 12.5406 3.62291 12.5888C3.84727 12.6303 4.03935 12.5591 4.14064 12.5171C4.24537 12.4736 4.36695 12.4097 4.48546 12.3473L7.00001 11.0249L9.51458 12.3473C9.63308 12.4097 9.75466 12.4736 9.85939 12.5171C9.96068 12.5591 10.1528 12.6303 10.3771 12.5888C10.6366 12.5406 10.8606 12.378 10.9865 12.1461C11.0954 11.9455 11.0871 11.7409 11.0784 11.6315C11.0695 11.5185 11.0462 11.3831 11.0236 11.2512L10.5435 8.45214L12.5781 6.47047C12.6739 6.37713 12.7723 6.28135 12.846 6.19524C12.9173 6.11192 13.0443 5.95136 13.0742 5.72524C13.1087 5.46365 13.0234 5.20045 12.8419 5.0089C12.6851 4.84332 12.488 4.78788 12.3813 4.76224C12.2711 4.73574 12.1353 4.71591 12.0029 4.69658L9.19 4.28545L7.93251 1.73791C7.87328 1.61786 7.81251 1.49467 7.75331 1.39798C7.69606 1.30446 7.58252 1.13399 7.37659 1.0358Z" /></svg>
-                  4.9 / 5
-                </span>
-                <span className={s.trustLabel}>Google rating</span>
-              </div>
-            </div>
+            {/* The trust numbers (Figma 10640:9656), from homeContent HOME_STATS. */}
+            <ul className={s.trustStats}>
+              {statsFor('trust').map((st) => (
+                <li className={s.trustStat} key={st.id}>
+                  <span className={s.trustValue}>
+                    {st.mark === 'google' && (
+                      <Image className={s.trustMark} src="/design/home4/google-g.webp" alt="Google" width={30} height={30} />
+                    )}
+                    {st.value}
+                    {st.tag && <span className={s.trustTag}>{st.tag}</span>}
+                  </span>
+                  <span className={s.trustLabel}>{st.label}</span>
+                </li>
+              ))}
+            </ul>
             {reviews.length > 0 && (
               <>
                 <Ornament flip />
@@ -691,6 +664,9 @@ export default function Home({ initial = null }) {
             )}
           </div>
         </section>
+
+        {/* ───────────────── recognised by (H7) ───────────────── */}
+        <RecognisedBy />
 
         {/* ───────────────── how it works ───────────────── */}
         <section className={s.how} id="how">

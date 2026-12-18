@@ -29,9 +29,10 @@ for (const width of [390, 1280]) {
         await expect(page.getByText('Meera Nair', { exact: true }).first()).toBeVisible();
         await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
         await expect(chips.getByRole('button')).toHaveText(['Filters', 'Expertise', 'Language', 'Availability', 'Price']);
-        // One h1 (the Malayalam line, visually hidden); the drawn headline is not a heading.
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('കൂടെയുണ്ടാവും കൂട്ടായി');
-        await expect(page.getByText('Find your calm')).toBeVisible();
+        // One h1, the SEO doc's line in the hero's pill (D2.1, H1); the list's h2 under it.
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kerala’s First Online Counselling Platform in Malayalam');
+        await expect(page.getByRole('heading', { level: 2, name: 'Find your Malayali Psychologist' })).toBeVisible();
+        await expect(page.locator('[data-hero-line="on"]')).toHaveText('Stress less');
       });
 
       await test.step('the Expertise chip opens the sheet on Expertise; ticks change only the draft', async () => {
