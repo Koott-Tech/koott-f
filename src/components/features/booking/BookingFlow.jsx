@@ -113,6 +113,7 @@ export default function BookingFlow({ slug }) {
     <PlanStep
       singles={f.singles} bundles={f.bundles} mode={f.mode} onMode={f.setMode}
       shown={f.shown} plan={plan} unit={f.unit} isPsychiatrist={f.isPsychiatrist} onPick={f.pickPlan}
+      offers={f.editing ? null : f.planOffers} onPickOwned={f.pickOwnedPlan}
     />
   );
   const modeStep = (

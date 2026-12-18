@@ -7,11 +7,19 @@
  * the failed-payment screen and its hold countdown, the coupon check, and booking
  * a session from a package already held. New only: the order carries 3.14's
  * bookingFor for Someone else; in-person sends no call mode (koott-b stores '').
+ *
+ * Story 8.2: a plan bought on Pricing books the same way as a package (nothing to pay):
+ * from `?package=<its id>`, or chosen on the plan step (startPlanMode). The booking
+ * names the therapist (`psychologist_id`, which binds an unbound plan) and koott-b's
+ * refusal message is what the client sees (PLAN_EXPIRED, PLAN_USED_UP,
+ * PLAN_NOT_FOR_THERAPIST, NOT_YOUR_PLAN).
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { analyticsContext, track } from '@/analytics';
 import { checkoutApi, clientApi, paymentApi } from '@/lib/api/client';
+import { clearClientReads } from '@/lib/api/useApi';
+import { isPlanPurchase, planAsBookingPlan, planCoversTherapist, planState } from '@/lib/planPurchases';
 import { clearDraft } from '@/lib/bookingDraft';
 import { orderRefusal } from '@/lib/orderRefusal';
 import { istBookingValues } from '@/lib/bookingZones';
@@ -21,6 +29,13 @@ import { ageFromYear } from '@/components/features/login/AboutYouForm';
 import { TYPE_LABEL, bookingForBody, itemKindOf, readType } from './constants';
 import { confirmPayment, loadRazorpay } from './payment';
 import { holdLeft } from './holdClock';
+
+/** koott-b's refusal words, said before booking when the row already shows them (story 8.2). */
+export const PLAN_TEXT = {
+  expired: 'This plan has ended, so its sessions can no longer be booked.',
+  used: 'All sessions in this plan are used.',
+  notForTherapist: "This plan can't be used with this therapist.",
+};
 
 export function usePayment({
   therapist, name, unitPrice, slot, plan, kind, about, verified, accountPhone, sessionMode, sessionPlace, who, someone,
@@ -272,6 +287,18 @@ export function usePayment({
         if (off) return;
         const row = (res?.data?.clientPackages || []).find((x) => String(x.id) === String(packageParam));
         if (!row) { setPkgErr('We could not find that package on your account.'); return; }
+        if (isPlanPurchase(row)) {
+          // koott-b's words for the same refusals (it checks them again on booking).
+          const state = planState(row);
+          if (state === 'expired') { setPkgErr(PLAN_TEXT.expired); return; }
+          if (state === 'used') { setPkgErr(PLAN_TEXT.used); return; }
+          if (!planCoversTherapist(row, therapist)) { setPkgErr(PLAN_TEXT.notForTherapist); return; }
+          setKind('individual');
+          setPlan(planAsBookingPlan(row));
+          setPkgMode(row);
+          setStep(1);
+          return;
+        }
         const withTherapist = row.psychologist?.id || row.psychologist_id;
         if (withTherapist && String(withTherapist) !== String(therapist.id)) { setPkgErr('This package is with another therapist.'); return; }
         if (!(Number(row.remaining_sessions_for_booking) > 0)) { setPkgErr('All sessions in this package are already booked.'); return; }
@@ -296,11 +323,14 @@ export function usePayment({
       const { scheduledDate, scheduledTime } = istBookingValues(slot);
       const res = await clientApi.bookRemainingSession({
         package_id: pkgMode.id,
+        // A plan names its therapist (the first booking binds it); a package has its own.
+        ...(isPlanPurchase(pkgMode) ? { psychologist_id: therapist.id } : {}),
         scheduled_date: scheduledDate,
         scheduled_time: scheduledTime,
       });
       if (res && res.success === false) throw new Error(res.message || res.error);
       setBooked({ startsAt: slot.startsAt, left: Math.max(pkgLeft - 1, 0) });
+      if (isPlanPurchase(pkgMode)) clearClientReads().catch(() => {});
     } catch (e) {
       const msg = e?.message || 'We could not book this session. Please try again.';
       if (/just booked|not available|no longer available/i.test(msg)) onSlotTaken(slot);
@@ -308,6 +338,23 @@ export function usePayment({
     } finally {
       setConfirming(false);
     }
+  };
+
+  /* Story 8.2: a plan already bought, chosen on the plan step. One individual session,
+     nothing to pay: on to the time (or to Review when one is chosen). */
+  const startPlanMode = (row, hasSlot) => {
+    setPayErr('');
+    setKind('individual');
+    setPlan(planAsBookingPlan(row));
+    setPkgMode({ ...row, chosenOnStep: true });
+    setStep(hasSlot ? 4 : 1);
+  };
+  /* Back from a plan chosen on the plan step: the plans again, nothing kept. */
+  const leavePlanMode = () => {
+    setPayErr('');
+    setPkgMode(null);
+    setPlan(null);
+    setStep(2);
   };
 
   // Another plan may be priced: a new choice lifts the PRICE_NOT_SET block.
@@ -335,7 +382,7 @@ export function usePayment({
 
   return {
     pay, paying, payErr, payBlocked, payFailed, heldLeft, payStage, retryPayment, closeFailed,
-    pkgMode, pkgErr, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession,
+    pkgMode, pkgErr, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession, startPlanMode, leavePlanMode,
     paidDone, setPendingPay,
     // coupon: koott-b's answer for the plan shown now (the bill's); heldCoupon: the code
     // kept, also while it is re-checked (the "applied" card); couponChecking: Pay waits.

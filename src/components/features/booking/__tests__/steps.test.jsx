@@ -134,3 +134,27 @@ describe('BookingForStep', () => {
     expect(onWho).toHaveBeenCalledWith('someone');
   });
 });
+
+/* ── Story 8.2: a plan already bought, on the plan step ── */
+describe('PlanStep: plans already bought', () => {
+  const { PlanStep } = require('../steps/PlanStep');
+  const single = { id: 'p1', price: 1500, package_type: 'individual', session_count: 1 };
+  const pack = { id: 'p3', price: 4200, package_type: 'individual', session_count: 3 };
+  const offer = { id: 'cp1', plan_id: 'plan-1', plan_name: 'Care Pack', total_sessions: 3, remaining_sessions_for_booking: 2 };
+
+  test('"<plan name> · <n> left" above the plans to buy, with no price; a tap picks it', () => {
+    const onPickOwned = jest.fn();
+    render(<PlanStep singles={[single]} bundles={[pack]} mode="packages" onMode={() => {}} shown={[pack]} plan={null} unit={1500} onPick={() => {}} offers={[offer]} onPickOwned={onPickOwned} />);
+    const btn = screen.getByRole('button', { name: 'Care Pack · 2 left' });
+    expect(btn.textContent).not.toContain('₹');
+    fireEvent.click(btn);
+    expect(onPickOwned).toHaveBeenCalledWith(offer);
+    // The plans to buy are still there.
+    expect(screen.getByRole('button', { name: /3 sessions/ })).toBeTruthy();
+  });
+
+  test('none offered: the step is as before', () => {
+    const { container } = render(<PlanStep singles={[single]} bundles={[]} mode="single" onMode={() => {}} shown={[single]} plan={null} unit={1500} onPick={() => {}} offers={[]} />);
+    expect(container.querySelector('[data-owned-plans]')).toBeNull();
+  });
+});

@@ -12,7 +12,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { checkoutApi } from '@/lib/api/client';
+import { checkoutApi, clientReads } from '@/lib/api/client';
+import { useApi } from '@/lib/api/useApi';
+import { planOffersFor } from '@/lib/planPurchases';
 import { publicApi } from '@/lib/api/public';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
 import { EMPTY_ABOUT, aboutProblem, aboutValid, yearFromAge } from '@/components/features/login/AboutYouForm';
@@ -386,6 +388,17 @@ export function useBookingFlow(slug) {
     : mode === 'single' && !singles.length ? 'packages' : mode;
   const shown = effectiveMode === 'single' ? singles : bundles;
 
+  /* Story 8.2: a signed-in client's plans bought on Pricing, offered on the plan step
+     ("<plan name> · <n> left") only where koott-b would take them: an individual
+     session with a therapist the plan covers (unbound and the type bought, or bound to
+     this therapist), not ended, sessions left. Not on the package path (?package=). */
+  const ownedRead = useApi(isClient && therapist && !packageParam && !isPsychiatrist ? clientReads.packages : null);
+  const ownedRows = ownedRead.data?.data?.clientPackages;
+  const planOffers = useMemo(
+    () => (kind === 'individual' ? planOffersFor(ownedRows, therapist) : []),
+    [ownedRows, therapist, kind],
+  );
+
   // On the slot step with no day yet: the soonest day with a free time, else today.
   useEffect(() => {
     if (day || stripBusy) return;
@@ -468,7 +481,7 @@ export function useBookingFlow(slug) {
   // The unfinished booking, in this browser only (lib/bookingDraft): choices, the zone
   // and Myself / Someone else — nothing personal.
   useEffect(() => {
-    if (!therapist || step < 1 || pendingPlanId || packageParam) return;
+    if (!therapist || step < 1 || pendingPlanId || packageParam || pkgMode) return;
     const sessions = plan ? (readType(plan).sessions || 1) : 0;
     saveDraft({
       slug,
@@ -520,6 +533,7 @@ export function useBookingFlow(slug) {
     // step under it never changes while it shows.
     if (payment.payFailed) { payment.closeFailed(); return; }
     if (modeOpen) { setModeOpen(false); return; }
+    if (pkgMode?.chosenOnStep) { if (step <= 1) payment.leavePlanMode(); else setStep(1); return; }
     if (pkgMode) { if (step <= 1) leave(); else setStep(1); return; }
     if (needsPhone || step === 0) leave();
     else if (step === 1) setStep(2);
@@ -562,6 +576,11 @@ export function useBookingFlow(slug) {
     if (editing === 'plan') { setEditing(null); return; }
     if (slot) setModeOpen(true); else setStep(1);
   };
+  /* A plan already bought (story 8.2): booked like a package, nothing to pay. */
+  const pickOwnedPlan = (row) => {
+    track('plan_selected', { item_kind: itemKindOf({ fromPlan: true }) }, { psychologistId: therapist?.id, value: 0 });
+    payment.startPlanMode(row, Boolean(slot));
+  };
   /* Session mode (B6): online needs a call mode, which moves on; in-person needs none
      and moves on with Continue under the clinic's address. */
   const modeDone = () => {
@@ -603,7 +622,7 @@ export function useBookingFlow(slug) {
     stripDays, stripBusy, soonErr, retrySoon: () => setSoonReload((n) => n + 1), freeOn,
     monthOpen, setMonthOpen, collapsed, clearPickedDay, chooseSlot,
     slotNotice, setSlotNotice, lostSlot, slotSuggestion, takeSuggestedSlot,
-    mode: effectiveMode, setMode, plan, pickPlan, singles, bundles, shown, unit,
+    mode: effectiveMode, setMode, plan, pickPlan, singles, bundles, shown, unit, planOffers, pickOwnedPlan,
     modeOpen, sessionPlace, sessionMode, choosePlace, chooseCallMode, confirmInPerson,
     about, setAbout, who, setWho, someone, setSomeone, askEmail, emailLocked, nonClientSignedIn,
     aboutReady, aboutBusy, aboutErr, setAboutErr, continueAbout,
