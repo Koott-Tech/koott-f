@@ -90,15 +90,18 @@ test('a chip opens its pane; Apply narrows the cards in place and sends one even
   expect(names()).toEqual(['Arun Nair']);
 });
 
-test('Expertise and Availability match the 3.13 data; nobody left: Show everyone clears', async () => {
+test('Concerns (the Expertise pane) and Availability match the 3.13 data; nobody left: Show everyone clears', async () => {
   render(<Home initial={INITIAL} />);
-  await userEvent.click(within(chips()).getByRole('button', { name: 'Expertise' }));
+  // D2.3: Concerns opens the pane the sheet still calls Expertise (homeChips).
+  await userEvent.click(within(chips()).getByRole('button', { name: 'Concerns' }));
   let sheet = await screen.findByRole('dialog', { name: 'Filters' });
+  expect(within(sheet).getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Anxiety disorders' }));
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Depressive disorders' }));
   await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
   expect(names()).toEqual(['Meera Nair', 'Devi Nair']);
+  expect(within(chips()).getByRole('button', { name: 'Concerns · 2' })).toHaveAttribute('data-active');
 
   await userEvent.click(within(chips()).getByRole('button', { name: 'Availability' }));
   sheet = await screen.findByRole('dialog', { name: 'Filters' });
@@ -120,6 +123,27 @@ test('Expertise and Availability match the 3.13 data; nobody left: Show everyone
   await userEvent.click(screen.getByRole('button', { name: 'Show everyone' }));
   expect(names()).toEqual(['Meera Nair', 'Arun Nair', 'Devi Nair']);
   expect(readHomeFilters()).toEqual({});
+});
+
+test('D2.3: the chips in F3 order, the search hint; Expertise opens the whole sheet until D5 adds its pane', async () => {
+  render(<Home initial={INITIAL} />);
+  expect(within(chips()).getAllByRole('button').map((b) => b.textContent))
+    .toEqual(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
+  expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search for therapists… concerns… conditions…');
+  await userEvent.click(within(chips()).getByRole('button', { name: 'Expertise' }));
+  const sheet = await screen.findByRole('dialog', { name: 'Filters' });
+  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Expertise', 'Languages', 'Availability', 'Price']);
+});
+
+test('D2.3: Consult a therapist scrolls to the list in place; the URL keeps no hash', async () => {
+  window.history.replaceState(null, '', '/');
+  render(<Home initial={INITIAL} />);
+  window.scrollTo.mockClear();
+  await userEvent.click(screen.getByRole('button', { name: 'Consult a therapist' }));
+  expect(window.scrollTo).toHaveBeenCalledTimes(1);
+  expect(window.location.hash).toBe('');
+  expect(window.location.pathname).toBe('/');
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Find your Malayali Psychologist' }));
 });
 
 test('no curated reviews: the review row is not drawn', () => {

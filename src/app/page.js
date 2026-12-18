@@ -31,8 +31,9 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
-      {/* Koott 2.0 home (the 12 Dec Figma, story 3.15). It carries its own bar inside the
-          hero (its menu button opens SiteMenu), so its frame has no site header: only the
+      {/* Koott 2.0 home (the 12 Dec Figma, story 3.15; its top is the 18 Dec frame, D2.1/D2.3).
+          It carries its own bar, fixed at the top and tucked away in the list's booking view
+          (its menu button opens SiteMenu), so its frame has no site header: only the
           footer, which reaches up under the closing card, and the WhatsApp button. The
           previous home (KoottHome) only draws the Pages editor's preview now (held, H30). */}
       <PageShell header="none" footerOverlap={HOME_FOOTER_OVERLAP}>

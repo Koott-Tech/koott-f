@@ -35,62 +35,59 @@
    height and its gutters (below, at 768 and 1100). D2.1: Figma's header
    10639:9607 is 66 tall (16 round a 34 button) on white, over the hero card. */
 .topbar{height:66px;padding:0 16px;}
-.siteBar{background:var(--k-neutral-0);}
+
+/* The bar is fixed at the top (the page keeps its 66 in .page's padding). In the
+   booking view (D2.3, H3; ./bookingView) it slides up out of sight, and the
+   sticky search and chips slide up by the same height on the same curve, so the
+   two move as one. Transforms only. */
+.page{--home-bar:66px;padding-top:var(--home-bar);}
+.siteBar{
+  position:fixed;top:0;left:0;right:0;z-index:7;background:var(--k-neutral-0);
+  transform:translate3d(0,0,0);will-change:transform;
+  transition:transform 360ms var(--km-ease-drawer);
+  view-transition-name:k-site-header; /* held still while the page changes (D1.4; app/motion.css) */
+}
+.siteBar[data-tucked]{transform:translate3d(0,-100%,0);}
 
 /* ───────── search and filters ───────── */
 /* "Find your Malayali Psychologist" (10647:11386): 20 above, 24 at the sides,
    24 down to the search. */
 .listH2{
-  margin:0;padding:20px 24px 0;text-align:center;
+  margin:0;padding:20px 24px 0;text-align:center;outline:none;
   font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.01em;color:var(--k-neutral-900);
 }
-.finder{position:relative;z-index:1;padding-top:24px;}
-.finderSearch{padding:0 16px;}
+/* Where the search rests in the page; the booking view measures it. 12 here and
+   the band's own 12 make Figma's 24 under the h2. */
+.pinMark{height:0;margin-top:12px;}
+/* The search and chips: sticky under the bar; pinned, they slide up to the top
+   with it. The search row is white (12 above it, so pinned it doesn't touch the
+   screen's edge); the chips keep FilterChipRow's white-to-clear wash, so the
+   cards fade under them as Figma draws (10647:11397). */
+.finder{
+  position:sticky;top:var(--home-bar);z-index:5;
+  transform:translate3d(0,0,0);
+  transition:transform 360ms var(--km-ease-drawer);
+}
+.finder[data-pinned]{
+  transform:translate3d(0,calc(-1 * var(--home-bar)),0);
+  view-transition-name:k-home-bar; /* the pinned band holds still while the page changes (D1.4) */
+}
+@media (prefers-reduced-motion:reduce){
+  .siteBar,.finder{transition:none;}
+}
+.finderSearch{padding:12px 16px 0;background:var(--k-neutral-0);}
 .search{
-  display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:9999px;
+  display:flex;align-items:center;gap:6px;height:48px;padding:0 4px 0 16px;border-radius:9999px;
   background:var(--k-neutral-50);color:var(--color-k-text-disabled);
 }
 .search:focus-within{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
-.searchIcon{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.67;stroke-linecap:round;stroke-linejoin:round;}
+.searchIcon{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.67;stroke-linecap:round;stroke-linejoin:round;}
 .search input{
   flex:1;min-width:0;height:20px;margin:0;padding:0;border:0;background:none;outline:none;
-  color:var(--ink);font:inherit;font-size:14px;font-weight:500;line-height:20px;
+  color:var(--ink);font:inherit;font-size:14px;font-weight:500;line-height:18px;text-overflow:ellipsis;
 }
+/* F3's hint, Figma's search (10647:11391): 16 icon, 6 to the words, Medium 14/18. */
 .search input::placeholder{color:var(--color-k-text-tertiary);}
-
-/* The fixed bar: the bar and the search (64 + 48), the chips under them while
-   scrolling up, a round filter button beside the search while scrolling down.
-   Transform and opacity only, every move a transition. */
-.float{
-  position:fixed;top:0;left:0;right:0;z-index:6;
-  transform:translate(0,-100%) translateZ(0);opacity:0;will-change:transform,opacity;
-  transition:transform 420ms var(--km-ease-drawer),opacity 260ms var(--km-ease-out);
-  view-transition-name:k-home-bar; /* held still while the page changes (D1.4; app/motion.css) */
-}
-.float:not([data-bar="rest"]){transform:translate(0,0) translateZ(0);opacity:1;}
-.floatTop{position:relative;z-index:2;padding-bottom:12px;background:var(--color-k-surface-page);}
-.floatTop .topbar{height:72px;}
-.floatSearch{display:flex;align-items:center;padding:0 16px;}
-.floatSearch .search{flex:1;}
-.floatFilter{
-  flex:none;display:grid;place-items:center;width:0;height:48px;margin-left:0;overflow:hidden;
-  border-radius:9999px;background:var(--k-neutral-50);color:var(--ink);opacity:0;
-  transition:width 320ms var(--km-ease-out),margin-left 320ms var(--km-ease-out),opacity 200ms var(--km-ease-out);
-}
-.floatFilter svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.67;stroke-linecap:round;stroke-linejoin:round;}
-.floatFilter.isActive{color:var(--color-k-text-brand);box-shadow:inset 0 0 0 1px var(--color-k-border-brand);}
-.floatFilter:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
-.float[data-bar="down"] .floatFilter{width:48px;margin-left:12px;opacity:1;}
-.floatChips{
-  position:absolute;left:0;right:0;top:100%;z-index:1;margin-top:-12px;background:var(--color-k-surface-page);
-  box-shadow:0 8px 16px color-mix(in srgb,var(--k-neutral-900) 4%,transparent);
-  transition:transform 420ms var(--km-ease-drawer),opacity 260ms var(--km-ease-out);
-}
-.float[data-bar="down"] .floatChips{transform:translate(0,-100%) translateZ(0);opacity:0;pointer-events:none;}
-.float[data-bar="down"] .floatTop{box-shadow:0 8px 16px color-mix(in srgb,var(--k-neutral-900) 4%,transparent);}
-@media (prefers-reduced-motion:reduce){
-  .float,.floatChips,.floatFilter{transition-duration:1ms;}
-}
 
 /* ───────── therapist list ───────── */
 .list{display:flex;flex-direction:column;align-items:center;gap:24px;padding:24px 20px 32px;}
@@ -311,12 +308,10 @@
 @media (min-width:768px){
   .root{--home-gutter:32px;--home-content:744px;--home-cardgap:24px;--home-cardmin:320px;}
   .topbar{padding:0 var(--home-gutter);}
-  .finder{max-width:calc(var(--home-content) + 2 * var(--home-gutter));margin:0 auto;}
-  .finderSearch{padding:0 var(--home-gutter);}
+  /* The band paints the full width; its search and chips keep the content width. */
+  .finderSearch,.finder .chipRow{max-width:calc(var(--home-content) + 2 * var(--home-gutter));margin:0 auto;}
+  .finderSearch{padding:12px var(--home-gutter) 0;box-shadow:0 0 0 100vmax var(--k-neutral-0);clip-path:inset(0 -100vmax);}
   .finder .chipRow > div{padding-left:var(--home-gutter);padding-right:var(--home-gutter);}
-  .floatSearch{padding:0 var(--home-gutter);max-width:calc(var(--home-content) + 2 * var(--home-gutter));margin:0 auto;}
-  .floatChips .chipRow{max-width:calc(var(--home-content) + 2 * var(--home-gutter));margin:0 auto;}
-  .floatChips .chipRow > div{padding-left:var(--home-gutter);padding-right:var(--home-gutter);}
 
   /* The card keeps its Figma width (362) and is never stretched past it. */
   .list{
@@ -357,7 +352,7 @@
     --home-edge:max(var(--home-gutter),calc((100% - var(--home-page)) / 2));
   }
   .topbar{padding-left:var(--home-edge);padding-right:var(--home-edge);}
-  .finder,.floatSearch,.floatChips .chipRow{max-width:calc(var(--home-page) + 2 * var(--home-gutter));}
+  .finderSearch,.finder .chipRow{max-width:calc(var(--home-page) + 2 * var(--home-gutter));}
   .list{
     padding:32px var(--home-gutter) 56px;max-width:calc(var(--home-page) + 2 * var(--home-gutter));
     grid-template-columns:repeat(auto-fill,362px);justify-content:space-between;

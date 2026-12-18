@@ -28,15 +28,16 @@ for (const width of [390, 1280]) {
         await page.goto('/');
         await expect(page.getByText('Meera Nair', { exact: true }).first()).toBeVisible();
         await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
-        await expect(chips.getByRole('button')).toHaveText(['Filters', 'Expertise', 'Language', 'Availability', 'Price']);
+        await expect(chips.getByRole('button')).toHaveText(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
         // One h1, the SEO doc's line in the hero's pill (D2.1, H1); the list's h2 under it.
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kerala’s First Online Counselling Platform in Malayalam');
         await expect(page.getByRole('heading', { level: 2, name: 'Find your Malayali Psychologist' })).toBeVisible();
         await expect(page.locator('[data-hero-line="on"]')).toHaveText('Stress less');
       });
 
-      await test.step('the Expertise chip opens the sheet on Expertise; ticks change only the draft', async () => {
-        await chips.getByRole('button', { name: 'Expertise' }).click();
+      // D2.3: Concerns opens the pane the sheet still calls Expertise (homeChips).
+      await test.step('the Concerns chip opens the sheet on Expertise; ticks change only the draft', async () => {
+        await chips.getByRole('button', { name: 'Concerns' }).click();
         await expect(sheet).toBeVisible();
         await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
         await expect(sheet.getByRole('button', { name: 'Clear All' })).toBeDisabled();
@@ -55,7 +56,7 @@ for (const width of [390, 1280]) {
         expect(new URL(page.url()).search).toBe('');
         await expect(page.locator('[data-therapist-card]')).toHaveCount(2);
         expect(await CARD_NAMES(page)).toEqual(['Meera Nair', 'Rahul Menon']);
-        await expect(chips.getByRole('button', { name: 'Expertise · 1' })).toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active', '');
         await expect(chips.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
       });
 
@@ -68,7 +69,7 @@ for (const width of [390, 1280]) {
         await sheet.getByRole('button', { name: 'Apply Filter' }).click();
         await expect(sheet).toBeHidden();
         await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
-        await expect(chips.getByRole('button', { name: 'Expertise' })).not.toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Concerns' })).not.toHaveAttribute('data-active', '');
       });
 
       await test.step('the Language tile opens its tooltip from the keyboard; Esc closes it', async () => {

@@ -16,11 +16,13 @@
  *   hero          HomeHero: the sky card, the page's one h1 (the SEO doc's line)
  *                 in a frosted pill, the turning headline, Consult a therapist,
  *                 the pager and the hero numbers (homeContent HOME_STATS)
- *   finder        "Search for therapists" and the FilterChipRow; once scrolled
- *                 past, a fixed copy of the bar and the search follows the page:
- *                 with the chips while scrolling up, with a round filter button
- *                 while scrolling down
- *   therapists    a card per therapist, soonest free time first; View all therapists
+ *   therapists    the list section (D2.3): its h2, the search and the chips
+ *                 (homeChips: Filters / Concerns / Expertise / Language /
+ *                 Availability), a card per therapist, soonest free time first;
+ *                 View all therapists. "Consult a therapist" scrolls here; once
+ *                 the search reaches the bar, the bar tucks away and the search
+ *                 and chips pin at the top (bookingView), a full-screen, ready
+ *                 to book view; back above it, the bar returns. The URL stays `/`.
  *   help          WhatsApp
  *   trust         cream panel, points, the trust numbers (HOME_STATS), curated
  *                 reviews (koott-b 3.13)
@@ -81,28 +83,16 @@ import FollowUpSheet from './FollowUpSheet';
 import HomeHero from './HomeHero';
 import RecognisedBy from './RecognisedBy';
 import { HOME_LIST_H2, statsFor } from './homeContent';
+import { HOME_CHIPS, SEARCH_HINT, SHEET_PANES, paneForChip } from './homeChips';
+import { bookingViewScrollY, isBookingView } from './bookingView';
 import s from './Home.module.css';
 import { Logo } from '@/components/primitives/Logo';
 
 const ART = '/design/home2';
 const FIT = '/design/home3';
 
-/* The page has been scrolled past the finder this far (px) before the fixed bar comes. */
-const BAR_FROM = 64;
-/* How far (px) the page has to move one way before the bar reacts, so a hand
-   resting on a trackpad or a small bounce never flips it. */
-const DIR_SLACK = 12;
-
 // The care team's WhatsApp, the same number the client dashboard uses.
 const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
-
-/* The chips, in the Figma's order, and the sheet's rail labels. */
-const CHIPS = [
-  { id: 'expertise', label: 'Expertise', pane: 'Expertise' },
-  { id: 'language', label: 'Language', pane: 'Languages' },
-  { id: 'availability', label: 'Availability', pane: 'Availability' },
-  { id: 'price', label: 'Price', pane: 'Price' },
-];
 
 // Figma "Trust" in 7858:79928 (10183:9417). Words kept from 3.1 except the first point's title;
 // the icons are Figma's solid shield-tick, lock-01 and translate-01.
@@ -182,7 +172,7 @@ function SearchGlyph() {
   );
 }
 
-/** The search pill. Two on the page (in the finder and in the fixed bar), one query. */
+/** The search pill (Figma 10647:11391), with F3's hint. */
 function Search({ query, onQuery }) {
   return (
     <label className={s.search}>
@@ -191,7 +181,7 @@ function Search({ query, onQuery }) {
         type="search"
         className="ph-no-capture"
         value={query}
-        placeholder="Search for therapists"
+        placeholder={SEARCH_HINT}
         aria-label="Search for a therapist or a concern"
         onChange={(e) => onQuery(e.target.value)}
       />
@@ -250,7 +240,10 @@ export default function Home({ initial = null }) {
   const [authOpen, setAuthOpen] = useState(false);
   const skinRef = useRef(null);
   const finderRef = useRef(null);
-  const floatRef = useRef(null);
+  const pinMarkRef = useRef(null);
+  const sectionRef = useRef(null);
+  const siteBarRef = useRef(null);
+  const listH2Ref = useRef(null);
   // The sheet was opened by a pending "please log in" from /profile, so signing in goes there.
   const authFromProfile = useRef(false);
   const [followUp, setFollowUp] = useState(null);
@@ -374,6 +367,15 @@ export default function Home({ initial = null }) {
     setAuthOpen(true);
   }, [authLoading, isConfirming, user, isAuthenticated]);
 
+  /* The list in its booking view: the search's resting place one bar's height
+     from the top, so the band pins as the bar leaves (bookingView). */
+  function scrollToBookingView() {
+    const mark = pinMarkRef.current;
+    if (!mark) return;
+    const barHeight = siteBarRef.current?.offsetHeight || 0;
+    scrollToY(bookingViewScrollY({ markDocY: mark.getBoundingClientRect().top + window.scrollY, barHeight }));
+  }
+
   const closeFollowUp = useCallback(() => {
     dismissFollowUp();
     setFollowUp(null);
@@ -382,17 +384,14 @@ export default function Home({ initial = null }) {
     closeFollowUp();
     // After the sheet unmounts, so the page can scroll again. Stop with the search at
     // the top of the screen, the list straight under it.
-    requestAnimationFrame(() => {
-      const mark = finderRef.current;
-      if (!mark) return;
-      scrollToY(mark.getBoundingClientRect().top + window.scrollY);
-    });
+    requestAnimationFrame(() => scrollToBookingView());
   }, [closeFollowUp]);
-  /* "Consult a therapist": the search at the top of the screen, the list under it. */
+  /* "Consult a therapist" (H3): a smooth scroll to the list in its booking view,
+     the bar tucked and the search and chips at the top. A button, not a link, so
+     the URL stays `/`. Focus goes to the list's heading without a second jump. */
   const toList = useCallback(() => {
-    const mark = finderRef.current;
-    if (!mark) return;
-    scrollToY(mark.getBoundingClientRect().top + window.scrollY);
+    scrollToBookingView();
+    listH2Ref.current?.focus({ preventScroll: true });
   }, []);
   const tz = useMemo(clientTimeZone, []);
 
@@ -408,9 +407,9 @@ export default function Home({ initial = null }) {
       availability: AVAILABILITY_OPTIONS,
       price: PRICE_BANDS.map(({ value, label }) => ({ value, label })),
     };
-    return CHIPS.map((c) => ({ id: c.id, label: c.pane, options: panesBy[c.id] }));
+    return SHEET_PANES.map((p) => ({ id: p.id, label: p.label, options: panesBy[p.id] }));
   }, [cards, initial?.expertise]);
-  const expertiseLabel = useMemo(() => labelsOf(panes[0].options), [panes]);
+  const expertiseLabel = useMemo(() => labelsOf(panes.find((p) => p.id === 'expertise').options), [panes]);
 
   const visible = useMemo(() => cards.filter((c) => {
     const avail = order?.availability?.get(String(c.id)) || null;
@@ -420,9 +419,11 @@ export default function Home({ initial = null }) {
     return matchesSearch(c, query, expertiseLabel);
   }), [cards, applied, query, order, expertiseLabel]);
 
-  const chips = CHIPS.map((c) => ({ id: c.id, label: c.label, count: countIn(applied, c.id) }));
-  const filtered = !isEmptySelection(applied);
+  // Each chip counts what is applied in the pane it opens (homeChips' mapping).
+  const chips = HOME_CHIPS.map((c) => ({ id: c.id, label: c.label, count: countIn(applied, c.pane) }));
   const openSheet = (on) => setSheet({ open: true, on });
+  // A chip's id → its pane (null: the whole sheet, as "Filters").
+  const openChip = (id) => openSheet(id == null ? null : paneForChip(id, panes.map((p) => p.id)));
   const applyFilters = (next, changed) => {
     setApplied(next);
     setHomeFilters(next);
@@ -431,54 +432,39 @@ export default function Home({ initial = null }) {
   };
   const clearAll = () => {
     setQuery('');
-    if (filtered) applyFilters({}, Object.keys(applied));
+    if (!isEmptySelection(applied)) applyFilters({}, Object.keys(applied));
   };
 
-  /* The fixed bar follows the list the way the design draws it (7858:80302 →
-     8036:30214). Once the finder has scrolled away:
-       scrolling up    the bar, the search and the chips
-       scrolling down  the bar and the search with a round filter button
-       near the top    nothing fixed: the finder rests where it is
-     Everything moves by transform and opacity, and the state is written straight
-     onto the element (data-bar), so scrolling never re-renders the cards. One
-     read per frame at most. */
+  /* The booking view (D2.3, H3; lib: ./bookingView). Once the search has come up
+     to the bar, the bar slides up out of sight and the search and chips (sticky
+     under it) slide up with it to the top; above that line, both come back.
+     Only transforms move (Home.module.css), and the state is written straight
+     onto the elements (data-tucked, data-pinned), so scrolling never re-renders
+     the cards. One read per frame at most. */
   useEffect(() => {
-    const bar = floatRef.current;
-    const mark = finderRef.current;
-    if (!bar || !mark) return undefined;
-    const chipsRow = bar.querySelector('[data-float-chips]');
-    const filterBtn = bar.querySelector('[data-float-filter]');
+    const bar = siteBarRef.current;
+    const band = finderRef.current;
+    const mark = pinMarkRef.current;
+    const section = sectionRef.current;
+    if (!bar || !band || !mark || !section) return undefined;
     let frame = 0;
-    let state = '';
-    let lastY = window.scrollY;
-    let travel = 0; // px moved against the current direction
-    let dir = 'down';
+    let on = null;
     const set = (next) => {
-      if (next === state) return;
-      state = next;
-      bar.dataset.bar = next;
-      const shown = next !== 'rest';
-      bar.toggleAttribute('inert', !shown);
-      bar.setAttribute('aria-hidden', shown ? 'false' : 'true');
-      chipsRow?.toggleAttribute('inert', next !== 'up');
-      filterBtn?.toggleAttribute('inert', next !== 'down');
+      if (next === on) return;
+      on = next;
+      bar.toggleAttribute('data-tucked', next);
+      // A tucked bar is out of sight: out of the tab order and the reading order too.
+      bar.toggleAttribute('inert', next);
+      band.toggleAttribute('data-pinned', next);
     };
     const measure = () => {
       frame = 0;
-      const y = window.scrollY;
-      const dy = y - lastY;
-      lastY = y;
-      if (dy !== 0) {
-        const now = dy > 0 ? 'down' : 'up';
-        if (now === dir) travel = 0;
-        else {
-          travel += Math.abs(dy);
-          if (travel >= DIR_SLACK) { dir = now; travel = 0; }
-        }
-      }
-      const past = -mark.getBoundingClientRect().top; // px the finder's top is above the screen
-      if (past < BAR_FROM) set('rest');
-      else set(dir === 'up' ? 'up' : 'down');
+      set(isBookingView({
+        markTop: mark.getBoundingClientRect().top,
+        sectionBottom: section.getBoundingClientRect().bottom,
+        barHeight: bar.offsetHeight,
+        pinHeight: band.offsetHeight,
+      }));
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(measure); };
     measure();
@@ -511,69 +497,50 @@ export default function Home({ initial = null }) {
       <div className={s.page} data-k-skin="dec12" ref={skinRef}>
 
         {/* ───────────────── bar and hero (D2.1, 10639:9591) ───────────────── */}
-        <header className={s.siteBar}>{bar}</header>
+        <header className={s.siteBar} ref={siteBarRef}>{bar}</header>
         <HomeHero onConsult={toList} />
 
-        {/* ───────────────── search and filters ───────────────── */}
-        {/* The list's heading (H1: a visible h2; Figma 10647:11386). */}
-        <h2 className={s.listH2} id="home-list">{HOME_LIST_H2}</h2>
-        <div className={s.finder} ref={finderRef}>
-          <div className={s.finderSearch}>
-            <Search query={query} onQuery={setQuery} />
-          </div>
-          <FilterChipRow chips={chips} onOpen={openSheet} className={s.chipRow} />
-        </div>
-
-        {/* The fixed bar once the finder has gone (7858:80302 / 8036:30214). */}
-        <div className={s.float} ref={floatRef} data-bar="rest" aria-hidden="true" inert>
-          <div className={s.floatTop}>
-            {bar}
-            <div className={s.floatSearch}>
+        {/* ───────────────── therapists (D2.3) ───────────────── */}
+        <section className={s.listSection} id="therapists" ref={sectionRef} aria-labelledby="home-list">
+          {/* The list's heading (H1: a visible h2; Figma 10647:11386). */}
+          <h2 className={s.listH2} id="home-list" ref={listH2Ref} tabIndex={-1}>{HOME_LIST_H2}</h2>
+          {/* Where the search rests in the page (bookingView reads it). */}
+          <div className={s.pinMark} ref={pinMarkRef} aria-hidden="true" />
+          {/* The search and chips (10647:11388): sticky, pinned in the booking view. */}
+          <div className={s.finder} ref={finderRef}>
+            <div className={s.finderSearch}>
               <Search query={query} onQuery={setQuery} />
-              <button
-                type="button"
-                className={clsx(s.floatFilter, filtered && s.isActive)}
-                data-float-filter=""
-                aria-haspopup="dialog"
-                aria-label={filtered ? 'Filters (some applied)' : 'Filters'}
-                onClick={() => openSheet(null)}
-                inert
-              >
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.7h10m0 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0Zm-5 6.6h10m-10 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" /></svg>
-              </button>
             </div>
+            <FilterChipRow chips={chips} onOpen={openChip} className={s.chipRow} />
           </div>
-          <div className={s.floatChips} data-float-chips="" inert>
-            <FilterChipRow chips={chips} onOpen={openSheet} className={s.chipRow} />
-          </div>
-        </div>
 
-        {/* ───────────────── therapists ───────────────── */}
-        <section className={s.list} id="therapists" aria-label="Therapists">
-          {status === 'loading' && <CardListSkeleton count={3} />}
-          {status === 'error' && <p className={s.note}>We couldn’t load the therapists just now. Please refresh to try again.</p>}
-          {status === 'ready' && visible.length === 0 && (
-            <p className={s.note} data-home-empty="">
-              {query.trim() ? `No therapist matches “${query.trim()}” here.` : 'No therapist matches these filters yet.'}
-              {' '}
-              <button type="button" className={s.noteLink} onClick={clearAll}>Show everyone</button>
-            </p>
-          )}
-          {visible.map((c, i) => (
-            <TherapistCard
-              key={c.id}
-              therapist={c}
-              className={s.listCard}
-              hint={i === 0}
-              nextAt={order?.nextAt?.get(String(c.id)) || null}
-              slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
-              profileHref={profileHref(c)}
-              bookHref={bookHref(c)}
-            />
-          ))}
-          {status === 'ready' && visible.length > 0 && (
-            <Link className={s.viewall} href={listingHref(applied)}>View all therapists</Link>
-          )}
+          {/* The cards. */}
+          <div className={s.list}>
+            {status === 'loading' && <CardListSkeleton count={3} />}
+            {status === 'error' && <p className={s.note}>We couldn’t load the therapists just now. Please refresh to try again.</p>}
+            {status === 'ready' && visible.length === 0 && (
+              <p className={s.note} data-home-empty="">
+                {query.trim() ? `No therapist matches “${query.trim()}” here.` : 'No therapist matches these filters yet.'}
+                {' '}
+                <button type="button" className={s.noteLink} onClick={clearAll}>Show everyone</button>
+              </p>
+            )}
+            {visible.map((c, i) => (
+              <TherapistCard
+                key={c.id}
+                therapist={c}
+                className={s.listCard}
+                hint={i === 0}
+                nextAt={order?.nextAt?.get(String(c.id)) || null}
+                slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
+                profileHref={profileHref(c)}
+                bookHref={bookHref(c)}
+              />
+            ))}
+            {status === 'ready' && visible.length > 0 && (
+              <Link className={s.viewall} href={listingHref(applied)}>View all therapists</Link>
+            )}
+          </div>
         </section>
 
         {/* Figma "Help": its own section, with a 16 gutter where the cards have 20. */}
