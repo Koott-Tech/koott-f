@@ -1,11 +1,11 @@
 // Story 9.1, requirement 2: the staff stylesheet (BoardUI + the Koott theme) stays
 // in the page after a client-side move to a public page. It must not change a
-// public page's colours: a legacy page (/about-us) and Home drawn after /admin in
-// the same tab show the same computed colours as when they are opened first.
+// public page's colours: About (/about-us, on the new frame since story 6.1, so no
+// longer a legacy page) and Home drawn after /admin in the same tab show the same
+// computed colours as when they are opened first.
 //
 // What is compared on each page:
-//   - the purple, violet and indigo scales (the site's old-green aliases on legacy
-//     pages, Tailwind's own on Home) on the root, and on three elements drawn with
+//   - the purple, violet and indigo scales (Tailwind's own on About and Home) on the root, and on three elements drawn with
 //     them: each gets one scale as its text, background and border colour, from
 //     the page's own variables (the pages draw no purple classes of their own
 //     today; any element that does is compared too);
@@ -16,7 +16,7 @@ import { openAs } from './support/smoke.mjs';
 import { ADMIN_PAGES } from './support/smokePages.mjs';
 
 const PUBLIC = [
-  { path: '/about-us', legacy: true },
+  { path: '/about-us', legacy: false }, // About v3 (story 6.1) left the legacy layer
   { path: '/', legacy: false },
 ];
 const ADMIN_HOME = ADMIN_PAGES.find((e) => e.path === '/admin');
