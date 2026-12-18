@@ -53,3 +53,10 @@ test('an external cta opens in a new tab with noopener', () => {
   expect(link).toHaveAttribute('target', '_blank');
   expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 });
+
+test('look="dec12" (Pricing) takes the 12 Dec Figma card; without it the card is /lp\'s', () => {
+  const { container, rerender } = render(<PlanCard price={749} includes={[]} look="dec12" />);
+  expect(container.querySelector('[data-plan-card]')).toHaveClass('dec12');
+  rerender(<PlanCard price={749} includes={[]} />);
+  expect(container.querySelector('[data-plan-card]')).not.toHaveClass('dec12');
+});

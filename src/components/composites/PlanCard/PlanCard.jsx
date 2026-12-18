@@ -40,11 +40,11 @@ const Check = () => (
 
 export function PlanCard({
   label = 'Starting from', price, unit = '/ session', includes = [], cta, className,
-  name, headingLevel = 2, note, highlight = false, fill = false,
+  name, headingLevel = 2, note, highlight = false, fill = false, look,
 }) {
   const shown = typeof price === 'number' ? inr(price) : price;
   const H = `h${headingLevel}`;
-  const classes = [styles.card, highlight && styles.highlight, fill && styles.fill, className].filter(Boolean).join(' ');
+  const classes = [styles.card, look === 'dec12' && styles.dec12, highlight && styles.highlight, fill && styles.fill, className].filter(Boolean).join(' ');
   return (
     <div className={classes} data-plan-card="" data-highlight={highlight ? '' : undefined}>
       <div className={styles.top}>

@@ -73,6 +73,7 @@ export function planCard(plan, { onBuy, preview = false } = {}) {
     note: plan.note || '',
     includes: plan.features || [],
     highlight: Boolean(plan.highlight),
+    look: 'dec12',
     cta,
   };
 }

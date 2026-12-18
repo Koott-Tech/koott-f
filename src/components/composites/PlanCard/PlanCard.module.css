@@ -62,3 +62,14 @@
 .ctaButton{border:0;cursor:pointer;font-family:inherit;}
 .ctaButton:focus-visible{outline:2px solid var(--color-k-focus-outline);outline-offset:2px;}
 .quiet{background:var(--k-neutral-0);box-shadow:inset 0 0 0 1px var(--color-k-border-default);color:var(--color-k-text-primary);}
+
+/* look="dec12" (story 8.2, Pricing): the card as the 12 Dec Figma now draws it
+   (7963:28226 "Plan card"): the top lime-50 to half-way, then white
+   (7963:28227), and the button lime-200 to lime-300 with the on-brand hairline
+   and label, i.e. Button's primary in the 12 Dec skin (the page's root carries
+   data-k-skin="dec12"). /lp passes no look, so its cards keep every pixel. */
+.dec12 .top{background:linear-gradient(180deg,var(--k-lime-50) 0%,var(--k-lime-50) 50%,var(--k-neutral-0) 100%);}
+.dec12 .cta:not(.quiet){
+  background:var(--k-gradient-action);box-shadow:var(--shadow-k-button-primary);
+  border:1px solid var(--color-k-border-on-brand);color:var(--color-k-text-on-brand);
+}
