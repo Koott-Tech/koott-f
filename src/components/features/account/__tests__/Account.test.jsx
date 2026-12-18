@@ -210,6 +210,10 @@ describe('the helpers', () => {
   test('openPackOf: the newest pack with sessions left', () => {
     expect(openPackOf([{ ...PACK, remaining_sessions: 0, remaining_sessions_for_booking: 0 }])).toBeNull();
     expect(openPackOf([PACK]).id).toBe('pk1');
+    // Story 8.2: a plan that has ended is not an open pack; one still running is.
+    const ended = { ...PACK, id: 'pl1', plan_id: 'plan-1', expires_at: '2020-01-01T00:00:00.000Z' };
+    expect(openPackOf([ended])).toBeNull();
+    expect(openPackOf([{ ...ended, expires_at: '2099-01-01T00:00:00.000Z' }]).id).toBe('pl1');
   });
   test('zoneRowOf: IST for India, the country elsewhere', () => {
     expect(zoneRowOf('Asia/Kolkata')).toEqual({ code: 'IN', label: 'IST' });

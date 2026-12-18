@@ -126,11 +126,45 @@ describe('Packages rows', () => {
     expect(api.getSessions).not.toHaveBeenCalled(); // the unused upcoming read is gone
   });
 
-  test('an 8.2 plan (no therapist, no catalogue package) shows its name as the package', async () => {
-    api.getClientPackages.mockResolvedValue({ data: { clientPackages: [pack({ psychologist: null, package: null, plan_name: 'Care plan · 4 sessions', total_sessions: 4, remaining_sessions: 4 })] } });
+  // Story 8.2, requirement 6: a plan bought on Pricing (koott-b f961a98's row).
+  const plan = (over) => pack({
+    id: 'cp1', plan_id: 'plan-1', plan_name: 'Care Pack', plan_slug: 'care-pack', psychologist: null, psychologist_id: null, package: null,
+    total_sessions: 3, remaining_sessions: 3, remaining_sessions_for_booking: 3, total_amount: 4500,
+    expires_at: '2099-02-06T04:30:00.000Z', plan_therapist_types: [], ...over,
+  });
+
+  test('a plan: its name, "Valid until" (India\'s day), "<n> of <total> sessions left" and Book a session to the list', async () => {
+    api.getClientPackages.mockResolvedValue({ data: { clientPackages: [plan({ remaining_sessions_for_booking: 2 }), pack({ id: 'k2' })] } });
     await show(<Packages />);
-    expect(screen.getByText('Care plan · 4 sessions')).toBeInTheDocument();
-    expect(screen.getByText('4 sessions remaining')).toBeInTheDocument();
+    const [a, b] = screen.getAllByRole('article');
+    expect(within(a).getByText('Care Pack')).toBeInTheDocument();
+    expect(within(a).getByText('Valid until 06 Feb 2099')).toBeInTheDocument();
+    expect(within(a).getByText('2 of 3 sessions left')).toBeInTheDocument();
+    expect(within(a).getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', '/book-malayali-psychologists');
+    expect(within(a).queryByText('Total Sessions:')).not.toBeInTheDocument();
+    // A therapist package next to it reads exactly as before.
+    expect(within(b).getByText('3 sessions remaining')).toBeInTheDocument();
+    expect(within(b).queryByRole('link', { name: 'Book a session' })).not.toBeInTheDocument();
+  });
+
+  test('a plan bound to its therapist books on that therapist\'s page with the plan chosen', async () => {
+    api.getClientPackages.mockResolvedValue({ data: { clientPackages: [plan({ psychologist_id: 'p1', psychologist: MEERA })] } });
+    await show(<Packages />);
+    expect(screen.getByText('Meera Nair')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', '/book/meera-nair?package=cp1');
+  });
+
+  test('an ended plan says Expired, a used-up plan "All sessions used"; neither offers Book', async () => {
+    api.getClientPackages.mockResolvedValue({ data: { clientPackages: [
+      plan({ id: 'cp1', expires_at: '2020-01-01T00:00:00.000Z' }),
+      plan({ id: 'cp2', remaining_sessions_for_booking: 0, remaining_sessions: 0 }),
+    ] } });
+    await show(<Packages />);
+    const [a, b] = screen.getAllByRole('article');
+    expect(within(a).getByText('Expired')).toBeInTheDocument();
+    expect(within(a).queryByText(/Valid until/)).not.toBeInTheDocument();
+    expect(within(b).getByText('All sessions used')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Book a session' })).not.toBeInTheDocument();
   });
 
   test('five to a page', async () => {

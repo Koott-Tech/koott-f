@@ -12,8 +12,12 @@
  *   ready     a card per pack: therapist, package, Total Sessions, Remaining,
  *             Purchased (India's day), Total Amount, and how many are left
  *
- * A plan bought on /pricing (story 8.2) has no therapist and no catalogue package yet:
- * its card shows the plan's name as the package and today's counts (8.2-F adds the rest).
+ * A plan bought on Pricing (story 8.2, requirement 6) has its own card on the same
+ * chassis: the plan's name (and its therapist once the first booking binds it),
+ * "Valid until <date>" (India's day), Purchased and Total Amount as above, and
+ * "<n> of <total> sessions left" with "Book a session" (the bound therapist's Book with
+ * the plan chosen, else the therapist list). An ended plan says "Expired", a plan with
+ * nothing left "All sessions used"; neither has Book.
  */
 
 import { useState } from 'react';
@@ -22,9 +26,11 @@ import { clientReads } from '@/lib/api/client';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { PriceRow } from '@/components/composites/Bill';
 import { Avatar } from '@/components/primitives/Avatar';
+import { Button } from '@/components/primitives/Button';
 import { StatusPill } from '@/components/primitives/StatusPill';
 import { formatCurrency } from '@/lib/format';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
+import { isPlanPurchase, planBookHref, planSessionsLine, planState, planValidLine } from '@/lib/planPurchases';
 import { ListSkeleton, Pager, Subpage, listState } from './Subpage';
 import { nameOf } from './shared';
 import { packagesOf, purchasedDay, remainingLine } from './subpageData';
@@ -62,6 +68,42 @@ function PackageCard({ pkg }) {
   );
 }
 
+/** What a plan's pill says (story 8.2; H95's suggestion for a used-up plan). */
+export const PLAN_STATE_TEXT = { expired: 'Expired', used: 'All sessions used' };
+
+function PlanPurchaseCard({ pkg }) {
+  const who = pkg.psychologist;
+  const state = planState(pkg);
+  const valid = planValidLine(pkg);
+  return (
+    <article className={styles.card} data-package-card="" data-plan-purchase={state}>
+      <div className={styles.head}>
+        {who ? <Avatar name={nameOf(who)} src={who.cover_image_url ? normalizeImageUrl(who.cover_image_url) : undefined} size={48} decorative /> : null}
+        <div className={styles.headText}>
+          <p className={styles.name}>{pkg.plan_name || 'Plan'}</p>
+          {who ? <p className={styles.sub}>{nameOf(who)}</p> : null}
+          {state === 'expired' ? null : (valid ? <p className={styles.sub}>{valid}</p> : null)}
+        </div>
+      </div>
+      <div className={styles.rule} />
+      <div className={styles.facts}>
+        <PriceRow label="Purchased:" value={purchasedDay(pkg.purchased_at)} />
+        <PriceRow label="Total Amount:" value={formatCurrency(pkg.total_amount, pkg.currency)} strong />
+      </div>
+      <div className={styles.foot}>
+        {state === 'active' ? (
+          <>
+            <StatusPill tone="info">{planSessionsLine(pkg)}</StatusPill>
+            <Button kind="primary" size="sm" iconEnd="chevron-right" href={planBookHref(pkg)}>Book a session</Button>
+          </>
+        ) : (
+          <StatusPill tone="quiet">{PLAN_STATE_TEXT[state]}</StatusPill>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export default function Packages() {
   const read = useApi(clientReads.packages);
   const [page, setPage] = useState(1);
@@ -85,7 +127,7 @@ export default function Packages() {
         onRetry={retry}
       >
         <div className={shell.list}>
-          {shown.map((pkg) => <PackageCard key={pkg.id} pkg={pkg} />)}
+          {shown.map((pkg) => (isPlanPurchase(pkg) ? <PlanPurchaseCard key={pkg.id} pkg={pkg} /> : <PackageCard key={pkg.id} pkg={pkg} />))}
         </div>
         <Pager page={page} pages={pages} onPage={setPage} />
       </StateBlock>

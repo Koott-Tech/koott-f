@@ -35,6 +35,7 @@ import { UNSAFE_PortalProvider } from 'react-aria';
 import { clientApi } from '@/lib/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { PackCard, packValidity } from '@/components/composites/PackCard';
+import { isPlanPurchase, planExpired } from '@/lib/planPurchases';
 import { SessionCard } from '@/components/composites/SessionCard';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { Avatar } from '@/components/primitives/Avatar';
@@ -95,10 +96,10 @@ export function nextSessionOf(rows, now) {
   return next ? { ...next.x, _at: next.at } : null;
 }
 
-/** The newest pack that still has sessions to book. */
+/** The newest pack that still has sessions to book (a plan that has ended has none: story 8.2). */
 export function openPackOf(packs) {
   return (Array.isArray(packs) ? packs : [])
-    .filter((q) => packLeftToBook(q) > 0)
+    .filter((q) => packLeftToBook(q) > 0 && !(isPlanPurchase(q) && planExpired(q)))
     .sort((a, b) => new Date(b.purchased_at || 0) - new Date(a.purchased_at || 0))[0] || null;
 }
 
