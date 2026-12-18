@@ -7,7 +7,7 @@ import AuthModal from '@/components/features/login/AuthModal';
 import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { Sheet } from '@/components/primitives/Sheet';
-import { CHAT_WITH_US, CLIENT_LINKS, DASHBOARD, LOG_IN, LOG_OUT, MENU_LINKS } from '../links';
+import { CHAT_WITH_US, CLIENT_LINKS, DASHBOARD, LOG_IN, LOG_OUT, menuItems } from '../links';
 import { useFrameLogout, useFrameSession } from '../useFrameSession';
 import { trackWhatsApp } from '../WhatsAppButton/WhatsAppButton';
 import { WhatsAppGlyph, whatsappChatUrl } from '../whatsapp';
@@ -30,8 +30,11 @@ function HomeLink({ onNavigate }) {
  * close it, focus goes back to the button that opened it, and the page behind
  * does not scroll. Following any link closes it.
  *
- * Items, in order: Find a therapist, Therapy types (expands), How it works,
- * Pricing, Blog, Events, About Koott, Contact. Then, signed out: Log in and
+ * Items, in order (M1, M2, 18 Dec): Find a therapist, Therapy types (group),
+ * How it works, Pricing, Blog (group: Articles, Videos once live, Assessments),
+ * About Koott (group: About, Events, Careers, Contact). Page links carry no
+ * arrow; only a group has a chevron, ⌄ while closed and ⌃ while open. Every group
+ * starts closed and opens by height on the motion tokens. Then, signed out: Log in and
  * Chat with us; a signed-in client: My sessions, Account, Log out; staff:
  * Dashboard and Log out. Signed-in rows render only after hydration (AD-5).
  *
@@ -44,7 +47,13 @@ function HomeLink({ onNavigate }) {
 export function SiteMenu({ isOpen, onOpenChange, onLogIn, preview }) {
   const session = useFrameSession(preview);
   const logOut = useFrameLogout(preview);
-  const [typesOpen, setTypesOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState(() => new Set());
+  const toggleGroup = (label) => setOpenGroups((prev) => {
+    const next = new Set(prev);
+    if (next.has(label)) next.delete(label);
+    else next.add(label);
+    return next;
+  });
   const [ownLogin, setOwnLogin] = useState(false);
   const close = () => onOpenChange?.(false);
 
@@ -68,37 +77,39 @@ export function SiteMenu({ isOpen, onOpenChange, onLogIn, preview }) {
       >
         <nav aria-label="Menu" className={styles.nav}>
           <ul className={styles.list}>
-            {MENU_LINKS.map((item, i) => (
-              <li key={item.label} className={styles.item} style={{ '--i': i }}>
-                {item.children ? (
-                  <>
-                    <button
-                      type="button"
-                      className={styles.row}
-                      aria-expanded={typesOpen}
-                      onClick={() => setTypesOpen((v) => !v)}
-                    >
+            {menuItems().map((item, i) => {
+              const open = openGroups.has(item.label);
+              return (
+                <li key={item.label} className={styles.item} style={{ '--i': i }}>
+                  {item.children ? (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.row}
+                        aria-expanded={open}
+                        onClick={() => toggleGroup(item.label)}
+                      >
+                        <span className={styles.rowLabel}>{item.label}</span>
+                        <Icon name="chevron-down" size={20} tone="current" className={clsx(styles.chevron, open && styles.chevronOpen)} />
+                      </button>
+                      <div className={styles.subwrap} data-open={open || undefined} inert={!open}>
+                        <ul className={styles.sub}>
+                          {item.children.map((c) => (
+                            <li key={c.label}>
+                              <Link href={c.href} className={styles.subLink} onClick={close}>{c.label}</Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  ) : (
+                    <Link href={item.href} className={styles.row} onClick={close}>
                       <span className={styles.rowLabel}>{item.label}</span>
-                      <Icon name="chevron-down" size={20} tone="current" className={clsx(styles.chevron, typesOpen && styles.chevronOpen)} />
-                    </button>
-                    <div className={styles.subwrap} data-open={typesOpen || undefined} inert={!typesOpen}>
-                      <ul className={styles.sub}>
-                        {item.children.map((c) => (
-                          <li key={c.label}>
-                            <Link href={c.href} className={styles.subLink} onClick={close}>{c.label}</Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </>
-                ) : (
-                  <Link href={item.href} className={styles.row} onClick={close}>
-                    <span className={styles.rowLabel}>{item.label}</span>
-                    <Icon name="chevron-right" size={20} tone="current" />
-                  </Link>
-                )}
-              </li>
-            ))}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </nav>
 

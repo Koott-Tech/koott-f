@@ -4,6 +4,8 @@
  * glossary words for the frame ("Log in", "My sessions", "Chat with us").
  */
 
+import { liveOnly, page } from './sitePages';
+
 /** The header's links from 1024 (EXPERIENCE › Site chrome). */
 export const HEADER_LINKS = [
   { label: 'Find a therapist', href: '/book-malayali-psychologists' },
@@ -20,17 +22,41 @@ export const THERAPY_TYPES = [
   { label: 'Sexual wellness', href: '/sexual-intimacy-issues' },
 ];
 
-/** SiteMenu, in order. The entry with `children` expands in place. */
+/** About Koott's group in SiteMenu (M2, 18 Dec). */
+export const ABOUT_LINKS = [
+  page('about', 'About'),
+  page('events', 'Events'),
+  page('careers', 'Careers'),
+  page('contact', 'Contact'),
+];
+
+/** Blog's group in SiteMenu (M2, 18 Dec). Videos shows once its page is live (sitePages). */
+export const BLOG_LINKS = [
+  page('articles', 'Articles'),
+  page('videos', 'Videos'),
+  page('assessments', 'Assessments'),
+];
+
+/**
+ * SiteMenu, in order (M1, M2, 18 Dec). An entry with `children` is a group that
+ * expands in place; the others are page links. Children whose page is not live
+ * yet are left out (sitePages.js), and a group left empty is not drawn.
+ */
 export const MENU_LINKS = [
   { label: 'Find a therapist', href: '/book-malayali-psychologists' },
   { label: 'Therapy types', children: THERAPY_TYPES },
   { label: 'How it works', href: '/#how' },
   { label: 'Pricing', href: '/plans-pricing' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'Events', href: '/events' },
-  { label: 'About Koott', href: '/about-us' },
-  { label: 'Contact', href: '/get-in-touch' },
+  { label: 'Blog', children: BLOG_LINKS },
+  { label: 'About Koott', children: ABOUT_LINKS },
 ];
+
+/** MENU_LINKS as the menu draws them: each group with only its live children; empty groups dropped. */
+export function menuItems(items = MENU_LINKS) {
+  return items
+    .map((item) => (item.children ? { ...item, children: liveOnly(item.children) } : item))
+    .filter((item) => !item.children || item.children.length > 0);
+}
 
 /** A signed-in client's account links (header avatar menu, SiteMenu). */
 export const CLIENT_LINKS = [

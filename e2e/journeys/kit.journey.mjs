@@ -468,7 +468,7 @@ for (const width of [390, 1280]) {
         expect(Math.round(box.width)).toBe(width < 600 ? width : 400);
         expect(Math.round(box.height)).toBe(page.viewportSize().height);
         await expect(menu.getByRole('navigation', { name: 'Menu' }).locator(':scope > ul > li > :first-child')).toHaveText([
-          'Find a therapist', 'Therapy types', 'How it works', 'Pricing', 'Blog', 'Events', 'About Koott', 'Contact',
+          'Find a therapist', 'Therapy types', 'How it works', 'Pricing', 'Blog', 'About Koott', // D1.2: Blog and About Koott are groups
         ]);
         await expect(menu.getByRole('button', { name: 'Log in' })).toBeVisible();
         await expect(menu.getByRole('link', { name: 'Chat with us' })).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=/);

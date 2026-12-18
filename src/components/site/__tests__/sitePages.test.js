@@ -1,0 +1,38 @@
+import { SITE_PAGES, liveOnly, page } from '../sitePages';
+import { ABOUT_LINKS, BLOG_LINKS, MENU_LINKS, menuItems } from '../links';
+
+// D1.2 / D1.3: one list of pages with a live flag drives the menu and the footer.
+
+test('page() gives the words, address and live flag; an unknown page throws', () => {
+  expect(page('about', 'About')).toEqual({ label: 'About', href: '/about-us', live: true });
+  expect(page('videos', 'Videos')).toEqual({ label: 'Videos', href: SITE_PAGES.videos.href, live: false });
+  expect(() => page('nope', 'Nope')).toThrow(/no page "nope"/);
+});
+
+test('liveOnly keeps links with no flag or live: true', () => {
+  expect(liveOnly([{ label: 'a' }, { label: 'b', live: true }, { label: 'c', live: false }, null]).map((l) => l.label))
+    .toEqual(['a', 'b']);
+  expect(liveOnly(undefined)).toEqual([]);
+});
+
+test('every live page is a site address', () => {
+  Object.values(SITE_PAGES).forEach((p) => {
+    expect(p.href).toMatch(/^\/[a-z0-9-/]*$/);
+    expect(typeof p.live).toBe('boolean');
+  });
+});
+
+test('menuItems drops pages that are not live and groups left empty', () => {
+  const items = menuItems();
+  const blog = items.find((i) => i.label === 'Blog');
+  expect(blog.children.map((c) => c.label)).toEqual(['Articles', 'Assessments']);
+  expect(BLOG_LINKS.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments']);
+  expect(items.find((i) => i.label === 'About Koott').children).toEqual(ABOUT_LINKS);
+  const custom = menuItems([{ label: 'Empty', children: [{ label: 'x', href: '/x', live: false }] }, MENU_LINKS[0]]);
+  expect(custom.map((i) => i.label)).toEqual(['Find a therapist']);
+});
+
+test('switching a page on shows it in the menu (as D6.4 will for Videos)', () => {
+  const on = [{ label: 'Blog', children: BLOG_LINKS.map((l) => ({ ...l, live: true })) }];
+  expect(menuItems(on)[0].children.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments']);
+});

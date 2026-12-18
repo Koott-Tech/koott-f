@@ -7,7 +7,7 @@ import { sheetManager } from '@/components/primitives/Sheet';
 import { SiteHeader } from '../SiteHeader';
 import { SiteMenu } from '../SiteMenu';
 
-// Story 2.1, requirement 3: SiteMenu's items in order, Therapy types, the
+// Story 2.1, requirement 3 (and D1.2, M1–M2 of 18 Dec): SiteMenu's items in order, its groups, the
 // signed-out and signed-in ends, and the Sheet behaviour (focus trapped, Esc
 // and "Close menu" close it, focus returns, a link closes it, no page scroll).
 
@@ -46,21 +46,61 @@ const openMenu = async (props) => {
 };
 
 describe('SiteMenu', () => {
-  test('lists the items in order, with their links', async () => {
+  test('lists the items in order (M1, M2): page links with no arrow, groups with a chevron', async () => {
     const { menu } = await openMenu();
     const nav = within(menu).getByRole('navigation', { name: 'Menu' });
     const rows = within(nav).getAllByRole('listitem').filter((li) => li.parentElement.parentElement === nav);
     expect(rows.map((li) => li.firstElementChild.textContent.trim())).toEqual([
-      'Find a therapist', 'Therapy types', 'How it works', 'Pricing', 'Blog', 'Events', 'About Koott', 'Contact',
+      'Find a therapist', 'Therapy types', 'How it works', 'Pricing', 'Blog', 'About Koott',
     ]);
     const href = (name) => within(nav).getByRole('link', { name }).getAttribute('href');
     expect(href('Find a therapist')).toBe('/book-malayali-psychologists');
     expect(href('How it works')).toBe('/#how');
     expect(href('Pricing')).toBe('/plans-pricing');
-    expect(href('Blog')).toBe('/blog');
-    expect(href('Events')).toBe('/events');
-    expect(href('About Koott')).toBe('/about-us');
-    expect(href('Contact')).toBe('/get-in-touch');
+    // A page link has no icon; each group's button has exactly one (the chevron).
+    for (const name of ['Find a therapist', 'How it works', 'Pricing']) {
+      expect(within(nav).getByRole('link', { name }).querySelector('svg')).toBeNull();
+    }
+    for (const name of ['Therapy types', 'Blog', 'About Koott']) {
+      const group = within(nav).getByRole('button', { name });
+      expect(group).toHaveAttribute('aria-expanded', 'false'); // every group starts closed
+      expect(group.querySelectorAll('svg')).toHaveLength(1);
+    }
+  });
+
+  test('a group opens and closes; its chevron turns (⌄ closed, ⌃ open)', async () => {
+    const { menu } = await openMenu();
+    const blog = within(menu).getByRole('button', { name: 'Blog' });
+    const chevron = blog.querySelector('svg');
+    expect(chevron.getAttribute('class')).not.toMatch(/chevronOpen/);
+    await userEvent.click(blog);
+    expect(blog).toHaveAttribute('aria-expanded', 'true');
+    expect(chevron.getAttribute('class')).toMatch(/chevronOpen/);
+    expect(within(menu).getByRole('button', { name: 'About Koott' })).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(blog);
+    expect(blog).toHaveAttribute('aria-expanded', 'false');
+    expect(chevron.getAttribute('class')).not.toMatch(/chevronOpen/);
+  });
+
+  test('About Koott holds About, Events, Careers and Contact', async () => {
+    const { menu } = await openMenu();
+    await userEvent.click(within(menu).getByRole('button', { name: 'About Koott' }));
+    const group = within(menu).getByRole('button', { name: 'About Koott' }).nextElementSibling;
+    const links = within(group).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['About', '/about-us'], ['Events', '/events'], ['Careers', '/jobs'], ['Contact', '/get-in-touch'],
+    ]);
+  });
+
+  test('Blog holds Articles and Assessments; Videos waits for its page (sitePages)', async () => {
+    const { menu } = await openMenu();
+    await userEvent.click(within(menu).getByRole('button', { name: 'Blog' }));
+    const group = within(menu).getByRole('button', { name: 'Blog' }).nextElementSibling;
+    const links = within(group).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Articles', '/blog'], ['Assessments', '/assessments'],
+    ]);
+    expect(within(menu).queryByRole('link', { name: 'Videos' })).toBeNull();
   });
 
   test("Therapy types expands to Menu2's four links", async () => {
@@ -131,9 +171,9 @@ describe('SiteMenu', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Open it' }));
     const again = await screen.findByRole('dialog', { name: 'Menu' });
-    const blog = within(again).getByRole('link', { name: 'Blog' });
-    blog.addEventListener('click', (e) => e.preventDefault()); // jsdom does not navigate
-    await userEvent.click(blog);
+    const pricing = within(again).getByRole('link', { name: 'Pricing' });
+    pricing.addEventListener('click', (e) => e.preventDefault()); // jsdom does not navigate
+    await userEvent.click(pricing);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument());
   });
 
