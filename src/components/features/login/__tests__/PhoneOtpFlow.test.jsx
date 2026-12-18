@@ -172,6 +172,21 @@ describe('PhoneOtpFlow', () => {
     expect(screen.getByLabelText(/number \(\+91\)/i)).toHaveValue('98765 43210');
   });
 
+  it('D7a: each step\'s body and buttons are new elements that fade in (.km-swap)', async () => {
+    render(<PhoneOtpFlow open onClose={() => {}} onDone={() => {}} />);
+    await sheet();
+    const phoneBody = screen.getByRole('heading', { name: 'Enter your WhatsApp number' }).closest('.km-swap');
+    expect(phoneBody).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue' }).closest('.km-swap')).not.toBeNull();
+    answers.push(ok({ phone: '+919876543210', resendAfter: 30 }));
+    typeNumber('9876543210');
+    await pressContinue();
+    const codeBody = screen.getByRole('heading', { name: 'Enter verification code' }).closest('.km-swap');
+    expect(codeBody).not.toBeNull();
+    expect(codeBody).not.toBe(phoneBody);
+    expect(screen.getByRole('button', { name: 'Login' }).closest('.km-swap')).not.toBeNull();
+  });
+
   it('an existing number signs straight in (no About form)', async () => {
     const onDone = jest.fn();
     render(<PhoneOtpFlow open onClose={() => {}} onDone={onDone} />);

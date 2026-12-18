@@ -303,11 +303,16 @@ export default function PhoneOtpFlow({
     </div>
   );
 
+  /* D7a (MO2 gap 11): each step's body and buttons are keyed by the step and fade
+     in with .km-swap (200 ms; a plain fade under reduced motion) instead of
+     popping. Presentation only. */
+  const swap = `${styles.content} km-swap`;
+  const swapFoot = `${styles.foot} km-swap`;
   let content = null;
   let foot = null;
   if (step === 'phone') {
     content = (
-      <div className={styles.content}>
+      <div key={step} className={swap}>
         {intro(
           onWhatsapp ? (title || TITLE_WHATSAPP) : TITLE_SMS,
           onWhatsapp ? 'We’ll send a code on WhatsApp.' : 'We’ll send you a text with a verification code.',
@@ -317,7 +322,7 @@ export default function PhoneOtpFlow({
       </div>
     );
     foot = (
-      <div className={styles.foot}>
+      <div key={step} className={swapFoot}>
         <Button size="lg" fullWidth isDisabled={!phoneOk} loading={busy} onPress={() => send()}>Continue</Button>
         <Button kind="ghost" fullWidth onPress={tryAnother}>
           {onWhatsapp || onEmailMode ? 'Try another way' : 'Use WhatsApp instead'}
@@ -326,7 +331,7 @@ export default function PhoneOtpFlow({
     );
   } else if (step === 'code') {
     content = (
-      <div className={styles.content}>
+      <div key={step} className={swap}>
         {intro('Enter verification code', (
           <>We’ve sent a {len}-digit code to <b className={styles.to}>{full}</b> via {onWhatsapp ? 'WhatsApp' : 'SMS'}.</>
         ))}
@@ -363,7 +368,7 @@ export default function PhoneOtpFlow({
       </div>
     );
     foot = (
-      <div className={styles.foot}>
+      <div key={step} className={swapFoot}>
         {wrong && !busy ? (
           <Button kind="secondary" size="lg" fullWidth onPress={openChooser}>Resend</Button>
         ) : (
@@ -383,7 +388,7 @@ export default function PhoneOtpFlow({
     );
   } else {
     content = (
-      <div className={styles.content}>
+      <div key={step} className={swap}>
         {intro('A little about you')}
         <div ref={aboutBox}>
           <AboutYouForm
@@ -397,7 +402,7 @@ export default function PhoneOtpFlow({
       </div>
     );
     foot = (
-      <div className={styles.foot}>
+      <div key={step} className={swapFoot}>
         {/* D4.2 (B3): looks disabled until complete, but a press shows every error
             and focuses the first; the account is only created when none is left. */}
         <Button
@@ -411,7 +416,7 @@ export default function PhoneOtpFlow({
   }
 
   const mark = step === 'code'
-    ? <img className={styles.mark} src="/design/login3/otp.svg" alt="" width={48} height={48} style={{ width: 48, height: 48 }} />
+    ? <img className={`${styles.mark} km-swap`} src="/design/login3/otp.svg" alt="" width={48} height={48} style={{ width: 48, height: 48 }} />
     : null;
 
   if (isPage) {
