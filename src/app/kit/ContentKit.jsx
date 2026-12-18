@@ -19,6 +19,7 @@ import { StoryCarousel } from '@/components/sections/StoryCarousel';
 import { TeamList } from '@/components/sections/TeamList';
 import base from '@/components/templates/ServicePage/ServicePage.module.css';
 import { ABOUT_V3 } from '@/data/aboutV3';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO, SUPPORT_PHONE_INTL, SUPPORT_TEL } from '@/lib/contact';
 import styles from './kit.module.css';
 
 const BLOCKS = [
@@ -41,8 +42,8 @@ export function ContentKit() {
         <ArticleBody blocks={BLOCKS} />
         <ContactChannels
           rows={[
-            { icon: 'mail', title: ['Write to us (example)'], links: [{ label: 'care@koott.in', href: 'mailto:care@koott.in' }] },
-            { icon: 'phone', title: ['Call us (example)'], links: [{ label: '+91 86060 40400', href: 'tel:+918606040400' }] },
+            { icon: 'mail', title: ['Write to us (example)'], links: [{ label: SUPPORT_EMAIL, href: SUPPORT_MAILTO }] },
+            { icon: 'phone', title: ['Call us (example)'], links: [{ label: SUPPORT_PHONE_INTL, href: SUPPORT_TEL }] },
           ]}
           bar={{ text: 'A quiet bar (example)', label: 'A button (example)', href: '#content-parts' }}
         />
@@ -63,7 +64,7 @@ export function ContentKit() {
         <CompanyCard
           name="Company card (example)"
           address={['A street (example),', 'A town 000000']}
-          rows={[{ label: 'Email', value: 'care@koott.in', href: 'mailto:care@koott.in' }, { label: 'Phone', value: '+91 86060 40400', href: 'tel:+918606040400', underline: true }]}
+          rows={[{ label: 'Email', value: SUPPORT_EMAIL, href: SUPPORT_MAILTO }, { label: 'Phone', value: SUPPORT_PHONE_INTL, href: SUPPORT_TEL, underline: true }]}
         />
       </div>
     </section>
