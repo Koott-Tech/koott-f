@@ -55,7 +55,7 @@
   font-weight:400;
   font-size:min(var(--hero-size),calc(100cqi / (var(--chars) * 0.52)));
   line-height:var(--hero-leading);
-  opacity:0;transition:opacity 600ms var(--km-ease-out);
+  opacity:0;transition:opacity var(--km-dur-hero-line) var(--km-ease-out);
 }
 .line.isOn{opacity:1;}
 .tail{
@@ -74,16 +74,36 @@
 .consult:focus-visible{outline:var(--k-stroke-focus) solid var(--k-neutral-0);outline-offset:3px;}
 
 /* ── The pager under the card (10704:14797): it follows the turning line ── */
+/* D7b: transform only, on the tokens. Every dot keeps a 6 px slot, so the row
+   never re-lays out. The chosen one is drawn 18 wide: its two 6 px caps move 6
+   apart and the bar between them grows with scaleX (no radius on it, so nothing
+   stretches); the dots before it slide 6 left and those after it 6 right, which
+   draws exactly Figma's row (6 · 18 · 6, 6 apart). */
 .pager{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 0 4px;}
 .dot{
-  display:block;width:6px;height:6px;border-radius:3px;background:var(--k-neutral-250);
-  transition:width 300ms var(--km-ease-out),background-color 300ms var(--km-ease-out);
+  --k-dot: var(--k-neutral-250);
+  position:relative;display:block;width:6px;height:6px;
+  transform:translateX(var(--k-dot-shift, 0px));
+  transition:transform var(--km-dur-enter) var(--km-ease-out);
 }
-.dot.isOn{width:18px;background:var(--k-forest);}
+.dot:has(~ .dot.isOn){--k-dot-shift:-6px;}
+.dot.isOn ~ .dot{--k-dot-shift:6px;}
+.dot::before,.dot::after,.dotBar{
+  content:'';position:absolute;top:0;height:6px;background:var(--k-dot);
+  transition:transform var(--km-dur-enter) var(--km-ease-out),background-color var(--km-dur-enter) var(--km-ease-out);
+}
+.dot::before,.dot::after{left:0;width:6px;border-radius:3px;}
+.dotBar{left:-3px;width:12px;transform:scaleX(0);}
+.dot.isOn{--k-dot: var(--k-forest);}
+.dot.isOn::before{transform:translateX(-6px);}
+.dot.isOn::after{transform:translateX(6px);}
+.dot.isOn .dotBar{transform:scaleX(1);}
 
+/* Reduced motion keeps the fades and drops the movement (MOTION.md rule 7). */
 @media (prefers-reduced-motion:reduce){
-  .line,.dot,.consult{transition:none;}
+  .consult{transition:none;}
   .consult:active{transform:none;}
+  .dot,.dot::before,.dot::after,.dotBar{transition-property:background-color;}
 }
 
 /* Tablet and up: the card takes the page's content width (Home.module.css sets

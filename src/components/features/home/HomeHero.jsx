@@ -95,7 +95,7 @@ export default function HomeHero({ onConsult }) {
         </div>
       </div>
       <div className={s.pager} aria-hidden="true">
-        {HERO_LINES.map((line, n) => <i key={line} className={clsx(s.dot, n === on && s.isOn)} />)}
+        {HERO_LINES.map((line, n) => <i key={line} className={clsx(s.dot, n === on && s.isOn)}><b className={s.dotBar} /></i>)}
       </div>
     </section>
   );

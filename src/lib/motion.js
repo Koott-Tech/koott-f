@@ -51,6 +51,7 @@ export const ms = {
   curtainSettle: 420, // the splash wordmark's small lift as the panel goes
   bookedTurn: 700, // Booked: the sparkle's turn (story 4.4; = BOOKED_TICK_MS)
   bookedMorph: 400, // Booked: the sparkle turning into the tick (story 4.4)
+  heroLine: 600, // Home's hero: the turning line's crossfade (--km-dur-hero-line; D7b)
 };
 
 /** The card concern marquee's speed, px per second (--km-marquee-speed). */

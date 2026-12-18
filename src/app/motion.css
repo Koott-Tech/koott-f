@@ -54,6 +54,8 @@
      then the sparkle-into-tick cross-turn. */
   --km-dur-booked-turn: 700ms;
   --km-dur-booked-morph: 400ms;
+  /* Home's hero: the turning line's crossfade (D2.5; on a token in D7b). */
+  --km-dur-hero-line: 600ms;
 }
 
 /* ── Feedback ───────────────────────────────────────────────────────────── */

@@ -44,7 +44,7 @@
 .siteBar{
   position:fixed;top:0;left:0;right:0;z-index:7;background:var(--k-neutral-0);
   transform:translate3d(0,0,0);will-change:transform;
-  transition:transform 360ms var(--km-ease-drawer);
+  transition:transform var(--km-dur-sheet) var(--km-ease-drawer);
   view-transition-name:k-site-header; /* held still while the page changes (D1.4; app/motion.css) */
 }
 .siteBar[data-tucked]{transform:translate3d(0,-100%,0);}
@@ -66,7 +66,7 @@
 .finder{
   position:sticky;top:var(--home-bar);z-index:5;
   transform:translate3d(0,0,0);
-  transition:transform 360ms var(--km-ease-drawer);
+  transition:transform var(--km-dur-sheet) var(--km-ease-drawer);
 }
 .finder[data-pinned]{
   transform:translate3d(0,calc(-1 * var(--home-bar)),0);

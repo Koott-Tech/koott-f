@@ -47,6 +47,7 @@ for something people see all day.
 | `--km-dur-sheen` | 4000ms | Book-button sheen: one sweep per period (`.km-loop-sheen`; Figma 3 sweeps / 12 s, story 3.15; TherapistCard's Book now) |
 | `--km-ease-curtain` | `cubic-bezier(0.76, 0, 0.18, 1)` | The splash curtain lift; reuse it for the Booked → Session details lift |
 | `--km-dur-curtain` | 1100ms | The splash curtain's lift |
+| `--km-dur-hero-line` | 600ms | Home hero: the turning line's crossfade (`ms.heroLine`) |
 
 JS names (`src/lib/motion.js`): `ms.ringTurn`, `marqueeSpeed`, `ms.sheen`,
 `ease.curtain` / `easeCss.curtain`, `ms.curtain`. `src/lib/__tests__/motionTokens.test.js`
