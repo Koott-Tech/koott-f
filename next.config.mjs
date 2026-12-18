@@ -181,6 +181,12 @@ const nextConfig = {
       // The old MyKoott child-therapy template resolves the same CMS rows as the
       // new top-level condition pages, so it renders the right content in the
       // wrong design. Send it to the canonical URL.
+      // Two old CMS links name slugs that were never condition pages (production's
+      // builder defaults and CMS rows link /counselling/anxiety-sadness, and the
+      // placeholder /counselling/depression): each goes straight to its condition
+      // page in one hop, before the general rule would send it on to a 404 (U1 item 6).
+      { source: '/counselling/anxiety-sadness', destination: '/anxiety-treatment', permanent: true },
+      { source: '/counselling/depression', destination: '/depression-treatment', permanent: true },
       { source: '/counselling/:slug', destination: '/:slug', permanent: true },
 
       // Pages removed in the Phase 0 clean-up (initiative-frontend-consistency).
@@ -192,6 +198,40 @@ const nextConfig = {
       { source: '/messages', destination: '/profile', permanent: true },
       { source: '/profile/messages', destination: '/profile', permanent: true },
       { source: '/assessments/:slug/book', destination: '/assessments/:slug', permanent: true },
+
+      // ----- story U1 (18 Dec URL rule): every address that worked before keeps
+      // working. Each page removed below answers one 308 to the page with the same
+      // intent; the page files they name are gone (git history), the targets serve.
+      // The payment return stub showed "Payment Successful!" to anyone: the client's
+      // sessions are where a booking shows, so no false success (item 1).
+      { source: '/payment/complete', destination: '/profile/sessions', permanent: true },
+      // /profile/contact only moved the browser to /profile/profile after loading;
+      // the server answers the move now (item 7). Its page file stays.
+      { source: '/profile/contact', destination: '/profile/profile', permanent: true },
+      // The Event organizer dashboard merged into Marketing (3cb60af7): its home,
+      // its registrations list and its event-page editor (item 3).
+      { source: '/event-organizer', destination: '/marketing', permanent: true },
+      { source: '/event-organizer/events', destination: '/marketing/event-registrations', permanent: true },
+      { source: '/event-organizer/events-cms', destination: '/marketing/events-cms', permanent: true },
+      { source: '/event-organizer/events-cms/create', destination: '/marketing/events-cms/create', permanent: true },
+      { source: '/event-organizer/events-cms/:id/edit', destination: '/marketing/events-cms/:id/edit', permanent: true },
+      // Wix admin pages (26807ced): production's "Bookings" nav item and its
+      // therapist list (item 4).
+      { source: '/admin/wix-discover', destination: '/admin/bookings', permanent: true },
+      { source: '/admin/wix-therapists', destination: '/admin/therapists', permanent: true },
+      // Developer test pages (item 5).
+      { source: '/dev/blog-editor-test', destination: '/admin/blogs/new', permanent: true },
+      { source: '/dev/marketing-preview', destination: '/marketing', permanent: true },
+      // The condition-page CMS editor (2cd4db2a; condition pages are data in
+      // src/data/conditions now). User decision 18 Dec: each old address goes to the
+      // staff page-builders' list. Assessment pages, because production's
+      // AssessmentsPageBuilder is the counselling page builder with ~160 of ~1,300
+      // lines changed (same sections and image slots); Better Parenting's builder
+      // differs in ~1,160 (item 10).
+      { source: '/admin/counselling', destination: '/admin/assessments', permanent: true },
+      { source: '/admin/counselling/create', destination: '/admin/assessments', permanent: true },
+      { source: '/admin/counselling/edit/:id', destination: '/admin/assessments', permanent: true },
+      { source: '/superadmin/counselling', destination: '/admin/assessments', permanent: true },
 
       // ----- live URLs with no page behind them -----------------------------
       // Each of these is a Wix app on koott.in rather than a content page, so
