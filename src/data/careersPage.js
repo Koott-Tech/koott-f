@@ -37,7 +37,8 @@ export const CAREERS_COPY = {
 /** The job page (job.html on the 12 Dec look) and the apply form (today's lines, CareerDetail). */
 export const JOB_COPY = {
   back: 'Careers',
-  backLabel: 'Back to all roles',
+  /** Read before "Careers" by screen readers only (new): the link's name is "Back to Careers". */
+  backLead: 'Back to ',
   apply: 'Apply for this role',
   applyTitle: (title) => `Apply — ${title}`,
   experience: (min, max) => (max ? `${min ?? 0}–${max} years experience` : `${min ?? 0}+ years experience`),

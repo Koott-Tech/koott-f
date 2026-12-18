@@ -35,9 +35,9 @@ export function JobPage({ job }) {
   return (
     <article className={base.root} data-k-skin="dec12" data-page="job">
       <div className={styles.job}>
-        <Link href="/jobs" className={styles.back} aria-label={JOB_COPY.backLabel}>
+        <Link href="/jobs" className={styles.back}>
           <Icon name="arrow-left" size={20} tone="current" />
-          <span>{JOB_COPY.back}</span>
+          <span><span className={styles.visuallyHidden}>{JOB_COPY.backLead}</span>{JOB_COPY.back}</span>
         </Link>
         <header className={styles.head}>
           <h1 className={styles.jobTitle}>{job.title}</h1>

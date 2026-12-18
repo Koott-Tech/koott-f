@@ -81,6 +81,10 @@ test('signed out: Request to join → log in → registered with no second tap; 
   await expect(page.getByText('You’re registered').first()).toBeVisible();
   expect(posts(api, EVENT_SLUGS.upcoming)).toHaveLength(1);
   expect(page.url()).not.toContain('meet.google');
+  // The shared Button announces its busy state through react-aria's live region (an
+  // empty role="img" node labelled by the button), which stays a few seconds after
+  // the press; scan once react-aria has removed it (as login.journey does).
+  await expect(page.locator('[data-live-announcer] [role="img"]')).toHaveCount(0, { timeout: 10_000 });
   await scanScreen(page, 'Event · registered');
 
   await test.step('Add to calendar builds the file in the browser (no address carries it)', async () => {
