@@ -9,9 +9,15 @@
  * Top to bottom: the shared TopBar (sticky), the page's one h1 (today's text,
  * visually hidden), the search, the FilterChipRow (sticky under the bar),
  * "Resume your booking" when this browser has a draft, the TherapistGrid, then
- * "Load more" or the end-of-list line. The chips open one staged FilterSheet
- * with seven panes (Concerns, Expertise (Role and Degree, D5.1), Approaches,
- * Languages, Availability, Price, Mode).
+ * "Load more" or the end-of-list line. The chips and the sheet are the one
+ * therapist filter, TherapistFilters (D2.6, the same on Home): F3's chips
+ * (Filters · Concerns · Expertise · Language · Availability) and one staged
+ * FilterSheet with seven panes (Concerns, Expertise (Role and Degree, D5.1),
+ * Approaches, Languages, Availability, Price, Mode).
+ *
+ * Sticky (D2.6): globals.css makes <body> a scroll container (overflow-x:
+ * hidden), where nothing can stick; data-k-sticky-page lets styles/sticky-page.css
+ * clip instead while this page is on screen, so the bar and chips do stick.
  *
  * Data (AD-5, AD-6): the server sends the list, the admin's "Booking-page
  * order" and the vocabularies inside the page (lib/listingTherapists), the same
@@ -27,7 +33,6 @@
 
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { UNSAFE_PortalProvider } from 'react-aria';
 import { track } from '@/analytics';
 import { publicApi } from '@/lib/api/public';
 import { useApi } from '@/lib/api/useApi';
@@ -38,8 +43,7 @@ import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { LISTING_PATH, listingHref, parseListingSearch } from '@/lib/filters/listingUrl';
 import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
-import { FilterChipRow } from '@/components/composites/FilterChipRow';
-import { FilterSheet, countIn, isEmptySelection } from '@/components/composites/FilterSheet';
+import { TherapistFilters } from '@/components/composites/TherapistFilters';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { TopBar } from '@/components/composites/TopBar';
 import { Button } from '@/components/primitives/Button';
@@ -50,7 +54,7 @@ import { useFrameSession } from '@/components/site/useFrameSession';
 import AuthModal from '@/components/features/login/AuthModal';
 import { useBookingDraft } from '@/components/features/listing/ResumeBookingCard';
 import { ResumeCard } from './ResumeCard';
-import { BATCH, CHIPS, PENDING_ATTR, buildPanes, eventValue, urlSelection } from './listingState';
+import { BATCH, PENDING_ATTR, buildPanes, urlSelection } from './listingState';
 import s from './Listing.module.css';
 
 /** The page's one h1: today's text (kept for search engines), visually hidden (F6). */
@@ -115,8 +119,6 @@ export default function Listing({ initial = null }) {
   const [own, setOwn] = useState(null); // { applied, query } once changed here
   const applied = useMemo(() => (own ? own.applied : urlSelection(fromUrl, panes, initial?.vocab)), [own, fromUrl, panes, initial?.vocab]);
   const query = own ? own.query : fromUrl.query;
-  const [sheet, setSheet] = useState({ open: false, on: null });
-  const [reveal, setReveal] = useState(null);
 
   // The inline script hid the grid for a filtered URL; the URL is applied now.
   useLayoutEffect(() => {
@@ -161,13 +163,10 @@ export default function Listing({ initial = null }) {
     track('counsellor_list_view', { count: rows.length });
   }, [status, rows.length]);
 
-  const applyFilters = (next, changed) => {
+  // TherapistFilters sends filter_applied and brings an active chip into view (D2.6).
+  const applyFilters = (next) => {
     setOwn({ applied: next, query });
     writeUrl(next, query);
-    changed.forEach((id) => track('filter_applied', { filter: id, value: eventValue(next, id, panes) }));
-    // An active chip that is off-screen comes into view (requirement 3).
-    const chip = CHIPS.find((c) => changed.includes(c.id) && countIn(next, c.id) > 0);
-    if (chip) setReveal({ id: chip.id });
   };
   const clearAll = () => {
     const changed = Object.keys(applied);
@@ -203,8 +202,6 @@ export default function Listing({ initial = null }) {
   const booking = useBookingDraft();
   const showDraft = Boolean(booking.draft && rows.some((t) => therapistSlug(t) === booking.draft.slug));
 
-  const chips = CHIPS.map((c) => ({ ...c, count: countIn(applied, c.id) }));
-  const anyApplied = !isEmptySelection(applied);
   const pending = status === 'loading' || urlSearch === null;
   const items = visible.slice(0, shown).map((c) => ({
     therapist: c,
@@ -222,7 +219,7 @@ export default function Listing({ initial = null }) {
   return (
     <div className={s.root}>
       <Suspense fallback={null}><UrlReader onSearch={setUrlSearch} /></Suspense>
-      <div className={s.page} data-k-skin="dec12" ref={skinRef} data-listing="">
+      <div className={s.page} data-k-skin="dec12" ref={skinRef} data-listing="" data-k-sticky-page="">
         <TopBar
           className={s.bar}
           links={BAR_LINKS}
@@ -248,11 +245,13 @@ export default function Listing({ initial = null }) {
           </label>
         </div>
 
-        <FilterChipRow
-          chips={chips}
-          onOpen={(on) => setSheet({ open: true, on })}
-          filtersActive={anyApplied}
-          reveal={reveal}
+        {/* The one therapist filter (D2.6, shared with Home): sticky under the bar.
+            Its sheet portals into the scope, so it takes the 12 Dec look (story 1.6). */}
+        <TherapistFilters
+          panes={panes}
+          applied={applied}
+          onApply={applyFilters}
+          getPortalContainer={() => skinRef.current}
           className={s.chipRow}
         />
 
@@ -283,19 +282,6 @@ export default function Listing({ initial = null }) {
             </StateBlock>
           </div>
         </section>
-
-        {/* Overlays portal into the scope, so they take its 12 Dec look (story 1.6). */}
-        <UNSAFE_PortalProvider getContainer={() => skinRef.current}>
-          <FilterSheet
-            isOpen={sheet.open}
-            onOpenChange={(open) => setSheet((v) => ({ ...v, open }))}
-            panes={panes}
-            applied={applied}
-            openOn={sheet.on}
-            onApply={applyFilters}
-            searchPlaceholder="Search for therapists"
-          />
-        </UNSAFE_PortalProvider>
       </div>
 
       <SiteMenu isOpen={menuOpen} onOpenChange={setMenuOpen} onLogIn={() => setLoginOpen(true)} />

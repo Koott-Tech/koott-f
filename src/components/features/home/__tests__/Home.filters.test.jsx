@@ -73,7 +73,7 @@ test('a chip opens its pane; Apply narrows the cards in place and sends one even
   expect(within(chips()).getByRole('button', { name: 'Language · 1' })).toHaveAttribute('data-active');
   expect(track.mock.calls.filter(([n]) => n === 'filter_applied')).toEqual([
     ['filter_applied', { filter: 'language', value: 'Hindi' }],
-    ['filter_applied', { filter: 'price', value: '2000-plus' }],
+    ['filter_applied', { filter: 'price', value: '₹2,000 and above' }],
   ]);
   expect(readHomeFilters()).toEqual({ language: ['Hindi'], price: ['2000-plus'] });
 
@@ -86,7 +86,8 @@ test('a chip opens its pane; Apply narrows the cards in place and sends one even
   await userEvent.click(within(sheet).getByRole('checkbox', { name: '₹2,000 and above' }));
   await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
-  expect(track.mock.calls).toEqual([['filter_applied', { filter: 'price', value: '' }]]);
+  // D2.6: the listing's labels, "Any" when a pane is cleared.
+  expect(track.mock.calls).toEqual([['filter_applied', { filter: 'price', value: 'Any' }]]);
   expect(names()).toEqual(['Arun Nair']);
 });
 
@@ -132,7 +133,8 @@ test('D2.3: the chips in F3 order, the search hint; D5.1: Expertise opens its Ro
   expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search for therapists… concerns… conditions…');
   await userEvent.click(within(chips()).getByRole('button', { name: 'Expertise' }));
   let sheet = await screen.findByRole('dialog', { name: 'Filters' });
-  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Concerns', 'Expertise', 'Languages', 'Availability', 'Price']);
+  // D2.6: the listing's seven panes.
+  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
   expect(within(sheet).getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
   // Only what the listed therapists have, Role first, in koott-b's order.
   const role = within(sheet).getByRole('group', { name: 'Role' });

@@ -19,7 +19,7 @@ const vocab = {
 test('seven panes in the rail order (D5.1: Concerns, then Expertise; no Conditions); four chips; 12 a batch', () => {
   expect(PANES.map((p) => p.label)).toEqual(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
   expect(PANES.map((p) => p.id)).toEqual(['expertise', 'qualification', 'approach', 'language', 'availability', 'price', 'mode']);
-  expect(CHIPS.map((c) => c.label)).toEqual(['Concerns', 'Language', 'Availability', 'Price']);
+  expect(CHIPS.map((c) => c.label)).toEqual(['Concerns', 'Expertise', 'Language', 'Availability']);
   expect(BATCH).toBe(12);
 });
 

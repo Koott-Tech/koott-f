@@ -34,6 +34,9 @@ export const HOME_H1 = 'Kerala’s First Online Counselling Platform in Malayala
 /** The therapist list's h2 (H1). */
 export const HOME_LIST_H2 = 'Find your Malayali Psychologist';
 
+/** The list's search pill hint (F3; was homeChips.js until the filter was shared, D2.6). */
+export const SEARCH_HINT = 'Search for therapists… concerns… conditions…';
+
 /** The next line's index, wrapping round. */
 export const nextLine = (i, count = HERO_LINES.length) => (count > 0 ? (i + 1) % count : 0);
 

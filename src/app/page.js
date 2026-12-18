@@ -14,6 +14,8 @@ import { PageShell } from '@/components/site/PageShell';
 import { buildMetadata, PAGE_SEO, organizationJsonLd, JsonLd } from '@/lib/seo';
 import { getHomeTherapists } from '@/lib/homeTherapists';
 import { getHomeSections } from '@/lib/homeSections';
+// The search and chips stick (D2.6): body clips instead of scrolling (data-k-sticky-page).
+import '@/styles/sticky-page.css';
 
 // The footer reaches this far (px) up behind the closing card (D2.4, Figma 10699:14007:
 // the forest band under the card is 178 tall).

@@ -27,6 +27,18 @@ export const REVIEWS_TTL_S = 3600;
    failing (5 s at most) gives null. */
 const quiet = (promise) => promise.catch(() => null);
 
+/** A /tags vocabulary kind as the filter panes read it (composites/TherapistFilters buildFilterPanes). */
+export const tagVocab = (rows) => (Array.isArray(rows)
+  ? rows.filter((r) => r && r.value).map((r) => ({
+    value: r.value,
+    label: r.label,
+    sortOrder: r.sortOrder ?? 0,
+    isActive: r.isActive !== false,
+    // Expertise rows only: the conditions each stands for (koott-b 0048); D5.1 maps old ?condition= links with it.
+    ...(Array.isArray(r.conditions) ? { conditions: r.conditions } : {}),
+  }))
+  : []);
+
 /** Only the fields Home draws from a curated review (3.13's public shape). */
 const reviewOf = (r) => ({
   id: String(r.id),
@@ -39,8 +51,10 @@ const reviewOf = (r) => ({
 });
 
 /**
- * → { list, order, at, expertise, reviews } — `at` is when this copy was made
- * (ms), so the browser can tell a stale order. Story 3.15 adds the Expertise
+ * → { list, order, at, expertise, vocab, reviews } — `at` is when this copy was
+ * made (ms), so the browser can tell a stale order. `vocab` ({ condition,
+ * expertise, method }, D2.6) is what the listing reads too, so Home's filter has
+ * the same panes (Approaches included). Story 3.15 adds the Expertise
  * vocabulary (/tags `expertise`, for the filter sheet's Expertise pane) and the
  * curated reviews (/public/reviews, Trust's cards); each is [] when it could
  * not be read, and none of it is about the visitor (AD-5).
@@ -54,7 +68,8 @@ export async function getHomeTherapists() {
   ]);
   const d = listJson?.data;
   const list = d?.psychologists || listJson?.psychologists || (Array.isArray(d) ? d : null);
-  const expertise = tagsJson?.data?.tags?.expertise;
+  const tags = tagsJson?.data?.tags || {};
+  const { expertise } = tags;
   const reviews = reviewsJson?.data?.reviews;
   return {
     list: Array.isArray(list) ? list : null,
@@ -63,6 +78,7 @@ export async function getHomeTherapists() {
     expertise: Array.isArray(expertise)
       ? expertise.map((r) => ({ value: r.value, label: r.label, sortOrder: r.sortOrder ?? 0, isActive: r.isActive !== false }))
       : [],
+    vocab: { condition: tagVocab(tags.condition), expertise: tagVocab(tags.expertise), method: tagVocab(tags.method) },
     reviews: Array.isArray(reviews) ? reviews.filter((r) => r && r.id && r.quote).map(reviewOf) : [],
   };
 }

@@ -1,17 +1,22 @@
 /* ─────────────────────────────────────────────────────────────────────────
-   Pages with a sticky bar inside the page (the therapist profile, story 3.2).
+   Pages with a sticky bar inside the page: the therapist profile (story 3.2),
+   Home's search and chips and the listing's bar and chips (D2.6).
 
-   globals.css sets `overflow-x: hidden !important` on <body> below 769 px
-   (the Android swipe fix). That makes <body> a scroll container, and
-   position: sticky inside it then sticks to a box that never scrolls, so it
-   never sticks. `clip` hides the same overflow without making a scroll
-   container. !important only to beat the globals rule (which this story may
-   not edit); it applies only while such a page is on screen. Was the injected
-   `body:has(.tpf)` rule in profile2.css.js.
+   globals.css sets `overflow-x: hidden` on <html> and <body> (and again with
+   !important below 769 px, the Android swipe fix). With <html> not visible,
+   <body>'s overflow is not passed to the viewport, so <body> becomes a scroll
+   container that never scrolls (it grows with the page), and position: sticky
+   inside it sticks to that box: it never sticks. `clip` hides the same overflow
+   without making a scroll container. !important only to beat the globals rule
+   (which may not be edited); it applies only while such a page is on screen.
+   Was the injected `body:has(.tpf)` rule in profile2.css.js.
 
-   Loaded by app/service-page/layout.js.
+   A page opts in with data-k-sticky-page on an element of its own. Loaded by
+   app/service-page/layout.js, app/page.js (Home) and
+   app/book-malayali-psychologists/layout.js.
    ───────────────────────────────────────────────────────────────────────── */
 
-body:has([data-therapist-profile]) {
+body:has([data-therapist-profile]),
+body:has([data-k-sticky-page]) {
   overflow-x: clip !important;
 }

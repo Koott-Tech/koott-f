@@ -19,8 +19,8 @@
  *   badges        TrustBadges: Expert Clinicians, 1M+, 46k+ between laurels
  *                 (10699:14615; homeContent HOME_STATS 'badges')
  *   therapists    the list section (D2.3): its h2, the search and the chips
- *                 (homeChips: Filters / Concerns / Expertise / Language /
- *                 Availability), a card per therapist, soonest free time first;
+ *                 (TherapistFilters, the listing's own: Filters / Concerns /
+ *                 Expertise / Language / Availability), a card per therapist, soonest free time first;
  *                 View all therapists. "Consult a therapist" scrolls here; once
  *                 the search reaches the bar, the bar tucks away and the search
  *                 and chips pin at the top (bookingView), a full-screen, ready
@@ -50,7 +50,6 @@
  */
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { UNSAFE_PortalProvider } from 'react-aria';
 import { scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -72,15 +71,13 @@ import AuthModal from '@/components/features/login/AuthModal';
 import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
 import { staffDestination } from '@/lib/staffRoles';
 import { TherapistCard } from '@/components/composites/TherapistCard';
-import { FilterChipRow } from '@/components/composites/FilterChipRow';
 import { TopBar } from '@/components/composites/TopBar';
-import { FilterSheet, countIn, isEmptySelection } from '@/components/composites/FilterSheet';
-import { PRICE_BANDS } from '@/lib/filters/priceBands';
-import { AVAILABILITY_OPTIONS, expertiseOptions, languageOptions, matchesFilters } from '@/lib/filters/therapistFilters';
+import { isEmptySelection } from '@/components/composites/FilterSheet';
+import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
+import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
 import { listingHref } from '@/lib/filters/listingUrl';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
-import { QUALIFICATION, qualificationOptions } from '@/lib/filters/qualifications';
 import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
@@ -97,8 +94,7 @@ import AboutCard from './AboutCard';
 import LatestArticles from './LatestArticles';
 import HomeFaq from './HomeFaq';
 import HomeCta from './HomeCta';
-import { HOME_LIST_H2, promiseIndex, statsFor } from './homeContent';
-import { HOME_CHIPS, SEARCH_HINT, SHEET_PANES, paneForChip } from './homeChips';
+import { HOME_LIST_H2, SEARCH_HINT, promiseIndex, statsFor } from './homeContent';
 import { bookingViewScrollY, isBookingView } from './bookingView';
 import s from './Home.module.css';
 import { Logo } from '@/components/primitives/Logo';
@@ -194,7 +190,6 @@ export default function Home({ initial = null, sections = null }) {
   const status = loadStatus === 'loading' && listRead.error ? 'error' : loadStatus;
   const [query, setQuery] = useState('');
   const [applied, setApplied] = useState({});
-  const [sheet, setSheet] = useState({ open: false, on: null });
   const [menuOpen, setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const skinRef = useRef(null);
@@ -326,13 +321,13 @@ export default function Home({ initial = null, sections = null }) {
     setAuthOpen(true);
   }, [authLoading, isConfirming, user, isAuthenticated]);
 
-  /* The list in its booking view: the search's resting place one bar's height
-     from the top, so the band pins as the bar leaves (bookingView). */
+  /* The list in its booking view: the search's resting place at the top of the
+     screen, where the pinned band shows once the bar has tucked away, so the
+     first card sits right under the chips (bookingView, D2.6). */
   function scrollToBookingView() {
     const mark = pinMarkRef.current;
     if (!mark) return;
-    const barHeight = siteBarRef.current?.offsetHeight || 0;
-    scrollToY(bookingViewScrollY({ markDocY: mark.getBoundingClientRect().top + window.scrollY, barHeight }));
+    scrollToY(bookingViewScrollY({ markDocY: mark.getBoundingClientRect().top + window.scrollY, pinnedTop: 0 }));
   }
 
   const closeFollowUp = useCallback(() => {
@@ -356,20 +351,17 @@ export default function Home({ initial = null, sections = null }) {
 
   const cards = useMemo(() => rows.map(toListCard), [rows]);
 
-  /* The filter sheet's panes: Concerns from koott-b's Expertise vocabulary (3.13,
-     F1), Expertise from the listed therapists' roles and degrees (D5.1, F2), the
-     languages some listed therapist speaks, Availability, the fixed price bands. */
-  const panes = useMemo(() => {
-    const expertise = expertiseOptions(initial?.expertise, cards);
-    const panesBy = {
-      expertise,
-      [QUALIFICATION]: qualificationOptions(cards),
-      language: languageOptions(cards),
-      availability: AVAILABILITY_OPTIONS,
-      price: PRICE_BANDS.map(({ value, label }) => ({ value, label })),
-    };
-    return SHEET_PANES.map((p) => ({ id: p.id, label: p.label, options: panesBy[p.id] }));
-  }, [cards, initial?.expertise]);
+  /* The filter's panes, the listing's own (D2.6, composites/TherapistFilters):
+     Concerns from koott-b's Expertise vocabulary (+ Child & teen), Expertise from
+     the listed therapists' roles and degrees, Approaches, the languages some
+     listed therapist speaks, Availability, the price bands and Mode. An older
+     server copy without `vocab` still has its Expertise vocabulary. */
+  const vocab = initial?.vocab || null;
+  const legacyExpertise = initial?.expertise || null;
+  const panes = useMemo(
+    () => buildFilterPanes(cards, vocab || { expertise: legacyExpertise }),
+    [cards, vocab, legacyExpertise],
+  );
   const expertiseLabel = useMemo(() => labelsOf(panes.find((p) => p.id === 'expertise').options), [panes]);
 
   const visible = useMemo(() => cards.filter((c) => {
@@ -382,20 +374,17 @@ export default function Home({ initial = null, sections = null }) {
 
   const promiseAt = status === 'ready' ? promiseIndex(visible.length) : -1;
 
-  // Each chip counts what is applied in the pane it opens (homeChips' mapping).
-  const chips = HOME_CHIPS.map((c) => ({ id: c.id, label: c.label, count: countIn(applied, c.pane) }));
-  const openSheet = (on) => setSheet({ open: true, on });
-  // A chip's id → its pane (null: the whole sheet, as "Filters").
-  const openChip = (id) => openSheet(id == null ? null : paneForChip(id));
-  const applyFilters = (next, changed) => {
+  // TherapistFilters sends filter_applied (one per changed pane, as on the listing).
+  const applyFilters = (next) => {
     setApplied(next);
     setHomeFilters(next);
-    // One event per changed category (the same event the listing sends).
-    changed.forEach((id) => track('filter_applied', { filter: id, value: (next[id] || []).join(',') }));
   };
   const clearAll = () => {
     setQuery('');
-    if (!isEmptySelection(applied)) applyFilters({}, Object.keys(applied));
+    if (isEmptySelection(applied)) return;
+    const changed = Object.keys(applied);
+    applyFilters({});
+    changed.forEach((id) => track('filter_applied', { filter: id, value: 'Any' }));
   };
 
   /* The booking view (D2.3, H3; lib: ./bookingView). Once the search has come up
@@ -455,7 +444,7 @@ export default function Home({ initial = null, sections = null }) {
 
   return (
     <div className={clsx(s.root, homeFontVariables)}>
-      <div className={s.page} data-k-skin="dec12" ref={skinRef}>
+      <div className={s.page} data-k-skin="dec12" ref={skinRef} data-k-sticky-page="">
 
         {/* ───────────────── bar, hero and trust badges (D2.5, 10699:12890) ───────────────── */}
         <header className={s.siteBar} ref={siteBarRef}>{bar}</header>
@@ -473,7 +462,14 @@ export default function Home({ initial = null, sections = null }) {
             <div className={s.finderSearch}>
               <Search query={query} onQuery={setQuery} />
             </div>
-            <FilterChipRow chips={chips} onOpen={openChip} className={s.chipRow} />
+            {/* The one therapist filter (D2.6): the listing's chips, sheet and panes. */}
+            <TherapistFilters
+              panes={panes}
+              applied={applied}
+              onApply={applyFilters}
+              getPortalContainer={() => skinRef.current}
+              className={s.chipRow}
+            />
           </div>
 
           {/* The cards. */}
@@ -596,18 +592,6 @@ export default function Home({ initial = null, sections = null }) {
 
         {/* ───────────────── take the first step: over the footer ───────────────── */}
         <HomeCta />
-
-        {/* Overlays portal into the scope, so they take its 12 Dec look (story 1.6). */}
-        <UNSAFE_PortalProvider getContainer={() => skinRef.current}>
-          <FilterSheet
-            isOpen={sheet.open}
-            onOpenChange={(open) => setSheet((v) => ({ ...v, open }))}
-            panes={panes}
-            applied={applied}
-            openOn={sheet.on}
-            onApply={applyFilters}
-          />
-        </UNSAFE_PortalProvider>
       </div>
 
       {/* The site menu (story 2.1): its Log in opens Home's own login sheet below. */}

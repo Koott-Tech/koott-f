@@ -1,62 +1,20 @@
 /**
- * The therapist listing's filter state (story 4.1): its panes, its chips, how a
- * URL's values are matched to the panes' options, and what an Apply reports.
+ * The therapist listing's filter state (story 4.1): how a URL's values are
+ * matched to the panes' options (the panes and chips themselves are the shared
+ * TherapistFilters', D2.6).
  * Plain functions, unit-tested in __tests__/listingState.test.js.
  */
 
 import { LISTING_PARAMS, LEGACY_CONDITION_PARAM, SEARCH_PARAM, CONCERN_PARAM } from '@/lib/filters/listingUrl';
-import { PRICE_BANDS } from '@/lib/filters/priceBands';
-import { CHILD_TEEN, CHILD_TEEN_LABEL } from '@/lib/filters/childTeen';
-import {
-  AVAILABILITY_OPTIONS, approachOptions, expertiseOptions, languageOptions, modeOptions,
-} from '@/lib/filters/therapistFilters';
-import { QUALIFICATION, qualificationOptions } from '@/lib/filters/qualifications';
 
-/**
- * The sheet's rail, in order (F5; D5.1): pane id (= URL parameter) and label.
- * F1: the pane with id `expertise` (today's Expertise list) is labelled
- * Concerns, and the old Conditions pane is gone. F2: `qualification` is the
- * new Expertise pane (Role and Degree).
- */
-export const PANES = [
-  { id: 'expertise', label: 'Concerns' },
-  { id: QUALIFICATION, label: 'Expertise' },
-  { id: 'approach', label: 'Approaches' },
-  { id: 'language', label: 'Languages' },
-  { id: 'availability', label: 'Availability' },
-  { id: 'price', label: 'Price' },
-  { id: 'mode', label: 'Mode' },
-];
-
-/** The chip row (frame 10213:7186): Concerns (the pane once called Expertise, D5.1) · Language · Availability · Price. */
-export const CHIPS = [
-  { id: 'expertise', label: 'Concerns' },
-  { id: 'language', label: 'Language' },
-  { id: 'availability', label: 'Availability' },
-  { id: 'price', label: 'Price' },
-];
+/* The panes, the chips, the pane builder and the analytics label are the one
+   therapist filter's (D2.6), shared with Home: composites/TherapistFilters. */
+export {
+  FILTER_PANES as PANES, FILTER_CHIPS as CHIPS, buildFilterPanes as buildPanes, eventValue,
+} from '@/components/composites/TherapistFilters/filterConfig';
 
 /** Cards per batch, and the "Load more" step (Q7). */
 export const BATCH = 12;
-
-/**
- * The panes with their options, from the cards (lib/therapistCards
- * toListCard) and the /tags vocabularies ({ expertise, method }).
- * Concerns ends with "Child & teen" (F5). Expertise offers only the roles and
- * degrees some therapist has, each option with its group ("Role" / "Degree").
- */
-export function buildPanes(cards, vocab = {}) {
-  const options = {
-    expertise: [...expertiseOptions(vocab.expertise, cards), { value: CHILD_TEEN, label: CHILD_TEEN_LABEL }],
-    [QUALIFICATION]: qualificationOptions(cards),
-    approach: approachOptions(vocab.method, cards),
-    language: languageOptions(cards),
-    availability: AVAILABILITY_OPTIONS,
-    price: PRICE_BANDS.map(({ value, label }) => ({ value, label })),
-    mode: modeOptions(cards),
-  };
-  return PANES.map((p) => ({ ...p, options: options[p.id] }));
-}
 
 const key = (v) => String(v || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
 
@@ -113,15 +71,6 @@ export function urlSelection({ selection = {}, conditions = [] } = {}, panes, vo
   const concerns = concernsForConditions(conditions, panes, vocab);
   if (!concerns.length) return kept;
   return { ...kept, expertise: [...new Set([...(kept.expertise || []), ...concerns])] };
-}
-
-/** The analytics label for one pane's applied values: "Anxiety, OCD", "Any" when none (≤ 60 characters). */
-export function eventValue(selection, paneId, panes) {
-  const pane = (panes || []).find((p) => p.id === paneId);
-  const labels = (selection?.[paneId] || []).map((v) => pane?.options.find((o) => o.value === v)?.label || v);
-  const text = labels.join(', ').replace(/[<>{}]/g, '');
-  if (!text) return 'Any';
-  return text.length > 60 ? `${text.slice(0, 59)}…` : text;
 }
 
 /** Every parameter the listing reads, the old `condition` included. */

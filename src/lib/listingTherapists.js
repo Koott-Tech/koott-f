@@ -18,23 +18,11 @@
  */
 
 import { publicApi } from '@/lib/api/public';
-import { LIST_TTL_S, ORDER_TTL_S, TAGS_TTL_S } from '@/lib/homeTherapists';
+import { LIST_TTL_S, ORDER_TTL_S, TAGS_TTL_S, tagVocab as vocab } from '@/lib/homeTherapists';
 
 export const LISTING_ORDER = 'booking';
 
 const quiet = (promise) => promise.catch(() => null);
-
-/** A /tags vocabulary kind as the pane builders read it. */
-const vocab = (rows) => (Array.isArray(rows)
-  ? rows.filter((r) => r && r.value).map((r) => ({
-    value: r.value,
-    label: r.label,
-    sortOrder: r.sortOrder ?? 0,
-    isActive: r.isActive !== false,
-    // Expertise rows only: the conditions each stands for (koott-b 0048); D5.1 maps old ?condition= links with it.
-    ...(Array.isArray(r.conditions) ? { conditions: r.conditions } : {}),
-  }))
-  : []);
 
 /** → { list, order, at, vocab: { condition, expertise, method } } */
 export async function getListingTherapists() {
