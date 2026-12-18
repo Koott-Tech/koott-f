@@ -151,6 +151,13 @@ const isAuthEndpoint = (endpoint: string): boolean =>
 const notApiError = (e: unknown): boolean => !(e instanceof ApiError);
 
 /**
+ * 403s koott-b answers as a refusal of what was asked, not as "you are not signed
+ * in" (story 8.2: booking from a plan): the client stays signed in and sees
+ * koott-b's message. Every other 403 still ends the session, as before.
+ */
+export const REFUSAL_403_CODES: ReadonlySet<string> = new Set(['PLAN_NOT_FOR_THERAPIST', 'NOT_YOUR_PLAN']);
+
+/**
  * lib/backendApi's handleResponse, as it behaved: the backend's message where
  * there is one (with status, code, kind, field errors and the 400 list), a
  * sign-out on a 401/403 that is not a login, and its fixed wording otherwise.
@@ -175,6 +182,10 @@ async function readAppAnswer(response: Response, endpoint: string, silent: boole
         throw new ApiError(error?.message || error?.error || 'Authentication failed', {
           status, requestId, ...envelopeFields(error, status), body: error,
         });
+      }
+
+      if (status === 403 && REFUSAL_403_CODES.has(String(error?.code))) {
+        throw apiErrorFrom(status, error, requestId, `HTTP error! status: ${status}`);
       }
 
       if ((status === 401 || status === 403) && !isAuthEndpoint(endpoint)) {

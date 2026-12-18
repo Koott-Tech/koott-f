@@ -162,6 +162,23 @@ describe("request profile 'app' (was lib/backendApi)", () => {
     await expect(appRequest('/auth/login', { method: 'POST', silent: true })).rejects.toMatchObject({ message: 'Wrong password', status: 401 });
   });
 
+  it('a 403 refusal koott-b names (a plan not for this therapist, not yours) keeps the client signed in with its message', async () => {
+    storeAuthData({ user: { id: 1 }, remember: true });
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce(answer(403, { success: false, code: 'PLAN_NOT_FOR_THERAPIST', message: "This plan can't be used with this therapist." }))
+      .mockResolvedValueOnce(answer(403, { success: false, code: 'NOT_YOUR_PLAN', message: "This plan isn't on your account." }))
+      .mockResolvedValueOnce(answer(403, { success: false, code: 'FORBIDDEN', message: 'Forbidden' }));
+    await expect(appRequest('/clients/book-remaining-session', { method: 'POST', silent: true })).rejects.toMatchObject({
+      status: 403, code: 'PLAN_NOT_FOR_THERAPIST', message: "This plan can't be used with this therapist.",
+    });
+    await expect(appRequest('/clients/book-remaining-session', { method: 'POST', silent: true })).rejects.toMatchObject({ status: 403, code: 'NOT_YOUR_PLAN' });
+    expect(localStorage.getItem('userData')).not.toBeNull();
+    expect(localStorage.getItem('auth_error')).toBeNull();
+    // Any other 403 still ends the session, as before.
+    await expect(appRequest('/clients/profile', { silent: true })).rejects.toMatchObject({ status: 403, message: 'Authentication failed' });
+    expect(localStorage.getItem('userData')).toBeNull();
+  });
+
   it('a 401 is not retried with another token (there is none): one call, then the session ends', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     storeAuthData({ user: { id: 1 }, remember: true });
