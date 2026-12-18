@@ -180,7 +180,7 @@ describe('koott-b accepted (201): the email goes (12.2)', () => {
     expect(resendCalls()).toHaveLength(0);
   });
 
-  test('Resend fails after the lead was saved: 502 as today (H-held)', async () => {
+  test('Resend fails after the lead was saved: 502 as today (H122)', async () => {
     backend({ mail: () => answer(422, { message: `invalid reply_to ${form.email}` }) });
     load({ resend: true });
     const res = await call();
