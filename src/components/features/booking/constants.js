@@ -69,6 +69,18 @@ export function someoneProblem(v) {
   return '';
 }
 
+/** D4.2 (B3): someoneProblem's rules per field (theirName | relationship | theirAge),
+    for errors under each field; null when the field is fine. */
+export function someoneFieldErrors(v) {
+  const name = String(v?.name || '').trim();
+  const rel = String(v?.relationship || '').trim();
+  return {
+    theirName: name.length < 1 || [...name].length > 80 ? 'Please enter their name.' : null,
+    relationship: rel.length < 1 || rel.length > 40 ? 'Please choose how they are related to you.' : null,
+    theirAge: !/^\s*\d{1,3}\s*$/.test(String(v?.age ?? '')) || Number(v.age) > 120 ? 'Please enter their age (0 to 120).' : null,
+  };
+}
+
 /** The order body's bookingFor (3.14's shape), or undefined for Myself. */
 export const bookingForBody = (who, someone) => (who === 'someone'
   ? { name: someone.name.trim(), relationship: someone.relationship.trim(), age: Number(someone.age) }

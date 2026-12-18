@@ -127,7 +127,7 @@
 }
 
 /* Press: scale .97 (km-press). Not while busy or disabled. */
-.button[data-pressed]:not([data-pending]):not([data-disabled]),
+.button[data-pressed]:not([data-pending]):not([data-disabled]):not([aria-disabled='true']),
 .button[data-preview='pressed'] { transform: scale(0.97); }
 
 /* Keyboard focus: the 2px focus-outline with a 2px offset. */
@@ -145,6 +145,15 @@
   box-shadow: none;
   color: var(--color-k-text-disabled);
   cursor: default;
+}
+
+/* softDisabled (D4.2, B3): the disabled look, still pressable. Doubled class so it
+   also wins over the hover fills above. */
+.button.button[aria-disabled='true'] {
+  background: var(--color-k-action-disabled);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-k-text-disabled);
 }
 
 /* Loading: the label stays (keeps the width and the accessible name) but is

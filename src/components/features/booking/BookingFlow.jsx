@@ -26,6 +26,8 @@ import SlotUnavailablePopup from '@/components/features/booking/SlotUnavailableP
 import PhoneOtpFlow from '@/components/features/login/PhoneOtpFlow';
 import { StepHeader } from '@/components/composites/StepHeader';
 import { Button } from '@/components/primitives/Button';
+import { useFormErrors } from '@/components/primitives/Field';
+import { aboutFieldErrors } from '@/components/features/login/AboutYouForm';
 import { analyticsContext, track, trackPopup } from '@/analytics';
 import { bookingBill } from '@/lib/bookingPrice';
 import { whatsappUrl } from '@/lib/contact';
@@ -34,7 +36,7 @@ import { zoneById } from '@/lib/bookingZones';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { inr } from '@/lib/format';
 import { SESSION_LENGTH_LABEL, dateLabel, timeLabel, zoneLabel } from '@/lib/sessionSlots';
-import { readType } from './constants';
+import { readType, someoneFieldErrors } from './constants';
 import { useBookingFlow } from './useBookingFlow';
 import { BookingSummary } from './BookingSummary';
 import { TypeStep } from './steps/TypeStep';
@@ -71,6 +73,8 @@ export default function BookingFlow({ slug }) {
   // D4.1 (B1): Continue / Pay just above the on-screen keyboard (iOS), and the
   // focused field scrolled clear of the keyboard and the bar.
   useKeyboardInset({ revealFocused: true });
+  // D4.2 (B3): Booking for's errors, each under its field.
+  const aboutForm = useFormErrors();
 
   const root = (children, review = false) => (
     <div
@@ -216,6 +220,7 @@ export default function BookingFlow({ slug }) {
             emailLocked={f.emailLocked} askEmail={f.askEmail}
             who={f.who} onWho={(w) => { f.setAboutErr(''); f.setWho(w); }}
             someone={f.someone} onSomeone={(v) => { f.setAboutErr(''); f.setSomeone(v); }}
+            form={aboutForm}
           />
           {f.nonClientSignedIn && (
             <p className={b.error}>
@@ -226,7 +231,23 @@ export default function BookingFlow({ slug }) {
           {f.aboutErr && <p className={b.error} role="alert">{f.aboutErr}</p>}
         </div>
         <div className={b.bar} data-k-kb-bar="">
-          <Button size="lg" fullWidth isDisabled={!f.aboutReady || f.aboutBusy} loading={f.aboutBusy} onPress={f.continueAbout}>
+          {/* D4.2 (B3): looks disabled until the details are complete but stays pressable:
+              a press shows every error and focuses the first; continueAbout only runs
+              (and still checks everything itself) when none is left. */}
+          <Button
+            size="lg" fullWidth
+            isDisabled={f.aboutBusy || f.nonClientSignedIn}
+            softDisabled={!f.aboutReady}
+            loading={f.aboutBusy}
+            onPress={() => {
+              const errors = {
+                ...aboutFieldErrors(f.about, { showEmail: f.askEmail, emailLocked: f.emailLocked }),
+                ...(f.who === 'someone' ? someoneFieldErrors(f.someone) : {}),
+              };
+              if (!aboutForm.check(errors)) return;
+              f.continueAbout();
+            }}
+          >
             {f.aboutBusy ? 'Saving…' : 'Continue'}
           </Button>
         </div>

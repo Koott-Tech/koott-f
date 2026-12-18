@@ -21,12 +21,17 @@ export const BUTTON_PREVIEW_STATES = ['hover', 'pressed', 'focus'];
  *
  * Kinds: primary (one per screen), secondary, quiet, ghost, danger (Cancel
  * booking only), book (the lime Book on the therapist card only).
+ *
+ * `softDisabled` (D4.2, B3): drawn as disabled and marked aria-disabled, but
+ * still pressed: onPress runs, so a form's Continue can show every error and
+ * focus the first instead of doing nothing. The caller must not submit then.
  */
 export function Button({
   kind = 'primary',
   size = 'md',
   loading = false,
   isDisabled = false,
+  softDisabled = false,
   iconStart,
   iconEnd,
   fullWidth = false,
@@ -38,6 +43,8 @@ export function Button({
 }) {
   const iconSize = size === 'sm' ? 16 : 20;
   const classes = clsx(styles.button, styles[kind], styles[size], fullWidth && styles.full, className);
+  // D4.2 (B3): looks disabled, stays pressable (aria-disabled): the press explains what is missing.
+  const soft = softDisabled && !isDisabled ? { 'aria-disabled': true } : {};
   const preview = previewState ? { 'data-preview': previewState } : {};
   const content = (
     <>
@@ -64,6 +71,7 @@ export function Button({
       isPending={loading}
       className={classes}
       {...preview}
+      {...soft}
       {...rest}
     >
       {content}

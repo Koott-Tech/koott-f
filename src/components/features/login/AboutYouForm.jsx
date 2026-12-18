@@ -18,9 +18,15 @@
  * `showEmail={false}` leaves Email out (Booking for, when the account already has one;
  * story 3.3, Q11). Without it the form draws as before.
  * `idPrefix` is kept for callers; react-aria names the fields itself.
+ *
+ * D4.2 (B3): pass `form` (the caller's useFormErrors()) and each field is checked
+ * when it is left, its error under it, re-checked as it is typed in once it shows
+ * one. The caller's Continue stays pressable (Button softDisabled) and runs
+ * `form.check(aboutFieldErrors(value, { showEmail, emailLocked }))` first: every
+ * error shows and the first field gets focus. Field names: name, year, email.
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Icon } from '@/components/primitives/Icon';
 import clsx from 'clsx';
 import { Input } from '@/components/primitives/Input';
@@ -49,6 +55,28 @@ export function aboutProblem(v) {
 }
 export const aboutValid = (v) => !aboutProblem(v);
 
+export const EMAIL_HINT = 'Enter a valid email, like name@example.com';
+
+/** D4.2: one field's message (name | year | email), or null when it is fine. */
+export function aboutFieldError(field, v) {
+  if (field === 'name') return String(v?.name || '').trim().length < 2 ? 'Please enter your name.' : null;
+  if (field === 'year') {
+    const age = ageFromYear(v?.year);
+    if (age == null) return 'Please choose your year of birth.';
+    if (age < MIN_AGE || age > MAX_AGE) return `You need to be ${MIN_AGE} or older to book. Please choose your year of birth.`;
+    return null;
+  }
+  if (field === 'email') return isEmail(v?.email) ? null : EMAIL_HINT;
+  return null;
+}
+
+/** D4.2: the message of every field the form draws and the visitor can change. */
+export function aboutFieldErrors(v, { showEmail = true, emailLocked = false } = {}) {
+  const errors = { name: aboutFieldError('name', v), year: aboutFieldError('year', v) };
+  if (showEmail && !emailLocked) errors.email = aboutFieldError('email', v);
+  return errors;
+}
+
 const GENDER_ITEMS = GENDERS.map((g) => ({ id: g, label: g }));
 
 /** A read-only field with the lock at its end. */
@@ -61,9 +89,21 @@ function Locked({ children }) {
   );
 }
 
-export default function AboutYouForm({ value, onChange, contact = '', emailLocked = false, showEmail = true }) {
+export default function AboutYouForm({ value, onChange, contact = '', emailLocked = false, showEmail = true, form }) {
   const v = value || EMPTY_ABOUT;
-  const set = (k) => (next) => onChange?.({ ...v, [k]: next == null ? '' : String(next) });
+  const latest = useRef(v);
+  useEffect(() => { latest.current = v; });
+  const set = (k) => (next) => {
+    const nextValue = { ...v, [k]: next == null ? '' : String(next) };
+    onChange?.(nextValue);
+    form?.recheck(k, aboutFieldError(k, nextValue)); // only once it shows an error
+  };
+  // Leaving a field shows its error. A Select is "left" when its list closes; the
+  // check waits a tick so a choice just made has reached `value`.
+  const leave = (k) => () => form?.show(k, aboutFieldError(k, latest.current));
+  const leaveList = (k) => (isOpen) => { if (!isOpen && form) setTimeout(leave(k), 0); };
+  const bind = (k) => (form ? { ...form.field(k), onBlur: leave(k) } : {});
+  const yearErr = form?.errors?.year;
   const years = useMemo(() => {
     const y = thisYear();
     return Array.from({ length: MAX_AGE - MIN_AGE + 1 }, (_, i) => {
@@ -82,6 +122,7 @@ export default function AboutYouForm({ value, onChange, contact = '', emailLocke
       placeholder="you@example.com"
       value={v.email}
       onChange={set('email')}
+      {...(emailLocked ? {} : bind('email'))}
       isReadOnly={emailLocked}
       inputClassName={clsx(styles.box, emailLocked && styles.fixed)}
     />
@@ -89,7 +130,7 @@ export default function AboutYouForm({ value, onChange, contact = '', emailLocke
 
   return (
     <div className={styles.form} data-about-you="">
-      <Input label="Your name" autoComplete="name" placeholder="Ananya" value={v.name} onChange={set('name')} inputClassName={styles.box} />
+      <Input label="Your name" autoComplete="name" placeholder="Ananya" value={v.name} onChange={set('name')} {...bind('name')} inputClassName={styles.box} />
       <div className={styles.year}>
         <Select
           label="Year of birth"
@@ -97,9 +138,12 @@ export default function AboutYouForm({ value, onChange, contact = '', emailLocke
           items={years}
           selectedKey={ageOk ? v.year : null}
           onSelectionChange={set('year')}
+          onOpenChange={leaveList('year')}
           triggerClassName={styles.box}
           isRequired
-          isInvalid={age != null && !ageOk}
+          inputRef={form ? form.field('year').inputRef : undefined}
+          errorMessage={yearErr || undefined}
+          isInvalid={Boolean(yearErr) || (age != null && !ageOk)}
           valueText={(item) => (
             <span className={styles.yearValue}>
               <span>{item.label}</span>
@@ -108,7 +152,7 @@ export default function AboutYouForm({ value, onChange, contact = '', emailLocke
           )}
         />
         {/* A year saved on an older account can fall outside the list. */}
-        {age != null && !ageOk && (
+        {age != null && !ageOk && !yearErr && (
           <p className={fieldStyles.error} role="alert">You need to be {MIN_AGE} or older to book. Please choose your year of birth.</p>
         )}
       </div>

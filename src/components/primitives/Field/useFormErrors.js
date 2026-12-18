@@ -21,6 +21,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * `field(name)` gives `isInvalid`, `errorMessage` and `inputRef` for any of
  * the field parts (Input, TextArea, OtpField, PhoneField, Select). `check`
  * takes { name: message | null } and returns true when there is no message.
+ *
+ * Checking on blur (D4.2, B3): `show(name, message | null)` when a field is
+ * left; `recheck(name, message | null)` on every change, which only updates a
+ * field already showing an error (so it clears as soon as it is fixed);
+ * `reset()` forgets them all.
  */
 export function useFormErrors() {
   const [errors, setErrors] = useState({});
@@ -48,6 +53,33 @@ export function useFormErrors() {
     return Object.keys(next).length === 0;
   }, []);
 
+  /** D4.2 (B3): a field was left: show its message, or clear it (null). */
+  const show = useCallback((name, message) => {
+    setErrors((current) => {
+      if (message) return current[name] === message ? current : { ...current, [name]: message };
+      if (!current[name]) return current;
+      const { [name]: _gone, ...rest } = current;
+      return rest;
+    });
+  }, []);
+
+  /** D4.2 (B3): while typing, re-check only a field that already shows an error,
+      so the error goes as soon as the value is fixed (and never appears mid-typing). */
+  const recheck = useCallback((name, message) => {
+    setErrors((current) => {
+      if (!current[name]) return current;
+      if (message) return current[name] === message ? current : { ...current, [name]: message };
+      const { [name]: _gone, ...rest } = current;
+      return rest;
+    });
+  }, []);
+
+  /** Forget every error (a form that starts again). */
+  const reset = useCallback(() => {
+    pending.current = {};
+    setErrors((current) => (Object.keys(current).length ? {} : current));
+  }, []);
+
   const clear = useCallback((name) => {
     setErrors((current) => {
       if (!current[name]) return current;
@@ -66,5 +98,5 @@ export function useFormErrors() {
     invalid[0]?.focus();
   }, [attempt]); // only on a new attempt, not when an error clears while typing
 
-  return { errors, field, check, clear };
+  return { errors, field, check, clear, show, recheck, reset };
 }

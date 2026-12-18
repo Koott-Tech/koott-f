@@ -43,7 +43,8 @@ import { OtpField } from '@/components/primitives/OtpField';
 import { Sheet } from '@/components/primitives/Sheet';
 import { checkoutApi } from '@/lib/api/client';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
-import AboutYouForm, { EMPTY_ABOUT, aboutProblem, aboutValid } from './AboutYouForm';
+import { useFormErrors } from '@/components/primitives/Field';
+import AboutYouForm, { EMPTY_ABOUT, aboutFieldErrors, aboutProblem, aboutValid } from './AboutYouForm';
 import styles from './PhoneOtpFlow.module.css';
 
 // SMS has a backend channel now: test mode takes the test code; real mode answers
@@ -128,6 +129,9 @@ export default function PhoneOtpFlow({
   const [about, setAbout] = useState(EMPTY_ABOUT);
   // D4.1 (B1): the sheet's foot rides above the iOS keyboard while the sheet is open.
   useKeyboardInset({ enabled: live && !isPage });
+  // D4.2 (B3): "A little about you" shows each field's error under it.
+  const aboutForm = useFormErrors();
+  const resetAboutErrors = aboutForm.reset;
   const firstBox = useRef(null);
   const aboutBox = useRef(null);
   const sent = useRef(false); // a code went out: the countdown running out opens the chooser
@@ -143,7 +147,8 @@ export default function PhoneOtpFlow({
     setStep('phone'); setChannel('whatsapp'); setLen(CODE_LEN); setCode('');
     setErr(''); setWrong(false); setChoosing(false); setNote(''); setBusy(false);
     setVerified(null); setAbout(EMPTY_ABOUT); sent.current = false;
-  }, [live]);
+    resetAboutErrors();
+  }, [live, resetAboutErrors]);
 
   useEffect(() => {
     if (!left) return undefined;
@@ -385,6 +390,7 @@ export default function PhoneOtpFlow({
             value={about}
             onChange={(v) => { setErr(''); setAbout(v); }}
             contact={verified?.phone ? full : ''}
+            form={aboutForm}
           />
         </div>
         {err ? <Problem>{err}</Problem> : null}
@@ -392,7 +398,14 @@ export default function PhoneOtpFlow({
     );
     foot = (
       <div className={styles.foot}>
-        <Button size="lg" fullWidth isDisabled={!aboutValid(about)} loading={busy} onPress={createAccount}>Continue</Button>
+        {/* D4.2 (B3): looks disabled until complete, but a press shows every error
+            and focuses the first; the account is only created when none is left. */}
+        <Button
+          size="lg" fullWidth softDisabled={!aboutValid(about)} loading={busy}
+          onPress={() => { if (aboutForm.check(aboutFieldErrors(about))) createAccount(); }}
+        >
+          Continue
+        </Button>
       </div>
     );
   }

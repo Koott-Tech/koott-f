@@ -205,10 +205,19 @@ describe('PhoneOtpFlow', () => {
 
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Ravi' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ravi@example.com' } });
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    // D4.2 (B3): looks disabled but stays pressable; a press shows the missing year and
+    // moves focus to it, and creates no account.
+    const cont = screen.getByRole('button', { name: 'Continue' });
+    expect(cont).toHaveAttribute('aria-disabled', 'true');
+    expect(cont).toBeEnabled();
+    await pressContinue();
+    expect(await screen.findByText('Please choose your year of birth.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Year of birth/ })).toHaveFocus());
+    expect(calls).toHaveLength(2);
     await choose('Year of birth', String(year - 30));
     expect(screen.getByText('You are 30 years old')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+    expect(screen.queryByText('Please choose your year of birth.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Continue' })).not.toHaveAttribute('aria-disabled');
 
     answers.push(ok({ auth: { user: { id: 'U2' } }, created: true }));
     await pressContinue();
