@@ -15,7 +15,8 @@ import s from './FirstSession.module.css';
 
 export default function FirstSession() {
   return (
-    <section className={s.section} aria-labelledby="home-first-session">
+    // id "how": the header and menu's "How it works" (/#how) land here, as on the old section.
+    <section className={s.section} id="how" aria-labelledby="home-first-session">
       <div className={s.head}>
         <h2 className={s.title} id="home-first-session">{F.title[0]}<br />{F.title[1]}</h2>
         <p className={s.lead}>{F.lead}</p>
