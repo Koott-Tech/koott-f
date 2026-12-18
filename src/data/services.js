@@ -169,7 +169,7 @@ export const SERVICE_CARDS = [
       title: 'Psychiatry (Online)', // copy review
       text: 'Evaluation, diagnosis and medication management for conditions like depression, anxiety, mood disorders and more, along with continuing support.', // copy review (Figma 10454:8237)
       tile: 'circle',
-      by: 'Psychiatrist (MD)', // copy review (2 demo psychiatrists have no degree: check "MD")
+      by: 'Psychiatrist', // copy review (D8: no degree stated; the data may not hold one, 2 demo psychiatrists have none)
       action: 'Book Psychiatry', // copy review
     },
   },
