@@ -10,25 +10,21 @@
  * - Scrollable panels (sheets, menus, carousels) scroll themselves (allowNestedScroll),
  *   and anything inside a dialog or marked data-lenis-prevent is never smoothed.
  * - While a sheet or modal locks the page (overflow:hidden on <html> or <body>),
- *   wheel input is left to the browser so the page underneath stays put.
+ *   wheel input is left to the browser so the page underneath stays put. The lock
+ *   is kept by lib/smoothScroll watchPageLock (re-read only when <html>/<body>
+ *   change), never read from computed styles on each wheel event (D7b).
  */
 
 import { useEffect } from 'react';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
-import { setLenis } from '@/lib/smoothScroll';
-
-const locked = () => {
-  const b = document.body;
-  const h = document.documentElement;
-  return b.style.overflow === 'hidden' || h.style.overflow === 'hidden'
-    || getComputedStyle(b).overflowY === 'hidden' || getComputedStyle(h).overflowY === 'hidden';
-};
+import { setLenis, watchPageLock } from '@/lib/smoothScroll';
 
 export default function SmoothScroll({ enabled = true }) {
   useEffect(() => {
     if (!enabled) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const lock = watchPageLock();
     const lenis = new Lenis({
       autoRaf: true,
       lerp: 0.14,
@@ -36,12 +32,13 @@ export default function SmoothScroll({ enabled = true }) {
       allowNestedScroll: true,
       anchors: true,
       prevent: (node) => Boolean(node.closest?.('[role="dialog"],[aria-modal="true"],[data-lenis-prevent]')),
-      virtualScroll: () => !locked(),
+      virtualScroll: () => !lock.locked(),
     });
     setLenis(lenis);
     return () => {
       setLenis(null);
       lenis.destroy();
+      lock.stop();
     };
   }, [enabled]);
   return null;

@@ -28,3 +28,31 @@ export function scrollToY(y, { immediate = false } = {}) {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({ top, behavior: immediate || reduce ? 'auto' : 'smooth' });
 }
+
+/** Whether a sheet or modal has locked the page (overflow hidden on <html> or <body>). */
+export function readPageLocked(doc = document) {
+  const b = doc.body;
+  const h = doc.documentElement;
+  if (!b || !h) return false;
+  const view = doc.defaultView;
+  return b.style.overflow === 'hidden' || h.style.overflow === 'hidden'
+    || view?.getComputedStyle(b).overflowY === 'hidden' || view?.getComputedStyle(h).overflowY === 'hidden';
+}
+
+/**
+ * The page lock, kept up to date without reading styles on every wheel event
+ * (D7b, MO2 gap 20): it is read once, then again only when <html>'s or <body>'s
+ * style or class changes (a lock is always one of those).
+ * Returns { locked() , stop() }.
+ */
+export function watchPageLock(doc = document) {
+  let locked = readPageLocked(doc);
+  const MO = doc.defaultView?.MutationObserver;
+  const mo = MO ? new MO(() => { locked = readPageLocked(doc); }) : null;
+  const opts = { attributes: true, attributeFilter: ['style', 'class'] };
+  if (mo) {
+    mo.observe(doc.documentElement, opts);
+    if (doc.body) mo.observe(doc.body, opts);
+  }
+  return { locked: () => locked, stop: () => mo?.disconnect() };
+}
