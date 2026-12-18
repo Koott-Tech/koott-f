@@ -104,9 +104,9 @@ describe('koott-theme.css: the old greens are gone (req 2)', () => {
     expect(greenBlock).toEqual(expected);
   });
 
-  it('the header says where the site\'s own aliases live now', () => {
-    expect(themeSrc).toMatch(/styles\/legacy\.css/);
-    expect(themeSrc).toMatch(/\.legacy/);
+  it('the staff colour aliases live here; the site\'s old copy is gone (story 14.1)', () => {
+    expect(themeSrc).toMatch(/staff colour aliases/);
+    // That the old layer is gone, and named nowhere, is noLegacyLayer.test.js's.
   });
 });
 

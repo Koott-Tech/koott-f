@@ -13,10 +13,11 @@
  * This sheet is only imported by the staff layouts, but once loaded it stays
  * in the page after a client-side navigation to a public page. So nothing in
  * the @theme block may give a name the site also uses a different value:
- *   - the site's own purple, violet and indigo aliases (the old greens) live
- *     in src/styles/legacy.css, scoped to .legacy. This file does not repeat
- *     them: inside BoardUI those scales draw the shared green (bottom of this
- *     file), scoped so they end with the staff page;
+ *   - the purple, violet and indigo scales: the staff colour aliases (the old
+ *     greens' roles, which staff pages read) live here, pointing at the
+ *     shared green (bottom of this file), scoped so they end with the staff
+ *     page. The site's own layer of old aliases is gone (story 14.1), so
+ *     outside BoardUI these scales are Tailwind's own;
  *   - fonts, shadows, slate-200 and blue-400 go back to Tailwind's defaults,
  *     which is what the site uses.
  * New names (accent-*, neutral-*, status-*) are only used by staff screens.
@@ -117,12 +118,10 @@
   font-family: var(--font-sans);
 }
 
-/* src/app/globals.css sets font-family, size, line-height, letter-spacing and
- * weight on h1-h6 and p with !important (and a :not(#_) version for headings).
- * Inside BoardUI screens those would beat the type-scale utilities. revert-layer
- * here drops every unlayered !important value, so the utility classes (or the
- * inherited value) apply. Legacy admin pages shown inside the new shell wrap
- * their content in .board-legacy and keep the site's type. */
+/* Unlayered !important type on h1-h6 and p (the old site layer had it, deleted
+ * in story 14.1; an old component's own CSS still may) would beat BoardUI's
+ * type-scale utilities. revert-layer here drops every unlayered !important
+ * value, so the utility classes (or the inherited value) apply. */
 .board-root :is(h1, h2, h3, h4, h5, h6, p):not(.board-legacy, .board-legacy *):not(#_):not(#_),
 /* The shell wraps every page in .board-legacy. A migrated page puts its own
  * BoardRoot inside that wrapper, which makes it a BoardUI screen again. */
@@ -134,11 +133,11 @@
   font-weight: revert-layer !important;
 }
 
-/* BoardUI's "purple" colours (status-purple, ticket-detail-low, docs-file-chip,
- * Chip and Badge color="purple", calendar events, charts) and Tailwind's
- * purple/violet/indigo classes draw the shared green of the same role on staff
- * pages, where src/styles/legacy.css would give them the old greens (every staff
- * route wears <html class="legacy">). By role: the old palest green (50) →
+/* The staff colour aliases (story 9.1; the old site layer's copy deleted in
+ * 14.1): BoardUI's "purple" colours (status-purple, ticket-detail-low,
+ * docs-file-chip, Chip and Badge color="purple", calendar events, charts) and
+ * Tailwind's purple/violet/indigo classes draw the shared green of the same
+ * role on staff pages, as they drew the old greens. By role: the old palest green (50) →
  * green-50, the old mint (100, 200) → green-100 and green-200, the old bright
  * green (300-500) → green-600, the old dark green (600, 700) → green-700, the
  * old deepest green (800, 900) → green-950.

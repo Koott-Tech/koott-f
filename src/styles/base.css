@@ -2,8 +2,8 @@
    Base type for the Design System 2.0 pages (story 1.1, R1).
 
    In @layer base, without !important: any component class or Tailwind utility
-   overrides it normally. Pages that still wear .legacy get the old Poppins/Inter
-   type from styles/legacy.css on top of this.
+   overrides it normally. (The old legacy layer that drew over it on
+   un-ported pages was deleted in story 14.1.)
 
    Deliberately small. The reference pages set their own type and are frozen
    (EX-1), so the base only names the family; sizes come from the type-role

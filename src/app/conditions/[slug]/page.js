@@ -57,7 +57,7 @@ const CSS = `
 }
 .cnd-cta:active{transform:scale(.97);}
 /* Story 1.1: the list text and the button keep the old global .01em tracking
-   they were captured with (that layer now applies only under .legacy). */
+   they were captured with (that layer is gone, story 14.1). */
 .cnd span,.cnd a{letter-spacing:.01em;}
 @media (min-width:640px){.cnd-cta{align-self:flex-start;}.cnd h1:not(#_){font-size:36px!important;line-height:44px!important;}}
 `;

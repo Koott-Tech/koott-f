@@ -3,8 +3,7 @@
  * 21 pages ported from koott.in (the city pages and the standalone ones). 66 live
  * koott.in URLs, each kept at its own path.
  *
- * A plain list, with no imports, so the legacy-scope list (lib/legacyScope.js), the
- * SEO parity capture (e2e/seo/capture-service-parity.mjs) and the journeys can read
+ * A plain list, with no imports, so the SEO parity capture (e2e/seo/capture-service-parity.mjs) and the journeys can read
  * it without loading the pages' copy. A Jest test holds it equal to
  * CONDITION_SLUGS plus the keys of KOOTT_STATIC_PAGES, so it cannot drift.
  */

@@ -7,12 +7,7 @@
 @import "./globals.css";
 @import "./koott-theme.css";
 
-/* Admin pages not migrated yet render inside the shell in a .board-legacy
- * wrapper. .board-root sets Figtree for BoardUI; the wrapper puts the site's
- * body type back (the same values as body in src/app/globals.css), so those
- * pages look as they did. Their headings and paragraphs keep the site's
- * forced type already (see koott-theme.css). */
-.board-root .board-legacy {
-  font-family: var(--font-body);
-  letter-spacing: 0.010em;
-}
+/* Every staff page renders inside the shell's .board-legacy wrapper and draws
+ * BoardUI's own type: .board-root sets Figtree (--font-sans in koott-theme.css)
+ * and the wrapper adds nothing (story 14.1: the old site layer it used to put
+ * back is gone). The name stays (16.x rule). */

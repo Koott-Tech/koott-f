@@ -1,6 +1,10 @@
 /* The old email sign-in panel's type (story 14.1): the letter spacing, paragraph
    size and pointer it drew from the old legacy layer, now its own, with the
    same values. The face is the site's (the old layer's two faces are gone, R14). */
+.panel {
+  letter-spacing: 0.01em;
+}
+
 .panel :is(span, li, a, button, input, textarea) {
   letter-spacing: 0.01em;
 }

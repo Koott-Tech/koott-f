@@ -392,5 +392,7 @@
    AuthModal's email form draws inside Home (outside the 12 Dec scope), and HOME2_CSS
    flattened the letter-spacing of every p, span, li, a, button, input, div and small
    inside the page. The form was captured that way; this keeps it so on Home only.
+   Only its div and small text was ever flattened (the old layer's !important kept
+   the rest at 0.01em; that is now the panel's own, AuthModal.module.css, 14.1).
    (The login sheet itself has its own scope on <body> since story 3.4.) */
-.root :global(.legacy) :is(p,span,li,a,button,input,div,small):not(#_){letter-spacing:normal;}
+.root [data-email-panel] :is(div,small):not(#_){letter-spacing:normal;}

@@ -454,8 +454,9 @@ export default function AuthModal({
 
   return (
     <div
-      /* The old email sign-in panel: `legacy` keeps its type on every page (story 1.1). */
-      className={`${styles.panel} legacy fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-2`}
+      /* The old email sign-in panel: styles.panel keeps its type on every page (story 14.1). */
+      className={`${styles.panel} fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-2`}
+      data-email-panel=""
       onClick={(e)=>{ if (e.target === e.currentTarget) closeAndReset(); }}
       style={{ display: open ? undefined : "none" }}
     >

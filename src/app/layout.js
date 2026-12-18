@@ -8,8 +8,6 @@ import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
 import { jsonLdString } from "@/lib/seo";
-import LegacyScope from "@/components/LegacyScope";
-import { LEGACY_CLASS, legacyScopeScript } from "@/lib/legacyScope";
 import { loginEntryScript } from "@/lib/loginEntry";
 import { fontVariables } from "@/styles/fonts";
 import { apiOrigin } from "@/lib/api/config";
@@ -88,15 +86,11 @@ export const viewport = {
 
 export default async function RootLayout({ children }) {
   return (
-    /* The inline scripts below mark <html> with `splash-done` and take
-       `legacy` off it on a reference page before React hydrates, which React
-       would otherwise report as attributes that differ from the server's. */
-    <html lang="en" className={`${LEGACY_CLASS} ${fontVariables}`} suppressHydrationWarning>
+    /* The inline script below marks <html> with `splash-done` (or `no-loader`)
+       before React hydrates, which React would otherwise report as attributes
+       that differ from the server's. */
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
-        {/* Before anything paints: a reference page takes `legacy` off <html>
-            (src/lib/legacyScope.js; LegacyScope keeps it right on client-side
-            moves). Every other page keeps the old type from styles/legacy.css. */}
-        <script dangerouslySetInnerHTML={{ __html: legacyScopeScript() }} />
         {/* A sign-in link (?login=1) opened as the first Koott page in the tab goes
             to the full-page login before anything paints (story 3.4, lib/loginEntry). */}
         <script dangerouslySetInnerHTML={{ __html: loginEntryScript() }} />
@@ -528,7 +522,7 @@ export default async function RootLayout({ children }) {
             browser session — the script above adds `splash-done` to <html> on
             every visit after the first, which keeps this out of the page
             entirely, so moving between pages never brings it back. */}
-        <div id="koott-splash" className="legacy">
+        <div id="koott-splash">
           <div className="kl-glow" aria-hidden="true"></div>
           <div className="kl-mark" role="img" aria-label="Koott">
             <img className="kl-mark-base" src="/design/home/logo-white.svg" alt="" width={153} height={51} />
@@ -549,7 +543,6 @@ export default async function RootLayout({ children }) {
         </div>
         {/* No page-wide <Suspense> here: it made every notFound() page stream a
             200. PostHogProvider keeps its own small boundary for useSearchParams. */}
-        <LegacyScope />
         {/* No ErrorBoundary here (story 2.1, requirement 16): a route's frame and
             content are caught by its segment's error.js (app/error.js at the
             top), and global-error.js catches these providers. */}

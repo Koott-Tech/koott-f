@@ -9,7 +9,7 @@
 // - a loading Button keeps its width and ignores a press; Try again re-runs the
 //   StateBlock demo's loader without a reload; reduced motion stills Skeleton
 //   and makes press motion instant.
-// - noindex, no canonical, and it stands without the legacy style layer.
+// - noindex and no canonical.
 //
 // Story 1.4 adds, at 390 and 1280: axe on the form sections, the open sheet and
 // the open Select list; a real paste into the OtpField; Tab stays inside the
@@ -24,8 +24,9 @@
 // screen from the left (400 from 600), Tab inside, Esc returning focus, Therapy
 // types opening, and every WhatsApp button hidden while it is open; BackBar's 56
 // and 40px Back; WhatsAppButton's name, tooltip and 44 hit area; SiteFooter's
-// four headings and links; PageShell's BackBar below 768 and header from 768;
-// and the frame drawing the same under `.legacy` as without it.
+// four headings and links; and PageShell's BackBar below 768 and header from 768.
+// (Its check that the frame drew the same under the old `.legacy` layer went
+// with the layer, story 14.1.)
 //
 // Story 3.1 adds, at 390 and 1280, the reference composites (TherapistCard,
 // VoiceRing, AvailabilityLine), shown after #kit: each draws, the card's play
@@ -100,13 +101,12 @@ for (const width of [390, 1280]) {
     test(`every part, axe and keyboard at ${width}`, async ({ page, baseURL }) => {
       const { api } = await startJourney(page, { baseURL });
 
-      await test.step('the kit loads: noindex, no canonical, no legacy layer', async () => {
+      await test.step('the kit loads: noindex, no canonical', async () => {
         await page.goto('/kit');
         await expect(page.getByRole('heading', { level: 1, name: 'Kit' })).toBeVisible();
         await expect(page.locator('[data-testid="state-demo"]')).toHaveAttribute('data-state', 'ready');
         expect(await page.locator('meta[name="robots"]').getAttribute('content')).toMatch(/noindex/);
         await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
-        expect(await page.evaluate(() => document.documentElement.classList.contains('legacy'))).toBe(false);
       });
 
       await test.step('axe: no serious or critical violation outside the logged exceptions', async () => {
@@ -397,25 +397,6 @@ for (const width of [390, 1280]) {
   });
 }
 
-/**
- * Type of every text-bearing element in `sel`, and the height of the fixed-height
- * bars, to compare with and without `.legacy`. The footer's height is left out:
- * legacy.css still adds 0.01em letter-spacing (!important) to a/li/span/button,
- * which can wrap a line differently (Status › Open).
- */
-async function frameLook(page, sel) {
-  return page.evaluate((selector) => [...document.querySelectorAll(selector)].flatMap((root) => {
-    const r = root.getBoundingClientRect();
-    const items = root.matches('footer') ? [] : [{ what: 'box', h: Math.round(r.height) }];
-    for (const el of root.querySelectorAll('a, button, [role="heading"], div, li')) {
-      if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-      const cs = getComputedStyle(el);
-      items.push({ what: el.textContent.trim().slice(0, 30), font: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight, line: cs.lineHeight });
-    }
-    return items;
-  }), sel);
-}
-
 for (const width of [390, 1280]) {
   test.describe(`kit page site frame at ${width}`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
@@ -569,15 +550,6 @@ for (const width of [390, 1280]) {
           await expect(shell.locator('[data-back-bar]')).toBeHidden();
           await expect(shell.locator('header')).toBeVisible();
         }
-      });
-
-      await test.step('the frame draws the same type and heights on a .legacy page', async () => {
-        const sel = '[data-testid="header-solid"] header, [data-testid="header-client"] header, [data-testid="footer-demo"] footer, [data-testid="back-bar-demo"] [data-back-bar]';
-        const without = await frameLook(page, sel);
-        await page.evaluate(() => document.documentElement.classList.add('legacy'));
-        const withLegacy = await frameLook(page, sel);
-        await page.evaluate(() => document.documentElement.classList.remove('legacy'));
-        expect(withLegacy).toEqual(without);
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);

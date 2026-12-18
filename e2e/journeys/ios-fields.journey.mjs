@@ -120,8 +120,8 @@ const SCREENS = [
       await page.getByRole('button', { name: 'Try another way' }).click();
       await expect(page.getByPlaceholder('Password', { exact: true })).toBeVisible();
     },
-    // The old email panel (AuthModal) has no dialog role: its fixed overlay.
-    scope: '.legacy.fixed.inset-0',
+    // The old email panel (AuthModal): its fixed overlay, the one holding the password field.
+    scope: 'div.fixed.inset-0:has(input[placeholder="Password"])',
   },
   {
     id: 'get-in-touch',

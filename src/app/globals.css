@@ -2,8 +2,6 @@
    Its parts live in src/styles/:
      tokens.css  DESIGN.md's tokens, once (@theme static)
      base.css    base type for the 2.0 pages, @layer base, no !important
-     legacy.css  the old Poppins/Inter type and purple/violet/indigo greens,
-                 scoped to .legacy (un-ported pages only; deleted in epic 14)
    What stays below is page structure every page shares (scrolling, overflow,
    images, native selects), unchanged and unlayered, as it always was.
    Don't add type or colour here: tokens go in tokens.css, base type in base.css. */
@@ -12,7 +10,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
 @import "../styles/base.css";
-@import "../styles/legacy.css";
 
 
 :root {

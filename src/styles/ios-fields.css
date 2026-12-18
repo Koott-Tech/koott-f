@@ -8,7 +8,7 @@
    none), so every other browser draws every field exactly as before.
 
    - Every input, select and textarea draws at 16px. `!important` and the
-     `:not(#_)` lift (as in legacy.css: #_ matches nothing) are there because
+     `:not(#_)` lift (#_ matches nothing) are there because
      pages set field sizes in their own CSS-in-JS, some with !important; a
      normal rule would lose to them.
    - A field drawn larger than 16px keeps its own size: it carries

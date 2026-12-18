@@ -13,8 +13,7 @@
    it has one. The therapist cards are the shared TherapistCard and the plan is
    the shared PlanCard (components/composites), each styled by its own module.
 
-   Reference pages wear no .legacy, so nothing global fights these rules and
-   none needs !important. As in features/home/Home.module.css, translucent
+   Nothing global fights these rules, so none needs !important. As in features/home/Home.module.css, translucent
    colours take their alpha from --k-ref-alpha-NN, because the build minifies
    this file and LANDING2_CSS never was. */
 
@@ -342,7 +341,7 @@
 .root .h1:not(#_){letter-spacing:-.64px;}
 .root .h2:not(#_),.root .statV:not(#_),.root .finalT:not(#_){letter-spacing:-.24px;}
 .root .stepT:not(#_){letter-spacing:-.09px;}
-/* Story 1.1: the step titles are h3s, and the old global h3 size (now only under
-   .legacy) has always set them, so the page keeps that size until Figma's 18/24
+/* Story 1.1: the step titles are h3s, and the old global h3 size (gone with the
+   legacy layer, 14.1) has always set them, so the page keeps that size until Figma's 18/24
    is taken on purpose. */
 .root .stepT:not(#_){font-size:clamp(20px,.7rem + 2.2vw,36px);line-height:1.2;}

@@ -1,7 +1,7 @@
 // Story 9.1, requirement 2: the staff stylesheet (BoardUI + the Koott theme) stays
 // in the page after a client-side move to a public page. It must not change a
-// public page's colours: About (/about-us, on the new frame since story 6.1, so no
-// longer a legacy page) and Home drawn after /admin in the same tab show the same
+// public page's colours: About (/about-us, on the new frame since story 6.1) and
+// Home drawn after /admin in the same tab show the same
 // computed colours as when they are opened first.
 //
 // What is compared on each page:
@@ -15,10 +15,7 @@ import { expect, test } from '@playwright/test';
 import { openAs } from './support/smoke.mjs';
 import { ADMIN_PAGES } from './support/smokePages.mjs';
 
-const PUBLIC = [
-  { path: '/about-us', legacy: false }, // About v3 (story 6.1) left the legacy layer
-  { path: '/', legacy: false },
-];
+const PUBLIC = [{ path: '/about-us' }, { path: '/' }];
 const ADMIN_HOME = ADMIN_PAGES.find((e) => e.path === '/admin');
 
 /** The colours to compare on the page now showing. */
@@ -51,7 +48,7 @@ const readColours = (page) => page.evaluate(() => {
     .filter((el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getClientRects().length)
     .slice(0, 60)
     .map((el) => [`${el.tagName.toLowerCase()} ${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}`, pick(el)]);
-  return { legacy: document.documentElement.classList.contains('legacy'), root, probes, classed, sample };
+  return { root, probes, classed, sample };
 });
 
 /** Let a page settle: the network, fonts, and the entrance motion. */
@@ -73,7 +70,6 @@ test.describe('a public page after a staff page draws the same colours (story 9.
       await settle(fresh.page);
       const first = await readColours(fresh.page);
       await fresh.close();
-      expect(first.legacy).toBe(target.legacy);
 
       // After /admin, in the same tab, by the app's own router.
       const tab = await openAs(browser, testInfo, 'admin', { reducedMotion: 'reduce' });
@@ -93,7 +89,6 @@ test.describe('a public page after a staff page draws the same colours (story 9.
       const after = await readColours(tab.page);
       await tab.close();
 
-      expect(after.legacy).toBe(target.legacy);
       expect(after.root).toEqual(first.root);
       expect(after.probes).toEqual(first.probes);
       expect(after.classed).toEqual(first.classed);

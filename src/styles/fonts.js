@@ -10,8 +10,7 @@
  *                                through --font-k-sans in styles/tokens.css
  *   --font-noto-sans-malayalam   Malayalam text — read through --font-k-malayalam
  *   --font-inter, --font-poppins the old site's body and heading faces, used only
- *                                by the legacy layer (styles/legacy.css) and the
- *                                old chrome
+ *                                by old components (going in story 14.1)
  *
  * Weights are the ones the old <link> tags asked for, so nothing renders
  * differently. Only Figtree is preloaded (it is the reference pages' type); the
