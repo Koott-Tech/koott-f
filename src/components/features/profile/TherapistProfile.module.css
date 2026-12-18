@@ -65,7 +65,7 @@
   opacity: 0;
   transition: opacity var(--km-dur-swap) var(--km-ease-out);
 }
-.isPinned::before { opacity: 1; }
+.bar[data-pinned]::before { opacity: 1; }
 .round {
   display: flex;
   align-items: center;
@@ -98,7 +98,7 @@
   pointer-events: none;
   transition: opacity var(--km-dur-swap) var(--km-ease-out), transform var(--km-dur-swap) var(--km-ease-out);
 }
-.isPinned .pill { opacity: 1; transform: none; pointer-events: auto; }
+.bar[data-pinned] .pill { opacity: 1; transform: none; pointer-events: auto; }
 .pill img { border-radius: var(--radius-k-full); object-fit: cover; flex: none; }
 .pill span:last-child { font-size: 14px; font-weight: 500; line-height: 18px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pillInitials { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-k-full); background: var(--k-warm-neutral-100); font-size: 11px; font-weight: 600; }

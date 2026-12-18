@@ -48,7 +48,8 @@ import {
   meetModes, nameOf, photoOf, qualifications, startsFrom,
 } from './profileData';
 import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
-import { useStuck } from '@/lib/useStuck';
+import { isStuckEntry, useStuck } from '@/lib/useStuck';
+import { applyPinned } from './pinBar';
 import styles from './TherapistProfile.module.css';
 
 /* Today and the next two days in IST, where the Book bar looks for the next free
@@ -100,7 +101,6 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const [packages, setPackages] = useState([]);
   const [slotMap, setSlotMap] = useState(null); // { istDay: [slot] } for the three days
   const [tab, setTab] = useState('overview');
-  const [pinned, setPinned] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
   const [bioOpen, setBioOpen] = useState(false);
   const [allConcerns, setAllConcerns] = useState(false);
@@ -245,11 +245,14 @@ export default function TherapistProfile({ therapist, bookHref }) {
     const bar = secs.current.bar;
     if (!el || !bar || typeof IntersectionObserver === 'undefined') return undefined;
     const top = px(bar.getBoundingClientRect().height + (parseFloat(getComputedStyle(bar).top) || 0));
+    // D7b (MO2 gap 12): written straight onto the bar and the pill (pinBar), so
+    // scrolling past the name never re-renders the profile.
+    const pill = secs.current.pill;
     const io = new IntersectionObserver(([e]) => {
-      setPinned(!e.isIntersecting && e.boundingClientRect.top < top);
+      applyPinned(bar, pill, isStuckEntry(e, top));
     }, { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); applyPinned(bar, pill, false); };
   }, [name]);
 
   const tabKeys = tabs.map(([k]) => k).join();
@@ -321,9 +324,10 @@ export default function TherapistProfile({ therapist, bookHref }) {
       <div className={styles.page} data-k-skin="dec12" data-therapist-profile="" ref={rootRef}>
         <div className={styles.wrap}>
           {/* ── back, the name pill once the name has scrolled away, share ── */}
-          <div className={clsx(styles.bar, pinned && styles.isPinned)} ref={(el) => { secs.current.bar = el; }}>
+          <div className={styles.bar} ref={(el) => { secs.current.bar = el; }}>
             <button type="button" className={styles.round} onClick={() => goBack(router, '/book-malayali-psychologists')} aria-label="Go back">{I.back}</button>
-            <button type="button" className={styles.pill} onClick={() => scrollToY(0)} aria-hidden={!pinned} tabIndex={pinned ? 0 : -1}>
+            <button type="button" className={styles.pill} onClick={() => scrollToY(0)} aria-hidden="true" tabIndex={-1}
+              ref={(el) => { secs.current.pill = el; }}>
               {photo ? <img src={photo} alt="" style={{ width: 26, height: 26 }} /> : <span className={styles.pillInitials}>{initials(name)}</span>}
               <span>{name}</span>
             </button>
