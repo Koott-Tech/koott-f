@@ -1,6 +1,6 @@
 /**
- * Therapy Agreement: the words of /therapy-agreement, as the page has shown them (story 6.1 moved
- * them here, word for word, from app/therapy-agreement/page.js; the text is koott.in's).
+ * Therapy Agreement: the words of /agreement (was /therapy-agreement), as the page has shown them (story 6.1 moved
+ * them here, word for word, from app/therapy-agreement/page.js, now app/agreement; the text is koott.in's).
  * LegalLayout draws them: `h2` / `h3` headings, `p` paragraphs, `ul` lists.
  */
 

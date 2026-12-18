@@ -20,6 +20,7 @@
  * `preview` (the "Pages → Pricing" editor): the same drawing, buttons that do nothing.
  */
 
+import { REFUND_PATH } from '@/lib/wixPaths';
 import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { UNSAFE_PortalProvider } from 'react-aria';
@@ -45,7 +46,7 @@ const noPrice = (p) => p.price === null || p.price === '' || p.price === undefin
 function withRefundLink(text) {
   const parts = String(text || '').split(/(refund policy)/i);
   return parts.map((part, i) => (/^refund policy$/i.test(part)
-    ? <Link key={i} className={s.link} href="/refund-policy">{part}</Link>
+    ? <Link key={i} className={s.link} href={REFUND_PATH}>{part}</Link>
     : part));
 }
 

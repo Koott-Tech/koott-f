@@ -11,8 +11,8 @@
 // level is a CMS page — most of them condition pages — and is redacted.
 const KNOWN = new Set([
   '', 'about', 'about-us', 'assessments', 'better-parenting', 'book', 'book-malayali-psychologists',
-  'career', 'contact-us', 'event-list', 'events', 'faq', 'get-in-touch', 'jobs', 'payment',
-  'plans-pricing', 'privacy-policy', 'profile', 'refund-policy', 'terms-and-conditions',
+  'agreement', 'career', 'contact-us', 'event-details', 'event-list', 'events', 'faq', 'get-in-touch', 'jobs', 'payment',
+  'plans-pricing', 'privacy-policy', 'profile', 'refund-policy', 'refundpolicy', 'terms-and-conditions',
   'therapist-profile', 'therapy-agreement', 'online-child-psychologist', 'guide', 'ads', 'auth', 'messages',
 ]);
 const KEEP_PARAMS = /^(utm_(source|medium|campaign|content|term)|gclid|gbraid|wbraid)$/;
@@ -21,7 +21,8 @@ export function redactPath(pathname = '/') {
   const clean = String(pathname).split(/[?#]/)[0];
   const [, first = '', second] = clean.split('/');
   if (first === 'counselling' && second) return '/topic';
-  if (first === 'blog' || first === 'blogs') return '/blog';
+  // A post is at koott.in's /post/<slug> (decision U1); /blog/<slug> was its old path.
+  if (first === 'blog' || first === 'blogs' || first === 'post') return '/blog';
   if (first === 'book' && second) return '/book';
   if (first === 'therapist-profile' && second) return '/therapist-profile';
   if (first === 'payment') return `/payment/${second || ''}`.replace(/\/$/, '');

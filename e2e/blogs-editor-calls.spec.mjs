@@ -232,7 +232,7 @@ test('the richest post saved without a change sends back what it loaded', async 
   await expect(page.getByPlaceholder('Brief description (excerpt)', { exact: true })).toHaveValue(RICH.excerpt);
   await expect(page.locator('main#admin-main').getByText('Published', { exact: true }).first()).toBeVisible();
   await expect(body(page).locator('h2')).toHaveText('Signs to watch for');
-  await expect(page.getByRole('link', { name: 'Preview', exact: true })).toHaveAttribute('href', `/blog/${RICH.slug}`);
+  await expect(page.getByRole('link', { name: 'Preview', exact: true })).toHaveAttribute('href', `/post/${RICH.slug}`);
 
   // Settings and SEO show what was loaded.
   await openSettings(page, 'Settings');

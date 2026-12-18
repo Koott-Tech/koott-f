@@ -110,11 +110,11 @@ export const SEEDED_FOOTER = {
     ] },
   ],
   lowerColumns: [
-    { heading: 'About Koott', links: [L('About Us', '/about-us'), L('Events', '/events'), L('Careers', '/jobs'), L('Contact us', '/get-in-touch'), L('FAQ\u2019s', '/faq')] },
+    { heading: 'About Koott', links: [L('About Us', '/about-us'), L('Events', '/event-list'), L('Careers', '/jobs'), L('Contact us', '/get-in-touch'), L('FAQ\u2019s', '/faq')] },
     { heading: 'Links', links: [
-      L('Therapy Agreement', '/therapy-agreement'), L('Refund Policy', '/refund-policy'), L('Privacy Policy', '/privacy-policy'),
+      L('Therapy Agreement', '/agreement'), L('Refund Policy', '/refundpolicy'), L('Privacy Policy', '/privacy-policy'),
       L('Terms & Conditions', '/terms-and-conditions'), L('Clinical Report Release Policy', '/privacy-policy'),
-      L('Minor Reporting Policy', '/therapy-agreement'), L('Information & Security Policy', '/privacy-policy'),
+      L('Minor Reporting Policy', '/agreement'), L('Information & Security Policy', '/privacy-policy'),
     ] },
   ],
   join: { label: 'Join us', href: '/jobs' },

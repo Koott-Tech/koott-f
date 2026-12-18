@@ -47,8 +47,8 @@ describe('getHomeSections', () => {
 
 describe('postHref', () => {
   test('the post address, in one place', () => {
-    expect(postHref('ocd-self-test')).toBe('/blog/ocd-self-test');
-    expect(postHref(' a b ')).toBe('/blog/a%20b');
+    expect(postHref('ocd-self-test')).toBe('/post/ocd-self-test');
+    expect(postHref(' a b ')).toBe('/post/a%20b');
     expect(postHref('')).toBeNull();
     expect(postHref(undefined)).toBeNull();
   });

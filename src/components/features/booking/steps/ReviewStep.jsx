@@ -1,5 +1,6 @@
 'use client';
 
+import { AGREEMENT_PATH, REFUND_PATH } from '@/lib/wixPaths';
 import { Bill, PriceRow } from '@/components/composites/Bill';
 import { Icon } from '@/components/primitives/Icon';
 import { inr } from '@/lib/format';
@@ -142,8 +143,8 @@ export function ReviewStep({
         {!pkgMode && sessions > 1 && validity > 0 && <p className={s.gtkLine}>{packValidityLine(validity)}</p>}
         <p className={s.terms}>
           By paying you agree to the <a href="/terms-and-conditions" target="_blank" rel="noreferrer">Terms</a>,
-          {' '}<a href="/therapy-agreement" target="_blank" rel="noreferrer">Consent to therapy</a> and
-          {' '}<a href="/refund-policy" target="_blank" rel="noreferrer">Refund policy</a>.
+          {' '}<a href={AGREEMENT_PATH} target="_blank" rel="noreferrer">Consent to therapy</a> and
+          {' '}<a href={REFUND_PATH} target="_blank" rel="noreferrer">Refund policy</a>.
         </p>
       </div>
     </>

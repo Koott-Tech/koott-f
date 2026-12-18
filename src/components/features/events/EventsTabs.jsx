@@ -1,18 +1,19 @@
 'use client';
 
 /**
- * Upcoming / Past on /events (story 6.3 requirement 4; Figma Tabs 10358:7672):
+ * Upcoming / Past on /event-list (story 6.3 requirement 4; Figma Tabs 10358:7672):
  * the Segmented primitive (react-aria Tabs). The choice stays in the address
- * with router.replace (`?tab=past`; Upcoming is the bare /events), without a
+ * with router.replace (`?tab=past`; Upcoming is the bare /event-list), without a
  * reload or a scroll. The server draws both lists; the tab shows one.
  */
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Segment, Segmented, SegmentedList } from '@/components/primitives/Segmented';
 import { TabPanel } from '@/components/primitives/Tabs';
+import { eventsHref } from '@/lib/wixPaths';
 import styles from './Events.module.css';
 
-export const eventsTabHref = (tab) => (tab === 'past' ? '/events?tab=past' : '/events');
+export const eventsTabHref = eventsHref;
 
 export function EventsTabs({ tab: initialTab = 'upcoming', labels, upcoming, past }) {
   const router = useRouter();

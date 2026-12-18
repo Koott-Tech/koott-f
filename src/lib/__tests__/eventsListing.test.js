@@ -31,7 +31,7 @@ test('cards: a poster when there is one, else the covers in turn; cancelled show
   const cards = toCards(upcoming, { cancelled: 'Cancelled' });
   expect(cards.map((c) => c.cover)).toEqual([COVER_TURNS[0], null, COVER_TURNS[1]]);
   expect(cards[1].poster).toBe('/design/events/poster-marital-conflict.webp');
-  expect(cards[0].href).toBe('/events/live');
+  expect(cards[0].href).toBe('/event-details/live');
   expect(toCards(past, { cancelled: 'Cancelled' })[0]).toMatchObject({ status: 'Cancelled', cancelled: true });
   expect(JSON.stringify(cards)).not.toMatch(/join|meet\.google/i);
 });

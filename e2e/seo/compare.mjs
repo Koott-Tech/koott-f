@@ -25,11 +25,11 @@
 // page's own, so its canonical is the landing URL's path. Its title,
 // description, h1 and structured data are compared with
 //   - the landing URL's live entry, when the landing URL is itself in the
-//     baseline, or stands for one there (LANDING_ALIASES: /events is live's
-//     /event-list since story 6.3; /workshops and /event-list → /events, and
-//     /events must look as /event-list does live);
-//   - otherwise the URL's own live entry (the same content under a new path,
-//     e.g. /post/<slug> → /blog/<slug>: the post keeps its live metadata).
+//     baseline (e.g. /workshops → /event-list), or stands for one there
+//     (LANDING_ALIASES, empty since story D6.1);
+//   - otherwise the URL's own live entry (the same content under a new path).
+// Since story D6.1 (decision U1) posts, events, /event-list, /agreement and
+// /refundpolicy are served at their live path, so they take no hop at all.
 
 export const CONTENT_KINDS = ['post', 'category', 'member', 'event', 'job'];
 
@@ -256,14 +256,12 @@ export function checkSitemapTherapists(sitemapXml, expected) {
 }
 
 /**
- * Where a live content URL's page is canonical here: posts at /blog/<slug>
- * (koott.in's /post/<slug> 308s there), events at /events/<slug> (from
- * /event-details/<slug>); categories, members-area and jobs keep their path.
+ * Where a live content URL's page is canonical here: at its own live path
+ * (decision U1, story D6.1): posts at /post/<slug>, events at
+ * /event-details/<slug>, categories, members-area and jobs at theirs.
  */
 export function contentCanonicalPath(url) {
-  const p = pathOnly(url);
-  if (!p) return null;
-  return p.replace(/^\/post\//, '/blog/').replace(/^\/event-details\//, '/events/');
+  return pathOnly(url) || null;
 }
 
 /**

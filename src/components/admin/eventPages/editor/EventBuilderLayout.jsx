@@ -1,5 +1,6 @@
 'use client';
 
+import { EVENT_BASE } from '@/lib/wixPaths';
 import { useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiCloseLine, RiExternalLinkLine, RiLayoutLeftLine } from '@remixicon/react';
 import BoardRoot from '@/components/admin/BoardRoot';
@@ -73,8 +74,8 @@ export default function EventBuilderLayout({ slug, savedFlash, backHref, liveHre
             <div className="flex shrink-0 items-start justify-between gap-2 border-b border-separator-border bg-background-full px-3 py-2.5 md:px-4">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <h2 className="text-body-semibold text-text-primary">Event page builder</h2>
-                <p className="break-all text-caption-1-regular text-text-tertiary" title={slug ? `/events/${slug}` : undefined}>
-                  /events/{slug || '…'}
+                <p className="break-all text-caption-1-regular text-text-tertiary" title={slug ? `${EVENT_BASE}/${slug}` : undefined}>
+                  {EVENT_BASE}/{slug || '…'}
                 </p>
               </div>
               <Button

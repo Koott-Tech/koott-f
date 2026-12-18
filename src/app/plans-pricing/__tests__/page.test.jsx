@@ -97,7 +97,7 @@ describe('/plans-pricing', () => {
       expect(link).toHaveAttribute('target', '_blank');
     }
     expect(document.querySelector('[data-pricing] > p:last-of-type').textContent).toBe(PRICING_DEFAULTS.fine);
-    expect(screen.getByRole('link', { name: 'refund policy' })).toHaveAttribute('href', '/refund-policy');
+    expect(screen.getByRole('link', { name: 'refund policy' })).toHaveAttribute('href', '/refundpolicy');
     // The 12 Dec skin, on the page's own root.
     expect(document.querySelector('[data-pricing]')).toHaveAttribute('data-k-skin', 'dec12');
   });

@@ -50,7 +50,7 @@ describe('event page helpers', () => {
   });
 
   it('builds paths under the dashboard base', () => {
-    expect(eventPagePublicPath(PAGES[0])).toBe('/events/summer-workshop-2026');
+    expect(eventPagePublicPath(PAGES[0])).toBe('/event-details/summer-workshop-2026');
     expect(eventPagePublicPath({})).toBeNull();
     expect(eventPageEditPath('/marketing', PAGES[1])).toBe('/marketing/events-cms/e2/edit');
     expect(eventPageNewPath('/superadmin/admin')).toBe('/superadmin/admin/events-cms/create');

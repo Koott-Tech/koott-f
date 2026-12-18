@@ -3,7 +3,7 @@
   "baseline": 65,
   "files": [
     "src/app/ads/page.js",
-    "src/app/events/page.js",
+    "src/app/event-list/page.js",
     "src/app/layout.js",
     "src/app/online-child-psychologist/[slug]/page.js",
     "src/components/composites/AvailabilityLine/AvailabilityLine.jsx",

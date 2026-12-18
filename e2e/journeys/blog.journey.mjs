@@ -18,7 +18,7 @@ import { expect, test } from '@playwright/test';
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
-const POST = '/blog/anxiety-vs-stress-whats-the-difference';
+const POST = '/post/anxiety-vs-stress-whats-the-difference';
 const ERROR_LINE = "We couldn't load this. Try again, or chat with us.";
 const canonical = (page) => page.locator('link[rel="canonical"]').getAttribute('href');
 const latest = (page) => page.getByRole('region', { name: 'Latest articles' }).getByRole('link');
@@ -137,7 +137,7 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('a post koott-b fails on: the error screen with Try again', async () => {
-        await page.goto('/blog/outage-post');
+        await page.goto('/post/outage-post');
         await expect(page.getByRole('alert').first()).toBeVisible();
         await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
       });

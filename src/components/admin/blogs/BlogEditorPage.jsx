@@ -1,5 +1,6 @@
 'use client';
 
+import { postHref } from '@/lib/blog/postHref';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RiArrowLeftLine, RiLayoutLeftLine, RiSave3Line, RiSideBarLine, RiEyeLine } from '@remixicon/react';
@@ -235,7 +236,7 @@ export default function BlogEditorPage({ id }) {
           headerRight={
             <>
               {!isNew && blog.status === 'published' && blog.slug ? (
-                <ButtonLink href={`/blog/${blog.slug}`} target="_blank" variant="secondary" size="small" leadingIcon={RiEyeLine}>
+                <ButtonLink href={postHref(blog.slug)} target="_blank" variant="secondary" size="small" leadingIcon={RiEyeLine}>
                   Preview
                 </ButtonLink>
               ) : null}

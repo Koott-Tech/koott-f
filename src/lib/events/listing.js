@@ -3,6 +3,7 @@
  * into Upcoming (upcoming or live, soonest first) and Past (ended or
  * cancelled, most recent first), as cards, grouped by day for the timeline.
  */
+import { eventHref } from '@/lib/wixPaths';
 import { eventState } from './state';
 
 /** Figma's made covers, in turn, for events with no poster (Events 10358:7734, 10358:7784). */
@@ -33,7 +34,7 @@ export function toCards(views = [], labels = {}) {
   let turn = 0;
   return views.map((v) => ({
     slug: v.slug,
-    href: `/events/${encodeURIComponent(v.slug)}`,
+    href: eventHref(v.slug),
     title: v.title,
     poster: v.poster || null,
     cover: v.poster ? null : COVER_TURNS[turn++ % COVER_TURNS.length],

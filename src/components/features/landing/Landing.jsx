@@ -29,6 +29,7 @@
  * and the plan the shared PlanCard (components/composites, stories 3.1, 3.10).
  */
 
+import { postHref } from '@/lib/blog/postHref';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -399,7 +400,7 @@ export default function Landing({ page }) {
             </div>
             <div className={css.rail}>
               {posts.map((p) => (
-                <Link className={css.article} href={`/blog/${p.slug || p.id}`} key={p.id || p.slug}>
+                <Link className={css.article} href={postHref(p.slug || String(p.id ?? ''))} key={p.id || p.slug}>
                   <img src={p.cover_image_url || p.image_url || `${ART}/hero-landscape.webp`} alt="" loading="lazy" />
                   <span className={css.articleT}>{p.title}</span>
                   <span className={css.read}>Read article {I.arrow}</span>

@@ -77,7 +77,7 @@ describe('SiteFooter', () => {
     const policies = within(screen.getByRole('list', { name: 'Policies' })).getAllByRole('link');
     expect(policies.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Clinical Report Release Policy', '/privacy-policy'],
-      ['Minor Reporting Policy', '/therapy-agreement'],
+      ['Minor Reporting Policy', '/agreement'],
       ['Information & Security Policy', '/privacy-policy'],
     ]);
     expect(policies[0].closest('[class*="base"]')).toBe(footer.querySelector('[class*="base"]'));

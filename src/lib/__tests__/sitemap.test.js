@@ -54,14 +54,16 @@ describe('sitemap', () => {
     expect(urls).not.toContain(`${SITE}/service-page/`);
   });
 
-  it('includes /plans-pricing and /events (not /event-list, a 308 since story 6.3), and no dated event', async () => {
+  it('includes /plans-pricing and koott.in\'s own /event-list, /agreement and /refundpolicy (not their 308s, D6.1), and no dated event', async () => {
     withIndexing();
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toContain(`${SITE}/plans-pricing`);
-    expect(urls).toContain(`${SITE}/events`);
-    expect(urls).not.toContain(`${SITE}/event-list`);
+    expect(urls).toContain(`${SITE}/event-list`);
+    expect(urls).toContain(`${SITE}/agreement`);
+    expect(urls).toContain(`${SITE}/refundpolicy`);
+    for (const old of ['/events', '/therapy-agreement', '/refund-policy']) expect(urls).not.toContain(`${SITE}${old}`);
     expect(urls.some((u) => /[?&](team|tab)=/.test(u))).toBe(false);
-    expect(urls.some((u) => /\/events\/.+\d{4}/.test(u))).toBe(false);
+    expect(urls.some((u) => /\/event-details\/.+\d{4}/.test(u))).toBe(false);
     expect(urls.some((u) => /MyKoott-summer-workshops/i.test(u))).toBe(false);
   });
 
@@ -129,21 +131,21 @@ describe('sitemap content (story 15.2)', () => {
   }
   const urlsOf = async () => (await sitemap()).map((e) => e.url);
 
-  it('lists every published post at /blog/<slug>, over more than one page of 200', async () => {
+  it('lists every published post at koott.in\'s /post/<slug> (D6.1), over more than one page of 200', async () => {
     setup();
     const urls = await urlsOf();
-    const posts = urls.filter((u) => u.startsWith(`${SITE}/blog/`) && !u.includes('/categories/'));
+    const posts = urls.filter((u) => u.startsWith(`${SITE}/post/`));
     expect(posts).toHaveLength(205);
-    expect(urls).toContain(`${SITE}/blog/post-205`);
-    expect(urls).not.toContain(`${SITE}/blog/draft-post`);
-    expect(urls.some((u) => u.includes('/post/'))).toBe(false);
+    expect(urls).toContain(`${SITE}/post/post-205`);
+    expect(urls).not.toContain(`${SITE}/post/draft-post`);
+    expect(urls.some((u) => u.startsWith(`${SITE}/blog/`) && !u.includes('/categories/'))).toBe(false);
     const asked = global.fetch.mock.calls.map(([u]) => String(u)).filter((u) => u.includes('/api/blogs?'));
     expect(asked).toEqual(['http://api.test/api/blogs?limit=200&page=1', 'http://api.test/api/blogs?limit=200&page=2']);
   });
 
   it('gives posts their real last-edited date', async () => {
     setup();
-    const entry = (await sitemap()).find((e) => e.url === `${SITE}/blog/post-1`);
+    const entry = (await sitemap()).find((e) => e.url === `${SITE}/post/post-1`);
     expect(entry.lastModified).toEqual(new Date('2026-12-05T11:30:02.559Z'));
   });
 
@@ -162,8 +164,8 @@ describe('sitemap content (story 15.2)', () => {
     expect(urls).toContain(`${SITE}/blog/categories/sexeducation-with-koott`);
     expect(urls).toContain(`${SITE}/members-area/4e860a11-2ebd-425b-a82d-5d5759d7d67422890/profile`);
     expect(urls).toContain(`${SITE}/members-area/kattishs/profile`);
-    expect(urls).toContain(`${SITE}/events/marital-conflict-workshop-april`);
-    expect(urls.some((u) => u.includes('/event-details/'))).toBe(false);
+    expect(urls).toContain(`${SITE}/event-details/marital-conflict-workshop-april`);
+    expect(urls.some((u) => u.includes('/events/'))).toBe(false);
     expect(urls.some((u) => /MyKoott-summer-workshops/i.test(u))).toBe(false);
     expect(new Set(urls).size).toBe(urls.length);
   });
@@ -173,8 +175,8 @@ describe('sitemap content (story 15.2)', () => {
     const urls = await urlsOf();
     expect(urls.some((u) => u.includes('/blog/categories/'))).toBe(false);
     expect(urls.some((u) => u.includes('/members-area/'))).toBe(false);
-    expect(urls.some((u) => u.includes('/events/'))).toBe(false);
-    expect(urls).toContain(`${SITE}/blog/post-1`);
+    expect(urls.some((u) => u.includes('/event-details/'))).toBe(false);
+    expect(urls).toContain(`${SITE}/post/post-1`);
     expect(urls).toContain(`${SITE}/jobs/seo-executive-intern`);
     expect(urls).toContain(`${SITE}/plans-pricing`);
   });
@@ -184,6 +186,6 @@ describe('sitemap content (story 15.2)', () => {
     global.fetch = jest.fn(() => Promise.reject(new Error('ECONNREFUSED')));
     const urls = await urlsOf();
     expect(urls).toContain(SITE);
-    expect(urls.some((u) => u.includes('/blog/'))).toBe(false);
+    expect(urls.some((u) => u.includes('/post/'))).toBe(false);
   });
 });

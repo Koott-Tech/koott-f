@@ -128,7 +128,7 @@ test('Event pages: search from the URL, an untitled page confirms with its slug'
   go('/admin/events-cms?q=talk&eventPage=e2');
   render(<EventPagesPage />);
   const table = await screen.findByRole('table', { name: 'Event pages' });
-  expect((await within(table).findAllByText('/events/talk')).length).toBeGreaterThan(0);
+  expect((await within(table).findAllByText('/event-details/talk')).length).toBeGreaterThan(0);
   expect(within(table).queryByText('Summer workshop')).not.toBeInTheDocument();
   const drawer = await screen.findByRole('dialog', { name: 'Untitled page' });
   fireEvent.click(within(drawer).getByRole('button', { name: 'More actions' }));

@@ -1,5 +1,6 @@
 'use client';
 
+import { EVENT_BASE } from '@/lib/wixPaths';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RiArrowLeftLine, RiSave3Line } from '@remixicon/react';
@@ -152,7 +153,7 @@ export default function EventPageEditor({ id }) {
       slug={row?.slug}
       savedFlash={savedFlash}
       backHref={base}
-      liveHref={`/events/${row?.slug}`}
+      liveHref={`${EVENT_BASE}/${row?.slug}`}
       scrollRef={scrollRef}
       errorBanner={error && row ? <ErrorLine className="mb-4">{error}</ErrorLine> : null}
       saveButton={
@@ -169,7 +170,7 @@ export default function EventPageEditor({ id }) {
                 label="Canonical URL"
                 value={form.canonicalUrl}
                 onChange={(v) => change({ canonicalUrl: v })}
-                placeholder="https://www.koott.in/events/…"
+                placeholder="https://www.koott.in/event-details/…"
               />
               <TextInput label="SEO title" value={form.seoTitle} onChange={(v) => change({ seoTitle: v })} />
               <LongText label="SEO description" rows={3} value={form.seoDescription} onChange={(v) => change({ seoDescription: v })} />

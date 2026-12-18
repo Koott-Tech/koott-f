@@ -9,7 +9,7 @@ import { authorProfileJsonLd, blogPostingJsonLd, eventJsonLd, SITE_URL } from '@
 import { cmsFromWixEvent, mergeWorkshopEventCms } from '@/data/workshopEventPageCms';
 import { generateMetadata as categoryMetadata } from '@/app/blog/categories/[slug]/page';
 import { generateMetadata as memberMetadata } from '@/app/members-area/[id]/profile/page';
-import { generateMetadata as postMetadata } from '@/app/blog/[slug]/page';
+import { generateMetadata as postMetadata } from '@/app/post/[slug]/page';
 
 import { createMockApi } from '../../../e2e/support/mock/api.mjs';
 import { blogList } from '../../../e2e/support/mock/fixtures/site.mjs';
@@ -139,7 +139,7 @@ describe('post pages', () => {
     global.fetch = mockFetch('seo');
     const meta = await postMetadata({ params: Promise.resolve({ slug: 'adult-adhd-test' }) });
     expect(meta.title).toEqual({ absolute: 'Adult ADHD Test: 6-Question ASRS Screener' });
-    expect(meta.alternates.canonical).toBe('/blog/adult-adhd-test');
+    expect(meta.alternates.canonical).toBe('/post/adult-adhd-test');
 
     // Before 0042: no author / category_refs / seo_* on the row.
     global.fetch = jest.fn(async () => json(200, { success: true, data: { slug: 'old', title: 'An old post', excerpt: 'About it', author_name: 'Asha' } }));
@@ -157,13 +157,13 @@ describe('post pages', () => {
 
   it('carry BlogPosting JSON-LD as koott.in has it', () => {
     const post = createMockApi({ mode: 'seo' }).handle({ url: '/api/blogs/slug/adult-adhd-test' }).body.data;
-    const ld = blogPostingJsonLd(post, '/blog/adult-adhd-test');
+    const ld = blogPostingJsonLd(post, '/post/adult-adhd-test');
     expect(ld['@type']).toBe('BlogPosting');
     expect(ld.headline).toBe(post.seo_title);
     expect(ld.author).toEqual({ '@type': 'Person', name: 'Sreerag Babu', url: `${SITE_URL}/members-area/801f9d74-833f-4c8a-8689-a9ef623359b528773/profile` });
-    expect(ld.mainEntityOfPage).toEqual({ '@type': 'ItemPage', '@id': `${SITE_URL}/blog/adult-adhd-test`, url: `${SITE_URL}/blog/adult-adhd-test` });
+    expect(ld.mainEntityOfPage).toEqual({ '@type': 'ItemPage', '@id': `${SITE_URL}/post/adult-adhd-test`, url: `${SITE_URL}/post/adult-adhd-test` });
     // An author with no profile page: name only.
-    expect(blogPostingJsonLd({ title: 'x', author_name: 'Asha' }, '/blog/x').author).toEqual({ '@type': 'Person', name: 'Asha' });
+    expect(blogPostingJsonLd({ title: 'x', author_name: 'Asha' }, '/post/x').author).toEqual({ '@type': 'Person', name: 'Asha' });
   });
 });
 
@@ -251,7 +251,7 @@ describe('event pages', () => {
     expect(merged.hero.title).toBe('Marital Conflict Workshop - April');
     expect(merged.speakers.items).toEqual([]);
     expect(merged.whatIsThis.body).toContain('Every relationship faces challenges');
-    const ld = eventJsonLd(row.event, '/events/marital-conflict-workshop-april');
+    const ld = eventJsonLd(row.event, '/event-details/marital-conflict-workshop-april');
     expect(ld).toMatchObject({ '@type': 'Event', name: 'Marital Conflict Workshop - April', location: { '@type': 'VirtualLocation', name: 'Google Meet' } });
     expect(cmsFromWixEvent(null)).toBeNull();
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { AGREEMENT_PATH } from '@/lib/wixPaths';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { trackPopup } from "@/analytics";
@@ -813,7 +814,7 @@ export default function AuthModal({
                         required
                         style={{ accentColor: '#025545', cursor: 'pointer' }}
                       />
-                      <span>I accept the <a href="/therapy-agreement" target="_blank" className="text-[#025545] hover:underline">Therapy Agreement</a> *</span>
+                      <span>I accept the <a href={AGREEMENT_PATH} target="_blank" className="text-[#025545] hover:underline">Therapy Agreement</a> *</span>
                     </label>
                     <label className="flex items-center gap-2 text-sm cursor-pointer">
                       <input

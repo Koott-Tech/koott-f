@@ -15,12 +15,11 @@ export const ALLOWED_TITLES = {
  * A landing path that stands for another live URL (story 6.3): a URL that moves
  * by one 308 to the key is held to the value's live entry (its title,
  * description, h1 and structured data), while its canonical must still be the
- * key, the page's own. /events took live koott.in's /event-list page whole
- * (title "Events | Koott", its h1); /event-list and /workshops 308 to it.
+ * key, the page's own. Empty since story D6.1 (decision U1): the events list is
+ * served at live's own /event-list again (/events and /workshops 308 to it), so
+ * no landing path stands in for a live URL.
  */
-export const LANDING_ALIASES = {
-  '/events': '/event-list',
-};
+export const LANDING_ALIASES = {};
 
 /**
  * URLs that cannot pass in this story, with the story that owns the fix. The

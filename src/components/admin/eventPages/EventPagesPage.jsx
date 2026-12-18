@@ -1,5 +1,6 @@
 'use client';
 
+import { EVENT_BASE } from '@/lib/wixPaths';
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RiAddLine, RiDeleteBinLine, RiEditLine, RiExternalLinkLine, RiEyeLine, RiPagesLine, RiRefreshLine } from '@remixicon/react';
@@ -49,7 +50,7 @@ const COLUMNS = [
     format: (_v, p) => (
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-body-medium text-text-primary">{eventPageTitle(p)}</span>
-        <span className="truncate text-caption-1-regular text-text-secondary">/events/{p.slug}</span>
+        <span className="truncate text-caption-1-regular text-text-secondary">{EVENT_BASE}/{p.slug}</span>
       </span>
     ),
   }),
@@ -68,7 +69,7 @@ function EventPageDrawer({ page: p, pageId, isOpen, onClose, isLoading, error, o
       onClose={onClose}
       title={p ? eventPageTitle(p) : undefined}
       aria-label={p ? undefined : 'Event page'}
-      subtitle={p ? `/events/${p.slug}` : undefined}
+      subtitle={p ? `${EVENT_BASE}/${p.slug}` : undefined}
       chips={p ? [{ id: 'status', label: status.label, color: status.color }] : null}
       primaryAction={p ? { label: 'Edit', icon: RiEditLine, onPress: () => onEdit(p) } : undefined}
       secondaryActions={p && path ? [{ id: 'view', label: 'View on site', icon: RiExternalLinkLine, onPress: () => openOnSite(path) }] : []}
@@ -159,7 +160,7 @@ function EventPagesBody() {
       await eventPagesApi.remove(p.id);
       if (String(drawer.id) === String(p.id)) drawer.close();
       setData((d) => (d ? { ...d, pages: d.pages.filter((x) => String(x.id) !== String(p.id)), total: Math.max(0, d.total - 1) } : d));
-      toast.success(`/events/${p.slug} is deleted.`);
+      toast.success(`${EVENT_BASE}/${p.slug} is deleted.`);
     } catch (err) {
       toast.error(err?.message || 'Couldn’t delete the event page.');
       if (err?.status === 404) data.reload();
@@ -179,7 +180,7 @@ function EventPagesBody() {
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="text-title-1-semibold text-text-primary">Event pages</h1>
-            <p className="text-body-regular text-text-secondary">Pages on koott.in/events. Edit opens the page builder with its live preview.</p>
+            <p className="text-body-regular text-text-secondary">Pages on koott.in/event-details. Edit opens the page builder with its live preview.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" size="small" leadingIcon={RiRefreshLine} onClick={data.reload} disabled={data.isLoading}>
@@ -256,7 +257,7 @@ function EventPagesBody() {
         title="Delete event page"
         description={
           deleting
-            ? `Delete /events/${deleting.slug}? The page comes off the site at once, and this can’t be undone. To hide it but keep it, set it to Draft in the builder.`
+            ? `Delete ${EVENT_BASE}/${deleting.slug}? The page comes off the site at once, and this can’t be undone. To hide it but keep it, set it to Draft in the builder.`
             : undefined
         }
         expectedText={eventPageConfirmText(deleting)}

@@ -6,10 +6,12 @@ import { publicApi } from "@/lib/api/public";
 import { decodeSlug } from "@/lib/decodeSlug";
 import { eventState } from "@/lib/events/state";
 import { toEventView } from "@/lib/events/view";
-import { eventJsonLd, JsonLd } from "@/lib/seo";
+import { eventJsonLd, JsonLd, SITE_URL } from "@/lib/seo";
+import { eventCanonicalPath, eventHref } from "@/lib/wixPaths";
 
 /**
- * The event page row (koott.in's /event-details/<slug> moves here with one 308).
+ * The event page row, at koott.in's own /event-details/<slug> with a self
+ * canonical (decision U1, story D6.1); the old /events/<slug> answers one 308 here.
  * An event backed up from koott.in (koott-b 0042, story 15.2) carries `event`,
  * the live page's details: it renders through the imported-event shape and
  * gets the live Event JSON-LD. Editor-built pages keep their cms_data.
@@ -39,8 +41,8 @@ export async function generateMetadata(props) {
   const title = row.seo_title || merged.hero?.title?.slice(0, 70) || "Event | Koott";
   const description =
     row.seo_description || merged.hero?.body?.slice(0, 160) || "Koott events and workshops.";
-  const canonical =
-    row.canonical_url || `https://www.koott.in/events/${row.slug}`;
+  const own = eventCanonicalPath(row);
+  const canonical = /^https?:\/\//.test(own) ? own : `${SITE_URL}${own}`;
   const image = merged.eventListCard?.imageUrl || merged.heroImageUrl || undefined;
   return {
     // Stored SEO titles already end in "| Koott"; `absolute` stops the root
@@ -103,10 +105,10 @@ export default async function DynamicEventPage(props) {
   }
   const view = toEventView(row);
   const reviews = await curatedReviews();
-  const url = `https://www.koott.in/events/${row.slug}`;
+  const url = `${SITE_URL}${eventHref(row.slug)}`;
   return (
     <>
-      {row.event && <JsonLd data={eventJsonLd(row.event, `/events/${row.slug}`)} />}
+      {row.event && <JsonLd data={eventJsonLd(row.event, eventHref(row.slug))} />}
       <div className={base.root} data-k-skin="dec12" data-page="event">
         <EventDetail event={view} state={eventState(view)} reviews={reviews} url={url} />
       </div>

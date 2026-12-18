@@ -56,7 +56,7 @@ describe('an edit', () => {
   it('previews the draft with registration off', () => {
     const props = previewProps(RICH, RICH.cms_data);
     expect(props.preview).toBe(true);
-    expect(props.url).toBe(`https://www.koott.in/events/${RICH.slug}`);
+    expect(props.url).toBe(`https://www.koott.in/event-details/${RICH.slug}`);
     expect(props.event.title).toBeTruthy();
     expect(typeof props.state).toBe('string');
   });
@@ -76,7 +76,7 @@ describe('a new page', () => {
       status: 'draft',
       seo_title: NEW_PAGE.auto_seo_title,
       seo_description: NEW_PAGE.auto_seo_description,
-      canonical_url: `https://www.koott.in/events/${NEW_PAGE.auto_slug}`,
+      canonical_url: `https://www.koott.in/event-details/${NEW_PAGE.auto_slug}`,
       cms_data: {},
     });
     expect(withTitle(form, '')).toMatchObject({ slug: '', seoTitle: '', seoDescription: '' });
@@ -100,7 +100,7 @@ describe('a new page', () => {
       status: NEW_PAGE.status,
       seo_title: NEW_PAGE.seo_title,
       seo_description: NEW_PAGE.seo_description,
-      canonical_url: `https://www.koott.in/events/${NEW_PAGE.slug}`,
+      canonical_url: `https://www.koott.in/event-details/${NEW_PAGE.slug}`,
       cms_data: {},
     });
   });

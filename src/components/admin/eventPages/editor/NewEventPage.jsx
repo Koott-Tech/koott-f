@@ -1,5 +1,6 @@
 'use client';
 
+import { EVENT_BASE } from '@/lib/wixPaths';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BoardRoot from '@/components/admin/BoardRoot';
@@ -95,7 +96,7 @@ export default function NewEventPage() {
           isRequired
           value={form.slug}
           onChange={(v) => setForm((f) => ({ ...f, slugEdited: true, slug: v }))}
-          hint={`Public URL: /events/${form.slug.trim() || 'your-event-slug'}`}
+          hint={`Public URL: ${EVENT_BASE}/${form.slug.trim() || 'your-event-slug'}`}
           errorMessage={browserMessage}
         />
         <Choice label="Status" value={form.status} onChange={(v) => setForm((f) => ({ ...f, status: v }))} options={STATUS_OPTIONS} />

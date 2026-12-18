@@ -1,4 +1,5 @@
 "use client";
+import { postHref } from '@/lib/blog/postHref';
 import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -215,7 +216,7 @@ export default function Blog() {
             <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-center">
               {/* Left: Image - landscape wider 60% - Only fade animation */}
               <Link 
-                href={`/blog/${featuredPost.slug}`} 
+                href={postHref(featuredPost.slug)} 
                 className={`block group w-full lg:w-[60%] lg:flex-shrink-0 transition-opacity duration-700 ease-in-out ${
                   isAnimating ? 'opacity-0' : 'opacity-100'
                 }`}
@@ -254,7 +255,7 @@ export default function Blog() {
                 )}
 
                 {/* Title */}
-                <Link href={`/blog/${featuredPost.slug}`}>
+                <Link href={postHref(featuredPost.slug)}>
                   <div 
                     role="heading"
                     aria-level={2}
@@ -275,7 +276,7 @@ export default function Blog() {
 
                 {/* Read More Link */}
                 <Link
-                  href={`/blog/${featuredPost.slug}`}
+                  href={postHref(featuredPost.slug)}
                   className={`mt-6 inline-flex items-center gap-2 text-gray-900 font-medium ${BLOG_UI_LINE_HEIGHT_CLASS} hover:text-[#025545] transition-colors group/link`}
                 >
                   <span className="border-b border-gray-900 group-hover/link:border-[#025545]">Read more</span>
@@ -377,7 +378,7 @@ export default function Blog() {
             {filteredPosts.map((post) => (
               <Link 
                 key={post.id} 
-                href={`/blog/${post.slug}`} 
+                href={postHref(post.slug)} 
                 className="group block w-full"
               >
                 <article className="w-full cursor-pointer overflow-hidden">

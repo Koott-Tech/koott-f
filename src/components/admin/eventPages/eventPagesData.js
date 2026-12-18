@@ -1,4 +1,4 @@
-// Event pages (admin redesign Phase 5): the CMS list of /events/<slug>
+// Event pages (admin redesign Phase 5): the CMS list of /event-details/<slug>
 // pages. The builder stays a full page (/admin/events-cms/create for the
 // slug, /admin/events-cms/:id/edit for the form and live preview); this list
 // links to it.
@@ -17,6 +17,7 @@
 // URL keys:
 //   filters  q, status (published | draft, comma list)
 //   drawer   eventPage=<id>; open=<id> becomes eventPage=
+import { eventHref } from '@/lib/wixPaths';
 import { clearCachedLoad } from '@/components/admin/kit/useCachedLoad';
 import { staffFetch } from '@/lib/api/staff';
 import { formatDay, listParam, matchesText } from '../cms/cmsFormat';
@@ -64,8 +65,8 @@ export function filterEventPages(pages, params = {}) {
 
 export const findEventPage = (pages, id) => (id ? (pages || []).find((p) => String(p.id) === String(id)) || null : null);
 
-/** The page's public path (/events/<slug>), or null without a slug. */
-export const eventPagePublicPath = (p) => (p?.slug ? `/events/${encodeURIComponent(p.slug)}` : null);
+/** The page's public path (/event-details/<slug>, lib/wixPaths), or null without a slug. */
+export const eventPagePublicPath = (p) => eventHref(p?.slug);
 
 /** The builder routes under the dashboard the list is opened in (/admin, /marketing, …). */
 export const eventPageEditPath = (base, p) => `${base}/events-cms/${encodeURIComponent(p.id)}/edit`;

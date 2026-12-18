@@ -1,6 +1,7 @@
 /**
- * /blog/<slug>, a blog post on the 12 Dec design (story 6.2 requirement 2,
- * Figma "Article" 10312:11462); koott.in's /post/<slug> moves here with one 308.
+ * /post/<slug>, a blog post on the 12 Dec design (story 6.2 requirement 2,
+ * Figma "Article" 10312:11462), at koott.in's own address with a self canonical
+ * (decision U1, story D6.1); the old /blog/<slug> answers one 308 here.
  *
  * Server-rendered from koott-b's post (with `author` and `category_refs` since
  * 0042, `verified_by`, `key_points`, `is_editors_pick` since 0050): its text is
@@ -14,6 +15,7 @@
 import { notFound } from 'next/navigation';
 import { Article } from '@/components/features/blog/Article';
 import { primaryCategory } from '@/lib/blog/articleFields';
+import { postHref } from '@/lib/blog/postHref';
 import { publicApi } from '@/lib/api/public';
 import { buildMetadata, blogPostingJsonLd, JsonLd } from '@/lib/seo';
 
@@ -49,7 +51,7 @@ export async function generateMetadata(props) {
     // koott.in's own SEO title, word for word; posts written here before it had one keep the old form.
     title: post.seo_title || `${post.title} | Koott`,
     description: post.seo_description || post.excerpt || '',
-    canonical: `/blog/${post.slug}`,
+    canonical: postHref(post.slug),
     image: post.featured_image_url || '/logo.png',
     type: 'article',
     publishedTime: post.published_at || post.created_at,
@@ -63,7 +65,7 @@ export default async function BlogPostPage(props) {
   const related = await loadRelated(post);
   return (
     <>
-      <JsonLd data={blogPostingJsonLd(post, `/blog/${post.slug}`)} />
+      <JsonLd data={blogPostingJsonLd(post, postHref(post.slug))} />
       <Article post={post} related={related} />
     </>
   );

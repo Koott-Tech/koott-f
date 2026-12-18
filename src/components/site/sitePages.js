@@ -57,7 +57,7 @@ export const SITE_PAGES = Object.freeze({
   conditions: { href: '/counselling', live: true },
   // About Koott (2f; the menu's group too)
   about: { href: '/about-us', live: true },
-  events: { href: '/events', live: true },
+  events: { href: '/event-list', live: true }, // koott.in's own path (U1, D6.1)
   careers: { href: '/jobs', live: true },
   contact: { href: '/get-in-touch', live: true },
   faq: { href: '/faq', live: true },
@@ -67,8 +67,8 @@ export const SITE_PAGES = Object.freeze({
   videos: { href: '/videos', live: false },
   supportKit: { href: '/support-kit', live: false },
   // Links (2h), and the three extra policies kept in the bottom row (FT1)
-  therapyAgreement: { href: '/therapy-agreement', live: true },
-  refundPolicy: { href: '/refund-policy', live: true },
+  therapyAgreement: { href: '/agreement', live: true }, // koott.in's own path (U1, D6.1)
+  refundPolicy: { href: '/refundpolicy', live: true }, // koott.in's own path (U1, D6.1)
   privacyPolicy: { href: '/privacy-policy', live: true },
   terms: { href: '/terms-and-conditions', live: true },
   sitemap: { href: '/sitemap.xml', live: true },

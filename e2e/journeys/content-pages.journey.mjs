@@ -15,15 +15,15 @@
 // Contact: an empty phone shows its line and sends nothing; a sent enquiry's
 // body is today's (the keys and their order). The relay's 429 and failure
 // lines are public-forms.journey.mjs's.
-// 6.2 adds its 277 entries (/blog, 86 categories, 165 /post/<slug> landing on
-// /blog/<slug>, 25 author pages) at zero differences, from the journeys' mock
-// (its blog falls back to koott.in's recorded posts, categories and authors),
-// and a sample of them on the new frame with one h1 and the post's text in the
-// server's HTML. 6.3 adds its 15 (/jobs and 9 roles; /event-list and /workshops,
-// which now take one 308 to /events and are held to live's /event-list entry
-// with /events as their own canonical (LANDING_ALIASES); 3 /event-details/<slug>
-// landing on /events/<slug>) at zero differences, the old addresses' single 308
-// hops, and the two pages' server HTML the same with and without the session.
+// 6.2 adds its 277 entries (/blog, 86 categories, 165 /post/<slug>, served at
+// that path since D6.1, 25 author pages) at zero differences, from the journeys'
+// mock (its blog falls back to koott.in's recorded posts, categories and
+// authors), and a sample of them on the new frame with one h1 and the post's
+// text in the server's HTML. 6.3 adds its 15 (/jobs and 9 roles; /event-list,
+// served at live's own path since D6.1, and /workshops, one 308 to it; 3
+// /event-details/<slug>, served at that path) at zero differences, the old
+// addresses' single 308 hops, and the two pages' server HTML the same with and
+// without the session.
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -91,7 +91,7 @@ test('the 6.3 pages (careers and events) as the server sends them match the pari
   const aliasOf = Object.fromEntries(Object.entries(LANDING_ALIASES).map(([landing, live]) => [live, landing]));
   const diffs = [];
   for (const fixture of pages) {
-    // /event-list moved: it lands on /events, which stands for it, and is its own canonical.
+    // A landing path standing for another live URL (LANDING_ALIASES; none since D6.1).
     const moved = aliasOf[fixture.landing];
     const want = moved ? { ...fixture, landing: moved, canonical: moved, og: { ...fixture.og, url: moved } } : fixture;
     const res = await request.get(want.url);
@@ -111,8 +111,13 @@ test('the 6.3 old addresses take exactly one 308 each', async ({ request }) => {
   const hops = [
     ['/career', '/jobs'],
     ['/career/e2e-consultant-psychologist', '/jobs/e2e-consultant-psychologist'],
-    ['/event-list', '/events'],
-    ['/workshops', '/events'],
+    // D6.1 (decision U1): the old koott-f paths 308 to koott.in's own.
+    ['/events', '/event-list'],
+    ['/workshops', '/event-list'],
+    ['/events/pre-marital-workshop-march', '/event-details/pre-marital-workshop-march'],
+    ['/blog/adult-adhd-test', '/post/adult-adhd-test'],
+    ['/therapy-agreement', '/agreement'],
+    ['/refund-policy', '/refundpolicy'],
   ];
   for (const [from, to] of hops) {
     const res = await request.get(from, { maxRedirects: 0 });
@@ -123,10 +128,10 @@ test('the 6.3 old addresses take exactly one 308 each', async ({ request }) => {
   }
 });
 
-test('/jobs and /events wear the new frame, keep one h1 and send the same HTML signed in or not', async ({ browser, baseURL, request }) => {
+test('/jobs and /event-list wear the new frame, keep one h1 and send the same HTML signed in or not', async ({ browser, baseURL, request }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage();
-  for (const [path, h1] of [['/jobs', 'Careers at Koott'], ['/events', 'Upcoming Mental Health Workshops'], ['/jobs/e2e-consultant-psychologist', 'Consultant Psychologist']]) {
+  for (const [path, h1] of [['/jobs', 'Careers at Koott'], ['/event-list', 'Upcoming Mental Health Workshops'], ['/jobs/e2e-consultant-psychologist', 'Consultant Psychologist']]) {
     await test.step(path, async () => {
       expect((await page.goto(path)).status()).toBe(200);
       await expect(page.locator(ROOT)).toHaveCount(1);
@@ -147,7 +152,7 @@ test('the 6.2 pages wear the new frame, keep one h1 (live\u2019s) and carry the 
   const sample = [
     ['/blog', WORDMARK_LINE],
     ['/blog/categories/adhd', WORDMARK_LINE],
-    ['/blog/adult-adhd-test', null],
+    ['/post/adult-adhd-test', null],
     ['/members-area/4e860a11-2ebd-425b-a82d-5d5759d7d67422890/profile', 'Thejaswini M R'],
   ];
   for (const [path, h1] of sample) {
@@ -159,10 +164,10 @@ test('the 6.2 pages wear the new frame, keep one h1 (live\u2019s) and carry the 
     });
   }
   await test.step('a recorded post: its text is in the HTML, not painted in later', async () => {
-    const want = FIXTURE.pages.find((p) => p.landing === '/blog/adult-adhd-test');
-    const html = await (await request.get('/blog/adult-adhd-test')).text();
+    const want = FIXTURE.pages.find((p) => p.landing === '/post/adult-adhd-test');
+    const html = await (await request.get('/post/adult-adhd-test')).text();
     expect(html).toContain(want.h1);
-    await page.goto('/blog/adult-adhd-test');
+    await page.goto('/post/adult-adhd-test');
     expect((await page.locator('[data-page="blog-post"] p').allTextContents()).join(' ').length).toBeGreaterThan(200);
   });
   await context.close();
@@ -171,7 +176,7 @@ test('the 6.2 pages wear the new frame, keep one h1 (live\u2019s) and carry the 
 test('the 6.1 pages wear the new frame, keep one h1 and send the same HTML signed in or not', async ({ browser, baseURL, request }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   const page = await context.newPage();
-  for (const path of ['/about-us', '/faq', '/get-in-touch', '/privacy-policy', '/terms-and-conditions', '/refund-policy', '/therapy-agreement']) {
+  for (const path of ['/about-us', '/faq', '/get-in-touch', '/privacy-policy', '/terms-and-conditions', '/refundpolicy', '/agreement']) {
     await test.step(path, async () => {
       expect((await page.goto(path)).status()).toBe(200);
       await expect(page.locator(ROOT)).toHaveCount(1);
@@ -181,8 +186,8 @@ test('the 6.1 pages wear the new frame, keep one h1 and send the same HTML signe
       expect(bodyOf(withCookie)).toBe(bodyOf(plain));
     });
   }
-  await test.step('/refund-policy: live’s h1', async () => {
-    await page.goto('/refund-policy');
+  await test.step('/refundpolicy: live’s h1', async () => {
+    await page.goto('/refundpolicy');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cancellation, Refund & Rescheduling Policy');
   });
   await test.step('/about-us: live’s mission h1 (visually hidden); the founder’s letter carries its words', async () => {
@@ -303,7 +308,7 @@ for (const width of [390, 1280]) {
       const { api } = await startJourney(page, { baseURL });
       for (const [path, name] of [
         ['/faq', 'FAQ'], ['/get-in-touch', 'Contact'], ['/privacy-policy', 'Privacy policy'],
-        ['/terms-and-conditions', 'Terms'], ['/refund-policy', 'Refund policy'], ['/therapy-agreement', 'Therapy agreement'],
+        ['/terms-and-conditions', 'Terms'], ['/refundpolicy', 'Refund policy'], ['/agreement', 'Therapy agreement'],
       ]) {
         await test.step(name, async () => {
           await page.goto(path);

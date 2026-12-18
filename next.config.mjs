@@ -138,17 +138,25 @@ const nextConfig = {
       // the change sheet on the session now. One 308; the query (?session) rides along.
       { source: '/dashboard', destination: '/profile/sessions', permanent: true },
 
-      // ----- koott.in URLs that this app serves under a different path -------
-      // All of these are live, indexed URLs on the Wix site. Keeping them alive
-      // preserves inbound links and the SEO already earned against them.
-      { source: '/agreement', destination: '/therapy-agreement', permanent: true },
+      // ----- koott.in's own (Wix) paths are the pages' addresses (decision U1,
+      // story D6.1). /post/<slug>, /event-details/<slug>, /event-list, /agreement and
+      // /refundpolicy are served where koott.in serves them, each with a self
+      // canonical (src/app/post, event-details, event-list, agreement, refundpolicy;
+      // lib/wixPaths, lib/blog/postHref). The koott-f paths they had before answer
+      // ONE 308 to the Wix path, so each page has one canonical URL and no chain.
+      { source: '/therapy-agreement', destination: '/agreement', permanent: true },
+      { source: '/refund-policy', destination: '/refundpolicy', permanent: true },
+      { source: '/events', destination: '/event-list', permanent: true },
+      // A slug never has a dot; public/events/*.jpg and *.png are files, not events.
+      { source: '/events/:slug([^/.]+)', destination: '/event-details/:slug', permanent: true },
+      // /blog/<slug> was a post; /blog/categories, /blog/page and /blog/tags are
+      // the hub's own sections (story D6.2), so a bare one of those is not a post.
+      { source: '/blog/:slug((?!categories$|page$|tags$)[^/]+)', destination: '/post/:slug', permanent: true },
+
       // /contact-us was a duplicate of /get-in-touch (koott.in answers 404 for it).
       { source: '/contact-us', destination: '/get-in-touch', permanent: true },
-      { source: '/refundpolicy', destination: '/refund-policy', permanent: true },
+      // Wix leftover (founder sign-off needed, decisions.md U1): kept as a 308.
       { source: '/koottaksharangal', destination: '/blog', permanent: true },
-
-      // Wix serves blog posts from /post/<slug>.
-      { source: '/post/:slug', destination: '/blog/:slug', permanent: true },
 
       // /service-page/koottukaari and koottukaari-1 are the Koottukaari (peer
       // listener) plans on koott.in, not people: they go to the plans page.
@@ -159,22 +167,19 @@ const nextConfig = {
       // /service-page/:slug is served natively now (app/service-page/[slug]) with
       // the same layout koott.in uses, so it is no longer redirected away.
 
-      // Story 6.3: one address each. /career was a copy of /jobs; /event-list is now
-      // /events (its live title, description and h1 moved with it).
+      // Story 6.3: one address each. /career was a copy of /jobs.
       { source: '/career', destination: '/jobs', permanent: true },
       // A slug with koott.in's en or em dash (%E2%80%93, %E2%80%94; redirects match
       // the path as sent, percent-encoded) is left to app/career/[slug]/route.js,
       // which sends it in one 308 to wherever the role is stored, dashed or plain
       // (story U1, item 9). Every other slug goes straight to /jobs as before.
       { source: '/career/:slug((?:[^/%]|%(?![Ee]2%80%9[34]))+)', destination: '/jobs/:slug', permanent: true },
-      { source: '/event-list', destination: '/events', permanent: true },
 
-      // Wix event pages.
-      // These three carry a month in their new slugs, so the general rule misses them.
-      { source: '/event-details/pre-marital-workshop', destination: '/events/pre-marital-workshop-march', permanent: true },
-      { source: '/event-details/marital-conflict-workshop', destination: '/events/marital-conflict-workshop-april', permanent: true },
-      { source: '/event-details/positive-parenting-workshop', destination: '/events/positive-parenting-workshop-march', permanent: true },
-      { source: '/event-details/:slug', destination: '/events/:slug', permanent: true },
+      // Old Wix event slugs without the month the events carry now: one 308 each
+      // to the event's own /event-details/<slug> (served by app/event-details).
+      { source: '/event-details/pre-marital-workshop', destination: '/event-details/pre-marital-workshop-march', permanent: true },
+      { source: '/event-details/marital-conflict-workshop', destination: '/event-details/marital-conflict-workshop-april', permanent: true },
+      { source: '/event-details/positive-parenting-workshop', destination: '/event-details/positive-parenting-workshop-march', permanent: true },
 
       // Wix pricing plans. The plans page itself (indexed on koott.in) lands on
       // Pricing in one hop (story 8.2, requirement 8); it must stay before the
@@ -245,9 +250,10 @@ const nextConfig = {
       // of dying. One permanent (308) hop each, so search engines move the URL
       // to its target (epic-seo-parity R4, user decision 2026-12-08). A later
       // epic that moves a target updates the destination here; the SEO check
-      // (npm run seo:check) fails on a second hop.
+      // (npm run seo:check) fails on a second hop. These Wix leftovers keep their
+      // 308 only with the founder's sign-off (decision U1; held in decisions.md).
       { source: '/community', destination: '/blog', permanent: true },
-      { source: '/workshops', destination: '/events', permanent: true },
+      { source: '/workshops', destination: '/event-list', permanent: true },
       { source: '/depression-test', destination: '/depression-treatment', permanent: true },
       { source: '/feedback', destination: '/get-in-touch', permanent: true },
       { source: '/teens-feelings', destination: '/book-malayali-psychologists', permanent: true },

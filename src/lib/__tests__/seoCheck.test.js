@@ -104,7 +104,8 @@ describe('compareUrl', () => {
     const workshops = { url: '/workshops', kind: 'page', status: 200, chain: [], title: 'Workshops | Koott', description: null, canonical: 'https://www.koott.in/workshops', h1Count: 0, ldTypes: [] };
     const withList = new Map([...baseline, [eventList.url, eventList], [workshops.url, workshops]]);
     const events = (over = {}) => same(eventList, { chain: [{ status: 308, to: '/events' }], canonical: 'http://localhost:3300/events', description: 'Added.', ...over });
-    const ctx = { baseline: withList, landingAliases: LANDING_ALIASES };
+    // The mechanism, with story 6.3's alias (LANDING_ALIASES itself is empty since D6.1).
+    const ctx = { baseline: withList, landingAliases: { '/events': '/event-list' } };
     for (const url of [eventList, workshops]) {
       const r = compareUrl(url, events(), ctx);
       expect(r.outcome).toBe('pass');
@@ -114,7 +115,19 @@ describe('compareUrl', () => {
     expect(fields(compareUrl(workshops, events({ canonical: 'https://www.koott.in/event-list' }), ctx))).toEqual(['canonical']);
     // Without the alias /workshops would be held to its own live title.
     expect(fields(compareUrl(workshops, events(), { baseline: withList }))).toEqual(['title']);
-    expect(LANDING_ALIASES).toEqual({ '/events': '/event-list' });
+    expect(LANDING_ALIASES).toEqual({});
+  });
+
+  it('D6.1: /workshops lands on /event-list, a live URL served at its own path, and is held to it without an alias', () => {
+    const eventList = { url: '/event-list', kind: 'page', status: 200, chain: [], title: 'Events | Koott', description: null, canonical: 'https://www.koott.in/event-list', h1Count: 1, ldTypes: [] };
+    const workshops = { url: '/workshops', kind: 'page', status: 200, chain: [], title: 'Workshops | Koott', description: null, canonical: 'https://www.koott.in/workshops', h1Count: 0, ldTypes: [] };
+    const ctx = { baseline: new Map([...baseline, [eventList.url, eventList], [workshops.url, workshops]]), landingAliases: LANDING_ALIASES };
+    const landed = same(eventList, { chain: [{ status: 308, to: '/event-list' }], canonical: 'http://localhost:3300/event-list' });
+    const r = compareUrl(workshops, landed, ctx);
+    expect(r.outcome).toBe('pass');
+    expect(r.against).toBe('/event-list');
+    // /event-list itself: no hop, its own canonical.
+    expect(compareUrl(eventList, same(eventList, { canonical: 'http://localhost:3300/event-list' }), ctx).outcome).toBe('pass');
   });
 
   it('holds a URL moved to a path outside the baseline to its own live entry', () => {
@@ -294,19 +307,22 @@ describe('the no-0041 run (production before koott-b 0041)', () => {
   });
   it('the sitemap must list every live content URL at its canonical here (story 15.2)', () => {
     const xml = (paths) => `<urlset>${['/', ...paths].map((p) => `<url><loc>https://x${p}</loc></url>`).join('')}</urlset>`;
-    expect(contentCanonicalPath('/post/a')).toBe('/blog/a');
-    expect(contentCanonicalPath('/event-details/e')).toBe('/events/e');
+    // D6.1 (decision U1): every live content URL is canonical at its own path.
+    expect(contentCanonicalPath('/post/a')).toBe('/post/a');
+    expect(contentCanonicalPath('/event-details/e')).toBe('/event-details/e');
     expect(contentCanonicalPath('/jobs/psychiatrist-%E2%80%94-part-time')).toBe('/jobs/psychiatrist-—-part-time');
     const entries = [
       { url: '/post/a', kind: 'post' }, { url: '/event-details/e', kind: 'event' },
       { url: '/jobs/psychiatrist-%E2%80%94-part-time', kind: 'job' }, { url: '/members-area/m1/profile', kind: 'member' },
       { url: '/blog/categories/adhd', kind: 'category' }, { url: '/about-us', kind: 'page' },
     ];
-    const all = ['/blog/a', '/events/e', '/jobs/psychiatrist-%E2%80%94-part-time', '/members-area/m1/profile', '/blog/categories/adhd', '/blog/newer'];
+    const all = ['/post/a', '/event-details/e', '/jobs/psychiatrist-%E2%80%94-part-time', '/members-area/m1/profile', '/blog/categories/adhd', '/post/newer'];
     expect(checkSitemapContent(xml(all), entries).ok).toBe(true);
-    const bad = checkSitemapContent(xml(all.filter((p) => !p.startsWith('/events/'))), entries);
+    const bad = checkSitemapContent(xml(all.filter((p) => !p.startsWith('/event-details/'))), entries);
     expect(bad.ok).toBe(false);
-    expect(bad.problems[0].message).toMatch(/missing 1: \/events\/e/);
+    expect(bad.problems[0].message).toMatch(/missing 1: \/event-details\/e/);
+    // The old koott-f paths no longer count.
+    expect(checkSitemapContent(xml(['/blog/a', '/events/e', ...all.slice(2)]), entries).ok).toBe(false);
     expect(checkSitemapContent('', entries).ok).toBe(false);
   });
 });

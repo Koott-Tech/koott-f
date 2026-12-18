@@ -88,7 +88,7 @@ describe('SiteMenu', () => {
     const group = within(menu).getByRole('button', { name: 'About Koott' }).nextElementSibling;
     const links = within(group).getAllByRole('link');
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['About', '/about-us'], ['Events', '/events'], ['Careers', '/jobs'], ['Contact', '/get-in-touch'],
+      ['About', '/about-us'], ['Events', '/event-list'], ['Careers', '/jobs'], ['Contact', '/get-in-touch'],
     ]);
   });
 

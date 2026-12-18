@@ -1,3 +1,4 @@
+import { EVENT_BASE } from '@/lib/wixPaths';
 import { mergeWorkshopEventCms } from '@/data/workshopEventPageCms';
 import { eventState } from '@/lib/events/state';
 import { toEventView } from '@/lib/events/view';
@@ -77,7 +78,7 @@ export function createPayload(form) {
     status: form.status,
     seo_title: form.seoTitle,
     seo_description: form.seoDescription,
-    canonical_url: `https://www.koott.in/events/${form.slug.trim().toLowerCase().replace(/\s+/g, '-')}`,
+    canonical_url: `https://www.koott.in${EVENT_BASE}/${form.slug.trim().toLowerCase().replace(/\s+/g, '-')}`,
     cms_data: {},
   };
 }
@@ -125,5 +126,5 @@ export const previewView = (row, cms) =>
 /** EventDetail's props for the draft, registration off. */
 export function previewProps(row, cms) {
   const view = previewView(row, cms);
-  return { event: view, state: eventState(view), url: `https://www.koott.in/events/${row?.slug || ''}`, preview: true };
+  return { event: view, state: eventState(view), url: `https://www.koott.in${EVENT_BASE}/${row?.slug || ''}`, preview: true };
 }

@@ -26,7 +26,7 @@ function renderInMain() {
       <EventBuilderLayout
         slug={RICH.slug}
         backHref="/admin/events-cms"
-        liveHref={`/events/${RICH.slug}`}
+        liveHref={`/event-details/${RICH.slug}`}
         saveButton={<button type="button">Save changes</button>}
         editor={<form aria-label="editor" />}
         preview={<EventPreview row={RICH} cms={RICH.cms_data} revision={1} />}
@@ -66,8 +66,8 @@ describe('EventPreview', () => {
     const { container } = renderInMain();
     const article = container.querySelector('article[data-event-state]');
     expect(screen.getByText('Event page builder')).toBeInTheDocument();
-    expect(screen.getByText(`/events/${RICH.slug}`)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View live' })).toHaveAttribute('href', `/events/${RICH.slug}`);
+    expect(screen.getByText(`/event-details/${RICH.slug}`)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View live' })).toHaveAttribute('href', `/event-details/${RICH.slug}`);
     expect(screen.getByRole('link', { name: 'Back to list' })).toHaveAttribute('href', '/admin/events-cms');
     for (const chrome of [screen.getByRole('link', { name: 'View live' }), screen.getByRole('complementary', { name: 'Event page builder' })]) {
       const root = chrome.closest('.board-root');

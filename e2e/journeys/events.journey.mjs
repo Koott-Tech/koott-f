@@ -1,7 +1,7 @@
-// Story 6.3 (requirements 4, 6, 7, 8): /events and an event's page on the 12 Dec
+// Story 6.3 (requirements 4, 6, 7, 8): /event-list (D6.1) and an event's page on the 12 Dec
 // design, with registration tied to the signed-in user.
 //
-// /events: Upcoming (the bare address) and Past (?tab=past, switched in place);
+// /event-list: Upcoming (the bare address) and Past (?tab=past, switched in place);
 // cancelled events sit under Past. An event's page: signed out, "Request to
 // join" opens the login sheet and, once signed in, the request goes with no
 // second tap; Cancel asks once, then DELETE; Live (the fixtures' clock) shows
@@ -19,7 +19,7 @@ import { SESSION_COOKIE } from '../support/mock/session.mjs';
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
-const UPCOMING = `/events/${EVENT_SLUGS.upcoming}`;
+const UPCOMING = `/event-details/${EVENT_SLUGS.upcoming}`;
 const regPath = (slug) => `/events/${slug}/registration`;
 const card = (page) => page.locator('[data-registration]');
 const sent = (api, method, slug) => api.requests.filter((r) => r.method === method && r.path === regPath(slug));
@@ -34,9 +34,9 @@ const bodyOf = (html) => {
   return clean.slice(at, end > at ? end : undefined);
 };
 
-test('/events: Upcoming and Past, in the address, cancelled under Past', async ({ page, baseURL }) => {
+test('/event-list: Upcoming and Past, in the address, cancelled under Past', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL });
-  await page.goto('/events');
+  await page.goto('/event-list');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Upcoming Mental Health Workshops');
   const upcoming = page.getByRole('tabpanel');
   await expect(upcoming.getByRole('heading', { name: 'Marital Conflict Workshop - April' })).toBeVisible();
@@ -44,17 +44,17 @@ test('/events: Upcoming and Past, in the address, cancelled under Past', async (
   await scanScreen(page, 'Events · Upcoming');
 
   await page.getByRole('tab', { name: 'Past' }).click();
-  await expect(page).toHaveURL(/\/events\?tab=past$/);
+  await expect(page).toHaveURL(/\/event-list\?tab=past$/);
   const past = page.getByRole('tabpanel');
   await expect(past.getByRole('heading', { name: 'Sleep and Stress Workshop - November' })).toBeVisible();
   await expect(past.locator('[data-event-card="e2e-exam-stress-workshop"]')).toContainText('Cancelled');
 
   await page.getByRole('tab', { name: 'Upcoming' }).click();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/event-list$/);
 
-  await page.goto('/events?tab=past');
+  await page.goto('/event-list?tab=past');
   await expect(page.getByRole('tab', { name: 'Past' })).toHaveAttribute('aria-selected', 'true');
-  expect(new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).pathname).toBe('/events');
+  expect(new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).pathname).toBe('/event-list');
 
   await page.getByRole('tab', { name: 'Upcoming' }).click();
   await page.locator('[data-event-card="e2e-marital-conflict-workshop"]').getByRole('link', { name: /^Details/ }).click();
@@ -107,7 +107,7 @@ test('signed out: Request to join → log in → registered with no second tap; 
 });
 
 test('Live: the join link only for a registered visitor, from the signed-in read', async ({ page, baseURL }) => {
-  const live = `/events/${EVENT_SLUGS.live}`;
+  const live = `/event-details/${EVENT_SLUGS.live}`;
   await test.step('not registered: still Request to join, no link', async () => {
     await startJourney(page, { baseURL, signedIn: true });
     await page.goto(live);
@@ -120,7 +120,7 @@ test('Live: the join link only for a registered visitor, from the signed-in read
 
 test('Live and registered: Join on Google Meet', async ({ page, baseURL }) => {
   await startJourney(page, { baseURL, signedIn: true, overrides: { [`GET ${regPath(EVENT_SLUGS.live)}`]: REGISTERED } });
-  await page.goto(`/events/${EVENT_SLUGS.live}`);
+  await page.goto(`/event-details/${EVENT_SLUGS.live}`);
   await expect(page.locator('[data-reg-state="live"]')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Join on Google Meet' })).toHaveAttribute('href', JOIN_LINK);
   await expect(page.locator('[data-event-status="live"]')).toHaveText('Live now');
@@ -129,16 +129,16 @@ test('Live and registered: Join on Google Meet', async ({ page, baseURL }) => {
 
 test('Ended and Cancelled show their cards', async ({ page, baseURL }) => {
   await startJourney(page, { baseURL });
-  await page.goto(`/events/${EVENT_SLUGS.ended}`);
-  await expect(page.locator('[data-reg-state="ended"]').getByRole('link', { name: 'See upcoming events' })).toHaveAttribute('href', '/events');
+  await page.goto(`/event-details/${EVENT_SLUGS.ended}`);
+  await expect(page.locator('[data-reg-state="ended"]').getByRole('link', { name: 'See upcoming events' })).toHaveAttribute('href', '/event-list');
   await expect(page.locator('[data-event-status="ended"]')).toHaveText('Past event');
   await scanScreen(page, 'Event · ended');
 
-  await page.goto(`/events/${EVENT_SLUGS.cancelled}`);
+  await page.goto(`/event-details/${EVENT_SLUGS.cancelled}`);
   const cancelled = page.locator('[data-reg-state="cancelled"]');
   await expect(cancelled).toContainText('This event has been cancelled');
   await expect(cancelled).toContainText('If you paid, your refund follows our refund policy.');
-  await expect(cancelled.getByRole('link', { name: 'See other events' })).toHaveAttribute('href', '/events');
+  await expect(cancelled.getByRole('link', { name: 'See other events' })).toHaveAttribute('href', '/event-list');
   await scanScreen(page, 'Event · cancelled');
 });
 
@@ -167,18 +167,18 @@ test('a 409 from koott-b shows its line; Try again sends again', async ({ page, 
 
 test('the server HTML: the same with and without the session; no join link in it or the payload', async ({ request }) => {
   for (const slug of [EVENT_SLUGS.upcoming, EVENT_SLUGS.live, EVENT_SLUGS.ended, EVENT_SLUGS.cancelled]) {
-    const plain = await (await request.get(`/events/${slug}`)).text();
-    const withCookie = await (await request.get(`/events/${slug}`, { headers: { cookie: `${SESSION_COOKIE}=e2e-token` } })).text();
+    const plain = await (await request.get(`/event-details/${slug}`)).text();
+    const withCookie = await (await request.get(`/event-details/${slug}`, { headers: { cookie: `${SESSION_COOKIE}=e2e-token` } })).text();
     expect(bodyOf(withCookie), slug).toBe(bodyOf(plain));
     for (const html of [plain, withCookie]) {
       expect(html, `${slug}: the join link`).not.toContain(JOIN_LINK);
       expect(html, `${slug}: the join link's name`).not.toMatch(/sessionJoinUrl|registerEventSlug/);
     }
     // The RSC payload a client navigation reads.
-    const rsc = await (await request.get(`/events/${slug}`, { headers: { RSC: '1' } })).text();
+    const rsc = await (await request.get(`/event-details/${slug}`, { headers: { RSC: '1' } })).text();
     expect(rsc, `${slug}: the payload`).not.toContain(JOIN_LINK);
     expect(rsc, `${slug}: the payload`).not.toMatch(/sessionJoinUrl|cms_data/);
   }
-  const list = await (await request.get('/events')).text();
+  const list = await (await request.get('/event-list')).text();
   expect(list).not.toContain(JOIN_LINK);
 });

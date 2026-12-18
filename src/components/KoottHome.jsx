@@ -25,6 +25,7 @@
  * because globals.css sets type site-wide that way.
  */
 
+import { postHref } from '@/lib/blog/postHref';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { sizedImg } from '@/lib/imageSize';
@@ -1111,7 +1112,7 @@ export default function KoottHome({ content } = {}) {
             </h2>
             <div className="kh2-posts">
               {posts.map((post) => (
-                <Link key={post.slug} href={`/blog/${post.slug}`} className="kh2-post">
+                <Link key={post.slug} href={postHref(post.slug)} className="kh2-post">
                   {post.featured_image_url
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img className="kh2-post-img" {...sizedImg(post.featured_image_url, [400, 640, 800], '(max-width: 768px) 100vw, 380px')} alt="" loading="lazy" decoding="async" />

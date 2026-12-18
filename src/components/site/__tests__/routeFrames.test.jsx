@@ -26,7 +26,7 @@ const frameOf = (Layout) => {
 // PageShell's defaults: frame none (no padding), solid header at every width,
 // footer and WhatsApp on.
 const PUBLIC = [
-  'about-us', 'blog', 'jobs', 'events',
+  'about-us', 'blog', 'post', 'jobs', 'event-list', 'event-details',
   'counselling', 'assessments', 'better-parenting', '[conditionSlug]',
   'online-child-psychologist', 'members-area', 'ads', 'kit', 'conditions',
 ];
@@ -34,8 +34,8 @@ const PUBLIC = [
 // Story 6.1: the legal pages (and FAQ, Contact as they land) wear a column frame;
 // story 8.2: Pricing the marketing column.
 const FRAMED = [
-  ['privacy-policy', 'reading'], ['refund-policy', 'reading'], ['terms-and-conditions', 'reading'],
-  ['therapy-agreement', 'reading'], ['faq', 'reading'], ['get-in-touch', 'marketing'], ['plans-pricing', 'marketing'],
+  ['privacy-policy', 'reading'], ['refundpolicy', 'reading'], ['terms-and-conditions', 'reading'],
+  ['agreement', 'reading'], ['faq', 'reading'], ['get-in-touch', 'marketing'], ['plans-pricing', 'marketing'],
 ];
 
 describe('public routes (requirement 8)', () => {

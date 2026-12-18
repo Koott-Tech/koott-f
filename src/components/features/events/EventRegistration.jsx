@@ -22,6 +22,7 @@
  * A refusal shows its line in the card with Try again. `preview` (the staff
  * editor's preview) draws the card with nothing to press.
  */
+import { EVENTS_PATH, eventHref } from '@/lib/wixPaths';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import AuthModal from '@/components/features/login/AuthModal';
@@ -132,13 +133,13 @@ export function EventRegistration({ event, state, preview = false, onRegisteredC
             <span className={styles.regLine}>{EVENT_CANCELLED_REFUND_LINE}</span>
           </span>
         </div>
-        <PillLink href="/events" full size="lg">{C.seeOther}</PillLink>
+        <PillLink href={EVENTS_PATH} full size="lg">{C.seeOther}</PillLink>
       </div>
     );
   } else if (state === 'ended') {
     card = (
       <div className={styles.regEnded} data-reg-state="ended">
-        <PillLink href="/events" full size="lg">{C.seeUpcoming}</PillLink>
+        <PillLink href={EVENTS_PATH} full size="lg">{C.seeUpcoming}</PillLink>
       </div>
     );
   } else if (state === 'live' && registered) {
@@ -169,7 +170,7 @@ export function EventRegistration({ event, state, preview = false, onRegisteredC
             <span className={styles.regLine}>{C.registeredLine}</span>
           </span>
         </div>
-        <PillButton tone="outline" full size="lg" onPress={() => downloadIcs({ ...event, url: `${window.location.origin}/events/${encodeURIComponent(slug)}` })}>
+        <PillButton tone="outline" full size="lg" onPress={() => downloadIcs({ ...event, url: `${window.location.origin}${eventHref(slug)}` })}>
           {C.addToCalendar}
         </PillButton>
         {confirming ? (

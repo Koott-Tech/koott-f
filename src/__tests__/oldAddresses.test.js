@@ -59,8 +59,8 @@ describe('each removed page answers one 308 to the page with the same intent (it
     expect(route.kind).not.toBe('missing');
   });
 
-  test('/events is the public events page, served (not moved)', () => {
-    expect(answerOf('/events')).toMatchObject({ hops: [], route: { kind: 'page', file: 'src/app/events/page.js' } });
+  test('/event-list is the public events page, served at koott.in\'s own path (U1, D6.1)', () => {
+    expect(answerOf('/event-list')).toMatchObject({ hops: [], route: { kind: 'page', file: 'src/app/event-list/page.js' } });
   });
 
   test('/profile/contact keeps its page file (the redirect answers first)', () => {
@@ -138,6 +138,60 @@ describe('/career/<slug> (item 9)', () => {
 describe('the assessment questionnaires are held (user decision 18 Dec: port before go-live)', () => {
   test.each(['/assessments/big-five', '/assessments/dass-21', '/assessments/kalyana-raman'])('%s has no redirect', (p) => {
     expect(redirectOf(p)).toBeNull();
+  });
+});
+
+// ---- story D6.1 (decision U1): koott.in's own paths serve; the old koott-f paths 308 there
+
+describe('koott.in\'s own (Wix) paths are served, with no hop (D6.1)', () => {
+  test.each([
+    ['/post/abuse', 'src/app/post/[slug]/page.js'],
+    ['/post/3-2-1-bhoom-what-is-countdown-mania', 'src/app/post/[slug]/page.js'],
+    ['/event-details/pre-marital-workshop-march', 'src/app/event-details/[slug]/page.js'],
+    ['/event-list', 'src/app/event-list/page.js'],
+    ['/agreement', 'src/app/agreement/page.js'],
+    ['/refundpolicy', 'src/app/refundpolicy/page.js'],
+  ])('%s is served by %s', (address, file) => {
+    const { hops, route } = answerOf(address);
+    expect(hops).toEqual([]);
+    expect(route.file).toBe(file);
+  });
+
+  test.each([
+    ['/blog/abuse', '/post/abuse'],
+    ['/blog/ocd-self-test?utm_source=x', '/post/ocd-self-test?utm_source=x'],
+    ['/events', '/event-list'],
+    ['/events?tab=past', '/event-list?tab=past'],
+    ['/events/pre-marital-workshop-march', '/event-details/pre-marital-workshop-march'],
+    ['/therapy-agreement', '/agreement'],
+    ['/refund-policy', '/refundpolicy'],
+    // koott.in's old monthless event slugs go straight to the event, not via /events
+    ['/event-details/pre-marital-workshop', '/event-details/pre-marital-workshop-march'],
+    ['/event-details/marital-conflict-workshop', '/event-details/marital-conflict-workshop-april'],
+    ['/event-details/positive-parenting-workshop', '/event-details/positive-parenting-workshop-march'],
+    // a Wix leftover whose target moved keeps one hop
+    ['/workshops', '/event-list'],
+  ])('%s → %s, one 308, and the target is served', (from, to) => {
+    const { hops, route } = answerOf(from);
+    expect(hops.map((h) => [h.status, h.location])).toEqual([[308, to]]);
+    expect(route.kind).not.toBe('missing');
+  });
+
+  test('the hub\'s own /blog sections are not read as posts', () => {
+    for (const p of ['/blog/categories', '/blog/page', '/blog/tags']) expect(redirectOf(p)).toBeNull();
+    for (const p of ['/blog/categories/adhd', '/blog']) expect(answerOf(p).hops).toEqual([]);
+  });
+
+  test('files in public/events are not moved', () => {
+    expect(redirectOf('/events/summer-workshop-hero.png')).toBeNull();
+    expect(redirectOf('/events/summer-workshop-family-at-home.jpg')).toBeNull();
+  });
+
+  test('the old koott-f page files are gone; their addresses live on as the 308s above', () => {
+    for (const f of ['src/app/blog/[slug]/page.js', 'src/app/events/page.js', 'src/app/events/[slug]/page.js',
+      'src/app/therapy-agreement/page.js', 'src/app/refund-policy/page.js']) {
+      expect([f, fs.existsSync(path.join(ROOT, f))]).toEqual([f, false]);
+    }
   });
 });
 

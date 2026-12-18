@@ -13,6 +13,8 @@
  *   /contact-us   -> /get-in-touch
  */
 
+import { postHref } from './blog/postHref';
+
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -222,7 +224,7 @@ export function authorProfileJsonLd(author, posts = []) {
         hasPart: posts.map((p) => ({
           '@type': 'Article',
           headline: p.title,
-          url: `${SITE_URL}/blog/${p.slug}`,
+          url: `${SITE_URL}${postHref(p.slug)}`,
           datePublished: p.published_at || undefined,
         })),
       },

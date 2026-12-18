@@ -109,7 +109,7 @@ test('a new event page fills its slug and SEO from the title, then sends each fi
   await expect(page.getByText('New event page', { exact: true })).toBeVisible();
   await expect(page.getByText('Content uses site defaults until you edit sections.', { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder('e.g. Parenting Communication Workshop', { exact: true })).toBeVisible();
-  await expect(page.getByText('Public URL: /events/your-event-slug', { exact: true })).toBeVisible();
+  await expect(page.getByText('Public URL: /event-details/your-event-slug', { exact: true })).toBeVisible();
   expect(await shown(page, 'Status')).toBe('Draft');
 
   // The title fills the slug and both SEO fields.
@@ -117,7 +117,7 @@ test('a new event page fills its slug and SEO from the title, then sends each fi
   await expect(field(page, 'URL slug')).toHaveValue(NEW_PAGE.auto_slug);
   await expect(field(page, 'SEO title')).toHaveValue(NEW_PAGE.auto_seo_title);
   await expect(field(page, 'SEO description')).toHaveValue(NEW_PAGE.auto_seo_description);
-  await expect(page.getByText(`Public URL: /events/${NEW_PAGE.auto_slug}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`Public URL: /event-details/${NEW_PAGE.auto_slug}`, { exact: true })).toBeVisible();
 
   // Typed over, they stay as typed when the title changes again.
   await field(page, 'URL slug').fill(NEW_PAGE.slug_typed);
@@ -136,7 +136,7 @@ test('a new event page fills its slug and SEO from the title, then sends each fi
     status: NEW_PAGE.status,
     seo_title: NEW_PAGE.seo_title,
     seo_description: NEW_PAGE.seo_description,
-    canonical_url: `https://www.koott.in/events/${NEW_PAGE.slug}`,
+    canonical_url: `https://www.koott.in/event-details/${NEW_PAGE.slug}`,
     cms_data: {},
   }]);
 });
@@ -155,7 +155,7 @@ test('Marketing: a new page with only a title sends the filled-in values as a dr
     status: 'draft',
     seo_title: NEW_PAGE.auto_seo_title,
     seo_description: NEW_PAGE.auto_seo_description,
-    canonical_url: `https://www.koott.in/events/${NEW_PAGE.auto_slug}`,
+    canonical_url: `https://www.koott.in/event-details/${NEW_PAGE.auto_slug}`,
     cms_data: {},
   }]);
 
@@ -190,7 +190,7 @@ test('the richest event page saved without a change sends back what it loaded', 
   tab.setApi({ ...LIST_API, [`GET /event-pages/admin/${RICH.id}`]: RICH, [`PUT /event-pages/admin/${RICH.id}`]: RICH });
   await page.goto(`/admin/events-cms/${RICH.id}/edit`);
   await expect(page.getByText('Event page builder', { exact: true })).toBeVisible();
-  await expect(page.getByText(`/events/${RICH.slug}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`/event-details/${RICH.slug}`, { exact: true })).toBeVisible();
 
   // What it shows: every field as loaded.
   expect(await shown(page, 'Status')).toBe('Published');
@@ -213,7 +213,7 @@ test('the richest event page saved without a change sends back what it loaded', 
   }
   await expect(field(page, 'Custom Certificate Template (Optional)')).toHaveValue(CMS.certificateTemplateUrl);
   await expect(field(page, 'Custom Certificate Paragraph (Optional)')).toHaveValue(CMS.certificateText);
-  await expect(page.getByRole('link', { name: 'View live' })).toHaveAttribute('href', `/events/${RICH.slug}`);
+  await expect(page.getByRole('link', { name: 'View live' })).toHaveAttribute('href', `/event-details/${RICH.slug}`);
 
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByText(`Saved successfully for event: ${RICH.slug}`)).toBeVisible();

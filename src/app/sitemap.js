@@ -1,8 +1,10 @@
 import { CONDITION_SLUGS } from '@/data/conditions';
 import { KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
 import { publicApi } from '@/lib/api/public';
+import { postHref } from '@/lib/blog/postHref';
 import { authorProfilePath } from '@/lib/seo';
 import { slugForTherapist } from '@/lib/therapistLookup';
+import { AGREEMENT_PATH, EVENTS_PATH, REFUND_PATH, eventCanonicalPath } from '@/lib/wixPaths';
 
 // A real date for <lastmod>, or none (an always-"now" date tells Google nothing).
 function realDate(v) {
@@ -29,13 +31,14 @@ export default async function sitemap() {
     // /online-child-psychologist is a 308 to the listing with "Child & teen" (story 4.1).
     "/blog",
     "/faq",
-    // /event-list is a 308 to /events (story 6.3): not submitted.
-    "/events",
+    // koott.in's own paths (decision U1, story D6.1); /events, /therapy-agreement
+    // and /refund-policy only 308 to them, so they are not submitted.
+    EVENTS_PATH,
     "/plans-pricing",
-    "/therapy-agreement", 
-    "/privacy-policy", 
-    "/terms-and-conditions", 
-    "/refund-policy"
+    AGREEMENT_PATH,
+    "/privacy-policy",
+    "/terms-and-conditions",
+    REFUND_PATH,
   ].map(
     (route) => ({
       url: `${baseUrl}${route}`,
@@ -123,11 +126,12 @@ export default async function sitemap() {
 
   // The events koott.in publishes (rows carrying `event`, from the koott.in
   // backup); editor-built event pages are not listed. Canonical as the page
-  // sets it: its own canonical_url, else /events/<slug>.
+  // sets it (lib/wixPaths eventCanonicalPath): its own canonical_url, else
+  // koott.in's /event-details/<slug>.
   async function fetchEvents() {
     const rows = listOf(await getJson(() => publicApi.events.list({ limit: 100, ...CACHE })), 'pages', 'events');
     return withSlug(rows, (r) => r.event && (!r.status || r.status === 'published')).map((r) => ({
-      url: /^https?:\/\//.test(r.canonical_url || '') ? r.canonical_url : abs(`/events/${r.slug}`),
+      url: abs(eventCanonicalPath(r)),
       lastModified: realDate(r.event?.modified_at || r.updated_at),
     }));
   }
@@ -174,7 +178,7 @@ export default async function sitemap() {
       lastModified,
     })),
     ...blogSlugs.map(({ slug, lastModified }) => ({
-      url: abs(`/blog/${slug}`),
+      url: abs(postHref(slug)),
       changeFrequency: "weekly",
       priority: 0.7,
       lastModified,
@@ -191,7 +195,7 @@ export default async function sitemap() {
       changeFrequency: "monthly",
       priority: 0.5,
     })),
-    // koott.in's events (its /event-details/<slug> 308s to /events/<slug>).
+    // koott.in's events, at their own /event-details/<slug>.
     ...events.map(({ url, lastModified }) => ({
       url,
       changeFrequency: "monthly",

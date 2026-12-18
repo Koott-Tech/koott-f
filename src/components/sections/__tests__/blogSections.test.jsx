@@ -31,7 +31,7 @@ describe('blog parts', () => {
   test('PostList: rows with their tag, cards without; nothing without posts', () => {
     const posts = [{ slug: 'a', title: 'A', tag: 'Anxiety', image: '/x.webp' }, { slug: 'b c', title: 'B', tag: null, image: null }];
     const { rerender, container } = render(<PostList posts={posts} />);
-    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/blog/a', '/blog/b%20c']);
+    expect(screen.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/post/a', '/post/b%20c']);
     expect(screen.getByText('Anxiety')).toBeInTheDocument();
     rerender(<PostList look="card" posts={posts} />);
     expect(screen.queryByText('Anxiety')).toBeNull();
@@ -50,7 +50,7 @@ describe('blog parts', () => {
 
   test("EditorsPickCard: one link with the tag, title as a heading, excerpt and byline", () => {
     render(<EditorsPickCard post={{ slug: 'a', title: 'Anxiety vs stress', tag: 'Anxiety', excerpt: 'Ex', author: 'Asha', date: '30 Nov 2026' }} />);
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/blog/a');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/post/a');
     expect(screen.getByRole('heading', { level: 3, name: 'Anxiety vs stress' })).toBeInTheDocument();
     expect(screen.getByText('By Asha, 30 Nov 2026')).toBeInTheDocument();
   });

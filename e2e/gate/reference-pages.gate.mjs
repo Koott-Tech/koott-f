@@ -1175,7 +1175,7 @@ test.describe('Blog hub', () => {
 test.describe('Blog article', () => {
   for (const width of WIDTHS) {
     test(`Blog article @ ${width}px`, async ({ page, baseURL }) => {
-      const api = await openForCapture(page, { path: '/blog/anxiety-vs-stress-whats-the-difference', width, appOrigin: baseURL });
+      const api = await openForCapture(page, { path: '/post/anxiety-vs-stress-whats-the-difference', width, appOrigin: baseURL });
       const anchor = page.getByRole('heading', { level: 1, name: /^Anxiety vs stress/ });
       await anchor.waitFor({ state: 'visible' });
       await settle(page);
@@ -1213,7 +1213,7 @@ test.describe('Careers', () => {
 test.describe('Events', () => {
   for (const width of WIDTHS) {
     test(`Events @ ${width}px`, async ({ page, baseURL }) => {
-      const api = await openForCapture(page, { path: '/events', width, appOrigin: baseURL });
+      const api = await openForCapture(page, { path: '/event-list', width, appOrigin: baseURL });
       const anchor = page.getByRole('tab', { name: 'Upcoming' });
       await anchor.waitFor({ state: 'visible' });
       await settle(page);
@@ -1238,7 +1238,7 @@ for (const shot of EVENT_SHOTS) {
     for (const width of WIDTHS) {
       test(`${shot.name} @ ${width}px`, async ({ page, baseURL }) => {
         const overrides = shot.client ? { [`GET /events/${shot.slug}/registration`]: REGISTERED } : undefined;
-        const api = await openForCapture(page, { path: `/events/${shot.slug}`, width, appOrigin: baseURL, client: Boolean(shot.client), overrides });
+        const api = await openForCapture(page, { path: `/event-details/${shot.slug}`, width, appOrigin: baseURL, client: Boolean(shot.client), overrides });
         await page.locator(`[data-event-state="${shot.state}"]`).waitFor({ state: 'attached' });
         await page.locator(`[data-registration="${shot.registration}"]`).waitFor({ state: 'attached' });
         const anchor = page.getByRole('heading', { level: 1 });

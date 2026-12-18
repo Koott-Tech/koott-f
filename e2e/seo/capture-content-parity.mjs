@@ -167,7 +167,7 @@ async function main() {
   } finally {
     if (servers) await servers.stop();
   }
-  // Old addresses that land on a page with no live entry of its own (/refundpolicy → /refund-policy).
+  // Old addresses that land on a page with no live entry of its own (before D6.1, /refundpolicy → /refund-policy; since D6.1 none of koott.in's own).
   const aliases = new Map();
   for (const { url, got } of reads) {
     const own = baseline.get(pathOnly(url));

@@ -22,6 +22,7 @@
  * and payment.
  */
 
+import { postHref } from '@/lib/blog/postHref';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/analytics';
 import Link from 'next/link';
@@ -351,7 +352,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const blogBlock = posts.length > 0 && (
     <div className="lp-blogs">
       {posts.map((p) => (
-        <Link key={p.slug || p.id} href={`/blog/${p.slug}`} className="lp-blog">
+        <Link key={p.slug || p.id} href={postHref(p.slug)} className="lp-blog">
           {p.featured_image_url
             // eslint-disable-next-line @next/next/no-img-element
             // An 80 px thumbnail: ask for 80 / 160 / 240 px, not the multi-MB original.

@@ -1,6 +1,6 @@
 /**
- * The refund policy: the words of /refund-policy, as the page has shown them
- * (story 6.1 moved them here, word for word, from app/refund-policy/page.js).
+ * The refund policy: the words of /refundpolicy (was /refund-policy), as the page has shown them
+ * (story 6.1 moved them here, word for word, from app/refund-policy/page.js, now app/refundpolicy).
  * The h1 is live koott.in's (/refundpolicy): it was "Refund & Cancellation
  * Policy" here, a drift the E6 parity record found (6.1 step 0).
  * LegalLayout draws them: `h2` / `h3` headings, `p` paragraphs, `ul` lists.

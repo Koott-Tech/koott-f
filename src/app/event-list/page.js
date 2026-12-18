@@ -1,5 +1,5 @@
 /**
- * /events on the 12 Dec design (story 6.3 requirement 4; Figma Events
+ * /event-list on the 12 Dec design (story 6.3 requirement 4; Figma Events
  * 10355:7671): "Events by Koott" over the fanned covers, Upcoming / Past
  * (`?tab=past`, switched in place) and the dated timeline of event cards.
  *
@@ -7,9 +7,10 @@
  * fields reach the page (lib/events/view: never a join link). Upcoming holds
  * upcoming and live events, soonest first; Past ended and cancelled ones, most
  * recent first. Each has its own empty line; a failed read shows the error
- * line with Try again. The page keeps live koott.in's /event-list title,
- * description and h1 (visually hidden), canonical to the bare /events;
- * /event-list and /workshops reach here by one 308 (next.config.mjs).
+ * line with Try again. The page is live koott.in's /event-list, at that address
+ * with its title, description and h1 (visually hidden) and a self canonical
+ * (decision U1, story D6.1); /events and /workshops reach here by one 308
+ * (next.config.mjs).
  */
 import { StateBlock } from '@/components/composites/StateBlock';
 import { RetryRead } from '@/components/features/blog/RetryRead';

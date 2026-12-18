@@ -1,21 +1,23 @@
 /**
- * /events (story 6.3 requirement 4): live koott.in's /event-list page moved here
- * with one 308, so its title, description, Open Graph and h1 come with it word
- * for word; only the canonical is /events, the page's own address.
+ * /event-list (story 6.3 requirement 4), at live koott.in's own address with a
+ * self canonical (decision U1, story D6.1): its title, description, Open Graph
+ * and h1 are live's, word for word. The old /events answers one 308 here.
  * The h1 is live's ("Upcoming Mental Health Workshops"), visually hidden under
  * Figma's visible headline "Events by Koott" (Figma 10355:7671).
  */
+import { EVENTS_PATH } from '@/lib/wixPaths';
+
 const SITE = 'https://www.koott.in';
 
 export const EVENTS_METADATA = {
   title: { absolute: 'Events | Koott' },
   description:
     'Upcoming mental health workshops from Koott — pre-marital, marital conflict and positive parenting sessions, run online by Malayali psychologists.',
-  alternates: { canonical: `${SITE}/events` },
+  alternates: { canonical: `${SITE}${EVENTS_PATH}` },
   openGraph: {
     title: 'Events | Koott',
     description: 'Upcoming mental health workshops from Koott.',
-    url: `${SITE}/events`,
+    url: `${SITE}${EVENTS_PATH}`,
     type: 'website',
     siteName: 'Koott',
     images: [{ url: `${SITE}/logo.png`, width: 1200, height: 630, alt: 'Koott' }],

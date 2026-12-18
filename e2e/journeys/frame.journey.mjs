@@ -47,12 +47,12 @@ const APP = { header: 'all', footer: false, whatsapp: true };
 /** Requirements 8–13, as far as the mock backend serves them (see the story's Group D Status for the rest). */
 const ROUTES = [
   // Requirement 8: public pages.
-  ...['/about-us', '/plans-pricing', '/faq', '/get-in-touch', '/blog', '/jobs', '/jobs/e2e-consultant-psychologist', '/events', '/events/e2e-marital-conflict-workshop',
+  ...['/about-us', '/plans-pricing', '/faq', '/get-in-touch', '/blog', '/jobs', '/jobs/e2e-consultant-psychologist', '/event-list', '/event-details/e2e-marital-conflict-workshop',
     '/counselling', '/assessments', '/better-parenting', '/assessments/adhd-assessment', '/better-parenting/calm-mornings',
     '/anxiety-treatment', '/best-psychologist-in-kochi', '/business',
-    '/blog/anxiety-vs-stress-whats-the-difference', '/blog/categories/anxiety', '/members-area/adheeba-beevi-bk/profile',
-    '/privacy-policy', '/refund-policy', '/terms-and-conditions',
-    '/therapy-agreement', '/ads', '/kit', '/no-such-page-e2e'].map((path) => ({ path, ...PUBLIC })),
+    '/post/anxiety-vs-stress-whats-the-difference', '/blog/categories/anxiety', '/members-area/adheeba-beevi-bk/profile',
+    '/privacy-policy', '/refundpolicy', '/terms-and-conditions',
+    '/agreement', '/ads', '/kit', '/no-such-page-e2e'].map((path) => ({ path, ...PUBLIC })),
   // Story 4.1: the listing draws Home's bar. The old child list is a 308 to it
   // ("Child & teen"); the old listing address sends visitors there through it.
   { path: '/book-malayali-psychologists', header: 'none', footer: true, whatsapp: true },

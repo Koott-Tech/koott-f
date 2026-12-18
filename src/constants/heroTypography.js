@@ -18,7 +18,7 @@ export const BLOG_TYPOGRAPHY_ROOT_CSS = `
 }
 `.trim();
 
-/** Same tokens as blog — use on `/events` and event detail pages for matching type + tracking. */
+/** Same tokens as blog — use on `/event-list` and event detail pages for matching type + tracking. */
 export const EVENTS_TYPOGRAPHY_ROOT_CLASS = BLOG_TYPOGRAPHY_ROOT_CLASS;
 export const EVENTS_TYPOGRAPHY_ROOT_CSS = BLOG_TYPOGRAPHY_ROOT_CSS;
 

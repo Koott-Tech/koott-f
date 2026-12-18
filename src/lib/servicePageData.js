@@ -15,6 +15,7 @@
  * listing's own lifetimes (lib/homeTherapists), the posts BLOG_TTL_S.
  */
 
+import { postHref } from '@/lib/blog/postHref';
 import { publicApi } from '@/lib/api/public';
 import { withoutAssessmentSpecialist } from '@/lib/servicePage/cmsAdapter';
 import { getListingTherapists } from '@/lib/listingTherapists';
@@ -43,7 +44,7 @@ export function postsOf(json, count = BLOG_COUNT) {
   const posts = rows
     .filter((b) => b && b.slug && b.title)
     .slice(0, count)
-    .map((b) => ({ title: b.title, href: `/blog/${b.slug}`, image: b.featured_image_url || null }));
+    .map((b) => ({ title: b.title, href: postHref(b.slug), image: b.featured_image_url || null }));
   return posts.length ? posts : null;
 }
 
