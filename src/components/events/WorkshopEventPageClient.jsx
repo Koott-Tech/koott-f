@@ -318,12 +318,13 @@ export default function WorkshopEventPageClient({
         const data = await res.json().catch(() => ({}));
         if (res.status === 409) {
           setStatus("error");
-          setMessage(data.error || "This email is already registered for this event.");
+          setMessage(data.message || data.error || "This email is already registered for this event.");
           return;
         }
         if (!res.ok || !data.success) {
           setStatus("error");
-          setMessage(data.error || "Could not submit. Please try again.");
+          // koott-b's refusals carry `message` (its 429 carries only that); older answers `error`.
+          setMessage(data.message || data.error || "Could not submit. Please try again.");
           return;
         }
         setFullName("");
