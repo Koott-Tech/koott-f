@@ -1,0 +1,5 @@
+/* ArticleToc (Figma 10312:11507): 1 px hairline, radius 24, 20 / 22, 12 apart. */
+.card{display:flex;flex-direction:column;gap:12px;padding:20px 22px;border:1px solid var(--color-k-border-default);border-radius:24px;}
+.title{font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.list{display:flex;flex-direction:column;gap:12px;}
+.link{font-size:16px;line-height:24px;color:var(--color-k-text-brand);text-decoration:underline;text-underline-position:from-font;}

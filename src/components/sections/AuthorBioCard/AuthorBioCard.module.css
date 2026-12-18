@@ -1,0 +1,7 @@
+/* AuthorBioCard (Figma 10312:11610): surface quiet, radius 24, 20 in, the face 56 with a 2 px hairline. */
+.card{display:flex;align-items:center;gap:16px;padding:20px;border-radius:24px;background:var(--color-k-surface-quiet);}
+.face{flex:none;display:flex;width:56px;height:56px;border:2px solid var(--color-k-border-default);border-radius:999px;object-fit:cover;}
+.text{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.title{font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);overflow-wrap:break-word;}
+.link{color:inherit;}
+.line{font-size:13px;line-height:19px;color:var(--color-k-text-secondary);}

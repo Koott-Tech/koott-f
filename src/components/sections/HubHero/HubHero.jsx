@@ -7,23 +7,38 @@
  *   <HubHero title="…" lead="…" art={{ src, alt }}>{<HubSearch …/>}</HubHero>
  *
  * The headline is an h2 by default: a hub page keeps its own h1 (the Concerns
- * hub's is visually hidden). HubSearch is the field (a filter: it never submits).
+ * hub's is visually hidden); `headingLevel={0}` makes it a plain paragraph.
+ * HubSearch is the field (a filter: it never submits).
+ *
+ * The Blog hub's look (Figma 10312:11057, story 6.2): `tone="blue"` (Figma
+ * blue-100, copy 14 apart from 24 px down, the 260 px circle, the curve 63 px
+ * up), the headline as Figma's wordmark picture (`wordmark={{ src, width,
+ * height }}`, `title` its alt text) and a `kicker` line under it in blue-700.
+ * `titleId` (default "hub-title") names the headline, for two heroes on a page (the kit).
  */
+import clsx from 'clsx';
 import styles from './HubHero.module.css';
 
-export function HubHero({ title, lead, art, headingLevel = 2, children }) {
-  const H = `h${headingLevel}`;
+export function HubHero({ title, lead, art, headingLevel = 2, tone, kicker, wordmark, titleId = 'hub-title', children }) {
+  const H = headingLevel ? `h${headingLevel}` : 'p';
+  const blue = tone === 'blue';
+  const size = blue ? 260 : 280;
   return (
-    <section className={styles.hero} aria-labelledby="hub-title">
+    <section className={clsx(styles.hero, blue && styles.blue)} aria-labelledby={titleId}>
       <div className={styles.copy}>
-        <H id="hub-title" className={styles.title}>{title}</H>
+        <H id={titleId} className={wordmark?.src ? styles.wordmark : styles.title}>
+          {wordmark?.src
+            ? <img src={wordmark.src} alt={title} width={wordmark.width} height={wordmark.height} style={{ width: wordmark.width, height: wordmark.height }} />
+            : title}
+        </H>
+        {kicker ? <p className={styles.kicker}>{kicker}</p> : null}
         {lead ? <p className={styles.lead}>{lead}</p> : null}
         {children}
       </div>
       {art?.src ? (
         <div className={styles.art}>
           <span className={styles.circle}>
-            <img src={art.src} alt={art.alt || ''} width={280} height={280} style={{ width: 280, height: 280 }} fetchPriority="high" />
+            <img src={art.src} alt={art.alt || ''} width={size} height={size} style={{ width: size, height: size }} fetchPriority="high" />
           </span>
         </div>
       ) : null}

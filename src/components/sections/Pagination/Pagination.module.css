@@ -1,0 +1,10 @@
+/* Pagination (Figma 10312:11158): 40 px circles 8 apart. */
+.nav{display:flex;justify-content:center;}
+.list{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}
+.item{
+  display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;
+  background:var(--color-k-surface-quiet);color:var(--color-k-text-body);
+  font-size:14px;line-height:21px;font-weight:600;
+}
+.current{background:var(--k-forest);color:var(--k-neutral-0);}
+.gap{font-weight:600;}

@@ -1,0 +1,18 @@
+/* ArticleHero (Figma 10312:11486): cream-50 band, head 12 / 24 / 42, the picture 402 x 270.5, the curve 51 px up. */
+.hero{position:relative;overflow:hidden;background:var(--k-cream-50);}
+.head{display:flex;flex-direction:column;gap:16px;width:100%;max-width:768px;margin:0 auto;padding:12px var(--sp-pad, 24px) 42px;}
+.crumbs > ol{justify-content:center;}
+.title{font-size:32px;line-height:37px;font-weight:600;letter-spacing:-0.64px;color:var(--k-forest);overflow-wrap:break-word;}
+.chips{display:flex;flex-wrap:wrap;gap:8px 24px;}
+.chip{display:flex;align-items:center;gap:6px;min-width:0;}
+.face{flex:none;display:block;width:30px;height:30px;border:1.429px solid var(--k-neutral-0);border-radius:999px;object-fit:cover;}
+.initials{display:flex;align-items:center;justify-content:center;background:var(--k-lime-120);line-height:1;font-weight:600;color:var(--k-forest);}
+.chipText{display:flex;flex-direction:column;min-width:0;}
+.chipLabel{font-size:12px;line-height:17px;font-weight:500;color:var(--color-k-text-secondary);}
+.name{font-size:12px;line-height:17px;font-weight:600;color:var(--color-k-text-primary);}
+.media{position:relative;width:100%;aspect-ratio:402 / 270.5;overflow:hidden;}
+.media img{display:block;width:100%;height:100%;object-fit:cover;}
+.curve{position:absolute;left:50%;bottom:-168.78px;transform:translateX(-50%);pointer-events:none;max-width:none;}
+@media (min-width:768px){
+  .media{max-width:768px;margin:0 auto;border-radius:24px 24px 0 0;}
+}

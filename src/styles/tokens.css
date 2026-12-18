@@ -139,6 +139,9 @@
   --k-lime-glow: #B6F815; /* the 2019 sticker's border */
   --k-white-soft: #FEFEFE; /* the gallery's edge fades */
   --k-white-30: #FFFFFF4D; /* the gallery photos' inner light */
+  /* The blog (story 6.2, frames 10312:11056, 10312:11462); Figma's variables there. */
+  --k-blue-100-figma: #DEEDFE; /* Figma color-blue-100: the blog hub's hero band; --k-blue-100 keeps #E1F1FF */
+  --k-blue-700-figma: #005BA6; /* Figma color-blue-700: "Koottaksharangal is Koott Blogs"; --k-blue-700 keeps #1C689E */
   --k-forest-10: #032B211A; /* the paper's shadow */
   --k-cool-400: #9CA3AF; /* the story's disabled previous chevron */
   /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */

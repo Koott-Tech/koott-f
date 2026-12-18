@@ -17,3 +17,11 @@
 .circle img{object-fit:cover;}
 .curve{position:absolute;left:50%;bottom:-197px;transform:translateX(-50%);z-index:0;pointer-events:none;max-width:none;}
 .visuallyHidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+
+/* tone="blue", the Blog hub (Figma 10312:11057). */
+.blue{background:var(--k-blue-100-figma);}
+.blue .copy{gap:14px;padding-top:24px;}
+.blue .circle{width:260px;height:260px;border-radius:130px;background:var(--k-blue-100-figma);}
+.blue .curve{bottom:-157px;}
+.wordmark{display:flex;justify-content:center;line-height:0;}
+.kicker{font-size:16px;line-height:24px;color:var(--k-blue-700-figma);}

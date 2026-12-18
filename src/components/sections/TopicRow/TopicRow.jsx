@@ -11,6 +11,13 @@
  * one per colour: lime, blue, orange, violet, pink, amber, pinklight, purple) and
  * pill (amber or blue, drawn in CSS). An unknown pair draws no shape. A group
  * with no rows is not drawn.
+ *
+ * `look="tile"` is the Blog hub's row (Figma 10312:11095, story 6.2): no card,
+ * the shape on its 64 px tinted tile before the label (18/24 semibold), then the
+ * chevron. Its tiles are Figma's (public/design/blog/topic-<shape>-<colour>.svg:
+ * ring lime, half blue, star violet, circle pink; the amber pill on cream in CSS).
+ *
+ *   <TopicGroup look="tile" title="Browse by topic" rows={[…]} />
  */
 import Link from 'next/link';
 import styles from './TopicRow.module.css';
@@ -41,7 +48,36 @@ export function TopicShape({ shape, colour }) {
   );
 }
 
-export function TopicRow({ href, label, shape, colour }) {
+/** The Blog hub's tiles (each a Figma file; the pill is CSS). */
+export const TOPIC_TILES = {
+  ring: ['lime'], half: ['blue'], star: ['violet'], circle: ['pink'], pill: ['amber'],
+};
+
+export function TopicTile({ shape, colour }) {
+  if (!TOPIC_TILES[shape]?.includes(colour)) return <span className={styles.tile} aria-hidden="true" />;
+  if (shape === 'pill') return <span className={`${styles.tile} ${styles.tilePill}`} aria-hidden="true"><span /></span>;
+  return (
+    <img
+      className={styles.tile}
+      src={`/design/blog/topic-${shape}-${colour}.svg`}
+      alt=""
+      width={64}
+      height={64}
+      style={{ width: 64, height: 64 }}
+    />
+  );
+}
+
+export function TopicRow({ href, label, shape, colour, look }) {
+  if (look === 'tile') {
+    return (
+      <Link href={href} className={styles.tileRow}>
+        <TopicTile shape={shape} colour={colour} />
+        <span className={styles.tileLabel}>{label}</span>
+        <img className={styles.chevron} src="/design/concerns/chevron-right.svg" alt="" width={18} height={18} style={{ width: 18, height: 18 }} />
+      </Link>
+    );
+  }
   return (
     <Link href={href} className={styles.row}>
       <span className={styles.label}>{label}</span>
@@ -51,18 +87,20 @@ export function TopicRow({ href, label, shape, colour }) {
   );
 }
 
-export function TopicGroup({ id, title, rows = [], headingLevel = 3 }) {
+export function TopicGroup({ id, title, rows = [], headingLevel = 3, look, children }) {
   if (!rows.length) return null;
   const H = `h${headingLevel}`;
   const headingId = id ? `topic-${id}` : undefined;
+  const tile = look === 'tile';
   return (
-    <section className={styles.group} aria-labelledby={headingId}>
-      {title ? <H id={headingId} className={styles.title}>{title}</H> : null}
-      <ul className={styles.list}>
+    <section className={tile ? styles.tileGroup : styles.group} aria-labelledby={headingId}>
+      {title ? <H id={headingId} className={tile ? styles.tileTitle : styles.title}>{title}</H> : null}
+      <ul className={tile ? styles.tileList : styles.list}>
         {rows.map((r) => (
-          <li key={`${r.slug}-${r.href}`}><TopicRow {...r} /></li>
+          <li key={`${r.slug}-${r.href}`}><TopicRow {...r} look={look} /></li>
         ))}
       </ul>
+      {children}
     </section>
   );
 }

@@ -11,3 +11,4 @@
   box-shadow:inset 0 7px 12.6px var(--k-white-20);
 }
 .fill{flex:1 0 0;min-width:0;}
+.lg{min-height:54px;padding:15px 28px;}
