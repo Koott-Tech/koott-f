@@ -9,6 +9,8 @@ import { TherapistGrid } from '@/components/sections/TherapistGrid';
 import { Button } from '@/components/primitives/Button';
 import { MODE_OPTIONS } from '@/lib/filters/therapistFilters';
 import { CHILD_TEEN, CHILD_TEEN_LABEL } from '@/lib/filters/childTeen';
+import { QUALIFICATION } from '@/lib/filters/qualifications';
+import { FILTER_PANES, chipsFor } from '@/components/composites/TherapistFilters/filterConfig';
 import { Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -18,34 +20,33 @@ import styles from './kit.module.css';
    and the TherapistGrid section. e2e/journeys/kit.journey.mjs checks them at
    390 and 1280. */
 
-const PANES = [
-  { id: 'condition', label: 'Conditions', options: [{ value: 'anxiety', label: 'Anxiety' }, { value: 'depression', label: 'Depression' }] },
-  {
-    id: 'expertise',
-    label: 'Expertise',
-    options: [
-      { value: 'anxiety-disorders', label: 'Anxiety disorders' },
-      { value: 'depressive-disorders', label: 'Depressive disorders' },
-      { value: 'relationship-skills', label: 'Relationship skills' },
-      { value: 'stress-management', label: 'Stress management' },
-      { value: 'addiction', label: 'Addiction' },
-      { value: 'anger-management', label: 'Anger management' },
-      { value: CHILD_TEEN, label: CHILD_TEEN_LABEL },
-    ],
-  },
-  { id: 'approach', label: 'Approaches', options: [{ value: 'cbt', label: 'CBT' }, { value: 'act', label: 'ACT' }] },
-  { id: 'language', label: 'Languages', options: [{ value: 'Malayalam', label: 'Malayalam' }, { value: 'English', label: 'English' }] },
-  { id: 'availability', label: 'Availability', options: [{ value: 'today', label: 'Today' }] },
-  { id: 'price', label: 'Price', options: [{ value: 'under-1000', label: 'Under ₹1,000' }] },
-  { id: 'mode', label: 'Mode', options: MODE_OPTIONS },
-];
-
-const CHIPS = [
-  { id: 'expertise', label: 'Expertise' },
-  { id: 'language', label: 'Language' },
-  { id: 'availability', label: 'Availability' },
-  { id: 'price', label: 'Price', count: 1 },
-];
+/* The listing's seven panes in its own rail order and labels (D2.6
+   composites/TherapistFilters FILTER_PANES: Concerns, Expertise, Approaches,
+   Languages, Availability, Price, Mode; D8 drops the old Conditions pane), each
+   with a few example options. */
+const OPTIONS = {
+  expertise: [
+    { value: 'anxiety-disorders', label: 'Anxiety disorders' },
+    { value: 'depressive-disorders', label: 'Depressive disorders' },
+    { value: 'relationship-skills', label: 'Relationship skills' },
+    { value: 'stress-management', label: 'Stress management' },
+    { value: 'addiction', label: 'Addiction' },
+    { value: 'anger-management', label: 'Anger management' },
+    { value: CHILD_TEEN, label: CHILD_TEEN_LABEL },
+  ],
+  [QUALIFICATION]: [
+    { value: 'role-clinical-psychologist', label: 'Clinical Psychologist', group: 'Role' },
+    { value: 'role-psychiatrist', label: 'Psychiatrist', group: 'Role' },
+    { value: 'degree-mphil', label: 'M.Phil', group: 'Degree' },
+    { value: 'degree-md', label: 'MD', group: 'Degree' },
+  ],
+  approach: [{ value: 'cbt', label: 'CBT' }, { value: 'act', label: 'ACT' }],
+  language: [{ value: 'Malayalam', label: 'Malayalam' }, { value: 'English', label: 'English' }],
+  availability: [{ value: 'today', label: 'Today' }],
+  price: [{ value: 'under-1000', label: 'Under ₹1,000' }],
+  mode: MODE_OPTIONS,
+};
+const PANES = FILTER_PANES.map((p) => ({ ...p, options: OPTIONS[p.id] }));
 
 const card = (id, name, role, photo) => ({
   therapist: { id, name, role, photo, voice: null, years: 7, price: 1300, languages: ['Malayalam', 'English'], tags: ['Anxiety', 'Parenting'] },
@@ -63,7 +64,8 @@ export function ListingKit() {
   const scope = useRef(null);
   const [open, setOpen] = useState(false);
   const [reveal, setReveal] = useState(null);
-  const [applied, setApplied] = useState({ condition: ['anxiety'] });
+  // A price applied: no chip shows it, so "Filters" turns green on its own.
+  const [applied, setApplied] = useState({ price: ['under-1000'] });
 
   return (
     <div className={styles.kit} id="kit-listing" data-testid="listing-kit">
@@ -76,10 +78,10 @@ export function ListingKit() {
         <UNSAFE_PortalProvider getContainer={() => scope.current}>
           <TopBar onMenu={() => {}} onLogIn={() => {}} links={[{ href: '#listing-parts', label: 'How it works' }]} />
           <div className={styles.filterDemo}>
-            <FilterChipRow chips={CHIPS} onOpen={() => setOpen(true)} filtersActive reveal={reveal} aria-label="Filters, a condition applied (example)" />
+            <FilterChipRow chips={chipsFor(applied)} onOpen={() => setOpen(true)} filtersActive reveal={reveal} aria-label="Filters, a price applied (example)" />
           </div>
           <div className={styles.listingDemoActions}>
-            <Button kind="secondary" size="sm" onPress={() => setReveal({ id: 'price' })}>Show the Price chip</Button>
+            <Button kind="secondary" size="sm" onPress={() => setReveal({ id: 'availability' })}>Show the Availability chip</Button>
             <Button kind="secondary" size="sm" onPress={() => setOpen(true)}>Open the listing sheet</Button>
           </div>
           <FilterSheet

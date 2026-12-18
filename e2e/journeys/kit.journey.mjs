@@ -963,15 +963,15 @@ for (const width of [390, 1280]) {
         }
       });
 
-      await test.step('FilterChipRow: Filters green with no chip active; reveal scrolls the Price chip into the row', async () => {
-        const row = demo.getByRole('group', { name: 'Filters, a condition applied (example)' });
+      await test.step('FilterChipRow: Filters green with no chip active; reveal scrolls the Availability chip into the row', async () => {
+        const row = demo.getByRole('group', { name: 'Filters, a price applied (example)' });
         await expect(row.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
-        await expect(row.getByRole('button', { name: 'Expertise' })).not.toHaveAttribute('data-active', '');
+        await expect(row.getByRole('button', { name: 'Concerns' })).not.toHaveAttribute('data-active', '');
         const scroller = row.locator('> div').first();
         expect(await scroller.evaluate((el) => el.scrollLeft)).toBe(0);
-        await demo.getByRole('button', { name: 'Show the Price chip' }).click();
+        await demo.getByRole('button', { name: 'Show the Availability chip' }).click();
         await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-        const chip = await row.getByRole('button', { name: 'Price · 1' }).boundingBox();
+        const chip = await row.getByRole('button', { name: 'Availability' }).boundingBox();
         const box = await scroller.boundingBox();
         expect(chip.x + chip.width).toBeLessThanOrEqual(box.x + box.width + 1);
       });
@@ -981,9 +981,9 @@ for (const width of [390, 1280]) {
         const sheet = page.getByRole('dialog', { name: 'Filters' });
         await expect(sheet).toBeVisible();
         expect(await sheet.evaluate((el) => Boolean(el.closest('[data-k-skin="dec12"]')))).toBe(true);
-        await expect(sheet.getByRole('tab')).toHaveText(['Conditions', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
-        await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
-        const search = sheet.getByRole('searchbox', { name: 'Search expertise' });
+        await expect(sheet.getByRole('tab')).toHaveText(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
+        await expect(sheet.getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
+        const search = sheet.getByRole('searchbox', { name: 'Search concerns' });
         await expect(search).toHaveAttribute('placeholder', 'Search for therapists');
         await search.fill('child');
         await expect(sheet.getByRole('checkbox')).toHaveCount(1);
