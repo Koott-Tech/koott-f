@@ -78,7 +78,7 @@ export function BlogHub({ copy, art, children }) {
           >
             <PostList posts={hits} />
             <div aria-live="polite">
-              {hits.length ? null : <p className={styles.noMatch}>{copy.noMatch(query.trim())}</p>}
+              {hits.length ? null : <p className={styles.noMatch}>{copy.noMatch.replace('{q}', query.trim())}</p>}
             </div>
           </StateBlock>
         </section>

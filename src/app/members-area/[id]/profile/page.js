@@ -20,7 +20,7 @@ import { StateBlock } from '@/components/composites/StateBlock';
 import { PageHead } from '@/components/sections/PageHead';
 import { PostList } from '@/components/sections/PostList';
 import base from '@/components/templates/ServicePage/ServicePage.module.css';
-import { BLOG_COPY } from '@/data/blogHub';
+import { BLOG_COPY, authorLead } from '@/data/blogHub';
 import { publicApi } from '@/lib/api/public';
 import { decodeSlug } from '@/lib/decodeSlug';
 import { authorProfileJsonLd, authorProfilePath, buildMetadata, JsonLd } from '@/lib/seo';
@@ -62,7 +62,7 @@ export default async function MemberProfilePage({ params }) {
       <JsonLd data={authorProfileJsonLd(author, posts)} />
       <div className={base.root} data-k-skin="dec12" data-page="blog-author">
         <div className={`${styles.column} ${styles.listHead}`}>
-          <PageHead overline={author.title || undefined} title={author.name} lead={author.bio || BLOG_COPY.authorLead(author.name)} />
+          <PageHead overline={author.title || undefined} title={author.name} lead={author.bio || authorLead(author.name)} />
         </div>
         <div className={`${styles.column} ${styles.listBody}`}>
           {posts.length ? <PostList posts={toRows(posts)} />

@@ -17,10 +17,10 @@
 .chevron{flex:none;}
 @media (min-width:768px){ .list{grid-template-columns:repeat(2,minmax(0,1fr));} }
 
-/* look="tile", the Blog hub's topics (Figma 10312:11091): the 64 px tile, the label, the chevron; rows 16 apart. */
-.tileGroup{display:flex;flex-direction:column;gap:12px;width:100%;}
+/* look="tile", the Blog hub's topics (Figma 10312:11091): the 64 px tile, the label, the chevron; rows 12 apart, 16 under the heading. */
+.tileGroup{display:flex;flex-direction:column;gap:16px;width:100%;}
 .tileTitle{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);}
-.tileList{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;}
+.tileList{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;}
 .tileRow{display:flex;align-items:center;gap:16px;}
 .tile{flex:none;display:block;width:64px;height:64px;border-radius:16px;}
 .tilePill{display:flex;align-items:center;justify-content:center;background:var(--k-cream-100);}

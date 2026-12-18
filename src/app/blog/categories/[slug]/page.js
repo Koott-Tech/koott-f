@@ -26,7 +26,7 @@ import { Breadcrumb } from '@/components/sections/Breadcrumb';
 import { PageHead } from '@/components/sections/PageHead';
 import { PostList } from '@/components/sections/PostList';
 import base from '@/components/templates/ServicePage/ServicePage.module.css';
-import { BLOG_COPY, POST_COPY } from '@/data/blogHub';
+import { BLOG_COPY, POST_COPY, categoryLead } from '@/data/blogHub';
 import { findBlogCategory } from '@/data/blogCategories';
 import { isApiError } from '@/lib/api/errors';
 import { publicApi } from '@/lib/api/public';
@@ -96,7 +96,7 @@ export default async function BlogCategoryPage({ params }) {
       <h1 className={styles.visuallyHidden}>{BLOG_COPY.h1}</h1>
       <div className={`${styles.column} ${styles.listHead}`}>
         <Breadcrumb items={[{ label: POST_COPY.blog, href: '/blog' }, { label: cat.label }]} />
-        <PageHead headingLevel={2} title={cat.label} lead={cat.description || BLOG_COPY.categoryLead(cat.label)} />
+        <PageHead headingLevel={2} title={cat.label} lead={cat.description || categoryLead(cat.label)} />
       </div>
       <div className={`${styles.column} ${styles.listBody}`}>
         {!posts ? <RetryRead />

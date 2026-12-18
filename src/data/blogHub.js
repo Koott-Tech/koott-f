@@ -20,12 +20,16 @@ export const BLOG_COPY = {
   latestTitle: 'Latest articles',
   // No frame draws these (ours, copy review): the search's heading (visually hidden) and its empty line.
   resultsTitle: 'Search results',
-  noMatch: (q) => `No articles match “${q}”. Try another word, or browse the topics below.`,
+  // `{q}` is what was typed. Plain strings only: the copy goes to the search island (a client component).
+  noMatch: 'No articles match “{q}”. Try another word, or browse the topics below.',
   categoryEmpty: 'No posts in this category yet.',
-  categoryLead: (label) => `Everything we have written on ${label}.`,
   authorEmpty: 'No posts yet.',
-  authorLead: (name) => `Everything ${name} has written for Koott.`,
 };
+
+/** A category's line when it has no description of its own (as today). */
+export const categoryLead = (label) => `Everything we have written on ${label}.`;
+/** An author's line when they have no bio (as today). */
+export const authorLead = (name) => `Everything ${name} has written for Koott.`;
 
 /** A post's own frame lines (10312:11462). */
 export const POST_COPY = {
