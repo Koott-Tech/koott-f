@@ -620,13 +620,14 @@ export default function TherapistProfile({ therapist, bookHref }) {
               {bookable ? (
                 <>
                   <button type="button" className={styles.next} onClick={() => book()} data-next-free="">
-                    <span className={styles.nextCap}>{avail.label}</span>
-                    <span className={styles.nextSlot}>
+                    {/* D7b (MO2 gap 13): the time crosses over (.km-swap) when it changes, e.g. "Pick a time" → "Today, 8:25 PM". */}
+                    <span className={clsx(styles.nextCap, 'km-swap')} key={`cap:${avail.label}`}>{avail.label}</span>
+                    <span className={clsx(styles.nextSlot, 'km-swap')} key={`slot:${nextValue}`}>
                       {nextValue}
                       {avail.bolt && <img src="/design/profile3/flash.svg" alt="" style={{ width: 14, height: 14 }} />}
                     </span>
                   </button>
-                  <button type="button" className={styles.book} onClick={() => book()}>
+                  <button type="button" className={clsx(styles.book, 'km-press')} onClick={() => book()}>
                     <span className={clsx(styles.sheen, 'km-loop-sheen')} aria-hidden="true" />
                     <span className={styles.bookLabel}>Book a session</span>
                   </button>

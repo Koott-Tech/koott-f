@@ -456,6 +456,18 @@
      not .bookbar: a named element is a backdrop root for what is inside it. */
   view-transition-name: k-bottom-bar;
 }
+/* D7b (MO2 gap 13): while it is the bar at the foot (under 1024) it slides up
+   once on arrival, on the sheet duration and drawer curve (transform only);
+   under reduced motion it fades in instead. From 1024 it is a card in the page
+   and simply there. */
+@media (max-width: 1023.98px) {
+  .bookbarIn { animation: bookbar-up var(--km-dur-sheet) var(--km-ease-drawer) both; }
+}
+@media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
+  .bookbarIn { animation: bookbar-fade var(--km-dur-enter) var(--km-ease-out) both; }
+}
+@keyframes bookbar-up { from { transform: translate3d(0, 100%, 0); } }
+@keyframes bookbar-fade { from { opacity: 0; } }
 .next { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 /* The next free time is a button too (P3): it opens booking on the date step. */
 button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
