@@ -67,6 +67,10 @@
    another chunk drew its close button in the flow, on the left). */
 .sheet .close {
   position: absolute;
+  /* Above the body: content that fades in (.km-swap, D7) is its own stacking
+     context, and where the button sits inside the sheet (from 768) it would
+     otherwise paint over it and take its clicks. */
+  z-index: 1;
   top: -46px;
   right: var(--spacing-k-16);
 }
