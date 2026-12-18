@@ -1,20 +1,9 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import HeroSection from '@/components/HeroSection';
-import LogosStrip from '@/components/LogosStrip';
-import HowItWorks from '@/components/HowItWorks';
-import BenefitsSection from '@/components/BenefitsSection';
-import TherapyTypesSplit from '@/components/TherapyTypesSplit';
-import InfoCards from '@/components/InfoCards';
-import VideosShowcase from '@/components/VideosShowcase';
-import Reviews from '@/components/Reviews';
-import BlogTeaser from '@/components/BlogTeaser';
-import HelpFaq from '@/components/HelpFaq';
 import ImageUpload from '@/components/ImageUpload';
-import TherapistCarousel from '@/components/TherapistCarousel';
+import { CmsPagePreview } from '@/components/features/cms-builder/CmsPagePreview';
 import { publicApi } from '@/lib/api/public';
-import { normalizeImageUrl } from '@/lib/urlNormalizer';
 
 const normalizeInfoCards = (cards = []) => {
   if (!Array.isArray(cards)) return [];
@@ -823,98 +812,8 @@ export default function BetterParentingPageBuilder({ pageId, initialData = null,
 
       <div className="flex-1 overflow-y-auto bg-gray-50">
         <div className="bg-white min-h-full">
-          {renderEditableElement('hero', (
-            <HeroSection 
-              therapyType="better-parenting"
-              cmsData={{
-                title: formData.hero_title,
-                subtext: formData.hero_subtext,
-                ctaText: formData.hero_cta_text,
-                imageUrl: normalizeImageUrl(formData.hero_image_url),
-                features: []
-              }}
-            />
-          ))}
-
-          <LogosStrip bgColor="bg-[#15171A]" height="py-4" logosCount={6} />
-
-          {/* Therapists heading and grid under hero */}
-          {renderEditableElement('therapists', (
-            <div className="mx-auto max-w-4xl px-4 sm:px-6 mt-8 md:mt-12">
-              <div className="px-4 sm:px-6 mb-4 md:mb-6 text-center">
-                <div className="mt-3 mb-8 md:mb-6 text-center md:text-center max-w-full md:max-w-4xl mx-auto px-4">
-                  <h2 className="how-it-works-heading text-center text-base md:text-xl lg:text-2xl" style={{ fontSize: '24px', fontWeight: 600, lineHeight: '1.1' }}>
-                    {formData.therapists_heading || 'Your journey to a happier, calmer home begins here.'}
-                  </h2>
-                </div>
-              </div>
-              <TherapistCarousel therapists={removeAssessmentSpecialist(therapists)} />
-            </div>
-          ))}
-
-          {/* How It Works */}
-          <div className="mt-8">
-            <HowItWorks />
-          </div>
-
-          {/* Benefits Section */}
-          {renderEditableElement('benefits', (
-            <BenefitsSection 
-              key={`benefits-${formData.slug}-${JSON.stringify(formData.benefits)}-${formData.benefits_image_url}-${formData.benefits_title}`}
-              therapyType={formData.slug || 'better-parenting'}
-              cmsData={{
-                title: formData.benefits_title,
-                benefits: formData.benefits,
-                benefitsImageUrl: normalizeImageUrl(formData.benefits_image_url)
-              }}
-              showAllBenefits={true}
-            />
-          ))}
-
-          {/* Therapy Types */}
-          {renderEditableElement('types', (
-            <TherapyTypesSplit 
-              key={`types-${formData.slug}-${JSON.stringify(formData.types)}-${formData.right_image_url}-${formData.types_title}`}
-              therapyType={formData.slug || 'better-parenting'}
-              cmsData={{
-                title: formData.types_title,
-                types: formData.types,
-                rightImageUrl: normalizeImageUrl(formData.right_image_url)
-              }}
-            />
-          ))}
-
-          {/* Videos (preview) */}
-          {renderEditableElement('videos', (
-            <div className="mt-8">
-              <VideosShowcase cmsData={{ videos: formData.videos || [] }} />
-            </div>
-          ))}
-
-          {/* Reviews (preview) */}
-          {renderEditableElement('reviews', (
-            <div className="mt-8">
-              <Reviews cmsData={{ reviews: formData.reviews || [], title: formData.reviews_heading }} />
-            </div>
-          ))}
-
-          {/* Info Cards */}
-          {renderEditableElement('info_cards', (
-            <InfoCards cmsData={{ items: formData.info_cards }} />
-          ))}
-
-          {/* Blog teaser (preview) */}
-          {(formData.blog_teaser_enabled !== false) && (
-            <div className="mt-12 md:mt-16">
-              <BlogTeaser />
-            </div>
-          )}
-
-          {renderEditableElement('faqs', (
-            <div className="mt-24">
-          <HelpFaq cmsData={{ faqs: formData.faqs, leftImageUrl: '', context: 'better-parenting' }} />
-            </div>
-          ))}
+          {/* Story 7.2: the real template, through the public page's mapping; each section opens its editor. */}
+          <CmsPagePreview draft={formData} section="better-parenting" therapists={therapists} renderEditable={renderEditableElement} />
 
           <div className="py-8" />
         </div>

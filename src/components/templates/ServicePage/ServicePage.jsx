@@ -14,6 +14,7 @@
  * video, VideoEmbed) and rows (a list of row links, TopicRow) (BLOCK_KINDS).
  * An unknown kind is skipped.
  */
+import { Fragment } from 'react';
 import { ContentTeasers } from '@/components/sections/ContentTeasers';
 import { CirclePhoto } from '@/components/sections/CirclePhoto';
 import { CtaBand } from '@/components/sections/CtaBand';
@@ -93,12 +94,19 @@ function Block({ kind, ...props }) {
   return draw ? draw({ kind, ...props }) : null;
 }
 
-export function ServicePage({ sections = [] }) {
+/**
+ * `wrap(section, node)` (optional, story 7.2): wraps each drawn section, e.g.
+ * the admin builders' preview makes a section open its editor. Left out, the
+ * page is drawn as is.
+ */
+export function ServicePage({ sections = [], wrap }) {
   return (
     <div className={styles.root} data-k-skin="dec12">
       {sections.map((s, i) => {
         const draw = SECTIONS[s?.kind];
-        return draw ? <div key={`${s.kind}-${i}`} className={styles.slot} data-section={s.kind}>{draw(s.props || {})}</div> : null;
+        if (!draw) return null;
+        const slot = <div className={styles.slot} data-section={s.kind}>{draw(s.props || {})}</div>;
+        return <Fragment key={`${s.kind}-${i}`}>{wrap ? wrap(s, slot) : slot}</Fragment>;
       })}
     </div>
   );

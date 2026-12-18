@@ -16,6 +16,7 @@
  */
 
 import { publicApi } from '@/lib/api/public';
+import { withoutAssessmentSpecialist } from '@/lib/servicePage/cmsAdapter';
 import { getListingTherapists } from '@/lib/listingTherapists';
 import { applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 
@@ -59,15 +60,6 @@ export async function getServicePageData({ posts = true } = {}) {
 }
 
 /* ── The CMS service pages (story 7.2) ─────────────────────────────────── */
-
-/** The free-assessment psychologist better-parenting pages never list (as before). */
-export const ASSESSMENT_SPECIALIST_EMAIL = (process.env.NEXT_PUBLIC_FREE_ASSESSMENT_PSYCHOLOGIST_EMAIL || 'assessment.koott@gmail.com').toLowerCase();
-
-/** The list less the assessment specialist; the whole list when that would leave none (as before). */
-export function withoutAssessmentSpecialist(rows = []) {
-  const kept = rows.filter((r) => String(r?.email || '').toLowerCase() !== ASSESSMENT_SPECIALIST_EMAIL);
-  return kept.length ? kept : rows;
-}
 
 /**
  * A CMS page's reads: the therapists in the listing's booking order (better

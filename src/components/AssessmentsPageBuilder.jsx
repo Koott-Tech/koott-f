@@ -5,19 +5,8 @@ import { useRouter } from 'next/navigation';
 import { availabilityApi } from '@/lib/api/client';
 import { adminApi } from '@/lib/api/staff';
 import { publicApi } from '@/lib/api/public';
-import HeroSection from '@/components/HeroSection';
-import LogosStrip from '@/components/LogosStrip';
-import HowItWorks from '@/components/HowItWorks';
-import BenefitsSection from '@/components/BenefitsSection';
-import TherapyTypesSplit from '@/components/TherapyTypesSplit';
-import InfoCards from '@/components/InfoCards';
-import HelpFaq from '@/components/HelpFaq';
-import VideosShowcase from '@/components/VideosShowcase';
-import Reviews from '@/components/Reviews';
-import BlogTeaser from '@/components/BlogTeaser';
 import ImageUpload from '@/components/ImageUpload';
-import TherapistCarousel from '@/components/TherapistCarousel';
-import { normalizeImageUrl } from '@/lib/urlNormalizer';
+import { CmsPagePreview } from '@/components/features/cms-builder/CmsPagePreview';
 
 const normalizeInfoCards = (cards = []) => {
   if (!Array.isArray(cards)) return [];
@@ -1305,102 +1294,8 @@ export default function AssessmentsPageBuilder({
         {/* Preview */}
         <div className="flex-1 overflow-y-auto bg-gray-50">
           <div className="bg-white min-h-full">
-            {/* Hero Section */}
-            {renderEditableElement('hero', (
-              <HeroSection 
-                key={`hero-${formData.hero_title}-${formData.hero_subtext}-${formData.hero_cta_text}`}
-                therapyType="anxiety-sadness" 
-                cmsData={{
-                  title: formData.hero_title,
-                  subtext: formData.hero_subtext,
-                  ctaText: formData.hero_cta_text,
-                  imageUrl: normalizeImageUrl(formData.hero_image_url),
-                  features: [formData.hero_point_1, formData.hero_point_2, formData.hero_point_3].filter(Boolean)
-                }}
-              />
-            ))}
-
-            {/* Logos Strip */}
-            <LogosStrip bgColor="bg-[#15171A]" height="py-4" logosCount={6} />
-
-            {/* Therapists Heading (preview) */}
-            {renderEditableElement('therapists', (
-              <div className="mx-auto max-w-4xl px-4 sm:px-6 mt-8 md:mt-12">
-                <div className="px-4 sm:px-6 mb-4 md:mb-6 text-center">
-                  <div className="mt-3 mb-8 md:mb-6 text-center md:text-center max-w-full md:max-w-4xl mx-auto px-4">
-                    <h2 className="how-it-works-heading text-center text-base md:text-xl lg:text-2xl" style={{ fontSize: '24px', fontWeight: 600, lineHeight: '1.1' }}>
-                      {formData.therapists_heading || 'Your journey to a happier, calmer home begins here.'}
-                    </h2>
-                  </div>
-                </div>
-                <TherapistCarousel therapists={therapists} />
-              </div>
-            ))}
-
-            {/* How It Works */}
-            <HowItWorks />
-
-            {/* Consultation Banner removed */}
-
-            {/* Benefits Section */}
-            {renderEditableElement('benefits', (
-              <BenefitsSection 
-                key={`benefits-${JSON.stringify(formData.benefits)}-${formData.benefits_image_url}-${formData.benefits_title}`}
-                therapyType="anxiety-sadness" 
-                cmsData={{
-                  title: formData.benefits_title,
-                  benefits: formData.benefits,
-                  benefitsImageUrl: normalizeImageUrl(formData.benefits_image_url)
-                }}
-                showAllBenefits={true}
-              />
-            ))}
-
-            {/* Therapy Types */}
-            {renderEditableElement('types', (
-              <TherapyTypesSplit 
-                key={`types-${JSON.stringify(formData.types)}-${formData.right_image_url}-${formData.types_title}-${formData.slug}`}
-                therapyType={formData.slug || 'anxiety-sadness'}
-                cmsData={{
-                  title: formData.types_title,
-                  types: formData.types,
-                  rightImageUrl: normalizeImageUrl(formData.right_image_url)
-                }}
-              />
-            ))}
-
-            {/* Videos (preview) */}
-            {renderEditableElement('videos', (
-              <div className="mt-8">
-                <VideosShowcase cmsData={{ videos: formData.videos || [] }} />
-              </div>
-            ))}
-
-            {/* Reviews (preview) */}
-            {renderEditableElement('reviews', (
-              <div className="mt-8">
-                <Reviews cmsData={{ reviews: formData.reviews || [] }} />
-              </div>
-            ))}
-
-            {/* Condition Boxes - removed */}
-
-            {/* Info Cards */}
-            {renderEditableElement('info_cards', (
-              <InfoCards cmsData={{ items: formData.info_cards }} />
-            ))}
-
-            {/* FAQs */}
-            {renderEditableElement('faqs', (
-              <div className="mt-24" key={`faqs-${JSON.stringify(formData.faqs)}-${formData.left_image_url}`}>
-                <HelpFaq 
-                  cmsData={{
-                    faqs: formData.faqs,
-                    leftImageUrl: normalizeImageUrl(formData.left_image_url)
-                  }}
-                />
-              </div>
-            ))}
+            {/* Story 7.2: the real template, through the public page's mapping; each section opens its editor. */}
+            <CmsPagePreview draft={formData} section="assessments" therapists={therapists} renderEditable={renderEditableElement} />
           </div>
         </div>
       </div>

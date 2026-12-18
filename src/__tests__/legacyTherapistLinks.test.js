@@ -27,7 +27,6 @@ const ALLOWED = {
   'app/online-child-psychologist/[slug]/page.js': 'D3, held (H25)',
   'app/online-child-psychologist/[slug]/layout.tsx': 'D3, held (H25): its canonical and Open Graph URL',
   // Owned by other epics, riding the redirects (requirement 2's last line).
-  'components/TherapistCarousel.jsx': 'E7',
   'app/ads/page.js': 'D7',
   // Not links: path lists and analytics labels.
   'components/ConditionalPadding.jsx': 'a full-width path list',

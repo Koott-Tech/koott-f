@@ -31,9 +31,9 @@ export const CMS_SECTIONS = ['assessments', 'better-parenting'];
 export const CMS_COPY = {
   therapistsTitle: 'Your journey to a happier, calmer home begins here.',
   more: 'View More',
-  howTitle: 'Start Your Child’s Therapy Journey Towards a Happier, Calmer Home',
+  howTitle: "Start Your Child's Therapy Journey Towards a Happier, Calmer Home",
   how: [
-    { title: 'Tell Us What’s Important', body: 'Choose what do you want to prioritize to get started.' },
+    { title: "Tell Us What's Important", body: 'Choose what do you want to prioritize to get started.' },
     { title: 'Explore Your Matches', body: 'Choose a therapist for you and your child.' },
     { title: 'Schedule Your Visit', body: 'Choose your preferred slot & Get started as early as today.' },
     { title: 'Join Online Session', body: 'Join sessions on Google Meet from your comfort place.' },
@@ -45,7 +45,8 @@ export const CMS_COPY = {
   videosTitle: 'See More of What We Do',
   reviewsTitle: 'What parents say',
   teasersTitle: 'Parenting Tips & Child Mental Health Guidance for Everyday Life',
-  faqTitle: 'FAQ’s',
+  faqTitle: 'Questions?',
+  faqIntro: "We're here to help",
   /** The assessment card (AssessmentInfoCard), its words where the CMS has none. */
   card: {
     title: 'Assessment Overview',
@@ -61,6 +62,15 @@ export const CMS_COPY = {
 
 /** The assessment card's Google Form, unchanged (requirement 3). */
 export const ASSESSMENT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdz1l5_oKJq0SkAAzaw19hRPoooXVyt9Y3zSEAGBmG9_rKfgw/viewform?usp=header';
+
+/** The free-assessment psychologist better-parenting pages never list (as before). */
+export const ASSESSMENT_SPECIALIST_EMAIL = (process.env.NEXT_PUBLIC_FREE_ASSESSMENT_PSYCHOLOGIST_EMAIL || 'assessment.koott@gmail.com').toLowerCase();
+
+/** The list less the assessment specialist; the whole list when that would leave none (as before). */
+export function withoutAssessmentSpecialist(rows = []) {
+  const kept = rows.filter((r) => String(r?.email || '').toLowerCase() !== ASSESSMENT_SPECIALIST_EMAIL);
+  return kept.length ? kept : rows;
+}
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const list = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
@@ -87,7 +97,8 @@ export function servicePageFromCms(row, { section = 'assessments', therapists = 
   const faqs = list(d.faqs).filter((f) => text(f.question)).slice(0, 8).map((f) => ({ q: text(f.question), a: text(f.answer) }));
 
   const card = CMS_COPY.card;
-  const cardParas = [d.assessment_card_description, d.assessment_card_sessions_info].map(text).filter(Boolean);
+  // As AssessmentInfoCard: the CMS's description and sessions lines in place of the first two, the last two always.
+  const cardParas = [text(d.assessment_card_description) || card.paragraphs[0], text(d.assessment_card_sessions_info) || card.paragraphs[1], ...card.paragraphs.slice(2)];
 
   return {
     sections: compact([
@@ -103,7 +114,7 @@ export function servicePageFromCms(row, { section = 'assessments', therapists = 
       assessment && sec('text', {
         title: text(d.assessment_card_title) || card.title,
         blocks: [
-          ...(cardParas.length ? cardParas : card.paragraphs).map((p) => ({ kind: 'p', text: p })),
+          ...cardParas.map((p) => ({ kind: 'p', text: p })),
           { kind: 'link', label: card.action, href: ASSESSMENT_FORM_URL, tone: 'dark', external: true },
         ],
       }),
@@ -145,7 +156,7 @@ export function servicePageFromCms(row, { section = 'assessments', therapists = 
         posts,
         more: { label: CMS_COPY.more, href: '/blog' },
       }, null, !assessment && d.blog_teaser_enabled !== false && Boolean(posts?.length)),
-      sec('faq', { title: CMS_COPY.faqTitle, items: faqs }, 'faqs', faqs.length > 0),
+      sec('faq', { title: CMS_COPY.faqTitle, intro: CMS_COPY.faqIntro, items: faqs }, 'faqs', faqs.length > 0),
     ]),
   };
 }

@@ -48,6 +48,9 @@ describe('servicePageFromCms', () => {
 
   test('the assessment card keeps its Google Form link; better parenting has no card', () => {
     const card = servicePageFromCms(assessment, { section: 'assessments' }).sections[1];
+    expect(card.props.blocks.filter((b) => b.kind === 'p').map((b) => b.text)).toEqual([
+      assessment.assessment_card_description, assessment.assessment_card_sessions_info, ...CMS_COPY.card.paragraphs.slice(2),
+    ]);
     expect(card.props.blocks.at(-1)).toEqual({ kind: 'link', label: 'Book Assessment Now', href: ASSESSMENT_FORM_URL, tone: 'dark', external: true });
     expect(ASSESSMENT_FORM_URL).toMatch(/^https:\/\/docs\.google\.com\/forms\//);
     // Without the CMS's words, today's.
