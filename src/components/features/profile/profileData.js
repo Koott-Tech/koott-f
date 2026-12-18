@@ -7,7 +7,19 @@ import { packageKind } from '@/lib/sessionSlots';
 import { CANCELLATION_RULE } from '@/lib/policy';
 
 export const nameOf = (t) => t?.name || `${t?.first_name || ''} ${t?.last_name || ''}`.trim();
-export const firstNameOf = (t) => (nameOf(t).split(/\s+/)[0] || 'them');
+/**
+ * The name a sentence uses ("Hear Sangeetha"), decided P5: drop a leading title
+ * (Dr, Doctor, Prof, Mr, Ms, Mrs, with or without the dot), then skip initials
+ * (words of 1–2 letters or ending in "."). The first word left wins; if none is
+ * left, the first word of the full name.
+ */
+const TITLE = /^(dr|doctor|prof|mr|ms|mrs)\.?$/i;
+const isInitial = (w) => w.length <= 2 || w.endsWith('.');
+export const firstNameOf = (t) => {
+  const words = nameOf(t).split(/\s+/).filter(Boolean);
+  const rest = TITLE.test(words[0] || '') ? words.slice(1) : words;
+  return rest.find((w) => !isInitial(w)) || words[0] || 'them';
+};
 export const photoOf = (t) => t?.profile_picture_url || t?.cover_image_url || '';
 export const initials = (n) => (n || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '·';
 

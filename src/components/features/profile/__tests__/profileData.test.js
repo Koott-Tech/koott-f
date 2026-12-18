@@ -1,5 +1,5 @@
 import {
-  bookUrl, clock, concernLines, durationOf, faqs, helpSegments, meetModes, qualifications, segmentOf, startsFrom,
+  bookUrl, clock, concernLines, durationOf, faqs, firstNameOf, helpSegments, meetModes, qualifications, segmentOf, startsFrom,
 } from '../profileData';
 import { CANCELLATION_RULE } from '@/lib/policy';
 
@@ -96,5 +96,24 @@ describe('the rest', () => {
     expect(clock(0)).toBe('');
     expect(bookUrl('/book/x', { kind: 'couple', slot: { date: '2026-12-08', time: '15:00' } })).toBe('/book/x?type=couple&date=2026-12-08&time=15%3A00');
     expect(bookUrl('/book/x', { kind: 'individual' })).toBe('/book/x');
+  });
+});
+
+describe('firstNameOf (P5)', () => {
+  it.each([
+    ['Dr. Sangeetha O S', 'Sangeetha'],
+    ['K Watson', 'Watson'],
+    ['Anu', 'Anu'],
+    ['Dr K. R.', 'Dr'],
+    ['Doctor Meera Nair', 'Meera'],
+    ['Ms. A. B. Priya', 'Priya'],
+    ['PROF. Ravi Menon', 'Ravi'],
+    ['mrs Lakshmi', 'Lakshmi'],
+  ])('%s → %s', (name, first) => {
+    expect(firstNameOf({ name })).toBe(first);
+  });
+  it('reads first_name/last_name and falls back to "them"', () => {
+    expect(firstNameOf({ first_name: 'Dr.', last_name: 'Asha Pillai' })).toBe('Asha');
+    expect(firstNameOf({})).toBe('them');
   });
 });
