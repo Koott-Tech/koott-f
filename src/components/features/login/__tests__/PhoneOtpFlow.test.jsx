@@ -198,6 +198,10 @@ describe('PhoneOtpFlow', () => {
     await act(async () => { typeCode('123456'); });
     expect(await screen.findByText('A little about you')).toBeInTheDocument();
     expect(screen.getByLabelText('Contact number')).toHaveValue('+91 98765 43210');
+    // D4.1 (B2): a full-height sheet, Continue pinned under the scrolling fields.
+    expect(document.querySelector('[data-k-sheet]')).toHaveAttribute('data-full');
+    const flow = document.querySelector('[data-login-flow]');
+    expect(flow.contains(screen.getByRole('button', { name: 'Continue' }))).toBe(false);
 
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Ravi' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ravi@example.com' } });

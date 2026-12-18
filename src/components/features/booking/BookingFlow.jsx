@@ -31,6 +31,7 @@ import { bookingBill } from '@/lib/bookingPrice';
 import { whatsappUrl } from '@/lib/contact';
 import { chatToBookText } from '@/lib/orderRefusal';
 import { zoneById } from '@/lib/bookingZones';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { inr } from '@/lib/format';
 import { SESSION_LENGTH_LABEL, dateLabel, timeLabel, zoneLabel } from '@/lib/sessionSlots';
 import { readType } from './constants';
@@ -67,6 +68,9 @@ export default function BookingFlow({ slug }) {
   const zone = zoneById(f.zoneId);
   // Story 4.3: Esc closes the Failed state onto Review; focus follows (3.11).
   useFailedWayBack({ failed: Boolean(f.payFailed), onClose: f.closeFailed, failedHeadingRef: failedHeading, reviewHeadingRef: reviewHeading });
+  // D4.1 (B1): Continue / Pay just above the on-screen keyboard (iOS), and the
+  // focused field scrolled clear of the keyboard and the bar.
+  useKeyboardInset({ revealFocused: true });
 
   const root = (children, review = false) => (
     <div
@@ -221,7 +225,7 @@ export default function BookingFlow({ slug }) {
           )}
           {f.aboutErr && <p className={b.error} role="alert">{f.aboutErr}</p>}
         </div>
-        <div className={b.bar}>
+        <div className={b.bar} data-k-kb-bar="">
           <Button size="lg" fullWidth isDisabled={!f.aboutReady || f.aboutBusy} loading={f.aboutBusy} onPress={f.continueAbout}>
             {f.aboutBusy ? 'Saving…' : 'Continue'}
           </Button>
@@ -245,7 +249,7 @@ export default function BookingFlow({ slug }) {
           />
           {f.payErr && <p className={b.error}>{f.payErr}</p>}
         </div>
-        <div className={b.bar}>
+        <div className={b.bar} data-k-kb-bar="">
           {pkgMode ? (
             <Button size="lg" fullWidth isDisabled={f.confirming || !slot} onPress={f.confirmPackageSession}>
               {f.confirming ? 'Booking…' : 'Confirm booking'}

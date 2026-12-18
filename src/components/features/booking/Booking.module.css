@@ -69,10 +69,14 @@
   line-height: var(--text-k-body--line-height);
 }
 
-/* The sticky bar under Continue and Pay (Figma: blur 20, white 50%, a top rule). */
+/* The sticky bar under Continue and Pay (Figma: blur 20, white 50%, a top rule).
+   D4.1 (B1): it rides just above the on-screen keyboard. Android shrinks the page
+   (interactive-widget); on iOS lib/useKeyboardInset sets --k-kb-inset to the part
+   the keyboard covers. data-k-kb-bar marks it so a focused field is scrolled clear
+   of it. */
 .bar {
   position: sticky;
-  bottom: 0;
+  bottom: var(--k-kb-inset, 0px);
   z-index: 2;
   box-sizing: border-box;
   margin: auto calc(var(--spacing-k-16) * -1) 0;
@@ -84,6 +88,10 @@
   /* Held still while the page changes (D1.4; app/motion.css); from 1024 it is
      part of the column and moves with the page. */
   view-transition-name: k-bottom-bar;
+}
+/* Over the keyboard the home-indicator gap is not needed. */
+:global(:root[data-k-keyboard]) .bar {
+  padding-bottom: var(--spacing-k-12);
 }
 
 /* The Pay button's sheen: the TherapistCard band (.km-loop-sheen) on a 2 s loop. */

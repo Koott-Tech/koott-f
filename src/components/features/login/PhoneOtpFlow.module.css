@@ -222,6 +222,14 @@
   padding-top: var(--spacing-k-12);
 }
 
+/* D4.1 (B1, B2): in the sheet the buttons sit in the Sheet's footer row, pinned
+   under the scrolling fields (and above the keyboard). The row is as wide as the
+   content and keeps the 20 + 12 spacing the buttons had in the flow. */
+.sheet .sheetFoot {
+  margin: 0;
+  padding: 0;
+}
+
 /* "Change number": small and tertiary (L4). */
 .foot .change {
   color: var(--color-k-text-tertiary);

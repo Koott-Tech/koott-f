@@ -8,6 +8,11 @@
 .veil {
   position: fixed;
   inset: 0;
+  /* D4.1 (B1): only the visible part of the page. With the iOS keyboard up the
+     visual viewport is shorter and often scrolled; lib/useKeyboardInset measures
+     both (0 elsewhere, and on Android, where the page itself resizes). */
+  top: var(--k-vv-top, 0px);
+  bottom: var(--k-kb-inset, 0px);
   z-index: 1000;
   display: flex;
   align-items: flex-end;
@@ -112,6 +117,36 @@
   flex: none;
   margin: calc(-1 * var(--spacing-k-20)) calc(-1 * var(--spacing-k-16)) 0;
   padding: var(--spacing-k-16);
+}
+
+/* ── fullHeight (D4.1, B2): phones only; the sheet fills what is visible, the body
+   scrolls, the footer is pinned at the foot (above the keyboard while it is up).
+   The close button moves inside, as in the centred dialog. ── */
+@media (max-width: 599px) {
+  .sheet.full {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: none;
+    padding-top: max(var(--spacing-k-8), env(safe-area-inset-top));
+  }
+  .sheet.full .dialog {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+  .sheet.full .body { flex: 1; }
+  .sheet.full .close {
+    top: max(var(--spacing-k-12), env(safe-area-inset-top));
+    background: var(--color-k-action-quiet);
+    color: var(--color-k-icon-default);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Over the keyboard the home-indicator gap is not needed. */
+  :global(:root[data-k-keyboard]) .sheet {
+    padding-bottom: var(--spacing-k-12);
+  }
 }
 
 /* ── Motion ── */

@@ -79,9 +79,13 @@ export const metadata = {
 };
 
 // Pinch zoom stays on (story 1.1, WCAG 1.4.4): no zoom cap or zoom lock here.
+// D4.1 (B1): on Android Chrome the on-screen keyboard shrinks the page, so bars
+// pinned to the bottom (booking's Continue / Pay, sheet footers) sit above it.
+// iOS Safari ignores this; lib/useKeyboardInset covers it there.
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
+  interactiveWidget: 'resizes-content',
 };
 
 export default async function RootLayout({ children }) {

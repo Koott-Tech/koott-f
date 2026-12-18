@@ -9,3 +9,10 @@ test('the root viewport does not lock zoom', () => {
   expect(block).not.toMatch(/maximumScale|userScalable/);
   expect(layout).not.toMatch(/maximum-scale|user-scalable/);
 });
+
+// D4.1 (B1): Android Chrome shrinks the page for the keyboard, so bottom bars ride above it.
+test('the root viewport asks for interactive-widget=resizes-content', () => {
+  const layout = fs.readFileSync(path.resolve(__dirname, '../../app/layout.js'), 'utf8');
+  const block = layout.match(/export const viewport = \{([^}]*)\}/)[1];
+  expect(block).toMatch(/interactiveWidget: 'resizes-content'/);
+});

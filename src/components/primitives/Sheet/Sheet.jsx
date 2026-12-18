@@ -32,6 +32,11 @@ export const SHEET_VARIANTS = ['sheet', 'menu'];
  * from the left (400 wide from 600), with no grip; its top row holds
  * `headStart` (the logo) and the close button. While open, every surface holds
  * a place in lib/openOverlays, so the WhatsApp button steps aside.
+ *
+ * `fullHeight` (D4.1, B2; phones only): the sheet reaches the top of what is
+ * visible, its body scrolls and `footer` stays pinned at its foot. The veil of
+ * every sheet covers only the visible part of the page (lib/useKeyboardInset's
+ * --k-vv-top / --k-kb-inset), so on iOS the foot sits just above the keyboard.
  */
 export function SheetSurface({
   isOpen,
@@ -48,6 +53,8 @@ export function SheetSurface({
   hideTitle = false,
   headEnd,
   footer,
+  footerClassName,
+  fullHeight = false,
 }) {
   const panel = useRef(null);
   const drag = useRef(null);
@@ -88,7 +95,13 @@ export function SheetSurface({
       isDismissable
       className={clsx(styles.veil, isMenu && styles.menuVeil)}
     >
-      <Modal ref={panel} className={clsx(isMenu ? styles.menu : styles.sheet, className)} data-k-sheet="" data-variant={variant}>
+      <Modal
+        ref={panel}
+        className={clsx(isMenu ? styles.menu : styles.sheet, !isMenu && fullHeight && styles.full, className)}
+        data-k-sheet=""
+        data-variant={variant}
+        {...(!isMenu && fullHeight ? { 'data-full': '' } : {})}
+      >
         <Dialog className={clsx(styles.dialog, isMenu && styles.menuDialog)} {...dialogProps}>
           {isMenu ? (
             <div className={styles.menuHead}>
@@ -126,7 +139,7 @@ export function SheetSurface({
             </div>
           )}
           <div className={clsx(styles.body, bodyClassName)}>{children}</div>
-          {footer ? <div className={styles.foot}>{footer}</div> : null}
+          {footer ? <div className={clsx(styles.foot, footerClassName)}>{footer}</div> : null}
         </Dialog>
       </Modal>
     </ModalOverlay>
@@ -160,7 +173,9 @@ export function SheetSurface({
  * names the dialog but is not drawn); `headEnd` (an action at the right of the
  * title row, e.g. FilterSheet's "Clear All") and `footer` (a row under the
  * scrolling body that stays put, e.g. FilterSheet's "Apply Filter"); story
- * 3.15. Without them the sheet draws exactly as before.
+ * 3.15. Without them the sheet draws exactly as before. `footerClassName`
+ * styles that row; `fullHeight` (D4.1) makes the phone sheet full height, for
+ * steps with fields ("A little about you").
  */
 export function Sheet({
   isOpen: isOpenProp,
@@ -176,6 +191,8 @@ export function Sheet({
   hideTitle,
   headEnd,
   footer,
+  footerClassName,
+  fullHeight,
 }) {
   const trigger = useContext(OverlayTriggerStateContext);
   const isOpen = isOpenProp ?? trigger?.isOpen ?? false;
@@ -211,6 +228,8 @@ export function Sheet({
       hideTitle={hideTitle}
       headEnd={headEnd}
       footer={footer}
+      footerClassName={footerClassName}
+      fullHeight={fullHeight}
     >
       {typeof children === 'function' ? children({ close }) : children}
     </SheetSurface>

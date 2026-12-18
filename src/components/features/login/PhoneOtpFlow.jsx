@@ -42,6 +42,7 @@ import { IconButton } from '@/components/primitives/IconButton';
 import { OtpField } from '@/components/primitives/OtpField';
 import { Sheet } from '@/components/primitives/Sheet';
 import { checkoutApi } from '@/lib/api/client';
+import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import AboutYouForm, { EMPTY_ABOUT, aboutProblem, aboutValid } from './AboutYouForm';
 import styles from './PhoneOtpFlow.module.css';
 
@@ -125,6 +126,8 @@ export default function PhoneOtpFlow({
   const [left, setLeft] = useState(0);
   const [verified, setVerified] = useState(null); // the /verify answer for a new number
   const [about, setAbout] = useState(EMPTY_ABOUT);
+  // D4.1 (B1): the sheet's foot rides above the iOS keyboard while the sheet is open.
+  useKeyboardInset({ enabled: live && !isPage });
   const firstBox = useRef(null);
   const aboutBox = useRef(null);
   const sent = useRef(false); // a code went out: the countdown running out opens the chooser
@@ -295,101 +298,102 @@ export default function PhoneOtpFlow({
     </div>
   );
 
-  let body = null;
+  let content = null;
+  let foot = null;
   if (step === 'phone') {
-    body = (
-      <>
-        <div className={styles.content}>
-          {intro(
-            onWhatsapp ? (title || TITLE_WHATSAPP) : TITLE_SMS,
-            onWhatsapp ? 'We’ll send a code on WhatsApp.' : 'We’ll send you a text with a verification code.',
-          )}
-          {phoneRow}
-          {err ? <Problem>{err}</Problem> : null}
-        </div>
-        <div className={styles.foot}>
-          <Button size="lg" fullWidth isDisabled={!phoneOk} loading={busy} onPress={() => send()}>Continue</Button>
-          <Button kind="ghost" fullWidth onPress={tryAnother}>
-            {onWhatsapp || onEmailMode ? 'Try another way' : 'Use WhatsApp instead'}
-          </Button>
-        </div>
-      </>
+    content = (
+      <div className={styles.content}>
+        {intro(
+          onWhatsapp ? (title || TITLE_WHATSAPP) : TITLE_SMS,
+          onWhatsapp ? 'We’ll send a code on WhatsApp.' : 'We’ll send you a text with a verification code.',
+        )}
+        {phoneRow}
+        {err ? <Problem>{err}</Problem> : null}
+      </div>
+    );
+    foot = (
+      <div className={styles.foot}>
+        <Button size="lg" fullWidth isDisabled={!phoneOk} loading={busy} onPress={() => send()}>Continue</Button>
+        <Button kind="ghost" fullWidth onPress={tryAnother}>
+          {onWhatsapp || onEmailMode ? 'Try another way' : 'Use WhatsApp instead'}
+        </Button>
+      </div>
     );
   } else if (step === 'code') {
-    body = (
-      <>
-        <div className={styles.content}>
-          {intro('Enter verification code', (
-            <>We’ve sent a {len}-digit code to <b className={styles.to}>{full}</b> via {onWhatsapp ? 'WhatsApp' : 'SMS'}.</>
-          ))}
-          <OtpField
-            label="Verification code"
-            hideLabel
-            length={len}
-            value={code}
-            onChange={(c) => { if (!busy) { setErr(''); setWrong(false); setCode(c); } }}
-            onComplete={(c) => { if (!busy) verify(c); }}
-            isInvalid={wrong}
-            errorMessage={wrong ? err : undefined}
-            errorLive
-            restartOnType={wrong}
-            isReadOnly={busy}
-            inputRef={firstBox}
-            className={styles.otp}
-          />
-          {err && !wrong ? <Problem>{err}</Problem> : null}
-          {note ? <p className={styles.note}>{note}</p> : null}
-          {!wrong && !choosing && left > 0 ? (
-            <p className={styles.resend}>Resend code in <b>{mmss(left)}</b></p>
-          ) : null}
-          {!wrong && choosing ? (
-            <div className={styles.chooser} data-resend-chooser="">
-              <p className={styles.resend} id="lgn-resend-on">Resend the code on</p>
-              <div className={styles.chips} role="group" aria-labelledby="lgn-resend-on">
-                {/* Chips that act at once: never left selected (a new code goes out). */}
-                <Chip id="sms" className={styles.chip} isSelected={false} isDisabled={busy} onChange={() => send('sms')}>SMS</Chip>
-                <Chip id="whatsapp" className={styles.chip} isSelected={false} isDisabled={busy} onChange={() => send('whatsapp')}>WhatsApp</Chip>
-              </div>
+    content = (
+      <div className={styles.content}>
+        {intro('Enter verification code', (
+          <>We’ve sent a {len}-digit code to <b className={styles.to}>{full}</b> via {onWhatsapp ? 'WhatsApp' : 'SMS'}.</>
+        ))}
+        <OtpField
+          label="Verification code"
+          hideLabel
+          length={len}
+          value={code}
+          onChange={(c) => { if (!busy) { setErr(''); setWrong(false); setCode(c); } }}
+          onComplete={(c) => { if (!busy) verify(c); }}
+          isInvalid={wrong}
+          errorMessage={wrong ? err : undefined}
+          errorLive
+          restartOnType={wrong}
+          isReadOnly={busy}
+          inputRef={firstBox}
+          className={styles.otp}
+        />
+        {err && !wrong ? <Problem>{err}</Problem> : null}
+        {note ? <p className={styles.note}>{note}</p> : null}
+        {!wrong && !choosing && left > 0 ? (
+          <p className={styles.resend}>Resend code in <b>{mmss(left)}</b></p>
+        ) : null}
+        {!wrong && choosing ? (
+          <div className={styles.chooser} data-resend-chooser="">
+            <p className={styles.resend} id="lgn-resend-on">Resend the code on</p>
+            <div className={styles.chips} role="group" aria-labelledby="lgn-resend-on">
+              {/* Chips that act at once: never left selected (a new code goes out). */}
+              <Chip id="sms" className={styles.chip} isSelected={false} isDisabled={busy} onChange={() => send('sms')}>SMS</Chip>
+              <Chip id="whatsapp" className={styles.chip} isSelected={false} isDisabled={busy} onChange={() => send('whatsapp')}>WhatsApp</Chip>
             </div>
-          ) : null}
-        </div>
-        <div className={styles.foot}>
-          {wrong && !busy ? (
-            <Button kind="secondary" size="lg" fullWidth onPress={openChooser}>Resend</Button>
-          ) : (
-            <Button size="lg" fullWidth isDisabled={!busy && code.length !== len} loading={busy} onPress={() => verify()}>
-              Login
-            </Button>
-          )}
-          <Button
-            kind="ghost"
-            size="sm"
-            className={styles.change}
-            onPress={() => { setStep('phone'); setErr(''); setWrong(false); setNote(''); setChoosing(false); }}
-          >
-            Change number
+          </div>
+        ) : null}
+      </div>
+    );
+    foot = (
+      <div className={styles.foot}>
+        {wrong && !busy ? (
+          <Button kind="secondary" size="lg" fullWidth onPress={openChooser}>Resend</Button>
+        ) : (
+          <Button size="lg" fullWidth isDisabled={!busy && code.length !== len} loading={busy} onPress={() => verify()}>
+            Login
           </Button>
-        </div>
-      </>
+        )}
+        <Button
+          kind="ghost"
+          size="sm"
+          className={styles.change}
+          onPress={() => { setStep('phone'); setErr(''); setWrong(false); setNote(''); setChoosing(false); }}
+        >
+          Change number
+        </Button>
+      </div>
     );
   } else {
-    body = (
-      <>
-        <div className={styles.content}>
-          {intro('A little about you')}
-          <div ref={aboutBox}>
-            <AboutYouForm
-              value={about}
-              onChange={(v) => { setErr(''); setAbout(v); }}
-              contact={verified?.phone ? full : ''}
-            />
-          </div>
-          {err ? <Problem>{err}</Problem> : null}
+    content = (
+      <div className={styles.content}>
+        {intro('A little about you')}
+        <div ref={aboutBox}>
+          <AboutYouForm
+            value={about}
+            onChange={(v) => { setErr(''); setAbout(v); }}
+            contact={verified?.phone ? full : ''}
+          />
         </div>
-        <div className={styles.foot}>
-          <Button size="lg" fullWidth isDisabled={!aboutValid(about)} loading={busy} onPress={createAccount}>Continue</Button>
-        </div>
-      </>
+        {err ? <Problem>{err}</Problem> : null}
+      </div>
+    );
+    foot = (
+      <div className={styles.foot}>
+        <Button size="lg" fullWidth isDisabled={!aboutValid(about)} loading={busy} onPress={createAccount}>Continue</Button>
+      </div>
     );
   }
 
@@ -407,7 +411,8 @@ export default function PhoneOtpFlow({
           {step === 'phone' ? (
             <Logo className={styles.logo} />
           ) : mark}
-          {body}
+          {content}
+          {foot}
         </div>
       </div>
     );
@@ -421,10 +426,15 @@ export default function PhoneOtpFlow({
         title={sheetName}
         hideTitle
         className={styles.sheet}
+        /* D4.1 (B1, B2): the buttons stay pinned under the scrolling fields (above the
+           keyboard), and "A little about you" takes the full height. */
+        footer={foot}
+        footerClassName={styles.sheetFoot}
+        fullHeight={step === 'about'}
       >
         <div className={styles.flow} data-login-flow="" data-login-step={step}>
           {mark}
-          {body}
+          {content}
         </div>
       </Sheet>
     </Dec12Scope>
