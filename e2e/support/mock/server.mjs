@@ -43,6 +43,14 @@ export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = tr
         res.end(JSON.stringify(api.state.switches));
         return;
       }
+      // What the Next server sent to one path (story 12.2: the form relays' body and headers):
+      // GET /__requests?path=/leads/inbound → [{ method, path, query, body, headers }].
+      if (req.method === 'GET' && req.url.startsWith('/__requests')) {
+        const only = new URL(req.url, 'http://mock').searchParams.get('path');
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(api.requests.filter((r) => !only || r.path === only)));
+        return;
+      }
       const out = api.handle({ method: req.method, url: req.url, body, headers: req.headers });
       if (log && out.status === 404) process.stderr.write(`[mock-backend] 404 ${req.method} ${req.url}\n`);
       res.writeHead(out.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...(out.headers || {}) });

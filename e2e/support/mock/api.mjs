@@ -39,6 +39,8 @@ import {
 } from './fixtures/staffTherapists.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
 import { validateCoupon } from './fixtures/coupons.mjs';
+import { inboundLead, workshopRegister } from './fixtures/publicForms.mjs';
+import { workshopEventPage } from './fixtures/events.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 import {
   seoAuthor, seoAuthors, seoBlogList, seoCareer, seoCareers, seoCategories, seoCategory, seoEventPage, seoEventPages,
@@ -179,6 +181,12 @@ export const ROUTES = [
   ['GET', '/public/tax', (ctx) => taxSetting(ctx)],
   ['POST', '/coupons/validate', (ctx) => validateCoupon(ctx)],
 
+  // The public forms koott-f's own routes relay (story 12.2): the Next server calls these.
+  ['POST', '/leads/inbound', (ctx) => inboundLead(ctx)],
+  ['POST', '/events/workshop-register', (ctx) => workshopRegister(ctx)],
+  // The one event page the workshop journey opens (koott-b's eventPagesController body).
+  ['GET', '/event-pages/public/:slug', (ctx) => workshopEventPage(ctx.params.slug) || notFound(ctx, 'Event page not found')],
+
   // Koott's own analytics (the browser batches events here): accepted and dropped.
   ['POST', '/analytics/events', () => ({})],
   ['POST', '/analytics/identify', () => ({})],
@@ -252,7 +260,8 @@ const SEO_NO_0041_OVERRIDES = {
  * matched on the exact path before the route table (same shape as routeApi in
  * mockBackend.mjs). `mode: 'seo'` adds SEO_OVERRIDES; `mode: 'seo-no-0041'` the
  * same people as a backend without 0041 would answer. `switches` turns fixture
- * variants on (state.switches; the HTTP mock's PUT /__switch changes them). Returns { handle(req) → { status, body, headers }, requests, unmatched, state }.
+ * variants on (state.switches; the HTTP mock's PUT /__switch changes them). Returns { handle(req) → { status, body, headers }, requests, unmatched, state };
+ * each entry of `requests` is { method, path, query, body, headers }.
  * `state` is a per-instance object handlers keep things in: signing in, paying,
  * cancelling and rescheduling change it, and the client reads (sessions, refunds)
  * answer from it, so a journey sees its own changes. Nothing writes to it on the
@@ -272,7 +281,8 @@ export function createMockApi({ overrides = {}, mode, switches = {} } = {}) {
     const query = Object.fromEntries(u.searchParams);
     const raw = (status, b, h) => ({ __raw: true, status, body: b, headers: h });
     const ctx = { method, path, params: {}, query, body, headers, raw, state, mode };
-    requests.push({ method, path, query, body });
+    // headers too: the relays' x-koott-relay and X-Forwarded-For (story 12.2).
+    requests.push({ method, path, query, body, headers });
 
     let handler = null;
     const o = overrides[`${method} ${path}`];

@@ -18,6 +18,14 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const E2E_REVALIDATE_SECRET = 'e2e-journeys-revalidate';
 
 /**
+ * The journeys' CONTACT_RELAY_SECRET (a fixed test value, not a secret): the form
+ * journeys check that /api/contact and /api/events/workshop-register send it to the
+ * mock as `x-koott-relay` with the visitor's X-Forwarded-For (story 12.2). The gate
+ * and the SEO check keep it empty.
+ */
+export const E2E_CONTACT_RELAY_SECRET = 'e2e-journeys-relay';
+
+/**
  * @param {{ appOrigin: string, mockOrigin?: string }} o  mockOrigin: another mock
  *   backend than the shared 127.0.0.1:5999 (the SEO check runs its own on :5998)
  */
