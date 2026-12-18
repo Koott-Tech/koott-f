@@ -1,46 +1,10 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useDashBase } from '@/lib/dashBase';
-import { useAuth } from '@/contexts/AuthContext';
-import { adminApi } from '@/lib/api/staff';
-import AssessmentsPageBuilder from '@/components/AssessmentsPageBuilder';
+import AssessmentPage from '@/components/admin/assessmentPages/builder/AssessmentPage';
 
+// A new Assessment page (story 16.3c): the builder lives in
+// src/components/admin/assessmentPages/builder/. /marketing/assessments/create
+// re-exports this page.
 export default function CreateAssessmentPage() {
-  const { isAuthenticated, hasRole, isLoading: authLoading } = useAuth();
-  const router = useRouter();
-  const dashBase = useDashBase();
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!authLoading) {
-      if (!isAuthenticated()) return router.push('/');
-      if (!hasRole('admin') && !hasRole('superadmin') && !hasRole('marketing')) return router.push('/profile');
-    }
-  }, [authLoading]);
-
-  const handleSubmit = async (data) => {
-    try {
-      setSaving(true);
-      setError('');
-      const res = await adminApi.createAssessment(data);
-      if (res?.success) router.push(`${dashBase}/assessments`);
-      else setError(res?.message || 'Failed to create assessment');
-    } catch (e) {
-      setError('Error creating assessment');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div>
-      {error && <div className="container mx-auto px-4 py-4"><div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">{error}</div></div>}
-      <AssessmentsPageBuilder onSubmit={handleSubmit} onCancel={() => router.push(`${dashBase}/assessments`)} loading={saving} />
-    </div>
-  );
+  return <AssessmentPage />;
 }
-
-

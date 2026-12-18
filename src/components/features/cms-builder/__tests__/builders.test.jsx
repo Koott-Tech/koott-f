@@ -5,7 +5,7 @@
 // moved to components/admin/{assessmentPages,betterParenting}/builder, same props.
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import AssessmentsPageBuilder from '@/components/AssessmentsPageBuilder';
+import AssessmentsPageBuilder from '@/components/admin/assessmentPages/builder/AssessmentBuilder';
 import BetterParentingPageBuilder from '@/components/admin/betterParenting/builder/BetterParentingBuilder';
 import { previewSections } from '@/components/features/cms-builder/CmsPagePreview';
 import { servicePageFromCms } from '@/lib/servicePage/cmsAdapter';

@@ -38,6 +38,14 @@ const SCANNED = [
   'components/admin/blogs',
   'app/admin/blogs',
   'app/marketing/(shell)/blogs',
+  // 16.3c: the Better Parenting and Assessment page builders (each beside its
+  // list), the parts they share, and their routes
+  'components/admin/betterParenting',
+  'components/admin/assessmentPages',
+  'components/admin/cms/builder',
+  'app/admin/better-parenting',
+  'app/admin/assessments',
+  'app/marketing/(shell)/assessments',
 ];
 
 /*

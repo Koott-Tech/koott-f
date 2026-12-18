@@ -546,6 +546,13 @@ export const BETTER_PARENTING_API = {
     pagination: { page: 1, limit: 200, total: 1, totalPages: 1 },
   },
 };
+// Story 16.3c: the Better Parenting and Assessment page builders open a page by its id.
+const BETTER_PARENTING_EDIT_API = {
+  'GET /better-parenting/admin/bp1': { id: 'bp1', slug: 'toddlers', hero_title: 'Parenting toddlers', hero_subtext: 'Calm mornings', status: 'draft', menu_order: 0, faqs: [], created_at: CREATED, updated_at: CREATED },
+};
+const ASSESSMENT_EDIT_API = {
+  'GET /assessments/admin/a1': { id: 'a1', slug: 'adhd', hero_title: 'ADHD assessment', seo_title: 'ADHD assessment', status: 'published', category: 'adhd', menu_order: 0, created_at: CREATED, updated_at: CREATED },
+};
 const EVENTS_API = { 'GET /admin/event-registrations': EVENTS_ANSWER };
 const BOOKINGS_API = {
   'GET /admin/sessions/all': { sessions: [SESSION], pagination: { total: 1, page: 1, limit: 50 } },
@@ -921,6 +928,11 @@ export const ADMIN_PAGES = [
   },
   { path: '/admin/assessments', title: 'Assessment pages', heading: 'Assessment pages', table: 'Assessment pages', shows: 'ADHD assessment', api: ASSESSMENT_PAGES_API },
   { path: '/admin/better-parenting', title: 'Better Parenting', heading: 'Better Parenting', table: 'Better Parenting', shows: 'Parenting toddlers', api: BETTER_PARENTING_API },
+  // Story 16.3c: the page builders (one page each; /marketing re-exports the assessment one).
+  { path: '/admin/better-parenting/create', title: 'Better Parenting', shows: 'Better Parenting - Page Builder' },
+  { path: '/admin/better-parenting/edit/bp1', title: 'Better Parenting', shows: 'Parenting toddlers', api: BETTER_PARENTING_EDIT_API },
+  { path: '/admin/assessments/create', title: 'Assessment pages', shows: 'New Assessment Page' },
+  { path: '/admin/assessments/edit/a1', title: 'Assessment pages', shows: '/assessments/adhd', api: ASSESSMENT_EDIT_API },
 
   /* Compliance */
   {
@@ -1049,6 +1061,8 @@ export const DASHBOARD_PAGES = [
   { path: '/marketing/blog-calendar?view=month', role: 'marketing', title: 'Blog calendar', heading: 'Blog calendar', shows: 'Sleep and teens', api: BLOG_CALENDAR_API },
   { path: '/marketing/event-results', role: 'marketing', title: 'Event results', heading: 'Event results', table: 'Event results', shows: 'Mindful parenting', api: EVENT_RESULTS_API },
   { path: '/marketing/assessments', role: 'marketing', title: 'Assessments', heading: 'Assessment pages', table: 'Assessment pages', shows: 'ADHD assessment', drawer: { query: 'assessmentPage=a1', name: 'ADHD assessment' }, api: ASSESSMENT_PAGES_API },
+  { path: '/marketing/assessments/create', role: 'marketing', title: 'Assessments', shows: 'New Assessment Page' },
+  { path: '/marketing/assessments/edit/a1', role: 'marketing', title: 'Assessments', shows: '/assessments/adhd', api: ASSESSMENT_EDIT_API },
   { path: '/marketing/tasks', role: 'marketing', title: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, api: DAILY.TASKS_API('u-mkt') },
   // Admins open /marketing in the same shell, with "Marketing › Highlights".
   { path: '/marketing', role: 'admin', title: 'Highlights', heading: 'Highlights', shows: 'Key stats', api: MARKETING_API },
