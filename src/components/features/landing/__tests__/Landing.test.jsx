@@ -26,7 +26,7 @@ jest.mock('../../../../lib/api/public', () => ({
   },
 }));
 jest.mock('../../../../lib/therapistOrder', () => ({ fetchTherapistOrder: jest.fn(() => Promise.resolve(null)), applyTherapistOrder: (x) => x }));
-jest.mock('../../../TherapistProfile', () => ({ therapistSlug: () => 'x' }));
+jest.mock('../../../../lib/therapistSlug', () => ({ ...jest.requireActual('../../../../lib/therapistSlug'), therapistSlug: () => 'x' }));
 
 const anxiety = findConditionPage('anxiety-treatment');
 const marital = findConditionPage('marital-counseling');

@@ -39,8 +39,7 @@ import { useFrameSession } from '@/components/site/useFrameSession';
 
 import { publicApi } from '@/lib/api/public';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
-import { therapistSlug } from '@/components/TherapistProfile';
-import { profileSlug } from '@/lib/therapistSlug';
+import { profileSlug, therapistSlug } from '@/lib/therapistSlug';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { PlanCard } from '@/components/composites/PlanCard';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';

@@ -29,7 +29,7 @@ jest.mock('../../../composites/FilterSheet', () => ({
     </div>
   ) : null),
 }));
-jest.mock('../../../TherapistProfile', () => ({ therapistSlug: (p) => p.slug }));
+jest.mock('../../../../lib/therapistSlug', () => ({ ...jest.requireActual('../../../../lib/therapistSlug'), therapistSlug: (p) => p.slug }));
 jest.mock('../../../../analytics', () => ({ track: jest.fn() }));
 
 const initial = {

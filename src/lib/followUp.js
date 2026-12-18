@@ -7,7 +7,7 @@
  * words and its booking link. Pure, so they are unit-tested without rendering.
  */
 
-import { therapistSlug } from '@/components/TherapistProfile';
+import { therapistSlug } from '@/lib/therapistSlug';
 import {
   IST, addDays, dateLabel, dayKey, dayWord, istToInstant, timeLabel,
 } from '@/lib/sessionSlots';
