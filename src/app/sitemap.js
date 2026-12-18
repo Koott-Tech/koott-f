@@ -20,7 +20,7 @@ export default async function sitemap() {
   const staticRoutes = [
     "",
     // Routes ported from koott.in — listed at their canonical URL so the
-    // aliases (/about, /career, /contact-us) are not submitted twice.
+    // aliases (/about, /contact-us) are not submitted twice.
     "/about-us",
     "/book-malayali-psychologists",
     "/counselling",
@@ -29,8 +29,8 @@ export default async function sitemap() {
     // /online-child-psychologist is a 308 to the listing with "Child & teen" (story 4.1).
     "/blog",
     "/faq",
+    // /event-list is a 308 to /events (story 6.3): not submitted.
     "/events",
-    "/event-list",
     "/plans-pricing",
     "/therapy-agreement", 
     "/privacy-policy", 

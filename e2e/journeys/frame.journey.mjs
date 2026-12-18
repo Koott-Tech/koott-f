@@ -47,7 +47,7 @@ const APP = { header: 'all', footer: false, whatsapp: true };
 /** Requirements 8–13, as far as the mock backend serves them (see the story's Group D Status for the rest). */
 const ROUTES = [
   // Requirement 8: public pages.
-  ...['/about-us', '/plans-pricing', '/faq', '/get-in-touch', '/blog', '/jobs', '/career', '/events', '/event-list',
+  ...['/about-us', '/plans-pricing', '/faq', '/get-in-touch', '/blog', '/jobs', '/jobs/e2e-consultant-psychologist', '/events', '/events/e2e-marital-conflict-workshop',
     '/counselling', '/assessments', '/better-parenting', '/assessments/adhd-assessment', '/better-parenting/calm-mornings',
     '/anxiety-treatment', '/best-psychologist-in-kochi', '/business',
     '/blog/anxiety-vs-stress-whats-the-difference', '/blog/categories/anxiety', '/members-area/adheeba-beevi-bk/profile',

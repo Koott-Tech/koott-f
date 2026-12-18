@@ -185,7 +185,7 @@ export default function CareersListing() {
               <h2 className="kcr-title">{j.title}</h2>
               <p className="kcr-loc">{j.location || 'Remote'}</p>
             </div>
-            <a href={`/career/${j.slug}`} className="kcr-view">View Job</a>
+            <a href={`/jobs/${j.slug}`} className="kcr-view">View Job</a>
           </article>
         ))}
 

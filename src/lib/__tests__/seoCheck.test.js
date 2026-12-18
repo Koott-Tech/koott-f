@@ -5,6 +5,7 @@ import {
   checkSitemapTherapists, compareUrl, contentCanonicalPath, pathOnly, summarise,
 } from '../../../e2e/seo/compare.mjs';
 import { decodeEntities, extractSeo } from '../../../e2e/seo/extract.mjs';
+import { LANDING_ALIASES } from '../../../e2e/seo/expectations.mjs';
 
 const HOME = {
   url: '/', kind: 'page', status: 200, chain: [],
@@ -96,6 +97,24 @@ describe('compareUrl', () => {
     // The landing page must carry its own canonical, not the old URL's.
     const wrong = compareUrl(moved, same(ANXIETY, { chain: [{ status: 308, to: '/anxiety-treatment' }], canonical: 'https://www.koott.in/workshops' }), { baseline });
     expect(fields(wrong)).toEqual(['canonical']);
+  });
+
+  it('holds a URL that lands on an alias to the live entry it stands for, with the landing path as canonical (story 6.3)', () => {
+    const eventList = { url: '/event-list', kind: 'page', status: 200, chain: [], title: 'Events | Koott', description: null, canonical: 'https://www.koott.in/event-list', h1Count: 1, ldTypes: [] };
+    const workshops = { url: '/workshops', kind: 'page', status: 200, chain: [], title: 'Workshops | Koott', description: null, canonical: 'https://www.koott.in/workshops', h1Count: 0, ldTypes: [] };
+    const withList = new Map([...baseline, [eventList.url, eventList], [workshops.url, workshops]]);
+    const events = (over = {}) => same(eventList, { chain: [{ status: 308, to: '/events' }], canonical: 'http://localhost:3300/events', description: 'Added.', ...over });
+    const ctx = { baseline: withList, landingAliases: LANDING_ALIASES };
+    for (const url of [eventList, workshops]) {
+      const r = compareUrl(url, events(), ctx);
+      expect(r.outcome).toBe('pass');
+      expect(r.against).toBe('/event-list');
+    }
+    // Its canonical is its own (/events), not the live URL it stands for.
+    expect(fields(compareUrl(workshops, events({ canonical: 'https://www.koott.in/event-list' }), ctx))).toEqual(['canonical']);
+    // Without the alias /workshops would be held to its own live title.
+    expect(fields(compareUrl(workshops, events(), { baseline: withList }))).toEqual(['title']);
+    expect(LANDING_ALIASES).toEqual({ '/events': '/event-list' });
   });
 
   it('holds a URL moved to a path outside the baseline to its own live entry', () => {

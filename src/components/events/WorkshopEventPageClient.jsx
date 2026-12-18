@@ -201,7 +201,7 @@ function SessionPassTicket({ cms, onRegister, titleId, ended = false }) {
           {ended ? (
             <p className="mt-6 text-sm font-medium text-gray-600">
               This event has ended.{" "}
-              <Link href="/event-list" className="font-semibold text-[#189E4F] underline underline-offset-2">
+              <Link href="/events" className="font-semibold text-[#189E4F] underline underline-offset-2">
                 See upcoming workshops
               </Link>
             </p>

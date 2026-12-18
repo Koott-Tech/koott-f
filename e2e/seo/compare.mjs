@@ -25,8 +25,9 @@
 // page's own, so its canonical is the landing URL's path. Its title,
 // description, h1 and structured data are compared with
 //   - the landing URL's live entry, when the landing URL is itself in the
-//     baseline (two live URLs consolidated, e.g. /workshops → /event-list: the
-//     visitor lands on /event-list, and /event-list must look as it does live);
+//     baseline, or stands for one there (LANDING_ALIASES: /events is live's
+//     /event-list since story 6.3; /workshops and /event-list → /events, and
+//     /events must look as /event-list does live);
 //   - otherwise the URL's own live entry (the same content under a new path,
 //     e.g. /post/<slug> → /blog/<slug>: the post keeps its live metadata).
 
@@ -67,12 +68,13 @@ export const isNoindex = (robots) => /\bnoindex\b/i.test(String(robots || ''));
  * @param {Map<string, object>} ctx.baseline   every baseline entry by URL (to find a landing URL's live entry)
  * @param {Record<string, {title: string, reason: string}>} [ctx.allowedTitles]
  * @param {Record<string, {reason: string, owner: string}>} [ctx.exceptions]
+ * @param {Record<string, string>} [ctx.landingAliases]  landing path → the live URL it stands for (expectations.mjs LANDING_ALIASES)
  * @param {string[]} [ctx.needs0041]  URLs that can only answer once production has
  *   koott-b 0041's data (the no-0041 run: Neeraja, Renima); a 404 there is reported
  *   as "needs production data (0041)", not a failure and not a pass
  * @returns {{ url, kind, ok, outcome: 'pass'|'fail'|'missing data'|'exception'|'needs 0041', problems: {field, message}[], notes: string[], against: string }}
  */
-export function compareUrl(live, local, { baseline = new Map(), allowedTitles = {}, exceptions = {}, needs0041 = [] } = {}) {
+export function compareUrl(live, local, { baseline = new Map(), allowedTitles = {}, exceptions = {}, needs0041 = [], landingAliases = {} } = {}) {
   const problems = [];
   const notes = [];
   const fail = (field, message) => problems.push({ field, message });
@@ -87,7 +89,7 @@ export function compareUrl(live, local, { baseline = new Map(), allowedTitles = 
 
   // Which live entry the landing page is held to.
   const landing = chain.length ? pathOnly(chain[chain.length - 1].to) : pathOnly(live.url);
-  const landingLive = chain.length && baseline.get(landing);
+  const landingLive = chain.length && (baseline.get(landing) || baseline.get(landingAliases[landing]));
   const expected = landingLive || live;
   const against = expected === live ? live.url : expected.url;
 

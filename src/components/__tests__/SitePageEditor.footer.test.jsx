@@ -17,7 +17,7 @@ jest.mock('../PricingPage', () => () => null);
 
 const draft = {
   copyright: '© Koott Care 2027',
-  join: { label: 'Work with us', href: '/career' },
+  join: { label: 'Work with us', href: '/jobs?from=join' },
   sitemap: { label: 'Site map', href: 'javascript:alert(1)' },
 };
 
@@ -37,7 +37,7 @@ test('the footer preview is the new footer with the edited content, mapped as on
   expect(preview).not.toBeNull();
   const p = within(preview);
   expect(p.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Experts', 'Conditions', 'Services', 'About Koott']);
-  expect(p.getByRole('link', { name: 'Work with us' })).toHaveAttribute('href', '/career');
+  expect(p.getByRole('link', { name: 'Work with us' })).toHaveAttribute('href', '/jobs?from=join');
   // The stored (uppercase) defaults show 2.1's words; the unsafe sitemap link falls back to today's.
   expect(p.getByRole('link', { name: 'About us' })).toHaveAttribute('href', '/about-us');
   expect(p.getByRole('link', { name: 'Sitemap' })).toHaveAttribute('href', '/sitemap.xml');

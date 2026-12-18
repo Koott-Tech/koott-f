@@ -41,7 +41,7 @@ describe('filterCareers', () => {
 
 describe('career helpers', () => {
   it('builds paths under the dashboard base', () => {
-    expect(careerPublicPath(JOBS[0])).toBe('/career/child-psychologist');
+    expect(careerPublicPath(JOBS[0])).toBe('/jobs/child-psychologist');
     expect(careerPublicPath({})).toBeNull();
     expect(careerEditPath('/hr', JOBS[1])).toBe('/hr/careers/j2/edit');
     expect(careerNewPath('/admin')).toBe('/admin/careers/new');

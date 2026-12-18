@@ -35,7 +35,7 @@ const EDITED = {
     { heading: 'Terms', links: [{ label: 'Terms of use', href: '/terms-and-conditions' }, { label: 'Our partner', href: 'https://partner.example/' }] },
     { heading: 'Third', links: [{ label: 'Never shown', href: '/never' }] },
   ],
-  join: { label: 'Work with us', href: '/career' },
+  join: { label: 'Work with us', href: '/jobs?from=join' },
   socials: [
     { icon: 'linkedin', label: 'Koott on LinkedIn', href: 'https://www.linkedin.com/company/koott-test/' },
     { icon: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/koott.test/' },
@@ -84,7 +84,7 @@ describe('each editor section has its place (requirement 2; the Figma footer sin
 
   test('second row, first column: its links and Join us, then contact and FAQ, under About Koott; the sitemap after Legal', () => {
     expect(linksUnder('About Koott')).toEqual([
-      ['Our story', '/about-us'], ['Careers at Koott', '/jobs'], ['Work with us', '/career'],
+      ['Our story', '/about-us'], ['Careers at Koott', '/jobs'], ['Work with us', '/jobs?from=join'],
       ['Write to us', '/get-in-touch'], ['Questions', '/faq'],
     ]);
   });

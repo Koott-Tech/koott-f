@@ -26,7 +26,7 @@ const frameOf = (Layout) => {
 // PageShell's defaults: frame none (no padding), solid header at every width,
 // footer and WhatsApp on.
 const PUBLIC = [
-  'about-us', 'plans-pricing', 'blog', 'jobs', 'career', 'events', 'event-list',
+  'about-us', 'plans-pricing', 'blog', 'jobs', 'events',
   'counselling', 'assessments', 'better-parenting', '[conditionSlug]',
   'online-child-psychologist', 'members-area', 'ads', 'kit', 'conditions',
 ];

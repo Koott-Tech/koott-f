@@ -14,7 +14,7 @@ const ConditionalProviders = memo(({ children }) => {
   const staticPages = [
     '/',
     '/about-us',
-    '/career',
+    '/jobs',
     '/faq'
   ];
   

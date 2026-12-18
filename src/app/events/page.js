@@ -25,6 +25,7 @@ import {
 
 import { SUMMER_WORKSHOP_2026_HERO_IMAGE } from "@/data/summerWorkshop2026Assets";
 import { eventHasEnded, isImportedEventShape, mergeWorkshopEventCms } from "@/data/workshopEventPageCms";
+import { EVENTS_COPY, EVENTS_METADATA } from "@/data/eventsPage";
 import { publicApi } from "@/lib/api/public";
 
 
@@ -63,24 +64,8 @@ async function getPublishedEventCards() {
   }
 }
 
-export const metadata = {
-  title: "Events",
-  description:
-    "Koott workshops and family events — parent–child sessions on emotions, communication, and growing together.",
-  openGraph: {
-    title: "Events | Koott",
-    description:
-      "Join Koott workshops for parents and children — safe spaces to learn, feel, and grow together.",
-    type: "website",
-    url: "https://www.koott.in/events",
-    siteName: "Koott",
-    // Same share image as the other fixed pages (lib/seo.js OG_IMAGE); it had none.
-    images: [{ url: "https://www.koott.in/logo.png", alt: "Koott" }],
-  },
-  alternates: {
-    canonical: "https://www.koott.in/events",
-  },
-};
+// Live /event-list's metadata, moved here with its URL (story 6.3).
+export const metadata = EVENTS_METADATA;
 
 const PANELISTS = [
   {
@@ -154,7 +139,7 @@ export default async function EventsPage() {
             className={`mt-6 text-gray-900 ${HERO_DISPLAY_HEADING_CLASS}`}
             style={HERO_DISPLAY_HEADING_STYLE}
           >
-            Grow Your Network &amp; Skills with Our Events
+            {EVENTS_COPY.h1}
           </h1>
           <p className={`mx-auto mt-6 max-w-2xl text-gray-600 ${HERO_BODY_TEXT_CLASS}`} style={HERO_BODY_TEXT_STYLE}>
             Join our workshops and family events designed to help parents and children learn, connect, and grow together.

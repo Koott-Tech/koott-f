@@ -48,7 +48,7 @@ const swap = (links, label, next) => links.map((l) => (l.label === label ? next 
 /** What the edited footer changes, by section (one label and href each), and the one unsafe link. */
 export const FOOTER_EDITS = {
   experts: { label: 'Find a counsellor', href: '/book-malayali-psychologists?from=footer' },
-  koott: { label: 'Work at Koott', href: '/career' },
+  koott: { label: 'Work at Koott', href: '/jobs?from=footer-koott' },
   support: { label: 'Write to us', href: '/get-in-touch?from=footer' },
   legal: { label: 'Refunds and cancellations', href: '/refund-policy?from=footer' },
   join: { label: 'Join our team', href: '/jobs?from=footer' },

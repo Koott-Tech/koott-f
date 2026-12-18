@@ -52,10 +52,10 @@ describe('the read (requirement 1)', () => {
   });
 
   test('a stored footer is merged over today\'s and drawn in its places', async () => {
-    global.fetch = jest.fn(() => stored({ copyright: '© Koott Care 2027', join: { label: 'Work with us', href: '/career' } }));
+    global.fetch = jest.fn(() => stored({ copyright: '© Koott Care 2027', join: { label: 'Work with us', href: '/jobs?from=join' } }));
     const out = await html();
     expect(out.replace(/<[^>]+>/g, '')).toContain('© Koott Care 2027');
-    expect(out).toContain('href="/career">Work with us</a>');
+    expect(out).toContain('href="/jobs?from=join">Work with us</a>');
     expect(out).toContain('Clinical psychologists'); // the rest is today's
     expect(warn).not.toHaveBeenCalled();
   });

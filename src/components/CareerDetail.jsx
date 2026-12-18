@@ -129,14 +129,14 @@ export default function CareerDetail({ slug, job: givenJob }) {
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
       <div className="kcd-in">
-        <a className="kcd-back" href="/career">‹ Back</a>
+        <a className="kcd-back" href="/jobs">‹ Back</a>
 
         {job === undefined && <p className="kcd-state">Loading…</p>}
 
         {job === null && (
           <div className="kcd-state">
             <p>We couldn’t find that role.</p>
-            <p><a className="kcd-link" href="/career">See all openings</a></p>
+            <p><a className="kcd-link" href="/jobs">See all openings</a></p>
           </div>
         )}
 

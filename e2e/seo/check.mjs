@@ -54,7 +54,7 @@ import {
   EXTRA_ROUTES, NOT_FOUND_ROUTES, REDIRECT_ROUTES, checkCanonicalsUnique, checkExtraRoute, checkRedirectRoute, checkNotFoundRoute,
   checkSitemapContent, checkSitemapTherapists, compareUrl, formatResult, pathOnly, summarise,
 } from './compare.mjs';
-import { ALLOWED_TITLES, EXCEPTIONS } from './expectations.mjs';
+import { ALLOWED_TITLES, EXCEPTIONS, LANDING_ALIASES } from './expectations.mjs';
 import { startMockServer } from '../support/mock/server.mjs';
 import { mockAppEnv } from '../support/mock/env.mjs';
 import { psychologistList, slugOf } from '../support/mock/fixtures/therapists.mjs';
@@ -212,7 +212,7 @@ export async function runCheck({ base, entries, baseline, extra = [], backend = 
   const results = await pool(entries, CONCURRENCY, async (live) => {
     const local = await fetchLocal(base, live.url);
     pages.push({ url: live.url, local });
-    return compareUrl(live, local, { baseline, allowedTitles: ALLOWED_TITLES, exceptions: EXCEPTIONS, needs0041 });
+    return compareUrl(live, local, { baseline, allowedTitles: ALLOWED_TITLES, exceptions: EXCEPTIONS, needs0041, landingAliases: LANDING_ALIASES });
   });
   for (const url of extra) {
     const local = await fetchLocal(base, url);

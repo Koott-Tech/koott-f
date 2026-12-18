@@ -34,7 +34,7 @@ export const ABOUT_DEFAULTS = {
       { mark: '⚡', value: '45+ Members', caption: 'A team that goes beyond to ensure healing' },
       { mark: '🌱', value: '103 Countries', caption: 'We aim to reach where we are.' },
     ],
-    secondaryCta: { label: 'Join the team', href: '/career' },
+    secondaryCta: { label: 'Join the team', href: '/jobs' },
     primaryCta: { label: 'Find your therapist', href: '/book-malayali-psychologists' },
     photo: 'https://static.wixstatic.com/media/nsplsh_3c34a47f60dc41b898698903b266e882~mv2.jpg',
   },

@@ -159,6 +159,12 @@ const nextConfig = {
       // /service-page/:slug is served natively now (app/service-page/[slug]) with
       // the same layout koott.in uses, so it is no longer redirected away.
 
+      // Story 6.3: one address each. /career was a copy of /jobs; /event-list is now
+      // /events (its live title, description and h1 moved with it).
+      { source: '/career', destination: '/jobs', permanent: true },
+      { source: '/career/:slug', destination: '/jobs/:slug', permanent: true },
+      { source: '/event-list', destination: '/events', permanent: true },
+
       // Wix event pages.
       // These three carry a month in their new slugs, so the general rule misses them.
       { source: '/event-details/pre-marital-workshop', destination: '/events/pre-marital-workshop-march', permanent: true },
@@ -194,7 +200,7 @@ const nextConfig = {
       // epic that moves a target updates the destination here; the SEO check
       // (npm run seo:check) fails on a second hop.
       { source: '/community', destination: '/blog', permanent: true },
-      { source: '/workshops', destination: '/event-list', permanent: true },
+      { source: '/workshops', destination: '/events', permanent: true },
       { source: '/depression-test', destination: '/depression-treatment', permanent: true },
       { source: '/feedback', destination: '/get-in-touch', permanent: true },
       { source: '/teens-feelings', destination: '/book-malayali-psychologists', permanent: true },

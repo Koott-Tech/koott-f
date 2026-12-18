@@ -54,11 +54,13 @@ describe('sitemap', () => {
     expect(urls).not.toContain(`${SITE}/service-page/`);
   });
 
-  it('includes /plans-pricing and /event-list, and no dated event', async () => {
+  it('includes /plans-pricing and /events (not /event-list, a 308 since story 6.3), and no dated event', async () => {
     withIndexing();
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toContain(`${SITE}/plans-pricing`);
-    expect(urls).toContain(`${SITE}/event-list`);
+    expect(urls).toContain(`${SITE}/events`);
+    expect(urls).not.toContain(`${SITE}/event-list`);
+    expect(urls.some((u) => /[?&](team|tab)=/.test(u))).toBe(false);
     expect(urls.some((u) => /\/events\/.+\d{4}/.test(u))).toBe(false);
     expect(urls.some((u) => /MyKoott-summer-workshops/i.test(u))).toBe(false);
   });

@@ -63,8 +63,8 @@ export function filterCareers(careers, params = {}) {
 
 export const findCareer = (careers, id) => (id ? (careers || []).find((c) => String(c.id) === String(id)) || null : null);
 
-/** The job's public path (/career/<slug>), or null without a slug. */
-export const careerPublicPath = (c) => (c?.slug ? `/career/${encodeURIComponent(c.slug)}` : null);
+/** The job's public path (/jobs/<slug>; /career was its copy until story 6.3), or null without a slug. */
+export const careerPublicPath = (c) => (c?.slug ? `/jobs/${encodeURIComponent(c.slug)}` : null);
 
 /** The editor routes under the dashboard the list is opened in (/admin, /hr, …). */
 export const careerEditPath = (base, c) => `${base}/careers/${encodeURIComponent(c.id)}/edit`;
