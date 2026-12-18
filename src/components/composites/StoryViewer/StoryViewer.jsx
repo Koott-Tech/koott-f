@@ -4,8 +4,8 @@
  * StoryViewer — the full-screen story and video viewer (story 3.2, EXPERIENCE ›
  * Composites; it was profile2/StoryViewer2 with its injected VIEWER2_CSS).
  *
- *   mode="story"  Figma 7981:20859: glass back, a segment per clip that fills as
- *                 it plays, glass mute. A tap on the right third goes on, on the
+ *   mode="story"  Figma 7981:20859 / 10280:28055: glass ✕, a segment per clip
+ *                 that fills as it plays, glass mute. A tap on the right third goes on, on the
  *                 left third goes back, in the middle pauses or resumes; pressing
  *                 and holding anywhere pauses until the finger lifts.
  *   mode="video"  Figma 8012:21196: one video with a glass play button and a
@@ -14,7 +14,9 @@
  *
  * Both draw the same shell: a card on the near-black page, the header inside it,
  * and the person with "Book a session" underneath (their 52 px photo on a 2 px
- * lime ring). Back and ✕ both close it (Decision 2026-12-13, Q2).
+ * lime ring). The header's left button is ✕ (Close) and the only one that closes
+ * it, with Escape; mute sits on the right, only for a clip with sound (18 Dec,
+ * S1/S2). The same in both modes.
  *
  * What plays depends on the link:
  *   - a video file (.mp4/.webm/.mov/.m4v/.ogv) plays in the page, with real
@@ -37,7 +39,6 @@ import styles from './StoryViewer.module.css';
 const STORY_SECONDS = 7; // a clip we cannot time ourselves
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.67, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const V = {
-  back: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 15 7.5 10l5-5" {...S} /></svg>,
   close: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" {...S} /></svg>,
   loud: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 3.6 6.7 6.5H3.9v7h2.8l3.7 2.9V3.6Z" {...S} /><path d="M14 7a4 4 0 0 1 0 6" {...S} /><path d="M16.3 4.8a7 7 0 0 1 0 10.4" {...S} /></svg>,
   muted: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10.4 3.6 6.7 6.5H3.9v7h2.8l3.7 2.9V3.6Z" {...S} /><path d="m14 8 4 4M18 8l-4 4" {...S} /></svg>,
@@ -321,8 +322,8 @@ export function StoryViewer({
           )}
 
           <div className={styles.head}>
-            <button type="button" className={styles.round} onClick={close} aria-label="Back">
-              {V.back}
+            <button type="button" className={styles.round} onClick={close} aria-label="Close">
+              {V.close}
             </button>
 
             {story ? (
@@ -344,9 +345,6 @@ export function StoryViewer({
                 {muted ? V.muted : V.loud}
               </button>
             ) : null}
-            <button type="button" className={styles.round} onClick={close} aria-label="Close">
-              {V.close}
-            </button>
           </div>
 
           {/* The video viewer's transport, only for a file we are playing. */}

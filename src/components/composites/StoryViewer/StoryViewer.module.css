@@ -107,7 +107,7 @@
 .isHeld .head,
 .isHeld .book { opacity: 0; }
 
-/* ── header inside the card (370x64, pad 12/16): glass back, segments, glass mute, ✕ ── */
+/* ── header inside the card (370x64, pad 12/16): glass ✕, segments, glass mute (S1) ── */
 .head {
   position: relative;
   z-index: 3;

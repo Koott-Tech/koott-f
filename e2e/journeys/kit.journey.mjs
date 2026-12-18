@@ -634,14 +634,15 @@ for (const width of [390, 1280]) {
         expect(box.width).toBeGreaterThan(300);
       });
 
-      await test.step('StoryViewer: segments, Back, mute and close, the 52 px photo on its lime ring, Book a session; the video viewer', async () => {
+      await test.step('StoryViewer: ✕, segments and mute, the 52 px photo on its lime ring, Book a session; the video viewer', async () => {
         const demo = page.getByTestId('story-viewer-demo');
         await demo.scrollIntoViewIfNeeded();
         await demo.getByRole('button', { name: 'Open the story viewer' }).click();
         const story = page.getByRole('dialog', { name: 'Meera Nair — story' });
         await expect(story).toBeVisible();
         await expect(story.locator('em')).toHaveCount(2);
-        for (const name of ['Back', 'Close', 'Unmute']) await expect(story.getByRole('button', { name })).toBeVisible();
+        for (const name of ['Close', 'Unmute']) await expect(story.getByRole('button', { name })).toBeVisible();
+        await expect(story.getByRole('button', { name: 'Back' })).toHaveCount(0);
         const avatar = story.locator('img[src="/avatars/maria-lubin.webp"]');
         const box = await avatar.boundingBox();
         expect(Math.round(box.width)).toBe(52);

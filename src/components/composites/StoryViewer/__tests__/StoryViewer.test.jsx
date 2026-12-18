@@ -22,15 +22,17 @@ beforeEach(() => { jest.useFakeTimers(); });
 afterEach(() => { jest.useRealTimers(); });
 
 describe('StoryViewer', () => {
-  it('draws one segment per story, Back, mute and ✕, the person and Book a session', () => {
+  it('draws ✕ on the left, one segment per story, mute on the right, the person and Book a session', () => {
     const onBook = jest.fn();
     render(<StoryViewer items={CLIPS} name="Meera Nair" photo="/avatars/maria-lubin.webp" verified onBook={onBook} onClose={() => {}} />);
     const dialog = screen.getByRole('dialog', { name: 'Meera Nair — story' });
     expect(dialog).toHaveAttribute('data-story-viewer', 'story');
     expect(dialog.querySelectorAll('em')).toHaveLength(3);
-    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Unmute' })).toBeInTheDocument();
+    // S1: one ✕, first in the header; no Back; mute last.
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
+    const head = screen.getByRole('button', { name: 'Close' }).parentElement;
+    expect([...head.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Close', 'Unmute']);
     expect(screen.getByText('Meera Nair')).toBeInTheDocument();
     expect(screen.getByText('A short hello')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Book a session' }));
@@ -38,8 +40,8 @@ describe('StoryViewer', () => {
     expect(screen.queryByText('Swipe up for the next video')).toBeNull();
   });
 
-  it('Back, ✕ and Escape each close it, after the exit', () => {
-    for (const how of ['Back', 'Close', 'Escape']) {
+  it('✕ and Escape each close it, after the exit', () => {
+    for (const how of ['Close', 'Escape']) {
       const onClose = jest.fn();
       const { unmount } = render(<StoryViewer items={CLIPS} name="Meera Nair" onClose={onClose} />);
       if (how === 'Escape') fireEvent.keyDown(window, { key: 'Escape' });
@@ -64,6 +66,8 @@ describe('StoryViewer', () => {
     const onSeen = jest.fn();
     render(<StoryViewer items={CLIPS} mode="video" name="Meera Nair" onSeen={onSeen} />);
     expect(screen.getByRole('dialog', { name: 'Meera Nair — video' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: 'Seek' })).toBeInTheDocument();
     expect(screen.getByText('Swipe up for the next video')).toBeInTheDocument();
