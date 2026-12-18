@@ -387,18 +387,17 @@ test.describe('the footer shows what staff publish (story 2.2, requirements 1 an
           await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
           await open(page, '/faq');
           await expect(footer).toBeVisible();
-          // The Figma footer (17 Dec): each top-row column its own section, the second
-          // row's first column and Join us under About Koott, the sitemap after Legal.
-          await expect(linkIn(column('Experts'), e.experts)).toHaveAttribute('href', e.experts.href);
+          // The Figma footer (18 Dec, D1.3): each top-row column its own section, the second
+          // row's first column and Join us under About Koott, the sitemap at the end of Links.
+          await expect(linkIn(column('Services'), e.experts)).toHaveAttribute('href', e.experts.href);
           await expect(linkIn(column('About Koott'), e.koott)).toHaveAttribute('href', e.koott.href);
           await expect(linkIn(column('About Koott'), e.join)).toHaveAttribute('href', e.join.href);
           await expect(linkIn(column('About Koott'), e.support)).toHaveAttribute('href', e.support.href);
-          const legal = footer.getByRole('list', { name: 'Legal' });
+          const legal = column('Links');
           await expect(linkIn(legal, e.legal)).toHaveAttribute('href', e.legal.href);
           await expect(legal.getByRole('link').last()).toHaveText(e.sitemap.label);
           await expect(legal.getByRole('link').last()).toHaveAttribute('href', e.sitemap.href);
-          // Second-row labels stored in capitals show today's words.
-          await expect(linkIn(column('About Koott'), { label: 'About us' })).toHaveAttribute('href', '/about-us');
+          await expect(linkIn(column('About Koott'), { label: 'About Us' })).toHaveAttribute('href', '/about-us');
           const social = footer.getByRole('link', { name: e.social.label, exact: true });
           await expect(social).toHaveAttribute('href', e.social.href);
           await expect(social).toHaveAttribute('target', '_blank');
@@ -407,8 +406,8 @@ test.describe('the footer shows what staff publish (story 2.2, requirements 1 an
           }
           await expect(footer.getByText(e.unsafe.label)).toHaveCount(0);
           await expect(footer.locator('a[href^="javascript:" i]')).toHaveCount(0);
-          // One heading per section, About Koott last; email and WhatsApp from lib/contact, no pills.
-          await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Experts', 'Conditions', 'Services', 'About Koott']);
+          // One heading per section with a live link, in Figma's two columns; email and WhatsApp from lib/contact, no pills.
+          await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Services', 'About Koott', 'Links', 'Locations', 'Conditions', 'Resources']);
           await expect(footer.getByRole('link', { name: 'Chat with us', exact: true })).toHaveCount(0);
           await expect(footer.getByRole('link', { name: 'care@koott.in', exact: true })).toHaveCount(1);
         });
@@ -421,7 +420,7 @@ test.describe('the footer shows what staff publish (story 2.2, requirements 1 an
       await open(page, '/faq');
       await expect(footer.getByText('© Koott 2026', { exact: true })).toHaveCount(1);
       await expect(footer.getByRole('link', { name: e.experts.label })).toHaveCount(0);
-      await expect(linkIn(column('Experts'), { label: 'Therapists' })).toHaveAttribute('href', '/book-malayali-psychologists');
+      await expect(linkIn(column('Services'), { label: 'Couple Therapy' })).toHaveAttribute('href', '/online-couples-therapy');
     });
     expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
     expect(api.cspViolations, 'report-only CSP violations').toEqual([]);

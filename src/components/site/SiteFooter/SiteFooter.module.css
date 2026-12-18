@@ -1,7 +1,7 @@
-/* SiteFooter (story 2.1; Figma fidelity 17 Dec: the 12 Dec Home footer, Figma
-   8077:30608). Every size, colour and type as Figma draws it at 402; from 768 the
-   column runs wider and from 1024 the sections sit four across (Figma draws no
-   laptop footer). Tokens and the footer's --k-ref-* names only, and no <p>/<h*>
+/* SiteFooter (story 2.1; D1.3: the 18 Dec Home footer, Figma 10641:9783, as the
+   17 Dec fidelity pass drew 8077:30608). Every size, colour and type as Figma
+   draws it at 402; from 768 the column runs wider and from 1024 the sections sit
+   four across (Figma draws no laptop footer). Tokens and the footer's --k-ref-* names only, and no <p>/<h*>
    elements, so the legacy layer's paragraph and heading rules never reach it. */
 
 .footer {
@@ -39,20 +39,27 @@
   list-style: none;
 }
 
-/* ── Sections: two across, 16 apart, 64 between sections in a column ── */
+/* ── Sections: two columns 16 apart, 64 between sections in a column (10641:9805) ── */
 .sections {
-  columns: 2;
-  column-gap: var(--spacing-k-16);
-  margin-bottom: calc(-1 * var(--spacing-k-64) + var(--spacing-k-40) + 1px);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-k-16);
+  margin-bottom: calc(var(--spacing-k-40) + 1px);
+}
+
+.col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--spacing-k-64);
+  min-width: 0;
 }
 
 .section {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   gap: var(--spacing-k-16);
   width: 100%;
-  margin-bottom: var(--spacing-k-64);
-  break-inside: avoid;
 }
 
 .heading {
@@ -82,7 +89,27 @@
   overflow-wrap: anywhere;
 }
 
-/* "+35 more conditions": Figma's "+11 more" chip, white 10% with a 4 px corner. */
+/* A Locations link and its tag, 6 apart (Figma "Link · Calicut"). */
+.tagged {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-k-4) 6px;
+}
+
+/* "Offline coming soon": lime on a 14% lime pill (Figma "Tag · Offline coming soon"). */
+.tag {
+  padding: 2px var(--spacing-k-8);
+  border-radius: var(--radius-k-full);
+  background: var(--k-ref-footer-tag-bg);
+  color: var(--k-ref-footer-tag);
+  font-size: var(--text-k-overline);
+  line-height: var(--text-k-overline--line-height);
+  font-weight: var(--text-k-overline--font-weight);
+  white-space: nowrap;
+}
+
+/* "View more": Figma's chip, white 10% with a 4 px corner. */
 .more {
   padding: 0 var(--spacing-k-4);
   border-radius: var(--radius-k-4);
@@ -94,7 +121,7 @@
   .legalLink:hover { text-decoration: underline; }
 }
 
-/* ── Brand: Figma's white footer wordmark (no clover), centred ── */
+/* ── Brand: the clover and the cream wordmark, centred (10641:9986) ── */
 .brand {
   display: flex;
   justify-content: center;
@@ -155,7 +182,7 @@
   background: var(--k-ref-footer-social);
 }
 
-/* ── Copyright, the legal links two across, the company line ── */
+/* ── The bottom row: copyright, the three extra policies two across (FT1), the company line ── */
 .base {
   display: flex;
   flex-direction: column;
@@ -173,12 +200,16 @@
 
 .copyright { color: var(--k-lime-500); }
 .copyMark { color: var(--k-lime-olive); }
+.copyRights { color: var(--k-neutral-200); }
 
 .legal {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--spacing-k-12) var(--spacing-k-40);
 }
+
+/* The three extra policies: one under another on a phone (their names are long). */
+.policies { grid-template-columns: 1fr; }
 
 .legalLink {
   color: var(--color-k-text-on-dark);
@@ -239,6 +270,7 @@
 @media (min-width: 768px) {
   .inner { width: min(720px, calc(100% - 2 * var(--spacing-k-page-margin-desktop))); }
   .legal { grid-template-columns: repeat(4, max-content); }
+  .policies { grid-template-columns: repeat(3, max-content); }
 }
 
 @media (min-width: 1024px) {
@@ -248,8 +280,6 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--spacing-k-64) var(--spacing-k-40);
-    columns: auto;
-    margin-bottom: calc(var(--spacing-k-40) + 1px);
   }
-  .section { margin-bottom: 0; }
+  .col { display: contents; }
 }

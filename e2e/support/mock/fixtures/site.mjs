@@ -47,7 +47,7 @@ const swap = (links, label, next) => links.map((l) => (l.label === label ? next 
 
 /** What the edited footer changes, by section (one label and href each), and the one unsafe link. */
 export const FOOTER_EDITS = {
-  experts: { label: 'Find a counsellor', href: '/book-malayali-psychologists?from=footer' },
+  experts: { label: 'Find a counsellor', href: '/book-malayali-psychologists?from=footer' }, // in place of Couple Therapy (Services)
   koott: { label: 'Work at Koott', href: '/jobs?from=footer-koott' },
   support: { label: 'Write to us', href: '/get-in-touch?from=footer' },
   legal: { label: 'Refunds and cancellations', href: '/refund-policy?from=footer' },
@@ -62,26 +62,62 @@ export const FOOTER_EDITS = {
   unsafe: { label: 'Unsafe link', href: 'javascript:alert(1)' },
 };
 
-const L = (label, href) => ({ label, href });
+const L = (label, href, live = true) => ({ label, href, live });
+const T = (label, href, live, tag) => ({ ...L(label, href, live), tag });
 
 /**
  * The seeded site_footer (src/data/footerConfig.js DEFAULT_FOOTER as
- * seedFooterConfig.js stores it: upper-case second-row labels), copied here
- * because the mock runs in plain Node and can't load app modules. The
- * footerContent unit test checks the same seed renders today's footer.
+ * seedFooterConfig.js stores it: the SEO doc's links from sitePages, each with
+ * its live flag, D1.3), copied here because the mock runs in plain Node and
+ * can't load app modules. The footerContent unit test checks the same seed
+ * renders today's footer.
  */
 export const SEEDED_FOOTER = {
   brand: { company: 'Koott Care Pvt. Ltd.', address: ['Mini Bypass Road, Puthiyara', 'Kozhikode, Kerala 673004'], email: 'care@koott.in', phone: '+91 86060 40400', whatsapp: 'https://wa.me/918606040400' },
   columns: [
-    { heading: 'EXPERTS', links: [L('Therapists', '/book-malayali-psychologists'), L('Clinical Psychologists', '/book-malayali-psychologists'), L('Psychiatrists', '/book-malayali-psychologists'), L('Senior Psychologists', '/book-malayali-psychologists'), L('Couples Therapists', '/online-couples-therapy'), L('Child and Youth Experts', '/book-malayali-psychologists?expertise=child-teen')] },
-    { heading: 'CONDITIONS', links: [L('All Conditions', '/counselling'), L('Anxiety', '/anxiety-treatment'), L('Adult ADHD', '/adhd-treatment'), L('Depression', '/depression-treatment'), L('Panic Attacks', '/panic-attack-treatment'), L("Women's Health", '/womens-mental-health'), L('Bipolar Disorder', '/mood-disorder-treatment'), L('Social Anxiety', '/phobias-counselling'), L('Personality Disorders', '/personality-disorder-management'), L('Obsessive Compulsive Disorder (OCD)', '/ocd-treatment'), L('+35 more conditions', '/counselling')] },
-    { heading: 'SERVICES', links: [L('Adult Therapy', '/book-malayali-psychologists'), L('Adult Psychiatry', '/book-malayali-psychologists'), L('Couples Therapy', '/online-couples-therapy'), L('Sex Therapy', '/sexual-intimacy-issues'), L('Child & Teen Counselling', '/book-malayali-psychologists?expertise=child-teen'), L('Better Parenting', '/better-parenting'), L('Psychometric Assessments', '/assessments')] },
+    { heading: 'Experts', links: [
+      L('Consultant Psychologist', '/experts/consultant-psychologist', false), L('Clinical Psychologist', '/experts/clinical-psychologist', false),
+      L('Couple Therapist', '/experts/couple-therapist', false), L('Psychiatrists', '/experts/psychiatrists', false),
+      L('Sex & Intimacy Specialist', '/experts/sex-and-intimacy-specialist', false), L('Child Psychologists', '/experts/child-psychologists', false),
+      L('Parenting Specialists', '/experts/parenting-specialists', false), L('Geriatric (Elderly) Specialist', '/experts/geriatric-specialist', false),
+    ] },
+    { heading: 'Services', links: [
+      L('Individual Therapy', '/services/individual-therapy', false), L('Couple Therapy', '/online-couples-therapy'),
+      L('Psychiatry Care', '/services/psychiatry-care', false), L('Child & Teen Care', '/services/child-and-teen-care', false),
+      L('Sexual Care', '/services/sexual-care', false), L('Parenting Support', '/services/parenting-support', false),
+      L('Elderly Care', '/services/elderly-care', false), L('Psychological Assessments', '/assessments'),
+    ] },
+    { heading: 'Locations', links: [
+      T('Calicut', '/best-online-psychologist-in-kozhikode', true, 'Offline coming soon'),
+      T('Kochi', '/best-psychologist-in-kochi', true, 'Offline coming soon'),
+      T('View All Locations', '/locations', false, 'Worldwide'),
+    ] },
+    { heading: 'Treatment Approaches', links: [
+      L('Evidence-Based Psychotherapy', '/treatment-approaches/evidence-based-psychotherapy', false),
+      L('Trauma-Informed & Trauma-Focused Care', '/treatment-approaches/trauma-informed-care', false),
+      L('Psychodynamic & Integrative Approaches', '/treatment-approaches/psychodynamic-and-integrative', false),
+      L('Mindfulness & Body-Based Approaches', '/treatment-approaches/mindfulness-and-body-based', false),
+      L('Creative & Expressive Therapies', '/treatment-approaches/creative-and-expressive', false),
+    ] },
+    { heading: 'Conditions', links: [
+      L('Anxiety', '/anxiety-treatment'), L('Depression', '/depression-treatment'), L('Adult ADHD', '/adhd-treatment'),
+      L('Trauma', '/counselling-for-trauma'), L('Addictions', '/addiction-treatment'),
+      L('Personality Disorder', '/personality-disorder-management'), L("Women's health", '/womens-mental-health'), L('View more', '/counselling'),
+    ] },
+    { heading: 'Resources', links: [
+      L('Content Library', '/content-library', false), L('Articles', '/blog'), L('Videos', '/videos', false),
+      L('Free Assessments', '/assessments'), L('Support Kit', '/support-kit', false),
+    ] },
   ],
   lowerColumns: [
-    { heading: 'ABOUT KOOTT', links: [L('ABOUT US', '/about-us'), L('CAREERS', '/jobs'), L('CONTACT US', '/get-in-touch'), L('BLOGS', '/blog'), L("HELP – FAQ'S", '/faq'), L('FOR THERAPISTS', '/jobs')] },
-    { heading: 'OUR TERMS', links: [L('TERMS & CONDITIONS', '/terms-and-conditions'), L('CLINICAL REPORT RELEASE POLICY', '/privacy-policy'), L('PRIVACY POLICY', '/privacy-policy'), L('THERAPY AGREEMENT', '/therapy-agreement'), L('REFUND POLICY', '/refund-policy'), L('MINOR REPORTING POLICY', '/therapy-agreement'), L('INFORMATION & SECURITY POLICY', '/privacy-policy')] },
+    { heading: 'About Koott', links: [L('About Us', '/about-us'), L('Events', '/events'), L('Careers', '/jobs'), L('Contact us', '/get-in-touch'), L('FAQ\u2019s', '/faq')] },
+    { heading: 'Links', links: [
+      L('Therapy Agreement', '/therapy-agreement'), L('Refund Policy', '/refund-policy'), L('Privacy Policy', '/privacy-policy'),
+      L('Terms & Conditions', '/terms-and-conditions'), L('Clinical Report Release Policy', '/privacy-policy'),
+      L('Minor Reporting Policy', '/therapy-agreement'), L('Information & Security Policy', '/privacy-policy'),
+    ] },
   ],
-  join: L('JOIN US', '/jobs'),
+  join: { label: 'Join us', href: '/jobs' },
   socials: [
     { icon: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/koott.in/' },
     { icon: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/koott.in/' },
@@ -89,7 +125,7 @@ export const SEEDED_FOOTER = {
     { icon: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/company/koott-in/' },
   ],
   copyright: '© Koott 2026',
-  sitemap: L('SITEMAP', '/sitemap.xml'),
+  sitemap: { label: 'Sitemap', href: '/sitemap.xml' },
   crisis: 'If you or someone you know is in immediate danger or facing a serious mental health crisis, please don\'t face it alone. Reach out to a trusted person and contact a helpline or visit the nearest hospital for immediate support.',
   helpline: 'For urgent mental health support, call Tele-MANAS: 1-800-891-4416.',
   marks: [{ icon: 'hipaa', label: 'HIPAA' }, { icon: 'certified', label: 'CERTIFIED' }],
@@ -101,9 +137,9 @@ export const EDITED_FOOTER = (() => {
   const e = FOOTER_EDITS;
   f.brand.company = e.company;
   f.brand.address = e.address;
-  f.columns[0].links = [...swap(f.columns[0].links, 'Therapists', e.experts), e.unsafe];
-  f.lowerColumns[0].links = swap(swap(f.lowerColumns[0].links, 'CAREERS', e.koott), 'CONTACT US', e.support);
-  f.lowerColumns[1].links = swap(f.lowerColumns[1].links, 'REFUND POLICY', e.legal);
+  f.columns[1].links = [...swap(f.columns[1].links, 'Couple Therapy', e.experts), e.unsafe];
+  f.lowerColumns[0].links = swap(swap(f.lowerColumns[0].links, 'Careers', e.koott), 'Contact us', e.support);
+  f.lowerColumns[1].links = swap(f.lowerColumns[1].links, 'Refund Policy', e.legal);
   f.join = e.join;
   f.sitemap = e.sitemap;
   f.socials = f.socials.map((s) => (s.icon === e.social.icon ? e.social : s));

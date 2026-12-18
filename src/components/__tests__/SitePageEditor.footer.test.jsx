@@ -36,10 +36,10 @@ test('the footer preview is the new footer with the edited content, mapped as on
   const preview = footer.closest('[data-site-footer]');
   expect(preview).not.toBeNull();
   const p = within(preview);
-  expect(p.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Experts', 'Conditions', 'Services', 'About Koott']);
+  expect(p.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Services', 'About Koott', 'Links', 'Locations', 'Conditions', 'Resources']);
   expect(p.getByRole('link', { name: 'Work with us' })).toHaveAttribute('href', '/jobs?from=join');
-  // The stored (uppercase) defaults show 2.1's words; the unsafe sitemap link falls back to today's.
-  expect(p.getByRole('link', { name: 'About us' })).toHaveAttribute('href', '/about-us');
+  // The defaults show today's words (D1.3); the unsafe sitemap link falls back to today's.
+  expect(p.getByRole('link', { name: 'About Us' })).toHaveAttribute('href', '/about-us');
   expect(p.getByRole('link', { name: 'Sitemap' })).toHaveAttribute('href', '/sitemap.xml');
   expect(preview.innerHTML).not.toMatch(/javascript:/);
   expect(document.querySelector('.kf, footer.kf')).toBeNull();

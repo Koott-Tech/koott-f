@@ -76,6 +76,9 @@
   --k-ref-footer-social: #0A4636; /* the round social buttons (Figma BG Green/Dark 2) */
   --k-ref-footer-contact: #189E4F; /* the email and WhatsApp dots (Figma Primary Main) */
   --k-ref-footer-chip: rgba(255, 255, 255, var(--k-ref-alpha-10)); /* the "+N more" chip (Figma #ffffff1a) */
+  /* The 18 Dec footer (Figma 10641:9783, D1.3): the Locations tags. */
+  --k-ref-footer-tag: #C8F754; /* "Offline coming soon" */
+  --k-ref-footer-tag-bg: #C8F75424; /* its pill (Figma #c8f75424) */
 }
 
 /* Alphas for the reference pages' translucent colours (rgba(r,g,b,var(--k-ref-alpha-NN))).

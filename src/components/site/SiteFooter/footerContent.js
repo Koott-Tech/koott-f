@@ -1,41 +1,47 @@
 /**
- * What SiteFooter shows (story 2.2, requirements 2–4): the admin "Pages →
+ * What SiteFooter shows (D1.3; story 2.2, requirements 2–4): the admin "Pages →
  * Footer" editor's content (`cms.key = 'site_footer'`, shaped as
- * data/footerConfig.js DEFAULT_FOOTER) mapped onto the new footer's places.
+ * data/footerConfig.js DEFAULT_FOOTER) mapped onto the footer's places.
  * Pure, with no server or browser code, so the server footer, the editor's
  * preview and /kit share it.
  *
- *   footerContent(null)            today's footer (2.1), exactly
+ *   footerContent(null)            today's footer, exactly
  *   footerContent(stored)          stored sections over today's, each in its place
  *
  * Where each editor section goes:
- *   brand.company, brand.address   the base row's "company, address" line
- *   columns (top row)              one "Find help" group each (heading = group title)
- *   lowerColumns[0]                /get-in-touch and /faq under "Support" (before
- *                                  Sitemap), every other link under "Koott"
- *   lowerColumns[1]                "Legal"
- *   join                           the last link under "Koott"
+ *   brand.company, brand.address   the bottom row's "company, address" line
+ *   columns (top row)              one link section each (heading = title)
+ *   lowerColumns[0]                "About Koott": its links, Join us (unless it is
+ *                                  the address of one of them), then /get-in-touch and /faq
+ *   lowerColumns[1]                "Links", then the sitemap; the three bottom-row
+ *                                  policies (BOTTOM_POLICY_LABELS, any case) go to the bottom row
+ *   join                           under "About Koott" (see above)
  *   socials                        the social icons (instagram, facebook, youtube, linkedin)
- *   copyright                      the base row's first item
- *   sitemap                        the last link under "Support" (a plain link)
+ *   copyright                      the bottom row's first item
+ *   sitemap                        the last of "Links" (a plain link)
  *   crisis, helpline               the two notice lines
- * Not shown (held, story 2.2 Notes): brand.email / phone / whatsapp (the pills
- * come from lib/contact), the second-row headings, a third or later second-row
- * column. The four headings, the promise, the pills, CANCELLATION_RULE and the
- * marks are the view's own and never stored.
+ * Not shown (held, story 2.2 Notes): brand.email / phone / whatsapp (they come
+ * from lib/contact), the second-row headings, a third or later second-row column.
+ *
+ * Live pages only (D1.3): a link to a page that is not live yet
+ * (components/site/sitePages) is left out, stored or default, and a section left
+ * with no link is not drawn. A Locations link keeps its tag ("Offline coming
+ * soon"): the stored `tag`, else today's for that address.
  *
  * The merge is today's (`mergeFooterConfig`: a section that is missing, null or
  * an empty list keeps the default). Then each link must be a Koott page (by
  * lib/returnUrl's check) or an https: address, with a label; other links are
- * left out, and a section left with no link keeps today's. A stored label equal
- * (ignoring case) to a DEFAULT_FOOTER label shows 2.1's sentence-case words, so a
- * seeded CMS renders today's footer exactly; other labels show as typed.
+ * left out, and a second-row list left with no link keeps today's. A stored label
+ * equal (ignoring case) to one of today's shows today's words, so a seeded CMS
+ * renders today's footer; other labels show as typed.
  */
 
-import { DEFAULT_FOOTER, mergeFooterConfig } from '@/data/footerConfig';
+import { mergeFooterConfig } from '@/data/footerConfig';
 import { safeHref } from '@/lib/safeHref';
+import { isLiveHref } from '../sitePages';
 import {
-  ADDRESS, COMPANY, COPYRIGHT, CRISIS, FIND_HELP, HELPLINE, KOOTT_LINKS, LEGAL_LINKS, SOCIALS, SUPPORT_LINKS,
+  ADDRESS, BOTTOM_POLICY_LABELS, COMPANY, COPYRIGHT, CRISIS, FIND_HELP, HELPLINE, KOOTT_LINKS, LEGAL_LINKS,
+  POLICY_LINKS, SOCIALS, SUPPORT_LINKS,
 } from './footerLinks';
 
 /** The social icons the view can draw. */
@@ -63,51 +69,60 @@ export function footerHref(raw) {
 
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
-/** 2.1's words for each DEFAULT_FOOTER label and heading, keyed in lower case. */
+/** Earlier seeds' labels that are not today's, in their sentence-case words (story 2.1). */
+const LEGACY_WORDS = ['Blogs', "Help – FAQ's", 'For therapists', 'Join us'];
+
+/** Today's words for each label and heading, keyed in lower case. */
 const DEFAULT_WORDS = (() => {
-  const live = [
-    ...DEFAULT_FOOTER.columns.flatMap((c) => [c.heading, ...c.links.map((l) => l.label)]),
-    ...DEFAULT_FOOTER.lowerColumns.flatMap((c) => c.links.map((l) => l.label)),
-    DEFAULT_FOOTER.join.label,
-    DEFAULT_FOOTER.sitemap.label,
-  ].map((l) => l.toLowerCase());
   const ours = [
     ...FIND_HELP.flatMap((g) => [g.title, ...g.links.map((l) => l.label)]),
-    ...KOOTT_LINKS, ...SUPPORT_LINKS, ...LEGAL_LINKS,
+    ...KOOTT_LINKS, ...SUPPORT_LINKS, ...LEGAL_LINKS, ...POLICY_LINKS,
   ].map((l) => (typeof l === 'string' ? l : l.label));
-  const words = new Map();
-  for (const w of ours) if (live.includes(w.toLowerCase())) words.set(w.toLowerCase(), w);
+  const words = new Map(LEGACY_WORDS.map((w) => [w.toLowerCase(), w]));
+  for (const w of ours) words.set(w.toLowerCase(), w);
   return words;
 })();
 
-/** A stored label in the footer's words: 2.1's when it is today's (any case), else as typed. */
+/** A stored label in the footer's words: today's when it is today's (any case), else as typed. */
 export function footerLabel(raw) {
   const t = text(raw);
   if (!t) return null;
   return DEFAULT_WORDS.get(t.toLowerCase()) ?? t;
 }
 
-/** One stored { label, href } as a view link, or null when either is unusable. */
+const pathOf = (href) => (href.split(/[?#]/)[0].replace(/(.)\/+$/, '$1'));
+
+/** Today's tag per address (Locations: "Offline coming soon", "Worldwide"). */
+const DEFAULT_TAGS = new Map(FIND_HELP.flatMap((g) => g.links.filter((l) => l.tag).map((l) => [l.href, l.tag])));
+
+/** One stored { label, href, tag? } as a view link, or null when it is unusable or its page is not live yet. */
 function link(stored) {
   if (!stored || typeof stored !== 'object') return null;
   const label = footerLabel(stored.label);
   const target = footerHref(stored.href);
-  return label && target ? { label, ...target } : null;
+  if (!label || !target || !isLiveHref(target.href)) return null;
+  const tag = target.kind === 'page' ? (text(stored.tag) ?? DEFAULT_TAGS.get(pathOf(target.href))) : null;
+  return tag ? { label, ...target, tag } : { label, ...target };
 }
 
 const links = (list) => (Array.isArray(list) ? list.map(link).filter(Boolean) : []);
 
-/** 2.1's links as view links (its `plain` flag → kind). */
-const asView = (list) => list.map((l) => ({ label: l.label, href: l.href, kind: l.plain ? 'plain' : 'page' }));
+const isBottomPolicy = (l) => BOTTOM_POLICY_LABELS.some((b) => b.toLowerCase() === l.label.toLowerCase());
+
+/** Today's links as view links: live pages only (its `plain` flag → kind; tags kept). */
+const asView = (list) => list
+  .filter((l) => l.live !== false && isLiveHref(l.href))
+  .map((l) => ({ label: l.label, href: l.href, kind: l.plain ? 'plain' : 'page', ...(l.tag ? { tag: l.tag } : {}) }));
 
 const DEFAULT_SUPPORT_PAGES = asView(SUPPORT_LINKS.filter((l) => !l.plain));
 
-/** Today's footer (2.1), as the view draws it. */
+/** Today's footer, as the view draws it: live links only, sections with none left out. */
 export const DEFAULT_CONTENT = Object.freeze({
-  findHelp: FIND_HELP.map((g) => ({ title: g.title, links: asView(g.links) })),
+  findHelp: FIND_HELP.map((g) => ({ title: g.title, links: asView(g.links) })).filter((g) => g.links.length),
   koott: asView(KOOTT_LINKS),
   support: asView(SUPPORT_LINKS),
   legal: asView(LEGAL_LINKS),
+  policies: asView(POLICY_LINKS),
   socials: SOCIALS.map((s) => ({ icon: s.icon, label: s.label, href: s.href })),
   copyright: COPYRIGHT,
   crisis: CRISIS,
@@ -115,8 +130,6 @@ export const DEFAULT_CONTENT = Object.freeze({
   company: COMPANY,
   address: ADDRESS,
 });
-
-const pathOf = (href) => (href.split(/[?#]/)[0].replace(/(.)\/+$/, '$1'));
 
 function findHelp(columns) {
   if (!Array.isArray(columns)) return DEFAULT_CONTENT.findHelp;
@@ -154,13 +167,17 @@ export function footerContent(stored) {
   const aboutLinks = about && about.length ? about : null;
   const koottPages = aboutLinks
     ? aboutLinks.filter((l) => !(l.kind === 'page' && SUPPORT_PATHS.includes(pathOf(l.href))))
-    : DEFAULT_CONTENT.koott.slice(0, -1);
+    : DEFAULT_CONTENT.koott;
   const supportPages = aboutLinks
     ? aboutLinks.filter((l) => l.kind === 'page' && SUPPORT_PATHS.includes(pathOf(l.href)))
     : DEFAULT_SUPPORT_PAGES;
 
-  const legal = lower.length > 1 ? links(lower[1]?.links) : [];
-  const join = link(cfg.join) ?? DEFAULT_CONTENT.koott[DEFAULT_CONTENT.koott.length - 1];
+  const terms = lower.length > 1 ? links(lower[1]?.links) : [];
+  const legal = terms.filter((l) => !isBottomPolicy(l));
+  const policies = terms.filter(isBottomPolicy);
+  // Join us (Figma draws none): shown when it is not already one of About Koott's addresses.
+  const join = link(cfg.join);
+  const joins = join && !koottPages.some((l) => l.href === join.href) ? [join] : [];
   const storedSitemap = link(cfg.sitemap);
   const sitemap = storedSitemap
     ? { ...storedSitemap, kind: storedSitemap.kind === 'external' ? 'external' : 'plain' }
@@ -171,9 +188,10 @@ export function footerContent(stored) {
 
   return {
     findHelp: findHelp(cfg.columns),
-    koott: [...koottPages, join],
+    koott: [...koottPages, ...joins],
     support: [...supportPages, sitemap],
     legal: legal.length ? legal : DEFAULT_CONTENT.legal,
+    policies: policies.length ? policies : DEFAULT_CONTENT.policies,
     socials: socials(cfg.socials),
     copyright: text(cfg.copyright) ?? DEFAULT_CONTENT.copyright,
     crisis: text(cfg.crisis) ?? DEFAULT_CONTENT.crisis,

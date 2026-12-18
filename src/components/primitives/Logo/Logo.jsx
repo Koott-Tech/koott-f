@@ -6,8 +6,8 @@
  *
  *   <Logo />                                   full, dark wordmark, Figma's menu size, "Koott"
  *   <Logo variant="light" size="footer" />     full, white wordmark (on forest or a photo)
- *   <Logo variant="footer" />                  Figma's footer logo (8077:30768): the white
- *                                              "koott" wordmark alone, lime dots, no clover, 108 x 32
+ *   <Logo variant="footer" />                  Figma's footer logo (18 Dec, 10641:9986): the clover
+ *                                              and the cream wordmark, 33.26 mark, 78.59 wordmark
  *   <Logo variant="mark" size={28} />          the clover alone, 28 px square
  *   <Logo label="" />                          decorative (inside a link that has its own name)
  *   <Logo loading="lazy" />                    below the fold (no preload; the footer)
@@ -17,7 +17,7 @@
  *   menu    23.35 mark, 55.17 wordmark, 6.19 gap   menu header, login, booking
  *   bar     25.70 mark, 60.73 wordmark, 6.81 gap   Home's bar, the ad page, the site header
  *   hero    31.58 mark, 55.17 wordmark, 6.19 gap   the dark heroes, /lp's bar
- *   footer  29.77 mark, 70.34 wordmark, 7.89 gap   the footer's centred logo (108 wide)
+ *   footer  33.26 mark, 78.59 wordmark, 8.82 gap   the footer's centred logo (18 Dec)
  * A number is the mark's size; the wordmark keeps menu's ratio to it.
  *
  * Plain <img>s sized inline (the site's unlayered `img { height: auto }`), so a
@@ -37,18 +37,15 @@ export const LOGO_SIZES = {
   menu: { mark: 23.346, scale: 1 },
   bar: { mark: 25.7, scale: 1.1008 },
   hero: { mark: 31.58, scale: 1 },
-  footer: { mark: 29.77, scale: 1.275 },
+  footer: { mark: 33.255, scale: 33.255 / 23.346 },
 };
 
 export const LOGO_SRC = {
   mark: '/design/logo/clover.svg',
   wordmark: '/design/logo/wordmark.svg',
   wordmarkLight: '/design/logo/wordmark-light.svg',
-  footer: '/design/logo/wordmark-footer.svg',
+  footer: '/design/logo/wordmark-cream.svg', // the footer's wordmark on forest (18 Dec)
 };
-
-/** Figma's footer logo: a 108 x 32 frame holding the 108 x 34 drawing at y -1 (8077:30767). */
-const FOOTER = { w: 108, h: 32, drawH: 34 };
 
 const round = (n) => Math.round(n * 100) / 100;
 const round3 = (n) => Math.round(n * 1000) / 1000;
@@ -67,28 +64,21 @@ export function logoGeometry(size = 'menu') {
 }
 
 export function Logo({ variant = 'full', size = 'menu', label = 'Koott', loading, className, style }) {
-  const g = logoGeometry(size);
+  const g = logoGeometry(variant === 'footer' ? 'footer' : size);
   const named = Boolean(label);
   const a11y = named ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
   const mark = (
     <img src={LOGO_SRC.mark} alt="" loading={loading} width={Math.round(g.mark)} height={Math.round(g.mark)} style={{ width: g.mark, height: g.mark }} />
   );
-  if (variant === 'footer') {
-    return (
-      <span className={clsx(styles.logo, className)} style={{ height: FOOTER.h, ...style }} data-logo="footer" {...a11y}>
-        <img src={LOGO_SRC.footer} alt="" loading={loading} width={FOOTER.w} height={FOOTER.drawH} style={{ width: FOOTER.w, height: FOOTER.drawH, margin: '-1px 0' }} />
-      </span>
-    );
-  }
   if (variant === 'mark') {
     return <span className={clsx(styles.logo, className)} style={style} data-logo="mark" {...a11y}>{mark}</span>;
   }
-  const word = variant === 'light' ? LOGO_SRC.wordmarkLight : LOGO_SRC.wordmark;
+  const word = { light: LOGO_SRC.wordmarkLight, footer: LOGO_SRC.footer }[variant] || LOGO_SRC.wordmark;
   return (
     <span
       className={clsx(styles.logo, className)}
       style={{ gap: `${g.gap}px`, ...style }}
-      data-logo={variant === 'light' ? 'light' : 'full'}
+      data-logo={variant === 'light' || variant === 'footer' ? variant : 'full'}
       {...a11y}
     >
       {mark}

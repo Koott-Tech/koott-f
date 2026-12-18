@@ -1,4 +1,4 @@
-import { SITE_PAGES, liveOnly, page } from '../sitePages';
+import { SITE_PAGES, isLiveHref, liveOnly, page } from '../sitePages';
 import { ABOUT_LINKS, BLOG_LINKS, MENU_LINKS, menuItems } from '../links';
 
 // D1.2 / D1.3: one list of pages with a live flag drives the menu and the footer.
@@ -9,15 +9,33 @@ test('page() gives the words, address and live flag; an unknown page throws', ()
   expect(() => page('nope', 'Nope')).toThrow(/no page "nope"/);
 });
 
-test('liveOnly keeps links with no flag or live: true', () => {
+test('liveOnly keeps links with no flag or live: true, unless their address is a page not live yet', () => {
   expect(liveOnly([{ label: 'a' }, { label: 'b', live: true }, { label: 'c', live: false }, null]).map((l) => l.label))
     .toEqual(['a', 'b']);
+  expect(liveOnly([{ label: 'v', href: '/videos?from=x', live: true }, { label: 'b', href: '/blog' }]).map((l) => l.label))
+    .toEqual(['b']);
   expect(liveOnly(undefined)).toEqual([]);
+});
+
+test('isLiveHref: false only for the address of a page not live yet (any query, hash or trailing slash)', () => {
+  expect(isLiveHref('/videos')).toBe(false);
+  expect(isLiveHref('/videos/?a=1#b')).toBe(false);
+  expect(isLiveHref('/experts/consultant-psychologist')).toBe(false);
+  expect(isLiveHref('/blog')).toBe(true);
+  expect(isLiveHref('/some-other-page')).toBe(true);
+  expect(isLiveHref(null)).toBe(false);
+});
+
+test('the pages that exist today are live: the menu and footer links the brief maps', () => {
+  expect(SITE_PAGES.calicut).toEqual({ href: '/best-online-psychologist-in-kozhikode', live: true });
+  expect(SITE_PAGES.kochi).toEqual({ href: '/best-psychologist-in-kochi', live: true });
+  expect(SITE_PAGES.coupleTherapy).toEqual({ href: '/online-couples-therapy', live: true });
+  expect(SITE_PAGES.assessments).toEqual({ href: '/assessments', live: true });
 });
 
 test('every live page is a site address', () => {
   Object.values(SITE_PAGES).forEach((p) => {
-    expect(p.href).toMatch(/^\/[a-z0-9-/]*$/);
+    expect(p.href).toMatch(/^\/[a-z0-9-/.]*$/);
     expect(typeof p.live).toBe('boolean');
   });
 });
@@ -32,7 +50,7 @@ test('menuItems drops pages that are not live and groups left empty', () => {
   expect(custom.map((i) => i.label)).toEqual(['Find a therapist']);
 });
 
-test('switching a page on shows it in the menu (as D6.4 will for Videos)', () => {
-  const on = [{ label: 'Blog', children: BLOG_LINKS.map((l) => ({ ...l, live: true })) }];
-  expect(menuItems(on)[0].children.map((c) => c.label)).toEqual(['Articles', 'Videos', 'Assessments']);
+test('a live page in a group shows in the menu (as Videos will once D6.4 switches it on in SITE_PAGES)', () => {
+  const on = [{ label: 'Blog', children: [...BLOG_LINKS, { label: 'Podcasts', href: '/podcasts', live: true }] }];
+  expect(menuItems(on)[0].children.map((c) => c.label)).toEqual(['Articles', 'Assessments', 'Podcasts']);
 });

@@ -10,20 +10,83 @@
  *   SITE_PAGES.videos            { href: '/videos', live: false }
  *   page('about', 'About')       { label: 'About', href: '/about-us', live: true }
  *   liveOnly(links)              the links whose page is live
+ *   isLiveHref('/videos?x=1')    false until SITE_PAGES.videos is live
  */
 
+/*
+ * Addresses of pages that are not built yet (live: false) are placeholders:
+ * D6.4 confirms each one when it builds the page.
+ */
 export const SITE_PAGES = Object.freeze({
-  // About Koott
+  // Experts (SEO doc 2a): role pages, D6.4.
+  consultantPsychologist: { href: '/experts/consultant-psychologist', live: false },
+  clinicalPsychologist: { href: '/experts/clinical-psychologist', live: false },
+  coupleTherapist: { href: '/experts/couple-therapist', live: false },
+  psychiatrists: { href: '/experts/psychiatrists', live: false },
+  sexIntimacySpecialist: { href: '/experts/sex-and-intimacy-specialist', live: false },
+  childPsychologists: { href: '/experts/child-psychologists', live: false },
+  parentingSpecialists: { href: '/experts/parenting-specialists', live: false },
+  geriatricSpecialist: { href: '/experts/geriatric-specialist', live: false },
+  // Locations (2b): Calicut is the Kozhikode page (FT2 sizing).
+  calicut: { href: '/best-online-psychologist-in-kozhikode', live: true },
+  kochi: { href: '/best-psychologist-in-kochi', live: true },
+  locations: { href: '/locations', live: false },
+  // Services (2c)
+  individualTherapy: { href: '/services/individual-therapy', live: false },
+  coupleTherapy: { href: '/online-couples-therapy', live: true },
+  psychiatryCare: { href: '/services/psychiatry-care', live: false },
+  childTeenCare: { href: '/services/child-and-teen-care', live: false },
+  sexualCare: { href: '/services/sexual-care', live: false },
+  parentingSupport: { href: '/services/parenting-support', live: false },
+  elderlyCare: { href: '/services/elderly-care', live: false },
+  assessments: { href: '/assessments', live: true },
+  // Treatment approaches (2d), D6.4.
+  evidenceBased: { href: '/treatment-approaches/evidence-based-psychotherapy', live: false },
+  traumaInformed: { href: '/treatment-approaches/trauma-informed-care', live: false },
+  psychodynamic: { href: '/treatment-approaches/psychodynamic-and-integrative', live: false },
+  mindfulness: { href: '/treatment-approaches/mindfulness-and-body-based', live: false },
+  creative: { href: '/treatment-approaches/creative-and-expressive', live: false },
+  // Conditions (2e): the condition pages that are live today.
+  anxiety: { href: '/anxiety-treatment', live: true },
+  depression: { href: '/depression-treatment', live: true },
+  adultAdhd: { href: '/adhd-treatment', live: true },
+  trauma: { href: '/counselling-for-trauma', live: true },
+  addictions: { href: '/addiction-treatment', live: true },
+  personalityDisorder: { href: '/personality-disorder-management', live: true },
+  womensHealth: { href: '/womens-mental-health', live: true },
+  conditions: { href: '/counselling', live: true },
+  // About Koott (2f; the menu's group too)
   about: { href: '/about-us', live: true },
   events: { href: '/events', live: true },
   careers: { href: '/jobs', live: true },
   contact: { href: '/get-in-touch', live: true },
   faq: { href: '/faq', live: true },
-  // Blog / Resources
+  // Resources (2g; the menu's Blog group too)
+  contentLibrary: { href: '/content-library', live: false },
   articles: { href: '/blog', live: true },
   videos: { href: '/videos', live: false },
-  assessments: { href: '/assessments', live: true },
+  supportKit: { href: '/support-kit', live: false },
+  // Links (2h), and the three extra policies kept in the bottom row (FT1)
+  therapyAgreement: { href: '/therapy-agreement', live: true },
+  refundPolicy: { href: '/refund-policy', live: true },
+  privacyPolicy: { href: '/privacy-policy', live: true },
+  terms: { href: '/terms-and-conditions', live: true },
+  sitemap: { href: '/sitemap.xml', live: true },
 });
+
+const pathOf = (href) => String(href).split(/[?#]/)[0].replace(/(.)\/+$/, '$1');
+
+/** Paths of the pages that are not live yet. */
+const NOT_LIVE = new Set(Object.values(SITE_PAGES).filter((p) => !p.live).map((p) => p.href));
+
+/**
+ * False when `href` is the address of a page in SITE_PAGES that is not live yet
+ * (whatever its query or hash); true for every other address. So a link someone
+ * stored to a page that does not exist yet stays hidden until the page is live.
+ */
+export function isLiveHref(href) {
+  return typeof href === 'string' && !NOT_LIVE.has(pathOf(href));
+}
 
 /** One link to a page in SITE_PAGES: its words, address and live flag. */
 export function page(id, label) {
@@ -32,7 +95,7 @@ export function page(id, label) {
   return { label, href: p.href, live: p.live };
 }
 
-/** The links that may be shown: no `live` flag (a page that always exists) or `live: true`. */
+/** The links that may be shown: not `live: false`, and not an address of a page that is not live yet. */
 export function liveOnly(links) {
-  return (links || []).filter((l) => l && l.live !== false);
+  return (links || []).filter((l) => l && l.live !== false && (l.href === undefined || isLiveHref(l.href)));
 }

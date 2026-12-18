@@ -20,8 +20,8 @@ function Heading({ level = 2, className, children }) {
   return <div role="heading" aria-level={level} className={className}>{children}</div>;
 }
 
-/** "+35 more conditions": Figma's "+11 more" chip. */
-const isMore = (label) => /^\+\s?\d/.test(label);
+/** "View more" (and an older "+35 more conditions"): Figma's chip. */
+const isMore = (label) => /^\+\s?\d/.test(label) || /^view more$/i.test(label);
 
 /** One link: a Koott page through next/link; the sitemap (a file) and https: addresses as plain links. */
 function FooterLink({ link, className }) {
@@ -36,8 +36,9 @@ function Section({ title, links }) {
       <Heading className={styles.heading}>{title}</Heading>
       <ul className={styles.list}>
         {links.map((l, i) => (
-          <li key={`${i}-${l.label}-${l.href}`}>
+          <li key={`${i}-${l.label}-${l.href}`} className={l.tag ? styles.tagged : undefined}>
             <FooterLink link={l} className={clsx(styles.link, isMore(l.label) && styles.more)} />
+            {l.tag && <span className={styles.tag}>{l.tag}</span>}
           </li>
         ))}
       </ul>
@@ -45,31 +46,47 @@ function Section({ title, links }) {
   );
 }
 
-/** "© Koott 2026": the © in brand olive and the rest in lime, as Figma colours its line. */
+/**
+ * The sections in Figma's two columns (10641:9805): the link sections share out
+ * so the columns are even, About Koott and Links ending the first. Figma's own
+ * eight: Experts, Services, About Koott, Links | Locations, Treatment
+ * Approaches, Conditions, Resources. From 1024 they run four across.
+ */
+export function footerColumns(sections, closing) {
+  const k = Math.max(0, Math.ceil((sections.length + closing.length) / 2) - closing.length);
+  return [[...sections.slice(0, k), ...closing], sections.slice(k)];
+}
+
+/** "© Koott 2026": the © in brand olive and the rest in lime, "All Rights Reserved." (if typed) in grey, as Figma colours its line. */
 function Copyright({ text }) {
   const m = /^©\s*/.exec(text);
-  if (!m) return <span className={styles.copyright}>{text}</span>;
+  const rest = m ? text.slice(m[0].length) : text;
+  const r = /All Rights Reserved\.?\s*$/i.exec(rest);
+  const body = r ? <>{rest.slice(0, r.index)}<span className={styles.copyRights}>{r[0]}</span></> : rest;
+  if (!m) return <span className={styles.copyright}>{body}</span>;
   return (
     <span className={styles.copyright}>
-      <span className={styles.copyMark}>©</span> {text.slice(m[0].length)}
+      <span className={styles.copyMark}>©</span> {body}
     </span>
   );
 }
 
 /**
- * The site footer's view (story 2.1, requirement 4; story 2.2, requirement 5), drawn
- * as the 12 Dec Figma's Home footer (8077:30608, Figma fidelity 17 Dec): a dark
- * green band; headed link sections two across (four from 1024), each heading an
- * uppercase overline over links at 60% white; the white clover logo centred; the
- * email and WhatsApp number (lib/contact) on green dots; the round social buttons;
- * the copyright; the legal links two across with the sitemap; the company and
- * address (X4); the crisis notice and the Tele-MANAS line in a forest card; the
+ * The site footer's view (D1.3; story 2.1, requirement 4; story 2.2, requirement 5),
+ * drawn as the 18 Dec Figma's Home footer (10639:9591 → 10641:9783) with the SEO
+ * doc's links: a dark green band; headed link sections in two columns (four
+ * across from 1024), each heading an uppercase overline over links at 60% white,
+ * a Locations link with its lime tag; the clover and the cream wordmark centred;
+ * the email and WhatsApp number (lib/contact) on green dots; the round social
+ * buttons; the bottom row (copyright, the three extra policies, the company and
+ * address: FT1); the crisis notice and the Tele-MANAS line in a forest card; the
  * Malayalam wordmark as a faint watermark.
  *
- * Where the editor's content goes (footerContent's shape, unchanged):
+ * Where the editor's content goes (footerContent's shape):
  *   findHelp groups        one section each, the group title its heading
- *   koott + support pages  "About Koott" (the support list's last link, the sitemap, joins the legal links)
- *   legal                  the two-across legal links, then the sitemap
+ *   koott + support pages  "About Koott" (the support list's last link, the sitemap, ends "Links")
+ *   legal                  "Links", then the sitemap
+ *   policies               the bottom row, after the copyright
  *   socials, copyright, crisis, helpline, company, address   in their places
  *
  * A `<footer>` landmark, with no JSON-LD and no h1. Pure: it draws `content`
@@ -80,13 +97,14 @@ function Copyright({ text }) {
  *   <SiteFooterView content={footerContent(stored)} />   the editor's content in its places
  */
 export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap = 0 }) {
-  const { findHelp, koott, support, legal, socials, copyright, crisis, helpline, company, address } = content;
+  const { findHelp, koott, support, legal, policies = [], socials, copyright, crisis, helpline, company, address } = content;
   const supportPages = support.slice(0, -1);
   const sitemap = support[support.length - 1];
-  const sections = [
-    ...findHelp.map((g) => ({ title: g.title, links: g.links })),
+  const closing = [
     { title: 'About Koott', links: [...koott, ...supportPages] },
-  ];
+    { title: 'Links', links: sitemap ? [...legal, sitemap] : legal },
+  ].filter((sec) => sec.links.length);
+  const columns = footerColumns(findHelp.map((g) => ({ title: g.title, links: g.links })), closing);
   // `overlap` (px, story 3.15): the footer reaches up under the page's last block; 0: as before.
   const lap = Number(overlap) > 0 ? Math.round(Number(overlap)) : 0;
   return (
@@ -97,7 +115,11 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
     >
       <div className={styles.inner}>
         <nav className={styles.sections} aria-label="Footer">
-          {sections.map((sec, i) => <Section key={`${i}-${sec.title}`} title={sec.title} links={sec.links} />)}
+          {columns.map((col, c) => (
+            <div key={c} className={styles.col}>
+              {col.map((sec, i) => <Section key={`${i}-${sec.title}`} title={sec.title} links={sec.links} />)}
+            </div>
+          ))}
         </nav>
 
         <div className={styles.brand}>
@@ -140,12 +162,13 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
 
         <div className={styles.base}>
           <Copyright text={copyright} />
-          <ul className={styles.legal} aria-label="Legal">
-            {legal.map((l, i) => (
-              <li key={`${i}-${l.label}-${l.href}`}><FooterLink link={l} className={clsx(styles.legalLink, styles.underlined)} /></li>
-            ))}
-            {sitemap && <li><FooterLink link={sitemap} className={styles.legalLink} /></li>}
-          </ul>
+          {policies.length > 0 && (
+            <ul className={clsx(styles.legal, styles.policies)} aria-label="Policies">
+              {policies.map((l, i) => (
+                <li key={`${i}-${l.label}-${l.href}`}><FooterLink link={l} className={clsx(styles.legalLink, styles.underlined)} /></li>
+              ))}
+            </ul>
+          )}
           <div className={styles.company}>{company}, {address.join(', ')}</div>
         </div>
 

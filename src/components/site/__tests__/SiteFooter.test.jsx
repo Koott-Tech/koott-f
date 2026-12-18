@@ -3,69 +3,84 @@ import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
-import { SiteFooterView as SiteFooter } from '../SiteFooter';
+import { DEFAULT_CONTENT, SiteFooterView as SiteFooter } from '../SiteFooter';
+import { footerColumns } from '../SiteFooter/SiteFooterView';
 
 // Story 2.1, requirement 4 (the view since story 2.2; with no content it draws
-// today's footer, which the server footer falls back to), drawn since 17 Dec as
-// the 12 Dec Figma's Home footer (8077:30608): every live footer link keeps a
-// place (live href, live words in sentence case) under headed sections, email
-// and WhatsApp come from lib/contact, and it is a <footer> landmark with no h1
-// and no JSON-LD.
+// today's footer, which the server footer falls back to), drawn since D1.3 as the
+// 18 Dec Figma's Home footer (10641:9783) with the SEO doc's links: every link
+// whose page is live has its place under its section, in two columns; links to
+// pages not built yet are hidden (sitePages); email and WhatsApp come from
+// lib/contact; it is a <footer> landmark with no h1 and no JSON-LD.
 
 const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+const headingsIn = (el) => within(el).getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
 
 describe('SiteFooter', () => {
-  test("a <footer> landmark with Figma's white footer wordmark linking home", () => {
+  test('a <footer> landmark with the new logo (clover and cream wordmark) linking home', () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
     const home = within(footer).getByRole('link', { name: 'Koott home' });
     expect(home).toHaveAttribute('href', '/');
-    const imgs = home.querySelectorAll('img');
-    expect(imgs).toHaveLength(1);
-    expect(imgs[0]).toHaveAttribute('src', '/design/logo/wordmark-footer.svg');
+    expect([...home.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(['/design/logo/clover.svg', '/design/logo/wordmark-cream.svg']);
     expect(within(footer).queryByText('Private online counselling in Malayalam.')).not.toBeInTheDocument();
   });
 
-  test('a section per Find help group, then About Koott, none of them h1', () => {
+  test("Figma's two columns: the link sections, then About Koott and Links ending the first; none of them h1", () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
-    const top = within(footer).getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(top).toEqual(['Experts', 'Conditions', 'Services', 'About Koott']);
+    const cols = footer.querySelectorAll('nav > [class*="col"]');
+    expect(cols).toHaveLength(2);
+    expect(headingsIn(cols[0])).toEqual(['Services', 'About Koott', 'Links']);
+    expect(headingsIn(cols[1])).toEqual(['Locations', 'Conditions', 'Resources']);
     expect(within(footer).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(footer.querySelector('h1')).toBeNull();
   });
 
-  test("every link in today's live footer keeps a place, with its live href and words", () => {
+  test('every DEFAULT_FOOTER link whose page is live has its place; the others are hidden', () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
     const links = within(footer).getAllByRole('link').map((a) => ({ text: norm(a.textContent), name: a.getAttribute('aria-label'), href: a.getAttribute('href') }));
-    const live = [
+    const all = [
       ...DEFAULT_FOOTER.columns.flatMap((c) => c.links),
       ...DEFAULT_FOOTER.lowerColumns.flatMap((c) => c.links),
-      DEFAULT_FOOTER.join,
       DEFAULT_FOOTER.sitemap,
     ];
-    const missing = live.filter((l) => !links.some((a) => a.href === l.href && a.text === norm(l.label)));
-    expect(missing).toEqual([]);
+    const shown = (l) => links.some((a) => a.href === l.href && a.text === norm(l.label));
+    expect(all.filter((l) => l.live !== false && !shown(l))).toEqual([]);
+    expect(all.filter((l) => l.live === false && shown(l))).toEqual([]);
+    expect(all.filter((l) => l.live === false).length).toBeGreaterThan(0);
     for (const s of DEFAULT_FOOTER.socials) {
       expect(links).toContainEqual(expect.objectContaining({ name: s.label, href: s.href }));
     }
   });
 
-  test('the legal links and then the sitemap sit in the Legal list; "+35 more" is a chip', () => {
+  test('the pages the brief maps: Calicut, Kochi, Couple Therapy, the assessments', () => {
     render(<SiteFooter />);
-    const legal = within(screen.getByRole('list', { name: 'Legal' })).getAllByRole('link').map((a) => a.textContent);
-    expect(legal[0]).toBe('Terms & conditions');
-    expect(legal[legal.length - 1]).toBe('Sitemap');
-    expect(screen.getByRole('link', { name: '+35 more conditions' }).className).toMatch(/more/);
+    expect(screen.getByRole('link', { name: 'Calicut' })).toHaveAttribute('href', '/best-online-psychologist-in-kozhikode');
+    expect(screen.getByRole('link', { name: 'Kochi' })).toHaveAttribute('href', '/best-psychologist-in-kochi');
+    expect(screen.getByRole('link', { name: 'Couple Therapy' })).toHaveAttribute('href', '/online-couples-therapy');
+    expect(screen.getByRole('link', { name: 'Psychological Assessments' })).toHaveAttribute('href', '/assessments');
+    expect(screen.getByRole('link', { name: 'Free Assessments' })).toHaveAttribute('href', '/assessments');
+    expect(screen.getAllByText('Offline coming soon')).toHaveLength(2);
+    expect(screen.queryByText('Worldwide')).toBeNull(); // its Locations hub is not live yet
   });
 
-  test('the words are in sentence case', () => {
+  test('Links ends with the sitemap; "View more" is a chip; the three extra policies sit in the bottom row', () => {
     render(<SiteFooter />);
-    for (const label of ['Clinical psychologists', 'Panic attacks', 'Terms & conditions', "Help – FAQ's", 'Join us', 'Sitemap', 'Adult ADHD']) {
-      expect(screen.getByRole('link', { name: label })).toBeInTheDocument();
-    }
-    expect(screen.queryByText('TERMS & CONDITIONS')).not.toBeInTheDocument();
+    const footer = screen.getByRole('contentinfo');
+    const col = screen.getByRole('heading', { level: 2, name: 'Links' }).parentElement;
+    expect(within(col).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Therapy Agreement', 'Refund Policy', 'Privacy Policy', 'Terms & Conditions', 'Sitemap',
+    ]);
+    expect(screen.getByRole('link', { name: 'View more' }).className).toMatch(/more/);
+    const policies = within(screen.getByRole('list', { name: 'Policies' })).getAllByRole('link');
+    expect(policies.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Clinical Report Release Policy', '/privacy-policy'],
+      ['Minor Reporting Policy', '/therapy-agreement'],
+      ['Information & Security Policy', '/privacy-policy'],
+    ]);
+    expect(policies[0].closest('[class*="base"]')).toBe(footer.querySelector('[class*="base"]'));
   });
 
   test('email and the WhatsApp number from lib/contact; no Chat with us pill', () => {
@@ -87,12 +102,30 @@ describe('SiteFooter', () => {
     expect(within(footer).queryByText('HIPAA')).not.toBeInTheDocument();
   });
 
+  test('"All Rights Reserved." (when the line has it) is drawn in its own grey', () => {
+    render(<SiteFooter content={{ ...DEFAULT_CONTENT, copyright: '© Copyright 2026 Koott. All Rights Reserved.' }} />);
+    expect(screen.getByText('All Rights Reserved.').className).toMatch(/copyRights/);
+  });
+
   test('renders on the server with no JSON-LD and no other phone number', () => {
     const html = renderToStaticMarkup(<SiteFooter />);
     expect(html).not.toContain('application/ld+json');
     expect(html).not.toMatch(/<h1|<p[ >]/);
     const phones = html.replace(/<path[^>]*>/g, '').match(/\b\d{5} ?\d{5}\b/g) || [];
     expect(new Set(phones)).toEqual(new Set(['86060 40400']));
+  });
+});
+
+describe('footerColumns', () => {
+  const sec = (t) => ({ title: t, links: [] });
+  test("Figma's eight: four and four", () => {
+    const [a, b] = footerColumns(['Experts', 'Services', 'Locations', 'Treatment', 'Conditions', 'Resources'].map(sec), [sec('About'), sec('Links')]);
+    expect(a.map((x) => x.title)).toEqual(['Experts', 'Services', 'About', 'Links']);
+    expect(b.map((x) => x.title)).toEqual(['Locations', 'Treatment', 'Conditions', 'Resources']);
+  });
+  test('fewer sections still share out evenly', () => {
+    expect(footerColumns([sec('A')], [sec('About'), sec('Links')]).map((c) => c.length)).toEqual([2, 1]);
+    expect(footerColumns([], [sec('About'), sec('Links')]).map((c) => c.length)).toEqual([2, 0]);
   });
 });
 

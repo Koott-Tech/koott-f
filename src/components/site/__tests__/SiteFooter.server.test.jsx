@@ -56,7 +56,7 @@ describe('the read (requirement 1)', () => {
     const out = await html();
     expect(out.replace(/<[^>]+>/g, '')).toContain('© Koott Care 2027');
     expect(out).toContain('href="/jobs?from=join">Work with us</a>');
-    expect(out).toContain('Clinical psychologists'); // the rest is today's
+    expect(out).toContain('Personality Disorder'); // the rest is today's
     expect(warn).not.toHaveBeenCalled();
   });
 

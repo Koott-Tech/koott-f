@@ -1,25 +1,35 @@
 /**
- * Default footer configuration — the footer from "Koott Website Sep-26 (3).pdf".
+ * Default footer configuration: the SEO doc's footer (18 Dec, section 2) in the
+ * Figma footer's places (10639:9591 → 10641:9783; D1.3, FT1).
  *
- * Read off the artboard (design-08/09 at 2x): a dark green band (#012F23) with
- * a brand column plus EXPERTS / CONDITIONS / SERVICES, a second row of
- * ABOUT KOOTT / OUR TERMS beside a JOIN US photo card, then a rule, the socials,
- * the copyright and sitemap, the crisis notice and the Tele-MANAS line, with
- * the HIPAA and certification marks on the right.
+ * Every link comes from components/site/sitePages (one list, shared with the
+ * menu): `{ label, href, live }`. A link whose page is not live yet stays in
+ * this list and is hidden (footerContent); D6.4 switches it on in sitePages.
+ * The Locations links carry Figma's tag ("Offline coming soon", "Worldwide").
  *
- * Every link points at a route this app actually serves — the condition links
- * use the slugs imported from koott.in, not the artboard's display names.
+ * This is the shape stored in the CMS under `cms.key = 'site_footer'` (the
+ * admin "Pages → Footer" editor). The component prefers whatever the CMS
+ * returns and falls back to this, so the footer is correct before the fetch
+ * resolves, when the backend is unreachable, and before anyone has saved a
+ * config at all.
  *
- * This is the shape stored in the CMS under `cms.key = 'site_footer'`. The
- * component prefers whatever the CMS returns and falls back to this, so the
- * footer is correct before the fetch resolves, when the backend is unreachable,
- * and before anyone has saved a config at all.
+ *   columns         the link sections (Experts, Services, Locations, Treatment
+ *                   approaches, Conditions, Resources)
+ *   lowerColumns[0] About Koott;  lowerColumns[1] Links (the policies), whose
+ *                   last three sit in the bottom row (FT1)
  *
  * Re-seed the CMS after changing this file:
  *   node backend/scripts/seedFooterConfig.js --force
  */
 
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
+import { page } from '@/components/site/sitePages';
+
+const tagged = (link, tag) => ({ ...link, tag });
+
+/** The three policies kept in the bottom row (FT1), by label. */
+export const BOTTOM_POLICY_LABELS = ['Clinical Report Release Policy', 'Minor Reporting Policy', 'Information & Security Policy'];
+
 export const DEFAULT_FOOTER = {
   brand: {
     company: 'Koott Care Pvt. Ltd.',
@@ -32,74 +42,102 @@ export const DEFAULT_FOOTER = {
 
   columns: [
     {
-      heading: 'EXPERTS',
+      heading: 'Experts',
       links: [
-        { label: 'Therapists', href: '/book-malayali-psychologists' },
-        { label: 'Clinical Psychologists', href: '/book-malayali-psychologists' },
-        { label: 'Psychiatrists', href: '/book-malayali-psychologists' },
-        { label: 'Senior Psychologists', href: '/book-malayali-psychologists' },
-        { label: 'Couples Therapists', href: '/online-couples-therapy' },
-        { label: 'Child and Youth Experts', href: '/book-malayali-psychologists?expertise=child-teen' },
+        page('consultantPsychologist', 'Consultant Psychologist'),
+        page('clinicalPsychologist', 'Clinical Psychologist'),
+        page('coupleTherapist', 'Couple Therapist'),
+        page('psychiatrists', 'Psychiatrists'),
+        page('sexIntimacySpecialist', 'Sex & Intimacy Specialist'),
+        page('childPsychologists', 'Child Psychologists'),
+        page('parentingSpecialists', 'Parenting Specialists'),
+        page('geriatricSpecialist', 'Geriatric (Elderly) Specialist'),
       ],
     },
     {
-      heading: 'CONDITIONS',
+      heading: 'Services',
       links: [
-        { label: 'All Conditions', href: '/counselling' },
-        { label: 'Anxiety', href: '/anxiety-treatment' },
-        { label: 'Adult ADHD', href: '/adhd-treatment' },
-        { label: 'Depression', href: '/depression-treatment' },
-        { label: 'Panic Attacks', href: '/panic-attack-treatment' },
-        { label: "Women's Health", href: '/womens-mental-health' },
-        { label: 'Bipolar Disorder', href: '/mood-disorder-treatment' },
-        { label: 'Social Anxiety', href: '/phobias-counselling' },
-        { label: 'Personality Disorders', href: '/personality-disorder-management' },
-        { label: 'Obsessive Compulsive Disorder (OCD)', href: '/ocd-treatment' },
-        // The artboard prints "+10 more" three times; one honest link instead.
-        { label: '+35 more conditions', href: '/counselling' },
+        page('individualTherapy', 'Individual Therapy'),
+        page('coupleTherapy', 'Couple Therapy'),
+        page('psychiatryCare', 'Psychiatry Care'),
+        page('childTeenCare', 'Child & Teen Care'),
+        page('sexualCare', 'Sexual Care'),
+        page('parentingSupport', 'Parenting Support'),
+        page('elderlyCare', 'Elderly Care'),
+        page('assessments', 'Psychological Assessments'),
       ],
     },
     {
-      heading: 'SERVICES',
+      heading: 'Locations',
       links: [
-        { label: 'Adult Therapy', href: '/book-malayali-psychologists' },
-        { label: 'Adult Psychiatry', href: '/book-malayali-psychologists' },
-        { label: 'Couples Therapy', href: '/online-couples-therapy' },
-        { label: 'Sex Therapy', href: '/sexual-intimacy-issues' },
-        { label: 'Child & Teen Counselling', href: '/book-malayali-psychologists?expertise=child-teen' },
-        { label: 'Better Parenting', href: '/better-parenting' },
-        { label: 'Psychometric Assessments', href: '/assessments' },
+        tagged(page('calicut', 'Calicut'), 'Offline coming soon'),
+        tagged(page('kochi', 'Kochi'), 'Offline coming soon'),
+        tagged(page('locations', 'View All Locations'), 'Worldwide'),
+      ],
+    },
+    {
+      heading: 'Treatment Approaches',
+      links: [
+        page('evidenceBased', 'Evidence-Based Psychotherapy'),
+        page('traumaInformed', 'Trauma-Informed & Trauma-Focused Care'),
+        page('psychodynamic', 'Psychodynamic & Integrative Approaches'),
+        page('mindfulness', 'Mindfulness & Body-Based Approaches'),
+        page('creative', 'Creative & Expressive Therapies'),
+      ],
+    },
+    {
+      heading: 'Conditions',
+      links: [
+        page('anxiety', 'Anxiety'),
+        page('depression', 'Depression'),
+        page('adultAdhd', 'Adult ADHD'),
+        page('trauma', 'Trauma'),
+        page('addictions', 'Addictions'),
+        page('personalityDisorder', 'Personality Disorder'),
+        page('womensHealth', "Women's health"),
+        page('conditions', 'View more'),
+      ],
+    },
+    {
+      heading: 'Resources',
+      links: [
+        page('contentLibrary', 'Content Library'),
+        page('articles', 'Articles'),
+        page('videos', 'Videos'),
+        page('assessments', 'Free Assessments'),
+        page('supportKit', 'Support Kit'),
       ],
     },
   ],
 
   lowerColumns: [
     {
-      heading: 'ABOUT KOOTT',
+      heading: 'About Koott',
       links: [
-        { label: 'ABOUT US', href: '/about-us' },
-        { label: 'CAREERS', href: '/jobs' },
-        { label: 'CONTACT US', href: '/get-in-touch' },
-        { label: 'BLOGS', href: '/blog' },
-        { label: "HELP – FAQ'S", href: '/faq' },
-        { label: 'FOR THERAPISTS', href: '/jobs' },
+        page('about', 'About Us'),
+        page('events', 'Events'),
+        page('careers', 'Careers'),
+        page('contact', 'Contact us'),
+        page('faq', 'FAQ’s'),
       ],
     },
     {
-      heading: 'OUR TERMS',
+      heading: 'Links',
       links: [
-        { label: 'TERMS & CONDITIONS', href: '/terms-and-conditions' },
-        { label: 'CLINICAL REPORT RELEASE POLICY', href: '/privacy-policy' },
-        { label: 'PRIVACY POLICY', href: '/privacy-policy' },
-        { label: 'THERAPY AGREEMENT', href: '/therapy-agreement' },
-        { label: 'REFUND POLICY', href: '/refund-policy' },
-        { label: 'MINOR REPORTING POLICY', href: '/therapy-agreement' },
-        { label: 'INFORMATION & SECURITY POLICY', href: '/privacy-policy' },
+        page('therapyAgreement', 'Therapy Agreement'),
+        page('refundPolicy', 'Refund Policy'),
+        page('privacyPolicy', 'Privacy Policy'),
+        page('terms', 'Terms & Conditions'),
+        // The bottom row's three (FT1), at today's addresses.
+        page('privacyPolicy', BOTTOM_POLICY_LABELS[0]),
+        page('therapyAgreement', BOTTOM_POLICY_LABELS[1]),
+        page('privacyPolicy', BOTTOM_POLICY_LABELS[2]),
       ],
     },
   ],
 
-  join: { label: 'JOIN US', href: '/jobs' },
+  // Figma draws no Join us; it shows only when its address differs from Careers'.
+  join: { label: 'Join us', href: '/jobs' },
 
   socials: [
     { icon: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/koott.in/' },
@@ -109,7 +147,7 @@ export const DEFAULT_FOOTER = {
   ],
 
   copyright: '© Koott 2026',
-  sitemap: { label: 'SITEMAP', href: '/sitemap.xml' },
+  sitemap: { label: 'Sitemap', href: '/sitemap.xml' },
 
   crisis:
     'If you or someone you know is in immediate danger or facing a serious mental health crisis, '

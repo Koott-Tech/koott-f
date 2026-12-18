@@ -7,11 +7,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
 import { CANCELLATION_RULE } from '@/lib/policy';
 import { DEFAULT_CONTENT, footerContent, footerHref, footerLabel } from '../SiteFooter/footerContent';
+import { isLiveHref } from '../sitePages';
 import { SiteFooterView } from '../SiteFooter/SiteFooterView';
 
-// Story 2.2, requirements 2–4: each "Pages → Footer" editor section shows in its
-// place in the new footer; nothing stored (or the seed) draws 2.1's footer
-// byte for byte; only Koott pages and https: addresses are linked.
+// Story 2.2, requirements 2–4 (and D1.3, the 18 Dec footer): each "Pages → Footer"
+// editor section shows in its place; nothing stored (or the seed) draws today's
+// footer byte for byte; only Koott pages and https: addresses are linked, and
+// only pages that are live (components/site/sitePages).
 
 /** Today's footer with nothing stored, as `renderToStaticMarkup(<SiteFooterView />)` draws it
     (2.1's content in the Figma footer, 17 Dec; was __fixtures__/siteFooter-2.1.html). */
@@ -73,8 +75,9 @@ describe('nothing stored, or the seed: 2.1\'s footer exactly (requirement 3)', (
 describe('each editor section has its place (requirement 2; the Figma footer since 17 Dec)', () => {
   beforeEach(() => render(<SiteFooterView content={footerContent(EDITED)} />));
 
-  test('top-row columns: one section each, heading as title, links in order; then About Koott', () => {
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Our experts', 'Conditions', 'About Koott']);
+  test('top-row columns: one section each, heading as title, links in order; About Koott and Links end the first column', () => {
+    // Two link sections + About Koott + Links: the first column takes About Koott and Links, the second the two.
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About Koott', 'Links', 'Our experts', 'Conditions']);
     expect(linksUnder('Our experts')).toEqual([
       ['Find a counsellor', '/book-malayali-psychologists?x=1'],
       ['Experts', '/counselling'],
@@ -89,11 +92,13 @@ describe('each editor section has its place (requirement 2; the Figma footer sin
     ]);
   });
 
-  test('second row, second column: the Legal list, then the sitemap; a third column shows nowhere; its heading neither', () => {
-    const legal = within(screen.getByRole('list', { name: 'Legal' })).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
-    expect(legal).toEqual([['Terms of use', '/terms-and-conditions'], ['Our partner', 'https://partner.example/'], ['Site map', '/sitemap.xml']]);
+  test('second row, second column: the Links list, then the sitemap; a third column shows nowhere; its heading neither', () => {
+    expect(linksUnder('Links')).toEqual([['Terms of use', '/terms-and-conditions'], ['Our partner', 'https://partner.example/'], ['Site map', '/sitemap.xml']]);
     expect(screen.queryByText('Never shown')).toBeNull();
     for (const h of ['About', 'Terms', 'Third']) expect(screen.queryByText(h)).toBeNull();
+    // No bottom-row policy was stored: today's three stay in the bottom row.
+    const policies = within(screen.getByRole('list', { name: 'Policies' })).getAllByRole('link').map((a) => a.textContent);
+    expect(policies).toEqual(['Clinical Report Release Policy', 'Minor Reporting Policy', 'Information & Security Policy']);
   });
 
   test('socials in order; copyright, notices, company and address in their places', () => {
@@ -130,28 +135,28 @@ describe('each editor section has its place (requirement 2; the Figma footer sin
 
 describe('labels (requirement 2)', () => {
   test.each([
-    ['ABOUT US', 'About us'], ['EXPERTS', 'Experts'], ['experts', 'Experts'], ['TERMS & CONDITIONS', 'Terms & conditions'],
-    ["HELP – FAQ'S", "Help – FAQ's"], ['JOIN US', 'Join us'], ['SITEMAP', 'Sitemap'], ['Clinical Psychologists', 'Clinical psychologists'],
-    ['Obsessive Compulsive Disorder (OCD)', 'Obsessive compulsive disorder (OCD)'],
+    ['ABOUT US', 'About Us'], ['EXPERTS', 'Experts'], ['experts', 'Experts'], ['TERMS & CONDITIONS', 'Terms & Conditions'],
+    ["HELP – FAQ'S", "Help – FAQ's"], ['JOIN US', 'Join us'], ['SITEMAP', 'Sitemap'], ['CONSULTANT PSYCHOLOGIST', 'Consultant Psychologist'],
+    ['CLINICAL REPORT RELEASE POLICY', 'Clinical Report Release Policy'], ['BLOGS', 'Blogs'],
     ['OUR NEW PAGE', 'OUR NEW PAGE'], ['  Typed by staff ', 'Typed by staff'],
   ])('%s → %s', (stored, shown) => {
     expect(footerLabel(stored)).toBe(shown);
   });
 
-  test('every DEFAULT_FOOTER label and heading has 2.1\'s words', () => {
+  test('every DEFAULT_FOOTER label and heading shows as written, in any case', () => {
     const live = [
       ...DEFAULT_FOOTER.columns.flatMap((c) => [c.heading, ...c.links.map((l) => l.label)]),
       ...DEFAULT_FOOTER.lowerColumns.flatMap((c) => c.links.map((l) => l.label)),
       DEFAULT_FOOTER.join.label, DEFAULT_FOOTER.sitemap.label,
     ];
     for (const l of live) {
-      expect(footerLabel(l).toLowerCase()).toBe(l.toLowerCase());
-      expect(footerLabel(l.toUpperCase())).toBe(footerLabel(l));
+      expect(footerLabel(l)).toBe(l);
+      expect(footerLabel(l.toUpperCase())).toBe(l);
     }
   });
 
   test('labels are text only: markup from the CMS is shown as text', () => {
-    const content = footerContent({ ...EDITED, copyright: '<img src=x onerror=alert(1)>', join: { label: '<b>Join</b>', href: '/jobs' } });
+    const content = footerContent({ ...EDITED, copyright: '<img src=x onerror=alert(1)>', join: { label: '<b>Join</b>', href: '/jobs?join' } });
     const html = markup(content);
     expect(html).not.toMatch(/<img src=x|<b>Join/);
     expect(html).toContain('&lt;b&gt;Join&lt;/b&gt;');
@@ -191,9 +196,10 @@ describe('stored links are only Koott pages or https (requirement 4)', () => {
       socials: [{ icon: 'tiktok', label: 'TikTok', href: 'https://tiktok.com/@koott' }, { icon: 'youtube', label: 'YT', href: 'http://youtube.com/x' }],
     });
     expect(content.findHelp).toEqual([{ title: 'Experts', links: [{ label: 'Good', href: '/good', kind: 'page' }] }]);
-    expect(content.koott).toEqual([{ label: 'Fine', href: '/about-us', kind: 'page' }, DEFAULT_CONTENT.koott.at(-1)]);
+    expect(content.koott).toEqual([{ label: 'Fine', href: '/about-us', kind: 'page' }]); // the unsafe Join us is left out
     expect(content.support).toEqual([DEFAULT_CONTENT.support.at(-1)]);
     expect(content.legal).toBe(DEFAULT_CONTENT.legal);
+    expect(content.policies).toBe(DEFAULT_CONTENT.policies);
     expect(content.socials).toBe(DEFAULT_CONTENT.socials);
     const html = markup(content);
     expect(html).not.toMatch(/javascript:|evil\.example|http:\/\/example|tiktok/i);
@@ -220,13 +226,68 @@ describe('the mock backend\'s footer fixtures (requirement 6)', () => {
     const e = fixtures.FOOTER_EDITS;
     const c = footerContent(fixtures.EDITED_FOOTER);
     const has = (list, l) => list.some((x) => x.label === l.label && x.href === l.href);
-    expect(has(c.findHelp[0].links, e.experts)).toBe(true);
+    expect(has(c.findHelp.find((g) => g.title === 'Services').links, e.experts)).toBe(true);
     expect(c.findHelp.flatMap((g) => g.links).some((l) => l.label === e.unsafe.label)).toBe(false);
     expect(has(c.koott, e.koott)).toBe(true);
     expect(c.koott.at(-1)).toMatchObject(e.join);
-    expect(c.support).toEqual([{ ...e.support, kind: 'page' }, { label: "Help – FAQ's", href: '/faq', kind: 'page' }, { ...e.sitemap, kind: 'plain' }]);
+    expect(c.support).toEqual([{ ...e.support, kind: 'page' }, { label: 'FAQ\u2019s', href: '/faq', kind: 'page' }, { ...e.sitemap, kind: 'plain' }]);
     expect(has(c.legal, e.legal)).toBe(true);
     expect(c.socials.find((s) => s.icon === 'youtube')).toEqual(e.social);
     expect(c).toMatchObject({ copyright: e.copyright, crisis: e.crisis, helpline: e.helpline, company: e.company, address: e.address });
+  });
+});
+
+describe('live pages only, and the Locations tags (D1.3)', () => {
+  test('today\'s footer: the SEO doc\'s sections with live links; sections with none are left out', () => {
+    expect(DEFAULT_CONTENT.findHelp.map((g) => g.title)).toEqual(['Services', 'Locations', 'Conditions', 'Resources']);
+    const all = [
+      ...DEFAULT_CONTENT.findHelp.flatMap((g) => g.links), ...DEFAULT_CONTENT.koott, ...DEFAULT_CONTENT.support,
+      ...DEFAULT_CONTENT.legal, ...DEFAULT_CONTENT.policies,
+    ];
+    for (const l of all) expect(isLiveHref(l.href)).toBe(true);
+    for (const hidden of ['/experts/consultant-psychologist', '/videos', '/locations', '/support-kit']) {
+      expect(all.some((l) => l.href === hidden)).toBe(false);
+    }
+  });
+
+  test('a stored link to a page not live yet is left out; a section left empty is not drawn', () => {
+    const c = footerContent({
+      columns: [
+        { heading: 'Resources', links: [{ label: 'Videos', href: '/videos' }, { label: 'Articles', href: '/blog' }] },
+        { heading: 'Experts', links: [{ label: 'Psychiatrists', href: '/experts/psychiatrists?x=1' }] },
+      ],
+    });
+    expect(c.findHelp).toEqual([{ title: 'Resources', links: [{ label: 'Articles', href: '/blog', kind: 'page' }] }]);
+  });
+
+  test('Locations links carry their tag: the stored one, else today\'s for that address', () => {
+    const c = footerContent({
+      columns: [{ heading: 'Locations', links: [
+        { label: 'Calicut', href: '/best-online-psychologist-in-kozhikode' },
+        { label: 'Kochi', href: '/best-psychologist-in-kochi', tag: 'Opening in March' },
+      ] }],
+    });
+    expect(c.findHelp[0].links.map((l) => l.tag)).toEqual(['Offline coming soon', 'Opening in March']);
+    render(<SiteFooterView content={c} />);
+    expect(screen.getByText('Opening in March').className).toMatch(/tag/);
+  });
+
+  test('the stored terms column: the three bottom-row policies (any case) go to the bottom row, the rest to Links', () => {
+    const c = footerContent({
+      lowerColumns: [
+        { heading: 'About', links: [{ label: 'About us', href: '/about-us' }] },
+        { heading: 'Terms', links: [
+          { label: 'TERMS & CONDITIONS', href: '/terms-and-conditions' },
+          { label: 'MINOR REPORTING POLICY', href: '/therapy-agreement' },
+        ] },
+      ],
+    });
+    expect(c.legal.map((l) => l.label)).toEqual(['Terms & Conditions']);
+    expect(c.policies.map((l) => l.label)).toEqual(['Minor Reporting Policy']);
+  });
+
+  test('Join us shows unless it is the address of one of About Koott\'s links', () => {
+    expect(footerContent({ join: { label: 'Join us', href: '/jobs' } }).koott.map((l) => l.label)).toEqual(['About Us', 'Events', 'Careers']);
+    expect(footerContent({ join: { label: 'Join us', href: '/jobs?from=join' } }).koott.at(-1)).toEqual({ label: 'Join us', href: '/jobs?from=join', kind: 'page' });
   });
 });
