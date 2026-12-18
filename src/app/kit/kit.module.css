@@ -470,3 +470,7 @@
 /* Story 7.2: the hub parts, on the service pages' base (their own dec12 root). */
 .hubKitTopics { display: flex; justify-content: center; padding: 24px; }
 .hubKitTopics > * { max-width: 1120px; }
+
+/* Story 6.3: the careers and events parts. */
+.eventsKitColumn { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 402px; margin: 0 auto; padding: 24px; }
+.eventsKitHero { display: flex; justify-content: center; padding: 24px 0 48px; overflow: hidden; background: var(--k-warm-surface); }

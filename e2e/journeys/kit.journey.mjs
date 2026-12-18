@@ -1362,3 +1362,37 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+// Story 6.3 adds, at 390 and 1280, the careers and events parts (EventsKit):
+// the warm hub hero, the careers cards, the role rows and their tags, the
+// pill sizes and PillButton, the events hero's poster stack, the made covers
+// and the timeline (a poster card, a made-cover card, a cancelled one).
+for (const width of [390, 1280]) {
+  test.describe(`kit page careers and events parts at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`careers and events parts at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const kit = page.getByTestId('events-parts-kit');
+      await kit.scrollIntoViewIfNeeded();
+      await expect(kit.locator('[data-k-skin="dec12"]')).toHaveCount(1);
+
+      await test.step('the parts and their words', async () => {
+        await expect(kit.getByRole('heading', { level: 2, name: 'A careers headline (example)' })).toBeVisible();
+        await expect(kit.getByRole('button', { name: 'A pill button (example)' })).toBeVisible();
+        await expect(kit.getByRole('link', { name: /A clinical role \(example\)/ })).toHaveAttribute('href', '/jobs/kit-role-1');
+        await expect(kit.locator('[data-event-card]')).toHaveCount(3);
+        await expect(kit.locator('[data-event-card="kit-event-3"]')).toContainText('Cancelled');
+      });
+
+      await test.step('axe: the careers and events parts', async () => {
+        const record = await scanScreen(page, `Kit · careers and events parts @${width}`, { include: '[data-testid="events-parts-kit"]' });
+        expect(record.violations.filter((v) => !v.exception && v.impact === 'critical'), 'critical axe violations').toEqual([]);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}
