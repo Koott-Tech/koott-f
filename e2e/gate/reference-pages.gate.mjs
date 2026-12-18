@@ -1145,3 +1145,23 @@ test.describe('Concerns hub', () => {
     });
   }
 });
+
+// Story 6.2: the Blog hub at /blog (Figma 10312:11056) and a post (10312:11462),
+// all 7 widths, from the mock's blog (fixtures/blog.mjs, koott-b 6.4's shapes):
+// the hub's topics, editor's pick, twelve latest posts and Figma's "1 2 3 … 12";
+// the article frame's post with its reviewer, key points and blocks.
+// "Browse by topic" anchors the hub; the post's h1 the post.
+test.describe('Blog hub', () => {
+  for (const width of WIDTHS) {
+    test(`Blog hub @ ${width}px`, async ({ page, baseURL }) => {
+      const api = await openForCapture(page, { path: '/blog', width, appOrigin: baseURL });
+      const anchor = page.getByRole('heading', { level: 2, name: 'Browse by topic' });
+      await anchor.waitFor({ state: 'visible' });
+      await settle(page);
+      const root = await contentArea(page, anchor);
+      expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+      await expect(root).toHaveScreenshot(`blog-hub-${width}.png`, platformScreenshotOptions(page));
+    });
+  }
+});
