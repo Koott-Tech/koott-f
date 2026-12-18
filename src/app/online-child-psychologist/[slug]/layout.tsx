@@ -2,6 +2,9 @@ import { Metadata } from 'next';
 import React from 'react';
 import { publicApi } from '@/lib/api/public';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
+// The old type and greens this held page (D3, H25) still draws (story 14.1),
+// scoped to `.k-held-page`.
+import '@/styles/held-pages.css';
 
 // Same helper as page.js - create slug from doctor name
 const createSlug = (name: string): string => {
@@ -141,10 +144,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
+// The page sits in `.k-held-page` (no box of its own); the frame (the parent
+// layout's PageShell) does not.
 export default function TherapistProfileLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return <div className="k-held-page">{children}</div>;
 }

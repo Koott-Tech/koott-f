@@ -1,0 +1,24 @@
+/* The 404 page's type (story 14.1): the sizes, line heights and letter spacing
+   it drew from the old legacy layer, now its own, with the same values. The
+   face is the site's (the old layer's two faces are gone, R14). */
+.root h1 {
+  font-size: clamp(28px, 0.9rem + 4vw, 60px);
+  line-height: 1.1;
+  letter-spacing: -0.65px;
+}
+
+.root h2 {
+  font-size: clamp(24px, 0.75rem + 3.2vw, 48px);
+  line-height: 1.15;
+  letter-spacing: -0.65px;
+}
+
+.root p {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.5px;
+}
+
+.root a {
+  letter-spacing: 0.01em;
+}

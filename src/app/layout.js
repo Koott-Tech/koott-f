@@ -439,6 +439,7 @@ export default async function RootLayout({ children }) {
               font-size: 14px;
               font-weight: 600;
               line-height: 18px;
+              letter-spacing: 0.01em;
               text-align: center;
               color: #C9FFDB;
             }

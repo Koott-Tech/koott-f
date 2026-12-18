@@ -1,0 +1,449 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   The two held pages' old type and greens (story 14.1).
+
+   /ads (D7, kept until OQ-5 is answered, story 14.3) and
+   /online-child-psychologist/<slug> (D3, held under H25) are not ported. When
+   the site-wide legacy layer was deleted (14.1), the rules these two pages
+   still drew from it moved here unchanged, scoped to `.k-held-page`, a
+   wrapper with no box that each page's own layout puts around its content
+   (app/ads/layout.js, app/online-child-psychologist/[slug]/layout.tsx). The
+   frame (header, footer, WhatsApp button) is outside it and draws as on every
+   other page.
+
+   One change from the old layer: its two old faces are gone (R14), so where
+   the old rules forced those faces they force the site's family, Figtree
+   (--font-k-sans). Every size, line height, letter spacing and colour is as
+   it was. Rules for classes these pages don't use were left behind.
+
+   Delete this file with the pages (14.3 for /ads; H25 for D3). Nothing new
+   may be added to it, and no other page may wear `.k-held-page`.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Tailwind's purple, violet and indigo scales draw the old Koott greens on
+   these pages, as they always have. */
+:where(.k-held-page) {
+  --color-purple-50: #f2fff1;
+  --color-purple-100: #d7fec5;
+  --color-purple-200: #d7fec5;
+  --color-purple-300: #189e4f;
+  --color-purple-400: #189e4f;
+  --color-purple-500: #189e4f;
+  --color-purple-600: #025545;
+  --color-purple-700: #025545;
+  --color-purple-800: #012f23;
+  --color-purple-900: #012f23;
+
+  --color-violet-50: #f2fff1;
+  --color-violet-100: #d7fec5;
+  --color-violet-200: #d7fec5;
+  --color-violet-300: #189e4f;
+  --color-violet-400: #189e4f;
+  --color-violet-500: #189e4f;
+  --color-violet-600: #025545;
+  --color-violet-700: #025545;
+  --color-violet-800: #012f23;
+  --color-violet-900: #012f23;
+
+  --color-indigo-50: #f2fff1;
+  --color-indigo-100: #d7fec5;
+  --color-indigo-200: #d7fec5;
+  --color-indigo-300: #189e4f;
+  --color-indigo-400: #189e4f;
+  --color-indigo-500: #189e4f;
+  --color-indigo-600: #025545;
+  --color-indigo-700: #025545;
+  --color-indigo-800: #012f23;
+  --color-indigo-900: #012f23;
+}
+
+/* ── Type scale ──────────────────────────────────────────────────────────────
+   One size per level. Each level scales smoothly with the window: the old
+   desktop sizes (60/48/36/30/24/18) on a laptop, the old phone sizes
+   (28/24/20/18/16/14) on a 390px phone.
+
+   The rules stay !important: about 230 headings and 780 paragraphs on these
+   pages carry Tailwind size classes (text-2xl, md:text-4xl, ...) that this
+   layer has always overridden.
+
+   SPECIAL CASES: change the variable instead of fighting the rule.
+     .hero-title { --h1-size: 44px; }            (a class on the element)
+     <h2 style={{ '--h2-size': '32px' }}>       (inline, for a one-off)
+     .pricing h3 { --h3-size: 22px; }            (a whole section)
+
+   Line-heights are unitless ratios so they scale with the size. */
+:where(.k-held-page) {
+  --h1-size: clamp(28px, 0.9rem + 4vw, 60px);
+  --h2-size: clamp(24px, 0.75rem + 3.2vw, 48px);
+  --h3-size: clamp(20px, 0.7rem + 2.2vw, 36px);
+  --h4-size: clamp(18px, 0.7rem + 1.6vw, 30px);
+  --h5-size: clamp(16px, 0.7rem + 0.95vw, 24px);
+  --h6-size: clamp(14px, 0.7rem + 0.45vw, 18px);
+
+  --h1-lh: 1.1;
+  --h2-lh: 1.15;
+  --h3-lh: 1.2;
+  --h4-lh: 1.25;
+  --h5-lh: 1.3;
+  --h6-lh: 1.35;
+
+  --heading-tracking: -0.65px;
+
+  --p-size: 16px;
+  --p-lh: 1.5;
+}
+
+/* The page's body type: what the page used to inherit from <body>, at no
+   specificity, so the page's own CSS wins just as it did. The wrapper draws no
+   box of its own (display: contents). */
+:where(.k-held-page) {
+  display: contents;
+  font-family: var(--font-k-sans);
+  letter-spacing: 0.010em;
+}
+
+/* Every h1-h6 takes the heading face, whatever a component's own CSS says. The :not(#_)
+   lifts this above the class rules in the scoped component styles (.bf-h1,
+   .ktc-name, ...), which are !important too and would otherwise win on
+   specificity; #_ matches nothing, so the selector still means "any heading". */
+:where(.k-held-page) h1:not(#_), :where(.k-held-page) h2:not(#_), :where(.k-held-page) h3:not(#_),
+:where(.k-held-page) h4:not(#_), :where(.k-held-page) h5:not(#_), :where(.k-held-page) h6:not(#_) {
+  font-family: var(--font-k-sans) !important;
+}
+:where(.k-held-page) h1, :where(.k-held-page) h2, :where(.k-held-page) h3,
+:where(.k-held-page) h4, :where(.k-held-page) h5, :where(.k-held-page) h6 {
+  font-family: var(--font-k-sans) !important;
+  letter-spacing: var(--heading-tracking) !important;
+}
+
+:where(.k-held-page) h1 { font-size: var(--h1-size) !important; line-height: var(--h1-lh) !important; }
+:where(.k-held-page) h2 { font-size: var(--h2-size) !important; line-height: var(--h2-lh) !important; }
+:where(.k-held-page) h3 { font-size: var(--h3-size) !important; line-height: var(--h3-lh) !important; }
+:where(.k-held-page) h4 { font-size: var(--h4-size) !important; line-height: var(--h4-lh) !important; }
+:where(.k-held-page) h5 { font-size: var(--h5-size) !important; line-height: var(--h5-lh) !important; }
+:where(.k-held-page) h6 { font-size: var(--h6-size) !important; line-height: var(--h6-lh) !important; }
+
+
+/* Paragraphs: the body face at 16px */
+:where(.k-held-page) p {
+  font-family: var(--font-k-sans) !important;
+  font-size: var(--p-size) !important;
+  line-height: var(--p-lh);
+  letter-spacing: -0.50px !important;
+}
+
+
+/* Utility: tighter tracking override */
+:where(.k-held-page) .tight-tracking {
+  letter-spacing: -0.50px !important;
+}
+
+
+/* Specific override for the hero h1 */
+:where(.k-held-page) .hero-title {
+  font-family: var(--font-k-sans) !important;
+  color: #025545 !important;
+}
+
+/* Hero badge text override */
+:where(.k-held-page) .hero-badge-text {
+  font-family: var(--font-k-sans) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.50px !important;
+}
+
+
+/* Ensure increased letter-spacing for body text */
+:where(.k-held-page) span, :where(.k-held-page) li, :where(.k-held-page) a,
+:where(.k-held-page) button, :where(.k-held-page) input, :where(.k-held-page) textarea {
+  letter-spacing: 0.010em !important;
+}
+
+/* Make all buttons and clickable elements show pointer cursor */
+:where(.k-held-page) button {
+  cursor: pointer !important;
+}
+
+/* Hero description mobile styling - prevents hydration issues */
+@media (max-width: 767px) {
+  :where(.k-held-page) .hero-description {
+    max-width: 300px;
+    line-height: 1.3;
+    margin-left: auto;
+    margin-right: auto;
+    word-break: normal;
+    hyphens: none;
+    overflow-wrap: break-word;
+  }
+  :where(.k-held-page) .hero-title {
+    line-height: 1.1 !important;
+  }
+}
+
+/* Tablet hero styling */
+@media (min-width: 768px) and (max-width: 1180px) and (max-height: 1180px) {
+  :where(.k-held-page) .hero-section.hero-home {
+    padding-bottom: 0;
+  }
+  :where(.k-held-page) .hero-mobile-wrapper {
+    margin-bottom: 0;
+    margin-top: 24px;
+  }
+  :where(.k-held-page) .hero-image-box {
+    margin-bottom: 0;
+    margin-top: 0;
+  }
+  :where(.k-held-page) .hero-content-wrapper {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  :where(.k-held-page) .hero-text {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  :where(.k-held-page) .hero-text .hero-title {
+    text-align: center;
+    width: 100%;
+  }
+  :where(.k-held-page) .hero-text .hero-description {
+    text-align: center;
+    width: 100%;
+  }
+  :where(.k-held-page) .hero-text .hero-badge {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* Ensure global paragraph letter-spacing takes effect sitewide */
+:where(.k-held-page) p {
+  letter-spacing: -0.50px !important;
+}
+
+
+/* Hero Section Styles */
+:where(.k-held-page) .hero-section {
+  min-height: auto;
+}
+
+:where(.k-held-page) .hero-title {
+  text-align: left;
+}
+
+:where(.k-held-page) .hero-description {
+  text-align: left;
+}
+
+:where(.k-held-page) .hero-badge {
+  margin: 0;
+}
+
+:where(.k-held-page) .hero-badge-text {
+  font-size: 12px;
+}
+
+:where(.k-held-page) .hero-image-box {
+  position: relative;
+}
+
+@media (max-width: 767px) {
+  :where(.k-held-page) .hero-section {
+    min-height: auto;
+    padding: 16px 0 0 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  :where(.k-held-page) .hero-image-box {
+    width: 100% !important;
+    aspect-ratio: 4 / 3 !important;
+    margin-top: 20px !important;
+    margin-bottom: 0 !important;
+  }
+
+  :where(.k-held-page) .hero-mobile-image {
+    object-fit: cover !important;
+    object-position: center bottom !important;
+  }
+
+  :where(.k-held-page) .hero-title {
+    font-size: 32px !important;
+    line-height: 1.05 !important;
+    margin-top: 18px !important;
+    text-align: center !important;
+  }
+
+  :where(.k-held-page) .hero-description {
+    font-size: 16px !important;
+    margin-top: 16px !important;
+    text-align: center !important;
+  }
+
+  :where(.k-held-page) .hero-badge {
+    margin: 0 auto !important;
+  }
+
+  :where(.k-held-page) .hero-buttons {
+    margin-top: 24px !important;
+    gap: 12px !important;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  :where(.k-held-page) .hero-buttons button {
+    padding: 12px 24px !important;
+    font-size: 16px !important;
+  }
+
+  :where(.k-held-page) .hero-buttons button:first-child {
+    max-width: 200px !important;
+  }
+}
+
+/* Tablet hero layout: mirror mobile hero layout but with slightly larger hero */
+@media (min-width: 768px) and (max-width: 1180px) and (max-height: 1180px) {
+  :where(.k-held-page) .hero-section.hero-home {
+    min-height: auto;
+    padding-top: 24px;
+    padding-bottom: 0;
+  }
+
+  :where(.k-held-page) .hero-mobile-wrapper {
+    /* Tablet: match hero's inner width/padding like laptop (no extra horizontal constraints) */
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: -16px;
+    display: block !important;
+  }
+
+  :where(.k-held-page) .hero-image-box {
+    width: 100%;
+    aspect-ratio: 3 / 2.2;
+    margin-top: 20px;
+    margin-bottom: 0;
+  }
+
+  :where(.k-held-page) .hero-mobile-image {
+    object-fit: cover;
+    object-position: center bottom;
+  }
+
+  :where(.k-held-page) .hero-content-wrapper {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  :where(.k-held-page) .hero-text {
+    text-align: center !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  :where(.k-held-page) .hero-title {
+    /* Match laptop-style width on tablet: no extra max-width constraint */
+    text-align: center !important;
+    max-width: none !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    width: 100% !important;
+  }
+
+  :where(.k-held-page) .hero-description {
+    text-align: center !important;
+    width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  :where(.k-held-page) .hero-badge {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  :where(.k-held-page) .hero-buttons {
+    margin-top: 24px !important;
+    gap: 12px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+
+  :where(.k-held-page) .hero-buttons button {
+    padding: 12px 24px;
+    font-size: 16px;
+  }
+
+  :where(.k-held-page) .hero-buttons button:first-child {
+    max-width: 220px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :where(.k-held-page) .hero-section {
+    min-height: var(--hero-desktop-min-height);
+  }
+
+  :where(.k-held-page) .hero-image-box {
+    height: 100% !important;
+    min-height: var(--hero-desktop-image-min-height);
+  }
+
+  :where(.k-held-page) .hero-title,
+  :where(.k-held-page) .hero-description {
+    text-align: left !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1280px) {
+  :where(.k-held-page) .hero-content-wrapper {
+    position: relative !important;
+    gap: 32px !important;
+  }
+
+  :where(.k-held-page) .hero-text {
+    width: 100% !important;
+    max-width: 560px !important;
+  }
+
+  :where(.k-held-page) .desktop-hero-image {
+    position: relative !important;
+    width: 100% !important;
+    margin-right: 0 !important;
+    margin-bottom: 0 !important;
+    min-height: 420px !important;
+  }
+
+  :where(.k-held-page) .desktop-hero-image .hero-image-box {
+    position: relative !important;
+    inset: auto !important;
+    height: 100% !important;
+  }
+}
+
+@media (min-width: 1600px) {
+  :where(.k-held-page) .hero-wrapper {
+    max-width: clamp(1400px, 78vw, 1720px) !important;
+  }
+
+  :where(.k-held-page) .hero-section {
+    padding-left: clamp(50px, 6vw, 90px) !important;
+    padding-right: clamp(50px, 6vw, 90px) !important;
+  }
+}

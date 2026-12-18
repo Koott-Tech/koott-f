@@ -12,6 +12,7 @@ import LoginSheet from "@/components/features/login/LoginSheet";
 import { SHEET_NAME } from "@/components/features/login/PhoneOtpFlow";
 import { useModalDialog } from "@/components/primitives/Sheet";
 import { useOverlayHold } from "@/lib/openOverlays";
+import styles from "./AuthModal.module.css";
 // import { isClientContactComplete } from "@/lib/contactValidation"; // Removed - contact details collected during signup
 // import GoogleSignIn from "@/components/features/login/GoogleSignIn"; // Commented out - users login with email/password only
 
@@ -454,7 +455,7 @@ export default function AuthModal({
   return (
     <div
       /* The old email sign-in panel: `legacy` keeps its type on every page (story 1.1). */
-      className="legacy fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-2"
+      className={`${styles.panel} legacy fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 px-2`}
       onClick={(e)=>{ if (e.target === e.currentTarget) closeAndReset(); }}
       style={{ display: open ? undefined : "none" }}
     >

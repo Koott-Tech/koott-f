@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageShell } from "@/components/site/PageShell";
+import styles from "./not-found.module.css";
 
 export const metadata = {
   title: "Page Not Found - Koott",
@@ -10,7 +11,7 @@ export const metadata = {
 export default function NotFound() {
   return (
     <PageShell>
-      <div className="min-h-screen flex flex-col items-center justify-center px-4">
+      <div className={`${styles.root} min-h-screen flex flex-col items-center justify-center px-4`}>
         <div className="max-w-md text-center">
           <h1 className="text-5xl font-bold mb-4" style={{ color: '#025545' }}>404</h1>
           <h2 className="text-2xl font-semibold mb-2" style={{ color: '#025545' }}>Page not found</h2>
