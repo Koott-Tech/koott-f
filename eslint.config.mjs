@@ -1,10 +1,25 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
+import fs from "node:fs";
 import koott, { API_CLIENT_FILES, API_CLIENT_IGNORES, GUARD_FILES, GUARD_IGNORES } from "./eslint/plugin-koott/index.mjs";
 
 // Next 16 removed `next lint`; `npm run lint` runs the ESLint CLI on src, the
 // folder `next lint` used to cover. eslint-config-next 16 ships flat config,
 // so the FlatCompat bridge is gone.
+// Story 14.2: where raw <img> is an error, and the files still allowed one.
+export const IMG_FILES = [
+  "src/components/{primitives,composites,sections,templates,features,site}/**/*.{js,jsx,ts,tsx}",
+  "src/app/**/*.{js,jsx,ts,tsx}",
+];
+// The staff portals, dev pages and staff kits are not ported public code.
+export const IMG_IGNORES = [
+  "**/__tests__/**", "**/*.test.*",
+  "src/app/{admin,staff,staff-login,superadmin,psychologist,finance,hr,operations,tasks,marketing,board-kit,dev}/**",
+];
+export const IMG_ALLOWLIST = JSON.parse(fs.readFileSync(new URL("./eslint/img-element-allowlist.json", import.meta.url), "utf8")).files
+  // Brackets are glob classes; a dynamic segment like [slug] must be escaped.
+  .map((f) => f.replace(/[[\]]/g, "\\$&"));
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   {
@@ -66,6 +81,18 @@ const eslintConfig = defineConfig([
           { group: ["@/analytics/*"], message: "Import from '@/analytics', the one analytics entry." },
         ],
       }],
+    },
+  },
+  // Content images go through next/image (story 14.2, CH-16, AD-17): raw <img>
+  // is an error in the ported public and client code. Files that still draw one
+  // are in eslint/img-element-allowlist.json, which may only shrink (held: the
+  // move changes pixels, so each file moves only with its gate images at 0 px).
+  // src/lib/__tests__/imgElementAllowlist.test.js fails on a stale or new entry.
+  {
+    files: IMG_FILES,
+    ignores: [...IMG_IGNORES, ...IMG_ALLOWLIST],
+    rules: {
+      "@next/next/no-img-element": "error",
     },
   },
   globalIgnores([".next/**", ".next-*/**", ".claude/**", ".next-check/**", "out/**", "build/**", "next-env.d.ts"]),
