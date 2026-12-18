@@ -18,8 +18,9 @@
 // on the same machine. It is not what visitors on real phones and networks get.
 //
 // Each load is a returning visit within the browser session, as the gate and the
-// journeys open pages: Home's once-per-session splash (a 2.3 s minimum on a
-// first visit) already seen and the cookie choice already made, so the number is
+// journeys open pages: Home's once-per-session splash (no minimum since story
+// 14.1; it waits for the therapists, capped at 8 s) already seen and the cookie
+// choice already made, so the number is
 // the page's own content. Booking is opened signed in as the fixture client, as
 // the gate's booking reference page is (signed out it asks for a phone number first).
 

@@ -151,11 +151,8 @@ export default async function RootLayout({ children }) {
                 // looked up again when the loader is hidden.
                 let body = document.body;
                 let loader = document.getElementById(LOADER_ID);
-                // No minimum: the loader only covers the time the page really needs.
-                // Long enough for the 2.2 s wave to finish when the preloader does play;
-                // nothing at all on every later page, where it is already hidden.
-                const MIN_DISPLAY_TIME = firstVisit ? 2300 : 0;
-                let showTime = null; // Track when loader was shown
+                // No minimum (UX-22, story 14.1): the loader and the preloader only
+                // cover the time the page really needs, on a first visit as on later ones.
                 
                 // Show loader immediately on every page load/refresh with smooth fade in
                 function showLoader() {
@@ -171,31 +168,21 @@ export default async function RootLayout({ children }) {
                       loader.style.opacity = '1';
                       }
                     });
-                    showTime = Date.now(); // Record when loader was shown
                   }
                 }
                 
-                // Function to hide loader with smooth fade out (respects minimum display time)
+                // Function to hide loader with smooth fade out
                 function hideLoader() {
                   body = document.body;
                   loader = document.getElementById(LOADER_ID);
-                  if (!showTime) {
-                    // If showTime wasn't set, wait full minimum time
-                    showTime = Date.now();
-                    setTimeout(hideLoader, MIN_DISPLAY_TIME);
-                    return;
+                  // The 'loaded' class fades the loader out (CSS, 300 ms). No inline
+                  // styles: they'd differ from the server HTML and trip hydration.
+                  if (body && body.classList) {
+                    body.classList.add('loaded');
+                  } else {
+                    // Still in <head>: the body isn't there yet, so try again on the next turn.
+                    setTimeout(hideLoader, 0);
                   }
-                  
-                  const elapsed = Date.now() - showTime;
-                  const remaining = Math.max(0, MIN_DISPLAY_TIME - elapsed);
-                  
-                  setTimeout(function() {
-                    // The 'loaded' class fades the loader out (CSS, 300 ms). No inline
-                    // styles: they'd differ from the server HTML and trip hydration.
-                    if (body && body.classList) {
-                      body.classList.add('loaded');
-                    }
-                  }, remaining);
                 }
                 
                 // Show loader immediately
