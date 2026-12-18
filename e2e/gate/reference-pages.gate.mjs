@@ -1165,3 +1165,18 @@ test.describe('Blog hub', () => {
     });
   }
 });
+
+test.describe('Blog article', () => {
+  for (const width of WIDTHS) {
+    test(`Blog article @ ${width}px`, async ({ page, baseURL }) => {
+      const api = await openForCapture(page, { path: '/blog/anxiety-vs-stress-whats-the-difference', width, appOrigin: baseURL });
+      const anchor = page.getByRole('heading', { level: 1, name: /^Anxiety vs stress/ });
+      await anchor.waitFor({ state: 'visible' });
+      await settle(page);
+      const root = await contentArea(page, anchor);
+      expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+      await expect(root).toHaveScreenshot(`blog-article-${width}.png`, platformScreenshotOptions(page));
+    });
+  }
+});
