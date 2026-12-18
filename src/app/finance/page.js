@@ -7,12 +7,12 @@ import { CARD, FinancePage, PageSpinner, Section, TABLE, TableScroll } from '@/c
 import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { CheckCircle, Clock, RefreshCcw } from 'lucide-react';
-import { exportFinanceSessionsToExcel } from '@/lib/financeExcelExport';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
+import { ChartSkeleton } from '@/components/staff/ChartSkeleton';
 import { financeApi, cachedRequest } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
-import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
@@ -23,6 +23,18 @@ import {
   istWeekMondayBounds,
   istYearBounds,
 } from '@/lib/istCalendarDates';
+
+// The charts load with recharts only when they are shown (story 14.2, CH-15);
+// each box shows a skeleton at the chart's height meanwhile.
+const FinancePie = dynamic(() => import('@/components/finance/FinanceDashboardCharts').then((m) => m.FinancePie), {
+  ssr: false, loading: () => <ChartSkeleton className="h-[220px]" />,
+});
+const FinanceTrendLines = dynamic(() => import('@/components/finance/FinanceDashboardCharts').then((m) => m.FinanceTrendLines), {
+  ssr: false, loading: () => <ChartSkeleton className="h-[250px] sm:h-[300px]" />,
+});
+const FinanceCommissionBars = dynamic(() => import('@/components/finance/FinanceDashboardCharts').then((m) => m.FinanceCommissionBars), {
+  ssr: false, loading: () => <ChartSkeleton className="h-[250px] sm:h-[300px]" />,
+});
 
 /** When range is incomplete: IST month-start -> IST today. */
 function financeApiFallbackDateStrings() {
@@ -693,6 +705,8 @@ export default function FinanceDashboard() {
       const filename = `Finance_Sessions_${periodLabel}_${rangeLabel}.xlsx`;
 
       // Download file (one Sessions sheet, fixed column widths)
+      // Loaded on the click, so write-excel-file is not in the page's first JavaScript.
+      const { exportFinanceSessionsToExcel } = await import('@/lib/financeExcelExport');
       await exportFinanceSessionsToExcel(excelData, filename);
     } catch (error) {
       console.error('Error exporting to Excel:', error);
@@ -860,25 +874,7 @@ export default function FinanceDashboard() {
           <div className={`${CARD} p-4 overflow-hidden min-h-[240px]`}>
             <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Revenue by Type</div>
             {revenueByTypeData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={220} minHeight={220} className="overflow-visible">
-                <PieChart margin={{ top: 10, right: 60, bottom: 10, left: 60 }}>
-                  <Pie
-                    data={revenueByTypeData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={{ strokeWidth: 1 }}
-                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={70}
-                    fill="var(--color-chart-1)"
-                    dataKey="value"
-                  >
-                    {revenueByTypeData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
-                </PieChart>
-              </ResponsiveContainer>
+              <FinancePie data={revenueByTypeData} colors={COLORS} tooltip={TOOLTIP} />
             ) : (
               <p className="py-8 text-center text-body-regular text-text-secondary">No revenue data</p>
             )}
@@ -888,25 +884,7 @@ export default function FinanceDashboard() {
           <div className={`${CARD} p-4 overflow-hidden min-h-[240px]`}>
             <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Commission Breakdown</div>
             {commissionBreakdownData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={220} minHeight={220} className="overflow-visible">
-                <PieChart margin={{ top: 10, right: 60, bottom: 10, left: 60 }}>
-                  <Pie
-                    data={commissionBreakdownData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={{ strokeWidth: 1 }}
-                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={70}
-                    fill="var(--color-chart-1)"
-                    dataKey="value"
-                  >
-                    {commissionBreakdownData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
-                </PieChart>
-              </ResponsiveContainer>
+              <FinancePie data={commissionBreakdownData} colors={COLORS} tooltip={TOOLTIP} />
             ) : (
               <p className="py-8 text-center text-body-regular text-text-secondary">No commission data</p>
             )}
@@ -916,26 +894,7 @@ export default function FinanceDashboard() {
           <div className={`${CARD} p-4 overflow-hidden min-h-[240px]`}>
             <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Expenses by Category</div>
             {expenseByCategoryData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={220} minHeight={220} className="overflow-visible">
-                <PieChart margin={{ top: 10, right: 60, bottom: 10, left: 60 }}>
-                  <Pie
-                    data={expenseByCategoryData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={{ strokeWidth: 1 }}
-                    label={({ category, percent }) => `${category}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={70}
-                    fill="var(--color-chart-1)"
-                    dataKey="amount"
-                    nameKey="category"
-                  >
-                    {expenseByCategoryData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
-                </PieChart>
-              </ResponsiveContainer>
+              <FinancePie data={expenseByCategoryData} dataKey="amount" nameKey="category" labelKey="category" colors={COLORS} tooltip={TOOLTIP} />
             ) : (
               <p className="py-8 text-center text-body-regular text-text-secondary">No expense data</p>
             )}
@@ -950,17 +909,7 @@ export default function FinanceDashboard() {
           <div className={`${CARD} p-4`}>
             <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Revenue vs Expenses Trend</div>
             {monthlyComparisonData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
-                <LineChart data={monthlyComparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={false} />
-                  <XAxis dataKey="month" tick={TICK} tickLine={false} axisLine={false} />
-                  <YAxis tick={TICK} tickLine={false} axisLine={false} />
-                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Line type="monotone" dataKey="revenue" stroke="var(--color-accent-700)" strokeWidth={2} name="Revenue" />
-                  <Line type="monotone" dataKey="expenses" stroke="var(--color-rose-500)" strokeWidth={2} name="Expenses" />
-                </LineChart>
-              </ResponsiveContainer>
+              <FinanceTrendLines data={monthlyComparisonData} tick={TICK} tooltip={TOOLTIP} />
             ) : (
               <p className="py-8 text-center text-body-regular text-text-secondary">No data available</p>
             )}
@@ -970,17 +919,7 @@ export default function FinanceDashboard() {
           <div className={`${CARD} p-4`}>
             <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Commission vs therapist wallet</div>
             {monthlyComparisonData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250} className="sm:h-[300px]">
-                <BarChart data={monthlyComparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={false} />
-                  <XAxis dataKey="month" tick={TICK} tickLine={false} axisLine={false} />
-                  <YAxis tick={TICK} tickLine={false} axisLine={false} />
-                  <Tooltip {...TOOLTIP} formatter={(value) => `₹${value.toLocaleString('en-IN')}`} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="commission" fill="var(--color-accent-700)" radius={[3, 3, 0, 0]} name="Company Commission" />
-                  <Bar dataKey="doctorWallet" fill="var(--color-chart-1)" radius={[3, 3, 0, 0]} name="Therapist wallet" />
-                </BarChart>
-              </ResponsiveContainer>
+              <FinanceCommissionBars data={monthlyComparisonData} tick={TICK} tooltip={TOOLTIP} />
             ) : (
               <p className="py-8 text-center text-body-regular text-text-secondary">No data available</p>
             )}

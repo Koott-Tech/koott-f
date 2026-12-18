@@ -45,10 +45,19 @@ import { ModalTrigger, Modal, ModalHeader, ModalBody, AlertDialog } from '@/comp
 import { toast } from '@/components/board/base/toast/toast';
 import { CommandPalette, CommandPaletteItem, CommandPaletteSection } from '@/components/board/base/command-palette/command-palette';
 import { StatCards } from '@/components/board/application/dashboard/stat-cards';
-import { RevenueChartCard } from '@/components/board/application/dashboard/revenue-chart-card';
-import { OrdersChartCard } from '@/components/board/application/dashboard/orders-chart-card';
 import { DataTableExample } from '@/components/board/application/data-table/data-table';
 import { NotificationCenter } from '@/components/board/application/notification-center/notification-center';
+import dynamic from 'next/dynamic';
+
+// BoardUI's two dashboard chart cards load with recharts when the kit shows
+// them (story 14.2, CH-15); a skeleton holds their fixed 344px box meanwhile.
+const cardSkeleton = () => <Skeleton className="h-[344px] min-w-0 flex-1 rounded-2xl" />;
+const RevenueChartCard = dynamic(() => import('@/components/board/application/dashboard/revenue-chart-card').then((m) => m.RevenueChartCard), {
+  ssr: false, loading: cardSkeleton,
+});
+const OrdersChartCard = dynamic(() => import('@/components/board/application/dashboard/orders-chart-card').then((m) => m.OrdersChartCard), {
+  ssr: false, loading: cardSkeleton,
+});
 
 // One chip per booking status, from the status tokens in koott-theme.css.
 const STATUSES = [

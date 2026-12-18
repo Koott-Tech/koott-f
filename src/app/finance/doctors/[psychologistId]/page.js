@@ -21,7 +21,6 @@ import { toast } from '@/components/board/base/toast/toast';
 import { cx } from '@/lib/board/cx';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
-import { exportFinanceRowsToExcel } from '@/lib/financeExcelExport';
 
 const inr = (n) =>
   `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -243,8 +242,10 @@ export default function DoctorFinanceProfilePage() {
     URL.revokeObjectURL(url);
   };
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
     if (!filtered.length) return;
+    // Loaded on the click, so write-excel-file is not in the page's first JavaScript.
+    const { exportFinanceRowsToExcel } = await import('@/lib/financeExcelExport');
     exportFinanceRowsToExcel({
       rows: filtered,
       doctorName: data?.doctor?.name || 'Therapist',

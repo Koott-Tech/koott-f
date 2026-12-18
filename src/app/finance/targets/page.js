@@ -14,18 +14,20 @@ import { useRouter } from 'next/navigation';
 import { RiDeleteBinLine, RiSave3Line } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { StatCard } from '@/components/admin/kit';
-import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine, Legend } from 'recharts';
+import dynamic from 'next/dynamic';
+import { ChartSkeleton } from '@/components/staff/ChartSkeleton';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
 
-// Chart colours are theme tokens (src/styles/board/theme.css, koott-theme.css).
-const C_SALES = 'var(--color-chart-1)';
-const C_FORECAST = 'var(--color-accent-700)';
-const C_TARGET = 'var(--color-rose-500)';
-const GRID = 'var(--color-separator-border)';
-const TICK = { fontSize: 11, fill: 'var(--color-text-tertiary)' };
-const TOOLTIP = { contentStyle: { borderRadius: 8, border: '1px solid var(--color-separator-border)', background: 'var(--color-background-full)', fontSize: 12 } };
+// The two charts load with recharts when the page shows them (story 14.2,
+// CH-15); the h-72 box shows a skeleton meanwhile.
+const TargetsDailyChart = dynamic(() => import('@/components/finance/TargetsCharts').then((mod) => mod.TargetsDailyChart), {
+  ssr: false, loading: () => <ChartSkeleton className="h-full" />,
+});
+const TargetsMonthlyChart = dynamic(() => import('@/components/finance/TargetsCharts').then((mod) => mod.TargetsMonthlyChart), {
+  ssr: false, loading: () => <ChartSkeleton className="h-full" />,
+});
 
 const inr = (n) => (n == null ? '—' : `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`);
 const short = (n) => {
@@ -181,19 +183,7 @@ function DailyView({ data }) {
       <h2 className="mb-1 text-body-semibold text-text-primary">Day by day</h2>
       <p className="text-caption-1-regular text-text-secondary mb-3">Bars: sales that day. Line: the month forecast as it stood on that day.</p>
       <div className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
-            <XAxis dataKey="day" tick={TICK} tickLine={false} axisLine={false} />
-            <YAxis yAxisId="s" tickFormatter={short} tick={TICK} tickLine={false} axisLine={false} width={48} />
-            <YAxis yAxisId="f" orientation="right" tickFormatter={short} tick={TICK} tickLine={false} axisLine={false} width={52} />
-            <Tooltip {...TOOLTIP} formatter={(v, n) => [inr(v), n]} labelFormatter={(d) => `Day ${d}`} />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Bar yAxisId="s" dataKey="sales" name="Sales that day" fill={C_SALES} radius={[3, 3, 0, 0]} />
-            <Line yAxisId="f" dataKey="forecast" name="Month forecast" stroke={C_FORECAST} strokeWidth={2} dot={false} />
-            {m.target != null && <ReferenceLine yAxisId="f" y={m.target} stroke={C_TARGET} strokeDasharray="4 4" label={{ value: 'Target', fontSize: 11, fill: C_TARGET, position: 'insideTopRight' }} />}
-          </ComposedChart>
-        </ResponsiveContainer>
+        <TargetsDailyChart rows={rows} target={m.target} money={inr} short={short} />
       </div>
       <TableScroll className="-mx-4 mt-4">
         <table className={TABLE}>
@@ -234,18 +224,7 @@ function MonthlyView({ data }) {
       <h2 className="mb-1 text-body-semibold text-text-primary">Month by month</h2>
       <p className="text-caption-1-regular text-text-secondary mb-3">Finished months show actual sales; the current month shows its own forecast; later months are not counted yet.</p>
       <div className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
-            <XAxis dataKey="label" tick={TICK} tickLine={false} axisLine={false} />
-            <YAxis tickFormatter={short} tick={TICK} tickLine={false} axisLine={false} width={52} />
-            <Tooltip {...TOOLTIP} formatter={(v, n) => [inr(v), n]} />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="actual" name="Sales" fill={C_SALES} radius={[3, 3, 0, 0]} />
-            <Line dataKey="forecast" name="Forecast" stroke={C_FORECAST} strokeWidth={2} />
-            <Line dataKey="target" name="Target" stroke={C_TARGET} strokeDasharray="4 4" strokeWidth={2} dot={false} connectNulls />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <TargetsMonthlyChart rows={rows} money={inr} short={short} />
       </div>
       <TableScroll className="-mx-4 mt-4">
         <table className={TABLE}>

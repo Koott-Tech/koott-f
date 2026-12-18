@@ -11,7 +11,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
-import { exportFinanceRowsToExcel } from '@/lib/financeExcelExport';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -814,10 +813,12 @@ export default function FinancePayouts() {
     selectedPayout?.psychologist?.last_name,
   ].filter(Boolean).join(' ').trim() || selectedPayoutProfile?.doctor?.name || 'Therapist';
 
-  const handleDownloadPayoutExcel = () => {
+  const handleDownloadPayoutExcel = async () => {
     if (!visibleSelectedDetailRows.length) return;
     const dateFrom = hasDateRangeBounds(dateRange) ? formatIstCalendarYmd(dateRange.from) : null;
     const dateTo = hasDateRangeBounds(dateRange) ? formatIstCalendarYmd(dateRange.to) : null;
+    // Loaded on the click, so write-excel-file is not in the page's first JavaScript.
+    const { exportFinanceRowsToExcel } = await import('@/lib/financeExcelExport');
     exportFinanceRowsToExcel({
       rows: visibleSelectedDetailRows,
       doctorName: selectedDoctorName,

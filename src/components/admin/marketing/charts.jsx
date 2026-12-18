@@ -2,20 +2,8 @@
 
 import { useId } from 'react';
 import { RiArrowRightDownLine, RiArrowRightUpLine } from '@remixicon/react';
-import {
-  Area,
-  Bar,
-  BarChart,
-  Cell,
-  ComposedChart,
-  Line,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import dynamic from 'next/dynamic';
+import { ChartSkeleton } from '@/components/staff/ChartSkeleton';
 import { compact, N } from '@/components/marketing/ui';
 import { cx } from '@/lib/board/cx';
 
@@ -26,11 +14,23 @@ import { cx } from '@/lib/board/cx';
  * name that summarises the numbers (or a list that carries them).
  */
 
-const TICK = { fontSize: 12, fill: 'var(--color-text-tertiary)' };
 export const SERIES = ['var(--color-chart-2-active)', 'var(--color-chart-neutral)'];
 export const PARTS = ['var(--color-chart-1-active)', 'var(--color-chart-4-active)', 'var(--color-chart-5-active)', 'var(--color-chart-3-active)'];
 
-const fmtDay = (s, opts = { day: 'numeric', month: 'short' }) => (s ? new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' }) : '');
+export const fmtDay = (s, opts = { day: 'numeric', month: 'short' }) => (s ? new Date(`${s}T00:00:00Z`).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' }) : '');
+
+// The recharts drawing inside each chart loads when a chart is shown (story
+// 14.2, CH-15): chartPlots.jsx holds it. The box, its accessible name and the
+// legend stay here, so the box keeps its size and shows a skeleton meanwhile.
+const TrendPlot = dynamic(() => import('./chartPlots').then((m) => m.TrendPlot), {
+  ssr: false, loading: () => <ChartSkeleton className="h-full" />,
+});
+const DonutPlot = dynamic(() => import('./chartPlots').then((m) => m.DonutPlot), {
+  ssr: false, loading: () => <ChartSkeleton className="h-full rounded-full" />,
+});
+const ColumnPlot = dynamic(() => import('./chartPlots').then((m) => m.ColumnPlot), {
+  ssr: false, loading: () => <ChartSkeleton className="h-full" />,
+});
 
 /** Percent change, rounded; null when there is nothing to compare with. */
 export function pctChange(now, prev) {
@@ -127,36 +127,7 @@ export function TrendChart({ rows = [], series, label, fmt = N, height = 220 }) 
         />
       ) : null}
       <div role="img" aria-label={summary} className="w-full min-w-0" style={{ height }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 4, right: 6, bottom: 0, left: 0 }} accessibilityLayer={false}>
-            <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--color-chart-2)" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="var(--color-chart-2)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <YAxis width={40} allowDecimals={false} tickCount={4} tickFormatter={compact} tickLine={false} axisLine={false} tick={TICK} />
-            <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={10} minTickGap={24} interval="preserveStartEnd" tick={TICK} tickFormatter={(d) => fmtDay(d)} />
-            <Tooltip
-              cursor={{ stroke: 'var(--color-chart-cursor)', strokeWidth: 1, strokeDasharray: '4 4' }}
-              content={({ active, payload }) => {
-                if (!active || !payload?.length) return null;
-                const row = payload[0].payload;
-                return (
-                  <TooltipCard
-                    title={fmtDay(row.day, { weekday: 'short', day: 'numeric', month: 'short' })}
-                    rows={series.map((s, i) => ({ label: s.label, value: fmt(row[s.key] || 0), color: SERIES[i] }))}
-                  />
-                );
-              }}
-            />
-            {prev ? (
-              <Line type="monotone" dataKey={prev.key} stroke={SERIES[1]} strokeWidth={2} strokeDasharray="5 5" dot={false} activeDot={false} animationDuration={450} />
-            ) : null}
-            <Area type="monotone" dataKey={cur.key} stroke="none" fill={`url(#${gradientId})`} animationDuration={450} />
-            <Line type="monotone" dataKey={cur.key} stroke={SERIES[0]} strokeWidth={2.5} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-background-full)' }} animationDuration={450} />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <TrendPlot rows={rows} series={series} fmt={fmt} gradientId={gradientId} />
       </div>
     </div>
   );
@@ -203,24 +174,7 @@ export function DonutChart({ parts = [], centerLabel, label, fmt = N }) {
   return (
     <figure aria-label={label} className="flex min-w-0 flex-wrap items-center gap-5">
       <div aria-hidden className="relative size-36 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart accessibilityLayer={false}>
-            <Pie data={data} dataKey="value" nameKey="label" innerRadius="72%" outerRadius="100%" paddingAngle={total ? 2 : 0} stroke="none" animationDuration={450} isAnimationActive>
-              {data.map((p, i) => (
-                <Cell key={p.label} fill={total ? PARTS[i % PARTS.length] : 'var(--color-chart-track)'} />
-              ))}
-            </Pie>
-            {total ? (
-              <Tooltip
-                content={({ active, payload }) =>
-                  active && payload?.length ? (
-                    <TooltipCard rows={[{ label: payload[0].name, value: `${fmt(payload[0].value)} (${Math.round((payload[0].value / total) * 100)}%)`, color: payload[0].payload.fill }]} />
-                  ) : null
-                }
-              />
-            ) : null}
-          </PieChart>
-        </ResponsiveContainer>
+        <DonutPlot data={data} total={total} fmt={fmt} />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="text-title-3-semibold text-text-primary tabular-nums">{fmt(total)}</span>
           <span className="max-w-[80%] text-caption-2-regular text-text-secondary">{centerLabel}</span>
@@ -253,19 +207,7 @@ export function ColumnChart({ rows = [], label, fmt = N, height = 180, valueLabe
   const summary = rows.length ? `${label}: ${rows.map((r) => `${r.label} ${fmt(r.value)}`).join(', ')}` : `${label}: no data`;
   return (
     <div role="img" aria-label={summary} className="w-full min-w-0" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} accessibilityLayer={false}>
-          <YAxis width={36} allowDecimals={false} tickCount={4} tickFormatter={compact} tickLine={false} axisLine={false} tick={TICK} />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} interval={interval} minTickGap={interval ? 16 : 0} tick={TICK} />
-          <Tooltip
-            cursor={{ fill: 'var(--color-chart-track)', opacity: 0.5 }}
-            content={({ active, payload }) =>
-              active && payload?.length ? <TooltipCard title={payload[0].payload.label} rows={[{ label: valueLabel, value: fmt(payload[0].value) }]} /> : null
-            }
-          />
-          <Bar dataKey="value" fill="var(--color-chart-1-active)" radius={[4, 4, 0, 0]} animationDuration={450} />
-        </BarChart>
-      </ResponsiveContainer>
+      <ColumnPlot rows={rows} fmt={fmt} valueLabel={valueLabel} interval={interval} />
     </div>
   );
 }
