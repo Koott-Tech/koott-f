@@ -80,6 +80,7 @@ import { AVAILABILITY_OPTIONS, expertiseOptions, languageOptions, matchesFilters
 import { setHomeFilters } from '@/lib/filters/homeFilters';
 import { listingHref } from '@/lib/filters/listingUrl';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
+import { QUALIFICATION, qualificationOptions } from '@/lib/filters/qualifications';
 import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
@@ -355,12 +356,14 @@ export default function Home({ initial = null, sections = null }) {
 
   const cards = useMemo(() => rows.map(toListCard), [rows]);
 
-  /* The filter sheet's panes: Expertise from koott-b's vocabulary (3.13), the
+  /* The filter sheet's panes: Concerns from koott-b's Expertise vocabulary (3.13,
+     F1), Expertise from the listed therapists' roles and degrees (D5.1, F2), the
      languages some listed therapist speaks, Availability, the fixed price bands. */
   const panes = useMemo(() => {
     const expertise = expertiseOptions(initial?.expertise, cards);
     const panesBy = {
       expertise,
+      [QUALIFICATION]: qualificationOptions(cards),
       language: languageOptions(cards),
       availability: AVAILABILITY_OPTIONS,
       price: PRICE_BANDS.map(({ value, label }) => ({ value, label })),
@@ -383,7 +386,7 @@ export default function Home({ initial = null, sections = null }) {
   const chips = HOME_CHIPS.map((c) => ({ id: c.id, label: c.label, count: countIn(applied, c.pane) }));
   const openSheet = (on) => setSheet({ open: true, on });
   // A chip's id → its pane (null: the whole sheet, as "Filters").
-  const openChip = (id) => openSheet(id == null ? null : paneForChip(id, panes.map((p) => p.id)));
+  const openChip = (id) => openSheet(id == null ? null : paneForChip(id));
   const applyFilters = (next, changed) => {
     setApplied(next);
     setHomeFilters(next);

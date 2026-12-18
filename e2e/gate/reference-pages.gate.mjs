@@ -110,9 +110,10 @@ for (const pg of PAGES) {
      compact        scrolled into the list: the fixed bar and the search with the
                     round filter button (the screen)
      tooltip        the first card's Language tile open (the card)
-     sheet empty    the Expertise chip's sheet, nothing ticked (the screen)
-     sheet picked   two Expertise rows ticked in the draft, not applied (the screen)
-     filtered       Anxiety disorders applied: the narrowed list and "Expertise · 1"
+     sheet empty    the Concerns chip's sheet, nothing ticked (the screen; D5.1:
+                    the pane once called Expertise, opened from Concerns)
+     sheet picked   two Concerns rows ticked in the draft, not applied (the screen)
+     filtered       Anxiety disorders applied: the narrowed list and "Concerns · 1"
    Every shot with a card in view masks the portrait ring (ringMaskedOptions: a
    known flake, fix held); the follow-up sheet has none in view. */
 const toTop = async (page) => {
@@ -129,8 +130,8 @@ const scrollToY = async (page, y) => {
 /** The finder's top, in page px (the fixed bar shows past it). */
 const finderTop = (page) => page.getByRole('searchbox', { name: 'Search for a therapist or a concern' }).first()
   .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-const openExpertise = async (p) => {
-  await p.getByRole('group', { name: 'Filters' }).first().getByRole('button', { name: 'Expertise' }).click();
+const openConcerns = async (p) => {
+  await p.getByRole('group', { name: 'Filters' }).first().getByRole('button', { name: 'Concerns' }).click();
   await p.getByRole('dialog', { name: 'Filters' }).waitFor({ state: 'visible' });
   await advance(p);
 };
@@ -181,7 +182,7 @@ const HOME_STATES = [
     id: 'home-filter-sheet-empty',
     name: 'Home · filter sheet, nothing ticked',
     maskRing: true,
-    act: openExpertise,
+    act: openConcerns,
     capture: (p) => p,
   },
   {
@@ -189,7 +190,7 @@ const HOME_STATES = [
     name: 'Home · filter sheet, two ticked',
     maskRing: true,
     act: async (p) => {
-      await openExpertise(p);
+      await openConcerns(p);
       const sheet = p.getByRole('dialog', { name: 'Filters' });
       await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
       await sheet.locator('label', { hasText: 'Depressive disorders' }).click();
@@ -199,10 +200,10 @@ const HOME_STATES = [
   },
   {
     id: 'home-filter-applied',
-    name: 'Home · Expertise filter applied',
+    name: 'Home · Concerns filter applied',
     maskRing: true,
     act: async (p) => {
-      await openExpertise(p);
+      await openConcerns(p);
       const sheet = p.getByRole('dialog', { name: 'Filters' });
       await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
       await sheet.getByRole('button', { name: 'Apply Filter' }).click();

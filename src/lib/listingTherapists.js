@@ -10,8 +10,9 @@
  *                          "Booking-page order" (Therapist Groups), each card's
  *                          next free start and its availability windows (3.13),
  *                          a minute, as on Home
- *   the vocabularies       /tags: condition (Conditions pane), expertise
- *                          (Expertise), method (Approaches), an hour
+ *   the vocabularies       /tags: expertise (Concerns pane, with each row's
+ *                          `conditions` for old ?condition= links), condition,
+ *                          method (Approaches), an hour
  * Any read failing gives null / [] for that part; the browser then reads the
  * list itself (Listing, through lib/api useApi).
  */
@@ -25,7 +26,14 @@ const quiet = (promise) => promise.catch(() => null);
 
 /** A /tags vocabulary kind as the pane builders read it. */
 const vocab = (rows) => (Array.isArray(rows)
-  ? rows.filter((r) => r && r.value).map((r) => ({ value: r.value, label: r.label, sortOrder: r.sortOrder ?? 0, isActive: r.isActive !== false }))
+  ? rows.filter((r) => r && r.value).map((r) => ({
+    value: r.value,
+    label: r.label,
+    sortOrder: r.sortOrder ?? 0,
+    isActive: r.isActive !== false,
+    // Expertise rows only: the conditions each stands for (koott-b 0048); D5.1 maps old ?condition= links with it.
+    ...(Array.isArray(r.conditions) ? { conditions: r.conditions } : {}),
+  }))
   : []);
 
 /** → { list, order, at, vocab: { condition, expertise, method } } */

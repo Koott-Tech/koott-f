@@ -1,4 +1,4 @@
-import { CONCERN_PARAM, LISTING_PARAMS, LISTING_PATH, listingHref, listingSearch, parseListingSearch } from '../listingUrl';
+import { CONCERN_PARAM, LEGACY_CONDITION_PARAM, LISTING_PARAMS, LISTING_PATH, listingHref, listingSearch, parseListingSearch } from '../listingUrl';
 
 // Story 3.10, Q4: the ad landing's chips open the listing with the chosen filters in its URL.
 // Story 4.1, requirement 5: every applied filter lives in the URL; anything unknown is Any.
@@ -16,28 +16,29 @@ describe('listingHref', () => {
   });
 
   test('every listing pane is written, in the rail order, then the search; unknown panes are left out', () => {
-    expect(LISTING_PARAMS).toEqual(['condition', 'expertise', 'approach', 'language', 'availability', 'price', 'mode']);
-    expect(listingHref({ mode: ['online'], availability: ['thisWeek'], language: ['Tamil & Hindi'], tab: ['child'], condition: ['anxiety'], approach: ['cbt'] }, ' sleep '))
-      .toBe('/book-malayali-psychologists?condition=anxiety&approach=cbt&language=Tamil+%26+Hindi&availability=thisWeek&mode=online&q=sleep');
+    // D5.1: Concerns keeps the `expertise` key; Expertise (Role, Degree) is `qualification`; `condition` is no longer written.
+    expect(LISTING_PARAMS).toEqual(['expertise', 'qualification', 'approach', 'language', 'availability', 'price', 'mode']);
+    expect(listingHref({ mode: ['online'], availability: ['thisWeek'], language: ['Tamil & Hindi'], tab: ['child'], condition: ['anxiety'], approach: ['cbt'], qualification: ['role-psychiatrist', 'degree-md'] }, ' sleep '))
+      .toBe('/book-malayali-psychologists?qualification=role-psychiatrist&qualification=degree-md&approach=cbt&language=Tamil+%26+Hindi&availability=thisWeek&mode=online&q=sleep');
     expect(listingSearch({ expertise: ['child-teen'] })).toBe('?expertise=child-teen');
   });
 });
 
 describe('parseListingSearch', () => {
   test('no query string: every filter is Any', () => {
-    expect(parseListingSearch('')).toEqual({ selection: {}, query: '', concern: '' });
-    expect(parseListingSearch(null)).toEqual({ selection: {}, query: '', concern: '' });
+    expect(parseListingSearch('')).toEqual({ selection: {}, query: '', concern: '', conditions: [] });
+    expect(parseListingSearch(null)).toEqual({ selection: {}, query: '', concern: '', conditions: [] });
   });
 
   test('reads what listingHref writes (round trip)', () => {
-    const sel = { condition: ['anxiety'], expertise: ['child-teen', 'ocd'], language: ['Malayalam'], price: ['2000-plus'], mode: ['in_person'] };
+    const sel = { expertise: ['child-teen', 'ocd'], qualification: ['role-psychiatrist'], language: ['Malayalam'], price: ['2000-plus'], mode: ['in_person'] };
     const href = listingHref(sel, 'meera');
-    expect(parseListingSearch(href.split('?')[1])).toEqual({ selection: sel, query: 'meera', concern: '' });
+    expect(parseListingSearch(href.split('?')[1])).toEqual({ selection: sel, query: 'meera', concern: '', conditions: [] });
     expect(parseListingSearch(new URLSearchParams(href.split('?')[1])).selection).toEqual(sel);
   });
 
   test('old ?tab= and ?preset=, unknown parameters and empty values are ignored', () => {
-    expect(parseListingSearch('?tab=child&preset=child-teen&foo=1&language=&price=%20')).toEqual({ selection: {}, query: '', concern: '' });
+    expect(parseListingSearch('?tab=child&preset=child-teen&foo=1&language=&price=%20&condition=')).toEqual({ selection: {}, query: '', concern: '', conditions: [] });
   });
 
   test('values outside `known` are dropped; known values kept', () => {
@@ -45,10 +46,12 @@ describe('parseListingSearch', () => {
     expect(parseListingSearch('price=cheap&price=under-1000&expertise=nope', known).selection).toEqual({ price: ['under-1000'] });
   });
 
-  test('?concern= becomes a Conditions value (and stays in `concern`)', () => {
+  test('D5.1: old ?condition= values and ?concern= are read into `conditions`, outside the selection', () => {
     expect(CONCERN_PARAM).toBe('concern');
-    expect(parseListingSearch('concern=anxiety')).toEqual({ selection: { condition: ['anxiety'] }, query: '', concern: 'anxiety' });
-    expect(parseListingSearch('condition=anxiety&concern=anxiety').selection).toEqual({ condition: ['anxiety'] });
+    expect(LEGACY_CONDITION_PARAM).toBe('condition');
+    expect(parseListingSearch('concern=anxiety')).toEqual({ selection: {}, query: '', concern: 'anxiety', conditions: ['anxiety'] });
+    expect(parseListingSearch('condition=anxiety&condition=ocd&concern=anxiety')).toEqual({ selection: {}, query: '', concern: 'anxiety', conditions: ['anxiety', 'ocd'] });
+    expect(parseListingSearch('expertise=ocd&condition=ocd').selection).toEqual({ expertise: ['ocd'] });
   });
 
   test('accepts a plain object (Next searchParams) and caps a long search', () => {

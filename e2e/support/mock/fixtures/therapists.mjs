@@ -22,6 +22,8 @@ const mk = (o) => ({
   voice_intro_url: null,
   therapy_methods: [],
   expertise: [],
+  // koott-b D0.1 (0054): Role and Degree, empty when unset (the Expertise pane, D5.1).
+  qualifications: { roles: [], degrees: [] },
   ...o,
   short_description: o.description.length > 160 ? `${o.description.slice(0, 157)}...` : o.description,
 });
@@ -30,6 +32,7 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000001',
     first_name: 'Meera',
+    qualifications: { roles: ['Clinical Psychologist'], degrees: ['M.Phil'] },
     expertise: ['anxiety-disorders', 'depressive-disorders', 'relationship-skills', 'overthinking', 'sleep-disorders'],
     therapy_methods: ['cbt', 'act'],
     last_name: 'Nair',
@@ -46,6 +49,7 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000002',
     first_name: 'Arjun',
+    qualifications: { roles: ['Counsellor'], degrees: [] },
     last_name: 'Varma',
     designation: 'Counselling Psychologist',
     experience_years: 6,
@@ -58,6 +62,7 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000003',
     first_name: 'Lakshmi',
+    qualifications: { roles: ['Psychiatrist'], degrees: ['MBBS', 'MD'] },
     expertise: ['depressive-disorders', 'bipolar-disorder', 'ocd', 'sleep-disorders'],
     therapy_methods: ['medication-management'],
     last_name: 'Pillai',
@@ -72,6 +77,7 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000004',
     first_name: 'Rahul',
+    qualifications: { roles: ['Clinical Psychologist'], degrees: ['M.Phil', 'PhD'] },
     expertise: ['anxiety-disorders', 'relationship-skills', 'sexual-dysfunctions'],
     therapy_methods: ['cbt'],
     last_name: 'Menon',
@@ -86,6 +92,7 @@ export const THERAPISTS = [
   mk({
     id: 'a3f1c2d4-1111-4a6b-9c01-000000000005',
     first_name: 'Anjali',
+    qualifications: { roles: ['Child Psychologist'], degrees: ['M.Phil'] },
     last_name: 'Thomas',
     designation: 'Child Psychologist',
     experience_years: 5,

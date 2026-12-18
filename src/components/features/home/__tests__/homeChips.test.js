@@ -8,19 +8,20 @@ describe('homeChips', () => {
     expect(HOME_CHIPS.map((c) => c.label)).toEqual(['Concerns', 'Expertise', 'Language', 'Availability']);
     expect(SEARCH_HINT).toBe('Search for therapists… concerns… conditions…');
   });
-  test('Concerns opens today\'s Expertise pane; Language and Availability their own', () => {
+  test('D5.1: Concerns opens Concerns (pane id expertise); Expertise its Role / Degree pane; Language and Availability their own', () => {
+    expect(SHEET_PANES.map((p) => p.label)).toEqual(['Concerns', 'Expertise', 'Languages', 'Availability', 'Price']);
     expect(paneForChip('concerns')).toBe('expertise');
+    expect(paneForChip('expertise')).toBe('qualification');
     expect(paneForChip('language')).toBe('language');
     expect(paneForChip('availability')).toBe('availability');
   });
-  test('Expertise opens the whole sheet until the qualifications pane exists, then that pane', () => {
-    expect(SHEET_PANES.map((p) => p.id)).not.toContain('qualifications');
-    expect(paneForChip('expertise')).toBeNull();
-    expect(paneForChip('expertise', ['expertise', 'qualifications'])).toBe('qualifications');
+  test('every chip opens a pane the sheet has', () => {
+    const ids = SHEET_PANES.map((p) => p.id);
+    HOME_CHIPS.forEach((c) => expect(ids).toContain(paneForChip(c.id)));
   });
-  test('an unknown chip, or a pane the sheet lacks, opens the whole sheet', () => {
+  test('an unknown chip opens the whole sheet', () => {
     expect(paneForChip('price')).toBeNull();
-    expect(paneForChip('language', ['expertise'])).toBeNull();
+    expect(paneForChip(null)).toBeNull();
   });
 });
 

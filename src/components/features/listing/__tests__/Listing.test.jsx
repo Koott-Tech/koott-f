@@ -71,6 +71,40 @@ test('the URL\'s filters apply; unknown ones are ignored', async () => {
   expect(within(chips()).getByRole('button', { name: 'Language · 1' })).toHaveAttribute('data-active');
 });
 
+test('D5.1: an old ?condition= link and a condition page\'s ?concern= open as the matching concern', async () => {
+  const list = [person(1, { expertise: ['anxiety-disorders'] }), person(2, { expertise: ['addiction'] }), person(3)];
+  const withVocab = {
+    ...initial(list),
+    vocab: {
+      condition: [],
+      expertise: [
+        { value: 'anxiety-disorders', label: 'Anxiety disorders', sortOrder: 1, isActive: true, conditions: ['anxiety', 'panic-attacks'] },
+        { value: 'addiction', label: 'Addiction', sortOrder: 2, isActive: true, conditions: ['addiction'] },
+      ],
+      method: [],
+    },
+  };
+  window.history.replaceState(null, '', '/book-malayali-psychologists?condition=anxiety&condition=no-such-thing');
+  const view = render(<Listing initial={withVocab} />);
+  await waitFor(() => expect(names()).toEqual(['P01 Nair']));
+  expect(within(chips()).getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active');
+  view.unmount();
+  window.history.replaceState(null, '', '/book-malayali-psychologists?concern=panic-attacks');
+  render(<Listing initial={withVocab} />);
+  await waitFor(() => expect(names()).toEqual(['P01 Nair']));
+});
+
+test('D5.1: ?qualification= (Role OR Role, AND Degree)', async () => {
+  const list = [
+    person(1, { qualifications: { roles: ['Psychiatrist'], degrees: ['MBBS', 'MD'] } }),
+    person(2, { qualifications: { roles: ['Clinical Psychologist'], degrees: ['M.Phil'] } }),
+    person(3, { qualifications: { roles: [], degrees: [] } }),
+  ];
+  window.history.replaceState(null, '', '/book-malayali-psychologists?qualification=role-psychiatrist&qualification=role-clinical-psychologist&qualification=degree-mphil');
+  render(<Listing initial={initial(list)} />);
+  await waitFor(() => expect(names()).toEqual(['P02 Nair']));
+});
+
 test('expertise=child-teen: the child specialists', async () => {
   window.history.replaceState(null, '', '/book-malayali-psychologists?expertise=child-teen');
   render(<Listing initial={initial(THREE)} />);
@@ -83,7 +117,7 @@ test('Apply writes the URL (replace, no scroll) and one filter_applied per chang
   await userEvent.click(within(chips()).getByRole('button', { name: 'Language' }));
   const sheet = await screen.findByRole('dialog', { name: 'Filters' });
   expect(within(sheet).getByRole('tab', { name: 'Languages' })).toHaveAttribute('aria-selected', 'true');
-  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Conditions', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
+  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Hindi' }));
   await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());

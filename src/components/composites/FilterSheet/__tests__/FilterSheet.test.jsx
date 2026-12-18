@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { sheetManager } from '@/components/primitives/Sheet';
 import { FilterSheet } from '..';
+import { groupsOf } from '../FilterSheet';
 
 // Story 3.15 (F3): the staged sheet. Ticks change the draft only; Clear All
 // clears the draft only; Apply applies and closes; any other close drops it.
@@ -15,6 +16,11 @@ const PANES = [
   { id: 'expertise', label: 'Expertise', options: [{ value: 'anxiety-disorders', label: 'Anxiety disorders' }, { value: 'depression', label: 'Depression' }] },
   { id: 'language', label: 'Languages', options: [{ value: 'Malayalam', label: 'Malayalam' }, { value: 'Hindi', label: 'Hindi' }] },
   { id: 'price', label: 'Price', options: 'abcdefgh'.split('').map((v) => ({ value: v, label: `Band ${v}` })) },
+  { id: 'qualification', label: 'Qualification', options: [
+    { value: 'role-psychiatrist', label: 'Psychiatrist', group: 'Role' },
+    { value: 'role-psychologist', label: 'Psychologist', group: 'Role' },
+    { value: 'degree-md', label: 'MD', group: 'Degree' },
+  ] },
 ];
 
 function Harness({ initial = {}, openOn = null, onApply = () => {}, searchPlaceholder }) {
@@ -119,6 +125,27 @@ describe('FilterSheet', () => {
     await userEvent.type(box, 'zzz');
     expect(within(dialog).queryAllByRole('checkbox')).toHaveLength(0);
     expect(within(dialog).getByText('Nothing matches “zzz”.')).toBeInTheDocument();
+  });
+
+  // D5.1: a pane in groups (Expertise: Role, Degree) draws a heading and a checkbox group each.
+  test('a grouped pane: one labelled group per heading; ticks in one group keep the other\'s', async () => {
+    const onApply = jest.fn();
+    render(<Harness openOn="qualification" initial={{ qualification: ['degree-md'] }} onApply={onApply} />);
+    const dialog = await open();
+    const role = within(dialog).getByRole('group', { name: 'Role' });
+    const degree = within(dialog).getByRole('group', { name: 'Degree' });
+    expect(within(role).getAllByRole('checkbox')).toHaveLength(2);
+    expect(within(degree).getByRole('checkbox', { name: 'MD' })).toBeChecked();
+    await userEvent.click(within(role).getByRole('checkbox', { name: 'Psychiatrist' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Apply Filter' }));
+    expect(onApply).toHaveBeenCalledWith({ qualification: ['degree-md', 'role-psychiatrist'] }, ['qualification']);
+  });
+
+  test('groupsOf: options in order of their group; ungrouped options are one unnamed group', () => {
+    expect(groupsOf([{ value: 'a', group: 'X' }, { value: 'b', group: 'Y' }, { value: 'c', group: 'X' }]).map((g) => [g.group, g.options.map((o) => o.value)]))
+      .toEqual([['X', ['a', 'c']], ['Y', ['b']]]);
+    expect(groupsOf([{ value: 'a' }])).toEqual([{ group: null, options: [{ value: 'a' }] }]);
+    expect(groupsOf(undefined)).toEqual([]);
   });
 });
 

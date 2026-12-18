@@ -107,6 +107,18 @@
   flex-direction: column;
   padding: var(--spacing-k-4) var(--spacing-k-8) var(--spacing-k-4) 0;
 }
+/* D5.1: a pane in groups (Expertise: Role, Degree). Not drawn in Figma: the
+   heading takes the rail's type (SemiBold 13/19, text-tertiary) over the rows. */
+.group + .group { border-top: var(--k-stroke-default) solid var(--color-k-border-default); }
+.groupHead {
+  margin: 0;
+  padding: var(--spacing-k-16) var(--spacing-k-16) 0;
+  color: var(--color-k-text-tertiary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19px;
+}
+
 .option {
   display: flex;
   align-items: center;

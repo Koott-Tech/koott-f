@@ -31,7 +31,8 @@
  * (with UNSAFE_PortalProvider, see story 1.6) it takes the 12 Dec look.
  *
  * Props: `isOpen`, `onOpenChange(open)`, `panes` ({ id, label, options:
- * { value, label }[], searchable? }[]), `applied`, `openOn`, `onApply(next,
+ * { value, label, group? }[], searchable? }[]; options with a `group` are
+ * drawn under that group's heading, one checkbox group each, D5.1), `applied`, `openOn`, `onApply(next,
  * changedIds)`, `title` ("Filters"), `clearLabel` ("Clear All"), `applyLabel`
  * ("Apply Filter"), `searchPlaceholder` (story 4.1: the in-pane search's
  * visible placeholder; default "Search <pane>", which is also always its
@@ -63,6 +64,25 @@ function SearchGlyph() {
       <path d="m14 14-2.33-2.33m1.33-3.34a4.67 4.67 0 1 1-9.33 0 4.67 4.67 0 0 1 9.33 0Z" stroke="currentColor" strokeWidth="1.33" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </svg>
   );
+}
+
+/**
+ * A pane's options split by their optional `group` (D5.1: the Expertise pane's
+ * Role and Degree), in the order the groups first appear. Options without a
+ * group make one unnamed group, so an ordinary pane draws as before.
+ */
+export function groupsOf(options) {
+  const out = [];
+  for (const o of options || []) {
+    const group = o.group || null;
+    let g = out.find((x) => x.group === group);
+    if (!g) {
+      g = { group, options: [] };
+      out.push(g);
+    }
+    g.options.push(o);
+  }
+  return out;
 }
 
 export function FilterSheet({
@@ -181,19 +201,33 @@ export function FilterSheet({
               </label>
             </div>
           )}
-          <CheckboxGroup
-            className={styles.options}
-            aria-label={current.label}
-            value={draft[current.id] || []}
-            onChange={(values) => setDraft((d) => normaliseSelection({ ...d, [current.id]: values }))}
-          >
-            {shown.map((o) => (
-              <AriaCheckbox key={o.value} value={String(o.value)} className={styles.option}>
-                <span className={styles.box} aria-hidden="true"><Tick /></span>
-                <span className={styles.optionLabel}>{o.label}</span>
-              </AriaCheckbox>
-            ))}
-          </CheckboxGroup>
+          {groupsOf(shown).map(({ group, options }, gi) => {
+            const values = new Set(options.map((o) => String(o.value)));
+            const ticked = draft[current.id] || [];
+            const headId = `${uid}-group-${gi}`;
+            return (
+              <div key={group ?? ''} className={styles.group}>
+                {group && <p className={styles.groupHead} id={headId}>{group}</p>}
+                <CheckboxGroup
+                  className={styles.options}
+                  {...(group ? { 'aria-labelledby': headId } : { 'aria-label': current.label })}
+                  value={ticked.filter((v) => values.has(v))}
+                  onChange={(next) => setDraft((d) => normaliseSelection({
+                    ...d,
+                    // Ticks in this group are replaced; the pane's other groups keep theirs.
+                    [current.id]: [...(d[current.id] || []).filter((v) => !values.has(v)), ...next],
+                  }))}
+                >
+                  {options.map((o) => (
+                    <AriaCheckbox key={o.value} value={String(o.value)} className={styles.option}>
+                      <span className={styles.box} aria-hidden="true"><Tick /></span>
+                      <span className={styles.optionLabel}>{o.label}</span>
+                    </AriaCheckbox>
+                  ))}
+                </CheckboxGroup>
+              </div>
+            );
+          })}
           {current.options.length === 0 && <p className={styles.none}>Nothing to choose here yet.</p>}
           {current.options.length > 0 && shown.length === 0 && <p className={styles.none}>{`Nothing matches “${query.trim()}”.`}</p>}
         </div>

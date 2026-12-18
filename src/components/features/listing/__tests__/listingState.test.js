@@ -1,29 +1,35 @@
-import { BATCH, CHIPS, PANES, buildPanes, eventValue, hasListingFilters, knownSelection, pendingScript, PENDING_ATTR, urlSelection } from '../listingState';
+import { BATCH, CHIPS, PANES, buildPanes, concernsForConditions, eventValue, hasListingFilters, knownSelection, pendingScript, PENDING_ATTR, urlSelection } from '../listingState';
 
 // Story 4.1: the listing's panes (F5), the URL's values kept to what the panes
 // offer (EX-11), the analytics label, and the first-paint wait.
 
 const cards = [
-  { languages: ['Malayalam', 'English'], expertise: ['anxiety-disorders'], rawTags: ['anxiety'], methods: ['cbt'], modes: ['online'] },
-  { languages: ['Malayalam', 'Hindi'], expertise: ['addiction'], rawTags: ['depression'], methods: ['act'], modes: ['online', 'in_person'] },
+  { languages: ['Malayalam', 'English'], expertise: ['anxiety-disorders'], rawTags: ['anxiety'], methods: ['cbt'], modes: ['online'], qualifications: { roles: ['Psychiatrist'], degrees: ['MD', 'MBBS'] } },
+  { languages: ['Malayalam', 'Hindi'], expertise: ['addiction'], rawTags: ['depression'], methods: ['act'], modes: ['online', 'in_person'], qualifications: { roles: [], degrees: [] } },
 ];
 const vocab = {
   condition: [{ value: 'anxiety', label: 'Anxiety', sortOrder: 1, isActive: true }, { value: 'depression', label: 'Depression', sortOrder: 2, isActive: true }],
-  expertise: [{ value: 'anxiety-disorders', label: 'Anxiety disorders', sortOrder: 1, isActive: true }, { value: 'addiction', label: 'Addiction', sortOrder: 2, isActive: true }],
+  expertise: [
+    { value: 'anxiety-disorders', label: 'Anxiety disorders', sortOrder: 1, isActive: true, conditions: ['anxiety', 'panic-attacks'] },
+    { value: 'addiction', label: 'Addiction', sortOrder: 2, isActive: true, conditions: ['addiction'] },
+  ],
   method: [{ value: 'cbt', label: 'CBT', sortOrder: 1, isActive: true }, { value: 'act', label: 'ACT', sortOrder: 2, isActive: true }],
 };
 
-test('seven panes in the rail order; four chips; 12 a batch', () => {
-  expect(PANES.map((p) => p.label)).toEqual(['Conditions', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
-  expect(CHIPS.map((c) => c.label)).toEqual(['Expertise', 'Language', 'Availability', 'Price']);
+test('seven panes in the rail order (D5.1: Concerns, then Expertise; no Conditions); four chips; 12 a batch', () => {
+  expect(PANES.map((p) => p.label)).toEqual(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
+  expect(PANES.map((p) => p.id)).toEqual(['expertise', 'qualification', 'approach', 'language', 'availability', 'price', 'mode']);
+  expect(CHIPS.map((c) => c.label)).toEqual(['Concerns', 'Language', 'Availability', 'Price']);
   expect(BATCH).toBe(12);
 });
 
-test('buildPanes: each pane its options; Expertise ends with "Child & teen"', () => {
+test('buildPanes: each pane its options; Concerns ends with "Child & teen"; Expertise only what someone has', () => {
   const panes = buildPanes(cards, vocab);
   const by = Object.fromEntries(panes.map((p) => [p.id, p.options.map((o) => o.label)]));
-  expect(by.condition).toEqual(['Anxiety', 'Depression']);
+  expect(by.condition).toBeUndefined();
   expect(by.expertise).toEqual(['Anxiety disorders', 'Addiction', 'Child & teen']);
+  expect(by.qualification).toEqual(['Psychiatrist', 'MBBS', 'MD']);
+  expect(panes.find((p) => p.id === 'qualification').options.map((o) => o.group)).toEqual(['Role', 'Degree', 'Degree']);
   expect(by.approach).toEqual(['CBT', 'ACT']);
   expect(by.language).toEqual(expect.arrayContaining(['Malayalam', 'English', 'Hindi']));
   expect(by.mode).toEqual(['Online', 'In person']);
@@ -33,24 +39,37 @@ test('buildPanes: each pane its options; Expertise ends with "Child & teen"', ()
 
 test('knownSelection keeps known values (by value or label, any case) and drops the rest', () => {
   const panes = buildPanes(cards, vocab);
-  expect(knownSelection({ condition: ['Anxiety', 'ocd'], language: ['malayalam'], expertise: ['child-teen', 'Child & teen'], tab: ['x'] }, panes))
-    .toEqual({ condition: ['anxiety'], language: ['Malayalam'], expertise: ['child-teen'] });
+  expect(knownSelection({ condition: ['Anxiety', 'ocd'], language: ['malayalam'], expertise: ['child-teen', 'Child & teen'], qualification: ['role-psychiatrist', 'degree-phd'], tab: ['x'] }, panes))
+    .toEqual({ language: ['Malayalam'], expertise: ['child-teen'], qualification: ['role-psychiatrist'] });
   expect(knownSelection({ price: ['nope'] }, panes)).toEqual({});
   expect(knownSelection({}, panes)).toEqual({});
 });
 
-test('urlSelection: a concern under Conditions, else under Expertise, else Any', () => {
+test('D5.1 concernsForConditions: an old condition becomes the concerns that list it, or the concern it names; else nothing', () => {
   const panes = buildPanes(cards, vocab);
-  expect(urlSelection({ selection: { condition: ['anxiety'] }, concern: 'anxiety' }, panes)).toEqual({ condition: ['anxiety'] });
-  expect(urlSelection({ selection: { condition: ['addiction'] }, concern: 'addiction' }, panes)).toEqual({ expertise: ['addiction'] });
-  expect(urlSelection({ selection: { condition: ['grief'] }, concern: 'grief' }, panes)).toEqual({});
-  expect(urlSelection({ selection: { language: ['English'] } }, panes)).toEqual({ language: ['English'] });
+  expect(concernsForConditions(['anxiety'], panes, vocab)).toEqual(['anxiety-disorders']);
+  expect(concernsForConditions(['Panic_Attacks'], panes, vocab)).toEqual(['anxiety-disorders']);
+  expect(concernsForConditions(['Addiction'], panes, vocab)).toEqual(['addiction']);
+  expect(concernsForConditions(['grief', ''], panes, vocab)).toEqual([]);
+  // Without the vocabulary's mapping, only a condition that names a concern itself.
+  expect(concernsForConditions(['anxiety', 'addiction'], panes, {})).toEqual(['addiction']);
+});
+
+test('urlSelection: old ?condition= / ?concern= values join Concerns where they match, else Any', () => {
+  const panes = buildPanes(cards, vocab);
+  expect(urlSelection({ selection: {}, concern: 'anxiety', conditions: ['anxiety'] }, panes, vocab)).toEqual({ expertise: ['anxiety-disorders'] });
+  expect(urlSelection({ selection: { expertise: ['addiction'] }, conditions: ['anxiety', 'addiction'] }, panes, vocab))
+    .toEqual({ expertise: ['addiction', 'anxiety-disorders'] });
+  expect(urlSelection({ selection: {}, conditions: ['grief'] }, panes, vocab)).toEqual({});
+  expect(urlSelection({ selection: { language: ['English'] } }, panes, vocab)).toEqual({ language: ['English'] });
+  expect(urlSelection({ selection: { condition: ['anxiety'] } }, panes, vocab)).toEqual({});
 });
 
 test('eventValue: the labels, "Any" when cleared, at most 60 characters, no markup', () => {
   const panes = buildPanes(cards, vocab);
-  expect(eventValue({ condition: ['anxiety', 'depression'] }, 'condition', panes)).toBe('Anxiety, Depression');
-  expect(eventValue({}, 'condition', panes)).toBe('Any');
+  expect(eventValue({ expertise: ['anxiety-disorders', 'addiction'] }, 'expertise', panes)).toBe('Anxiety disorders, Addiction');
+  expect(eventValue({ qualification: ['role-psychiatrist', 'degree-md'] }, 'qualification', panes)).toBe('Psychiatrist, MD');
+  expect(eventValue({}, 'expertise', panes)).toBe('Any');
   const long = [{ id: 'x', label: 'X', options: [{ value: 'a', label: `<b>${'a'.repeat(80)}</b>` }] }];
   const v = eventValue({ x: ['a'] }, 'x', long);
   expect(v.length).toBeLessThanOrEqual(60);
@@ -63,6 +82,8 @@ test('hasListingFilters: only the listing\'s own parameters count', () => {
   expect(hasListingFilters('?language=Malayalam')).toBe(true);
   expect(hasListingFilters('?q=anx')).toBe(true);
   expect(hasListingFilters('?concern=anxiety')).toBe(true);
+  expect(hasListingFilters('?condition=anxiety')).toBe(true);
+  expect(hasListingFilters('?qualification=role-psychiatrist')).toBe(true);
   expect(hasListingFilters('?q=%20')).toBe(false);
 });
 
@@ -75,4 +96,5 @@ test('pendingScript marks <html> for a filtered URL only', () => {
   expect(run('')).toBe(false);
   expect(run('?tab=1')).toBe(false);
   expect(run('?expertise=child-teen')).toBe(true);
+  expect(run('?condition=anxiety')).toBe(true);
 });

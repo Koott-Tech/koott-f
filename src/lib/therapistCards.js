@@ -8,12 +8,13 @@
  *   toListCard(p)  the shared TherapistCard's shape (composites/TherapistCard),
  *                  drawn by Home and the therapist listing, plus what their
  *                  filters and search read (rawTags, expertise, methods, modes,
- *                  specialist, childTeen)
+ *                  specialist, childTeen, qualifications)
  */
 
 import { introOf } from '@/components/TherapistCard';
 import { profileSlug, therapistSlug } from '@/lib/therapistSlug';
 import { isChildTeen } from '@/lib/filters/childTeen';
+import { qualificationsOf } from '@/lib/filters/qualifications';
 
 /**
  * Map an API psychologist onto the old card's shape (moved here from
@@ -79,6 +80,8 @@ export function toListCard(p) {
     modes: list(p.session_modes).length ? list(p.session_modes).map(String) : ['online'],
     specialist: p.specialist_category || null,
     childTeen: isChildTeen(p),
+    // The Expertise pane's Role and Degree (D5.1, F2): { roles, degrees }.
+    qualifications: qualificationsOf(p),
   };
 }
 

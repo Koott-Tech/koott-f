@@ -25,8 +25,8 @@ const person = (id, first, over = {}) => ({
 const INITIAL = {
   list: [
     person('t1', 'Meera', { expertise: ['anxiety-disorders'], price: 1200 }),
-    person('t2', 'Arun', { languages: ['Malayalam', 'Hindi'], price: 2200 }),
-    person('t3', 'Devi', { expertise: ['depressive-disorders'] }),
+    person('t2', 'Arun', { languages: ['Malayalam', 'Hindi'], price: 2200, qualifications: { roles: ['Psychiatrist'], degrees: ['MBBS', 'MD'] } }),
+    person('t3', 'Devi', { expertise: ['depressive-disorders'], qualifications: { roles: ['Clinical Psychologist'], degrees: ['M.Phil'] } }),
   ],
   order: [
     { id: 't1', nextAvailableAt: null, slotsOnDay: null, availability: { today: true, tomorrow: true, thisWeek: true } },
@@ -90,12 +90,12 @@ test('a chip opens its pane; Apply narrows the cards in place and sends one even
   expect(names()).toEqual(['Arun Nair']);
 });
 
-test('Concerns (the Expertise pane) and Availability match the 3.13 data; nobody left: Show everyone clears', async () => {
+test('Concerns and Availability match the 3.13 data; nobody left: Show everyone clears', async () => {
   render(<Home initial={INITIAL} />);
-  // D2.3: Concerns opens the pane the sheet still calls Expertise (homeChips).
+  // D5.1: Concerns opens the Concerns pane (today's Expertise list, F1).
   await userEvent.click(within(chips()).getByRole('button', { name: 'Concerns' }));
   let sheet = await screen.findByRole('dialog', { name: 'Filters' });
-  expect(within(sheet).getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
+  expect(within(sheet).getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Anxiety disorders' }));
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Depressive disorders' }));
   await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
@@ -114,7 +114,7 @@ test('Concerns (the Expertise pane) and Availability match the 3.13 data; nobody
   sheet = await screen.findByRole('dialog', { name: 'Filters' });
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Tomorrow' }));
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Today' }));
-  await userEvent.click(within(sheet).getByRole('tab', { name: 'Expertise' }));
+  await userEvent.click(within(sheet).getByRole('tab', { name: 'Concerns' }));
   await userEvent.click(within(sheet).getByRole('checkbox', { name: 'Anxiety disorders' }));
   await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
@@ -125,14 +125,36 @@ test('Concerns (the Expertise pane) and Availability match the 3.13 data; nobody
   expect(readHomeFilters()).toEqual({});
 });
 
-test('D2.3: the chips in F3 order, the search hint; Expertise opens the whole sheet until D5 adds its pane', async () => {
+test('D2.3: the chips in F3 order, the search hint; D5.1: Expertise opens its Role / Degree pane', async () => {
   render(<Home initial={INITIAL} />);
   expect(within(chips()).getAllByRole('button').map((b) => b.textContent))
     .toEqual(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
   expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search for therapists… concerns… conditions…');
   await userEvent.click(within(chips()).getByRole('button', { name: 'Expertise' }));
-  const sheet = await screen.findByRole('dialog', { name: 'Filters' });
-  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Expertise', 'Languages', 'Availability', 'Price']);
+  let sheet = await screen.findByRole('dialog', { name: 'Filters' });
+  expect(within(sheet).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Concerns', 'Expertise', 'Languages', 'Availability', 'Price']);
+  expect(within(sheet).getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
+  // Only what the listed therapists have, Role first, in koott-b's order.
+  const role = within(sheet).getByRole('group', { name: 'Role' });
+  const degree = within(sheet).getByRole('group', { name: 'Degree' });
+  expect(within(role).getAllByRole('checkbox').map((c) => c.closest('label').textContent)).toEqual(['Clinical Psychologist', 'Psychiatrist']);
+  expect(within(degree).getAllByRole('checkbox').map((c) => c.closest('label').textContent)).toEqual(['M.Phil', 'MBBS', 'MD']);
+  // OR within Role; AND with Degree.
+  await userEvent.click(within(role).getByRole('checkbox', { name: 'Clinical Psychologist' }));
+  await userEvent.click(within(role).getByRole('checkbox', { name: 'Psychiatrist' }));
+  await userEvent.click(within(degree).getByRole('checkbox', { name: 'MD' }));
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
+  expect(names()).toEqual(['Arun Nair']);
+  expect(within(chips()).getByRole('button', { name: 'Expertise · 3' })).toHaveAttribute('data-active');
+  expect(readHomeFilters()).toEqual({ qualification: ['role-clinical-psychologist', 'role-psychiatrist', 'degree-md'] });
+  // Unticking the degree: either role.
+  await userEvent.click(within(chips()).getByRole('button', { name: 'Expertise · 3' }));
+  sheet = await screen.findByRole('dialog', { name: 'Filters' });
+  await userEvent.click(within(sheet).getByRole('checkbox', { name: 'MD' }));
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Apply Filter' }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
+  expect(names()).toEqual(['Arun Nair', 'Devi Nair']);
 });
 
 test('D2.3: Consult a therapist scrolls to the list in place; the URL keeps no hash', async () => {

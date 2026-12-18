@@ -46,10 +46,10 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('a chip opens the sheet on its pane; ticking then closing changes nothing', async () => {
-        await chips.getByRole('button', { name: 'Expertise' }).click();
+        await chips.getByRole('button', { name: 'Concerns' }).click();
         await expect(sheet).toBeVisible();
-        await expect(sheet.getByRole('tab')).toHaveText(['Conditions', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
-        await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
+        await expect(sheet.getByRole('tab')).toHaveText(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
+        await expect(sheet.getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
         await sheet.locator('label', { hasText: 'Child & teen' }).click();
         await page.keyboard.press('Escape');
         await expect(sheet).toBeHidden();
@@ -58,7 +58,7 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('Apply filters the list, writes the URL, counts the chip, greens "Filters"', async () => {
-        await chips.getByRole('button', { name: 'Expertise' }).click();
+        await chips.getByRole('button', { name: 'Concerns' }).click();
         await expect(sheet.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search for therapists');
         await sheet.locator('label', { hasText: 'Child & teen' }).click();
         await scanScreen(page, `Listing · filter sheet @${width}`, { include: '[role="dialog"]' });
@@ -66,25 +66,28 @@ for (const width of [390, 1280]) {
         await expect(sheet).toBeHidden();
         await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
         await expect.poll(() => search(page)).toBe('?expertise=child-teen');
-        await expect(chips.getByRole('button', { name: 'Expertise · 1' })).toHaveAttribute('data-active', '');
+        await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active', '');
         await expect(chips.getByRole('button', { name: 'Filters' })).toHaveAttribute('data-active', '');
       });
 
       await test.step('a reload keeps the filters', async () => {
         await page.reload();
         await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
-        await expect(chips.getByRole('button', { name: 'Expertise · 1' })).toBeVisible();
+        await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toBeVisible();
       });
 
       await test.step('nobody matches: the empty state; its button clears every filter', async () => {
         await chips.getByRole('button', { name: 'Filters' }).click();
         // "Filters" opens on the first pane with something applied.
-        await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
-        await sheet.getByRole('tab', { name: 'Conditions' }).click();
-        await sheet.locator('label', { hasText: /^Anxiety$/ }).click();
+        await expect(sheet.getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
+        // D5.1: Expertise (Role / Degree) ANDs with Concerns.
+        await sheet.getByRole('tab', { name: 'Expertise' }).click();
+        await expect(sheet.getByRole('group', { name: 'Role' })).toBeVisible();
+        await expect(sheet.getByRole('group', { name: 'Degree' })).toBeVisible();
+        await sheet.locator('label', { hasText: /^Psychiatrist$/ }).click();
         await sheet.getByRole('button', { name: 'Apply Filter' }).click();
         await expect(page.getByText('No therapists match these filters.')).toBeVisible();
-        await expect.poll(() => search(page)).toBe('?condition=anxiety&expertise=child-teen');
+        await expect.poll(() => search(page)).toBe('?expertise=child-teen&qualification=role-psychiatrist');
         await scanScreen(page, `Listing · empty @${width}`);
         await page.getByRole('button', { name: 'Clear all filters' }).click();
         await expect.poll(() => names(page)).toEqual(ALL);
@@ -92,7 +95,7 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('Clear All then Apply empties the URL', async () => {
-        await chips.getByRole('button', { name: 'Expertise' }).click();
+        await chips.getByRole('button', { name: 'Concerns' }).click();
         await sheet.locator('label', { hasText: 'Child & teen' }).click();
         await sheet.getByRole('button', { name: 'Apply Filter' }).click();
         await expect.poll(() => search(page)).toBe('?expertise=child-teen');

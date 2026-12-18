@@ -35,11 +35,12 @@ for (const width of [390, 1280]) {
         await expect(page.locator('[data-hero-line="on"]')).toHaveText('Stress less');
       });
 
-      // D2.3: Concerns opens the pane the sheet still calls Expertise (homeChips).
-      await test.step('the Concerns chip opens the sheet on Expertise; ticks change only the draft', async () => {
+      // D5.1: Concerns opens the Concerns pane (today's Expertise list, F1).
+      await test.step('the Concerns chip opens the sheet on Concerns; ticks change only the draft', async () => {
         await chips.getByRole('button', { name: 'Concerns' }).click();
         await expect(sheet).toBeVisible();
-        await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
+        await expect(sheet.getByRole('tab')).toHaveText(['Concerns', 'Expertise', 'Languages', 'Availability', 'Price']);
+        await expect(sheet.getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
         await expect(sheet.getByRole('button', { name: 'Clear All' })).toBeDisabled();
         await expect(sheet.getByRole('button', { name: 'Apply Filter' })).toBeDisabled();
         await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();
@@ -62,7 +63,7 @@ for (const width of [390, 1280]) {
 
       await test.step('Filters reopens on the applied pane; Clear All then Apply brings everyone back', async () => {
         await chips.getByRole('button', { name: 'Filters' }).click();
-        await expect(sheet.getByRole('tab', { name: 'Expertise' })).toHaveAttribute('aria-selected', 'true');
+        await expect(sheet.getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
         await sheet.getByRole('button', { name: 'Clear All' }).click();
         await expect(sheet).toBeVisible();
         await expect(page.locator('[data-therapist-card]')).toHaveCount(2);

@@ -10,8 +10,8 @@
  * visually hidden), the search, the FilterChipRow (sticky under the bar),
  * "Resume your booking" when this browser has a draft, the TherapistGrid, then
  * "Load more" or the end-of-list line. The chips open one staged FilterSheet
- * with seven panes (Conditions, Expertise, Approaches, Languages, Availability,
- * Price, Mode).
+ * with seven panes (Concerns, Expertise (Role and Degree, D5.1), Approaches,
+ * Languages, Availability, Price, Mode).
  *
  * Data (AD-5, AD-6): the server sends the list, the admin's "Booking-page
  * order" and the vocabularies inside the page (lib/listingTherapists), the same
@@ -71,7 +71,7 @@ const ORDER_STALE_MS = 2 * 60 * 1000;
 /** The search is written to the URL (and search_used sent) once typing pauses this long. */
 const SEARCH_SETTLE_MS = 600;
 
-const NO_URL = { selection: {}, query: '', concern: '' };
+const NO_URL = { selection: {}, query: '', concern: '', conditions: [] };
 
 const listOf = (res) => res?.data?.psychologists || res?.psychologists || (Array.isArray(res?.data) ? res.data : null);
 
@@ -113,7 +113,7 @@ export default function Listing({ initial = null }) {
   const [urlSearch, setUrlSearch] = useState(null); // null until the browser has read the URL
   const fromUrl = useMemo(() => (urlSearch === null ? NO_URL : parseListingSearch(urlSearch)), [urlSearch]);
   const [own, setOwn] = useState(null); // { applied, query } once changed here
-  const applied = useMemo(() => (own ? own.applied : urlSelection(fromUrl, panes)), [own, fromUrl, panes]);
+  const applied = useMemo(() => (own ? own.applied : urlSelection(fromUrl, panes, initial?.vocab)), [own, fromUrl, panes, initial?.vocab]);
   const query = own ? own.query : fromUrl.query;
   const [sheet, setSheet] = useState({ open: false, on: null });
   const [reveal, setReveal] = useState(null);
