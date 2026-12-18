@@ -41,7 +41,8 @@ for (const width of [390, 1280]) {
         await expect(page.getByText('Meera Nair', { exact: true }).first()).toBeVisible();
         await expect(page.locator('[data-therapist-card]')).toHaveCount(3);
         await expect(page.getByRole('group', { name: 'Filters' }).getByRole('button'))
-          .toHaveText(['Filters', 'Expertise', 'Language', 'Availability', 'Price']);
+          // D8: the ad landing uses the site's one filter, so its chips are F3's.
+          .toHaveText(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
         await scanScreen(page, `Online therapy @${width}`, { include: '[data-k-skin="dec12"] > :not(#therapists)' });
       });
 
@@ -69,8 +70,9 @@ for (const width of [390, 1280]) {
         await expect.poll(cardOffset).toBeGreaterThanOrEqual(0);
       });
 
-      await test.step('the Expertise chip opens the sheet; Apply opens the listing with the filter in its URL', async () => {
-        await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'Expertise' }).click();
+      // D5.1: the old Expertise list is the Concerns pane (URL key `expertise` kept); Expertise is now role and degree.
+      await test.step('the Concerns chip opens the sheet; Apply opens the listing with the filter in its URL', async () => {
+        await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'Concerns' }).click();
         const sheet = page.getByRole('dialog', { name: 'Filters' });
         await expect(sheet).toBeVisible();
         await sheet.locator('label', { hasText: 'Anxiety disorders' }).click();

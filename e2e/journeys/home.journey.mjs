@@ -39,7 +39,8 @@ for (const width of [390, 1280]) {
       await test.step('the Concerns chip opens the sheet on Concerns; ticks change only the draft', async () => {
         await chips.getByRole('button', { name: 'Concerns' }).click();
         await expect(sheet).toBeVisible();
-        await expect(sheet.getByRole('tab')).toHaveText(['Concerns', 'Expertise', 'Languages', 'Availability', 'Price']);
+        // D2.6: Home's sheet is the listing's, every pane of FILTER_PANES (D5.1).
+        await expect(sheet.getByRole('tab')).toHaveText(['Concerns', 'Expertise', 'Approaches', 'Languages', 'Availability', 'Price', 'Mode']);
         await expect(sheet.getByRole('tab', { name: 'Concerns' })).toHaveAttribute('aria-selected', 'true');
         await expect(sheet.getByRole('button', { name: 'Clear All' })).toBeDisabled();
         await expect(sheet.getByRole('button', { name: 'Apply Filter' })).toBeDisabled();

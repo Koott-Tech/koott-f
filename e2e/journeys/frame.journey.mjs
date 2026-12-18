@@ -407,7 +407,8 @@ test.describe('the footer shows what staff publish (story 2.2, requirements 1 an
           await expect(footer.getByText(e.unsafe.label)).toHaveCount(0);
           await expect(footer.locator('a[href^="javascript:" i]')).toHaveCount(0);
           // One heading per section with a live link, in Figma's two columns; email and WhatsApp from lib/contact, no pills.
-          await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Services', 'About Koott', 'Links', 'Locations', 'Conditions', 'Resources']);
+          // D6.4 put Experts and Treatment Approaches live, so their sections show (D1.3's list).
+          await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Experts', 'Services', 'About Koott', 'Links', 'Locations', 'Treatment Approaches', 'Conditions', 'Resources']);
           await expect(footer.getByRole('link', { name: 'Chat with us', exact: true })).toHaveCount(0);
           await expect(footer.getByRole('link', { name: 'care@koott.in', exact: true })).toHaveCount(1);
         });

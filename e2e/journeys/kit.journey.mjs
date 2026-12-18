@@ -208,7 +208,8 @@ for (const width of [390, 1280]) {
         await expect(demo.getByRole('list', { name: 'Sessions' })).toBeVisible();
       });
 
-      await test.step('reduced motion: Skeleton is still, press and toast are instant', async () => {
+      // D7b (MOTION.md rule 7): under reduced motion the toast keeps its fade and drops only the movement.
+      await test.step('reduced motion: Skeleton is still, press is instant, the toast only fades', async () => {
         const skeleton = page.getByTestId('skeleton-demo').locator('span[aria-hidden="true"]').first();
         expect(await skeleton.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
         const press = await page.getByTestId('width-demo').evaluate((el) => getComputedStyle(el).transitionDuration);
@@ -216,7 +217,7 @@ for (const width of [390, 1280]) {
         await page.getByRole('button', { name: 'Show a toast' }).click();
         const toast = page.getByRole('region', { name: /Notifications/ }).getByText('Link copied');
         await expect(toast).toBeVisible();
-        expect(await toast.evaluate((el) => getComputedStyle(el.closest('[role="alertdialog"], [class*="toast"]')).animationName)).toBe('none');
+        expect(await toast.evaluate((el) => getComputedStyle(el.closest('[role="alertdialog"], [class*="toast"]')).animationName)).toMatch(/toast-fade-in$/);
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
@@ -536,7 +537,8 @@ for (const width of [390, 1280]) {
 
       await test.step('SiteFooter: the sections with live links, WhatsApp and email', async () => {
         const footer = page.getByTestId('footer-demo').locator('footer');
-        await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Services', 'About Koott', 'Links', 'Locations', 'Conditions', 'Resources']);
+        // D6.4 put Experts and Treatment Approaches live, so their sections show (D1.3's list).
+        await expect(footer.getByRole('heading', { level: 2 })).toHaveText(['Experts', 'Services', 'About Koott', 'Links', 'Locations', 'Treatment Approaches', 'Conditions', 'Resources']);
         expect(await footer.getByRole('link').count()).toBeGreaterThan(30);
         await expect(footer.getByRole('link', { name: 'WhatsApp +91 86060 40400' })).toBeVisible();
         await expect(footer.getByRole('link', { name: 'care@koott.in' })).toBeVisible();
@@ -637,7 +639,7 @@ for (const width of [390, 1280]) {
         expect(box.width).toBeGreaterThan(300);
       });
 
-      await test.step('StoryViewer: ✕, segments and mute, the 52 px photo on its lime ring, Book a session; the video viewer', async () => {
+      await test.step('StoryViewer: ✕, segments and mute, the 44 px photo in its 52 px ring, Book a session; the video viewer', async () => {
         const demo = page.getByTestId('story-viewer-demo');
         await demo.scrollIntoViewIfNeeded();
         await demo.getByRole('button', { name: 'Open the story viewer' }).click();
@@ -648,8 +650,11 @@ for (const width of [390, 1280]) {
         await expect(story.getByRole('button', { name: 'Back' })).toHaveCount(0);
         const avatar = story.locator('img[src="/avatars/maria-lubin.webp"]');
         const box = await avatar.boundingBox();
-        expect(Math.round(box.width)).toBe(52);
-        expect(await avatar.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px');
+        // D2.2 (Figma 10280:28326): a 52 px ring with a 2 px border round the 44 px photo.
+        expect(Math.round(box.width)).toBe(44);
+        const ring = avatar.locator('xpath=..');
+        expect(Math.round((await ring.boundingBox()).width)).toBe(52);
+        expect(await ring.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px');
         await expect(story.getByText('A short hello')).toBeVisible();
         await story.getByRole('button', { name: 'Book a session' }).click();
         await expect(story).toBeHidden();
@@ -663,7 +668,8 @@ for (const width of [390, 1280]) {
         await page.keyboard.press('Escape');
         await expect(video).toBeHidden();
         await demo.getByRole('button', { name: 'Open the story viewer' }).click();
-        await page.getByRole('dialog', { name: 'Meera Nair — story' }).getByRole('button', { name: 'Back' }).click();
+        // D3.4: the viewer's left button is ✕ (Close); it has no Back.
+        await page.getByRole('dialog', { name: 'Meera Nair — story' }).getByRole('button', { name: 'Close' }).first().click();
         await expect(page.getByRole('dialog', { name: 'Meera Nair — story' })).toBeHidden();
       });
 

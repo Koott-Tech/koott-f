@@ -25,8 +25,9 @@ test('the 68 pages as the server sends them match the parity fixture (live koott
     if (res.status() !== 200) { diffs.push(`${want.url}: status ${res.status()}`); continue; }
     const html = await res.text();
     const got = extractParity(html);
-    // A condition page carries its therapists in the server HTML (the mock's first is Meera Nair).
-    if (got.ldTypes.includes('MedicalWebPage') && !html.includes('Meera Nair')) diffs.push(`${want.url}: no therapist card in the server HTML`);
+    // A condition page carries its therapists in the server HTML. Since D6.3 they are the ones
+    // whose Concerns match the page (else any), so the first need not be Meera Nair.
+    if (got.ldTypes.includes('MedicalWebPage') && !html.includes('data-therapist-card')) diffs.push(`${want.url}: no therapist card in the server HTML`);
     const held = want.held || {};
     for (const d of parityDiffs(want, got)) {
       if (!Object.keys(held).some((field) => d.startsWith(`${field}:`))) diffs.push(`${want.url} ${d}`);
