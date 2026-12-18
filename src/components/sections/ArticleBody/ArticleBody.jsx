@@ -94,7 +94,7 @@ function Block({ block }) {
 export function ArticleBody({ blocks = [], html, look, className }) {
   const cls = clsx(look === 'article' ? styles.article : styles.prose, className);
   if (typeof html === 'string') {
-    // eslint-disable-next-line react/no-danger -- sanitised by lib/sanitizeHtml (allow-list) before it gets here
+    // `html` is sanitised by lib/sanitizeHtml (the allow-list) before it gets here.
     return <div className={cls} dangerouslySetInnerHTML={{ __html: html }} />;
   }
   return (
