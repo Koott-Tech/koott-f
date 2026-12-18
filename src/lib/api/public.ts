@@ -19,7 +19,7 @@ import { read } from './read';
 import { request, type RequestOptions } from './request';
 import { TAG, type Tag } from './tags';
 import type {
-  BlogPagination, BlogPost, BlogTopic, Career, CuratedReviews, Envelope, EventPage, TagOptions, TherapistDetails, TherapistList, TherapistOrder, TherapistPackages,
+  BlogPagination, BlogPost, BlogTopic, Career, CuratedReviews, Envelope, EventPage, PlanList, TagOptions, TherapistDetails, TherapistList, TherapistOrder, TherapistPackages,
 } from './types';
 
 /** How a server component wants a read cached (all optional; the browser passes nothing). */
@@ -137,6 +137,19 @@ export const reviews = {
    */
   list: read('public', '/public/reviews', (o?: ReadOptions) =>
     request<Envelope<CuratedReviews>>('/public/reviews', readOptions(o, TAG.pages))),
+};
+
+// ---- plans (koott-b 8.1, migration 0047; read by /plans-pricing) ----------------
+
+export const plans = {
+  /**
+   * GET /plans — the plans on sale, in the page's order, each with koott-b's
+   * `buyable` (`{ ready, plans }`; `ready: false` and no plans before 0047).
+   * Tagged `plans`: every staff create, change and retire clears it.
+   * Server pages read it through lib/plans (readPlans), with { revalidate: 300 }.
+   */
+  list: read('public', '/plans', (o?: ReadOptions) =>
+    request<Envelope<PlanList>>('/plans', readOptions(o, TAG.plans))),
 };
 
 // ---- GST on a booking (koott-b 3.14; read by Booking's Review, story 3.3) ----------
@@ -380,5 +393,5 @@ export const newsletter = {
     }),
 };
 
-export const publicApi = { therapists, tags, reviews, tax, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
+export const publicApi = { therapists, tags, reviews, plans, tax, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
 export default publicApi;

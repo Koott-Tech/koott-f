@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Field, Fields, ListEditor, tidy, CMS_FIELDS_CSS } from '@/components/cms/CmsFields';
 import { mergeSiteContent } from '@/lib/siteContent';
 import KoottHome from '@/components/KoottHome';
@@ -30,6 +31,9 @@ import FAQ_DEFAULTS, { faqFromStored } from '@/data/faqContent';
 import { PRICING_DEFAULTS } from '@/data/pricingPlans';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
 import { cmsPagesApi } from '@/lib/api/staff';
+import { publicApi } from '@/lib/api/public';
+import { useApi } from '@/lib/api/useApi';
+import { useOptionalAuth } from '@/contexts/AuthContext';
 
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -219,18 +223,6 @@ const FAQ_SECTIONS = [
 
 const PRICING_SECTIONS = [
   { key: 'intro', label: 'Intro', fields: [heading, { k: 'lead', label: 'Intro line', t: 'textarea', rows: 3 }] },
-  {
-    key: 'plans', label: 'Plans',
-    rootList: [
-      { k: 'id', label: 'ID (unique, no spaces)' },
-      { k: 'name', label: 'Plan name' },
-      { k: 'price', label: 'Price (₹) — leave empty for “Contact us”', t: 'number', nullable: true },
-      { k: 'unit', label: 'Unit, e.g. per session' },
-      { k: 'note', label: 'Note' },
-      { k: 'features', label: 'Features (one per line)', t: 'strings', rows: 4 },
-      { k: 'highlight', label: 'Highlight this plan', t: 'checkbox' },
-    ],
-  },
   { key: 'fine', label: 'Fine print', rootText: true, textarea: true },
 ];
 
@@ -257,11 +249,45 @@ const FOOTER_SECTIONS = [
   { key: 'helpline', label: 'Helpline line', rootText: true, textarea: true },
 ];
 
+/**
+ * The Pricing preview: the editor's intro and fine print with the plans the site
+ * shows (GET /api/plans, the same public read the page makes), so it matches
+ * the site. Marketing may not read /admin/plans, so the public list is used.
+ */
+function PricingPreview({ content }) {
+  const { data } = useApi(publicApi.plans.list);
+  const plans = data?.data?.plans || [];
+  return <PricingPage content={{ ...content, plans }} />;
+}
+
+/** In place of the old Plans section: where plans are edited (a link for admins, who may open it). */
+function PlansElsewhere() {
+  const role = useOptionalAuth()?.user?.role;
+  const admin = role === 'admin' || role === 'superadmin';
+  return (
+    <div className="spe-sec">
+      <div className="spe-sec-in">
+        <p className="spe-note">{admin ? <Link href="/admin/plans">Plans are edited in Plans.</Link> : 'Plans are edited in Plans.'}</p>
+      </div>
+    </div>
+  );
+}
+
+/** The stored keys a page keeps untouched on save (keys its editor no longer shows). */
+const keptOf = (page, stored) => Object.fromEntries((page.keepStored || [])
+  .filter((k) => stored && typeof stored === 'object' && stored[k] !== undefined)
+  .map((k) => [k, stored[k]]));
+
 export const SITE_PAGES = {
   home: { key: 'site_home', label: 'Home', path: '/', defaults: HOME_DEFAULTS, sections: HOME_SECTIONS, Preview: ({ content }) => <KoottHome content={content} /> },
   about: { key: 'site_about', label: 'About us', path: '/about-us', defaults: ABOUT_DEFAULTS, sections: ABOUT_SECTIONS, Preview: ({ content }) => <AboutPage content={aboutFromStored(content)} /> },
   faq: { key: 'site_faq', label: 'FAQ', path: '/faq', defaults: FAQ_DEFAULTS, sections: FAQ_SECTIONS, Preview: ({ content }) => <FaqPage content={faqFromStored(content)} /> },
-  pricing: { key: 'site_pricing', label: 'Plans & pricing', path: '/plans-pricing', defaults: PRICING_DEFAULTS, sections: PRICING_SECTIONS, Preview: ({ content }) => <PricingPage content={content} /> },
+  // Story 8.1: the plans are koott-b data, edited on /admin/plans; this page edits the intro and fine print only.
+  // A `plans` list the old editor stored is kept as it is on every save (keepStored), never deleted.
+  pricing: {
+    key: 'site_pricing', label: 'Plans & pricing', path: '/plans-pricing', defaults: PRICING_DEFAULTS, sections: PRICING_SECTIONS,
+    keepStored: ['plans'], Notice: PlansElsewhere, Preview: PricingPreview,
+  },
   footer: { key: 'site_footer', label: 'Footer', path: null, defaults: DEFAULT_FOOTER, sections: FOOTER_SECTIONS, Preview: ({ content }) => <SiteFooterView content={footerContent(content)} /> },
 };
 
@@ -291,6 +317,8 @@ export default function SitePageEditor({ pageId, onBack }) {
   const [draftInfo, setDraftInfo] = useState({ hasDraft: false, draftUpdatedBy: null, publishedAt: null });
   const [history, setHistory] = useState(null); // null = panel closed
   const [busy, setBusy] = useState('');
+  // What the stored object holds that this editor doesn't show (keepStored), saved back as it was.
+  const [kept, setKept] = useState({});
 
   useEffect(() => {
     if (!page) return undefined;
@@ -308,7 +336,10 @@ export default function SitePageEditor({ pageId, onBack }) {
           setDraftInfo({ hasDraft: !!d.hasDraft, draftUpdatedBy: d.draftUpdatedBy, publishedAt: d.publishedAt });
         }
       } catch (_) { /* start from the built-in copy */ }
-      if (!off) setContent(clone(mergeSiteContent(page.defaults, stored)));
+      if (!off) {
+        setKept(keptOf(page, stored));
+        setContent(clone(mergeSiteContent(page.defaults, stored)));
+      }
     })();
     return () => { off = true; };
   }, [page]);
@@ -329,7 +360,7 @@ export default function SitePageEditor({ pageId, onBack }) {
   const save = async () => {
     setSaving(true); setMsg(null);
     try {
-      await call('/content', { method: 'PUT', body: { data: tidy(content) } });
+      await call('/content', { method: 'PUT', body: { data: { ...kept, ...tidy(content) } } });
       setDirty(false);
       setDraftInfo((d) => ({ ...d, hasDraft: true }));
       setMsg({ ok: true, text: 'Draft saved. The live page still shows the published version — press Publish when you are ready.' });
@@ -345,7 +376,7 @@ export default function SitePageEditor({ pageId, onBack }) {
     if (!window.confirm('Publish this version? The live website will show it straight away.')) return;
     setBusy('publish'); setMsg(null);
     try {
-      await call('/publish', { body: { data: tidy(content) } });
+      await call('/publish', { body: { data: { ...kept, ...tidy(content) } } });
       setDirty(false);
       setDraftInfo({ hasDraft: false, draftUpdatedBy: null, publishedAt: new Date().toISOString() });
       setMsg({ ok: true, text: 'Published — the live page now shows this version.' });
@@ -362,6 +393,7 @@ export default function SitePageEditor({ pageId, onBack }) {
     try {
       await call('/discard-draft');
       const d = await call('/content', { method: 'GET' });
+      setKept(keptOf(page, d?.published ?? null));
       setContent(clone(mergeSiteContent(page.defaults, d?.published ?? null)));
       setDirty(false);
       setDraftInfo({ hasDraft: false, draftUpdatedBy: null, publishedAt: d?.publishedAt ?? null });
@@ -389,6 +421,7 @@ export default function SitePageEditor({ pageId, onBack }) {
     try {
       await call(`/restore/${id}`);
       const d = await call('/content', { method: 'GET' });
+      setKept(keptOf(page, d?.draft ?? d?.published ?? null));
       setContent(clone(mergeSiteContent(page.defaults, d?.draft ?? d?.published ?? null)));
       setDraftInfo((x) => ({ ...x, hasDraft: true }));
       setHistory(null);
@@ -401,7 +434,7 @@ export default function SitePageEditor({ pageId, onBack }) {
     }
   };
 
-  const { Preview } = page;
+  const { Preview, Notice } = page;
 
   return (
     <div className="spe">
@@ -476,6 +509,7 @@ export default function SitePageEditor({ pageId, onBack }) {
       {!content ? <p className="spe-loading">Loading…</p> : (
         <div className="spe-body">
           <aside className="spe-form">
+            {Notice ? <Notice /> : null}
             {page.sections.map((s) => (
               <details key={s.key} className="spe-sec" open={openKey === s.key}>
                 <summary onClick={(e) => { e.preventDefault(); setOpenKey((k) => (k === s.key ? '' : s.key)); }}>

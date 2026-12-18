@@ -1,17 +1,23 @@
 /**
- * /plans-pricing — the page body is PricingPage; its copy and plans are edited
- * in the admin "Pages → Pricing" editor (site-config `site_pricing`), merged
- * over the defaults in data/pricingPlans.js on every request.
+ * /plans-pricing — the page body is PricingPage. The plans are koott-b data
+ * (story 8.1: GET /api/plans through lib/plans, cached 300 s under the `plans`
+ * tag, cleared by every staff change on /admin/plans); the intro and the fine
+ * print are edited in "Pages → Pricing" (site-config `site_pricing`, read by
+ * lib/pageContent under the `pages` tag) over the defaults in
+ * data/pricingPlans.js. A `plans` list stored in `site_pricing` is ignored.
+ * The page is the same for every visitor: revalidated, never dynamic (AD-5).
  */
 
 import PricingPage from '@/components/PricingPage';
-import { fetchSiteContent } from '@/lib/siteContent';
+import { mergeSiteContent } from '@/lib/siteContent';
+import { readPageContent } from '@/lib/pageContent';
+import { readPlans } from '@/lib/plans';
 import { PRICING_DEFAULTS } from '@/data/pricingPlans';
 
 const SITE = 'https://www.koott.in';
 
-// Read per request so a CMS edit shows up immediately.
-export const dynamic = 'force-dynamic';
+// Rebuilt at most every 5 minutes, and at once when koott-b clears `plans` or `pages`.
+export const revalidate = 300;
 
 export const metadata = {
   title: { absolute: 'Plans & Pricing | Koott' },
@@ -29,6 +35,7 @@ export const metadata = {
 };
 
 export default async function PlansPricingPage() {
-  const content = await fetchSiteContent('site_pricing', PRICING_DEFAULTS);
-  return <PricingPage content={content} />;
+  const [stored, { plans }] = await Promise.all([readPageContent('site_pricing'), readPlans()]);
+  const { intro, fine } = mergeSiteContent(PRICING_DEFAULTS, stored);
+  return <PricingPage content={{ intro, plans, fine }} />;
 }

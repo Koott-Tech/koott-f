@@ -131,6 +131,50 @@ export interface CuratedReviews extends Open {
   reviews: CuratedReview[];
 }
 
+/**
+ * A plan on sale (GET /api/plans, koott-b 8.1, migration 0047). `price` is in
+ * rupees, or null when it is not priced (the page shows "Contact us").
+ * `buyable` is koott-b's word (services/planService.isBuyable): a package with a
+ * price above 0, a number of sessions and a validity. Order = the page's order.
+ */
+export interface Plan {
+  slug: string;
+  name: string;
+  kind: 'per_session' | 'package';
+  price: number | null;
+  unit: string;
+  note: string;
+  features: string[];
+  highlight: boolean;
+  session_count: number | null;
+  validity_days: number | null;
+  buyable: boolean;
+}
+
+/** GET /api/plans: `ready: false` (and no plans) only before 0047 is on that database. */
+export interface PlanList extends Open {
+  ready: boolean;
+  plans: Plan[];
+}
+
+/** The plan status staff set (GET /api/admin/plans). */
+export type PlanStatus = 'draft' | 'on_sale' | 'retired';
+
+/** What a package still lacks before it can be sold (staff only), in this order. */
+export type PlanMissing = 'price' | 'sessions' | 'validity';
+
+/** A plan as staff see it (GET / POST / PUT /api/admin/plans). */
+export interface StaffPlan extends Plan {
+  id: string;
+  therapist_types: string[];
+  status: PlanStatus;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+  updated_by: string | null;
+  missing: PlanMissing[];
+}
+
 export interface TherapistOrder extends Open {
   order: TherapistOrderEntry[];
 }

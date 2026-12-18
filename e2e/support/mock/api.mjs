@@ -40,6 +40,7 @@ import {
 } from './fixtures/staffTherapists.mjs';
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
 import { validateCoupon } from './fixtures/coupons.mjs';
+import { adminPlans, adminTags, createPlan, publicPlans, retirePlan, updatePlan } from './fixtures/plans.mjs';
 import { inboundLead, workshopRegister } from './fixtures/publicForms.mjs';
 import { eventPageBySlug, eventPageList, eventRegistration } from './fixtures/events.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
@@ -96,6 +97,8 @@ export const ROUTES = [
   ['GET', '/public/psychologists/cache-version', () => psychologistCacheVersion()],
   ['GET', '/public/reviews', () => curatedReviews()],
   ['GET', '/tags', () => tagOptions()],
+  // Story 8.1: the plans on sale (/plans-pricing reads them on the server), koott-b 8.1-B's shape.
+  ['GET', '/plans', (ctx) => publicPlans(ctx.state)],
 
   // Content.
   // GET /blogs: the landing page's three (site.mjs BLOGS) unless a page or the
@@ -188,6 +191,14 @@ export const ROUTES = [
   ['GET', '/admin/psychologists', (ctx) => storedPsychologists(ctx.state)],
   ['POST', '/admin/upload/audio', (ctx) => uploadAudio(ctx)],
   ['PUT', '/admin/psychologists/:id', (ctx) => updatePsychologist(ctx)],
+
+  // Story 8.1: /admin/plans (admins and superadmins). Writes are kept in state; GET /plans answers from it.
+  ['GET', '/admin/plans', (ctx) => adminPlans(ctx.state)],
+  ['POST', '/admin/plans', (ctx) => createPlan(ctx)],
+  ['PUT', '/admin/plans/:id', (ctx) => updatePlan(ctx)],
+  ['POST', '/admin/plans/:id/retire', (ctx) => retirePlan(ctx)],
+  // The tag vocabulary staff read (every kind, inactive rows too): the plan form's therapist types.
+  ['GET', '/admin/tags', () => adminTags()],
 
   // A therapist's Google Calendar link (the state koott-b signs, story 10.1).
   ['GET', '/psychologists/google-calendar/auth-url', (ctx) => calendarAuthUrl(ctx)],

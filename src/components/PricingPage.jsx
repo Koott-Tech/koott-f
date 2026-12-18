@@ -4,8 +4,9 @@
  *
  * Pure render of `content` (no hooks), so the route can load it on the server
  * and the admin "Pages → Pricing" editor can render it as its live preview.
- * Defaults and the notes on the two live-site entries not reproduced verbatim
- * are in data/pricingPlans.js.
+ * The plans are koott-b's (GET /api/plans, story 8.1: slug, name, price or
+ * null for "Contact us", unit, note, features, highlight); the intro and fine
+ * print defaults are in data/pricingPlans.js.
  */
 
 import Link from 'next/link';
@@ -42,7 +43,7 @@ export default function PricingPage({ content }) {
             {plans.map((p, idx) => {
               const noPrice = p.price === null || p.price === '' || p.price === undefined;
               return (
-                <article key={p.id || idx} className={`kpp-card ${p.highlight ? 'is-on' : ''}`}>
+                <article key={p.slug || p.id || idx} className={`kpp-card ${p.highlight ? 'is-on' : ''}`}>
                   <h2 className="kpp-name">{p.name}</h2>
 
                   <p className="kpp-price">
