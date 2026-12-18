@@ -173,12 +173,20 @@ describe('SiteHeader: server HTML is never personal (AD-5)', () => {
     host.innerHTML = html;
     document.body.appendChild(host);
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
-    await act(async () => { hydrateRoot(host, <SiteHeader />); });
-    expect(errors).not.toHaveBeenCalled();
-    errors.mockRestore();
-    expect(within(host).getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
-    expect(within(host).getByRole('link', { name: 'My sessions' })).toBeInTheDocument();
-    host.remove();
+    let root = null;
+    try {
+      await act(async () => { root = hydrateRoot(host, <SiteHeader />); });
+      expect(errors).not.toHaveBeenCalled();
+      errors.mockRestore();
+      expect(within(host).getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
+      expect(within(host).getByRole('link', { name: 'My sessions' })).toBeInTheDocument();
+    } finally {
+      errors.mockRestore();
+      // Unmount the hydrated header (D8): left mounted, its fixed bar kept
+      // listening to scroll and answered the later hide-on-scroll tests.
+      if (root) await act(async () => { root.unmount(); });
+      host.remove();
+    }
   });
 
   test('frameSessionOf: client, staff, signed out', () => {
