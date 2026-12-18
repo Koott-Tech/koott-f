@@ -23,14 +23,21 @@
  *                 the search reaches the bar, the bar tucks away and the search
  *                 and chips pin at the top (bookingView), a full-screen, ready
  *                 to book view; back above it, the bar returns. The URL stays `/`.
- *   help          WhatsApp
+ *                 PromiseCard follows the 3rd card (D2.4).
+ *
+ * Below the list (D2.4; Figma 10699:12890, the confirmed frame, in the 18 Dec
+ * SEO doc's order; one component per section, words in homeContent.js):
+ *   WhatsAppBand  "Not sure who to choose?" (SEO item c; was the help card)
  *   trust         cream panel, points, the trust numbers (HOME_STATS), curated
  *                 reviews (koott-b 3.13)
  *   recognised    RecognisedBy: approved logos only; not drawn while none are
- *   how it works  three steps
- *   fit           "Is online therapy right for me?"
- *   FAQ           four questions
- *   CTA           green card, half over the footer (PageShell footerOverlap)
+ *   OurServices   eight cards, "From ₹…" from koott-b (lib/homeSections)
+ *   FirstSession  "Your first session, step by step" (was How it works)
+ *   AboutCard     "New to Koott?"
+ *   LatestArticles the newest posts (lib/homeSections)
+ *   HomeFaq       the FAQ page's questions under category chips
+ *   HomeCta       the lime card, over the footer (PageShell footerOverlap)
+ * The 12 Dec "Is online therapy right for me?" is gone (the SEO doc drops it).
  *
  * What it asks the server for (src/app/page.js, lib/homeTherapists): the list,
  * the card order (next free start, slots that day, availability), the Expertise
@@ -40,7 +47,7 @@
  * A signed-in client is also asked about (/clients/follow-up).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
@@ -55,7 +62,6 @@ import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/t
 import { clientTimeZone } from '@/lib/sessionSlots';
 import { useHydrated } from '@/lib/useHydrated';
 import { relativeDate } from '@/lib/relativeDate';
-import { nextIstDays } from '@/lib/nextAvailable';
 import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
@@ -67,7 +73,6 @@ import { TherapistCard } from '@/components/composites/TherapistCard';
 import { FilterChipRow } from '@/components/composites/FilterChipRow';
 import { TopBar } from '@/components/composites/TopBar';
 import { FilterSheet, countIn, isEmptySelection } from '@/components/composites/FilterSheet';
-import { Button } from '@/components/primitives/Button';
 import { PRICE_BANDS } from '@/lib/filters/priceBands';
 import { AVAILABILITY_OPTIONS, expertiseOptions, languageOptions, matchesFilters } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
@@ -76,30 +81,31 @@ import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
 import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
-import { SUPPORT_WHATSAPP } from '@/lib/contact';
-import { CANCELLATION_RULE, REFUND_RULE } from '@/lib/policy';
 import { homemadeApple } from '@/styles/homeFont';
 import FollowUpSheet from './FollowUpSheet';
 import HomeHero from './HomeHero';
 import RecognisedBy from './RecognisedBy';
-import { HOME_LIST_H2, statsFor } from './homeContent';
+import PromiseCard from './PromiseCard';
+import WhatsAppBand from './WhatsAppBand';
+import OurServices from './OurServices';
+import FirstSession from './FirstSession';
+import AboutCard from './AboutCard';
+import LatestArticles from './LatestArticles';
+import HomeFaq from './HomeFaq';
+import HomeCta from './HomeCta';
+import { HOME_LIST_H2, promiseIndex, statsFor } from './homeContent';
 import { HOME_CHIPS, SEARCH_HINT, SHEET_PANES, paneForChip } from './homeChips';
 import { bookingViewScrollY, isBookingView } from './bookingView';
 import s from './Home.module.css';
 import { Logo } from '@/components/primitives/Logo';
 
-const ART = '/design/home2';
-const FIT = '/design/home3';
-
-// The care team's WhatsApp, the same number the client dashboard uses.
-const CARE_WHATSAPP = SUPPORT_WHATSAPP; // lib/contact
-
 // Figma "Trust" in 7858:79928 (10183:9417). Words kept from 3.1 except the first point's title;
 // the icons are Figma's solid shield-tick, lock-01 and translate-01.
 const TRUST_POINTS = [
   {
-    title: 'Expert clinical care',
-    body: 'Qualified and checked by our clinical team.',
+    // The SEO doc's words (item d.i; Figma 10699:13700). copy review: "RCI & NCAHP Approved"
+    title: 'Expert Clinical Care',
+    body: 'Human-first care; RCI & NCAHP Approved.',
     icon: <path fillRule="evenodd" clipRule="evenodd" d="M9.76186 0.907025C9.91995 0.884182 10.0805 0.884182 10.2386 0.907025C10.4208 0.933352 10.5903 0.997397 10.7249 1.04825L10.761 1.06185L15.338 2.77811C15.8528 2.97032 16.305 3.13912 16.6531 3.44597C16.9577 3.71441 17.1924 4.05298 17.3368 4.43244C17.5018 4.8662 17.5011 5.34879 17.5003 5.89833L17.5002 9.99989C17.5002 12.3554 16.2191 14.3192 14.8343 15.7619C13.4403 17.2142 11.8452 18.24 11.0018 18.7321L10.9677 18.7521C10.8137 18.8425 10.614 18.9598 10.3497 19.0165C10.1335 19.0628 9.86697 19.0628 9.65075 19.0165C9.38649 18.9598 9.18671 18.8425 9.0328 18.7521L8.99864 18.7321C8.15522 18.24 6.56019 17.2142 5.1661 15.7619C3.7813 14.3192 2.50022 12.3554 2.50022 9.99989L2.50011 5.89833C2.49931 5.3488 2.49861 4.8662 2.66367 4.43244C2.80806 4.05298 3.0427 3.71441 3.34729 3.44597C3.69548 3.13912 4.1476 2.97032 4.66242 2.77811L9.23945 1.06185L9.27552 1.04825C9.41014 0.997398 9.57967 0.933352 9.76186 0.907025ZM13.5061 8.08926C13.8316 7.76382 13.8316 7.23618 13.5061 6.91074C13.1807 6.58531 12.6531 6.58531 12.3276 6.91074L9.16687 10.0715L8.08946 8.99408C7.76402 8.66864 7.23638 8.66864 6.91095 8.99408C6.58551 9.31952 6.58551 9.84715 6.91095 10.1726L8.57761 11.8393C8.90305 12.1647 9.43069 12.1647 9.75613 11.8393L13.5061 8.08926Z" />,
   },
   {
@@ -111,56 +117,6 @@ const TRUST_POINTS = [
     title: 'In your language',
     body: 'Malayalam, English and more.',
     icon: <><path d="M7.49998 2.5C7.49998 2.03976 7.12688 1.66667 6.66665 1.66667C6.20641 1.66667 5.83331 2.03976 5.83331 2.5V3.33333H1.66665C1.20641 3.33333 0.833314 3.70643 0.833314 4.16667C0.833314 4.6269 1.20641 5 1.66665 5H8.56593C8.17812 6.64558 7.52632 8.16394 6.6467 9.51082C5.90559 8.81513 5.27709 7.98704 4.93428 7.17567C4.75516 6.75172 4.26627 6.55325 3.84232 6.73237C3.41837 6.91149 3.2199 7.40038 3.39902 7.82433C3.86047 8.9165 4.68384 9.98413 5.64565 10.8546C4.46033 12.2554 2.9922 13.4107 1.29579 14.2537C0.883638 14.4586 0.715565 14.9587 0.920385 15.3709C1.12521 15.783 1.62536 15.9511 2.03751 15.7463C3.9676 14.7871 5.63241 13.4674 6.96963 11.8698C7.30862 12.0865 7.65192 12.2741 7.9918 12.4268C8.41162 12.6154 8.90484 12.428 9.09346 12.0082C9.28207 11.5884 9.09464 11.0951 8.67483 10.9065C8.44154 10.8017 8.20537 10.6753 7.97049 10.5308C9.06106 8.89132 9.84611 7.02473 10.2735 5H11.6666C12.1269 5 12.5 4.6269 12.5 4.16667C12.5 3.70643 12.1269 3.33333 11.6666 3.33333H9.59707C9.58721 3.33316 9.57737 3.33316 9.56756 3.33333H7.49998V2.5Z" /><path fillRule="evenodd" clipRule="evenodd" d="M14.2936 7.75672C13.9502 7.59089 13.5498 7.59089 13.2064 7.75672C12.9077 7.90097 12.7457 8.15232 12.6653 8.28758C12.581 8.42929 12.4945 8.61019 12.4096 8.78789L10.0166 13.7914C10.0112 13.8021 10.006 13.8129 10.0011 13.8238L8.41488 17.1404C8.21631 17.5556 8.39191 18.0532 8.80711 18.2517C9.22231 18.4503 9.71986 18.2747 9.91844 17.8595L11.286 15H16.2139L17.5815 17.8595C17.7801 18.2747 18.2777 18.4503 18.6929 18.2517C19.1081 18.0532 19.2837 17.5556 19.0851 17.1404L17.4989 13.8238C17.494 13.8129 17.4888 13.8021 17.4834 13.7914L15.0904 8.78789C15.0055 8.61022 14.919 8.42928 14.8347 8.28758C14.7542 8.15232 14.5923 7.90097 14.2936 7.75672ZM13.75 9.84807L15.4168 13.3333H12.0831L13.75 9.84807Z" /></>,
-  },
-];
-
-const FAQS = [
-  {
-    q: 'How much does a session cost?',
-    a: 'Each therapist sets their own price. You see it before you pay. Packs of 3 cost less per session.',
-  },
-  {
-    q: 'Can I reschedule or cancel?',
-    a: `Yes. Move or cancel a session from your account. ${CANCELLATION_RULE} ${REFUND_RULE} Closer to the time, our care team settles it with you.`,
-  },
-  {
-    q: 'Will anyone else know?',
-    a: 'No. What you say stays between you and your therapist. Nobody else at Koott reads your session notes, and we never tell anyone you booked.',
-  },
-  {
-    q: 'What if my therapist isn’t the right fit?',
-    a: 'Tell us and we will move you to someone else. You can switch therapist from your account up to 24 hours before a session, and the sessions left in your pack come with you.',
-  },
-];
-
-const STEPS = [
-  { n: 'STEP 1', title: 'Choose a therapist', body: 'Filter by concern, language and price.', visual: 'faces' },
-  { n: 'STEP 2', title: 'Pick a time', body: 'Book a slot that suits you, in your time zone.', visual: 'days' },
-  { n: 'STEP 3', title: 'Start talking', body: 'Video, audio or chat. Your therapist checks in between sessions.', visual: 'video' },
-];
-
-/* "Is online therapy right for me?" (new in 7858:79928). */
-const FIT_CARDS = [
-  {
-    key: 'good',
-    title: 'A good fit if you',
-    art: `${FIT}/fit-good.png`,
-    items: [
-      'Feel anxious, low or stuck most days',
-      'Are going through a breakup, a move or a job change',
-      'Are caring for parents or a child and running on empty',
-      'Want to talk to someone outside your circle, in your language',
-    ],
-  },
-  {
-    key: 'inPerson',
-    title: 'Better in person if you',
-    art: `${FIT}/fit-in-person.png`,
-    items: [
-      'Are thinking about ending your life',
-      'Need urgent medical care',
-      'Have symptoms that make daily life feel unsafe',
-    ],
   },
 ];
 
@@ -218,7 +174,7 @@ function Ornament({ flip = false }) {
   );
 }
 
-export default function Home({ initial = null }) {
+export default function Home({ initial = null, sections = null }) {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading, isConfirming } = useAuth();
   // The server sends the list inside the page (lib/homeTherapists), so it is on screen
@@ -235,7 +191,6 @@ export default function Home({ initial = null }) {
   const [query, setQuery] = useState('');
   const [applied, setApplied] = useState({});
   const [sheet, setSheet] = useState({ open: false, on: null });
-  const [openFaq, setOpenFaq] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const skinRef = useRef(null);
@@ -419,6 +374,8 @@ export default function Home({ initial = null }) {
     return matchesSearch(c, query, expertiseLabel);
   }), [cards, applied, query, order, expertiseLabel]);
 
+  const promiseAt = status === 'ready' ? promiseIndex(visible.length) : -1;
+
   // Each chip counts what is applied in the pane it opens (homeChips' mapping).
   const chips = HOME_CHIPS.map((c) => ({ id: c.id, label: c.label, count: countIn(applied, c.pane) }));
   const openSheet = (on) => setSheet({ open: true, on });
@@ -477,11 +434,9 @@ export default function Home({ initial = null }) {
     };
   }, []);
 
-  /* Step 2's four days and a review's "2 weeks ago" come from the visitor's clock,
-     so only once hydrated (lib/useHydrated): the server's day is not the browser's. */
+  /* A review's "2 weeks ago" comes from the visitor's clock, so only once
+     hydrated (lib/useHydrated): the server's day is not the browser's. */
   const hydrated = useHydrated();
-  // Mon 16 · Tue 17 (picked) · Wed 18 · Thu 19: the next four days in IST (lib/nextAvailable).
-  const days = useMemo(() => (hydrated ? nextIstDays(4) : null), [hydrated]);
   const reviews = Array.isArray(initial?.reviews) ? initial.reviews : [];
 
   // This page hides the site header, so the menu and the Log In popup live here.
@@ -526,16 +481,19 @@ export default function Home({ initial = null }) {
               </p>
             )}
             {visible.map((c, i) => (
-              <TherapistCard
-                key={c.id}
-                therapist={c}
-                className={s.listCard}
-                hint={i === 0}
-                nextAt={order?.nextAt?.get(String(c.id)) || null}
-                slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
-                profileHref={profileHref(c)}
-                bookHref={bookHref(c)}
-              />
+              <Fragment key={c.id}>
+                <TherapistCard
+                  therapist={c}
+                  className={s.listCard}
+                  hint={i === 0}
+                  nextAt={order?.nextAt?.get(String(c.id)) || null}
+                  slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
+                  profileHref={profileHref(c)}
+                  bookHref={bookHref(c)}
+                />
+                {/* The refund promise, after the 3rd card (Figma 10699:13192). */}
+                {i === promiseAt && <PromiseCard className={s.promise} />}
+              </Fragment>
             ))}
             {status === 'ready' && visible.length > 0 && (
               <Link className={s.viewall} href={listingHref(applied)}>View all therapists</Link>
@@ -543,29 +501,8 @@ export default function Home({ initial = null }) {
           </div>
         </section>
 
-        {/* Figma "Help": its own section, with a 16 gutter where the cards have 20. */}
-        {status === 'ready' && visible.length > 0 && (
-          <section className={s.helpwrap}>
-            <a
-              className={s.help}
-              href={`https://wa.me/${CARE_WHATSAPP}?text=${encodeURIComponent('Hi Koott, I am not sure which therapist to choose.')}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span className={s.helpTile} aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <path className={s.waDisc} d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5Z" />
-                  <path className={s.waPhone} d="M8.6 7.3c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2.1.4 0 .6l-.6.8c-.1.2-.1.3 0 .5.6 1.1 1.5 2 2.6 2.6.2.1.4.1.5 0l.8-.9c.2-.2.4-.2.6-.1l1.8.9c.2.1.3.2.3.4 0 .5-.2 1.4-1 1.8-.7.4-1.7.5-3.6-.3-2.2-.9-3.7-3.2-3.8-3.4-.1-.2-1-1.3-1-2.5 0-1.1.6-1.7.8-2Z" />
-                </svg>
-              </span>
-              <span className={s.helpText}>
-                <span className={s.helpTitle}>Not sure who to choose?</span>
-                <span className={s.helpBody}>Ask our care team on WhatsApp.</span>
-              </span>
-              <span className={s.helpBtn}>Chat</span>
-            </a>
-          </section>
-        )}
+        {/* ───────────────── not sure who to choose? (SEO item c) ───────────────── */}
+        <WhatsAppBand />
 
         {/* ───────────────── why people trust Koott ───────────────── */}
         <section className={s.trust}>
@@ -635,113 +572,23 @@ export default function Home({ initial = null }) {
         {/* ───────────────── recognised by (H7) ───────────────── */}
         <RecognisedBy />
 
-        {/* ───────────────── how it works ───────────────── */}
-        <section className={s.how} id="how">
-          <div className={s.howHead}>
-            <p className={s.eyebrow}>How it works</p>
-            <h2 className={s.heading}>Start in about five minutes</h2>
-          </div>
-          <div className={s.steps}>
-            {STEPS.map((step) => (
-              <article className={s.step} key={step.n}>
-                <div className={s.stepVisual}>
-                  {step.visual === 'faces' && (
-                    <div className={s.faces}>
-                      {[1, 2, 3, 4, 5].map((i) => (
-                        <img key={i} className={clsx(s.face, s[`f${i}`])} src={`${ART}/face-${i}.webp`} alt="" width={67} height={67} loading="lazy" />
-                      ))}
-                      <img className={s.cursor} src={`${ART}/cursor.svg`} alt="" width={37} height={37} loading="lazy" />
-                    </div>
-                  )}
-                  {step.visual === 'days' && (
-                    <div className={s.days}>
-                      {!days && [0, 1, 2, 3].map((i) => (
-                        <div className={clsx(s.day, i === 1 && s.isOn)} key={i} aria-hidden="true">
-                          <span className={s.dayN}>{' '}</span>
-                          <span className={s.dayD}>{' '}</span>
-                        </div>
-                      ))}
-                      {days?.map((d, i) => (
-                        <div className={clsx(s.day, i === 1 && s.isOn)} key={d.day}>
-                          <span className={s.dayN}>{d.day}</span>
-                          <span className={s.dayD}>{d.date}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {step.visual === 'video' && (
-                    <>
-                      <img className={s.stepPhoto} src={`${ART}/step3-video.webp`} alt="" width={258} height={140} loading="lazy" />
-                      <span className={s.stepPlay} aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M8 5.1v13.8c0 .6.6 1 1.1.7l10.5-6.9c.5-.3.5-1.1 0-1.4L9.1 4.4c-.5-.3-1.1 0-1.1.7Z" /></svg>
-                      </span>
-                    </>
-                  )}
-                </div>
-                <div className={s.stepText}>
-                  <span className={s.stepNo}>{step.n}</span>
-                  <h3 className={s.stepTitle}>{step.title}</h3>
-                  <p className={s.stepBody}>{step.body}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+        {/* ───────────────── our services (H5) ───────────────── */}
+        <OurServices prices={sections?.prices} />
 
-        {/* ───────────────── is online therapy right for me? ───────────────── */}
-        <section className={s.fit} aria-labelledby="home-fit-title">
-          <div className={s.fitHead}>
-            <h2 className={s.fitHeading} id="home-fit-title">Is online therapy right for me?</h2>
-            <p className={s.fitSub}>For most everyday struggles, yes. Here’s an honest look at when it fits and when it doesn’t.</p>
-          </div>
-          <div className={s.fitCards}>
-            {FIT_CARDS.map((card) => (
-              <article className={clsx(s.fitCard, s[card.key])} key={card.key}>
-                <div className={s.fitTop}>
-                  <img className={s.fitArt} src={card.art} alt="" width={64} height={64} loading="lazy" style={{ width: 64, height: 64 }} />
-                  <h3 className={s.fitTitle}>{card.title}</h3>
-                </div>
-                <ul className={s.fitList}>
-                  {card.items.map((item) => (
-                    <li className={s.fitItem} key={item}>
-                      {card.key === 'good'
-                        ? <span className={s.fitTick} aria-hidden="true">✓</span>
-                        : <img className={s.fitDot} src={`${FIT}/fit-dot.svg`} alt="" width={24} height={24} style={{ width: 24, height: 24 }} aria-hidden="true" />}
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </section>
+        {/* ───────────────── your first session ───────────────── */}
+        <FirstSession />
 
-        {/* ───────────────── FAQ ───────────────── */}
-        <section className={s.faq}>
-          <h2 className={s.heading}>Questions before you start</h2>
-          <div className={s.faqList}>
-            {FAQS.map((f, i) => (
-              <div className={clsx(s.q, openFaq === i && s.isOpen)} key={f.q}>
-                <button type="button" className={s.qRow} aria-expanded={openFaq === i} onClick={() => setOpenFaq(openFaq === i ? -1 : i)}>
-                  <span>{f.q}</span>
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg>
-                </button>
-                {openFaq === i && <p className={s.qA}>{f.a}</p>}
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* ───────────────── about Koott ───────────────── */}
+        <AboutCard />
 
-        {/* ───────────────── next step: half over the footer ───────────────── */}
-        <section className={s.ctaWrap}>
-          <div className={s.cta}>
-            <div className={s.ctaText}>
-              <h2 className={s.ctaTitle}>Take the first step today</h2>
-              <p className={s.ctaBody}>Talk to a licensed Malayali therapist and start feeling calmer.</p>
-            </div>
-            <Button kind="primary" size="lg" href="/book-malayali-psychologists" className={s.ctaBtn}>Book a session</Button>
-          </div>
-        </section>
+        {/* ───────────────── latest articles ───────────────── */}
+        <LatestArticles articles={sections?.articles} />
+
+        {/* ───────────────── FAQ with categories ───────────────── */}
+        <HomeFaq />
+
+        {/* ───────────────── take the first step: over the footer ───────────────── */}
+        <HomeCta />
 
         {/* Overlays portal into the scope, so they take its 12 Dec look (story 1.6). */}
         <UNSAFE_PortalProvider getContainer={() => skinRef.current}>

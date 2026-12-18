@@ -10,6 +10,7 @@
  * section otherwise. Lines the post does not have are left out.
  */
 import Link from 'next/link';
+import { postHref } from '@/lib/blog/postHref';
 import { sizedImg } from '@/lib/imageSize';
 import styles from './EditorsPickCard.module.css';
 
@@ -18,7 +19,7 @@ export function EditorsPickCard({ post, headingLevel = 3 }) {
   const H = `h${headingLevel}`;
   const byline = [post.author ? `By ${post.author}` : null, post.date || null].filter(Boolean).join(', ');
   return (
-    <Link href={post.href || `/blog/${encodeURIComponent(post.slug)}`} className={styles.card}>
+    <Link href={post.href || postHref(post.slug)} className={styles.card}>
       <span className={styles.media}>
         {post.image ? <img {...sizedImg(post.image, [400, 800, 1200], '(max-width: 767px) 100vw, 50vw')} alt="" loading="lazy" /> : null}
       </span>

@@ -1,0 +1,59 @@
+/**
+ * Latest articles (D2.4; Figma 10699:13950 in the confirmed frame 10699:12890;
+ * the SEO doc's item k). The newest posts from the blog's own list (GET /blogs,
+ * read on the server by lib/homeSections), in a sideways rail of 248-wide cards.
+ * Each card links to the post through lib/blog/postHref, the one place a post's
+ * address is made (D6.1 moves it to /post/<slug> there). "See all" goes to the
+ * blog. With no posts (koott-b down) the section is not drawn.
+ *
+ * Props: `articles` ([{ slug, title, image }]).
+ */
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { postHref } from '@/lib/blog/postHref';
+import { sizedImage } from '@/lib/imageSize';
+import { SITE_PAGES } from '@/components/site/sitePages';
+import { ARTICLES } from './homeContent';
+import s from './LatestArticles.module.css';
+
+export default function LatestArticles({ articles = [] }) {
+  const posts = (Array.isArray(articles) ? articles : []).filter((p) => p?.slug && p?.title);
+  if (posts.length === 0) return null;
+  return (
+    <section className={s.section} aria-labelledby="home-articles">
+      <div className={s.head}>
+        <h2 className={s.title} id="home-articles">{ARTICLES.title}</h2>
+        <Link className={s.seeAll} href={SITE_PAGES.articles.href}>
+          {ARTICLES.seeAll}<span className={s.visuallyHidden}> articles</span>
+        </Link>
+      </div>
+      <ul className={s.rail}>
+        {posts.map((p) => (
+          <li className={s.item} key={p.slug}>
+            <Link className={s.card} href={postHref(p.slug)}>
+              <span className={s.cover}>
+                {p.image ? (
+                  <Image
+                    className={s.coverImg}
+                    src={sizedImage(p.image, 496)}
+                    alt=""
+                    width={248}
+                    height={156}
+                    style={{ width: '100%', height: '100%' }}
+                    unoptimized
+                  />
+                ) : null}
+              </span>
+              <span className={s.postTitle}>{p.title}</span>
+              <span className={s.read} aria-hidden="true">
+                {ARTICLES.read}
+                <Image src="/design/home5/article-arrow.svg" alt="" width={16} height={16} style={{ width: 16, height: 16 }} unoptimized />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

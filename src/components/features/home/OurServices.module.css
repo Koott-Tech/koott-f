@@ -1,0 +1,37 @@
+/* Our Services (D2.4; Figma 10699:13842): white, 56 above, 48 below, 24 between
+   the heading and the two-column grid (16 gaps, 16 from the edges). */
+.section{display:flex;flex-direction:column;align-items:center;gap:24px;padding:56px 0 48px;background:var(--k-neutral-0);}
+.head{display:flex;flex-direction:column;gap:12px;width:100%;padding:0 24px;text-align:center;}
+.title{margin:0;font-family:inherit;font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.01em;color:var(--k-neutral-900);}
+.lead{margin:0;font-size:14px;font-weight:500;line-height:20px;color:var(--k-neutral-600);}
+.grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;
+  width:100%;margin:0;padding:0 16px;list-style:none;
+}
+.cell{display:flex;}
+.card{
+  flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;min-height:170px;padding:16px;
+  border-radius:20px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+  border:1px solid var(--k-neutral-200);box-shadow:var(--shadow-k-xs);
+}
+.card:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
+.top{display:flex;flex-direction:column;align-items:flex-start;gap:10px;width:100%;}
+.tile{flex:none;display:block;}
+.pillTile{
+  flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
+  border-radius:10px;background:var(--k-cream-100);
+}
+.pill{width:18.75px;height:11.25px;border-radius:18.75px;background:var(--k-amber-400);}
+.name{font-size:16px;font-weight:600;line-height:22px;color:var(--k-neutral-900);}
+.spacer{flex:none;width:100%;height:1px;}
+.price{font-size:13px;font-weight:400;line-height:18px;color:var(--k-neutral-600);}
+.price b{font-weight:700;color:var(--k-neutral-900);}
+.more{display:inline-flex;align-items:center;gap:4px;}
+.moreText{
+  font-size:13px;font-weight:600;line-height:18px;color:var(--k-neutral-900);
+  text-decoration:underline;text-decoration-skip-ink:auto;text-underline-position:from-font;
+}
+@media (min-width:768px){
+  .head,.grid{max-width:calc(var(--home-content,744px) + 2 * var(--home-gutter,32px));padding-left:var(--home-gutter,32px);padding-right:var(--home-gutter,32px);}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+}

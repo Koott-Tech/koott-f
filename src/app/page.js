@@ -13,9 +13,11 @@ import Home from '@/components/features/home/Home';
 import { PageShell } from '@/components/site/PageShell';
 import { buildMetadata, PAGE_SEO, organizationJsonLd, JsonLd } from '@/lib/seo';
 import { getHomeTherapists } from '@/lib/homeTherapists';
+import { getHomeSections } from '@/lib/homeSections';
 
-// The closing call-to-action card sits this far (px) over the footer (story 3.15, Figma 7858:79928).
-const HOME_FOOTER_OVERLAP = 120;
+// The footer reaches this far (px) up behind the closing card (D2.4, Figma 10699:14007:
+// the forest band under the card is 178 tall).
+const HOME_FOOTER_OVERLAP = 178;
 
 export const metadata = buildMetadata(PAGE_SEO.home);
 
@@ -27,7 +29,8 @@ export const metadata = buildMetadata(PAGE_SEO.home);
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const initial = await getHomeTherapists();
+  // The list, and the lower sections' prices and posts (D2.4), read side by side.
+  const [initial, sections] = await Promise.all([getHomeTherapists(), getHomeSections()]);
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
@@ -37,7 +40,7 @@ export default async function HomePage() {
           footer, which reaches up under the closing card, and the WhatsApp button. The
           previous home (KoottHome) only draws the Pages editor's preview now (held, H30). */}
       <PageShell header="none" footerOverlap={HOME_FOOTER_OVERLAP}>
-        <Home initial={initial} />
+        <Home initial={initial} sections={sections} />
       </PageShell>
     </>
   );

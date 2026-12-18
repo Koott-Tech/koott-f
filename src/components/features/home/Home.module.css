@@ -100,28 +100,6 @@
 .viewall:hover{background:var(--k-neutral-150);}
 .viewall:focus-visible,.noteLink:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 
-/* ───────── help card ───────── */
-.helpwrap{display:flex;justify-content:center;padding:24px 16px 0;}
-.help{
-  display:flex;align-items:center;gap:14px;width:100%;padding:16px;
-  border-radius:24px;corner-shape:var(--k-corner);background:var(--color-k-surface-warm);
-}
-.help:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
-.helpTile{
-  flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;
-  border-radius:14px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
-}
-.helpTile svg{width:24px;height:24px;}
-.waDisc{fill:var(--k-whatsapp-green);}
-.waPhone{fill:var(--k-neutral-0);}
-.helpText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
-.helpTitle{font-size:16px;font-weight:600;line-height:24px;color:var(--ink);}
-.helpBody{font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
-.helpBtn{
-  flex:none;display:inline-flex;align-items:center;justify-content:center;height:32px;min-width:57px;padding:0 12px;
-  border-radius:9999px;background:var(--k-neutral-0);box-shadow:inset 0 0 0 1px var(--line),var(--shadow-k-xs);
-  font-size:14px;font-weight:600;line-height:18px;color:var(--ink);
-}
 
 /* ───────── why people trust Koott ───────── */
 .trust{padding:40px 16px 0;}
@@ -189,117 +167,6 @@
 .reviewName{font-size:14px;font-weight:500;line-height:18px;color:var(--color-k-text-primary);}
 .reviewMeta{min-width:0;font-size:12px;font-weight:400;line-height:16px;color:var(--ink-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
-/* ───────── how it works ───────── */
-.how{display:flex;flex-direction:column;gap:24px;padding:48px 0 40px;overflow:hidden;}
-.howHead{display:flex;flex-direction:column;gap:12px;padding:0 16px;}
-.eyebrow{
-  margin:0;font-size:11px;font-weight:600;line-height:16px;
-  letter-spacing:.55px;text-transform:uppercase;color:var(--color-k-text-brand);
-}
-.heading{
-  margin:0;font-family:inherit;font-size:24px;font-weight:600;
-  line-height:32px;letter-spacing:-.24px;color:var(--k-neutral-700);
-}
-.steps{display:flex;gap:12px;padding:0 16px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;}
-.steps::-webkit-scrollbar{display:none;}
-.step{
-  flex:none;width:272px;display:flex;flex-direction:column;gap:16px;padding:6px 6px 16px;
-  border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);border:1px solid var(--line);
-  box-shadow:var(--shadow-k-xs);
-}
-.stepVisual{
-  position:relative;height:140px;border-radius:16px;corner-shape:var(--k-corner);overflow:hidden;
-  background:linear-gradient(180deg,var(--k-neutral-25) 0%,var(--k-neutral-0) 100%);
-}
-.stepPhoto{width:100%;height:100%;object-fit:cover;}
-.stepPlay{
-  position:absolute;left:107px;top:48px;display:flex;align-items:center;justify-content:center;
-  width:44px;height:44px;border-radius:9999px;background:var(--k-neutral-0);
-}
-.stepPlay svg{width:22px;height:22px;fill:var(--k-neutral-900);}
-.faces{position:absolute;left:12px;top:37px;width:234px;height:67px;}
-.face{position:absolute;border-radius:50%;object-fit:cover;border:3.14px solid var(--k-neutral-0);}
-.face.f1{left:0;top:9px;width:48px;height:48px;opacity:.6;filter:blur(5.2px);}
-.face.f2{left:42px;top:6px;width:54px;height:54px;opacity:.8;filter:blur(2.8px);}
-.face.f3{left:84px;top:0;width:67px;height:67px;border-width:3.88px;z-index:2;}
-.face.f4{left:138px;top:6px;width:54px;height:54px;opacity:.8;filter:blur(2.8px);}
-.face.f5{left:180px;top:9px;width:48px;height:48px;opacity:.6;filter:blur(5.2px);}
-.cursor{position:absolute;left:129px;top:81px;width:37px;height:37px;z-index:3;}
-.days{position:absolute;left:16px;top:29px;display:flex;align-items:center;gap:8.44px;}
-.day{
-  display:flex;flex-direction:column;align-items:center;gap:2.1px;padding:10.5px 12.7px;
-  border-radius:8.44px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
-}
-.dayN{font-size:12.65px;font-weight:500;line-height:16.9px;color:var(--ink-soft);}
-.dayD{font-size:18.98px;font-weight:600;line-height:25.3px;letter-spacing:-.09px;color:var(--ink);}
-.day.isOn{
-  gap:5.3px;padding:12px 14px;border-radius:12px;corner-shape:var(--k-corner);border:2px solid var(--color-k-border-brand);
-  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--color-k-surface-lime-soft) 100%);
-  box-shadow:var(--shadow-k-md);
-}
-.day.isOn .dayN{font-size:15.98px;line-height:21.3px;color:var(--ink);}
-.day.isOn .dayD{font-size:23.96px;line-height:32px;letter-spacing:-.12px;color:var(--color-k-text-brand);}
-.stepText{display:flex;flex-direction:column;gap:6px;padding:0 12px;}
-.stepNo{
-  align-self:flex-start;padding:3px 8px;border-radius:9999px;
-  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--color-k-surface-lime-soft) 100%);
-  box-shadow:inset 0 0 0 1px var(--k-lime-200);
-  font-size:11px;font-weight:600;line-height:16px;letter-spacing:.55px;text-transform:uppercase;color:var(--color-k-text-brand);
-}
-.stepTitle{margin:0;font-family:inherit;font-size:18px;font-weight:600;line-height:24px;letter-spacing:-.09px;color:var(--ink);}
-.stepBody{margin:0;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
-
-/* ───────── is online therapy right for me? ───────── */
-.fit{display:flex;flex-direction:column;gap:28px;padding:72px 0;}
-.fitHead{display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 24px;text-align:center;}
-.fitHeading{margin:0;max-width:354px;font-size:32px;font-weight:600;line-height:38px;letter-spacing:-.48px;color:var(--k-neutral-900);}
-.fitSub{margin:0;max-width:330px;font-size:16px;font-weight:400;line-height:24px;color:var(--k-neutral-600);}
-.fitCards{display:flex;flex-direction:column;gap:12px;padding:0 24px;}
-.fitCard{display:flex;flex-direction:column;gap:18px;padding:24px;border-radius:24px;corner-shape:var(--k-corner);}
-.fitCard.good{background:var(--k-lime-100);}
-.fitCard.inPerson{background:var(--k-violet-50);}
-.fitTop{display:flex;align-items:center;gap:14px;}
-.fitArt{flex:none;width:64px;height:64px;border-radius:16px;corner-shape:var(--k-corner);object-fit:cover;}
-.fitTitle{margin:0;font-size:20px;font-weight:600;line-height:26px;color:var(--k-neutral-900);}
-.fitList{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none;}
-.fitItem{display:flex;align-items:flex-start;gap:12px;font-size:16px;font-weight:400;line-height:24px;color:var(--k-neutral-900);}
-.fitTick{
-  flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:9999px;background:var(--k-lime-250);
-  font-size:13px;font-weight:700;line-height:1;color:var(--k-forest);
-}
-.fitDot{flex:none;}
-
-/* ───────── FAQ ───────── */
-.faq{display:flex;flex-direction:column;gap:20px;padding:24px 16px 48px;}
-.faqList{border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);border:1px solid var(--line);padding:4px 20px;}
-.q{display:flex;flex-direction:column;gap:8px;padding:18px 0;}
-.q + .q{border-top:1px solid var(--line);}
-.qRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;}
-.qRow:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:4px;border-radius:var(--radius-k-8);}
-.qRow span{flex:1;min-width:0;font-size:16px;font-weight:500;line-height:24px;color:var(--ink);}
-.qRow svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--k-neutral-900);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease;}
-.q.isOpen .qRow svg{transform:rotate(180deg);}
-.qA{margin:0;font-size:14px;font-weight:400;line-height:20px;color:var(--ink-soft);}
-
-/* ───────── next step: a green card whose lower half sits on the footer
-   (PageShell footerOverlap, src/app/page.js: HOME_FOOTER_OVERLAP) ───────── */
-.ctaWrap{position:relative;z-index:1;padding:0 16px;}
-.cta{
-  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:24px;
-  min-height:262px;padding:44px 24px 34px;border-radius:24px;corner-shape:var(--k-corner);overflow:hidden;text-align:center;
-  background:var(--k-olive-700);
-}
-/* The hill of light under the button. */
-.cta::before{
-  content:"";position:absolute;left:-15%;right:-15%;bottom:-120px;height:200px;border-radius:50%;
-  background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--k-lime-500) 45%,transparent) 0%,transparent 70%);
-  pointer-events:none;
-}
-.ctaText{position:relative;display:flex;flex-direction:column;gap:8px;}
-.ctaTitle{margin:0;font-family:inherit;font-size:24px;font-weight:600;line-height:32px;letter-spacing:-.24px;color:var(--k-lime-200);}
-.ctaBody{margin:0;max-width:300px;font-size:14px;font-weight:400;line-height:20px;color:var(--k-neutral-0);}
-.ctaBtn{position:relative;min-width:146px;}
-
 /* ───────── tablet and laptop ─────────
    The 402 px phone frame above is the design. Nothing here redraws it: every part
    keeps its Figma size, and the page is only given more room — a shared content
@@ -322,29 +189,19 @@
   }
   .list .listCard{justify-self:center;max-width:362px;}
   .note,.viewall{grid-column:1 / -1;justify-self:center;}
+  /* The refund promise after the 3rd card (PromiseCard, D2.4) takes a row of its own. */
+  .list .promise{grid-column:1 / -1;justify-self:center;width:100%;max-width:744px;margin:0;}
 
-  .how{padding:64px 0;}
-  .howHead{padding:0 var(--home-gutter);align-items:center;text-align:center;}
-  .steps{flex-wrap:wrap;justify-content:center;overflow:visible;gap:16px;padding:0 var(--home-gutter);}
-
-  .helpwrap{padding:16px var(--home-gutter) 0;}
-  .help{max-width:var(--home-content);}
   .trust{padding:56px var(--home-gutter) 0;display:flex;justify-content:center;}
   .trustPanel{width:100%;max-width:var(--home-content);padding:40px 32px 32px;}
   .trustPoints{flex-direction:row;gap:24px;}
   .point{flex:1;min-width:0;}
   .reviews{margin:0;padding:0;overflow:visible;}
   .review{flex:1;min-width:0;width:auto;}
-  .fit{padding:96px var(--home-gutter);}
-  .fitCards{flex-direction:row;align-items:stretch;justify-content:center;padding:0;}
-  .fitCard{flex:1;max-width:calc((var(--home-content) - 12px) / 2);}
-  .faq{padding:32px var(--home-gutter) 64px;align-items:center;}
-  .faq .heading,.faqList{width:100%;max-width:var(--home-content);}
-  .ctaWrap{padding:0 var(--home-gutter);}
-  .cta{width:100%;max-width:var(--home-content);margin:0 auto;}
 }
 
 @media (min-width:1100px){
+  .trustHeading{font-size:32px;line-height:40px;}
   /* One page width on a laptop and up: 1200. The bar's contents, the card grid
      (three full-size cards a row) and every band line up on it. */
   .root{
@@ -357,13 +214,6 @@
     padding:32px var(--home-gutter) 56px;max-width:calc(var(--home-page) + 2 * var(--home-gutter));
     grid-template-columns:repeat(auto-fill,362px);justify-content:space-between;
   }
-  .howHead,.steps{max-width:calc(var(--home-page) + 2 * var(--home-gutter));margin-left:auto;margin-right:auto;}
-  .steps{gap:24px;}
-  .how .heading,.faq .heading,.trustHeading{font-size:32px;line-height:40px;}
-  .fitCard{max-width:560px;}
-  .cta{min-height:300px;}
-  .ctaTitle{font-size:32px;line-height:40px;}
-  .ctaBody{max-width:none;font-size:16px;line-height:24px;}
 }
 
 /* ───────── the email sign-in form's tracking (kept look, EX-1) ─────────

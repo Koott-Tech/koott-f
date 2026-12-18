@@ -1,0 +1,20 @@
+<svg width="370" height="305" viewBox="0 0 370 305" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M280.702 348.135C262.868 362.018 243.64 365.268 221.745 362.563C215.622 360.997 210.386 359.269 204.447 357.069C197.598 353.392 190.896 349.448 184.354 345.248C183.828 345.575 183.156 346 182.373 346.495C176.589 350.151 164.874 357.134 160.941 357.931C157.434 359.857 146.839 362.473 143.464 362.839C141.846 363.55 136.699 363.658 134.805 363.67C120.139 363.756 106.166 360.025 93.7339 352.146C77.0479 341.608 65.2368 324.865 60.9026 305.608C54.508 276.857 63.9032 259.92 78.4362 236.967C76.435 233.151 74.509 229.982 72.6941 226.997C68.4388 219.997 64.7942 214.001 62.2225 203.009C57.6758 183.663 61.0598 163.303 71.6188 146.469C82.11 129.704 98.8438 117.808 118.122 113.41C145.584 107.086 163.292 115.894 185.51 129.848C197.225 122.67 206.517 116.524 220.03 113.38C239.151 109.026 259.218 112.402 275.862 122.775C292.601 133.189 304.52 149.826 308.999 169.027C315.617 197.959 306.007 215.2 291.51 238.33C304.138 258.929 312.215 272.98 309.104 298.427C306.7 318.141 296.462 336.057 280.702 348.135Z" fill="#C1E65B"/>
+<g filter="url(#filter0_f_10644_11060)">
+<circle cx="184.999" cy="237.499" r="145.646" fill="url(#paint0_radial_10644_11060)"/>
+</g>
+<path opacity="0.1" d="M155.272 222.126C168.074 229.46 199.058 240.099 220.587 223.981" stroke-width="5.90573" stroke-linecap="round" stroke="#5E8300"/>
+<path opacity="0.1" d="M139.56 197.829C147.313 193.447 164.948 187.673 173.469 199.641" stroke-width="5.90573" stroke-linecap="round" stroke="#5E8300"/>
+<path opacity="0.1" d="M234.654 202.908C227.412 197.725 210.492 190.105 200.744 201.097" stroke-width="5.90573" stroke-linecap="round" stroke="#5E8300"/>
+<defs>
+<filter id="filter0_f_10644_11060" x="-52.4995" y="2.28882e-05" width="474.997" height="474.998" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="45.9265" result="effect1_foregroundBlur_10644_11060"/>
+</filter>
+<radialGradient id="paint0_radial_10644_11060" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(184.999 237.499) rotate(90) scale(145.646)">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#E4FFC1" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

@@ -148,6 +148,9 @@
   --k-scrim-45: #1E1E1E73; /* the reel cards' duration chip */
   --k-lime-sage: #D5F1B6; /* the journal pill's gradient start */
   --k-lime-sage-0: #E1F2CF00; /* the journal pill's gradient end */
+  /* Home's lower sections (D2.4, frame 10639:9591), read from the frame where Figma names no variable. */
+  --k-warm-border: #EAE8DF; /* "Your first session" card's border (10647:11113) */
+  --k-neutral-75: #EEF0EC; /* "Your first session" idle step dots (10647:11126) */
   --k-lime-glow: #B6F815; /* the 2019 sticker's border */
   --k-white-soft: #FEFEFE; /* the gallery's edge fades */
   --k-white-30: #FFFFFF4D; /* the gallery photos' inner light */

@@ -172,6 +172,28 @@ export const tax = {
     request<Envelope<TaxSetting>>('/public/tax', APP_PUBLIC)),
 };
 
+// ---- service prices (koott-b D0.2; read by Home's Our Services, D2.4) ---------
+
+/** The services GET /public/services/prices prices, in Home's card order. */
+export const SERVICE_KEYS = ['individual', 'couple', 'psychiatry', 'child', 'sexual', 'parenting', 'elderly', 'assessment'] as const;
+export type ServiceKey = (typeof SERVICE_KEYS)[number];
+
+/** What it answers: the lowest active therapist's price per service, in rupees; null when nobody offers it. */
+export interface ServicePrices {
+  currency: 'INR';
+  prices: Record<ServiceKey, number | null>;
+}
+
+export const services = {
+  /**
+   * GET /public/services/prices — `{ currency: 'INR', prices: { individual, couple, … } }`
+   * (decision H5). koott-b caches it for 10 minutes. Tagged `therapists`: a price is a
+   * therapist's, so a listing change clears it with the list.
+   */
+  prices: read('public', '/public/services/prices', (o?: ReadOptions) =>
+    request<Envelope<ServicePrices>>('/public/services/prices', readOptions(o, TAG.therapists))),
+};
+
 // ---- blog ---------------------------------------------------------------------
 
 const blogRows = (json: any): BlogPost[] => {
@@ -403,5 +425,5 @@ export const newsletter = {
     }),
 };
 
-export const publicApi = { therapists, tags, reviews, plans, tax, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
+export const publicApi = { therapists, tags, reviews, plans, tax, services, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
 export default publicApi;

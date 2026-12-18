@@ -15,6 +15,7 @@
  * in the quiet surface colour. Drawn nothing without posts.
  */
 import Link from 'next/link';
+import { postHref } from '@/lib/blog/postHref';
 import clsx from 'clsx';
 import { sizedImg } from '@/lib/imageSize';
 import styles from './PostList.module.css';
@@ -23,7 +24,7 @@ export function PostRow({ post, look = 'row' }) {
   const card = look === 'card';
   const size = card ? 88 : 84;
   return (
-    <Link href={post.href || `/blog/${encodeURIComponent(post.slug)}`} className={card ? styles.card : styles.row}>
+    <Link href={post.href || postHref(post.slug)} className={card ? styles.card : styles.row}>
       <span className={clsx(styles.thumb, card && styles.thumbCard)}>
         {post.image ? <img {...sizedImg(post.image, [size, size * 2, size * 3], `${size}px`)} alt="" width={size} height={size} loading="lazy" style={{ width: size, height: size }} /> : null}
       </span>

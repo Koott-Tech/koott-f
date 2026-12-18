@@ -1,0 +1,35 @@
+/* The closing card (D2.4; Figma 10699:14007 = 10641:9744): warm, 16 above, 40
+   below; the footer reaches 178 up behind it (PageShell footerOverlap). The
+   art layers are Figma's, each 370 wide and held to the card's bottom. */
+.section{position:relative;z-index:1;padding:16px 16px 40px;background:var(--k-warm-surface);}
+.card{
+  position:relative;height:412px;overflow:hidden;border-radius:36px;corner-shape:var(--k-corner);background:var(--k-lime-300);
+}
+.art{position:absolute;inset:0;pointer-events:none;}
+.art img{position:absolute;left:calc(50% - 185px);max-width:none;}
+.art .shapes{top:0;width:370px;height:412px;}
+/* The wash (10697:11194): lime-300 from clear, over a 37.65 px background blur. */
+.wash{
+  position:absolute;left:calc(50% - 191.86px);top:174.62px;width:387.162px;height:247.582px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--k-lime-300) 0%,transparent) 0%,var(--k-lime-300) 100%);
+  -webkit-backdrop-filter:blur(37.65px);backdrop-filter:blur(37.65px);
+}
+.art .glow{bottom:0;width:370px;height:142px;}
+.art .mascot{bottom:0;width:370px;height:305px;}
+.copy{
+  position:absolute;left:calc(50% - 157px);top:39.39px;width:314px;
+  display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;
+}
+.title{margin:0;font-family:inherit;font-size:38px;font-weight:700;line-height:42px;letter-spacing:-.03em;color:var(--k-forest);}
+.body{margin:0;font-size:16px;font-weight:400;line-height:24px;color:color-mix(in srgb,var(--k-forest) 80%,transparent);}
+.actionRow{display:flex;padding-top:10px;}
+.action{
+  display:inline-flex;align-items:center;justify-content:center;height:52px;padding:0 24px;border-radius:9999px;
+  background:var(--k-forest);box-shadow:var(--shadow-k-md);
+  font-size:16px;font-weight:600;line-height:22px;color:var(--k-neutral-0);white-space:nowrap;
+}
+.action:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
+@media (min-width:768px){
+  .section{padding:16px var(--home-gutter,32px) 40px;}
+  .card{max-width:var(--home-content,744px);margin:0 auto;}
+}
