@@ -25,6 +25,7 @@
 // sent wrapped as { success: true, data }.
 
 import * as DAILY from './staffDailyData.mjs';
+import { adminPlans, adminTags } from './mock/fixtures/plans.mjs';
 
 const CREATED = '2026-12-01T10:00:00.000Z';
 
@@ -789,6 +790,16 @@ export const ADMIN_PAGES = [
     shows: 'WELCOME10',
     drawer: { query: 'coupon=cp1', name: 'WELCOME10' },
     api: { 'GET /coupons/admin': { coupons: [COUPON] }, 'GET /coupons/admin/cp1/redemptions': { redemptions: [] } },
+  },
+  // Story 8.1: the plans the Pricing page sells (8.1-B's shapes, the mock's seed); Edit opens the form.
+  {
+    path: '/admin/plans',
+    title: 'Plans',
+    heading: 'Plans',
+    table: 'Plans',
+    shows: 'Wellbeing +',
+    open: [{ button: 'New plan', role: 'dialog' }],
+    api: { 'GET /admin/plans': adminPlans({}), 'GET /admin/tags': adminTags() },
   },
   {
     path: '/admin/events',

@@ -104,6 +104,7 @@ import {
   RiFileTextLine,
   RiMoneyRupeeCircleLine,
   RiHistoryLine,
+  RiPriceTag3Line,
 } from '@remixicon/react';
 import { dashboardFor } from '@/lib/staffRoles';
 
@@ -166,6 +167,8 @@ export const NAV_GROUPS = [
       { label: 'Leads', href: '/admin/leads', icon: RiPhoneLine, countKey: 'leadsToCall' },
       { label: 'Lead sources', href: '/admin/lead-sources', icon: RiPieChartLine },
       { label: 'Coupons', href: '/admin/coupons', icon: RiCoupon3Line },
+      // Story 8.1: the plans the Pricing page sells (admins and superadmins; a price is money).
+      { label: 'Plans', href: '/admin/plans', icon: RiPriceTag3Line },
       { label: 'Events', href: '/admin/events', icon: RiTicket2Line },
     ],
   },

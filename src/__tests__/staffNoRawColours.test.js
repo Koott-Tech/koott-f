@@ -46,6 +46,9 @@ const SCANNED = [
   'app/admin/better-parenting',
   'app/admin/assessments',
   'app/marketing/(shell)/assessments',
+  // 8.1: the plans screen and its route
+  'components/admin/plans',
+  'app/admin/plans',
 ];
 
 /*

@@ -92,6 +92,18 @@ describe('admin nav config', () => {
     expect(hrefs.some((h) => h.startsWith('/superadmin'))).toBe(false);
   });
 
+  test('Plans (story 8.1) sits in the group that holds Coupons, for admins and superadmins only', () => {
+    for (const role of ['admin', 'superadmin']) {
+      const growth = navFor(role).find((g) => g.id === 'growth');
+      expect([role, growth.items.map((i) => i.label)]).toEqual([role, ['Leads', 'Lead sources', 'Coupons', 'Plans', 'Events']]);
+      expect(growth.items.find((i) => i.label === 'Plans').href).toBe('/admin/plans');
+      expect(matchNav('/admin/plans', role)).toMatchObject({ group: 'Growth', item: { label: 'Plans' } });
+    }
+    for (const role of ROLES.filter((r) => !['admin', 'superadmin'].includes(r))) {
+      expect([role, flatNavFor(role, { includePlanned: true }).some((i) => i.href === '/admin/plans')]).toEqual([role, false]);
+    }
+  });
+
   test('superadmin sees everything that is built, except the other roles\' own items', () => {
     const others = NAV_GROUPS.flatMap((g) => g.items.filter((i) => !(i.roles || g.roles).includes('superadmin')));
     const built = allItems.filter((i) => !i.planned).length - others.filter((i) => !i.planned).length;
