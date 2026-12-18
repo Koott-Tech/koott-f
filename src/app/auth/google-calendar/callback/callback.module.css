@@ -1,0 +1,12 @@
+/* This screen's type (story 14.1): the letter spacing and 16px paragraphs it
+   drew from the old legacy layer, now its own, with the same values. The face
+   is the site's (the old layer's two faces are gone, R14). */
+.root {
+  letter-spacing: 0.01em;
+}
+
+.root p {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.5px;
+}
