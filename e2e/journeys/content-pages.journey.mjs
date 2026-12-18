@@ -11,6 +11,7 @@
 // About at 390 and 1280: under reduced motion the gallery stands still and the
 // founder's letter has its words as alt text; with motion on the gallery runs
 // and stops while the pointer is over it or it has focus; axe on the page.
+// FAQ, Contact and the four legal pages at 390 and 1280: one h1 and axe.
 // Contact: an empty phone shows its line and sends nothing; a sent enquiry's
 // body is today's (the keys and their order). The relay's 429 and failure
 // lines are public-forms.journey.mjs's.
@@ -181,6 +182,29 @@ for (const width of [390, 1280]) {
         await gallery.focus();
         await expect(track).toHaveCSS('animation-play-state', 'paused');
       });
+    });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`FAQ, Contact and the legal pages at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`axe on FAQ, Contact and the legal pages at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      for (const [path, name] of [
+        ['/faq', 'FAQ'], ['/get-in-touch', 'Contact'], ['/privacy-policy', 'Privacy policy'],
+        ['/terms-and-conditions', 'Terms'], ['/refund-policy', 'Refund policy'], ['/therapy-agreement', 'Therapy agreement'],
+      ]) {
+        await test.step(name, async () => {
+          await page.goto(path);
+          await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+          const record = await scanScreen(page, `${name} @${width}`);
+          expect(record.violations.filter((v) => !v.exception && v.impact === 'critical'), 'critical axe violations').toEqual([]);
+        });
+      }
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
     });
   });
 }
