@@ -328,20 +328,17 @@ for (const width of [390, 1280]) {
         await escapeBackTo(page, viewer, tile);
       });
 
-      await test.step('Book a session → type → plan → time → mode → Booking for → Review, keys only', async () => {
+      // D3.3: Book opens booking on the date step for the therapist's type; the plan follows the time.
+      await test.step('Book a session → time → plan → mode → Booking for → Review, keys only', async () => {
         await tabTo(page, page.getByRole('button', { name: 'Book a session' }));
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(new RegExp(`/book/${THERAPIST_SLUG}`));
-        await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
-        await expectIconControls(page, `Booking · type @${width}`);
-        await tabTo(page, page.getByRole('button', { name: 'Individual therapy' }));
-        await page.keyboard.press('Enter');
-        await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-        await tabTo(page, page.getByRole('button', { name: /^3 sessions/ }));
-        await page.keyboard.press('Enter');
         await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
         await expectIconControls(page, `Booking · slot @${width}`);
         await tabTo(page, page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }));
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
+        await tabTo(page, page.getByRole('button', { name: /^3 sessions/ }));
         await page.keyboard.press('Enter');
         await expect(page.getByRole('heading', { name: 'How would you like to talk?' })).toBeVisible();
         await tabTo(page, page.getByRole('button', { name: 'Video call' }));

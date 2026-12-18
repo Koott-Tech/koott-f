@@ -57,16 +57,31 @@ async function signInAtBook(page) {
   await expect(sheet).toBeHidden();
 }
 
-/** From booking's first step to Pay, Session booked and the session's page. */
-async function bookAndPay(page, { api, checkout }) {
-  await test.step('type, plan, slot', async () => {
-    await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
-    await page.getByRole('button', { name: 'Individual therapy' }).click();
+/**
+ * From booking's first step to Pay, Session booked and the session's page. A card's
+ * Book now opens the type step; the profile's Book opens the date step for the
+ * therapist's type (D3.3, `fromDate`), and the plan is asked after the time.
+ */
+async function bookAndPay(page, { api, checkout }, { fromDate = false } = {}) {
+  const pickTime = async () => {
+    await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
+    await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
+  };
+  const pickPlan = async () => {
     await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
     await page.getByRole('tab', { name: 'Single' }).click();
     await page.getByRole('button', { name: /^1 session\b.*₹1,500/ }).click();
-    await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
-    await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
+  };
+  await test.step(fromDate ? 'slot, plan' : 'type, plan, slot', async () => {
+    if (fromDate) {
+      await pickTime();
+      await pickPlan();
+      return;
+    }
+    await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Individual therapy' }).click();
+    await pickPlan();
+    await pickTime();
   });
 
   await test.step('mode, Booking for, Review', async () => {
@@ -125,7 +140,7 @@ test('UJ-1: Home → listing → profile → Book signed out → Session booked,
     await expect(welcome).toBeHidden();
   });
 
-  await bookAndPay(page, { api, checkout });
+  await bookAndPay(page, { api, checkout }, { fromDate: true });
 
   await test.step('the funnel, once each, list view first and payment opened last', async () => {
     await expect.poll(() => sentEvents(api).filter((e) => e.name === 'payment_opened').length, { timeout: 20_000 }).toBe(1);

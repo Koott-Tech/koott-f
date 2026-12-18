@@ -28,7 +28,7 @@ const PLANS = {
 };
 
 /**
- * Profile → Book a session → type, plan, today 3:00 PM (the strip), then the mode step.
+ * Profile → Book a session → today 3:00 PM (the strip), the plan, then the mode step.
  * `scan` is axe's scanScreen; a journey that walks the same screens again passes a
  * no-op, so each screen is counted once in the axe baseline.
  */
@@ -39,28 +39,27 @@ async function chooseUpToMode(page, { scan = scanScreen, plan = 'single' } = {})
     await scan(page, 'Therapist profile');
   });
 
-  await test.step('Book a session opens the booking flow', async () => {
+  // D3.3: the profile's Book opens booking on the date step for the therapist's type
+  // (?type=…&step=date); the plan is asked after the time.
+  await test.step('Book a session opens booking on the date step', async () => {
     await page.getByRole('button', { name: 'Book a session' }).click();
-    await expect(page).toHaveURL(new RegExp(`/book/${THERAPIST_SLUG}`));
-    await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
-    await scan(page, 'Booking · session type');
-  });
-
-  await test.step(`Choose Individual therapy, then the ${plan === 'six' ? '6-session pack' : 'single session'}`, async () => {
-    await page.getByRole('button', { name: 'Individual therapy' }).click();
-    await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
-    await page.getByRole('tab', { name: PLANS[plan].tab }).click();
-    await scan(page, 'Booking · plan');
-    await page.getByRole('button', { name: PLANS[plan].button }).click();
+    await expect(page).toHaveURL((u) => u.pathname === `/book/${THERAPIST_SLUG}` && u.searchParams.get('step') === 'date');
+    await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
   });
 
   await test.step('Choose today, 3:00 PM from the strip', async () => {
-    await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Today\s*8 December$/ })).toHaveAttribute('aria-pressed', 'true');
     const times = page.getByRole('group', { name: 'Free start times' });
     await expect(times.getByRole('button', { name: '3:00 PM' })).toBeVisible();
     await scan(page, 'Booking · slot');
     await times.getByRole('button', { name: '3:00 PM' }).click();
+  });
+
+  await test.step(`Then the ${plan === 'six' ? '6-session pack' : 'single session'}`, async () => {
+    await expect(page.getByRole('heading', { name: 'Select session plan' })).toBeVisible();
+    await page.getByRole('tab', { name: PLANS[plan].tab }).click();
+    await scan(page, 'Booking · plan');
+    await page.getByRole('button', { name: PLANS[plan].button }).click();
   });
 
   await expect(page.getByRole('heading', { name: 'How would you like to talk?' })).toBeVisible();

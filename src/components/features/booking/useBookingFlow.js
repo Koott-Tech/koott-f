@@ -54,6 +54,10 @@ export function useBookingFlow(slug) {
   const todayKey = dayKey(new Date().toISOString(), tz);
 
   const [step, setStep] = useState(0);
+  // Arrived on the date step from the profile's Book bar (?type=&step=date, D3.3): the
+  // visitor never saw type or plan, so Back from the slot leaves booking and Back from
+  // the plan (asked after the time) returns to the slot (story 3.12: Back is the screen before).
+  const [fromDateStep, setFromDateStep] = useState(false);
   const [therapist, setTherapist] = useState(null);
   const [packages, setPackages] = useState([]);
   const [loadErr, setLoadErr] = useState('');
@@ -206,7 +210,7 @@ export function useBookingFlow(slug) {
     const t = toTimeOfDay(p.get('time'));
     const startsAt = d && t ? istToInstant(d, t) : null;
     // The profile's Book bar (18 Dec, P3): straight to the date step for its type.
-    if (!startsAt && p.get('step') === 'date' && type && SESSION_LENGTH_LABEL[type]) { setStep(1); return; }
+    if (!startsAt && p.get('step') === 'date' && type && SESSION_LENGTH_LABEL[type]) { setFromDateStep(true); setStep(1); return; }
     if (!startsAt) {
       // This visitor's unfinished booking with this therapist (lib/bookingDraft), at the
       // step they left — Booking for at most, since personal details are never stored.
@@ -538,8 +542,8 @@ export function useBookingFlow(slug) {
     if (pkgMode?.chosenOnStep) { if (step <= 1) payment.leavePlanMode(); else setStep(1); return; }
     if (pkgMode) { if (step <= 1) leave(); else setStep(1); return; }
     if (needsPhone || step === 0) leave();
-    else if (step === 1) setStep(2);
-    else if (step === 2) setStep(0);
+    else if (step === 1) { if (fromDateStep) leave(); else setStep(2); }
+    else if (step === 2) setStep(fromDateStep ? 1 : 0);
     else if (step === 4) setStep(3);       // review → Booking for (every booking)
     else { setStep(1); setModeOpen(true); } // Booking for → session mode
   };

@@ -118,8 +118,9 @@ for (const width of [390, 1280]) {
         await page.locator(`a[href="${PROFILE}"]`).first().click();
         await expect(page).toHaveURL((u) => u.pathname === PROFILE);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meera Nair');
+        // D3.3: Book opens booking on the date step; its Back is still the profile.
         await page.getByRole('button', { name: 'Book a session' }).first().click();
-        await expect(page.getByRole('heading', { name: 'What kind of session are you looking for?' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
         await page.getByRole('button', { name: 'Back', exact: true }).click();
         await expect(page).toHaveURL((u) => u.pathname === PROFILE);
         await BACK(page).click();
@@ -172,10 +173,10 @@ for (const width of [390, 1280]) {
 
       await test.step("booking's review: Back closes the edit sheet and keeps the step; the next Back leaves booking", async () => {
         await page.goto(PROFILE);
+        // D3.3: Book opens the date step; the plan follows the time.
         await page.getByRole('button', { name: 'Book a session' }).first().click();
-        await page.getByRole('button', { name: 'Individual therapy' }).click();
-        await page.getByRole('button', { name: /^3 sessions/ }).click();
         await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
+        await page.getByRole('button', { name: /^3 sessions/ }).click();
         await page.getByRole('button', { name: 'Video call' }).click();
         await page.getByRole('button', { name: 'Continue' }).click();
         const review = page.getByRole('heading', { name: 'Review and pay' });
