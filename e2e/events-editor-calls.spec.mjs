@@ -58,14 +58,26 @@ const field = (page, label) => labelOf(page, label)
 /** The file input that follows a field's label or a section's heading. */
 const fileAfter = (anchor) => anchor.locator('xpath=following::input[@type="file"][1]');
 
-/** Pick an option of a labelled select (a native one, or a select that opens a list). */
+/**
+ * Pick an option of a labelled select (a native one, or a select that opens a list).
+ * BoardUI's list (16.3d) is a non-modal popover: React Aria shuts it when the panel
+ * scrolls under it, and the browser reports the scroll that brought an off-screen
+ * trigger into view only after the click, so the list is opened again until the
+ * pick lands (as 16.3c's builderFields.choose). The pick is made in this field's own
+ * list, and the list is let go before the next step: it fades out for a moment, and
+ * Method and Event Mode share their options' words.
+ */
 async function choose(page, label, option) {
   const control = field(page, label);
   if ((await control.evaluate((el) => el.tagName)) === 'SELECT') {
     await control.selectOption({ label: option });
   } else {
-    await control.click();
-    await page.getByRole('option', { name: option, exact: true }).click();
+    const list = page.getByRole('listbox', { name: label, exact: true });
+    await expect(async () => {
+      if (!(await list.isVisible())) await control.click();
+      await list.getByRole('option', { name: option, exact: true }).click({ timeout: 2000 });
+    }).toPass({ timeout: 15000 });
+    await expect(list).toHaveCount(0);
   }
   await expect.poll(() => shown(page, label)).toBe(option);
 }
