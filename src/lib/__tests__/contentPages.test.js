@@ -85,18 +85,20 @@ describe('the recorded content (e2e/seo/fixtures/content.json)', () => {
     expect(content.counts).toEqual({ posts: 166, categories: 86, authors: 31, events: 3, jobs: 9 });
   });
 
-  it('is served in the SEO modes; without a mode only behind the blog fixture (story 6.2)', () => {
+  it('is served in the SEO modes; without a mode behind the blog, event and job fixtures (stories 6.2, 6.3)', () => {
     const seo = createMockApi({ mode: 'seo' });
     const no0041 = createMockApi({ mode: 'seo-no-0041' });
     const plain = createMockApi();
     const url = '/api/blogs/slug/adult-adhd-test';
     expect(seo.handle({ url }).status).toBe(200);
     expect(no0041.handle({ url }).status).toBe(200);
-    // The journeys' mock: story 6.2's posts first, then the recorded ones (the E6 parity journey); events stay unmocked.
+    // The journeys' mock: story 6.2's posts first, then the recorded ones (the E6 parity journey);
+    // since story 6.3 the same for events and jobs (the journeys' own first, then koott.in's).
     expect(plain.handle({ url }).status).toBe(200);
     expect(plain.handle({ url: '/api/blogs/slug/anxiety-vs-stress-whats-the-difference' }).body.data.verified_by.name).toBe('Dr. Aswathy Usha Raman');
     expect(seo.handle({ url: '/api/blogs/slug/anxiety-vs-stress-whats-the-difference' }).status).toBe(404);
-    expect(plain.handle({ url: '/api/event-pages/public/marital-conflict-workshop-april' }).status).toBe(404);
+    expect(plain.handle({ url: '/api/event-pages/public/marital-conflict-workshop-april' }).status).toBe(200);
+    expect(plain.handle({ url: '/api/event-pages/public/no-such-event' }).status).toBe(404);
     expect(seo.handle({ url: '/api/blogs?limit=1&editors_pick=true' }).body.data.blogs).toEqual([]);
     expect(seo.handle({ url: '/api/blogs/topics' }).body.data).toEqual({ topics: [] });
     // The gate's /blogs list is unchanged; the SEO modes list the recorded
