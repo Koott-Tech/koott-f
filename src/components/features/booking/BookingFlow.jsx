@@ -132,7 +132,15 @@ export default function BookingFlow({ slug }) {
   );
   const typeStep = <TypeStep choices={f.typeChoices} kind={kind} onChoose={f.chooseKind} />;
 
+  /* D7a (MO2 gaps 9, 10), presentation only. A step's body is keyed by its step
+     and fades in with .km-swap (200 ms; a plain fade under reduced motion) instead
+     of popping. The sticky bar under Continue and Pay is one element after the
+     body, so it stays mounted from Booking for to Review: it slides up once, on the
+     drawer curve over 400 ms (.km-sheet), and only its label crosses over
+     (Continue → Pay), keyed by what the button does. */
+  const swap = `${b.content} km-swap`;
   let body;
+  let bar = null;
   if (f.authLoading) {
     body = <p className={`${b.note} ${b.loading}`}>Loading…</p>;
   } else if (f.packageParam && !pkgMode) {
@@ -169,21 +177,21 @@ export default function BookingFlow({ slug }) {
     );
   } else if (stepMode) {
     body = (
-      <div className={b.content}>
+      <div key="mode" className={swap}>
         <h1 className={b.title}>How would you like to talk?</h1>
         {modeStep}
       </div>
     );
   } else if (step === 0) {
     body = (
-      <div className={b.content}>
+      <div key="type" className={swap}>
         <h1 className={b.title}>What kind of session are you looking for?</h1>
         {typeStep}
       </div>
     );
   } else if (step === 2) {
     body = (
-      <div className={b.content}>
+      <div key="plan" className={swap}>
         <div className={b.planHead}>
           <h1 className={b.title}>Select session plan</h1>
           <PlanBadge length={SESSION_LENGTH_LABEL[kind]} plan={plan} isPsychiatrist={f.isPsychiatrist} />
@@ -193,7 +201,7 @@ export default function BookingFlow({ slug }) {
     );
   } else if (step === 1) {
     body = (
-      <div className={b.content}>
+      <div key="slot" className={swap}>
         <h1 className={b.title}>Select slot</h1>
         {f.slotNotice && (
           <SlotUnavailablePopup
@@ -212,86 +220,86 @@ export default function BookingFlow({ slug }) {
     );
   } else if (step === 3) {
     body = (
-      <>
-        <div className={b.content}>
-          <h1 className={b.title}>Booking for</h1>
-          <BookingForStep
-            about={f.about} onAbout={(v) => { f.setAboutErr(''); f.setAbout((a) => ({ ...a, ...v })); }}
-            emailLocked={f.emailLocked} askEmail={f.askEmail}
-            who={f.who} onWho={(w) => { f.setAboutErr(''); f.setWho(w); }}
-            someone={f.someone} onSomeone={(v) => { f.setAboutErr(''); f.setSomeone(v); }}
-            form={aboutForm}
-          />
-          {f.nonClientSignedIn && (
-            <p className={b.error}>
-              You&apos;re signed in with a Koott staff account. Sessions are booked from a client account.{' '}
-              <Button kind="ghost" size="sm" onPress={() => f.logout()}>Log out</Button> to book as a client.
-            </p>
-          )}
-          {f.aboutErr && <p className={b.error} role="alert">{f.aboutErr}</p>}
-        </div>
-        <div className={b.bar} data-k-kb-bar="">
-          {/* D4.2 (B3): looks disabled until the details are complete but stays pressable:
-              a press shows every error and focuses the first; continueAbout only runs
-              (and still checks everything itself) when none is left. */}
-          <Button
-            size="lg" fullWidth
-            isDisabled={f.aboutBusy || f.nonClientSignedIn}
-            softDisabled={!f.aboutReady}
-            loading={f.aboutBusy}
-            onPress={() => {
-              const errors = {
-                ...aboutFieldErrors(f.about, { showEmail: f.askEmail, emailLocked: f.emailLocked }),
-                ...(f.who === 'someone' ? someoneFieldErrors(f.someone) : {}),
-              };
-              if (!aboutForm.check(errors)) return;
-              f.continueAbout();
-            }}
-          >
-            {f.aboutBusy ? 'Saving…' : 'Continue'}
-          </Button>
-        </div>
-      </>
+      <div key="about" className={swap}>
+        <h1 className={b.title}>Booking for</h1>
+        <BookingForStep
+          about={f.about} onAbout={(v) => { f.setAboutErr(''); f.setAbout((a) => ({ ...a, ...v })); }}
+          emailLocked={f.emailLocked} askEmail={f.askEmail}
+          who={f.who} onWho={(w) => { f.setAboutErr(''); f.setWho(w); }}
+          someone={f.someone} onSomeone={(v) => { f.setAboutErr(''); f.setSomeone(v); }}
+          form={aboutForm}
+        />
+        {f.nonClientSignedIn && (
+          <p className={b.error}>
+            You&apos;re signed in with a Koott staff account. Sessions are booked from a client account.{' '}
+            <Button kind="ghost" size="sm" onPress={() => f.logout()}>Log out</Button> to book as a client.
+          </p>
+        )}
+        {f.aboutErr && <p className={b.error} role="alert">{f.aboutErr}</p>}
+      </div>
+    );
+    /* D4.2 (B3): looks disabled until the details are complete but stays pressable:
+       a press shows every error and focuses the first; continueAbout only runs
+       (and still checks everything itself) when none is left. */
+    bar = (
+      <Button
+        size="lg" fullWidth
+        isDisabled={f.aboutBusy || f.nonClientSignedIn}
+        softDisabled={!f.aboutReady}
+        loading={f.aboutBusy}
+        onPress={() => {
+          const errors = {
+            ...aboutFieldErrors(f.about, { showEmail: f.askEmail, emailLocked: f.emailLocked }),
+            ...(f.who === 'someone' ? someoneFieldErrors(f.someone) : {}),
+          };
+          if (!aboutForm.check(errors)) return;
+          f.continueAbout();
+        }}
+      >
+        <span key="continue" className="km-swap">{f.aboutBusy ? 'Saving…' : 'Continue'}</span>
+      </Button>
     );
   } else if (review) {
     const payReady = slot && plan && kind && f.sessionPlace && (f.sessionPlace === 'in_person' || f.sessionMode) && f.aboutReady;
     body = (
-      <>
-        <div className={`${b.content} ${b.isReview}`}>
-          <h1 ref={reviewHeading} tabIndex={-1} className={`${b.title} ${b.focusTarget}`}>Review and pay</h1>
-          <ReviewStep
-            name={name} photo={photo} role={role} initials={initials}
-            onTherapist={() => f.router.push('/book-malayali-psychologists')}
-            kind={kind} plan={plan} planName={planName} pkgMode={pkgMode} slot={slot} tz={tz} zone={zone}
-            sessionPlace={f.sessionPlace} sessionMode={f.sessionMode} clinicAddress={clinicAddress}
-            bill={bill} coupon={f.heldCoupon} couponNote={f.couponNote}
-            onCoupon={() => { f.setCouponNote(''); f.setCouponOpen(true); }} onRemoveCoupon={f.removeCoupon}
-            onEdit={f.openEdit}
-          />
-          {f.payErr && <p className={b.error}>{f.payErr}</p>}
-        </div>
-        <div className={b.bar} data-k-kb-bar="">
-          {pkgMode ? (
-            <Button size="lg" fullWidth isDisabled={f.confirming || !slot} onPress={f.confirmPackageSession}>
-              {f.confirming ? 'Booking…' : 'Confirm booking'}
-            </Button>
-          ) : f.payBlocked ? (
-            /* create-order said PRICE_NOT_SET (story 12.1): no Pay to retry; the way on is chat. */
-            <Button
-              size="lg" fullWidth iconStart="message-circle-01"
-              href={whatsappUrl(chatToBookText(name))} target="_blank" rel="noopener noreferrer"
-            >
-              Chat with us
-            </Button>
-          ) : (
-            <Button size="lg" fullWidth className={b.payButton} isDisabled={f.paying || !payReady || f.couponChecking} onPress={f.pay}>
-              {f.paying ? 'Starting payment…' : `Pay ${inr(bill.total)}`}
-              <span className={`${b.sheen} km-loop-sheen`} aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      </>
+      <div key="review" className={`${swap} ${b.isReview}`}>
+        <h1 ref={reviewHeading} tabIndex={-1} className={`${b.title} ${b.focusTarget}`}>Review and pay</h1>
+        <ReviewStep
+          name={name} photo={photo} role={role} initials={initials}
+          onTherapist={() => f.router.push('/book-malayali-psychologists')}
+          kind={kind} plan={plan} planName={planName} pkgMode={pkgMode} slot={slot} tz={tz} zone={zone}
+          sessionPlace={f.sessionPlace} sessionMode={f.sessionMode} clinicAddress={clinicAddress}
+          bill={bill} coupon={f.heldCoupon} couponNote={f.couponNote}
+          onCoupon={() => { f.setCouponNote(''); f.setCouponOpen(true); }} onRemoveCoupon={f.removeCoupon}
+          onEdit={f.openEdit}
+        />
+        {f.payErr && <p className={b.error}>{f.payErr}</p>}
+      </div>
     );
+    if (pkgMode) {
+      bar = (
+        <Button size="lg" fullWidth isDisabled={f.confirming || !slot} onPress={f.confirmPackageSession}>
+          <span key="confirm" className="km-swap">{f.confirming ? 'Booking…' : 'Confirm booking'}</span>
+        </Button>
+      );
+    } else if (f.payBlocked) {
+      /* create-order said PRICE_NOT_SET (story 12.1): no Pay to retry; the way on is chat. */
+      bar = (
+        <Button
+          size="lg" fullWidth iconStart="message-circle-01"
+          href={whatsappUrl(chatToBookText(name))} target="_blank" rel="noopener noreferrer"
+        >
+          <span key="chat" className="km-swap">Chat with us</span>
+        </Button>
+      );
+    } else {
+      bar = (
+        <Button size="lg" fullWidth className={b.payButton} isDisabled={f.paying || !payReady || f.couponChecking} onPress={f.pay}>
+          <span key="pay" className="km-swap">{f.paying ? 'Starting payment…' : `Pay ${inr(bill.total)}`}</span>
+          <span className={`${b.sheen} km-loop-sheen`} aria-hidden="true" />
+        </Button>
+      );
+    }
   }
 
   const showHeader = !f.paidDone && !f.booked && !f.authLoading;
@@ -308,6 +316,11 @@ export default function BookingFlow({ slug }) {
               : <StepHeader onBack={f.back} name={name} photo={photo} />
           )}
           {body}
+          {bar && (
+            <div className={`${b.bar} km-sheet`} data-k-kb-bar="">
+              {bar}
+            </div>
+          )}
         </div>
         {showAside && (
           <BookingSummary
