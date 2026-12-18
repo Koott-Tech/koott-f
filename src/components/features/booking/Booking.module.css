@@ -113,7 +113,9 @@
 
 /* ── From 1024: the step and, beside it, what has been chosen so far ── */
 .layout { display: block; }
+.asideCol,
 .aside { display: none; }
+.stuckMark { display: block; height: 0; }
 
 @media (min-width: 1024px) {
   .layout {
@@ -128,13 +130,25 @@
   .layout .column { margin: 0; }
   .bar { view-transition-name: none; }
   .layout.isSingle { grid-template-columns: minmax(0, 402px); }
+  /* The aside's column: its room above sits here, so the stuck mark rests
+     exactly where the aside does (D7b, extra a). */
+  .asideCol {
+    display: block;
+    padding-top: calc(56px + var(--spacing-k-48));
+  }
   .aside {
     display: block;
     position: sticky;
     top: 96px;
-    align-self: start;
-    margin-top: calc(56px + var(--spacing-k-48));
+    transition: transform var(--km-dur-enter) var(--km-ease-out);
   }
+  /* Pinned, it slides up with the hidden site header, on its duration and curve. */
+  :global(html[data-k-header-hidden]) .aside[data-stuck] {
+    transform: translateY(calc(-1 * var(--spacing-k-header-height)));
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .aside { transition: none; }
 }
 
 .asideCard {
