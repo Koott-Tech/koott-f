@@ -365,6 +365,12 @@ test.describe('the frame journey (requirement 18)', () => {
   }
 });
 
+// Both footer groups below read the one published footer (the mock's `editedFooter`
+// switch and the Next cache it fills); the journeys share one server and run fully
+// parallel, so they take turns here instead of flipping the footer under each other.
+test.describe('the published footer, one test at a time', () => {
+test.describe.configure({ mode: 'serial' });
+
 test.describe('the footer shows what staff publish (story 2.2, requirements 1 and 6)', () => {
   test('/faq at 390 and 1280: each edit in its place, the unsafe link left out; switched off, today\'s footer', async ({ page, baseURL, request }) => {
     test.setTimeout(180_000);
@@ -440,15 +446,22 @@ const footerLook = (page) => page.locator('[data-site-footer]').first().evaluate
     const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
     lines.push(`${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}: ${tops.size}`);
   }
-  return { height: Math.round(footer.getBoundingClientRect().height), lines };
+  // Home's footer is the `overlap` variant: its last section slides 120px over the
+  // footer (margin-top -120px, padding-top 120px). That band is Home's section, not
+  // the footer's content, so the height compared is the content's.
+  const padTop = parseFloat(getComputedStyle(footer).paddingTop) || 0;
+  return { height: Math.round(footer.getBoundingClientRect().height - padTop), lines };
 });
 
 for (const width of [390, 1280]) {
   test.describe(`the footer on the former legacy pages at ${width} (story 14.1)`, () => {
     test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
 
-    test(`About, FAQ and Pricing draw Home's footer at ${width}`, async ({ page, baseURL }) => {
+    test(`About, FAQ and Pricing draw Home's footer at ${width}`, async ({ page, baseURL, request }) => {
       const { api } = await startJourney(page, { baseURL });
+      // Today's footer on every page: the editor test above may have left its edits
+      // published in the Next cache (the journeys share one server).
+      await publishEditedFooter(request, false);
       await open(page, '/');
       const reference = await footerLook(page);
       expect(reference.lines.length).toBeGreaterThan(10);
@@ -462,3 +475,4 @@ for (const width of [390, 1280]) {
     });
   });
 }
+});
