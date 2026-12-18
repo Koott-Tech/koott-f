@@ -1,5 +1,11 @@
 /* AvailabilityLine (composites, story 3.1): a therapist card's "Next available"
-   block, moved from HOME2_CSS's `.tc2-avail-*` rules with no pixel changed (EX-1). */
+   block, moved from HOME2_CSS's `.tc2-avail-*` rules with no pixel changed (EX-1).
+
+   D2.2 (H4, 18 Dec): Figma's two looks. Within the hour (10647:11493) the label,
+   then ⚡ 14 px and the minutes 4 px apart; later (10647:11711) the label, then the
+   time and an "+N slots" chip 8 px apart. The time is body-lg (SemiBold 16/24).
+   On a card narrower than Figma's the chip goes under the time, and only a time
+   too long for the line on its own wraps. */
 
 .line{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 0;}
 .label{font-size:13px;font-weight:500;line-height:19px;color:var(--k-neutral-500);}
@@ -15,11 +21,14 @@
 }
 @keyframes flashSweep{0%,55%{background-position:120% 0;}85%,100%{background-position:-20% 0;}}
 @keyframes flashGlow{0%,55%,100%{filter:drop-shadow(0 0 0 rgba(52,199,89,0));}72%{filter:drop-shadow(0 0 2.5px rgba(52,199,89,.4));}}
-.row{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;}
-.value{font-size:14px;font-weight:600;line-height:20px;color:var(--color-k-text-primary);white-space:nowrap;}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;}
+.row.isNow{gap:2px 4px;}
+.value{font-size:16px;font-weight:600;line-height:24px;color:var(--color-k-text-primary);}
+/* Figma 10647:11718: white from the right to 43%, then warm-neutral-100; the 1 px
+   warm-neutral-300 edge is drawn inside (inset shadow), so the chip is 20 tall. */
 .slots{
-  flex:none;margin-left:2px;padding:3px 5px;border-radius:9999px;white-space:nowrap;
-  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-green-100) 100%);box-shadow:inset 0 0 0 1px var(--k-ref-mint-ring);
-  font-size:12px;font-weight:500;line-height:16px;color:var(--color-k-text-brand);
+  flex:none;padding:2px 6px;border-radius:9999px;white-space:nowrap;
+  background:linear-gradient(270deg,var(--k-neutral-0) 42.858%,var(--k-warm-neutral-100) 100%);box-shadow:inset 0 0 0 1px var(--k-warm-neutral-300);
+  font-size:12px;font-weight:500;line-height:16px;color:var(--k-warm-neutral-500);
 }
 @media (prefers-reduced-motion:reduce){.bolt,.bolt::after{animation:none;}}

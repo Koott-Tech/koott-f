@@ -60,4 +60,17 @@ describe('AvailabilityLine', () => {
     expect(screen.getByText('Ask for a time')).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
   });
+
+  // D2.2 (H4): Figma's two looks share the markup; the immediate row is the tighter one.
+  test('the immediate row is marked for its 4 px spacing; the later row is not', () => {
+    const { container, rerender } = render(<AvailabilityLine nextAt={inMin(34)} slotsOnDay={6} />);
+    expect(screen.getByText('Next available in')).toBeInTheDocument();
+    expect(screen.getByText('34 min').parentElement).toHaveClass('row', 'isNow');
+    expect(screen.queryByText(/slots?$/)).toBeNull();
+    rerender(<AvailabilityLine nextAt={inMin(150)} slotsOnDay={6} />);
+    expect(screen.getByText('Today, 12:30 PM').parentElement).toHaveClass('row');
+    expect(screen.getByText('Today, 12:30 PM').parentElement).not.toHaveClass('isNow');
+    expect(screen.getByText('+5 slots')).toHaveClass('slots');
+    expect(container.querySelector('img')).toBeNull();
+  });
 });

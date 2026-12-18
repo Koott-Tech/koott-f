@@ -121,3 +121,31 @@ describe('language tooltip', () => {
     expect(screen.queryByRole('dialog', { name: 'Languages' })).toBeNull();
   });
 });
+
+// D2.2 (H4, Figma 10647:11429): the role line is a fade with a slanted edge, not a pill.
+test('the role line opens with its decorative edge and keeps the designation as text', () => {
+  const { container } = render(card());
+  const role = container.querySelector('.role');
+  expect(role).not.toBeNull();
+  const edge = role.querySelector('img');
+  expect(edge).toHaveAttribute('src', '/design/card2/role-edge.svg');
+  expect(edge).toHaveAttribute('aria-hidden', 'true');
+  expect(role.querySelector('.roleText')).toHaveTextContent('Clinical Psychologist');
+});
+
+test('no role, no role line', () => {
+  const { container } = render(<TherapistCard therapist={{ ...MEERA, role: '' }} profileHref="/p" bookHref="/b" />);
+  expect(container.querySelector('.role')).toBeNull();
+});
+
+test('the Language tile keeps the first language and "+N" apart, so only the language ellipses', () => {
+  render(card());
+  expect(screen.getByText('Malayalam')).toHaveClass('statFirst');
+  expect(screen.getByText('+1').tagName).toBe('SMALL');
+});
+
+test('the play button draws Figma\'s play icon', () => {
+  const { container } = render(card());
+  expect(container.querySelector('img[src="/design/card2/play.svg"]')).not.toBeNull();
+  expect(container.querySelector('img[src="/design/card2/play-voice.svg"]')).toBeNull();
+});

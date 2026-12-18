@@ -58,7 +58,7 @@ export function AvailabilityLine({ nextAt = null, slotsOnDay = null, className }
   return (
     <div className={clsx(styles.line, className)}>
       <span className={styles.label}>{avail.label}</span>
-      <span className={styles.row}>
+      <span className={clsx(styles.row, avail.bolt && styles.isNow)}>
         {avail.bolt && (
           <span className={styles.bolt} aria-hidden="true">
             <img src="/design/card2/flash.svg" alt="" width={14} height={14} />

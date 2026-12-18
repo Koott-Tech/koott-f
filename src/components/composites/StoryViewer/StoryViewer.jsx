@@ -380,9 +380,12 @@ export function StoryViewer({
 
         <div className={styles.book}>
           <div className={styles.who}>
-            {photo
-              ? <img className={styles.avatar} src={photo} alt="" />
-              : <span className={styles.avatar} />}
+            {/* D2.2: Figma 10280:28326, a 2 px mint → amber ring (--k-gradient-ring, still) with a dark gap round a 44 px photo. */}
+            <span className={styles.avatarRing} aria-hidden="true">
+              {photo
+                ? <img className={styles.avatar} src={photo} alt="" />
+                : <span className={styles.avatar} />}
+            </span>
             <span className={styles.whoText}>
               <span className={styles.name}>
                 <span>{name}</span>

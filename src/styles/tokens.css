@@ -134,6 +134,7 @@
   /* The preloader (D1.1, frames 7858:79899 / 10285:33123); Figma variables there where named. */
   --k-warm-splash-end: #EFEEE2; /* the cream panel's lower third (no variable) */
   --k-warm-neutral-400: #B0AA9B; /* Figma warm-neutral-400: "India's trusted Therapy App" */
+  --k-warm-neutral-300: #D6D2C6; /* Figma warm-neutral-300: the therapist card's "+N slots" chip border (D2.2) */
   /* The profile's story ring (D3.2, P2; Figma 10280:28236), read from the drawn ring. */
   --k-ring-mint: #85DBA8;
   --k-ring-lime: #B0E55B;

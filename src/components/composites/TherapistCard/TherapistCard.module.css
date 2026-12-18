@@ -35,7 +35,7 @@
 .card.isPlaying .portrait{will-change:transform;}
 /* Background-free cutout inside a quiet circle, as in the prototype. */
 .face,.photoFallback{
-  grid-area:1/1;width:80px;height:80px;border-radius:9999px;object-fit:cover;object-position:50% 12%;background:var(--k-ref-white-smoke);
+  grid-area:1/1;width:80px;height:80px;border-radius:9999px;object-fit:cover;object-position:50% 12%;background:var(--k-neutral-50);
   padding:4px 4px 0;box-sizing:border-box;
 }
 .photoFallback{display:flex;align-items:center;justify-content:center;color:var(--color-k-text-brand);font-size:30px;font-weight:600;padding:0;}
@@ -106,9 +106,17 @@
   .halo::before,.halo::after,.hint,.card.isPlaying .play::before{animation:none;}
 }
 .who{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:0 4px;}
-.name{padding:0 6px;font-size:18px;font-weight:600;line-height:24px;color:var(--color-k-text-primary);}
+/* A long name wraps (Figma keeps one line at its widths); a single long word breaks. */
+.name{max-width:100%;padding:0 4px;font-size:18px;font-weight:600;line-height:24px;color:var(--color-k-text-primary);overflow-wrap:anywhere;}
+/* D2.2 (H4): not a pill. A neutral-50 → white fade, square, opened by the slanted
+   4.38 px edge Figma draws (role-edge.svg); the text ellipses on a narrow card. */
 .role{
-  max-width:100%;padding:2px 6px;border-radius:8px 0 0 8px;corner-shape:var(--k-corner);background:linear-gradient(90deg,var(--k-ref-role-tint),var(--k-neutral-0));
+  display:flex;align-items:stretch;max-width:100%;min-width:0;
+  background:linear-gradient(90deg,var(--k-neutral-50),var(--k-neutral-0));
+}
+.roleEdge{flex:none;}
+.roleText{
+  min-width:0;padding:2px 6px;
   font-size:14px;font-weight:600;line-height:20px;color:var(--k-neutral-500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .body{display:flex;flex-direction:column;gap:16px;padding:0 8px;}
@@ -116,8 +124,10 @@
 .tags{position:relative;flex:1;min-width:0;}
 /* The pills slide under a white fade on both edges, as the design draws them. */
 .tags::before,.tags::after{content:"";position:absolute;top:-2px;bottom:-2px;z-index:1;pointer-events:none;}
-.tags::before{left:-14px;width:24px;background:linear-gradient(270deg,rgba(255,255,255,0),var(--k-neutral-0) 82%);}
-.tags::after{right:-1px;width:40px;background:linear-gradient(90deg,rgba(255,255,255,0),var(--k-neutral-0) 80%);}
+/* Figma 10647:11470 / 11471: on the left 38 px, solid for its first 18% (under the
+   card's padding) then clear; on the right a 16 px ramp into solid white. */
+.tags::before{left:-14px;width:38px;background:linear-gradient(270deg,rgba(255,255,255,0),var(--k-neutral-0) 82%);}
+.tags::after{right:0;width:20px;background:linear-gradient(90deg,rgba(255,255,255,0),var(--k-neutral-0) 16px);}
 /* Clipped, not a scroller: before the marquee measures (or when the pills fit) the row
    has nothing to scroll, and an overflow:auto row with no focusable child is an axe
    scrollable-region-focusable finding until hydration sets .isMarquee. */
@@ -144,26 +154,29 @@
 }
 .profile img{width:16px;height:16px;}
 .rule{display:block;height:1px;background:var(--k-ref-white-smoke);}
-.rule.isLow{background:var(--k-neutral-150);margin:0 -6px;}
+.rule.isLow{background:var(--k-neutral-150);}
 .stats{display:flex;gap:6px;}
 .stat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:8px;corner-shape:var(--k-corner);background:var(--k-neutral-25);}
 .statL{font-size:12px;font-weight:500;line-height:16px;color:var(--k-neutral-500);}
 .statV{display:flex;align-items:center;gap:2px;font-size:14px;font-weight:600;line-height:18px;color:var(--color-k-text-primary);white-space:nowrap;}
-.statV small{font-size:11px;font-weight:600;line-height:1.3;letter-spacing:.88px;color:var(--k-neutral-400);}
+.statFirst{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+/* "+1" (Figma 10647:11485): the value's own size, in neutral-400. */
+.statV small{flex:none;font-size:14px;font-weight:600;line-height:18px;color:var(--k-neutral-400);}
 .avail{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px 12px;}
 .book{
   position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 20px;
-  border-radius:9999px;color:var(--k-lime-ink);font-size:14px;font-weight:700;line-height:20px;
-  background:linear-gradient(180deg,var(--k-lime-200) 0%,var(--k-lime-300) 100%);box-shadow:inset 0 7px 12.6px rgba(255,255,255,var(--k-ref-alpha-25));
+  border-radius:9999px;color:var(--k-lime-ink);font-size:14px;font-weight:600;line-height:20px;border:1px solid var(--k-white-40);
+  background:linear-gradient(180deg,var(--k-lime-200) 0%,var(--k-lime-300) 100%) border-box;box-shadow:inset 0 7px 12.6px rgba(255,255,255,var(--k-ref-alpha-25));
 }
-/* A thin, blurred, skewed band of light crosses the button once per --km-dur-sheen
-   (Figma: 3 sweeps in 12 s), resting most of the cycle: .km-loop-sheen (motion.css)
-   moves it and stills it with reduced motion; this rule only shapes it. */
+/* A skewed band of light crosses the button once per --km-dur-sheen (Figma: 3
+   sweeps in 12 s), resting most of the cycle: .km-loop-sheen (motion.css) moves it
+   and stills it with reduced motion; this rule only shapes it. D2.2: Figma
+   10647:11537's "soft light", 42 px of clear → white 20% → clear, clipped by the button. */
 .sheen{
-  position:absolute;top:-20px;bottom:-20px;left:-50px;width:26px;pointer-events:none;
-  background:rgba(255,255,255,var(--k-ref-alpha-14));filter:blur(4px);--km-sheen-distance:180px;
+  position:absolute;top:-20px;bottom:-20px;left:-64px;width:42px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),var(--k-white-20) 50%,rgba(255,255,255,0));--km-sheen-distance:180px;
 }
-@media (hover:hover) and (pointer:fine){.book:hover{background:linear-gradient(180deg,var(--k-ref-book-hover-top) 0%,var(--k-ref-book-hover-bottom) 100%);}}
+@media (hover:hover) and (pointer:fine){.book:hover{background:linear-gradient(180deg,var(--k-ref-book-hover-top) 0%,var(--k-ref-book-hover-bottom) 100%) border-box;}}
 @media (prefers-reduced-motion:reduce){.sheen{display:none;}}
 
 /* The Language tile with more than one language (story 3.15, Figma 10255:22017):
@@ -199,5 +212,5 @@
    the same lift and two classes, so they keep their tracking there too (story
    3.10); on Home nothing else sets it. */
 .card .name:not(#_){letter-spacing:-.09px;}
-.card .statV small:not(#_){letter-spacing:.88px;}
+.card .statV small:not(#_){letter-spacing:0;}
 

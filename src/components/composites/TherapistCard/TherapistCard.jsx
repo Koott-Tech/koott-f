@@ -27,6 +27,12 @@
  * closes on close, a tap outside and Esc (focus back on the tile). The marquee
  * and the Book now sheen run on 1.6's loop tokens (marqueeSpeed, .km-loop-sheen
  * on --km-dur-sheen) at Figma's timings.
+ *
+ * D2.2 (H4, 18 Dec; Figma 10647:11429 within the hour, 10647:11647 later): the
+ * role line is a fade with a slanted left edge (role-edge.svg), not a pill; the
+ * play icon is Figma's play.svg; "+1" on the Language tile is full size in
+ * neutral-400; Book now has Figma's white-40% edge and a 42 px soft band of light.
+ * The role line still shows `role` (the designation; lib/therapistCards).
  */
 
 import { useEffect, useId, useRef, useState } from 'react';
@@ -113,7 +119,8 @@ function LanguageTile({ langs }) {
       {/* A space for the accessible text only (flex drops it): "Language Malayalam +1". */}
       {' '}
       <span className={styles.statV}>
-        {first}
+        {/* The language gives way (…) before "+N" does, on a card narrower than Figma's 362. */}
+        <span className={styles.statFirst}>{first}</span>
         {more > 0 && <small>+{more}</small>}
       </span>
     </>
@@ -388,7 +395,7 @@ export function TherapistCard({
           >
             {hintState !== 'off' && <span className={clsx(styles.halo, hintState === 'fading' && styles.isFading)} aria-hidden="true" />}
             <span className={clsx(styles.icon, styles.iconPlay)} aria-hidden="true">
-              <img src="/design/card2/play-voice.svg" alt="" width={18} height={18} />
+              <img src="/design/card2/play.svg" alt="" width={18} height={18} />
             </span>
             <span className={clsx(styles.icon, styles.iconPause)} aria-hidden="true">
               <img src="/design/card2/pause.svg" alt="" width={18} height={18} />
@@ -405,7 +412,13 @@ export function TherapistCard({
         </div>
         <div className={styles.who}>
           <span className={styles.name}>{t.name}</span>
-          {t.role && <span className={styles.role}>{t.role}</span>}
+          {/* Figma 10647:11429: no pill, a grey-to-white fade with a slanted edge on its left. */}
+          {t.role && (
+            <span className={styles.role}>
+              <img className={styles.roleEdge} src="/design/card2/role-edge.svg" alt="" width={4.38} height={24} style={{ width: 4.38, height: 24 }} aria-hidden="true" />
+              <span className={styles.roleText}>{t.role}</span>
+            </span>
+          )}
         </div>
       </div>
 

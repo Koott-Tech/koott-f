@@ -40,6 +40,14 @@ describe('StoryViewer', () => {
     expect(screen.queryByText('Swipe up for the next video')).toBeNull();
   });
 
+  // D2.2 (Figma 10280:28326): the photo sits inside its own ring, not on a bordered img.
+  it('wraps the photo in the ring', () => {
+    const { container } = render(<StoryViewer items={CLIPS} name="Meera Nair" photo="/avatars/maria-lubin.webp" onBook={() => {}} onClose={() => {}} />);
+    const ring = container.querySelector('.avatarRing');
+    expect(ring).not.toBeNull();
+    expect(ring.querySelector('img.avatar')).toHaveAttribute('src', '/avatars/maria-lubin.webp');
+  });
+
   it('✕ and Escape each close it, after the exit', () => {
     for (const how of ['Close', 'Escape']) {
       const onClose = jest.fn();
