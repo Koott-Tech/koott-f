@@ -1,9 +1,9 @@
 {
   "about": "Style guard allow-list (story 1.1): per file, how many raw hex colours, !important and <style dangerouslySetInnerHTML> it may still hold. It may only shrink: lower it with `node scripts/lint/style-guard.mjs --prune` when code gets cleaner; never raise a number or add a file. src/lib/__tests__/styleGuard.test.js fails if the totals grow.",
   "totals": {
-    "no-raw-colour": 1085,
-    "no-important": 1535,
-    "no-injected-style": 25
+    "no-raw-colour": 1069,
+    "no-important": 1482,
+    "no-injected-style": 24
   },
   "files": {
     "src/app/ads/page.js": {
@@ -94,11 +94,6 @@
     },
     "src/components/NotificationPopup.jsx": {
       "no-raw-colour": 20
-    },
-    "src/components/PricingPage.jsx": {
-      "no-raw-colour": 16,
-      "no-important": 53,
-      "no-injected-style": 1
     },
     "src/components/PrivateNotePasswordModal.jsx": {
       "no-raw-colour": 7
