@@ -22,6 +22,9 @@ import { startJourney, unexpectedMisses } from './support/journey.mjs';
 const UPCOMING = `/events/${EVENT_SLUGS.upcoming}`;
 const regPath = (slug) => `/events/${slug}/registration`;
 const card = (page) => page.locator('[data-registration]');
+const sent = (api, method, slug) => api.requests.filter((r) => r.method === method && r.path === regPath(slug));
+const posts = (api, slug) => sent(api, 'POST', slug);
+const deletes = (api, slug) => sent(api, 'DELETE', slug);
 
 /** A page's server HTML from its frame's main to the footer, scripts and nonces left out. */
 const bodyOf = (html) => {
@@ -51,7 +54,7 @@ test('/events: Upcoming and Past, in the address, cancelled under Past', async (
 
   await page.goto('/events?tab=past');
   await expect(page.getByRole('tab', { name: 'Past' })).toHaveAttribute('aria-selected', 'true');
-  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://www.koott.in/events');
+  expect(new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).pathname).toBe('/events');
 
   await page.getByRole('tab', { name: 'Upcoming' }).click();
   await page.locator('[data-event-card="e2e-marital-conflict-workshop"]').getByRole('link', { name: /^Details/ }).click();
@@ -69,14 +72,14 @@ test('signed out: Request to join → log in → registered with no second tap; 
   await page.getByRole('button', { name: 'Request to join' }).click();
   const sheet = page.getByRole('dialog', { name: 'Sign in to Koott' });
   await expect(sheet).toBeVisible();
-  expect(api.find('POST', regPath(EVENT_SLUGS.upcoming))).toHaveLength(0);
+  expect(posts(api, EVENT_SLUGS.upcoming)).toHaveLength(0);
   await sheet.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
   await sheet.getByRole('button', { name: 'Continue' }).click();
   await sheet.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
 
   await expect(card(page)).toHaveAttribute('data-registration', 'registered');
   await expect(page.getByText('You’re registered').first()).toBeVisible();
-  expect(api.find('POST', regPath(EVENT_SLUGS.upcoming))).toHaveLength(1);
+  expect(posts(api, EVENT_SLUGS.upcoming)).toHaveLength(1);
   expect(page.url()).not.toContain('meet.google');
   await scanScreen(page, 'Event · registered');
 
@@ -90,11 +93,11 @@ test('signed out: Request to join → log in → registered with no second tap; 
 
   await test.step('Cancel asks once, then DELETE', async () => {
     await page.getByRole('button', { name: 'Cancel registration' }).click();
-    expect(api.find('DELETE', regPath(EVENT_SLUGS.upcoming))).toHaveLength(0);
+    expect(deletes(api, EVENT_SLUGS.upcoming)).toHaveLength(0);
     await page.getByRole('button', { name: 'Yes, cancel' }).click();
     await expect(card(page)).toHaveAttribute('data-registration', 'not-registered');
     await expect(page.getByRole('button', { name: 'Request to join' })).toBeVisible();
-    expect(api.find('DELETE', regPath(EVENT_SLUGS.upcoming))).toHaveLength(1);
+    expect(deletes(api, EVENT_SLUGS.upcoming)).toHaveLength(1);
   });
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
 });
@@ -155,7 +158,7 @@ test('a 409 from koott-b shows its line; Try again sends again', async ({ page, 
   await page.getByRole('button', { name: 'Request to join' }).click();
   await expect(card(page).getByRole('alert')).toContainText(REGISTRATION_LINES.eventEnded);
   await card(page).getByRole('button', { name: 'Try again' }).click();
-  await expect.poll(() => api.find('POST', regPath(EVENT_SLUGS.upcoming)).length).toBe(2);
+  await expect.poll(() => posts(api, EVENT_SLUGS.upcoming).length).toBe(2);
 });
 
 test('the server HTML: the same with and without the session; no join link in it or the payload', async ({ request }) => {

@@ -110,7 +110,7 @@ test('the 6.3 pages (careers and events) as the server sends them match the pari
 test('the 6.3 old addresses take exactly one 308 each', async ({ request }) => {
   const hops = [
     ['/career', '/jobs'],
-    ['/career/consultant-psychologist', '/jobs'],
+    ['/career/e2e-consultant-psychologist', '/jobs/e2e-consultant-psychologist'],
     ['/event-list', '/events'],
     ['/workshops', '/events'],
   ];

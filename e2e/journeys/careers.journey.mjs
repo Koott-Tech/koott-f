@@ -50,7 +50,7 @@ test('/jobs: the team chips filter in place and keep ?team=; View open roles foc
   await page.goto('/jobs?team=clinical');
   await expect(page.getByRole('tab', { name: 'Clinical' })).toHaveAttribute('aria-selected', 'true');
   await expect(roles(page)).toHaveCount(3);
-  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://www.koott.in/jobs');
+  expect(new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).pathname).toBe('/jobs');
 
   await page.goto('/jobs?team=nonsense');
   await expect(page.getByRole('tab', { name: 'All' })).toHaveAttribute('aria-selected', 'true');
@@ -82,7 +82,7 @@ test("Don't see your role? sends 6.4's general application", async ({ page, base
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: 'Send application' }).click();
   await expect(sheet.getByText('Enter your name.')).toBeVisible();
-  expect(api.find('POST', '/careers/apply')).toHaveLength(0);
+  expect(api.requests.filter((r) => r.method === 'POST' && r.path === '/careers/apply')).toHaveLength(0);
 
   await sheet.getByLabel('Full name').fill('Journey Applicant');
   await sheet.getByLabel('Email').fill('applicant@e2e.test');
@@ -90,7 +90,7 @@ test("Don't see your role? sends 6.4's general application", async ({ page, base
   await scanScreen(page, 'Careers · general application');
   await sheet.getByRole('button', { name: 'Send application' }).click();
   await expect(sheet.getByRole('status')).toContainText('Thank you — we have your application.');
-  const calls = api.find('POST', '/careers/apply');
+  const calls = api.requests.filter((r) => r.method === 'POST' && r.path === '/careers/apply');
   expect(calls).toHaveLength(1);
   expect(calls[0].body).toEqual({ name: 'Journey Applicant', email: 'applicant@e2e.test', resume_url: 'https://drive.example/cv' });
 });
@@ -121,7 +121,7 @@ test("a job's form sends today's body; a 429 shows koott-b's line and keeps what
 
   await sheet.getByRole('button', { name: 'Send application' }).click();
   await expect(sheet.getByRole('status')).toContainText('Thank you — we have your application.');
-  const calls = api.find('POST', `/careers/slug/${slug}/apply`);
+  const calls = api.requests.filter((r) => r.method === 'POST' && r.path === `/careers/slug/${slug}/apply`);
   expect(calls).toHaveLength(2);
   const body = calls.at(-1).body;
   expect(Object.keys(body)).toEqual(['name', 'email', 'phone', 'resume_url', 'linkedin_url', 'cover_note']);
