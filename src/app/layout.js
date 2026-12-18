@@ -528,9 +528,9 @@ export default async function RootLayout({ children }) {
       <body className="antialiased bg-gray-50" suppressHydrationWarning>
         {/* INSTANT - Server-rendered loader (appears at 0ms, no hydration needed) */}
         {/* Position:fixed overlay - NEVER affects layout flow, prevents CLS */}
-        {/* The loader these pages share: the inline script above holds it over
-            the first paint, and LogoLoader holds it while a client page fetches
-            what it needs (/profile, the service pages). */}
+        {/* The white loader under Home's preloader: the inline script above
+            shows it over Home's first paint only and switches it off (html.no-loader)
+            on every other page, which show their own skeletons. */}
         <div id="initial-loader">
           <div className="loading-logo"></div>
         </div>

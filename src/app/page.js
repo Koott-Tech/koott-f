@@ -4,12 +4,9 @@
  * (lib/homeTherapists), the same for every visitor.
  *
  * Server component on purpose: `metadata` cannot be exported from a client
- * component. The UI lives in KoottHome, which is a client component because the
- * page has accordions, tabs and carousels, and pulls therapists and posts from
- * the API.
- *
- * The previous build (HomeHero + HomeBody, a port of the live Wix home page) is
- * left in place and unused so the swap is easy to reverse.
+ * component. The UI lives in features/home/Home, a client component because the
+ * page has accordions, sheets and carousels; this page reads its therapists on
+ * the server and hands them over.
  */
 
 import Home from '@/components/features/home/Home';
@@ -37,7 +34,7 @@ export default async function HomePage() {
       {/* Koott 2.0 home (the 12 Dec Figma, story 3.15). It carries its own bar inside the
           hero (its menu button opens SiteMenu), so its frame has no site header: only the
           footer, which reaches up under the closing card, and the WhatsApp button. The
-          previous home (KoottHome) is still in the repository, unused. */}
+          previous home (KoottHome) only draws the Pages editor's preview now (held, H30). */}
       <PageShell header="none" footerOverlap={HOME_FOOTER_OVERLAP}>
         <Home initial={initial} />
       </PageShell>
