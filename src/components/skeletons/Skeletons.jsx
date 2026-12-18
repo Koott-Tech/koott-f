@@ -5,6 +5,8 @@
  * under reduced motion. Server-safe: no hooks, no client code.
  */
 
+import { ViewTransition } from 'react';
+
 const Bone = ({ w = '100%', h = 14, r = 8, style }) => (
   <span className="km-skeleton" aria-hidden="true" style={{ display: 'block', width: w, height: h, borderRadius: r, flex: 'none', ...style }} />
 );
@@ -15,6 +17,17 @@ const Busy = ({ label, children, style }) => (
     {children}
   </div>
 );
+
+/**
+ * A route's loading.js skeleton (D7a, MO2 gap 4). When the page's content
+ * arrives, the skeleton fades out over it (::view-transition-old(.k-skeleton) in
+ * app/motion.css) instead of vanishing: the one dissolves into the other.
+ * default="none": it never animates on its own otherwise (it arrives as part of
+ * the page's own fade).
+ */
+export function RouteSkeleton({ children }) {
+  return <ViewTransition exit="k-skeleton" default="none">{children}</ViewTransition>;
+}
 
 /** One home therapist card (composites/TherapistCard), 362 wide. */
 export function CardSkeleton() {

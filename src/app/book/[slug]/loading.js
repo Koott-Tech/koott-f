@@ -1,5 +1,5 @@
-import { BookingSkeleton } from '@/components/skeletons/Skeletons';
+import { RouteSkeleton, BookingSkeleton } from '@/components/skeletons/Skeletons';
 
 export default function Loading() {
-  return <BookingSkeleton />;
+  return <RouteSkeleton><BookingSkeleton /></RouteSkeleton>;
 }

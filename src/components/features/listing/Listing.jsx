@@ -215,6 +215,11 @@ export default function Listing({ initial = null }) {
   if (status === 'error') state = 'error';
   else if (status === 'loading') state = 'loading';
   else if (urlSearch !== null && visible.length === 0) state = 'empty';
+  /* Skeleton → content (D7a, MO2 gap 4): once skeletons have shown, the cards
+     that replace them fade in (.km-fade, 200 ms, opacity only) instead of
+     popping. Server-drawn cards, there from the first paint, never fade. */
+  const [fadeIn, setFadeIn] = useState(false);
+  if (state === 'loading' && !fadeIn) setFadeIn(true);
 
   return (
     <div className={s.root}>
@@ -267,6 +272,7 @@ export default function Listing({ initial = null }) {
               onRetry={retry}
             >
               <TherapistGrid
+                className={fadeIn ? 'km-fade' : undefined}
                 items={items}
                 hintFirst
                 lead={showDraft && !pending ? <ResumeCard {...booking} /> : null}

@@ -455,3 +455,17 @@ html[data-k-page-nav="back"]::view-transition-new(.k-page) { --km-page-from: cal
     animation: none;
   }
 }
+
+/* ── Skeleton → content (D7a, MO2 gap 4) ─────────────────────────────────────
+   A route's loading.js skeleton sits in <ViewTransition exit="k-skeleton">
+   (components/skeletons RouteSkeleton). When the page's content arrives, the
+   skeleton's snapshot fades out over 150 ms on top of the content, so the one
+   dissolves into the other instead of popping. Opacity only, so it stays under
+   prefers-reduced-motion (rule 7: keep the fades). In-page skeletons (the
+   listing's StateBlock) fade their content in with .km-fade instead. */
+::view-transition-group(.k-skeleton) {
+  animation: none;
+}
+::view-transition-old(.k-skeleton) {
+  animation: var(--km-dur-exit) var(--km-ease-out) both km-fade-out;
+}

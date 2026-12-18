@@ -182,3 +182,29 @@ test('the list could not be read: the error state; Try again reads it again', as
     useApi.mockImplementation(() => ({ data: undefined, error: undefined, isLoading: false, mutate: jest.fn() }));
   }
 });
+
+test('D7a: server-drawn cards never fade; cards that replace skeletons fade in', async () => {
+  window.history.replaceState(null, '', '/book-malayali-psychologists');
+  const { unmount } = render(<Listing initial={initial(THREE)} />);
+  await waitFor(() => expect(names()).toHaveLength(3));
+  expect(document.querySelector('[data-therapist-grid]')).not.toHaveClass('km-fade');
+  unmount();
+
+  let ready = false;
+  useApi.mockImplementation((fn, opts) => {
+    if (!fn || !ready) return { data: undefined, error: undefined, isLoading: Boolean(fn), mutate: jest.fn() };
+    return opts?.list === 'booking'
+      ? { data: { data: { order: initial(THREE).order } }, error: undefined, isLoading: false, mutate: jest.fn() }
+      : { data: { data: { psychologists: THREE } }, error: undefined, isLoading: false, mutate: jest.fn() };
+  });
+  try {
+    const { rerender } = render(<Listing initial={null} />);
+    expect(document.querySelector('[data-state="loading"]')).toBeInTheDocument();
+    ready = true;
+    rerender(<Listing initial={null} />);
+    await waitFor(() => expect(names()).toHaveLength(3));
+    expect(document.querySelector('[data-therapist-grid]')).toHaveClass('km-fade');
+  } finally {
+    useApi.mockImplementation(() => ({ data: undefined, error: undefined, isLoading: false, mutate: jest.fn() }));
+  }
+});

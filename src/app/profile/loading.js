@@ -1,5 +1,5 @@
-import { AccountSkeleton } from '@/components/skeletons/Skeletons';
+import { RouteSkeleton, AccountSkeleton } from '@/components/skeletons/Skeletons';
 
 export default function Loading() {
-  return <AccountSkeleton />;
+  return <RouteSkeleton><AccountSkeleton /></RouteSkeleton>;
 }
