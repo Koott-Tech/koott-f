@@ -4,7 +4,8 @@
 //   clientSessions()    GET /clients/sessions          and GET /clients/sessions/:id (sessionById)
 //   clientRefunds()     GET /clients/refunds
 //   clientPayments()    GET /clients/payments
-//   clientPackages()    GET /clients/packages
+//   clientPackages()    GET /clients/packages             (story 8.2: plans bought in `state` first)
+//   bookRemainingSession() POST /clients/book-remaining-session (stories 3.3 / 8.2: changes `state`)
 //   clientReceipts()    GET /clients/receipts
 //   followUp()          GET /clients/follow-up
 //   updateClientProfile() PUT /clients/profile                (story 5.1: changes `state`)
@@ -559,9 +560,115 @@ export const clientPaymentsEveryBadge = () => ({
   payments: [...PAYMENTS.slice(0, 1), PART_REFUNDED_PAYMENT, ...PAYMENTS.slice(1)],
 });
 
-/** GET /clients/packages → data */
-export const clientPackages = () => ({
+/**
+ * GET /clients/packages → data. Story 8.2: a plan bought in this mock instance
+ * (state.planPurchases, POST /payment/success) comes first, with the sessions
+ * booked from it counted (state.planBookings); with an empty state the answer is
+ * the fixed data the gate captures.
+ */
+export const clientPackages = (state = {}) => ({
   clientPackages: [
+    ...(state.planPurchases || []).map((row) => planRowNow(row, state)),
+    ...PACKAGES(),
+  ],
+});
+
+/** A plan purchase as koott-b answers it (the mock's own order link left out). */
+function planRowNow(row, state) {
+  const { payment_order_id: _order, ...out } = row;
+  const used = (state.planBookings || []).filter((b) => b.packageId === row.id).length;
+  const bound = (state.planBindings || {})[row.id] || null;
+  const t = bound ? THERAPISTS.find((x) => x.id === bound) : null;
+  const left = Math.max(row.total_sessions - used, 0);
+  return {
+    ...out,
+    psychologist_id: t ? t.id : null,
+    psychologist: t ? who(t) : null,
+    remaining_sessions: left,
+    remaining_sessions_for_booking: left,
+  };
+}
+
+/** koott-b's book-from-plan refusals (story 8.2, koott-b f961a98). */
+export const PLAN_REFUSALS = {
+  PSYCHOLOGIST_REQUIRED: [400, 'Pick a therapist to book this plan with.'],
+  PLAN_EXPIRED: [400, 'This plan has ended, so its sessions can no longer be booked.'],
+  PLAN_EXPIRED_TIME: [400, 'This time is after your plan ends. Please pick an earlier time.'],
+  PLAN_USED_UP: [409, 'All sessions in this plan are used.'],
+  PLAN_NOT_FOR_THERAPIST: [403, "This plan can't be used with this therapist."],
+  NOT_YOUR_PLAN: [403, "This plan isn't on your account."],
+};
+export const planRefusal = (ctx, key) => {
+  const [status, message] = PLAN_REFUSALS[key];
+  return ctx.raw(status, { success: false, message, code: key === 'PLAN_EXPIRED_TIME' ? 'PLAN_EXPIRED' : key });
+};
+
+/** The session the plan journey books. */
+export const PLAN_SESSION_ID = 'b7e1c2d4-8282-4c2d-9e03-0000000000c2';
+
+/**
+ * POST /clients/book-remaining-session — as koott-b's bookRemainingSession: a
+ * therapist package books its next session (today's path); a plan purchase (story
+ * 8.2) is checked first (therapist named, not ended, the time not after its end,
+ * a therapist it covers or the one it is bound to, a session left), then books an
+ * individual 50-minute session, binds the plan to the therapist on the first
+ * booking and answers today's package answer. Every refusal changes nothing.
+ */
+export function bookRemainingSession(ctx) {
+  const b = ctx.body || {};
+  const rows = clientPackages(ctx.state).clientPackages;
+  const row = rows.find((r) => String(r.id) === String(b.package_id));
+  if (!row) return ctx.raw(404, { success: false, message: 'Package not found' });
+  if (!b.scheduled_date || !b.scheduled_time) return ctx.raw(400, { success: false, message: 'Missing booking details.' });
+  const therapistId = row.plan_id ? (b.psychologist_id || null) : (row.psychologist_id || b.psychologist_id);
+  if (row.plan_id) {
+    if (!therapistId) return planRefusal(ctx, 'PSYCHOLOGIST_REQUIRED');
+    if (new Date(row.expires_at).getTime() < FIXED_NOW_MS) return planRefusal(ctx, 'PLAN_EXPIRED');
+    const startsAt = new Date(`${b.scheduled_date}T${String(b.scheduled_time).slice(0, 5)}:00+05:30`).getTime();
+    if (startsAt > new Date(row.expires_at).getTime()) return planRefusal(ctx, 'PLAN_EXPIRED_TIME');
+    if (row.psychologist_id && String(row.psychologist_id) !== String(therapistId)) return planRefusal(ctx, 'PLAN_NOT_FOR_THERAPIST');
+    const t = THERAPISTS.find((x) => x.id === therapistId);
+    const types = row.plan_therapist_types || [];
+    if (!t || (!row.psychologist_id && types.length && !types.includes(t.specialist_category))) return planRefusal(ctx, 'PLAN_NOT_FOR_THERAPIST');
+    if (!(row.remaining_sessions_for_booking > 0)) return planRefusal(ctx, 'PLAN_USED_UP');
+  }
+  const t = THERAPISTS.find((x) => x.id === therapistId) || MEERA;
+  const number = row.total_sessions - row.remaining_sessions_for_booking + 1;
+  const sessionRow = {
+    ...session({
+      id: row.plan_id ? PLAN_SESSION_ID : `pkg-session-${number}`,
+      psychologist_id: t.id,
+      psychologist: who(t),
+      scheduled_date: b.scheduled_date,
+      scheduled_time: String(b.scheduled_time).length === 5 ? `${b.scheduled_time}:00` : b.scheduled_time,
+      status: 'booked',
+    }),
+    package_id: row.plan_id ? null : row.package_id,
+    package_group_id: row.id,
+    package_session_number: number,
+    // A plan session's price is the plan's share (koott-b paidBy: price ÷ sessions, to the paisa).
+    price: row.plan_id ? Math.round((row.price / row.total_sessions) * 100) / 100 : 1350,
+  };
+  sessionRow.amount = sessionRow.price;
+  ctx.state.addedSessions = [sessionRow, ...(ctx.state.addedSessions || [])];
+  if (row.plan_id) {
+    ctx.state.planBookings = [...(ctx.state.planBookings || []), { packageId: row.id, sessionId: sessionRow.id }];
+    if (!row.psychologist_id) ctx.state.planBindings = { ...(ctx.state.planBindings || {}), [row.id]: t.id };
+  }
+  const left = Math.max(row.remaining_sessions_for_booking - 1, 0);
+  return ctx.raw(200, {
+    success: true,
+    message: 'Session booked successfully from package',
+    data: {
+      session: sessionRow,
+      message: 'Session booked successfully from package',
+      packageInfo: { totalSessions: row.total_sessions, completedSessions: row.completed_sessions || 0, remainingSessions: left, packageType: 'individual' },
+    },
+  });
+}
+
+/** The therapist packages (the fixed data). */
+const PACKAGES = () => ([
     {
       id: CLIENT_PACKAGE_ID,
       package_id: 'a3f1c2d4-pkg-3',
@@ -576,8 +683,7 @@ export const clientPackages = () => ({
       purchased_at: '2026-11-20T11:04:00.000Z',
       package: { id: 'a3f1c2d4-pkg-3', session_count: 6, package_type: 'package_6', name: '6 sessions', price: 8100 },
     },
-  ],
-});
+]);
 
 /** Session details states (story 3.7): the completed session from the pack, before
  *  it was rated, paid with a coupon (Figma 8063:4315). GET /clients/sessions/:id → data. */
@@ -702,7 +808,7 @@ export const clientPackagesWithPlan = () => ({
       currency: 'INR',
       package: null,
     },
-    ...clientPackages().clientPackages,
+    ...PACKAGES(),
   ],
 });
 

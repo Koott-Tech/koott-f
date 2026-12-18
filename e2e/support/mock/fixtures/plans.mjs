@@ -103,11 +103,39 @@ const stored = (state) => {
   return state.plans;
 };
 
+/**
+ * Story 8.2: plans that can be bought (made-up test data, never in the seed), on
+ * the public list only while the `buyablePlans` switch is on (PUT /__switch on the
+ * HTTP mock the Next server reads, `api.state.switches` in a journey's browser
+ * mock). They come after the six seeded plans, so the seeded cards and their order
+ * are the same with the switch on or off.
+ *
+ *   e2e-care-pack     ₹4,500, 3 sessions, 60 days, any therapist (buyable)
+ *   e2e-couples-pack  ₹6,000, 2 sessions, 30 days, couples therapists only (buyable)
+ */
+export const BUYABLE_PLANS = () => [
+  plan('5b0c3a1e-0009-4a00-8000-000000000009', 90, {
+    slug: 'e2e-care-pack', name: 'Care Pack (e2e)', price: 4500, note: 'Valid for 60 days',
+    features: ['Three sessions with one therapist', 'Valid for 60 days'], session_count: 3, validity_days: 60,
+  }),
+  plan('5b0c3a1e-0010-4a00-8000-000000000010', 100, {
+    slug: 'e2e-couples-pack', name: 'Couples Pack (e2e)', price: 6000, note: 'Valid for 30 days',
+    features: ['Two sessions', 'With a couples therapist'], session_count: 2, validity_days: 30,
+    therapist_types: ['couples-therapist'],
+  }),
+];
+
+/** Every plan this instance knows: its stored plans, and the buyable ones while the switch is on. */
+export const knownPlans = (state = {}) => [...stored(state), ...(state.switches?.buyablePlans ? BUYABLE_PLANS() : [])];
+
 /** GET /plans */
 export const publicPlans = (state = {}) => ({
-  plans: ordered(stored(state).filter((p) => p.status === 'on_sale')).map(publicPlan),
+  plans: ordered(knownPlans(state).filter((p) => p.status === 'on_sale')).map(publicPlan),
   ready: true,
 });
+
+/** A plan by slug or id, as koott-b's planPurchaseService.findPlan reads it (any status), or null. */
+export const findPlan = (state, key) => knownPlans(state).find((p) => p.slug === key || p.id === key) || null;
 
 /** GET /admin/plans */
 export const adminPlans = (state = {}) => ({ plans: ordered(stored(state)).map(staffPlan) });

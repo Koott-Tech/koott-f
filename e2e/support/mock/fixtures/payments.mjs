@@ -15,6 +15,8 @@ import { THERAPISTS, byId, psychologistPackages } from './therapists.mjs';
 import { CLIENT_PROFILE } from './client.mjs';
 import { FIXED_NOW_MS } from '../clock.mjs';
 import { checkCoupon, couponFor } from './coupons.mjs';
+import { findPlan, isBuyable } from './plans.mjs';
+import { sessionUserOf } from '../session.mjs';
 
 export const ORDER_ID = 'order_E2eTestMode0001';
 export const PAYMENT_ID = 'pay_E2eTestMode0001';
@@ -76,9 +78,109 @@ function serverPrice(t, packageId) {
   return { price: Number(t.price) };
 }
 
+/** koott-b's plan-order refusals (story 8.2, koott-b planPurchaseService.MESSAGES). */
+export const PLAN_PRICE_NOT_SET_MESSAGE = "This plan can't be bought online right now. Chat with us to buy it.";
+export const COUPON_NOT_ALLOWED_MESSAGE = "Coupons can't be used on plans.";
+/** The plan order's Razorpay ids (a plan order is its own order). */
+export const PLAN_ORDER_ID = 'order_E2ePlanOrder0001';
+export const PLAN_PURCHASE_ID = 'c0ffee00-8282-4a1b-9c08-000000000001';
+
+/**
+ * POST /payment/create-order with `planSlug` (or `planId`): a plan order, as koott-b's
+ * paymentController.createPlanOrder (story 8.2, koott-b 5e34ac5). Signed-in clients
+ * only; the plan read here (any status); not buyable or unknown → 400 PRICE_NOT_SET;
+ * a coupon → 400 COUPON_NOT_ALLOWED; a body amount more than ₹0.01 from the plan's
+ * price (or none) → 400 PRICE_MISMATCH. Razorpay is asked for the plan's price (then
+ * GST as for sessions); no therapist, slot or hold.
+ */
+function createPlanOrder(ctx, b) {
+  const { user } = sessionUserOf(ctx);
+  if (!user) return ctx.raw(401, { success: false, message: 'Please log in to continue.' });
+  const plan = findPlan(ctx.state, b.planSlug || b.planId);
+  const price = plan ? Number(plan.price) : NaN;
+  if (!plan || !isBuyable(plan) || !(price > 0)) {
+    return ctx.raw(400, { success: false, message: PLAN_PRICE_NOT_SET_MESSAGE, code: 'PRICE_NOT_SET' });
+  }
+  if (b.couponCode !== undefined && b.couponCode !== null && String(b.couponCode).trim() !== '') {
+    return ctx.raw(400, { success: false, message: COUPON_NOT_ALLOWED_MESSAGE, code: 'COUPON_NOT_ALLOWED' });
+  }
+  if (!(Math.abs(Number(b.amount) - price) <= 0.01)) {
+    return ctx.raw(400, { success: false, message: PRICE_MISMATCH_MESSAGE, error: 'PRICE_MISMATCH', code: 'PRICE_MISMATCH', expectedPrice: price });
+  }
+  const setting = taxSetting(ctx);
+  const { amount, taxAmount } = taxFor(price, setting);
+  ctx.state.order = {
+    kind: 'plan', orderId: PLAN_ORDER_ID, amount, status: 'pending', clientId: user.profile?.id || user.id,
+    plan: { id: plan.id, slug: plan.slug, name: plan.name, session_count: plan.session_count, validity_days: plan.validity_days, therapist_types: [...(plan.therapist_types || [])], price },
+  };
+  return {
+    paymentId: 'e2e-plan-payment-0001',
+    transactionId: 'TXN_E2E_PLAN_0001',
+    orderId: PLAN_ORDER_ID,
+    amount,
+    amountInPaise: Math.round(amount * 100),
+    originalAmount: price,
+    discountAmount: 0,
+    couponCode: null,
+    subtotal: price,
+    taxAmount,
+    taxRatePercent: setting.mode === 'off' ? 0 : setting.ratePercent,
+    taxMode: setting.mode,
+    currency: 'INR',
+    keyId: TEST_KEY_ID,
+    name: 'Koott',
+    description: `Plan - ${plan.name}`,
+    prefill: { name: b.clientName || '', email: b.clientEmail || '', contact: b.clientPhone || '' },
+    notes: { kind: 'plan', planId: plan.id, planSlug: plan.slug, planSessions: plan.session_count, planValidityDays: plan.validity_days },
+    slotHeldUntil: null,
+    plan: { slug: plan.slug, name: plan.name, session_count: plan.session_count, validity_days: plan.validity_days },
+    theme: { color: '#3b82f6' },
+  };
+}
+
+/**
+ * The plan purchase a confirmed plan payment grants, once (koott-b
+ * planPurchaseService.grantPlanPurchase): a client package with the plan, no
+ * therapist, its sessions and an end date = payment time + validity. A replay
+ * answers the same purchase. Kept in state.planPurchases (GET /clients/packages).
+ */
+function grantPlan(ctx, o) {
+  const have = (ctx.state.planPurchases || []).find((p) => p.payment_order_id === o.orderId);
+  if (have) return have;
+  const at = FIXED_NOW_MS;
+  const expires = new Date(at + o.plan.validity_days * 864e5).toISOString();
+  const row = {
+    id: PLAN_PURCHASE_ID,
+    payment_order_id: o.orderId, // the mock's own link (koott-b's payment_id is never answered)
+    package_id: null,
+    plan_id: o.plan.id,
+    plan_name: o.plan.name,
+    plan_slug: o.plan.slug,
+    plan_therapist_types: o.plan.therapist_types,
+    psychologist_id: null,
+    psychologist: null,
+    total_sessions: o.plan.session_count,
+    remaining_sessions: o.plan.session_count,
+    remaining_sessions_for_booking: o.plan.session_count,
+    completed_sessions: 0,
+    validity_days: o.plan.validity_days,
+    valid_until: expires,
+    expires_at: expires,
+    purchased_at: new Date(at).toISOString(),
+    price: o.plan.price,
+    total_amount: o.amount,
+    amount_paid: o.amount,
+    currency: 'INR',
+    package: null,
+  };
+  ctx.state.planPurchases = [row, ...(ctx.state.planPurchases || [])];
+  return row;
+}
+
 /** POST /payment/create-order → data */
 export function createOrder(ctx) {
   const b = ctx.body || {};
+  if (b.planSlug || b.planId) return createPlanOrder(ctx, b);
   const t = byId(b.psychologistId);
   if (!t || !b.scheduledDate || !b.scheduledTime) return ctx.raw(400, { success: false, message: 'Missing booking details.' });
   const bookingFor = parseBookingFor(b.bookingFor);
@@ -133,6 +235,18 @@ export function paymentSuccess(ctx) {
   }
   if (!o || o.orderId !== b.razorpay_order_id) return ctx.raw(404, { success: false, message: 'Payment record not found' });
   o.status = 'success';
+  if (o.kind === 'plan') {
+    // A plan payment grants the plan once; a replay answers the same purchase (koott-b 5e34ac5).
+    const row = grantPlan(ctx, o);
+    return ctx.raw(200, {
+      success: true,
+      message: 'Payment successful and plan granted',
+      data: {
+        planPurchase: { clientPackageId: row.id, planId: row.plan_id, expiresAt: row.expires_at },
+        transactionId: 'TXN_E2E_PLAN_0001', razorpayPaymentId: b.razorpay_payment_id, amount: o.amount,
+      },
+    });
+  }
   const t = byId(o.psychologistId) || THERAPISTS[0];
   ctx.state.addedSessions = [
     ...(ctx.state.addedSessions || []).filter((s) => s.id !== BOOKED_SESSION_ID),

@@ -20,7 +20,7 @@ import {
 import { assessmentList, betterParentingList, cmsPageBySlug, counsellingList } from './fixtures/pages.mjs';
 import { JOBS, NO_TEAM_JOB, applyToJob, careerBySlug, careerList } from './fixtures/careers.mjs';
 import {
-  cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
+  bookRemainingSession, cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   downloadReceipt, followUp, requestChange, rescheduleSession, sessionById, submitFeedback, switchTherapist,
   updateClientProfile,
 } from './fixtures/client.mjs';
@@ -155,7 +155,9 @@ export const ROUTES = [
   ['POST', '/clients/sessions/:id/feedback', (ctx) => submitFeedback(ctx)],
   ['GET', '/clients/refunds', (ctx) => clientRefunds(ctx.state)],
   ['GET', '/clients/payments', () => clientPayments()],
-  ['GET', '/clients/packages', () => clientPackages()],
+  ['GET', '/clients/packages', (ctx) => clientPackages(ctx.state)],
+  // Booking a session from a package or a plan already bought (stories 3.3 / 8.2).
+  ['POST', '/clients/book-remaining-session', (ctx) => bookRemainingSession(ctx)],
   ['GET', '/clients/receipts', () => clientReceipts()],
   ['GET', '/clients/receipts/:id/download', (ctx) => downloadReceipt(ctx)],
   ['GET', '/clients/follow-up', () => followUp()],
