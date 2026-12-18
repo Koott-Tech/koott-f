@@ -24,7 +24,6 @@ const REFERENCE = [
 // A sample of the Wix-port and old-Figma screens, plus near-misses.
 const LEGACY = [
   '/about',
-  '/faq',
   '/blog',
   '/blog/some-post',
   '/book-malayali-psychologists/extra',
@@ -113,6 +112,11 @@ describe('legacyScope', () => {
       expect(isReferencePath(p)).toBe(false);
     }
     for (const p of ['/privacy-policyx', '/refund-policy/x', '/refundpolicy', '/agreement']) expect(isLegacyPath(p)).toBe(true);
+  });
+
+  test('FAQ drops the legacy layer (story 6.1)', () => {
+    for (const p of ['/faq', '/faq/']) expect(isLegacyPath(p)).toBe(false);
+    for (const p of ['/faqs', '/faq/x']) expect(isLegacyPath(p)).toBe(true);
   });
 
   test('the inline head script agrees with isLegacyPath', () => {

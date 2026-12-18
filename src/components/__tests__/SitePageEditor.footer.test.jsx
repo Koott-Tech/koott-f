@@ -12,7 +12,7 @@ jest.mock('../../lib/api/staff', () => ({ cmsPagesApi: { answer: (...a) => mockA
 // The other pages' previews pull in the whole public site; the footer page needs none of them.
 jest.mock('../KoottHome', () => () => null);
 jest.mock('../AboutPage', () => () => null);
-jest.mock('../FaqPage', () => () => null);
+jest.mock('../features/faq', () => ({ FaqPage: () => null }));
 jest.mock('../PricingPage', () => () => null);
 
 const draft = {

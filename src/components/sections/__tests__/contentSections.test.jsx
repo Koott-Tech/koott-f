@@ -2,7 +2,10 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { ArticleBody } from '../ArticleBody';
+import { FaqSection } from '../FaqSection';
 import { PageHead } from '../PageHead';
+import { FaqPage } from '@/components/features/faq';
+import { FAQ_DEFAULTS, faqFromStored } from '@/data/faqContent';
 import { LegalLayout } from '@/components/templates/LegalLayout';
 import { PRIVACY_POLICY } from '@/data/legal/privacyPolicy';
 import { REFUND_POLICY } from '@/data/legal/refundPolicy';
@@ -63,5 +66,37 @@ describe('LegalLayout and the legal words', () => {
   test('the terms\' complaints line takes the contact from lib/contact', () => {
     const items = TERMS_AND_CONDITIONS.blocks.filter((b) => b.type === 'ul').flatMap((b) => b.items);
     expect(items).toContain(`Complaints: Users may contact support at ${SUPPORT_EMAIL} or call ${SUPPORT_PHONE_INTL}.`);
+  });
+});
+
+describe('FAQ', () => {
+  test('FaqSection keeps its heading by default; title={null} drops it and names the section by label', () => {
+    const items = [{ q: 'Q?', a: 'A.' }];
+    const { container, rerender } = render(<FaqSection items={items} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'FAQ’s' })).toHaveAttribute('id', 'faq-title');
+    expect(screen.getByRole('heading', { level: 3, name: 'Q?' })).toBeInTheDocument();
+    expect(container.querySelector('section')).toHaveAttribute('aria-labelledby', 'faq-title');
+    rerender(<FaqSection title={null} label="Frequently Asked Questions" items={items} />);
+    expect(screen.queryByRole('heading', { name: 'FAQ’s' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Q?' })).toBeInTheDocument();
+    expect(container.querySelector('section')).toHaveAttribute('aria-label', 'Frequently Asked Questions');
+    expect(container.querySelector('section')).not.toHaveAttribute('aria-labelledby');
+  });
+
+  test('the page: one h1 (the intro title), the line, every question with its answer in the HTML', () => {
+    const { container } = render(<FaqPage />);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Frequently Asked Questions']);
+    expect(screen.getByText(FAQ_DEFAULTS.intro.lead)).toBeInTheDocument();
+    for (const { q, a } of FAQ_DEFAULTS.items) {
+      expect(screen.getByRole('button', { name: q })).toBeInTheDocument();
+      expect(container.textContent).toContain(a);
+    }
+  });
+
+  test('a published title and questions show; the line falls back to today\'s', () => {
+    render(<FaqPage content={faqFromStored({ intro: { title: 'Questions' }, items: [{ q: 'Is it private?', a: 'Yes.' }] })} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Questions' })).toBeInTheDocument();
+    expect(screen.getByText(FAQ_DEFAULTS.intro.lead)).toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Is it private?']);
   });
 });

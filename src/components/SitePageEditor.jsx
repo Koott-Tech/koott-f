@@ -17,13 +17,14 @@ import { Field, Fields, ListEditor, tidy, CMS_FIELDS_CSS } from '@/components/cm
 import { mergeSiteContent } from '@/lib/siteContent';
 import KoottHome from '@/components/KoottHome';
 import AboutPage from '@/components/AboutPage';
-import FaqPage from '@/components/FaqPage';
+// FAQ's preview is the page through the same mapping the site uses (story 6.1).
+import { FaqPage } from '@/components/features/faq';
 import PricingPage from '@/components/PricingPage';
 // The footer's preview is the new footer through the same mapping the site uses (story 2.2).
 import { SiteFooterView, footerContent } from '@/components/site/SiteFooter';
 import { HOME_DEFAULTS } from '@/data/koottHomeContent';
 import ABOUT_DEFAULTS from '@/data/aboutContent';
-import FAQ_DEFAULTS from '@/data/faqContent';
+import FAQ_DEFAULTS, { faqFromStored } from '@/data/faqContent';
 import { PRICING_DEFAULTS } from '@/data/pricingPlans';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
 import { cmsPagesApi } from '@/lib/api/staff';
@@ -257,7 +258,7 @@ const FOOTER_SECTIONS = [
 export const SITE_PAGES = {
   home: { key: 'site_home', label: 'Home', path: '/', defaults: HOME_DEFAULTS, sections: HOME_SECTIONS, Preview: ({ content }) => <KoottHome content={content} /> },
   about: { key: 'site_about', label: 'About us', path: '/about-us', defaults: ABOUT_DEFAULTS, sections: ABOUT_SECTIONS, Preview: ({ content }) => <AboutPage content={content} /> },
-  faq: { key: 'site_faq', label: 'FAQ', path: '/faq', defaults: FAQ_DEFAULTS, sections: FAQ_SECTIONS, Preview: ({ content }) => <FaqPage content={content} /> },
+  faq: { key: 'site_faq', label: 'FAQ', path: '/faq', defaults: FAQ_DEFAULTS, sections: FAQ_SECTIONS, Preview: ({ content }) => <FaqPage content={faqFromStored(content)} /> },
   pricing: { key: 'site_pricing', label: 'Plans & pricing', path: '/plans-pricing', defaults: PRICING_DEFAULTS, sections: PRICING_SECTIONS, Preview: ({ content }) => <PricingPage content={content} /> },
   footer: { key: 'site_footer', label: 'Footer', path: null, defaults: DEFAULT_FOOTER, sections: FOOTER_SECTIONS, Preview: ({ content }) => <SiteFooterView content={footerContent(content)} /> },
 };

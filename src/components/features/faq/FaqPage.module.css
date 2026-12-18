@@ -1,0 +1,5 @@
+/* /faq (story 6.1): the reading column; FaqSection's rows without its own band
+   padding (the page's PageHead sits above them). */
+.root{padding-bottom:56px;color:var(--color-k-text-primary);}
+.faq.faq{padding:16px 0 0;background:transparent;}
+@media (min-width:1024px){ .root{padding-bottom:80px;} }
