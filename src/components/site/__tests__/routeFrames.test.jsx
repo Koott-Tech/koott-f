@@ -42,7 +42,13 @@ describe('public routes (requirement 8)', () => {
   test.each(PUBLIC)('/%s wears the default frame: solid header, footer, WhatsApp', (segment) => {
     const { type, props } = frameOf(layout(segment));
     expect(type).toBe(PageShell);
-    expect(props.children).toBe('content');
+    if (segment === 'ads') {
+      // The held page's content sits in the box-less held-type wrapper (story 14.1); the frame does not.
+      expect(props.children.props.className).toBe('k-held-page');
+      expect(props.children.props.children).toBe('content');
+    } else {
+      expect(props.children).toBe('content');
+    }
     for (const p of ['frame', 'header', 'phoneHeader', 'footer', 'whatsapp', 'legacyPadding', 'backBar']) {
       expect(props[p]).toBeUndefined();
     }
