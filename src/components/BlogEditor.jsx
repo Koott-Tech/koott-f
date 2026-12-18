@@ -29,6 +29,7 @@ import DocumentStyleEditor, { getDefaultToolbarState } from '@/components/Docume
 import { BlogPreviewButton } from '@/components/BlogPreviewOverlay';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { markdownToHtml } from '@/lib/markdownToHtml';
+import { BLOG_CATEGORY_SUGGESTIONS } from '@/components/admin/blogs/blogForm';
 import styles from './BlogEditor.module.css';
 
 const generateSlug = (title) => {
@@ -285,7 +286,7 @@ const BlogEditor = forwardRef(function BlogEditor({
                       onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCategory())}
                     />
                     <datalist id="bec-category-options">
-                      {BLOG_CATEGORIES.filter((c) => c !== 'All Posts').map((c) => <option key={c} value={c} />)}
+                      {BLOG_CATEGORY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
                     </datalist>
                     <button type="button" onClick={addCategory} className={styles.addBtn}>Add</button>
                     <div className={styles.tagChipWrap}>
