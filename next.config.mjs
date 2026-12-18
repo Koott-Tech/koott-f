@@ -218,38 +218,39 @@ const nextConfig = {
       // ----- admin redesign S1.2: superadmins use the shared pages at /admin
       // /superadmin has no pages of its own left (16.1 K1 moved Finance and
       // Psychologist to their portals). These old URLs only wrapped the /admin
-      // pages; temporary (307) while the
-      // admin is being redesigned, so browsers do not cache them for good.
-      { source: '/superadmin', destination: '/admin', permanent: false },
+      // pages. They were temporary (307) while the admin was redesigned; under
+      // the 18 Dec URL rule (no address stops working, each moved one answers
+      // one permanent hop) every one of them is a 308 now (story U1, item 8).
+      { source: '/superadmin', destination: '/admin', permanent: true },
       // Before the catch-all below, so the old superadmin link takes one hop.
-      { source: '/superadmin/admin/doctors', destination: '/admin/therapists', permanent: false },
-      { source: '/superadmin/admin/today', destination: '/admin', permanent: false },
-      { source: '/superadmin/admin/timeline', destination: '/admin/users', permanent: false },
-      { source: '/superadmin/admin/:path*', destination: '/admin/:path*', permanent: false },
-      { source: '/superadmin/blogs/:path*', destination: '/admin/blogs/:path*', permanent: false },
-      { source: '/superadmin/tasks', destination: '/admin/tasks', permanent: false },
+      { source: '/superadmin/admin/doctors', destination: '/admin/therapists', permanent: true },
+      { source: '/superadmin/admin/today', destination: '/admin', permanent: true },
+      { source: '/superadmin/admin/timeline', destination: '/admin/users', permanent: true },
+      { source: '/superadmin/admin/:path*', destination: '/admin/:path*', permanent: true },
+      { source: '/superadmin/blogs/:path*', destination: '/admin/blogs/:path*', permanent: true },
+      { source: '/superadmin/tasks', destination: '/admin/tasks', permanent: true },
       // Story 9.2 (Phase 0 merges U4, U5): the superadmin copies of the
       // Assessment pages and Better Parenting lists. Exact paths; the query
       // (?status=, ?open=, ?parentingPage=) passes through.
-      { source: '/superadmin/assessments', destination: '/admin/assessments', permanent: false },
-      { source: '/superadmin/better-parenting', destination: '/admin/better-parenting', permanent: false },
+      { source: '/superadmin/assessments', destination: '/admin/assessments', permanent: true },
+      { source: '/superadmin/better-parenting', destination: '/admin/better-parenting', permanent: true },
       // Story 16.1 (K1): /finance and /psychologist are in the staff shell, and
       // superadmins may open both (PORTAL_ROLES), so the superadmin copies, which
       // only re-exported those pages, go. Every path (and the portal home) is
-      // one 307 to the portal's own page; the query passes through.
-      { source: '/superadmin/finance/:path*', destination: '/finance/:path*', permanent: false },
-      { source: '/superadmin/psychologist/:path*', destination: '/psychologist/:path*', permanent: false },
+      // one 308 to the portal's own page; the query passes through.
+      { source: '/superadmin/finance/:path*', destination: '/finance/:path*', permanent: true },
+      { source: '/superadmin/psychologist/:path*', destination: '/psychologist/:path*', permanent: true },
 
       // ----- admin redesign: pages that moved (Phases 3 and 6). The query is
       // passed through, so old links keep their filters and drawer ids.
       // Today became Home's queue (S3.3).
-      { source: '/admin/today', destination: '/admin', permanent: false },
+      { source: '/admin/today', destination: '/admin', permanent: true },
       // The Client timeline moved into the client drawer (S3.2); ?client=<id>
       // is the drawer's own URL key, so /admin/timeline?client=5 opens it.
       // /operations/timeline keeps its page.
-      { source: '/admin/timeline', destination: '/admin/users', permanent: false },
+      { source: '/admin/timeline', destination: '/admin/users', permanent: true },
       // The hidden Doctors page was removed in Phase 6; Therapists replaces it.
-      { source: '/admin/doctors', destination: '/admin/therapists', permanent: false },
+      { source: '/admin/doctors', destination: '/admin/therapists', permanent: true },
 
       // ----- admin redesign S7.2: the old marketing dashboard's sections are
       // pages now. /marketing/sections?section=<key> (bookmarks, old links)
@@ -269,11 +270,11 @@ const nextConfig = {
         source: '/marketing/sections',
         has: [{ type: 'query', key: 'section', value }],
         destination,
-        permanent: false,
+        permanent: true,
       })),
-      { source: '/marketing/sections', destination: '/marketing/reports', permanent: false },
+      { source: '/marketing/sections', destination: '/marketing/reports', permanent: true },
       // Real-time was a report; it has its own page.
-      { source: '/marketing/reports/realtime', destination: '/marketing/real-time', permanent: false },
+      { source: '/marketing/reports/realtime', destination: '/marketing/real-time', permanent: true },
     ];
   },
   // Rewrite analytics requests to bypass ad blockers

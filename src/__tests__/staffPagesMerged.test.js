@@ -1,7 +1,7 @@
 /**
  * Story 9.2 (Phase 0 merges U3, U4, U5): one page each for Calendar sync,
- * Assessment pages and Better Parenting. The redirects' behaviour (one 307,
- * query kept) is proven in e2e/admin-shell.spec.mjs; this pins the config.
+ * Assessment pages and Better Parenting. The redirects' behaviour (one 308 since
+ * story U1, query kept) is proven in e2e/admin-shell.spec.mjs; this pins the config.
  */
 import fs from 'fs';
 import path from 'path';
@@ -10,13 +10,13 @@ const ROOT = path.join(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const exists = (f) => fs.existsSync(path.join(ROOT, f));
 
-test('/superadmin/assessments and /superadmin/better-parenting are one temporary redirect each to /admin', () => {
+test('/superadmin/assessments and /superadmin/better-parenting are one permanent redirect each to /admin', () => {
   const config = read('next.config.mjs');
   for (const [from, to] of [
     ['/superadmin/assessments', '/admin/assessments'],
     ['/superadmin/better-parenting', '/admin/better-parenting'],
   ]) {
-    const entry = new RegExp(`\\{\\s*source:\\s*'${from}',\\s*destination:\\s*'${to}',\\s*permanent:\\s*false\\s*\\}`);
+    const entry = new RegExp(`\\{\\s*source:\\s*'${from}',\\s*destination:\\s*'${to}',\\s*permanent:\\s*true\\s*\\}`);
     expect([from, entry.test(config)]).toEqual([from, true]);
     expect(config.match(new RegExp(`source:\\s*'${from}`, 'g'))).toHaveLength(1);
   }

@@ -1,8 +1,8 @@
 /**
  * Story 16.1 (K1; PG-07): the superadmin's Finance and Psychologist pages are the
  * portals' own. The 19 /superadmin re-export pages are gone, and each old path is
- * one temporary redirect to the portal's page (query kept). The redirects'
- * behaviour (one 307, query kept) is proven in e2e/admin-shell.spec.mjs; this pins
+ * one permanent redirect to the portal's page (query kept; a 307 until story U1
+ * made it a 308 under the 18 Dec URL rule). The redirects' behaviour (one 308, query kept) is proven in e2e/admin-shell.spec.mjs; this pins
  * the config and the files.
  */
 import fs from 'fs';
@@ -12,11 +12,11 @@ const ROOT = path.join(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const exists = (f) => fs.existsSync(path.join(ROOT, f));
 
-test('/superadmin/finance/* and /superadmin/psychologist/* are one 307 each to the portal page', () => {
+test('/superadmin/finance/* and /superadmin/psychologist/* are one 308 each to the portal page', () => {
   const config = read('next.config.mjs');
   for (const portal of ['finance', 'psychologist']) {
     const from = `/superadmin/${portal}/:path*`;
-    const entry = new RegExp(`\\{\\s*source:\\s*'${from.replace(/[*]/g, '\\*')}',\\s*destination:\\s*'/${portal}/:path\\*',\\s*permanent:\\s*false\\s*\\}`);
+    const entry = new RegExp(`\\{\\s*source:\\s*'${from.replace(/[*]/g, '\\*')}',\\s*destination:\\s*'/${portal}/:path\\*',\\s*permanent:\\s*true\\s*\\}`);
     expect([from, entry.test(config)]).toEqual([from, true]);
     expect(config.match(new RegExp(`source:\\s*'/superadmin/${portal}`, 'g'))).toHaveLength(1);
   }

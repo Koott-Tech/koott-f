@@ -228,7 +228,7 @@ describe('marketing nav (S7.1)', () => {
     expect(matchNavTitle('/admin/assessments/edit/3', 'superadmin').item.label).toBe('Assessment pages');
     expect(matchNavTitle('/admin/better-parenting/create', 'admin').item.label).toBe('Better Parenting');
     expect(matchNav('/admin/better-parenting', 'superadmin')).toMatchObject({ group: 'Content', item: { label: 'Better Parenting' } });
-    // The /superadmin copies are 307s (next.config.mjs); no hidden route is left for them.
+    // The /superadmin copies are 308s (next.config.mjs); no hidden route is left for them.
     expect(HIDDEN_ROUTES.map((r) => r.href)).not.toEqual(expect.arrayContaining(['/admin/assessments']));
     expect(HIDDEN_ROUTES.map((r) => r.href)).not.toEqual(expect.arrayContaining(['/admin/better-parenting']));
     expect(flatNavFor('superadmin').some((i) => /^\/superadmin\/(assessments|better-parenting)/.test(i.href))).toBe(false);
@@ -450,7 +450,7 @@ describe('each portal role\'s own menu (16.1)', () => {
 
 // Story 16.1 (K1): the superadmin's Finance and Psychologist items are the
 // portals' own pages; /superadmin/finance/* and /superadmin/psychologist/* are
-// 307s (next.config.mjs). Labels, order and icons unchanged; no item added.
+// 308s (next.config.mjs). Labels, order and icons unchanged; no item added.
 describe('the superadmin Finance and Psychologist items open the portals (16.1, K1)', () => {
   test('Finance: the same twelve labels, in order, at /finance/*', () => {
     const group = navFor('superadmin').find((g) => g.id === 'finance');

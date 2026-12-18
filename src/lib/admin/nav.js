@@ -246,7 +246,7 @@ export const NAV_GROUPS = [
       { label: 'Event pages', href: '/admin/events-cms', icon: RiPagesLine },
       // Superadmins only in the menu; admins who open the page still get its
       // title (story 9.2: /superadmin/assessments and /superadmin/better-parenting
-      // are 307s to these pages in next.config.mjs).
+      // are 308s to these pages in next.config.mjs).
       { label: 'Assessment pages', href: '/admin/assessments', icon: RiQuestionnaireLine, roles: SUPERADMIN, titleRoles: ADMIN },
       { label: 'Better Parenting', href: '/admin/better-parenting', icon: RiParentLine, roles: SUPERADMIN, titleRoles: ADMIN },
     ],
@@ -263,7 +263,7 @@ export const NAV_GROUPS = [
   {
     // Story 16.1 (K1): the superadmin's Finance and Psychologist items open the
     // portals' own pages (/superadmin/finance/* and /superadmin/psychologist/*
-    // are 307s to them in next.config.mjs). The overviews own their own path
+    // are 308s to them in next.config.mjs). The overviews own their own path
     // only, so a portal page outside this menu (Receipts, Tasks) has no active
     // item and takes its title from the portal role's menu.
     id: 'finance',
@@ -510,7 +510,7 @@ export function mobileTabsFor(role) {
 
 /**
  * Where the shell's logo goes for a role: their own dashboard (dashboardFor).
- * Superadmins go to /admin, where /superadmin answers a 307 anyway; anyone
+ * Superadmins go to /admin, where /superadmin answers a 308 anyway; anyone
  * else (no role yet) to /admin, as before.
  */
 export function homeFor(role) {

@@ -247,9 +247,9 @@ test('S7.3: Assessment pages and Better Parenting fit a 375px screen as superadm
 });
 
 // Story 9.2 (Phase 0 merges U4, U5): the superadmin copies of the Assessment
-// pages and Better Parenting lists are one 307 each to their /admin page,
-// query kept (next.config.mjs, beside the S1.2 superadmin moves).
-test('9.2: /superadmin/assessments and /superadmin/better-parenting are one 307 to /admin, query kept', async ({ browser }, testInfo) => {
+// pages and Better Parenting lists are one 308 each to their /admin page,
+// query kept (next.config.mjs, beside the S1.2 superadmin moves; 307 until U1).
+test('9.2: /superadmin/assessments and /superadmin/better-parenting are one 308 to /admin, query kept', async ({ browser }, testInfo) => {
   const tab = await openAs(browser, testInfo, 'superadmin');
   try {
     const { page } = tab;
@@ -265,7 +265,7 @@ test('9.2: /superadmin/assessments and /superadmin/better-parenting are one 307 
       ['/superadmin/better-parenting', '/admin/better-parenting', 'Better Parenting', 'Parenting toddlers'],
     ]) {
       const first = await page.request.get(from, { maxRedirects: 0 });
-      expect(first.status(), from).toBe(307);
+      expect(first.status(), from).toBe(308);
       expect(pathOf(first.headers().location), from).toBe(to);
       // The target answers the page itself: exactly one hop.
       const second = await page.request.get(to, { maxRedirects: 0 });
@@ -291,9 +291,9 @@ test('9.2: /superadmin/assessments and /superadmin/better-parenting are one 307 
 });
 
 // Story 16.1 (K1): the superadmin's Finance and Psychologist pages are the
-// portals' own; each old /superadmin URL is one 307 to the portal page, query kept
+// portals' own; each old /superadmin URL is one 308 to the portal page, query kept
 // (next.config.mjs, beside the S1.2 and 9.2 superadmin moves).
-test('16.1: /superadmin/finance/* and /superadmin/psychologist/* are one 307 to the portal page, query kept', async ({ browser }, testInfo) => {
+test('16.1: /superadmin/finance/* and /superadmin/psychologist/* are one 308 to the portal page, query kept', async ({ browser }, testInfo) => {
   const tab = await openAs(browser, testInfo, 'superadmin');
   try {
     const { page } = tab;
@@ -311,7 +311,7 @@ test('16.1: /superadmin/finance/* and /superadmin/psychologist/* are one 307 to 
       ['/superadmin/psychologist', '/psychologist', 'Psychologist overview', 'Total sessions'],
     ]) {
       const first = await page.request.get(from, { maxRedirects: 0 });
-      expect(first.status(), from).toBe(307);
+      expect(first.status(), from).toBe(308);
       expect(pathOf(first.headers().location), from).toBe(to);
       // The target answers the page itself: exactly one hop.
       const second = await page.request.get(to, { maxRedirects: 0 });

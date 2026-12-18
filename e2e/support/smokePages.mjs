@@ -920,7 +920,7 @@ export const ADMIN_PAGES = [
   // S7.3: kit lists; shapes from koott-b assessmentsController /
   // betterParentingController (select('*'), { assessments | pages, pagination }).
   // Story 9.2: the superadmin's menu links these /admin pages (the old
-  // /superadmin copies are 307s), so superadmin opens them here.
+  // /superadmin copies are 308s), so superadmin opens them here.
   {
     path: '/admin/assessments',
     role: 'superadmin',
@@ -979,7 +979,7 @@ export const ADMIN_PAGES = [
 
 // The superadmin's Finance and Psychologist items open the portals' own pages
 // (story 16.1, K1; /superadmin/finance/* and /superadmin/psychologist/* are
-// 307s), with the superadmin's menu and its labels as titles.
+// 308s), with the superadmin's menu and its labels as titles.
 export const FINANCE_PAGES = [
   {
     path: '/finance',
