@@ -175,8 +175,9 @@ export function serviceIndexOf(index, items = null) {
   }));
   return {
     sections: compact([
+      // The condition hero: the eyebrow over the h1 and two pills side by side (the city hero has room for one).
       sec('hero', {
-        variant: 'city',
+        variant: 'condition',
         eyebrow: index.eyebrow,
         title: index.title,
         subtitle: index.lead,
