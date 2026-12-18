@@ -208,5 +208,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .scrim, .sheet, .spin { animation: none; }
+  /* Keep the fades, drop the movement (MOTION.md rule 7; D7b). */
+  .sheet { animation-name: fade; }
+  .spin { animation: none; }
 }

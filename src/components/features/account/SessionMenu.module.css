@@ -28,6 +28,7 @@
 .popover[data-exiting] { animation: popOut var(--km-dur-exit) var(--km-ease-out) forwards; }
 @keyframes popIn { from { opacity: 0; transform: translateY(calc(-1 * var(--spacing-k-4))); } }
 @keyframes popOut { to { opacity: 0; } }
+@keyframes popFadeIn { from { opacity: 0; } }
 
 .menu {
   display: flex;
@@ -65,6 +66,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .popover[data-entering],
-  .popover[data-exiting] { animation: none; }
+  /* Keep the fades, drop the movement (MOTION.md rule 7; D7b). */
+  .popover[data-entering] { animation-name: popFadeIn; }
 }

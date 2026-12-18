@@ -192,11 +192,11 @@
   .sheet[data-exiting] { animation: dialogOut var(--km-dur-exit) var(--km-ease-out) forwards; }
 }
 
+/* Reduced motion keeps the fades and drops the movement (MOTION.md rule 7; D7b):
+   the veil fades as ever, the sheet and the dialog fade instead of sliding or scaling. */
 @media (prefers-reduced-motion: reduce) {
-  .veil[data-entering],
-  .veil[data-exiting],
-  .sheet[data-entering],
-  .sheet[data-exiting] { animation: none; }
+  .sheet[data-entering] { animation-name: veilIn; }
+  .sheet[data-exiting] { animation-name: veilOut; }
   .sheet { transition: none; }
 }
 
@@ -275,6 +275,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu[data-entering],
-  .menu[data-exiting] { animation: none; }
+  .menu[data-entering] { animation-name: veilIn; }
+  .menu[data-exiting] { animation-name: veilOut; }
 }

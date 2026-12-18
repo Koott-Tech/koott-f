@@ -219,12 +219,10 @@
   .stage { max-width: 470px; padding: var(--spacing-k-16) var(--spacing-k-16) var(--spacing-k-24); }
   .card { max-height: min(78vh, 760px); }
 }
+/* Reduced motion keeps the fades and drops the movement (MOTION.md rule 7; D7b). */
 @media (prefers-reduced-motion: reduce) {
-  .viewer,
-  .stage,
-  .paused,
-  .head,
-  .book { transition: none; }
-  .stage { transform: none; }
-  .media { animation: none; }
+  .stage { transition: none; transform: none; }
+  .paused { transition-property: opacity; transform: none; }
+  .media { animation-name: media-fade; }
 }
+@keyframes media-fade { from { opacity: 0; } }

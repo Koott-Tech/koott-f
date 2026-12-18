@@ -63,9 +63,11 @@
   .root{align-items:center;}
   .sheet{border-radius:24px;corner-shape:var(--k-corner);}
 }
-@media (prefers-reduced-motion:no-preference){
-  .col{animation:fu-up .26s cubic-bezier(.2,.8,.2,1);}
-  .veil{animation:fu-fade .22s ease;}
+/* On the motion tokens (D7b, MO2 gaps 17 and 20); reduced motion keeps the fades. */
+.col{animation:fu-up var(--km-dur-enter) var(--km-ease-out);}
+.veil{animation:fu-fade var(--km-dur-modal) var(--km-ease-out);}
+@media (prefers-reduced-motion:reduce){
+  .col{animation-name:fu-fade;}
 }
 @keyframes fu-up{from{transform:translateY(16px);opacity:0;}to{transform:none;opacity:1;}}
 @keyframes fu-fade{from{opacity:0;}to{opacity:1;}}

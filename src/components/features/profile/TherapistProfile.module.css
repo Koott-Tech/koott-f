@@ -528,12 +528,13 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sheen { display: none; }
+  /* Keep the fades, drop the movement (MOTION.md rule 7; D7b): the pinned
+     backdrop, the name pill and the tab indicator still fade. */
   .bar,
   .tabs,
-  .bar::before,
-  .pill,
   .segThumb,
   .moreRound img { transition: none; }
+  .pill { transition-property: opacity; transform: none; }
   .tabInd { transition-property: opacity; }
 }
 
