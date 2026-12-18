@@ -7,8 +7,14 @@ import { adminApi } from "@/lib/api/staff";
 import { mergeWorkshopEventCms } from "@/data/workshopEventPageCms";
 import EventWorkshopCmsForm from "@/components/admin/EventWorkshopCmsForm";
 import EventWorkshopCmsEditorLayout from "@/components/admin/EventWorkshopCmsEditorLayout";
-import WorkshopEventPageClient from "@/components/events/WorkshopEventPageClient";
+import { EventDetail } from "@/components/features/events/EventDetail";
+import pageBase from "@/components/templates/ServicePage/ServicePage.module.css";
+import { eventState } from "@/lib/events/state";
+import { toEventView } from "@/lib/events/view";
 import { Loader2 } from "lucide-react";
+
+/** The page being edited as the public event page draws it (display fields only). */
+const previewView = (row, cms) => toEventView({ ...(row || {}), slug: row?.slug || "preview", event: null, cms_data: cms }) || {};
 
 export default function EditEventPageCmsPage() {
   const { isAuthenticated, hasRole, hasAnyRole, isLoading: authLoading } = useAuth();
@@ -38,15 +44,6 @@ export default function EditEventPageCmsPage() {
     if (scroller && typeof scroller.scrollTo === "function") {
       scroller.scrollTo({ top: 0, behavior: "smooth" });
     }
-  }, []);
-
-  const jumpEditorToSection = useCallback((sectionKey) => {
-    if (!sectionKey) return;
-    const node = document.querySelector(`[data-editor-section="${sectionKey}"]`);
-    if (!node) return;
-    node.scrollIntoView({ behavior: "smooth", block: "start" });
-    node.classList.add("ring-2", "ring-accent-700/30");
-    window.setTimeout(() => node.classList.remove("ring-2", "ring-accent-700/30"), 1100);
   }, []);
 
   const load = useCallback(async () => {
@@ -240,12 +237,15 @@ export default function EditEventPageCmsPage() {
         }
         preview={
           cmsForm ? (
-            <WorkshopEventPageClient
-              key={previewRevision}
-              cms={cmsForm}
-              previewMode
-              onPreviewSectionClick={jumpEditorToSection}
-            />
+            // Story 6.3: the public page's own parts, registration off.
+            <div key={previewRevision} className={pageBase.root} data-k-skin="dec12">
+              <EventDetail
+                event={previewView(row, cmsForm)}
+                state={eventState(previewView(row, cmsForm))}
+                url={`https://www.koott.in/events/${row?.slug || ""}`}
+                preview
+              />
+            </div>
           ) : (
             <div className="p-8 text-center text-sm text-gray-500">Loading preview…</div>
           )

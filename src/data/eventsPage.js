@@ -39,3 +39,52 @@ export const EVENTS_COPY = {
   by: 'By',
   organiser: 'Events by Koott',
 };
+
+/**
+ * An event's page (story 6.3 requirement 7; Figma 10359:7619 and the states
+ * 10359:8100). Figma's lines word for word; the lines marked new are not in
+ * Figma (each is on the copy-review list).
+ */
+export const EVENT_COPY = {
+  status: {
+    upcoming: 'Upcoming',
+    registered: 'You’re registered',
+    live: 'Live now',
+    ended: 'Past event',
+    cancelled: 'Cancelled',
+  },
+  endedBadge: 'Event ended',
+  online: 'Online',
+  hostedBy: (name) => `Hosted by ${name}`,
+  organiser: 'Events by Koott',
+  place: 'Google Meet',
+  registration: 'Registration',
+  confirmsLine: 'The host confirms each spot.',
+  free: 'Free',
+  requestToJoin: 'Request to join',
+  joining: 'Sending your request…', // new
+  registeredTitle: 'You’re registered',
+  registeredLine: 'Your Google Meet link will be shared before the event.',
+  addToCalendar: 'Add to calendar',
+  cancelRegistration: 'Cancel registration',
+  cancelConfirm: 'Cancel your spot at this event?', // new
+  cancelYes: 'Yes, cancel', // new
+  cancelNo: 'Keep my spot', // new
+  liveTitle: 'Happening now',
+  startedAt: (time) => `Started at ${time}`,
+  joinMeet: 'Join on Google Meet',
+  seeUpcoming: 'See upcoming events',
+  cancelledTitle: 'This event has been cancelled',
+  seeOther: 'See other events',
+  tryAgain: 'Try again', // new here (the app's line)
+  /** A refusal with no line of koott-b's own (new). */
+  failed: 'We couldn’t do that just now. Please try again.',
+  aboutTitle: 'About the event',
+  showMore: 'Show More',
+  showLess: 'Show Less', // new
+  hostTitle: 'Hosted by',
+  reviewsTitle: ['Loved by Malayalees', 'worldwide'],
+  shareTitle: 'Share this event',
+  shareX: 'Share event on X',
+  shareLinkedIn: 'Share event on LinkedIn',
+};
