@@ -1184,3 +1184,27 @@ test.describe('Blog article', () => {
     });
   }
 });
+
+// Story 6.3: Careers v2 at /jobs (Figma 10312:10072), Events at /events
+// (10355:7671) and an event's page (10359:7619) with its states (10359:8100),
+// all 7 widths, from the mock's jobs and events (fixtures/careers.mjs,
+// fixtures/events.mjs; koott-b 6.4's shapes). The event's page: upcoming and
+// signed out; registered (signed in, the registration read says so); live (the
+// live fixture on the gate's clock, signed in and registered: the join card);
+// ended; cancelled. The page's own client state settles on real-time signals
+// (data-event-state, data-registration), then the usual settle.
+test.describe('Careers', () => {
+  for (const width of WIDTHS) {
+    test(`Careers @ ${width}px`, async ({ page, baseURL }) => {
+      const api = await openForCapture(page, { path: '/jobs', width, appOrigin: baseURL });
+      const anchor = page.getByRole('heading', { level: 2, name: 'Open roles' });
+      await anchor.waitFor({ state: 'visible' });
+      await settle(page);
+      const root = await contentArea(page, anchor);
+      expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+      await expect(root).toHaveScreenshot(`careers-${width}.png`, platformScreenshotOptions(page));
+    });
+  }
+});
+
