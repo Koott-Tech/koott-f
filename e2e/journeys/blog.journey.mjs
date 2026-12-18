@@ -2,9 +2,10 @@
 // mock's blog (fixtures/blog.mjs, koott-b 6.4's shapes), at 390 and 1280:
 //
 //   /blog: the topics (each to /blog?topic=<slug>), "View more" opening every
-//   category, the editor's pick, twelve latest posts, the pages (1 current;
-//   ?page=2 marks 2 and is its own canonical; ?page=99 shows the last page; a
-//   bad number page 1); the search (results as you type, its no-match line);
+//   category, the editor's pick, twenty latest posts (koott.in's page size), the
+//   pages (1 current; koott.in's /blog/page/2 marks 2 and is its own canonical
+//   with rel prev; the old ?page=2 moves there; past the end or a bad number is
+//   a 404, D6.2); the search (results as you type, its no-match line);
 //   a topic's posts under its name; a topic koott-b fails on shows the error
 //   line and Try again. axe on the hub.
 //   A post: one h1, Written by and Verified by, the contents list's anchors,
@@ -45,12 +46,12 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('button', { name: 'View more' })).toHaveCount(0);
       });
 
-      await test.step("the editor's pick, twelve latest posts and the pages", async () => {
+      await test.step("the editor's pick, twenty latest posts and the pages", async () => {
         await expect(page.getByRole('heading', { level: 3, name: /^Anxiety vs stress/ })).toBeVisible();
         await expect(page.getByText('By Adheeba Beevi BK, 30 Nov 2026')).toBeVisible();
-        await expect(latest(page)).toHaveCount(12);
+        await expect(latest(page)).toHaveCount(20);
         const pages = page.getByRole('navigation', { name: 'Pages' });
-        await expect(pages.getByRole('link')).toHaveText(['1', '2', '3', '12']);
+        await expect(pages.getByRole('link')).toHaveText(['1', '2', '3', '7']);
         await expect(pages.getByRole('link', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
         expect(await canonical(page)).toMatch(/\/blog$/);
       });
@@ -60,18 +61,20 @@ for (const width of [390, 1280]) {
         expect(record.violations.filter((v) => !v.exception && v.impact === 'critical'), 'critical axe violations').toEqual([]);
       });
 
-      await test.step('?page=2 is its own page; past the end shows the last; a bad number page 1', async () => {
+      await test.step('/blog/page/2 is its own page; ?page=2 moves there; past the end or a bad number is a 404', async () => {
         await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Page 2', exact: true }).click();
-        await expect(page).toHaveURL(/\/blog\?page=2$/);
+        await expect(page).toHaveURL(/\/blog\/page\/2$/);
         await expect(page.getByRole('link', { name: 'Page 2', exact: true })).toHaveAttribute('aria-current', 'page');
-        expect(await canonical(page)).toMatch(/\/blog\?page=2$/);
+        expect(await canonical(page)).toMatch(/\/blog\/page\/2$/);
+        expect(new URL(await page.locator('link[rel="prev"]').getAttribute('href'), 'http://x').pathname).toBe('/blog');
         await expect(page.getByRole('region', { name: "Editor's pick" })).toHaveCount(0);
-        await page.goto('/blog?page=99');
-        await expect(page.getByRole('link', { name: 'Page 12', exact: true })).toHaveAttribute('aria-current', 'page');
-        await expect(latest(page)).toHaveCount(8);
-        await page.goto('/blog?page=abc');
-        await expect(page.getByRole('link', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
-        expect(await canonical(page)).toMatch(/\/blog$/);
+        await page.goto('/blog/page/7');
+        await expect(page.getByRole('link', { name: 'Page 7', exact: true })).toHaveAttribute('aria-current', 'page');
+        await expect(latest(page)).toHaveCount(20);
+        expect((await page.goto('/blog/page/8')).status()).toBe(404);
+        expect((await page.goto('/blog/page/abc')).status()).toBe(404);
+        await page.goto('/blog?page=3');
+        await expect(page).toHaveURL(/\/blog\/page\/3$/);
       });
 
       await test.step('the search: results as you type, and its no-match line', async () => {

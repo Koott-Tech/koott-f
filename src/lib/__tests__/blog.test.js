@@ -56,7 +56,7 @@ describe('sanitizeHtmlString (no DOM)', () => {
 
 describe('the hub pages (lib/blog/page)', () => {
   it('reads ?page as a whole number from 1, else 1', () => {
-    expect(PER_PAGE).toBe(12);
+    expect(PER_PAGE).toBe(20); // koott.in's hub size (D6.2)
     expect(parsePage('3')).toBe(3);
     expect(parsePage(['4', '5'])).toBe(4);
     for (const bad of [undefined, '', '0', '-2', '1.5', 'abc', '2abc', '9999999']) expect(parsePage(bad)).toBe(1);

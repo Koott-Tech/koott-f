@@ -4,7 +4,7 @@
  * others on the quiet surface; left-out pages as "…". Every number is a link
  * (page 1 is the bare address); the current one is marked aria-current.
  *
- *   <Pagination current={1} total={12} hrefFor={(n) => (n > 1 ? `/blog?page=${n}` : '/blog')} />
+ *   <Pagination current={1} total={12} hrefFor={(n) => (n > 1 ? `/blog/page/${n}` : '/blog')} />
  *
  * Drawn nothing for one page. lib/blog/page's pageItems picks the numbers.
  */

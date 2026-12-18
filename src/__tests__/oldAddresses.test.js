@@ -195,6 +195,32 @@ describe('koott.in\'s own (Wix) paths are served, with no hop (D6.1)', () => {
   });
 });
 
+// ---- story D6.2 (decision U2): koott.in's blog pages answer at their own paths
+
+describe('koott.in\'s blog pages and tags are served, with no hop (D6.2)', () => {
+  test.each([
+    ['/blog/page/2', 'src/app/blog/page/[n]/page.js'],
+    ['/blog/page/9', 'src/app/blog/page/[n]/page.js'],
+    ['/blog/categories/clinical-psychology-with-koott/page/6', 'src/app/blog/categories/[slug]/page/[n]/page.js'],
+    ['/blog/tags/adhd', 'src/app/blog/tags/[slug]/page.js'],
+    ['/blog/tags/adhd/page/2', 'src/app/blog/tags/[slug]/page/[n]/page.js'],
+  ])('%s is served by %s', (address, file) => {
+    const { hops, route } = answerOf(address);
+    expect(hops).toEqual([]);
+    expect(route).toEqual({ kind: 'data', file });
+  });
+
+  test('the list holds the audit\'s 186 live blog pages that had no route: 8 hub pages, 32 category pages, 146 tags', () => {
+    const rows = JSON.parse(fs.readFileSync(path.join(ROOT, 'e2e/old-addresses/addresses.json'), 'utf8'));
+    const u2 = rows.filter((r) => /^U2 \(D6\.2\)/.test(r.note || ''));
+    expect(u2.filter((r) => /^\/blog\/page\/\d+$/.test(r.path)).map((r) => r.path))
+      .toEqual(['/blog/page/2', '/blog/page/3', '/blog/page/4', '/blog/page/5', '/blog/page/6', '/blog/page/7', '/blog/page/8', '/blog/page/9']);
+    expect(u2.filter((r) => r.path.startsWith('/blog/categories/'))).toHaveLength(32);
+    expect(u2.filter((r) => r.path.startsWith('/blog/tags/'))).toHaveLength(146);
+    for (const r of u2) expect(r.expect).toBe(200);
+  });
+});
+
 // ---- every address of the audit (e2e/old-addresses/addresses.json) ------------------
 
 const ROWS = JSON.parse(fs.readFileSync(path.join(ROOT, 'e2e/old-addresses/addresses.json'), 'utf8'));
