@@ -33,7 +33,7 @@
  */
 
 import { DEFAULT_FOOTER, mergeFooterConfig } from '@/data/footerConfig';
-import { safeReturnPath } from '@/lib/returnUrl';
+import { safeHref } from '@/lib/safeHref';
 import {
   ADDRESS, COMPANY, COPYRIGHT, CRISIS, FIND_HELP, HELPLINE, KOOTT_LINKS, LEGAL_LINKS, SOCIALS, SUPPORT_LINKS,
 } from './footerLinks';
@@ -47,35 +47,18 @@ export const SUPPORT_PATHS = ['/get-in-touch', '/faq'];
 /** The sitemap is a file, not a page: a plain link. */
 const PLAIN_PATHS = new Set(['/sitemap.xml']);
 
-/** A made-up origin to resolve stored paths against (the check is "stays on this origin"). */
-const SITE = 'https://koott.invalid';
-
-/** Tabs, newlines, other control characters and backslashes: never in a stored address. */
-const UNSAFE = /[\\\u0000-\u001F\u007F-\u009F]/;
-
 /**
- * A stored href as the footer may link it, or null.
+ * A stored href as the footer may link it, or null (the check is lib/safeHref's,
+ * shared with About and FAQ, story 6.1).
  *   { href: '/faq', kind: 'page' }            a Koott page (next/link)
  *   { href: '/sitemap.xml', kind: 'plain' }   a Koott file (plain <a>)
  *   { href: 'https://…', kind: 'external' }   another site, https only (plain <a>)
  */
 export function footerHref(raw) {
-  if (typeof raw !== 'string' || UNSAFE.test(raw)) return null;
-  const value = raw.trim();
-  if (!value) return null;
-  if (/^https:/i.test(value)) {
-    let url;
-    try {
-      url = new URL(value);
-    } catch {
-      return null;
-    }
-    if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) return null;
-    return { href: value, kind: 'external' };
-  }
-  const path = safeReturnPath(value, SITE);
-  if (!path) return null;
-  return { href: path, kind: PLAIN_PATHS.has(path.split(/[?#]/)[0]) ? 'plain' : 'page' };
+  const safe = safeHref(raw);
+  if (!safe) return null;
+  if (safe.external) return { href: safe.href, kind: 'external' };
+  return { href: safe.href, kind: PLAIN_PATHS.has(safe.href.split(/[?#]/)[0]) ? 'plain' : 'page' };
 }
 
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
