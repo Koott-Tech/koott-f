@@ -50,6 +50,7 @@ const ROUTES = [
   ...['/about-us', '/plans-pricing', '/faq', '/get-in-touch', '/blog', '/jobs', '/career', '/events', '/event-list',
     '/counselling', '/assessments', '/better-parenting', '/assessments/adhd-assessment', '/better-parenting/calm-mornings',
     '/anxiety-treatment', '/best-psychologist-in-kochi', '/business',
+    '/blog/anxiety-vs-stress-whats-the-difference', '/blog/categories/anxiety', '/members-area/adheeba-beevi-bk/profile',
     '/privacy-policy', '/refund-policy', '/terms-and-conditions',
     '/therapy-agreement', '/ads', '/kit', '/no-such-page-e2e'].map((path) => ({ path, ...PUBLIC })),
   // Story 4.1: the listing draws Home's bar. The old child list is a 308 to it

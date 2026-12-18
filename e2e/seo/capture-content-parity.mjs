@@ -53,21 +53,16 @@ export const STORY_PAGES = {
 
 const BASELINE_URLS = JSON.parse(fs.readFileSync(path.join(here, 'baseline.json'), 'utf8')).urls;
 
-/** 6.2's h1 drift, recorded at step 0 (E6 plan, finding 3): 6.2 sets live's h1 when it rebuilds the blog. */
-const BLOG_H1 = '6.2: live h1 is the wordmark line "കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala"; today it is the wordmark alone (/blog) or the category label; 6.2 fixes it to live';
-
 /**
  * Differences from live recorded at capture, by URL and field, each with the
  * story that fixes it (or its held-question number); the journey skips exactly
  * these. Fields: title, description, canonical, h1. 6.1 holds none: it fixes
- * its one drift (/refund-policy's h1, reached from /refundpolicy) to live. The
- * story that fixes an entry removes it.
+ * its one drift (/refund-policy's h1, reached from /refundpolicy) to live; 6.2
+ * fixed the blog's (/blog and the 86 category pages now carry live's wordmark
+ * line as their h1). The story that fixes an entry removes it.
  * @type {Record<string, Record<string, string>>}
  */
-export const HELD = Object.fromEntries([
-  ['/blog', { h1: BLOG_H1 }],
-  ...BASELINE_URLS.filter((e) => e.kind === 'category').map((e) => [e.url, { h1: BLOG_H1 }]),
-]);
+export const HELD = {};
 
 /** The URLs of one story (or all), in the order above, from the live baseline. */
 export function storyUrls(baselineUrls, story) {

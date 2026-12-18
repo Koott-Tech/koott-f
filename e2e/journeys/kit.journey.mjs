@@ -1318,3 +1318,47 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+// Story 6.2 adds, at 390 and 1280, the blog parts (BlogKit): the blue hub hero
+// with Figma's wordmark, the tile rows, the editor's pick, post rows and cards,
+// the pages, the post's hero (both chips), the contents list (its anchor
+// lands), key points, the article body's blocks and the people's cards.
+for (const width of [390, 1280]) {
+  test.describe(`kit page blog parts at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`blog parts at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const kit = page.getByTestId('blog-parts-kit');
+      await kit.scrollIntoViewIfNeeded();
+      await expect(kit.locator('[data-k-skin="dec12"]')).toHaveCount(1);
+
+      await test.step('the parts and their words', async () => {
+        await expect(kit.getByRole('img', { name: 'കൂട്ടക്ഷരങ്ങൾ' })).toBeVisible();
+        await expect(kit.getByRole('region', { name: 'Tile rows (example)' }).getByRole('link')).toHaveCount(5);
+        await expect(kit.getByRole('heading', { level: 3, name: "An editor's pick (example)" })).toBeVisible();
+        await expect(kit.getByRole('navigation', { name: 'Pages (example)' }).getByRole('link')).toHaveText(['1', '2', '3', '12']);
+        await expect(kit.getByRole('heading', { level: 2, name: 'An article title (example)' })).toBeVisible();
+        await expect(kit.getByText('Verified by', { exact: true })).toBeVisible();
+        await expect(kit.getByText('AR', { exact: true }).first()).toBeAttached();
+        await expect(kit.getByRole('complementary', { name: 'Key points' }).getByRole('listitem')).toHaveCount(2);
+        await expect(kit.getByRole('link', { name: 'Written by A writer (example)' })).toBeVisible();
+      });
+
+      await test.step('the contents list lands on its heading', async () => {
+        await kit.getByRole('navigation', { name: 'This article includes' }).getByRole('link', { name: 'An article heading (example)' }).click();
+        await expect(page).toHaveURL(/#kit-article-heading$/);
+        await expect(kit.getByRole('heading', { level: 2, name: 'An article heading (example)' })).toBeInViewport();
+      });
+
+      await test.step('axe: the blog parts', async () => {
+        const record = await scanScreen(page, `Kit · blog parts @${width}`, { include: '[data-testid="blog-parts-kit"]' });
+        expect(record.violations.filter((v) => !v.exception && v.impact === 'critical'), 'critical axe violations').toEqual([]);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}

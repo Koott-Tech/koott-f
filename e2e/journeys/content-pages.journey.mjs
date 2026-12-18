@@ -15,7 +15,11 @@
 // Contact: an empty phone shows its line and sends nothing; a sent enquiry's
 // body is today's (the keys and their order). The relay's 429 and failure
 // lines are public-forms.journey.mjs's.
-// 6.2 and 6.3 add their own entries of the same fixture.
+// 6.2 adds its 277 entries (/blog, 86 categories, 165 /post/<slug> landing on
+// /blog/<slug>, 25 author pages) at zero differences, from the journeys' mock
+// (its blog falls back to koott.in's recorded posts, categories and authors),
+// and a sample of them on the new frame with one h1 and the post's text in the
+// server's HTML. 6.3 adds its own.
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -57,6 +61,51 @@ test('the 6.1 pages as the server sends them match the parity fixture (live koot
     }
   }
   expect(diffs, 'differences from the parity fixture').toEqual([]);
+});
+
+test('the 6.2 pages (the blog) as the server sends them match the parity fixture (live koott.in)', async ({ request }) => {
+  test.setTimeout(600_000);
+  const blog = FIXTURE.pages.filter((p) => p.story === '6.2');
+  expect(blog).toHaveLength(277);
+  const diffs = [];
+  for (const want of blog) {
+    const res = await request.get(want.url);
+    if (res.status() !== 200) { diffs.push(`${want.url}: status ${res.status()}`); continue; }
+    if (new URL(res.url()).pathname !== want.landing) diffs.push(`${want.url}: landed on ${new URL(res.url()).pathname}; fixture ${want.landing}`);
+    const held = want.held || {};
+    for (const d of parityDiffs(want, extractParity(await res.text()))) {
+      if (!Object.keys(held).some((field) => d.startsWith(`${field}:`))) diffs.push(`${want.url} ${d}`);
+    }
+  }
+  expect(diffs, 'differences from the parity fixture').toEqual([]);
+});
+
+test('the 6.2 pages wear the new frame, keep one h1 (live\u2019s) and carry the post in the server HTML', async ({ browser, baseURL, request }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  const WORDMARK_LINE = 'കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala';
+  const sample = [
+    ['/blog', WORDMARK_LINE],
+    ['/blog/categories/adhd', WORDMARK_LINE],
+    ['/blog/adult-adhd-test', null],
+    ['/members-area/4e860a11-2ebd-425b-a82d-5d5759d7d67422890/profile', 'Thejaswini M R'],
+  ];
+  for (const [path, h1] of sample) {
+    await test.step(path, async () => {
+      expect((await page.goto(path)).status()).toBe(200);
+      await expect(page.locator(ROOT)).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      if (h1) await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+    });
+  }
+  await test.step('a recorded post: its text is in the HTML, not painted in later', async () => {
+    const want = FIXTURE.pages.find((p) => p.landing === '/blog/adult-adhd-test');
+    const html = await (await request.get('/blog/adult-adhd-test')).text();
+    expect(html).toContain(want.h1);
+    await page.goto('/blog/adult-adhd-test');
+    expect((await page.locator('[data-page="blog-post"] p').allTextContents()).join(' ').length).toBeGreaterThan(200);
+  });
+  await context.close();
 });
 
 test('the 6.1 pages wear the new frame, keep one h1 and send the same HTML signed in or not', async ({ browser, baseURL, request }) => {
