@@ -17,7 +17,7 @@ import {
   CANCELLED_SESSION_ID, OPEN_REFUND_ID, RATE_SESSION_ID, REFUND_ID, SESSION_ID, SINGLE_SESSION_ID,
   clientPaymentsEveryBadge, clientProfileAbroad, clientRefundsCouponNoMethod, clientSessionsWithNote, clientSessionsWithNoShow, followUpSuggestion, sessionById, sessionToRate,
 } from '../support/mock/fixtures/client.mjs';
-import { WIDTHS, advance, contentArea, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
+import { WIDTHS, advance, contentArea, menuOpen, openForCapture, platformScreenshotOptions, ringMaskedOptions, settle } from './capture.mjs';
 
 /**
  * Wait for the page's `ready` element. React reveals a streamed page (one with a
@@ -756,7 +756,7 @@ const MY_SESSIONS_STATES = [
     capture: (p) => p, // the screen: the menu pops over the page
     act: async (p) => {
       await p.getByRole('button', { name: 'Session options' }).click();
-      await p.getByRole('menu', { name: 'Session options' }).waitFor({ state: 'visible' });
+      await menuOpen(p.getByRole('menu', { name: 'Session options' }));
       await advance(p);
     },
   },
@@ -817,7 +817,7 @@ const SESSION_DETAILS_STATES = [
     capture: (p) => p, // the screen: the menu pops over the page
     act: async (p) => {
       await p.getByRole('button', { name: 'Session options' }).click();
-      await p.getByRole('menu', { name: 'Session options' }).waitFor({ state: 'visible' });
+      await menuOpen(p.getByRole('menu', { name: 'Session options' }));
       await advance(p);
     },
   },
@@ -982,7 +982,7 @@ const ACCOUNT_STATES = [
     capture: (p) => p, // the screen: the menu pops over the page
     act: async (p) => {
       await p.getByRole('button', { name: 'Session options' }).click();
-      await p.getByRole('menu', { name: 'Session options' }).waitFor({ state: 'visible' });
+      await menuOpen(p.getByRole('menu', { name: 'Session options' }));
       await advance(p);
     },
   },
@@ -993,7 +993,7 @@ const ACCOUNT_STATES = [
     act: async (p) => {
       await p.getByRole('button', { name: 'Session options' }).click();
       await p.getByRole('menuitem', { name: 'Add to calendar' }).click();
-      await p.getByRole('menu', { name: 'Add to calendar' }).waitFor({ state: 'visible' });
+      await menuOpen(p.getByRole('menu', { name: 'Add to calendar' }));
       await advance(p);
     },
   },

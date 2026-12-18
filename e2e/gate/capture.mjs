@@ -52,6 +52,32 @@ export async function openForCapture(page, { path, width, client = false, appOri
 export const advance = (page, ms = 3000) => page.clock.runFor(ms);
 
 /**
+ * Wait for an opened popover menu to finish opening. Its popIn animation (a
+ * transform) runs on real time, not the fake clock, and while it runs the popover
+ * is its own GPU layer, whose rounded corner is anti-aliased one shade off the
+ * settled drawing (17 px on My sessions' ⋮ menu @ 1400 under load). So: the menu is
+ * visible, react-aria has dropped data-entering, and no animation in the popover is
+ * still running.
+ */
+export async function menuOpen(menu) {
+  await menu.waitFor({ state: 'visible' });
+  // The fake clock holds requestAnimationFrame and timers, so this waits on the
+  // animations' own finished promises and a MutationObserver (both real time).
+  await menu.evaluate(async (el) => {
+    const pop = el.closest('[data-trigger]') || el.parentElement || el;
+    await Promise.all(pop.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})));
+    if (pop.hasAttribute('data-entering')) {
+      await new Promise((resolve) => {
+        const mo = new MutationObserver(() => {
+          if (!pop.hasAttribute('data-entering')) { mo.disconnect(); resolve(); }
+        });
+        mo.observe(pop, { attributes: true, attributeFilter: ['data-entering'] });
+      });
+    }
+  });
+}
+
+/**
  * Wait until nothing on the page is still arriving: the network is quiet, every
  * image (lazy ones made eager) has loaded and decoded, every font is in. The fake
  * clock runs a fixed 3 s before and after, so whatever the page does on a timer
