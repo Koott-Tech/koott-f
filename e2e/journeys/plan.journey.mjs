@@ -182,6 +182,10 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
       expect(booked[0].body).toMatchObject({ package_id: PLAN_PURCHASE_ID, psychologist_id: THERAPIST.id, scheduled_date: '2026-12-08' });
       expect(api.requests.filter((r) => r.path === '/payment/create-order')).toHaveLength(1);
       expect(await checkout.opened()).toHaveLength(1);
+      // The booking's own events as 4.2 sends a package booking: item kind package, nothing to pay.
+      await expect.poll(() => sentEvents(api).filter((e) => e.name === 'checkout_started').length, { timeout: 20_000 }).toBe(2);
+      const booking = sentEvents(api).filter((e) => FUNNEL.includes(e.name)).slice(3);
+      expect(booking.map((e) => [e.name, e.props?.item_kind, e.value])).toEqual([['plan_selected', 'package', 0], ['checkout_started', 'package', 0]]);
     });
 
     await test.step('the row: one fewer, and the therapist it is now with', async () => {
