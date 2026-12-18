@@ -17,7 +17,7 @@ import {
   psychologistBySlug, psychologistCacheVersion, psychologistDetails, psychologistList, psychologistOrder,
   psychologistPackages, psychologistRange, psychologistSlots,
 } from './fixtures/therapists.mjs';
-import { assessmentList, betterParentingList, careerList, counsellingList } from './fixtures/pages.mjs';
+import { assessmentList, betterParentingList, careerList, cmsPageBySlug, counsellingList } from './fixtures/pages.mjs';
 import {
   cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   downloadReceipt, followUp, requestChange, rescheduleSession, sessionById, submitFeedback, switchTherapist,
@@ -91,6 +91,15 @@ export const ROUTES = [
   ['GET', '/counselling', () => counsellingList()],
   ['GET', '/assessments', () => assessmentList()],
   ['GET', '/better-parenting', () => betterParentingList()],
+  // Story 7.2: the CMS pages, koott-b's bodies (assessmentsController / betterParentingController).
+  ['GET', '/assessments/:slug', (ctx) => {
+    const row = cmsPageBySlug('assessments', ctx.params.slug, { preview: ['1', 'true'].includes(ctx.query.preview) });
+    return row ? ctx.raw(200, { success: true, message: 'Assessment retrieved', data: row }) : notFound(ctx, 'Assessment not found');
+  }],
+  ['GET', '/better-parenting/:slug', (ctx) => {
+    const row = cmsPageBySlug('better-parenting', ctx.params.slug);
+    return row ? ctx.raw(200, { success: true, message: 'Page retrieved', data: row }) : notFound(ctx, 'Page not found');
+  }],
   ['GET', '/careers', () => careerList()],
 
   // The signed-in client's account.
