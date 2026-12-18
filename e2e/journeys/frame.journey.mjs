@@ -421,3 +421,44 @@ test.describe('the footer shows what staff publish (story 2.2, requirements 1 an
     expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
   });
 });
+
+/**
+ * Story 14.1, requirement 8: one footer, one look. On the pages that used to
+ * wear `.legacy` (About, FAQ, Pricing) the old layer's 0.01em letter spacing
+ * wrapped one footer link at 390, making the footer 24px taller. With the layer
+ * gone their footer must match a reference page's (Home) at the same width:
+ * the same height, and every text line breaking at the same words.
+ */
+const footerLook = (page) => page.locator('[data-site-footer]').first().evaluate((footer) => {
+  const lines = [];
+  for (const el of footer.querySelectorAll('a, button, p, li, span, [role="heading"], h2, h3')) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (!el.checkVisibility()) continue;
+    // One rect per line box: the count is the element's line breaks.
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+    lines.push(`${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}: ${tops.size}`);
+  }
+  return { height: Math.round(footer.getBoundingClientRect().height), lines };
+});
+
+for (const width of [390, 1280]) {
+  test.describe(`the footer on the former legacy pages at ${width} (story 14.1)`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`About, FAQ and Pricing draw Home's footer at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await open(page, '/');
+      const reference = await footerLook(page);
+      expect(reference.lines.length).toBeGreaterThan(10);
+      for (const path of ['/about-us', '/faq', '/plans-pricing']) {
+        await test.step(path, async () => {
+          await open(page, path);
+          expect(await footerLook(page), `${path} footer vs Home's @${width}`).toEqual(reference);
+        });
+      }
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+    });
+  });
+}
