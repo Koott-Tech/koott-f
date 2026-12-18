@@ -101,6 +101,9 @@ describe('blog parts', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Signs' })).toHaveAttribute('id', 'signs');
     expect(container.querySelectorAll('ol li')).toHaveLength(2);
     expect(screen.getByText('Not advice.')).toBeInTheDocument();
+    rerender(<ArticleBody look="article" blocks={[{ type: 'pull_quote', lines: [[{ text: 'One', accent: false }], [{ text: 'Two', accent: true }]] }]} />);
+    expect(container.querySelectorAll('blockquote')).toHaveLength(1);
+    expect(container.querySelectorAll('blockquote p')).toHaveLength(2);
     rerender(<ArticleBody look="article" html="<p>Hi</p>" />);
     expect(container.firstChild.innerHTML).toBe('<p>Hi</p>');
   });

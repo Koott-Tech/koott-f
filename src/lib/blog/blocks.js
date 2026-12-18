@@ -71,7 +71,15 @@ export function fromStructured(blocks) {
   (Array.isArray(blocks) ? blocks : []).forEach((b) => {
     const type = str(b?.type).toLowerCase();
     const styled = STYLED[type];
-    if (styled === 'pull_quote') { const segments = quoteSegments(b); if (segments.length) out.push({ type: 'pull_quote', segments }); return; }
+    if (styled === 'pull_quote') {
+      const segments = quoteSegments(b);
+      if (!segments.length) return;
+      // Pull quotes in a row share one card, a line each (Figma 10312:11462 draws two in one card).
+      const prev = out[out.length - 1];
+      if (prev?.type === 'pull_quote') prev.lines = [...(prev.lines || [prev.segments]), segments];
+      else out.push({ type: 'pull_quote', segments });
+      return;
+    }
     if (styled === 'checklist' || styled === 'tips') { const items = titledItems(b.items); if (items.length) out.push({ type: styled, items }); return; }
     if (styled === 'disclaimer') { const t = blockText(b); if (t) out.push({ type: 'disclaimer', text: t }); return; }
     if (type === 'image') {

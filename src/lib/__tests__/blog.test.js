@@ -157,6 +157,21 @@ describe("a post's body (lib/blog/blocks)", () => {
     ]);
   });
 
+  it('puts pull quotes in a row into one card, a line each', () => {
+    const blocks = fromStructured([
+      { type: 'pull_quote', segments: [{ text: 'A ' }, { text: 'b', accent: true }] },
+      { type: 'pull_quote', text: 'C' },
+      { type: 'paragraph', text: 'x' },
+      { type: 'pull_quote', text: 'D' },
+    ]);
+    expect(blocks[0]).toEqual({
+      type: 'pull_quote',
+      segments: [{ text: 'A ', accent: false }, { text: 'b', accent: true }],
+      lines: [[{ text: 'A ', accent: false }, { text: 'b', accent: true }], [{ text: 'C', accent: false }]],
+    });
+    expect(blocks[2]).toEqual({ type: 'pull_quote', segments: [{ text: 'D', accent: false }] });
+  });
+
   it('reads markdown-ish text, and splits off the opening paragraph', () => {
     const blocks = fromMarkdownish('Intro\n## Why\n- one\n\n- two\n![a](https://x.org/a.png)');
     expect(blocks).toEqual([

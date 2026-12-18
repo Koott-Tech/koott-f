@@ -16,7 +16,7 @@
  * above, links in the brand text colour, and the post's own blocks (lib/blog/
  * blocks): `p`, list items and quotes may carry `parts` (text and { text, href }
  * links) instead of `text`; `ol`, `img`, `quote`, and the styled ones
- * `pull_quote` (segments, `accent` ones in amber), `checklist` (numbered titled
+ * `pull_quote` (segments, `accent` ones in amber; `lines`, several segment lists, one card), `checklist` (numbered titled
  * items), `tips` (cards, the last lime) and `disclaimer`. An h2 with `id` is a
  * contents-list anchor. `html` (already sanitised, lib/sanitizeHtml) is drawn
  * in the same look instead of blocks: a post written in the editor.
@@ -60,7 +60,9 @@ function Block({ block }) {
     );
     case 'pull_quote': return (
       <blockquote className={styles.pullQuote}>
-        <p>{(block.segments || []).map((s, i) => (s.accent ? <span key={`s-${i}`} className={styles.accent}>{s.text}</span> : s.text))}</p>
+        {(block.lines || [block.segments || []]).map((line, n) => (
+          <p key={`l-${n}`}>{line.map((s, i) => (s.accent ? <span key={`s-${i}`} className={styles.accent}>{s.text}</span> : s.text))}</p>
+        ))}
       </blockquote>
     );
     case 'checklist': return (
