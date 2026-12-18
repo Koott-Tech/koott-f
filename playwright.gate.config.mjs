@@ -26,7 +26,11 @@ export default defineConfig({
   outputDir: './test-results/gate',
   snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{arg}{ext}',
   fullyParallel: true,
-  workers: 4,
+  // 2, not 4: at 4 under load (another session's build or tests) a ⋮ menu shot drew its
+  // popover corner one shade off (17 px, My sessions @ 1400) even after it finished
+  // opening, and linux's first Listing card did the same at 11 px; at 2 every run is
+  // 0 px. Fewer workers, never tolerance (maxDiffPixels stays 0).
+  workers: 2,
   retries: 0,
   timeout: 90_000,
   // results.json: the passed/total count for the CI step summary (scripts/ci/summary.mjs).
