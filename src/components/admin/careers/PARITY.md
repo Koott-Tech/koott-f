@@ -5,7 +5,9 @@ Admin redesign Phase 5. The old list was `src/app/admin/careers/page.js`
 code was replaced, not kept. `/hr/careers` re-exported the old page and now
 renders the same `CareersPage` (the HR layout loads `@/styles/board/admin.css`,
 once: story 16.1, CM-21).
-The editors (`careers/new`, `careers/[id]/edit`) are unchanged full pages.
+The editors (`careers/new`, `careers/[id]/edit`) render `CareerEditor` from this
+folder since story 16.3a (BoardUI parts; same fields, words, checks and body,
+held by `e2e/careers-editor-calls.spec.mjs`).
 
 **Data:** `GET /api/careers/admin?status=all&limit=500` (every column,
 newest first). One request, kept 30 s (`useCachedLoad`); Refresh asks
