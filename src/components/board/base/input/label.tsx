@@ -11,7 +11,7 @@ import { cx } from "@/lib/board/cx";
  * automatically wires `htmlFor` / `aria-labelledby`.
  *
  * Visuals come from Figma:
- *   - Inter Medium 14/20, color text/primary
+ *   - Medium 14/20 (the board family), color text/primary
  *   - 2px gap between label + required asterisk + info icon
  *   - asterisk is text/error-primary (red/500)
  *   - info icon is 16×16 in foreground/icon/quaternary

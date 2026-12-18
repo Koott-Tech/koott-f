@@ -1169,8 +1169,8 @@ const CSS = `
   --green:#189E4F; --green-hover:#0D4F1F; --green-dark:#1B6930; --green-light:#EFFFEA;
   --deep:#063327; --ink:#0F0F0F; --body:#373737; --soft:#5C5C5C; --hint:#BCBCBC;
   --line:#E3E2E2; --line-green:#BFE3CB; --line-soft:#DDEED8; --grey-bg:#F9F9F9;
-  --sans:'Poppins',ui-sans-serif,system-ui,sans-serif;
-  --text:'Inter',ui-sans-serif,system-ui,sans-serif;
+  --sans:var(--font-k-sans);
+  --text:var(--font-k-sans);
   background:#fff;color:var(--ink);font-family:var(--text);
 }
 .kh2 *{box-sizing:border-box;}
@@ -1463,7 +1463,7 @@ const CSS = `
   transition:background-color .18s ease,border-color .18s ease,color .18s ease;
 }
 .kh2-quick img{width:32px;height:32px;flex:none;}
-/* The frame's four chips, whatever Inter build sets their labels. */
+/* The frame's four chips, whatever font build sets their labels. */
 @media (min-width:1241px){
   .kh2-quick{justify-content:center;}
   .kh2-quick:nth-child(1){width:247px;}
@@ -1789,7 +1789,7 @@ const CSS = `
 .kh2-tabs{display:flex;gap:16px;padding:4px;border-radius:8px;}
 .kh2-tab{
   /* The frame's tab rows are 955 and 552 wide; this makes up the slightly
-     narrower Inter build the page loads. */
+     narrower font build the page loads. */
   flex:none;height:48px;padding:0 11.28px;border-radius:8px;cursor:pointer;white-space:nowrap;
   background:#fff;border:1px solid var(--line);
   font-family:var(--text)!important;font-size:16px!important;font-weight:400!important;line-height:24px!important;color:var(--ink)!important;

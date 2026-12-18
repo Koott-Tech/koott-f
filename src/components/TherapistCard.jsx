@@ -415,7 +415,7 @@ export const THERAPIST_CARD_CSS = `
   /* the tint behind the intro panel and the three tiles */
   --ktc-bg:#F8FDF6;
   --ktc-surface:#FFFFFF;
-  --ktc-sans:'Inter',ui-sans-serif,system-ui,sans-serif;
+  --ktc-sans:var(--font-k-sans);
   display:flex;flex-direction:column;position:relative;min-width:0;container-type:inline-size;
   background:var(--ktc-surface);border:1.5px solid var(--ktc-line);border-radius:20px;padding:20px;
   transition:border-color .15s ease, box-shadow .15s ease, transform .15s ease;

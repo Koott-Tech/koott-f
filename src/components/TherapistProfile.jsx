@@ -14,7 +14,7 @@
  * Type and palette are the artboard's:
  *   bg / surface #FFFFFF · primary #1B6930 · soft #F1FBF3 · sage #B9E8C4
  *   ink #1C1C1E · ink-soft #6C6C70 · line #E5E5EA · muted #8B9186
- *   booking panel #EEF8F1 on #D3EADA · Poppins headings · Inter text
+ *   booking panel #EEF8F1 on #D3EADA · the site family throughout
  *
  * Sections render only when there is data for them — no invented ratings,
  * concerns, reels or blog posts. The widget gathers type, plan, day and time,
@@ -201,7 +201,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const about = String(full.description || full.short_description || '');
   // Blank lines or single ones — therapists write both. A short line with no
   // sentence punctuation, followed by more text, is a heading ("How I work"),
-  // which the artboard sets in Poppins rather than as another paragraph.
+  // which the artboard sets in the heading style rather than as another paragraph.
   const aboutParas = useMemo(() => {
     const lines = about.split(/\n+/).map((l) => l.trim()).filter(Boolean);
     return lines.map((text, i) => ({
@@ -660,12 +660,12 @@ const CSS = `
 
 .lp{
   /* Straight off the artboard: white ground, one forest green, a sage chip and
-     a gold accent. Poppins carries the headings, Inter everything else. */
+     a gold accent. One family (--font-k-sans) carries everything (14.1). */
   --bg:#FFFFFF; --surface:#FFFFFF; --primary:#1B6930; --primary-dark:#1B6930;
   --primary-soft:#F1FBF3; --sage:#B9E8C4; --apricot:#D8B23A;
   --ink:#1C1C1E; --ink-soft:#6C6C70; --line:#E5E5EA; --muted:#8B9186;
   background:var(--bg);color:var(--ink);
-  font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-family:var(--font-k-sans);
   -webkit-font-smoothing:antialiased;min-height:100vh;
 }
 .lp *{box-sizing:border-box;}
@@ -677,9 +677,9 @@ const CSS = `
    because globals.css is not to be edited. */
 body:has(.lp){overflow-x:clip!important;}
 /* globals.css sets a site-wide font on p/h with !important, which would pull
-   this page off the artboard's Inter. Restated here so the page keeps its own
-   type; the Poppins rules below carry more weight and still win. */
-.lp p,.lp span,.lp div,.lp button,.lp a,.lp li{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif!important;}
+   this page off the artboard's face. Restated here so the page keeps its own
+   type; the heading rules below carry more weight and still win. */
+.lp p,.lp span,.lp div,.lp button,.lp a,.lp li{font-family:var(--font-k-sans)!important;}
 
 .lp-eyebrow-bar{max-width:1180px;margin:0 auto;padding:clamp(18px,2.6vw,28px) clamp(16px,3.4vw,40px) 0;display:flex;align-items:center;gap:14px;}
 .lp-back{
@@ -714,7 +714,7 @@ body:has(.lp){overflow-x:clip!important;}
   flex:none;background:var(--primary-soft);display:block;
 }
 .lp-name{
-  font-family:'Poppins',system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(20px,2.4vw,26px)!important;
+  font-family:var(--font-k-sans)!important;font-weight:600!important;font-size:clamp(20px,2.4vw,26px)!important;
   color:var(--ink)!important;margin:0 0 4px;letter-spacing:-.01em!important;line-height:1.25em!important;
 }
 .lp-role{
@@ -725,7 +725,7 @@ body:has(.lp){overflow-x:clip!important;}
 .lp-btn{
   display:inline-flex;align-items:center;justify-content:center;
   background:var(--primary);color:#fff!important;border:0;border-radius:10px;padding:11px 22px;
-  font-family:'Inter',sans-serif!important;font-size:14px!important;font-weight:600!important;
+  font-family:var(--font-k-sans)!important;font-size:14px!important;font-weight:600!important;
   letter-spacing:0!important;text-decoration:none;cursor:pointer;transition:background .15s ease;
 }
 .lp-btn:hover{background:#155424;}
@@ -742,7 +742,7 @@ body:has(.lp){overflow-x:clip!important;}
   box-shadow:0 2px 14px -8px rgba(36,138,61,.08);
 }
 .lp-stat-n{
-  font-family:'Inter',sans-serif!important;font-variant-numeric:tabular-nums;
+  font-family:var(--font-k-sans)!important;font-variant-numeric:tabular-nums;
   font-weight:600!important;font-size:20px!important;color:var(--primary)!important;margin:0;letter-spacing:0!important;
   /* Every value sits in a row of the same height, so the labels beneath line up
      across all four boxes even where the value is words rather than a number. */
@@ -755,7 +755,7 @@ body:has(.lp){overflow-x:clip!important;}
 }
 
 .lp-h{
-  font-family:'Poppins',system-ui,sans-serif!important;font-weight:600!important;font-size:17px!important;
+  font-family:var(--font-k-sans)!important;font-weight:600!important;font-size:17px!important;
   margin:0 0 12px;color:var(--ink)!important;letter-spacing:0!important;
 }
 .lp-h--spaced{margin-top:26px;}
@@ -783,7 +783,7 @@ body:has(.lp){overflow-x:clip!important;}
    selector carries the element too, so it outranks the paragraph rule above. */
 .lp-about p.lp-about-sub{
   /* Medium, not bold: it should part the text, not shout over it. */
-  font-family:'Poppins',system-ui,sans-serif!important;font-weight:500!important;font-size:15.5px!important;
+  font-family:var(--font-k-sans)!important;font-weight:500!important;font-size:15.5px!important;
   color:var(--ink)!important;margin:20px 0 6px!important;line-height:1.4em!important;
 }
 .lp-about p.lp-about-sub:first-child{margin-top:0!important;}
@@ -864,7 +864,7 @@ body:has(.lp){overflow-x:clip!important;}
   display:flex;align-items:center;justify-content:center;flex:none;
 }
 .lp-book-t{
-  font-family:'Poppins',system-ui,sans-serif!important;font-weight:600!important;font-size:18px!important;
+  font-family:var(--font-k-sans)!important;font-weight:600!important;font-size:18px!important;
   margin:0;color:var(--ink)!important;letter-spacing:0!important;
 }
 .lp-book-s{font-size:13px!important;color:var(--ink-soft)!important;margin:2px 0 0;letter-spacing:0!important;}
@@ -879,7 +879,7 @@ body:has(.lp){overflow-x:clip!important;}
   width:21px;height:21px;border-radius:50%;flex:none;
   background:var(--surface);border:1.5px solid var(--line);color:#ADB8A6!important;
   display:flex;align-items:center;justify-content:center;
-  font-family:'Inter',sans-serif!important;font-variant-numeric:tabular-nums;
+  font-family:var(--font-k-sans)!important;font-variant-numeric:tabular-nums;
   font-size:11px!important;font-weight:700!important;letter-spacing:0!important;
   transition:background .2s ease,border-color .2s ease,color .2s ease;
 }
@@ -943,7 +943,7 @@ body:has(.lp){overflow-x:clip!important;}
 .lp-plan-s{font-size:12.5px!important;color:var(--muted)!important;font-weight:500!important;letter-spacing:0!important;}
 .lp-plan-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;}
 .lp-plan-p{
-  font-family:'Inter',sans-serif!important;font-variant-numeric:tabular-nums;
+  font-family:var(--font-k-sans)!important;font-variant-numeric:tabular-nums;
   font-size:14.5px!important;font-weight:700!important;color:var(--ink)!important;letter-spacing:0!important;
 }
 .lp-plan.is-on .lp-plan-n,.lp-plan.is-on .lp-plan-p{color:#fff!important;}
@@ -972,7 +972,7 @@ body:has(.lp){overflow-x:clip!important;}
 .lp-day.is-on{background:var(--primary-dark);border-color:var(--primary-dark);}
 .lp-day.is-on .lp-day-dow,.lp-day.is-on .lp-day-n,.lp-day.is-on .lp-day-m{color:#fff!important;}
 .lp-day-dow{display:block;font-size:10px!important;font-weight:700!important;letter-spacing:.05em!important;color:var(--muted)!important;text-transform:uppercase;}
-.lp .lp-day-n{display:block;font-family:'Poppins',sans-serif!important;font-weight:600!important;font-size:15px!important;margin-top:3px;color:var(--ink)!important;}
+.lp .lp-day-n{display:block;font-family:var(--font-k-sans)!important;font-weight:600!important;font-size:15px!important;margin-top:3px;color:var(--ink)!important;}
 .lp-day-m{display:block;font-size:10px!important;color:var(--muted)!important;margin-top:1px;letter-spacing:0!important;}
 
 /* Times unfold downward when a day is picked, instead of appearing all at once.
@@ -1058,7 +1058,7 @@ body:has(.lp){overflow-x:clip!important;}
   background:var(--primary-soft);display:block;
 }
 .lp .lp-blog-t{
-  display:block;font-family:'Poppins',sans-serif!important;font-weight:600!important;font-size:14.5px!important;
+  display:block;font-family:var(--font-k-sans)!important;font-weight:600!important;font-size:14.5px!important;
   color:var(--ink)!important;margin:0 0 4px;line-height:1.35em!important;letter-spacing:0!important;
 }
 .lp-blog-x{

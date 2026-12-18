@@ -260,8 +260,8 @@ export const RESUME_CARD_CSS = `
   --krb-green:#4FAB69;
   --krb-green-hover:#025545;
   --krb-band:linear-gradient(180deg,#F0FFEC 0%,#D4FFC2 100%);
-  --krb-sans:'Inter',ui-sans-serif,system-ui,sans-serif;
-  --krb-body:'Inter','Avenir Light','Avenir Next','Avenir',ui-sans-serif,system-ui,sans-serif;
+  --krb-sans:var(--font-k-sans);
+  --krb-body:var(--font-k-sans);
   display:flex;flex-direction:column;background:#fff;text-align:left;
   border:1px solid #BFE9AE;border-radius:8px;padding:10px;
   box-shadow:0 10px 28px -18px rgba(41,101,61,.45);

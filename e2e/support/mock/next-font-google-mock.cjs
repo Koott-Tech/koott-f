@@ -14,8 +14,6 @@ const URLS = [
   'https://fonts.googleapis.com/css2?family=Gochi+Hand:wght@400&display=swap',
   // src/styles/fonts.js (story 1.1)
   'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap',
-  'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap',
   'https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@100..900&display=swap',
 ];
 
