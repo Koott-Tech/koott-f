@@ -1,14 +1,18 @@
 import { NextResponse } from 'next/server';
 import { publicApi } from '@/lib/api/public';
-import { SUPPORT_EMAIL } from '@/lib/contact';
+import { relayHeaders } from '@/lib/relayHeaders';
 
 /**
- * Contact form relay.
+ * Contact form relay (story 12.2, requirement 4).
  *
- * Sends the enquiry on by email when RESEND_API_KEY is configured. When it is
- * not, this returns 501 with a clear message rather than pretending the message
- * was delivered — a contact form that silently drops enquiries is worse than one
- * that says it is not wired up.
+ * Every enquiry is first a lead in the Operations dashboard: koott-b POST
+ * /api/leads/inbound, which limits each visitor (10 per 15 minutes, keyed through
+ * its own client-IP helper on the X-Forwarded-For lib/relayHeaders passes on).
+ * Only once koott-b has accepted the lead (2xx) is the enquiry also emailed through
+ * Resend, when RESEND_API_KEY is set; without it the saved lead is the answer.
+ *
+ * koott-b answers 429 → this answers 429 with koott-b's body and sends nothing.
+ * Any other refusal, or no answer → 502 and no email (the visitor can try again).
  *
  * The attachment is intentionally not relayed yet; only its filename is passed
  * through, so the reply can ask for it.
@@ -17,31 +21,15 @@ import { SUPPORT_EMAIL } from '@/lib/contact';
 const TO = process.env.CONTACT_TO || 'admin@koott.in';
 const FROM = process.env.RESEND_FROM || process.env.RESEND_FROM_EMAIL;
 
+const NOT_SENT = 'We couldn’t send that just now.';
+/** koott-b's limiter body, should its 429 carry none. */
+const RATE_LIMITED = { success: false, message: 'Too many requests, please try again later.', code: 'RATE_LIMITED' };
+
 function clean(v, max = 2000) {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
 }
 
-/** The visitor's IP as the hosting proxy reports it (first X-Forwarded-For hop), for this route's own limit. */
-function clientIp(request) {
-  const xff = request.headers.get('x-forwarded-for') || '';
-  return (xff.split(',')[0] || request.headers.get('x-real-ip') || 'unknown').trim().slice(0, 64);
-}
-
-// A small per-visitor limit here too (per server instance): 5 messages in 10 minutes.
-const recent = new Map();
-function tooMany(ip) {
-  const now = Date.now();
-  const list = (recent.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
-  list.push(now);
-  recent.set(ip, list);
-  if (recent.size > 5000) recent.clear();
-  return list.length > 5;
-}
-
 export async function POST(request) {
-  if (tooMany(clientIp(request))) {
-    return NextResponse.json({ message: 'Too many messages. Please try again in a few minutes.' }, { status: 429 });
-  }
   let body;
   try {
     body = await request.json();
@@ -67,35 +55,28 @@ export async function POST(request) {
     return NextResponse.json({ message: 'That email address looks incomplete.' }, { status: 400 });
   }
 
-  // Every enquiry is also a lead in the Operations dashboard (backend /api/leads/inbound),
-  // so it is followed up even when no mail transport is configured.
-  let savedAsLead = false;
+  // The lead first. No name, email, phone or message in any log line here (AD-21).
+  let leadRes;
   try {
-    // The shared secret (CONTACT_RELAY_SECRET, server-only) and the X-Forwarded-For this
-    // request arrived with, unchanged: koott-b reads the visitor's IP from it with its own
-    // client-IP helper, so it limits each visitor, not this server (spine, Client IP).
-    const leadRes = await publicApi.relay.inboundLead(
+    leadRes = await publicApi.relay.inboundLead(
       { analytics: body.analytics && typeof body.analytics === 'object' && JSON.stringify(body.analytics).length < 8000 ? body.analytics : undefined, name, email, phone, topic: [reason, position].filter(Boolean).join(' · ') || 'Contact form', message },
-      process.env.CONTACT_RELAY_SECRET ? {
-        'x-koott-relay': process.env.CONTACT_RELAY_SECRET,
-        ...(request.headers.get('x-forwarded-for') ? { 'X-Forwarded-For': request.headers.get('x-forwarded-for') } : {}),
-      } : {},
+      relayHeaders(request),
     );
-    savedAsLead = leadRes.ok;
   } catch (e) {
-    console.warn('[api/contact] could not save the enquiry as a lead:', e?.message);
+    console.warn('[api/contact] koott-b did not answer; the enquiry was not saved:', e?.code || e?.name || 'Error');
+    return NextResponse.json({ message: NOT_SENT }, { status: 502 });
+  }
+  if (leadRes.status === 429) {
+    const limited = await leadRes.json().catch(() => null);
+    return NextResponse.json(limited && typeof limited.message === 'string' ? limited : RATE_LIMITED, { status: 429 });
+  }
+  if (!leadRes.ok) {
+    console.warn('[api/contact] koott-b refused the enquiry; it was not saved:', leadRes.status);
+    return NextResponse.json({ message: NOT_SENT }, { status: 502 });
   }
 
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || !FROM) {
-    if (savedAsLead) return NextResponse.json({ message: 'Thanks — we have your message and will get back to you soon.' });
-    // No name, email or phone in logs (AD-21).
-    console.warn('[api/contact] enquiry received but no mail transport is configured:', { reason });
-    return NextResponse.json(
-      { message: `Contact delivery is not configured yet. Please email ${SUPPORT_EMAIL} directly.` },
-      { status: 501 }
-    );
-  }
+  if (!apiKey || !FROM) return NextResponse.json({ message: 'Thanks — we have your message and will get back to you soon.' });
 
   const lines = [
     `Name: ${name}`,
@@ -121,13 +102,13 @@ export async function POST(request) {
       }),
     });
     if (!res.ok) {
-      const detail = await res.text().catch(() => '');
-      console.error('[api/contact] resend rejected the message:', res.status, detail.slice(0, 300));
-      return NextResponse.json({ message: 'We couldn’t send that just now.' }, { status: 502 });
+      // Resend's status only: its error text can quote the message's addresses (AD-21).
+      console.error('[api/contact] resend rejected the message:', res.status);
+      return NextResponse.json({ message: NOT_SENT }, { status: 502 });
     }
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error('[api/contact]', err);
-    return NextResponse.json({ message: 'We couldn’t send that just now.' }, { status: 502 });
+    console.error('[api/contact] resend did not answer:', err?.name || 'Error');
+    return NextResponse.json({ message: NOT_SENT }, { status: 502 });
   }
 }
