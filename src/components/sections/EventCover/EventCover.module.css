@@ -1,0 +1,43 @@
+/* EventCover (Figma 10358:7734 the card's, 10355:7744 the hero's). */
+.cover{position:relative;overflow:hidden;color:var(--k-forest);}
+.dot{display:inline-block;flex:none;border-radius:999px;background:var(--k-olive-650);}
+.label{display:inline-flex;align-items:center;font-weight:600;white-space:nowrap;}
+.title{display:block;font-weight:600;overflow-wrap:break-word;}
+.line{display:block;font-weight:500;color:var(--k-neutral-600);}
+.arch img{width:100%;height:100%;object-fit:cover;}
+.online{position:absolute;display:inline-flex;align-items:center;background:var(--k-neutral-0);border-radius:999px;font-weight:600;line-height:1.5;white-space:nowrap;}
+.meet{display:block;flex:none;}
+
+/* The card's cover: 179.66 tall, the text 18 in and 167 wide, the arch 147 x 160 from 154.5. */
+.card{width:100%;height:179.661px;border-radius:20px;}
+.card .text{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:3.593px;width:167.085px;padding:17.966px;}
+.card .label{gap:5.39px;font-size:9.881px;line-height:1.5;}
+.card .dot{width:6.288px;height:6.288px;}
+.card .title{font-size:19.763px;line-height:23.356px;letter-spacing:-0.2964px;}
+.card .line{font-size:11.678px;line-height:1.5;}
+.card .arch{position:absolute;left:154.51px;top:19.76px;width:147.322px;height:159.898px;border-radius:73.661px 73.661px 0 0;overflow:hidden;}
+.card .online{left:17.97px;top:136.54px;gap:5.39px;padding:5.39px 8.983px;font-size:10.78px;}
+.card .meet{width:12.576px;height:10.348px;}
+
+/* The hero's square cover at its front size (235.645); PosterStack scales the others. */
+.stack{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2.946px;width:235.645px;height:235.645px;
+  padding:17.673px 17.673px 0;border:5.558px solid var(--k-neutral-0);border-radius:20.619px;box-shadow:var(--shadow-k-sm);
+}
+.stack .label{gap:4.418px;font-size:8.837px;line-height:1.45;}
+.stack .dot{width:5.891px;height:5.891px;}
+.stack .title{width:100%;font-size:19.146px;line-height:22.092px;letter-spacing:-0.2872px;}
+.stack .line{width:100%;font-size:10.309px;line-height:1.45;}
+.stack .text{display:contents;}
+.stack .arch{flex:none;margin-top:auto;width:162.006px;height:131.077px;border-radius:81.003px 81.003px 0 0;overflow:hidden;}
+.stack .online{left:6.226px;top:197.7px;gap:4.418px;padding:4.418px 7.365px;font-size:8.837px;line-height:1.45;}
+.stack .meet{width:10.309px;height:8.483px;}
+.mirrored{transform:scaleX(-1);}
+
+.cream{background:var(--k-cream-100);}
+.violet{background:var(--k-violet-25);}
+.mint{background:var(--k-lime-50);}
+.lime{background:var(--k-poster-lime);}
+.green{background:var(--k-poster-green);}
+.lilac{background:var(--k-poster-lilac);}
+.ivory{background:var(--k-poster-cream);}

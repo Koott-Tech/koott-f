@@ -113,7 +113,7 @@ const PRE_MARITAL = event({
   title: 'Pre-Marital Workshop - April',
   startsAt: '2031-04-26T13:30:00.000Z',
   endsAt: '2031-04-26T14:30:00.000Z',
-  poster: '/design/events/arch-love.webp',
+  poster: null, // no poster: the listing draws Figma's made cover
   summary: 'Prepare for a happy marriage by exploring communication and expectations together.',
   body: 'Getting married is a huge step, and being prepared is essential for a happy, lasting relationship.',
 });
@@ -124,7 +124,7 @@ const PARENTING = event({
   title: 'Positive Parenting Workshop - May',
   startsAt: '2031-05-09T13:30:00.000Z',
   endsAt: '2031-05-09T14:30:00.000Z',
-  poster: '/design/events/arch-parenting.webp',
+  poster: null,
   summary: 'Understand your child better and handle challenges with confidence and kindness.',
   body: 'We will help you understand your child better, build a stronger connection, and handle challenges with confidence and kindness.',
 });

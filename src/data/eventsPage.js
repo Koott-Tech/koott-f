@@ -35,4 +35,7 @@ export const EVENTS_COPY = {
   online: 'Online',
   place: 'Google Meet',
   cancelled: 'Cancelled',
+  /** "By Aswathy Usha Raman" (Figma's host line). */
+  by: 'By',
+  organiser: 'Events by Koott',
 };

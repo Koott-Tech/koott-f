@@ -1,0 +1,10 @@
+/* PosterStack (Figma 10355:7726): 354 x 230; each cover centred 20.82 below
+   the middle; the back pair 110 either side at 134.395 (scale .5703), the
+   middle pair 64.88 either side at 168.054 (.7132), the front 235.645. */
+.stack{position:relative;flex:none;width:354px;height:230px;}
+.slot{position:absolute;left:50%;top:calc(50% + 20.82px);width:235.645px;height:235.645px;}
+.backLeft{transform:translate(calc(-50% - 110px),-50%) scale(.5703);}
+.backRight{transform:translate(calc(-50% + 110px),-50%) scale(.5703);}
+.midLeft{transform:translate(calc(-50% - 64.88px),-50%) scale(.7132);}
+.midRight{transform:translate(calc(-50% + 64.88px),-50%) scale(.7132);}
+.front{transform:translate(calc(-50% - 0.44px),-50%);}
