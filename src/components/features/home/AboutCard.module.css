@@ -21,7 +21,7 @@
 .polaroid{
   position:absolute;right:28.4px;top:26px;margin:0;display:flex;flex-direction:column;gap:5.907px;
   padding:7.876px 7.876px 9.845px;border-radius:3.938px;background:var(--k-neutral-0);
-  box-shadow:0 .984px 2.953px #032B210F,0 7.876px 23.627px #032B2114;
+  box-shadow:var(--shadow-k-polaroid);
   transform:rotate(-8.53deg);
 }
 .photo{display:block;object-fit:cover;}

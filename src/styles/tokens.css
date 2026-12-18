@@ -380,6 +380,7 @@
   --shadow-k-button-primary-pressed: 0 1px 2px #1C241F0A, 0 3px 3px #1C241F08;
   --shadow-k-chip: 0 1px 1px #BFBFBF1A, 0 3px 1.5px #BFBFBF17, 0 8px 2.5px #BFBFBF0D, 0 14px 2.5px #BFBFBF03; /* FilterChipRow's chips (Figma 10213:7186) */
   --shadow-k-tooltip: 0 14px 16px #1C242024, 0 1px 1.5px #1C24200F, 0 0 0.5px #1C24201A; /* the card's language tooltip (Figma 10255:22017) */
+  --shadow-k-polaroid: 0 .984px 2.953px #032B210F, 0 7.876px 23.627px #032B2114; /* Home About card's polaroid (Figma 10685:9670) */
 
   /* ── Gradients ── */
   --k-gradient-action: linear-gradient(180deg, var(--color-k-action-primary-top) 0%, var(--color-k-action-primary-bottom) 100%);
