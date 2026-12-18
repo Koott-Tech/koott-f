@@ -4,9 +4,9 @@
 // "Unlock" shows when has_private_notes is true; NOTES_LOCKED brings the prompt back;
 // a completion without the unlock sends no private notes. Same wording as before.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import SessionNotesModal from '@/components/SessionNotesModal';
-import SessionDetailsModal from '@/components/SessionDetailsModal';
-import SessionCompletionModal from '@/components/SessionCompletionModal';
+import SessionNotesModal from '@/components/staff/SessionNotesModal';
+import SessionDetailsModal from '@/components/staff/SessionDetailsModal';
+import SessionCompletionModal from '@/components/staff/SessionCompletionModal';
 import { ApiError } from '@/lib/api/errors';
 
 jest.mock('../../lib/api/staff', () => ({

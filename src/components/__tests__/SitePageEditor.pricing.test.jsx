@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import SitePageEditor, { SITE_PAGES } from '../SitePageEditor';
+import SitePageEditor, { SITE_PAGES } from '../staff/SitePageEditor';
 
 // Story 8.1, requirement 6: "Pages → Pricing" edits the intro and the fine
 // print only. In place of the old Plans section one line says where plans are

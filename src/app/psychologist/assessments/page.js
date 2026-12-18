@@ -28,9 +28,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/admin/kit/RowMenu";
-import SessionCompletionModal from "../../../components/SessionCompletionModal";
-import SessionDetailsModal from "../../../components/SessionDetailsModal";
-import ScheduleAssessmentSessionModal from "../../../components/ScheduleAssessmentSessionModal";
+import SessionCompletionModal from "../../../components/staff/SessionCompletionModal";
+import SessionDetailsModal from "../../../components/staff/SessionDetailsModal";
+import ScheduleAssessmentSessionModal from "../../../components/staff/ScheduleAssessmentSessionModal";
 import { useNotification } from "../../../contexts/NotificationContext";
 
 export default function PsychologistAssessments() {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import CustomSelect from "@/components/CustomSelect";
+import CustomSelect from "@/components/features/login/CustomSelect";
 
 export default function QuickContactModal({ open, onClose, onSaved }) {
   const { login, user, isRemembered } = useAuth();

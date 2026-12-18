@@ -8,7 +8,7 @@
 // blocked popup (or a browser with no channel) goes to Google in this tab.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import GoogleSignIn from '@/components/GoogleSignIn';
+import GoogleSignIn from '@/components/features/login/GoogleSignIn';
 import { GOOGLE_SIGN_IN_CHANNEL, GOOGLE_SIGN_IN_RESULT } from '@/lib/googleSignInChannel';
 
 const mockAuth = {

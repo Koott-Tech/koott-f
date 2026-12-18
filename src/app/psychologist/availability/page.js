@@ -3,8 +3,8 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { psychologistApi } from "@/lib/api/staff";
 import { useNotification } from "../../../contexts/NotificationContext";
-import AvailabilityModal from "../../../components/AvailabilityModal";
-import RecurringBlockModal from "../../../components/RecurringBlockModal";
+import AvailabilityModal from "../../../components/staff/AvailabilityModal";
+import RecurringBlockModal from "../../../components/staff/RecurringBlockModal";
 import { Pagination } from "@/components/board/base/pagination/pagination";
 import {
   RiAddLine,

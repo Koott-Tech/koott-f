@@ -16,7 +16,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { animateEl } from '@/lib/motion';
-import SmoothScroll from '@/components/SmoothScroll';
+import SmoothScroll from '@/components/site/SmoothScroll';
 
 const CLIENT_2 = /^\/($|service-page\/|book\/|profile(\/|$))/;
 // Pages that get inertial wheel scrolling (SmoothScroll): the 2.0 screens and the

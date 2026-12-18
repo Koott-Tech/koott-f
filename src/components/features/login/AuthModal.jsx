@@ -7,13 +7,13 @@ import { staffDestination } from '@/lib/staffRoles';
 import { useAuth } from "@/contexts/AuthContext";
 import { authApi } from "@/lib/api/client";
 import { validatePassword } from "@/lib/passwordValidation";
-import CustomSelect from "@/components/CustomSelect";
+import CustomSelect from "@/components/features/login/CustomSelect";
 import LoginSheet from "@/components/features/login/LoginSheet";
 import { SHEET_NAME } from "@/components/features/login/PhoneOtpFlow";
 import { useModalDialog } from "@/components/primitives/Sheet";
 import { useOverlayHold } from "@/lib/openOverlays";
 // import { isClientContactComplete } from "@/lib/contactValidation"; // Removed - contact details collected during signup
-// import GoogleSignIn from "@/components/GoogleSignIn"; // Commented out - users login with email/password only
+// import GoogleSignIn from "@/components/features/login/GoogleSignIn"; // Commented out - users login with email/password only
 
 export default function AuthModal({
   open,

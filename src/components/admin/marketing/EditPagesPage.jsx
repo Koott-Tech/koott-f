@@ -5,7 +5,7 @@ import { RiArrowLeftSLine, RiCheckLine, RiCloseLine, RiErrorWarningLine, RiSave3
 import { Button } from '@/components/board/base/buttons/button';
 import { AdminTable, clearCachedLoad, StatCard, staticList, useCachedLoad } from '@/components/admin/kit';
 import { CARD, FIELD, KitPage, LABEL, Pill, Section, TEXTAREA } from '@/components/admin/kit/pageUi';
-import SitePageEditor from '@/components/SitePageEditor';
+import SitePageEditor from '@/components/staff/SitePageEditor';
 import { cx } from '@/lib/board/cx';
 import { cmsPagesApi } from '@/lib/api/staff';
 

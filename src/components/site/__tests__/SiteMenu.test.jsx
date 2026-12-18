@@ -17,7 +17,7 @@ jest.mock('next/navigation', () => ({
 }));
 let mockAuth = null;
 jest.mock('../../../contexts/AuthContext', () => ({ useOptionalAuth: () => mockAuth }));
-jest.mock('../../AuthModal', () => function MockAuthModal({ open }) {
+jest.mock('../../features/login/AuthModal', () => function MockAuthModal({ open }) {
   return open ? <div role="dialog" aria-label="Login popup" /> : null;
 });
 const mockTrack = jest.fn();

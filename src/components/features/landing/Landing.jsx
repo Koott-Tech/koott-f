@@ -33,7 +33,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { concernHref } from '@/lib/filters/listingUrl';
-import AuthModal from '@/components/AuthModal';
+import AuthModal from '@/components/features/login/AuthModal';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { useFrameSession } from '@/components/site/useFrameSession';
 

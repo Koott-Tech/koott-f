@@ -1,6 +1,6 @@
 'use client';
 
-import GoogleSignIn from '@/components/GoogleSignIn';
+import GoogleSignIn from '@/components/features/login/GoogleSignIn';
 import { useAuth } from '@/contexts/AuthContext';
 
 /** The Google button and who is signed in, for the Google sign-in journey. */

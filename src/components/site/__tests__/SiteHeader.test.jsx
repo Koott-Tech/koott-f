@@ -23,7 +23,7 @@ jest.mock('../../../contexts/AuthContext', () => ({
 }));
 
 // The login popup itself is the existing AuthModal; here it only has to open in place.
-jest.mock('../../AuthModal', () => function MockAuthModal({ open, onClose }) {
+jest.mock('../../features/login/AuthModal', () => function MockAuthModal({ open, onClose }) {
   return open ? <div role="dialog" aria-label="Login popup"><button type="button" onClick={onClose}>Shut</button></div> : null;
 });
 

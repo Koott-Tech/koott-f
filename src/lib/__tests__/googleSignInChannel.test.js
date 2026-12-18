@@ -127,8 +127,8 @@ describe('the sign-in path never reads the opener window', () => {
   const SIGN_IN_PATH = [
     'app/auth',
     'app/dev/google-sign-in',
-    'components/GoogleSignIn.jsx',
-    'components/AuthModal.jsx',
+    'components/features/login/GoogleSignIn.jsx',
+    'components/features/login/AuthModal.jsx',
     'contexts/AuthContext.js',
     'lib/googleSignInChannel.js',
     'lib/api/auth.ts',
@@ -149,7 +149,7 @@ describe('the sign-in path never reads the opener window', () => {
 
   it('covers the callback and the button', () => {
     const rels = all.map((f) => path.relative(src, f).split(path.sep).join('/'));
-    expect(rels).toEqual(expect.arrayContaining(['app/auth/callback/page.js', 'components/GoogleSignIn.jsx']));
+    expect(rels).toEqual(expect.arrayContaining(['app/auth/callback/page.js', 'components/features/login/GoogleSignIn.jsx']));
   });
 
   it('no file reads .opener or window.parent', () => {
@@ -164,7 +164,7 @@ describe('the sign-in path never reads the opener window', () => {
   });
 
   it('GoogleSignIn no longer listens to window message events, nor closes the popup it handed to Google', () => {
-    const button = fs.readFileSync(path.join(src, 'components/GoogleSignIn.jsx'), 'utf8');
+    const button = fs.readFileSync(path.join(src, 'components/features/login/GoogleSignIn.jsx'), 'utf8');
     expect(button).not.toMatch(/addEventListener\(\s*['"]message['"]/);
     expect(button).not.toMatch(/popupRef/);
   });

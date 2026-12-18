@@ -43,33 +43,13 @@
     "src/app/tasks/open/page.js": {
       "no-raw-colour": 1
     },
-    "src/components/AdminEditSessionModal.jsx": {
-      "no-raw-colour": 66
-    },
     "src/components/AssessmentBookingModal.jsx": {
       "no-raw-colour": 6
-    },
-    "src/components/AuthModal.jsx": {
-      "no-raw-colour": 30
     },
     "src/components/Blog.jsx": {
       "no-raw-colour": 13,
       "no-important": 4,
       "no-injected-style": 4
-    },
-    "src/components/ChildSpecSessionSelect.jsx": {
-      "no-raw-colour": 10
-    },
-    "src/components/CustomSelect.jsx": {
-      "no-raw-colour": 15,
-      "no-important": 1
-    },
-    "src/components/GoogleSignIn.jsx": {
-      "no-raw-colour": 4
-    },
-    "src/components/HowItWorks.jsx": {
-      "no-raw-colour": 22,
-      "no-important": 48
     },
     "src/components/KoottHome.jsx": {
       "no-raw-colour": 126,
@@ -79,42 +59,6 @@
     "src/components/LeadershipMemberCard.jsx": {
       "no-raw-colour": 5
     },
-    "src/components/NotificationPopup.jsx": {
-      "no-raw-colour": 20
-    },
-    "src/components/PrivateNotePasswordModal.jsx": {
-      "no-raw-colour": 7
-    },
-    "src/components/QuickContactModal.jsx": {
-      "no-raw-colour": 6
-    },
-    "src/components/RecurringBlockModal.jsx": {
-      "no-raw-colour": 58
-    },
-    "src/components/ResumeBookingCard.jsx": {
-      "no-raw-colour": 22,
-      "no-important": 8,
-      "no-injected-style": 1
-    },
-    "src/components/SessionCompletionModal.jsx": {
-      "no-raw-colour": 23
-    },
-    "src/components/SessionDetailsModal.jsx": {
-      "no-raw-colour": 12
-    },
-    "src/components/SessionNotesModal.jsx": {
-      "no-raw-colour": 6
-    },
-    "src/components/SitePageEditor.jsx": {
-      "no-raw-colour": 38,
-      "no-important": 10,
-      "no-injected-style": 1
-    },
-    "src/components/SlotUnavailablePopup.jsx": {
-      "no-raw-colour": 19,
-      "no-important": 3,
-      "no-injected-style": 1
-    },
     "src/components/TherapistCard.jsx": {
       "no-raw-colour": 46,
       "no-important": 95
@@ -123,9 +67,6 @@
       "no-raw-colour": 41,
       "no-important": 191,
       "no-injected-style": 1
-    },
-    "src/components/VideosShowcase.jsx": {
-      "no-important": 13
     },
     "src/components/admin/blogs/DocumentStyleEditor.jsx": {
       "no-raw-colour": 5,
@@ -180,8 +121,67 @@
       "no-raw-colour": 19,
       "no-important": 3
     },
+    "src/components/features/ads/HowItWorks.jsx": {
+      "no-raw-colour": 22,
+      "no-important": 48
+    },
+    "src/components/features/ads/VideosShowcase.jsx": {
+      "no-important": 13
+    },
+    "src/components/features/booking/SlotUnavailablePopup.jsx": {
+      "no-raw-colour": 19,
+      "no-important": 3,
+      "no-injected-style": 1
+    },
+    "src/components/features/child-psychologist/ChildSpecSessionSelect.jsx": {
+      "no-raw-colour": 10
+    },
+    "src/components/features/child-psychologist/QuickContactModal.jsx": {
+      "no-raw-colour": 6
+    },
+    "src/components/features/listing/ResumeBookingCard.jsx": {
+      "no-raw-colour": 22,
+      "no-important": 8,
+      "no-injected-style": 1
+    },
+    "src/components/features/login/AuthModal.jsx": {
+      "no-raw-colour": 30
+    },
+    "src/components/features/login/CustomSelect.jsx": {
+      "no-raw-colour": 15,
+      "no-important": 1
+    },
+    "src/components/features/login/GoogleSignIn.jsx": {
+      "no-raw-colour": 4
+    },
+    "src/components/site/NotificationPopup.jsx": {
+      "no-raw-colour": 20
+    },
     "src/components/skeletons/Skeletons.jsx": {
       "no-raw-colour": 4
+    },
+    "src/components/staff/AdminEditSessionModal.jsx": {
+      "no-raw-colour": 66
+    },
+    "src/components/staff/PrivateNotePasswordModal.jsx": {
+      "no-raw-colour": 7
+    },
+    "src/components/staff/RecurringBlockModal.jsx": {
+      "no-raw-colour": 58
+    },
+    "src/components/staff/SessionCompletionModal.jsx": {
+      "no-raw-colour": 23
+    },
+    "src/components/staff/SessionDetailsModal.jsx": {
+      "no-raw-colour": 12
+    },
+    "src/components/staff/SessionNotesModal.jsx": {
+      "no-raw-colour": 6
+    },
+    "src/components/staff/SitePageEditor.jsx": {
+      "no-raw-colour": 38,
+      "no-important": 10,
+      "no-injected-style": 1
     },
     "src/constants/blogContentTypographyCss.js": {
       "no-raw-colour": 3,

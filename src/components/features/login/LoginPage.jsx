@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import AuthModal from '@/components/AuthModal';
+import AuthModal from '@/components/features/login/AuthModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { afterLoginPath } from '@/lib/loginEntry';
 import { goBack } from '@/lib/clientJourney';

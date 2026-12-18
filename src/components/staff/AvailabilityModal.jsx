@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { X, Calendar, Clock, Plus, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
-import { useNotification } from "../contexts/NotificationContext";
+import { useNotification } from "../../contexts/NotificationContext";
 import { hasSession } from "@/lib/api/session";
 import { availabilityEditorApi } from '@/lib/api/staff';
 

@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { psychologistApi } from "@/lib/api/staff";
-import TherapistTimeBlocking from "../../../components/TherapistTimeBlocking";
+import TherapistTimeBlocking from "../../../components/staff/TherapistTimeBlocking";
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,

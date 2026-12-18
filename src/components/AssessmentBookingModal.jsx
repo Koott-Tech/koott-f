@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import AuthModal from '@/components/AuthModal';
-import QuickContactModal from '@/components/QuickContactModal';
+import AuthModal from '@/components/features/login/AuthModal';
+import QuickContactModal from '@/components/features/child-psychologist/QuickContactModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotification } from '@/contexts/NotificationContext';
 import { Button } from '@/components/primitives/Button';

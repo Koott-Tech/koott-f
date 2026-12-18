@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
-import SitePageEditor, { SITE_PAGES } from '../SitePageEditor';
+import SitePageEditor, { SITE_PAGES } from '../staff/SitePageEditor';
 
 // Story 2.2, requirement 5: the "Pages → Footer" editor previews the new footer
 // (SiteFooterView through footerContent, the mapping the site uses); its

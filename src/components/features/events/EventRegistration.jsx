@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import AuthModal from '@/components/AuthModal';
+import AuthModal from '@/components/features/login/AuthModal';
 import { PillButton, PillLink } from '@/components/sections/PillLink';
 import { useOptionalAuth } from '@/contexts/AuthContext';
 import { EVENT_COPY } from '@/data/eventsPage';

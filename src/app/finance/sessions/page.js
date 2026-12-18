@@ -14,7 +14,7 @@ import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
 import { Pagination } from '@/components/board/base/pagination/pagination';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
-import AdminEditSessionModal from '@/components/AdminEditSessionModal';
+import AdminEditSessionModal from '@/components/staff/AdminEditSessionModal';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';

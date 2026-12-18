@@ -19,7 +19,7 @@
 import { useEffect, useState } from 'react';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
 import { clientTimeZone, dayKey, fetchSlots, fromYmd, ymd } from '@/lib/sessionSlots';
-import SlotUnavailablePopup from '@/components/SlotUnavailablePopup';
+import SlotUnavailablePopup from '@/components/features/booking/SlotUnavailablePopup';
 
 
 // Date and time shown as separate fields, in the visitor's own time zone.

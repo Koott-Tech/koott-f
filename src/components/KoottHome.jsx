@@ -29,7 +29,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import Link from 'next/link';
 import { sizedImg } from '@/lib/imageSize';
 import { track } from '@/analytics';
-import ResumeBookingCard, { RESUME_CARD_CSS, useBookingDraft } from '@/components/ResumeBookingCard';
+import ResumeBookingCard, { RESUME_CARD_CSS, useBookingDraft } from '@/components/features/listing/ResumeBookingCard';
 import TherapistCard, { THERAPIST_CARD_CSS, cardFields, designCardCss } from '@/components/TherapistCard';
 import { therapistSlug } from '@/components/TherapistProfile';
 import { profileSlug } from '@/lib/therapistSlug';

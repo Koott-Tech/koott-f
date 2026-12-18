@@ -3,7 +3,7 @@
 import clsx from 'clsx';
 import Link from 'next/link';
 import { useState } from 'react';
-import AuthModal from '@/components/AuthModal';
+import AuthModal from '@/components/features/login/AuthModal';
 import { Button } from '@/components/primitives/Button';
 import { Icon } from '@/components/primitives/Icon';
 import { Sheet } from '@/components/primitives/Sheet';

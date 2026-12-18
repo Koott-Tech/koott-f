@@ -21,8 +21,8 @@
 
 import { useRef } from 'react';
 import { UNSAFE_PortalProvider } from 'react-aria';
-import AuthModal from '@/components/AuthModal';
-import SlotUnavailablePopup from '@/components/SlotUnavailablePopup';
+import AuthModal from '@/components/features/login/AuthModal';
+import SlotUnavailablePopup from '@/components/features/booking/SlotUnavailablePopup';
 import PhoneOtpFlow from '@/components/features/login/PhoneOtpFlow';
 import { StepHeader } from '@/components/composites/StepHeader';
 import { Button } from '@/components/primitives/Button';

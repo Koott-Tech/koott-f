@@ -53,7 +53,7 @@ import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
 import { useAuth } from '@/contexts/AuthContext';
-import AuthModal from '@/components/AuthModal';
+import AuthModal from '@/components/features/login/AuthModal';
 import { AUTH_ERROR_KEY, pendingLoginAction } from '@/lib/clientJourney';
 import { staffDestination } from '@/lib/staffRoles';
 import { TherapistCard } from '@/components/composites/TherapistCard';

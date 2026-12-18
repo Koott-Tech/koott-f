@@ -18,7 +18,7 @@ const mockRequest = jest.fn();
 jest.mock('../marketingApi', () => ({ marketingRequest: (...a) => mockRequest(...a) }));
 
 // SitePageEditor pulls in the whole public site; Edit pages only opens it.
-jest.mock('../../../SitePageEditor', () => function SitePageEditor({ pageId }) {
+jest.mock('../../../staff/SitePageEditor', () => function SitePageEditor({ pageId }) {
   return <p>Content editor for {pageId}</p>;
 });
 

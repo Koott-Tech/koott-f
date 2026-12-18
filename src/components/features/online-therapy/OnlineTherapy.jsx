@@ -36,7 +36,7 @@ import { UNSAFE_PortalProvider } from 'react-aria';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
-import AuthModal from '@/components/AuthModal';
+import AuthModal from '@/components/features/login/AuthModal';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { useFrameSession } from '@/components/site/useFrameSession';
 import { TherapistCard } from '@/components/composites/TherapistCard';

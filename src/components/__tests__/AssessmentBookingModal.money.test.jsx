@@ -18,8 +18,8 @@ jest.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u-1', email: 'asha@e2e.test', role: 'client' }, isAuthenticated: true, hasRole: (r) => r === 'client' }),
 }));
 jest.mock('../../contexts/NotificationContext', () => ({ useNotification: () => ({ showError, showWarning }) }));
-jest.mock('../../components/AuthModal', () => () => null);
-jest.mock('../../components/QuickContactModal', () => () => null);
+jest.mock('../features/login/AuthModal', () => () => null);
+jest.mock('../features/child-psychologist/QuickContactModal', () => () => null);
 jest.mock('../../lib/api/public', () => ({ publicApi: { therapists: { all: jest.fn() } } }));
 jest.mock('../../lib/api/client', () => ({
   availabilityApi: { getPsychologistAvailabilityRange: jest.fn() },

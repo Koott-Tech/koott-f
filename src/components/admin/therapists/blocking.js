@@ -1,5 +1,5 @@
 // Blocking a therapist's time on their behalf, as the panel the old
-// BlockedTimeModal showed (components/TherapistTimeBlocking.jsx): a specific
+// BlockedTimeModal showed (components/staff/TherapistTimeBlocking.jsx): a specific
 // date, or every week for the next six months; within either the whole day,
 // a range, or individual hours. The hours on offer come from the therapist's
 // working hours (GET blocking-options); several weekdays offer only the

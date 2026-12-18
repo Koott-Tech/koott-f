@@ -1,6 +1,6 @@
 'use client';
 
-import CustomSelect from '@/components/CustomSelect';
+import CustomSelect from '@/components/features/login/CustomSelect';
 
 /** Default follow-up tier shown on child specialist profile booking UI */
 export const DEFAULT_CHILD_SPEC_FU_TIER = '3';

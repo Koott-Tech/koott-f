@@ -44,13 +44,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/admin/kit/RowMenu";
 
-import SessionCompletionModal from "../../../components/SessionCompletionModal";
-import SessionDetailsModal from "../../../components/SessionDetailsModal";
-import SessionNotesModal from "../../../components/SessionNotesModal";
-import PrivateNotePasswordModal from "../../../components/PrivateNotePasswordModal";
-import PrivateNotesUnlockPrompt from "../../../components/PrivateNotesUnlockPrompt";
+import SessionCompletionModal from "../../../components/staff/SessionCompletionModal";
+import SessionDetailsModal from "../../../components/staff/SessionDetailsModal";
+import SessionNotesModal from "../../../components/staff/SessionNotesModal";
+import PrivateNotePasswordModal from "../../../components/staff/PrivateNotePasswordModal";
+import PrivateNotesUnlockPrompt from "../../../components/staff/PrivateNotesUnlockPrompt";
 import { hasPrivateNotes as sessionHasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
-import ScheduleAssessmentSessionModal from "../../../components/ScheduleAssessmentSessionModal";
+import ScheduleAssessmentSessionModal from "../../../components/staff/ScheduleAssessmentSessionModal";
 import { Pagination } from "@/components/board/base/pagination/pagination";
 // Removed RescheduleRequestPopup import - reschedule requests are handled on rescheduling page
 import { useNotification } from "../../../contexts/NotificationContext";

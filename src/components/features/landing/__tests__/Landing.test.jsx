@@ -17,7 +17,7 @@ jest.mock('../../../site/useFrameSession', () => ({ useFrameSession: () => sessi
 jest.mock('../../../site/SiteMenu', () => ({
   SiteMenu: ({ isOpen }) => (isOpen ? <div role="dialog" aria-label="Site menu" /> : null),
 }));
-jest.mock('../../../AuthModal', () => ({ __esModule: true, default: ({ open }) => (open ? <div role="dialog" aria-label="Log in" /> : null) }));
+jest.mock('../../login/AuthModal', () => ({ __esModule: true, default: ({ open }) => (open ? <div role="dialog" aria-label="Log in" /> : null) }));
 jest.mock('../../../composites/TherapistCard', () => ({ TherapistCard: ({ therapist }) => <div data-therapist-card>{therapist.name}</div> }));
 jest.mock('../../../../lib/api/public', () => ({
   publicApi: {

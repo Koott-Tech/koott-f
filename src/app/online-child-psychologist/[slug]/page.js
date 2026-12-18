@@ -25,11 +25,11 @@ import { useNotification } from '../../../contexts/NotificationContext';
 import { loadAuthData } from '@/lib/api/session';
 import { formatCurrency } from '@/lib/format';
 // import { isClientContactComplete, getIncompleteContactFields } from '../../../lib/contactValidation'; // Removed - contact details collected during signup
-// import ContactCompletionWarning from '../../../components/ContactCompletionWarning'; // Removed - no longer needed
-import AuthModal from '../../../components/AuthModal';
+// import ContactCompletionWarning from '../../../components/features/child-psychologist/ContactCompletionWarning'; // Removed - no longer needed
+import AuthModal from '../../../components/features/login/AuthModal';
 import ChildSpecSessionSelect, {
   DEFAULT_CHILD_SPEC_FU_TIER,
-} from '@/components/ChildSpecSessionSelect';
+} from '@/components/features/child-psychologist/ChildSpecSessionSelect';
 import {
   CHILD_SPEC_FOLLOWUP_SESSION_DURATION,
   CHILD_SPEC_INITIAL_SESSION_DURATION,
@@ -39,7 +39,7 @@ import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
 import { chatToBookText, orderRefusal } from '@/lib/orderRefusal';
 import { Button } from '@/components/primitives/Button';
-// import QuickContactModal from '@/components/QuickContactModal'; // Removed - contact details collected during signup
+// import QuickContactModal from '@/components/features/child-psychologist/QuickContactModal'; // Removed - contact details collected during signup
 
 dayjs.extend(utc);
 dayjs.extend(timezone);

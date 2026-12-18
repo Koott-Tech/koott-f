@@ -23,7 +23,7 @@
 import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { UNSAFE_PortalProvider } from 'react-aria';
-import AuthModal from '@/components/AuthModal';
+import AuthModal from '@/components/features/login/AuthModal';
 import { PageHead } from '@/components/sections/PageHead';
 import { PlanGrid } from '@/components/sections/PlanGrid';
 import { StateBlock } from '@/components/composites/StateBlock';

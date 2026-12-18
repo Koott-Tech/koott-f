@@ -2,7 +2,7 @@
 
 /**
  * "Resume your booking" on the therapist listing (story 4.1, requirement 1):
- * the same card as components/ResumeBookingCard (the same draft, the same
+ * the same card as features/listing/ResumeBookingCard (the same draft, the same
  * words, the same time check, Continue / Choose a new time / ×), drawn with
  * tokens in the shared TherapistCard's shape (white, 24 radius, the card
  * shadow, the stat tiles) instead of the old injected CSS. The 12 Dec Figma
@@ -15,8 +15,8 @@
 import { useState } from 'react';
 import clsx from 'clsx';
 import { Button } from '@/components/primitives/Button';
-import { resumeLines } from '@/components/ResumeBookingCard';
-import SlotUnavailablePopup from '@/components/SlotUnavailablePopup';
+import { resumeLines } from '@/components/features/listing/ResumeBookingCard';
+import SlotUnavailablePopup from '@/components/features/booking/SlotUnavailablePopup';
 import styles from './ResumeCard.module.css';
 
 export function ResumeCard({ draft, slotState = 'ok', suggestion = null, dismiss, takeSuggestion, seeOtherTimes }) {

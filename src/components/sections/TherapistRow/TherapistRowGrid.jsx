@@ -8,7 +8,7 @@
  * reads a client module.
  */
 import { useMemo } from 'react';
-import { useBookingDraft } from '@/components/ResumeBookingCard';
+import { useBookingDraft } from '@/components/features/listing/ResumeBookingCard';
 import { ResumeCard } from '@/components/features/listing/ResumeCard';
 import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { TherapistGrid } from '../TherapistGrid';

@@ -24,11 +24,6 @@
       "count": 1
     }
   },
-  "src/components/GuideModal.jsx": {
-    "react-hooks/rules-of-hooks": {
-      "count": 11
-    }
-  },
   "src/components/analytics/ConsentBanner.jsx": {
     "@next/next/no-html-link-for-pages": {
       "count": 1
@@ -40,6 +35,11 @@
     },
     "react/jsx-key": {
       "count": 3
+    }
+  },
+  "src/components/features/ads/GuideModal.jsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 11
     }
   }
 }

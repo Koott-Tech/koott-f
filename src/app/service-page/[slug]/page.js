@@ -17,7 +17,7 @@
  */
 
 import { notFound, permanentRedirect } from 'next/navigation';
-import ServicePageClient from '@/components/ServicePageClient';
+import ServicePageClient from '@/components/features/profile/ServicePageClient';
 import { findTherapistBySlug, therapistRedirectSlug } from '@/lib/therapistLookup';
 import { therapistJsonLd, therapistMetadata } from '@/lib/therapistSeo';
 import { JsonLd } from '@/lib/seo';

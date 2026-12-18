@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../../../contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { isGoogleSignInConfigured, startGoogleSignIn } from '@/lib/api/auth';
 import { loadAuthData } from '@/lib/api/session';

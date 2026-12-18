@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState } from 'react';
-import NotificationPopup from '../components/NotificationPopup';
+import NotificationPopup from '../components/site/NotificationPopup';
 
 const NotificationContext = createContext();
 
