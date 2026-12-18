@@ -2,11 +2,12 @@
 // A therapist koott-b answers with `bookable: false` (not listed, by-slug only)
 // keeps their profile but offers no way into /book or payment; a record without
 // `bookable` (every list record) is bookable, as before.
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TherapistProfile from '@/components/features/profile';
 
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn(), prefetch: jest.fn() }) }));
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push, prefetch: jest.fn() }) }));
 
 const day = (offset) => {
   const d = new Date(Date.now() + offset * 86400e3);
@@ -43,9 +44,25 @@ describe('TherapistProfile and bookable', () => {
     global.fetch = fakeFetch();
     const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/neeraja-s-mahesh" />);
     expect(screen.getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
-    await waitFor(() => expect(container.querySelector('a[href^="/book/"]')).not.toBeNull());
-    expect(screen.getByRole('button', { name: 'Availability' })).toBeInTheDocument();
+    // The Book bar carries the next free time (the order's, two hours away), as the card's line writes it.
+    const next = container.querySelector('[data-next-free]');
+    await waitFor(() => expect(next).toHaveTextContent(/^Next available(Today|Tomorrow), /));
+    // No Availability tab or section any more (P3).
+    expect(screen.queryByRole('button', { name: 'Availability' })).toBeNull();
+    expect(container.querySelector('[data-sec="availability"]')).toBeNull();
     expect(screen.queryByText('Not taking new bookings')).toBeNull();
+  });
+
+  it('opens booking on the date step from Book and from the time', async () => {
+    global.fetch = fakeFetch();
+    push.mockClear();
+    const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/neeraja-s-mahesh" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Book a session' }));
+    fireEvent.click(container.querySelector('[data-next-free]'));
+    expect(push.mock.calls.map(([h]) => h)).toEqual([
+      '/book/neeraja-s-mahesh?type=individual&step=date',
+      '/book/neeraja-s-mahesh?type=individual&step=date',
+    ]);
   });
 
   it('offers no booking, times, plans or price when `bookable: false`', async () => {

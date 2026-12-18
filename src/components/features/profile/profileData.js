@@ -169,12 +169,19 @@ export function clock(seconds) {
 
 /* ── booking links ── */
 
-/** /book/<slug>?type=&date=&time=&plan= — the params BookingFlow reads on arrival. */
-export function bookUrl(base, { kind, slot, plan } = {}) {
+/**
+ * /book/<slug>?type=&date=&time=&plan=&step= — the params BookingFlow reads on
+ * arrival. `step: 'date'` opens booking on the date step (the Book bar, P3); that
+ * step needs the session type, so it is always named then, Individual included.
+ */
+export function bookUrl(base, { kind, slot, plan, step } = {}) {
   const q = new URLSearchParams();
-  if (kind && kind !== 'individual') q.set('type', kind);
+  const toDate = step === 'date';
+  if (kind && (kind !== 'individual' || toDate)) q.set('type', kind);
+  else if (toDate) q.set('type', 'individual');
   if (slot?.date && slot?.time) { q.set('date', slot.date); q.set('time', slot.time); }
   if (plan?.id != null) q.set('plan', String(plan.id));
+  if (toDate) q.set('step', 'date');
   const qs = q.toString();
   return qs ? `${base}?${qs}` : base;
 }

@@ -389,6 +389,9 @@
 
   /* ── Blur ── */
   --k-blur-glass-hero: 7.45px; /* the 12 Dec glass button (backdrop-filter: blur()) */
+  /* The profile's Book bar (D3.3, P4): white at 82% over a 20 px blur, colour lifted 1.6x. */
+  --k-glass-bar-bg: rgba(255, 255, 255, .82);
+  --k-glass-bar-filter: blur(20px) saturate(1.6);
 }
 
 /* ── The 12 Dec skin (story 1.6) ──────────────────────────────────────────

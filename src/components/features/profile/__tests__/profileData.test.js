@@ -96,6 +96,10 @@ describe('the rest', () => {
     expect(clock(0)).toBe('');
     expect(bookUrl('/book/x', { kind: 'couple', slot: { date: '2026-12-08', time: '15:00' } })).toBe('/book/x?type=couple&date=2026-12-08&time=15%3A00');
     expect(bookUrl('/book/x', { kind: 'individual' })).toBe('/book/x');
+    // The Book bar (P3): the date step, with the type always named.
+    expect(bookUrl('/book/x', { kind: 'individual', step: 'date' })).toBe('/book/x?type=individual&step=date');
+    expect(bookUrl('/book/x', { kind: 'psychiatry_30', step: 'date' })).toBe('/book/x?type=psychiatry_30&step=date');
+    expect(bookUrl('/book/x', { step: 'date' })).toBe('/book/x?type=individual&step=date');
   });
 });
 

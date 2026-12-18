@@ -58,11 +58,7 @@ it('hydrates the server HTML with no recoverable error when server and browser d
   spy.mockRestore();
   expect(errors).toEqual([]);
 
-  // After mount the strip shows the IST days from the browser's clock, and the slots are asked for.
-  const labels = [...container.querySelectorAll('[data-sec="availability"] button[aria-pressed]')].map((b) => b.textContent);
-  expect(labels).toHaveLength(3);
-  expect(labels[0]).toMatch(/^Today 10: /);
-  expect(labels[1]).toMatch(/^Fri 11: /);
+  // After mount the Book bar's next free time is looked for in the slots.
   const slotCall = global.fetch.mock.calls.map(([u]) => String(u)).find((u) => u.includes('/slots'));
   expect(slotCall).toBeTruthy();
   act(() => root.unmount());

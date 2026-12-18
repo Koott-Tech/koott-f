@@ -195,7 +195,7 @@ export function useBookingFlow(slug) {
     }
   };
 
-  // Deep links (?package=, ?type=&date=&time=&plan=) and the saved draft, as before.
+  // Deep links (?package=, ?type=&date=&time=&plan=, ?type=&step=date) and the saved draft.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const p = new URLSearchParams(window.location.search);
@@ -205,6 +205,8 @@ export function useBookingFlow(slug) {
     const d = p.get('date');
     const t = toTimeOfDay(p.get('time'));
     const startsAt = d && t ? istToInstant(d, t) : null;
+    // The profile's Book bar (18 Dec, P3): straight to the date step for its type.
+    if (!startsAt && p.get('step') === 'date' && type && SESSION_LENGTH_LABEL[type]) { setStep(1); return; }
     if (!startsAt) {
       // This visitor's unfinished booking with this therapist (lib/bookingDraft), at the
       // step they left — Booking for at most, since personal details are never stored.

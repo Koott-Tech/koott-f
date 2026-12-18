@@ -2,22 +2,23 @@
 
 /**
  * Therapist profile — the 12 Dec full page (story 3.2, P6), Figma 7858:80652
- * (drawn at 402), with Availability from 7858:82733 and the viewers from
+ * (drawn at 402), hero 10280:28236 (18 Dec), and the viewers from
  * 7981:20859 / 8012:21196. It was profile2/TherapistProfile2 with its injected
  * PROFILE2_CSS; it now reads TherapistProfile.module.css and the tokens.
  *
  *   hero          back and share, the clover-and-wordmark watermark in glass, the 150 px photo on its
  *                 story ring, name and role; the REG. NO band (not drawn without
  *                 a number)
- *   tabs          Overview / About / Media / Availability: a tap scrolls to the
- *                 section, and the tab follows the section being read
+ *   tabs          Overview / About / Media: a tap scrolls to the section, and
+ *                 the tab follows the section being read (Availability went in
+ *                 the 18 Dec update, P3; the Book bar carries the next time)
  *   Overview      audio intro, Experience and Starts from, Speaks, the concern
  *                 lines, Can help you with (Individual / Couple / Sexual / Child),
  *                 Approaches I use, Qualifications, How you can meet
  *   About         About {first}, See how {first} works, You might be wondering
  *   Media         Articles / Videos / Podcasts (hidden with none)
- *   Availability  today and the next two days (IST) and their free times
- *   book bar      Next available in · {day, time}, and Book a session
+ *   book bar      the next free time as the card's AvailabilityLine writes it, and
+ *                 Book a session; either opens booking on the date step (P3)
  *
  * A block is drawn only when there is something to put in it. Until therapists
  * publish their own, stories and media come from data/demoProfileMedia
@@ -26,7 +27,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import clsx from 'clsx';
 
@@ -37,7 +37,7 @@ import { therapistSlug } from '@/lib/therapistSlug';
 import { goBack } from '@/lib/clientJourney';
 import { scrollToY } from '@/lib/smoothScroll';
 import { IST, addDays, dayKey, fetchSlots, isPsychiatristRecord } from '@/lib/sessionSlots';
-import { whenLabel } from '@/lib/nextAvailable';
+import { availabilityText } from '@/components/composites/AvailabilityLine';
 import { DEMO_MEDIA_ON, demoMediaFor, orderedForDemo } from '@/data/demoProfileMedia';
 import { publicApi } from '@/lib/api/public';
 import { track } from '@/analytics';
@@ -50,9 +50,10 @@ import {
 import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
 import styles from './TherapistProfile.module.css';
 
-/* Today and the next two days in IST. Never read during the server render or
-   hydration (the server's day can differ from the visitor's moment): null there,
-   then the days once hydrated. Kept while the day stays the same. */
+/* Today and the next two days in IST, where the Book bar looks for the next free
+   time when the order has none. Never read during the server render or hydration
+   (the server's day can differ from the visitor's moment): null there, then the
+   days once hydrated. Kept while the day stays the same. */
 let clockCache = null;
 function readClock() {
   const today = dayKey(Date.now(), IST);
@@ -67,7 +68,6 @@ const noSubscribe = () => () => {};
 const CONCERNS_SHOWN = 6;
 const CHIPS_SHOWN = 5;
 const APPROACHES_SHOWN = 3;
-const FULL_DAY = 8; // eight free starts reads as a full bar on a day card
 const MEDIA_KINDS = [['article', 'Articles'], ['video', 'Videos'], ['podcast', 'Podcasts']];
 
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.67, strokeLinecap: 'round', strokeLinejoin: 'round' };
@@ -98,7 +98,6 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const [demoIndex, setDemoIndex] = useState(-1);
   const [packages, setPackages] = useState([]);
   const [slotMap, setSlotMap] = useState(null); // { istDay: [slot] } for the three days
-  const [day, setDay] = useState(null);
   const [tab, setTab] = useState('overview');
   const [pinned, setPinned] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
@@ -157,7 +156,8 @@ export default function TherapistProfile({ therapist, bookHref }) {
     return () => { live = false; };
   }, [t?.id, bookable]);
 
-  /* Free starts for the three days Availability shows, keyed by IST day. */
+  /* Free starts for today and the next two days, keyed by IST day: the Book bar's
+     next time when the order has none. */
   useEffect(() => {
     if (!t?.id || !bookable || !days.length) return undefined;
     let live = true;
@@ -211,20 +211,19 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const seen = useStoriesSeen(slug, storyIds);
   const hasStories = clips.length > 0;
 
-  /* Availability: three IST days and their free starts. */
-  const daySlots = (key) => slotMap?.[key] || [];
-  const openDay = day && daySlots(day).length ? day : days.find((k) => daySlots(k).length) || null;
-  const shownSlots = openDay ? daySlots(openDay) : [];
-  const earliest = days.map(daySlots).flat()[0] || null;
+  /* The Book bar's next free time, written as the card's AvailabilityLine writes it
+     ("Next available in ⚡ 16 min", "Next available · Today, 8:25 PM"). */
+  const earliest = days.map((k) => slotMap?.[k] || []).flat()[0] || null;
   const href = bookHref || `/book/${therapistSlug(t)}`;
+  const dateHref = bookUrl(href, { kind, step: 'date' });
   const nextAt = next?.at || earliest?.startsAt || null;
-  const nextLabel = clock ? whenLabel(nextAt, IST) : '';
+  const avail = availabilityText({ nextAt, hydrated: Boolean(clock) });
+  const nextValue = nextAt ? avail.value : 'Pick a time';
 
   const tabs = [
     ['overview', 'Overview'],
     ['about', 'About'],
     hasMedia && ['media', 'Media'],
-    bookable && ['availability', 'Availability'],
   ].filter(Boolean);
   const hasAbout = bio || videos.length > 0 || faqList.length > 0;
 
@@ -294,7 +293,8 @@ export default function TherapistProfile({ therapist, bookHref }) {
     }
   };
 
-  const book = (to = href) => openBooking(router, to);
+  /* Booking opens on the date step (P3): the Book bar, its time, the story viewer's Book. */
+  const book = (to = dateHref) => openBooking(router, to);
 
   /* ── the photo on its ring ── */
   const ringState = !hasStories || seen ? 'still' : 'turning';
@@ -600,69 +600,22 @@ export default function TherapistProfile({ therapist, bookHref }) {
               </section>
             )}
 
-            {/* ── Availability (Figma 7858:82733): three IST days and their times ── */}
-            {bookable && (
-              <section className={clsx(styles.block, styles.avail)} data-sec="availability" ref={(el) => { secs.current.availability = el; }}>
-                <Head end={<Link className={styles.see} href={bookUrl(href, { kind })}>All dates</Link>}>Next available</Head>
-                <div className={styles.picker}>
-                  <div className={styles.days}>
-                    {!days.length && [0, 1, 2].map((i) => (
-                      <span key={i} className={clsx(styles.day, styles.isBlank)} aria-hidden="true"><b>{' '}</b><span>{' '}</span></span>
-                    ))}
-                    {days.map((k) => {
-                      const n = daySlots(k).length;
-                      const noon = new Date(`${k}T12:00:00+05:30`);
-                      const word = k === days[0] ? 'Today' : noon.toLocaleDateString('en-GB', { timeZone: IST, weekday: 'short' });
-                      const date = Number(k.slice(8, 10));
-                      const full = slotMap !== null && !n;
-                      return (
-                        <button type="button" key={k} disabled={!n}
-                          className={clsx(styles.day, full && styles.isFull, k === openDay && styles.isOn)}
-                          onClick={() => setDay(k)} aria-pressed={k === openDay}>
-                          <b>{word}</b>{' '}
-                          <span>{date}</span>
-                          <span className={styles.sr}>{n ? `: ${n} free` : ': no times free'}</span>
-                          {n > 0 && <i><em style={{ transform: `scaleX(${Math.min(1, n / FULL_DAY)})` }} /></i>}
-                          {full && <small className={styles.fullPill}>Full</small>}
-                        </button>
-                      );
-                    })}
-                    <Link className={styles.viewAll} href={bookUrl(href, { kind })}>
-                      View all{I.arrowRight}
-                    </Link>
-                  </div>
-                  {shownSlots.length > 0 ? (
-                    <div className={styles.slots} key={openDay}>
-                      {shownSlots.map((s) => (
-                        <button type="button" className={styles.slot} key={s.startsAt} onClick={() => book(bookUrl(href, { kind, slot: s }))}>
-                          {s.label}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className={styles.none}>
-                      {slotMap === null ? 'Looking for free times…' : 'No free times in the next three days. View all for later dates.'}
-                    </p>
-                  )}
-                </div>
-              </section>
-            )}
-
             <div className={styles.spacer} />
           </div>
 
-          {/* ── the bar at the bottom (a card beside the page from 1024) ── */}
-          <div className={styles.bookbar}>
+          {/* ── the bar at the bottom (a card beside the page from 1024). An old
+               #availability link lands here. ── */}
+          <div className={styles.bookbar} id="availability">
             <div className={styles.bookbarIn}>
               {bookable ? (
                 <>
-                  <div className={styles.next}>
-                    <span className={styles.nextCap}>Next available in</span>
+                  <button type="button" className={styles.next} onClick={() => book()} data-next-free="">
+                    <span className={styles.nextCap}>{avail.label}</span>
                     <span className={styles.nextSlot}>
-                      {nextLabel || 'Pick a time'}
-                      {nextLabel && <img src="/design/profile3/flash.svg" alt="" style={{ width: 14, height: 14 }} />}
+                      {nextValue}
+                      {avail.bolt && <img src="/design/profile3/flash.svg" alt="" style={{ width: 14, height: 14 }} />}
                     </span>
-                  </div>
+                  </button>
                   <button type="button" className={styles.book} onClick={() => book()}>
                     <span className={clsx(styles.sheen, 'km-loop-sheen')} aria-hidden="true" />
                     <span className={styles.bookLabel}>Book a session</span>

@@ -209,7 +209,6 @@
 /* Links and labels in Figma's lime-600 (Figma fidelity, 17 Dec: the designer's pick,
    though lime-600 on white reads 2.96:1; the axe rise is logged in the 3.2 Status). */
 .link { align-self: flex-start; margin-left: var(--pad); font-size: 14px; font-weight: 600; line-height: 18px; color: var(--k-lime-600); }
-.see { font-size: 14px; font-weight: 600; line-height: 18px; color: var(--k-lime-600); }
 
 /* audio intro */
 .meet { display: flex; flex-direction: column; align-items: center; padding: 0 var(--pad); }
@@ -423,55 +422,6 @@
 .gPlay svg { width: 22px; height: 22px; }
 .gTitle { font-size: 14px; font-weight: 500; line-height: 18px; color: var(--ink-body); }
 
-/* availability (Figma 7858:82733) */
-.avail { gap: var(--spacing-k-20); }
-.picker { display: flex; flex-direction: column; gap: var(--spacing-k-24); padding: 0 var(--pad); }
-.days { display: flex; gap: var(--spacing-k-8); }
-/* Read by screen readers only (the day's free count). */
-.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.day {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-k-4);
-  flex: none;
-  width: 74px;
-  height: 84px;
-  padding: 10px 0;
-  border-radius: var(--radius-k-12);
-  background: var(--color-k-surface-card);
-  border: 1px solid var(--line);
-}
-.day b { font-size: 11px; font-weight: 600; line-height: 16px; letter-spacing: .55px; text-transform: uppercase; color: var(--ink-soft); }
-.day > span { font-size: 24px; font-weight: 500; line-height: 32px; color: var(--ink); }
-.day i { display: block; width: 28px; height: 4px; border-radius: var(--radius-k-2); background: var(--k-neutral-150); overflow: hidden; }
-.day em { display: block; width: 100%; height: 100%; background: var(--k-lime-500); transform-origin: 0 50%; }
-.day.isOn { border: 2px solid var(--color-k-border-brand); }
-.isBlank { border-color: transparent; background: var(--color-k-surface-quiet); }
-.isFull { background: var(--color-k-surface-quiet); }
-.isFull b { color: var(--ink-mute); }
-.isFull > span { color: var(--color-k-text-disabled); }
-.fullPill {
-  position: absolute;
-  bottom: -7px;
-  left: 50%;
-  padding: 3px var(--spacing-k-8);
-  border-radius: var(--radius-k-full);
-  border: 2px solid var(--color-k-surface-card);
-  background: var(--color-k-status-error-bg);
-  color: var(--color-k-status-error-text);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  transform: translateX(-50%);
-}
-.viewAll { display: flex; align-items: center; justify-content: center; gap: var(--spacing-k-4); flex: 1 1 0; min-width: 0; height: 84px; border-radius: var(--radius-k-12); border: 1px solid var(--line); background: var(--color-k-surface-card); font-size: 14px; font-weight: 600; line-height: 18px; color: var(--ink-mute); }
-.viewAll svg { width: 16px; height: 16px; }
-.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-k-8); }
-.slot { height: 48px; border-radius: var(--radius-k-12); background: var(--color-k-surface-card); border: 1px solid var(--line); font-size: 14px; font-weight: 500; line-height: 18px; color: var(--ink); }
-.none { font-size: 14px; line-height: 20px; color: var(--ink-soft); }
-
 /* ── the bar at the bottom ── */
 .spacer { height: 120px; border-top: 8px solid var(--warm); background: var(--warm); }
 .bookbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; }
@@ -482,15 +432,18 @@
   width: 100%;
   max-width: var(--w);
   padding: 18px 22px calc(18px + env(safe-area-inset-bottom, 0px));
-  background: rgba(255, 255, 255, .5);
-  backdrop-filter: blur(19.85px);
-  -webkit-backdrop-filter: blur(19.85px);
+  /* P4: white at 82%, blur(20px) saturate(1.6), a hairline on top. */
+  background: var(--k-glass-bar-bg);
+  backdrop-filter: var(--k-glass-bar-filter);
+  -webkit-backdrop-filter: var(--k-glass-bar-filter);
   border-top: 1px solid var(--line);
   /* Held still while the page changes (D1.4; app/motion.css). On the glass itself,
      not .bookbar: a named element is a backdrop root for what is inside it. */
   view-transition-name: k-bottom-bar;
 }
 .next { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* The next free time is a button too (P3): it opens booking on the date step. */
+button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
 .nextCap { font-size: 14px; font-weight: 500; line-height: 21px; color: var(--ink-mute); }
 .nextSlot { display: flex; align-items: center; gap: var(--spacing-k-4); font-size: 16px; font-weight: 600; line-height: 24px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .book {
@@ -530,7 +483,6 @@
 @media (min-width: 768px) {
   .page { --top: 64px; --w: 600px; }
   .bookbarIn { max-width: var(--w); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-  .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* ── laptop: who they are and the booking card on the left, the sheet on the right ── */
@@ -553,13 +505,9 @@
   .bookbar { position: static; grid-column: 1; grid-row: 3; display: block; padding-top: var(--spacing-k-16); }
   .bookbarIn { max-width: none; padding: var(--spacing-k-16); border: 1px solid var(--line); border-radius: var(--radius-k-20); corner-shape: var(--k-corner); background: var(--color-k-surface-card); box-shadow: var(--shadow-k-md); backdrop-filter: none; -webkit-backdrop-filter: none; view-transition-name: none; }
   .spacer { height: 24px; }
-  .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .day { width: 96px; }
-  .viewAll { flex: 0 0 112px; }
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1280px) {
   .page { --w: 1200px; }
   .wrap { grid-template-columns: 380px minmax(0, 1fr); column-gap: 48px; }
-  .slots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }

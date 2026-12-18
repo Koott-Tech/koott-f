@@ -3,8 +3,9 @@
 // h1 (the name); the tabs take the reader to their sections; a concern chip opens
 // its sheet; the story viewer opens from the photo, and once every story is
 // watched the ring is still (and stays so after a reload); Share says "Link
-// copied"; a time under Availability opens booking with it filled in (signed
-// in, so the booking gate goes straight through). Axe scans
+// copied"; the Book bar opens booking on the date step (18 Dec, P3: there is
+// no Availability section any more; signed in, so the booking gate goes straight
+// through). Axe scans
 // the page and the open sheet.
 
 import { expect, test } from '@playwright/test';
@@ -42,9 +43,10 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meera Nair');
         await expect(page.getByText(/^Reg\. No: RCI A/)).toBeVisible();
         const nav = page.getByRole('navigation', { name: 'Profile sections' });
-        await expect(nav.getByRole('button')).toHaveText(['Overview', 'About', 'Media', 'Availability']);
-        await expect(page.getByText('Next available in')).toBeVisible();
-        await expect(page.getByText(/^Today, \d{1,2}:\d{2} [AP]M$/)).toBeVisible();
+        await expect(nav.getByRole('button')).toHaveText(['Overview', 'About', 'Media']);
+        const next = page.locator('[data-next-free]');
+        await expect(next).toBeVisible();
+        await expect(next).toHaveText(/^Next available(Today, \d{1,2}:\d{2} [AP]M| in(\d+ min|Under a minute))$/);
         await expect(page.getByRole('button', { name: 'Book a session' })).toBeVisible();
         await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'turning');
         await scanScreen(page, `Therapist profile @${width}`, { include: '[data-therapist-profile]' });
@@ -99,14 +101,13 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
       });
 
-      await test.step('a time under Availability opens booking with it filled in', async () => {
-        await page.getByRole('navigation', { name: 'Profile sections' }).getByRole('button', { name: 'Availability' }).click();
-        await page.getByRole('button', { name: /^Wed 9\b/ }).click();
-        await page.locator('[data-sec="availability"]').getByRole('button', { name: '12:00 PM' }).click();
+      await test.step('Book opens booking on the date step', async () => {
+        await page.getByRole('button', { name: 'Book a session' }).click();
         await page.waitForURL(`**/book/${THERAPIST_SLUG}?**`);
         const url = new URL(page.url());
-        expect(url.searchParams.get('date')).toBe('2026-12-09');
-        expect(url.searchParams.get('time')).toMatch(/^12:00/);
+        expect(url.searchParams.get('step')).toBe('date');
+        expect(url.searchParams.get('type')).toBe('individual');
+        await expect(page.getByRole('heading', { level: 1, name: 'Select slot' })).toBeVisible();
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
