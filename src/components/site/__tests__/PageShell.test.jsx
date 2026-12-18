@@ -1,7 +1,5 @@
 /** @jest-environment jsdom */
 import '@testing-library/jest-dom';
-import fs from 'node:fs';
-import path from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { LEGACY_GUTTERS, PageShell } from '../PageShell';
 import { ClientPageShell } from '../PageShell/ClientPageShell';
@@ -50,22 +48,21 @@ describe('PageShell', () => {
     expect(document.querySelector('[data-back-bar]')).toBeNull();
   });
 
-  test("frame none by default: no padding, as ConditionalPadding gives every route today", () => {
-    // ConditionalPadding's full-width list holds '/', and every path starts with
-    // '/', so it has never padded a route. The default keeps that.
-    const source = fs.readFileSync(path.join(process.cwd(), 'src/components/ConditionalPadding.jsx'), 'utf8');
-    expect(source).toMatch(/fullWidthPages = \[\s*'\/',/);
-    expect(source).toMatch(/fullWidthPages\.some\(page => pathname\.startsWith\(page\)\)/);
+  // The gutters the old ConditionalPadding drew (src/components/ConditionalPadding.jsx,
+  // deleted in story 14.1 with the rest of the old frame), recorded here.
+  const OLD_GUTTERS = 'px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16 2xl:px-24';
+
+  test("frame none by default: no padding, as ConditionalPadding gave every route", () => {
+    // ConditionalPadding's full-width list held '/', and every path starts with
+    // '/', so it never padded a route. The default keeps that.
     render(<PageShell>x</PageShell>);
     expect(main()).not.toHaveAttribute('class');
   });
 
   test("legacyPadding carries exactly ConditionalPadding's gutters", () => {
-    const source = fs.readFileSync(path.join(process.cwd(), 'src/components/ConditionalPadding.jsx'), 'utf8');
-    const classes = source.match(/className="(px-4[^"]*)"/)[1];
-    expect(LEGACY_GUTTERS).toBe(classes);
+    expect(LEGACY_GUTTERS).toBe(OLD_GUTTERS);
     render(<PageShell legacyPadding>x</PageShell>);
-    expect(main().className).toBe(classes);
+    expect(main().className).toBe(OLD_GUTTERS);
   });
 
   test.each(['reading', 'app', 'marketing'])('frame %s centres its column under the header', (frame) => {
