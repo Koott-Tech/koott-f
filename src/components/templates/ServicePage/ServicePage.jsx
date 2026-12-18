@@ -10,8 +10,9 @@
  *
  * Section kinds: SECTION_KINDS. A "text" section's blocks: p, h3, numbered,
  * h2 (a heading that starts a new part of the section), darkList, quote, bio,
- * hospitals, helpline, tiles, link (BLOCK_KINDS). An
- * unknown kind is skipped.
+ * hospitals, helpline, tiles, link, and from story 7.2 video (a CMS page's
+ * video, VideoEmbed) and rows (a list of row links, TopicRow) (BLOCK_KINDS).
+ * An unknown kind is skipped.
  */
 import { ContentTeasers } from '@/components/sections/ContentTeasers';
 import { CirclePhoto } from '@/components/sections/CirclePhoto';
@@ -34,7 +35,9 @@ import { SymptomChecklist } from '@/components/sections/SymptomChecklist';
 import { TextSection } from '@/components/sections/TextSection';
 import { TherapistRow } from '@/components/sections/TherapistRow';
 import { TileGrid } from '@/components/sections/TileGrid';
+import { TopicRow } from '@/components/sections/TopicRow';
 import { VideoCard } from '@/components/sections/VideoCard';
+import { VideoEmbed } from '@/components/sections/VideoEmbed';
 import styles from './ServicePage.module.css';
 
 function heroMedia(media) {
@@ -74,6 +77,12 @@ const BLOCKS = {
   link: ({ label, href, tone, external }) => (
     <PillLink href={href} tone={tone} external={external} className={styles.link}>{label}</PillLink>
   ),
+  video: ({ url, title, poster }) => <VideoEmbed url={url} title={title} poster={poster} />,
+  rows: ({ items = [], label }) => (items.length ? (
+    <ul className={styles.rows} aria-label={label}>
+      {items.map((r) => <li key={r.href}><TopicRow href={r.href} label={r.label} shape={r.shape} colour={r.colour} /></li>)}
+    </ul>
+  ) : null),
 };
 
 export const SECTION_KINDS = Object.keys(SECTIONS);

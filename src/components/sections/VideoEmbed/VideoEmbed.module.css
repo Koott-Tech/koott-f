@@ -1,0 +1,5 @@
+/* VideoEmbed: a 16:9 frame with the cards' 24 px corners, the title under it. */
+.figure{display:flex;flex-direction:column;gap:8px;width:100%;}
+.frame{position:relative;width:100%;aspect-ratio:16 / 9;border-radius:24px;overflow:hidden;background:var(--k-forest);}
+.media{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;}
+.caption{font-size:14px;line-height:21px;color:var(--color-k-text-secondary);}

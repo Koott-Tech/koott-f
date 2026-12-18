@@ -30,3 +30,6 @@
 .sub{padding-top:8px;font-size:18px;line-height:26px;font-weight:600;color:var(--color-k-text-primary);}
 .link{align-self:flex-start;}
 .subSection{padding-top:56px;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);}
+/* A list of row links (story 7.2: the CMS indexes' pages). */
+.rows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+@media (min-width:768px){ .rows{grid-template-columns:repeat(2,minmax(0,1fr));} }
