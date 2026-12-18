@@ -6,6 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
 import { EXPERT_ROLES } from '@/data/experts';
+import { APPROACHES } from '@/data/approaches';
 import { CANCELLATION_RULE } from '@/lib/policy';
 import { DEFAULT_CONTENT, footerContent, footerHref, footerLabel } from '../SiteFooter/footerContent';
 import { isLiveHref } from '../sitePages';
@@ -240,7 +241,7 @@ describe('the mock backend\'s footer fixtures (requirement 6)', () => {
 
 describe('live pages only, and the Locations tags (D1.3)', () => {
   test('today\'s footer: the SEO doc\'s sections with live links; sections with none are left out', () => {
-    expect(DEFAULT_CONTENT.findHelp.map((g) => g.title)).toEqual(['Experts', 'Services', 'Locations', 'Conditions', 'Resources']);
+    expect(DEFAULT_CONTENT.findHelp.map((g) => g.title)).toEqual(['Experts', 'Services', 'Locations', 'Treatment Approaches', 'Conditions', 'Resources']);
     // D6.4a: the eight Experts role pages are live.
     expect(DEFAULT_CONTENT.findHelp[0].links.map((l) => l.href)).toEqual(EXPERT_ROLES.map((r) => `/experts/${r.slug}`));
     // …and the Locations hub ("View All Locations").
@@ -250,6 +251,9 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
       '/services/individual-therapy', '/online-couples-therapy', '/services/psychiatry-care', '/services/child-and-teen-care',
       '/services/sexual-care', '/services/parenting-support', '/services/elderly-care', '/assessments',
     ]);
+    // …and the five treatment-approach pages.
+    expect(DEFAULT_CONTENT.findHelp.find((g) => g.title === 'Treatment Approaches').links.map((l) => l.href))
+      .toEqual(APPROACHES.map((a) => `/treatment-approaches/${a.slug}`));
     const all = [
       ...DEFAULT_CONTENT.findHelp.flatMap((g) => g.links), ...DEFAULT_CONTENT.koott, ...DEFAULT_CONTENT.support,
       ...DEFAULT_CONTENT.legal, ...DEFAULT_CONTENT.policies,

@@ -93,11 +93,11 @@ export const SEEDED_FOOTER = {
       T('View All Locations', '/locations', true, 'Worldwide'),
     ] },
     { heading: 'Treatment Approaches', links: [
-      L('Evidence-Based Psychotherapy', '/treatment-approaches/evidence-based-psychotherapy', false),
-      L('Trauma-Informed & Trauma-Focused Care', '/treatment-approaches/trauma-informed-care', false),
-      L('Psychodynamic & Integrative Approaches', '/treatment-approaches/psychodynamic-and-integrative', false),
-      L('Mindfulness & Body-Based Approaches', '/treatment-approaches/mindfulness-and-body-based', false),
-      L('Creative & Expressive Therapies', '/treatment-approaches/creative-and-expressive', false),
+      L('Evidence-Based Psychotherapy', '/treatment-approaches/evidence-based-psychotherapy'),
+      L('Trauma-Informed & Trauma-Focused Care', '/treatment-approaches/trauma-informed-care'),
+      L('Psychodynamic & Integrative Approaches', '/treatment-approaches/psychodynamic-and-integrative'),
+      L('Mindfulness & Body-Based Approaches', '/treatment-approaches/mindfulness-and-body-based'),
+      L('Creative & Expressive Therapies', '/treatment-approaches/creative-and-expressive'),
     ] },
     { heading: 'Conditions', links: [
       L('Anxiety', '/anxiety-treatment'), L('Depression', '/depression-treatment'), L('Adult ADHD', '/adhd-treatment'),

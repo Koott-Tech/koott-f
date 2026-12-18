@@ -32,7 +32,7 @@ describe('SiteFooter', () => {
     const cols = footer.querySelectorAll('nav > [class*="col"]');
     expect(cols).toHaveLength(2);
     expect(headingsIn(cols[0])).toEqual(['Experts', 'Services', 'About Koott', 'Links']);
-    expect(headingsIn(cols[1])).toEqual(['Locations', 'Conditions', 'Resources']);
+    expect(headingsIn(cols[1])).toEqual(['Locations', 'Treatment Approaches', 'Conditions', 'Resources']); // D6.4b: the approach pages are live
     expect(within(footer).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(footer.querySelector('h1')).toBeNull();
   });

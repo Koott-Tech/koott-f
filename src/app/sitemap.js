@@ -1,6 +1,7 @@
 import { CONDITION_SLUGS } from '@/data/conditions';
 import { EXPERT_ROLES } from '@/data/experts';
 import { SERVICE_PAGES } from '@/data/services';
+import { APPROACHES } from '@/data/approaches';
 import { KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
 import { publicApi } from '@/lib/api/public';
 import { postHref } from '@/lib/blog/postHref';
@@ -49,6 +50,8 @@ export default async function sitemap() {
     // The Services hub and its six service pages (D6.4b).
     "/services",
     ...SERVICE_PAGES.map((s) => `/services/${s.slug}`),
+    // The five treatment-approach pages (D6.4b); there is no hub.
+    ...APPROACHES.map((a) => `/treatment-approaches/${a.slug}`),
   ].map(
     (route) => ({
       url: `${baseUrl}${route}`,

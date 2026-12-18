@@ -3,6 +3,8 @@ import '@testing-library/jest-dom';
 import { render, screen, within } from '@testing-library/react';
 import { findServicePage } from '@/data/services';
 import { servicePageOf, servicesHubOf } from '@/lib/services';
+import { findApproach } from '@/data/approaches';
+import { approachPageOf } from '@/lib/approaches';
 import { ServicePage } from '..';
 
 beforeAll(() => {
@@ -40,5 +42,13 @@ describe('Services pages', () => {
     expect(screen.getByText('Anu Varghese')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Talk to a Therapist' }).getAttribute('href')).toMatch(/wa\.me|whatsapp/);
     expect(screen.getByRole('link', { name: 'View All FAQs' })).toHaveAttribute('href', '/faq');
+  });
+
+  test('an approach page (D6.4b): the same template, "Home › approach", one h1', () => {
+    render(<ServicePage sections={approachPageOf(findApproach('creative-and-expressive'), { listing: { list: [PSYCHIATRIST], order: null } }).sections} />);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Creative & Expressive Therapies']);
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByText('Creative & Expressive Therapies')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('Anu Varghese')).toBeInTheDocument();
   });
 });

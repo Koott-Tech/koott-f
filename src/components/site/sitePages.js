@@ -40,12 +40,12 @@ export const SITE_PAGES = Object.freeze({
   parentingSupport: { href: '/services/parenting-support', live: true },
   elderlyCare: { href: '/services/elderly-care', live: true },
   assessments: { href: '/assessments', live: true },
-  // Treatment approaches (2d), D6.4.
-  evidenceBased: { href: '/treatment-approaches/evidence-based-psychotherapy', live: false },
-  traumaInformed: { href: '/treatment-approaches/trauma-informed-care', live: false },
-  psychodynamic: { href: '/treatment-approaches/psychodynamic-and-integrative', live: false },
-  mindfulness: { href: '/treatment-approaches/mindfulness-and-body-based', live: false },
-  creative: { href: '/treatment-approaches/creative-and-expressive', live: false },
+  // Treatment approaches (2d): live since D6.4b (app/treatment-approaches/[approach], data/approaches).
+  evidenceBased: { href: '/treatment-approaches/evidence-based-psychotherapy', live: true },
+  traumaInformed: { href: '/treatment-approaches/trauma-informed-care', live: true },
+  psychodynamic: { href: '/treatment-approaches/psychodynamic-and-integrative', live: true },
+  mindfulness: { href: '/treatment-approaches/mindfulness-and-body-based', live: true },
+  creative: { href: '/treatment-approaches/creative-and-expressive', live: true },
   // Conditions (2e): the condition pages that are live today.
   anxiety: { href: '/anxiety-treatment', live: true },
   depression: { href: '/depression-treatment', live: true },
