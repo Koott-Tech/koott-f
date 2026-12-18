@@ -55,6 +55,7 @@ import AuthModal from '@/components/features/login/AuthModal';
 import { useBookingDraft } from '@/components/features/listing/ResumeBookingCard';
 import { ResumeCard } from './ResumeCard';
 import { BATCH, PENDING_ATTR, buildPanes, urlSelection } from './listingState';
+import { useStuck } from '@/lib/useStuck';
 import s from './Listing.module.css';
 
 /** The page's one h1: today's text (kept for search engines), visually hidden (F6). */
@@ -96,6 +97,8 @@ export default function Listing({ initial = null }) {
   const hydrated = useHydrated();
   const skinRef = useRef(null);
   const gridRef = useRef(null);
+  const chipMarkRef = useRef(null);
+  useStuck(chipMarkRef);
 
   /* ── data: the server's copy, else the browser's (lib/api useApi) ── */
   const serverList = Array.isArray(initial?.list) ? initial.list : null;
@@ -250,6 +253,9 @@ export default function Listing({ initial = null }) {
           </label>
         </div>
 
+        {/* Where the chip row rests (D7a, MO2 gap 8): once it has scrolled under the
+            bar, useStuck sets data-stuck on the row and its divider fades in. */}
+        <i className={s.stuckMark} ref={chipMarkRef} aria-hidden="true" />
         {/* The one therapist filter (D2.6, shared with Home): sticky under the bar.
             Its sheet portals into the scope, so it takes the 12 Dec look (story 1.6). */}
         <TherapistFilters

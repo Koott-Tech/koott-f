@@ -102,6 +102,23 @@
   z-index: 10;
   margin-inline: calc(-1 * var(--spacing-k-16));
 }
+/* Stuck under the bar (D7a, MO2 gap 8; lib/useStuck sets data-stuck): a 1px
+   border-default rule fades in along its foot, to the window's edges as the
+   band's white does. Opacity only, kept under reduced motion. */
+.stuckMark { display: block; height: 0; }
+.chipRow::after {
+  content: '';
+  position: absolute;
+  left: -100vmax;
+  right: -100vmax;
+  bottom: 0;
+  height: var(--k-stroke-default);
+  background: var(--color-k-border-default);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--km-dur-swap) var(--km-ease-out);
+}
+.chipRow[data-stuck]::after { opacity: 1; }
 
 /* ── the list (Figma "Find a therapist": 32 above and below, cards 24 apart) ── */
 .list {
