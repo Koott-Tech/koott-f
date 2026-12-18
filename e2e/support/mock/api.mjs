@@ -43,6 +43,9 @@ import { inboundLead, workshopRegister } from './fixtures/publicForms.mjs';
 import { workshopEventPage } from './fixtures/events.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 import {
+  blogAuthor, blogCategories, blogCategory, blogPost, blogTopic, blogTopics, hubBlogList,
+} from './fixtures/blog.mjs';
+import {
   seoAuthor, seoAuthors, seoBlogList, seoCareer, seoCareers, seoCategories, seoCategory, seoEventPage, seoEventPages,
   seoPostBySlug,
 } from './fixtures/seoContent.mjs';
@@ -61,6 +64,12 @@ export const MOCK_BROWSER_ORIGIN = `http://localhost:${MOCK_PORT}`;
 export const MOCK_BROWSER_API = `${MOCK_BROWSER_ORIGIN}/api`;
 
 const notFound = (ctx, what = 'Not found') => ctx.raw(404, { success: false, message: what });
+
+/** A blog read: 'outage' → koott-b's 500, null → its 404, else its body (story 6.2). */
+const blogAnswer = (ctx, data, message, what) => {
+  if (data === 'outage') return ctx.raw(500, { success: false, message: 'Internal server error' });
+  return data ? ctx.raw(200, { success: true, message, data }) : notFound(ctx, what);
+};
 
 /**
  * by-slug: the SEO mode's live therapists first (SEO mode only), then the six.
@@ -88,7 +97,19 @@ export const ROUTES = [
   ['GET', '/tags', () => tagOptions()],
 
   // Content.
-  ['GET', '/blogs', (ctx) => blogList({ limit: ctx.query.limit })],
+  // GET /blogs: the landing page's three (site.mjs BLOGS) unless a page or the
+  // editor's pick is asked for (the Blog hub, story 6.2: fixtures/blog.mjs).
+  ['GET', '/blogs', (ctx) => (ctx.query.page || ctx.query.editors_pick ? hubBlogList(ctx.query) : blogList({ limit: ctx.query.limit }))],
+  // Story 6.2: the blog in koott-b 6.4's shapes (fixtures/blog.mjs); a post,
+  // category or author it does not have is looked up in koott.in's recorded
+  // ones (fixtures/seoContent.mjs), so the E6 parity journey reads every live
+  // blog URL from the journeys' server; else koott-b's 404.
+  ['GET', '/blogs/topics', () => blogTopics()],
+  ['GET', '/blogs/topics/:slug', (ctx) => blogAnswer(ctx, blogTopic(ctx.params.slug), 'Topic retrieved successfully', 'Topic not found')],
+  ['GET', '/blogs/categories', () => blogCategories()],
+  ['GET', '/blogs/categories/:slug', (ctx) => blogAnswer(ctx, blogCategory(ctx.params.slug) || seoCategory(ctx.params.slug), 'Category retrieved successfully', 'Category not found')],
+  ['GET', '/blogs/authors/:slug', (ctx) => blogAnswer(ctx, blogAuthor(ctx.params.slug) || seoAuthor(ctx.params.slug), 'Author retrieved successfully', 'Author not found')],
+  ['GET', '/blogs/slug/:slug', (ctx) => blogAnswer(ctx, blogPost(ctx.params.slug) || seoPostBySlug(ctx.params.slug), 'Blog retrieved successfully', 'Blog not found')],
   ['GET', '/site-config/:key', (ctx) => siteConfig(ctx.params.key, ctx.state)],
   ['GET', '/counselling', () => counsellingList()],
   ['GET', '/assessments', () => assessmentList()],
@@ -202,8 +223,8 @@ const or404 = (ctx, message, what) => (data) => (data ? found(ctx, message, data
  * posts, categories, authors (the /members-area pages), events and jobs as
  * koott-b answers them after migration 0042 and the Wix backup loader
  * (fixtures/seoContent.mjs). Both SEO modes serve them (with or without 0041).
- * Without a mode these paths stay unmocked (404), as the gate and journeys
- * have always seen them.
+ * Without a mode, the blog's paths answer story 6.2's fixture first
+ * (fixtures/blog.mjs), then these records; events and jobs stay unmocked.
  */
 export const SEO_CONTENT_ROUTES = [
   ['GET', '/blogs', (ctx) => found(ctx, 'Blogs retrieved successfully', seoBlogList(ctx.query))],
@@ -212,6 +233,9 @@ export const SEO_CONTENT_ROUTES = [
   ['GET', '/blogs/categories/:slug', (ctx) => or404(ctx, 'Category retrieved successfully', 'Category not found')(seoCategory(ctx.params.slug))],
   ['GET', '/blogs/authors', (ctx) => found(ctx, 'Authors retrieved successfully', seoAuthors())],
   ['GET', '/blogs/authors/:slug', (ctx) => or404(ctx, 'Author retrieved successfully', 'Author not found')(seoAuthor(ctx.params.slug))],
+  // koott.in's recorded blog predates 0050: no topics (story 6.2's hub hides the section).
+  ['GET', '/blogs/topics', (ctx) => found(ctx, 'Topics retrieved successfully', { topics: [] })],
+  ['GET', '/blogs/topics/:slug', (ctx) => notFound(ctx, 'Topic not found')],
   ['GET', '/event-pages/public', (ctx) => found(ctx, 'OK', seoEventPages())],
   ['GET', '/event-pages/public/:slug', (ctx) => or404(ctx, 'OK', 'Event page not found')(seoEventPage(ctx.params.slug))],
   ['GET', '/careers', (ctx) => found(ctx, 'Careers retrieved successfully', seoCareers())],

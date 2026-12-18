@@ -9,8 +9,9 @@
 // `{ success, message, data }` shapes, PostCard fields and ordering, and a 404
 // `{ success: false, message }` for an unknown slug.
 //
-// The gate and the journeys never see these: their mock keeps answering 404 for
-// these paths, so no screenshot changes.
+// The gate and the journeys see the blog's records only for a post, category or
+// author story 6.2's fixture (fixtures/blog.mjs) does not have (the E6 parity
+// journey); no screenshot shows them.
 
 import { readFileSync } from 'node:fs';
 
@@ -73,10 +74,11 @@ export function seoPostBySlug(slug) {
  * GET /blogs → { blogs, pagination }: published posts newest first, a page at a
  * time (koott-b blogController.getAllBlogs: `limit` 1–200, default 10).
  */
-export function seoBlogList({ limit, page } = {}) {
+export function seoBlogList({ limit, page, editors_pick: pick } = {}) {
   const lim = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 200);
   const pg = Math.max(parseInt(page, 10) || 1, 1);
-  const all = published().sort(newestFirst);
+  // koott-b 6.4's ?editors_pick=true: none of koott.in's posts is flagged.
+  const all = pick === 'true' ? [] : published().sort(newestFirst);
   const blogs = all.slice((pg - 1) * lim, pg * lim).map((p) => ({
     id: p.id, slug: p.slug, title: p.title, excerpt: p.excerpt ?? null,
     featured_image_url: p.featured_image_url || null, author_name: p.author_name ?? null, status: p.status,

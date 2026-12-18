@@ -85,14 +85,20 @@ describe('the recorded content (e2e/seo/fixtures/content.json)', () => {
     expect(content.counts).toEqual({ posts: 166, categories: 86, authors: 31, events: 3, jobs: 9 });
   });
 
-  it('is served in the SEO modes only', () => {
+  it('is served in the SEO modes; without a mode only behind the blog fixture (story 6.2)', () => {
     const seo = createMockApi({ mode: 'seo' });
     const no0041 = createMockApi({ mode: 'seo-no-0041' });
     const plain = createMockApi();
     const url = '/api/blogs/slug/adult-adhd-test';
     expect(seo.handle({ url }).status).toBe(200);
     expect(no0041.handle({ url }).status).toBe(200);
-    expect(plain.handle({ url }).status).toBe(404);
+    // The journeys' mock: story 6.2's posts first, then the recorded ones (the E6 parity journey); events stay unmocked.
+    expect(plain.handle({ url }).status).toBe(200);
+    expect(plain.handle({ url: '/api/blogs/slug/anxiety-vs-stress-whats-the-difference' }).body.data.verified_by.name).toBe('Dr. Aswathy Usha Raman');
+    expect(seo.handle({ url: '/api/blogs/slug/anxiety-vs-stress-whats-the-difference' }).status).toBe(404);
+    expect(plain.handle({ url: '/api/event-pages/public/marital-conflict-workshop-april' }).status).toBe(404);
+    expect(seo.handle({ url: '/api/blogs?limit=1&editors_pick=true' }).body.data.blogs).toEqual([]);
+    expect(seo.handle({ url: '/api/blogs/topics' }).body.data).toEqual({ topics: [] });
     // The gate's /blogs list is unchanged; the SEO modes list the recorded
     // posts a page at a time, as koott-b does (the sitemap reads them).
     expect(plain.handle({ url: '/api/blogs?limit=200' }).body).toEqual({ success: true, data: blogList({ limit: '200' }) });
@@ -197,7 +203,7 @@ describe('member pages (/members-area/<id>/profile)', () => {
   it('404 for an unknown author or a koott-b without 0042; throw on an outage', async () => {
     global.fetch = mockFetch('seo');
     await expect(meta('nobody')).rejects.toEqual(NOT_FOUND);
-    global.fetch = mockFetch(undefined); // no such endpoint
+    global.fetch = jest.fn(async () => json(404, { success: false })); // no such endpoint
     await expect(meta('4e860a11-2ebd-425b-a82d-5d5759d7d67422890')).rejects.toEqual(NOT_FOUND);
     global.fetch = jest.fn(async () => json(502, {}));
     await expect(meta('4e860a11-2ebd-425b-a82d-5d5759d7d67422890')).rejects.toMatchObject({ code: 'content_unavailable' });
