@@ -233,7 +233,10 @@
 .km-stagger > :nth-child(n + 8) { animation-delay: calc(var(--km-stagger) * 4.3); }
 
 /* Accordion / expandable section. Wrap the content in one child:
-   <div class="km-collapse" data-open="true"><div>…</div></div> */
+   <div class="km-collapse" data-open="true"><div>…</div></div>
+   Also opens as the direct child of a react-aria Disclosure ([data-expanded],
+   the Accordion primitive's panel; D7b). Keep padding off that one child: put
+   it on what sits inside it, or it shows while collapsed. */
 .km-collapse {
   display: grid;
   grid-template-rows: 0fr;
@@ -245,10 +248,12 @@
   opacity: 0;
   transition: opacity var(--km-dur-exit) var(--km-ease-out);
 }
-.km-collapse[data-open="true"] {
+.km-collapse[data-open="true"],
+[data-expanded] > .km-collapse {
   grid-template-rows: 1fr;
 }
-.km-collapse[data-open="true"] > * {
+.km-collapse[data-open="true"] > *,
+[data-expanded] > .km-collapse > * {
   opacity: 1;
   transition: opacity var(--km-dur-enter) var(--km-ease-out) 40ms;
 }

@@ -45,11 +45,8 @@
 }
 .trigger[data-disabled] { color: var(--color-k-text-disabled); cursor: default; }
 
-.chevron {
-  flex: none;
-  transition: transform var(--km-dur-popover) var(--km-ease-out);
-}
-.item[data-expanded] .chevron { transform: rotate(180deg); }
+/* Turns 180° on .km-turn (its button carries aria-expanded). */
+.chevron { flex: none; }
 
 /* indicator="plus" (story 7.1): "+" closed, "−" open, in the question's colour. */
 .plus { flex: none; font-size: 24px; line-height: 30px; font-weight: 500; letter-spacing: -0.24px; }
@@ -64,6 +61,3 @@
 }
 .answer > p { margin: 0; }
 
-@media (prefers-reduced-motion: reduce) {
-  .chevron { transition: none; }
-}
