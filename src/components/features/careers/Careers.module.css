@@ -11,7 +11,10 @@
 
 /* The team chips (Figma's chip: 12 / 18, 600 14/21, round; the chosen one forest). */
 .chipsWrap{display:flex;flex-direction:column;align-items:center;gap:20px;}
-.chips.chips{display:flex;flex-wrap:wrap;justify-content:center;align-self:center;gap:8px;padding:0;border-radius:0;background:none;}
+/* One row, as Figma draws it at 402: below that width the row (about 355 px) may run
+   into the section's side padding, centred; only under 360 px does it wrap. */
+.chips.chips{display:flex;flex-wrap:nowrap;justify-content:center;align-self:center;gap:8px;padding:0;border-radius:0;background:none;}
+@media (max-width: 359px){.chips.chips{flex-wrap:wrap;}}
 .chips .chip{
   height:auto;padding:12px 18px;border-radius:999px;background:var(--color-k-surface-quiet);
   font-size:14px;line-height:21px;font-weight:600;color:var(--color-k-text-body);box-shadow:none;
