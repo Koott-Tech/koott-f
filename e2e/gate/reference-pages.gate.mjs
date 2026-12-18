@@ -1208,3 +1208,18 @@ test.describe('Careers', () => {
   }
 });
 
+test.describe('Events', () => {
+  for (const width of WIDTHS) {
+    test(`Events @ ${width}px`, async ({ page, baseURL }) => {
+      const api = await openForCapture(page, { path: '/events', width, appOrigin: baseURL });
+      const anchor = page.getByRole('tab', { name: 'Upcoming' });
+      await anchor.waitFor({ state: 'visible' });
+      await settle(page);
+      const root = await contentArea(page, anchor);
+      expect(api.unmatched, 'calls the mock backend has no fixture for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+      await expect(root).toHaveScreenshot(`events-${width}.png`, platformScreenshotOptions(page));
+    });
+  }
+});
+
