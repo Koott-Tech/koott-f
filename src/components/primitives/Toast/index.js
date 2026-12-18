@@ -1,1 +1,1 @@
-export { ToastRegion, ToastBody, showToast, toastQueue, TOAST_TIMEOUT, default } from './Toast';
+export { ToastRegion, ToastBody, showToast, toastQueue, ExitingToastQueue, TOAST_TIMEOUT, default } from './Toast';

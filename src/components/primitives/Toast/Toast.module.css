@@ -43,6 +43,11 @@
 .live {
   animation: toast-in var(--km-dur-toast) var(--km-ease-out) both;
 }
+/* Leaving (D7b, MO2 gap 16): the queue (ExitingToastQueue) sets data-closing
+   and waits for this to finish before it removes the toast. */
+.live[data-closing] {
+  animation: toast-out var(--km-dur-exit) var(--km-ease-out) both;
+}
 
 .text {
   min-width: 0;
@@ -71,8 +76,14 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(8px); }
+}
+@keyframes toast-fade-in { from { opacity: 0; } }
+@keyframes toast-fade-out { to { opacity: 0; } }
 
-/* Reduced motion: the toast appears at once. */
+/* Reduced motion keeps the fades and drops the movement (MOTION.md rule 7). */
 @media (prefers-reduced-motion: reduce) {
-  .live { animation: none; }
+  .live { animation-name: toast-fade-in; }
+  .live[data-closing] { animation-name: toast-fade-out; }
 }

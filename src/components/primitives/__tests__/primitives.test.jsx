@@ -11,7 +11,7 @@ import { Segment, Segmented, SegmentedList } from '../Segmented';
 import { Stars } from '../Stars';
 import { StatusPill } from '../StatusPill';
 import { Tab, TabList, TabPanel, Tabs } from '../Tabs';
-import { ToastBody, ToastRegion, showToast, toastQueue } from '../Toast';
+import { ExitingToastQueue, ToastBody, ToastRegion, showToast, toastQueue } from '../Toast';
 
 // Story 1.3: the action, display and state parts.
 
@@ -231,6 +231,23 @@ describe('Toast', () => {
     });
     expect(await screen.findByText('Link copied')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
+  test('closing plays the exit first (data-closing), then removes the toast (D7b)', async () => {
+    const queue = new ExitingToastQueue({ maxVisibleToasts: 1 });
+    render(<ToastRegion queue={queue} />);
+    let key;
+    act(() => { key = queue.add({ text: 'Saved' }); });
+    const el = (await screen.findByText('Saved')).closest('[data-k-toast]');
+    let finish;
+    el.getAnimations = () => [{ finished: new Promise((r) => { finish = r; }) }];
+    act(() => { queue.close(key); });
+    expect(el).toHaveAttribute('data-closing');
+    expect(queue.visibleToasts).toHaveLength(1);
+    act(() => { queue.close(key); }); // a second close while leaving is ignored
+    await act(async () => { finish(); });
+    expect(queue.visibleToasts).toHaveLength(0);
+    expect(screen.queryByText('Saved')).toBeNull();
   });
 
   test('ToastBody draws the look without the queue', () => {
