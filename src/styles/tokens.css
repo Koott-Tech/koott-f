@@ -134,6 +134,11 @@
   /* The preloader (D1.1, frames 7858:79899 / 10285:33123); Figma variables there where named. */
   --k-warm-splash-end: #EFEEE2; /* the cream panel's lower third (no variable) */
   --k-warm-neutral-400: #B0AA9B; /* Figma warm-neutral-400: "India's trusted Therapy App" */
+  /* The profile's story ring (D3.2, P2; Figma 10280:28236), read from the drawn ring. */
+  --k-ring-mint: #85DBA8;
+  --k-ring-lime: #B0E55B;
+  --k-ring-yellow: #E3D663;
+  --k-ring-amber: #FFCB6B;
   --k-scrim-0: #1E1E1E00; /* the reel cards' scrim, top */
   --k-scrim-90: #1E1E1EE6; /* the reel cards' scrim, bottom */
   --k-scrim-45: #1E1E1E73; /* the reel cards' duration chip */
@@ -378,7 +383,9 @@
   --k-gradient-panel-mint: linear-gradient(180deg, var(--k-mint-25) 0%, var(--k-mint-75) 55%, var(--k-neutral-0) 100%);
   --k-gradient-splash: linear-gradient(180deg, var(--k-green-950) 0%, var(--k-green-splash) 100%);
   --k-gradient-book-lime: linear-gradient(180deg, var(--k-lime-200) 0%, var(--k-lime-300) 100%);
-  --k-gradient-ring: conic-gradient(from 0deg, var(--color-k-ring-start), var(--color-k-ring-end), var(--color-k-ring-start));
+  /* The story ring as Figma draws it (P2): mint at the top left, through lime and yellow
+     to amber at the lower right, and back the same way, so it has no seam as it turns. */
+  --k-gradient-ring: conic-gradient(from 330deg, var(--k-ring-mint) 0deg, var(--k-ring-lime) 60deg, var(--k-ring-yellow) 120deg, var(--k-ring-amber) 150deg, var(--k-ring-yellow) 190deg, var(--k-ring-lime) 270deg, var(--k-ring-mint) 360deg);
 
   /* ── Blur ── */
   --k-blur-glass-hero: 7.45px; /* the 12 Dec glass button (backdrop-filter: blur()) */

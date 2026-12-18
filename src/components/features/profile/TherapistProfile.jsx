@@ -6,7 +6,7 @@
  * 7981:20859 / 8012:21196. It was profile2/TherapistProfile2 with its injected
  * PROFILE2_CSS; it now reads TherapistProfile.module.css and the tokens.
  *
- *   hero          back and share, the KOOTT watermark, the 150 px photo on its
+ *   hero          back and share, the clover-and-wordmark watermark in glass, the 150 px photo on its
  *                 story ring, name and role; the REG. NO band (not drawn without
  *                 a number)
  *   tabs          Overview / About / Media / Availability: a tap scrolls to the

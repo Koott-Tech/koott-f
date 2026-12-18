@@ -116,9 +116,10 @@
   overflow: hidden;
   isolation: isolate;
 }
-/* The ring: a conic lime→green turning once per 8 s while there are stories not
-   yet watched; warm grey and still once all are, or with none (P3). Only the
-   gradient layer turns (transform), under a 4 px mask. */
+/* The ring: Figma's mint → lime → yellow → amber (--k-gradient-ring, D3.2 P2),
+   turning once per 8 s (km-loop-ring) while there are stories not yet watched;
+   warm grey and still once all are, or with none, and still under reduced
+   motion (motion.css). Only the gradient layer turns (transform), under a 4 px mask. */
 .ring {
   position: absolute;
   inset: 0;
