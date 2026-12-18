@@ -106,7 +106,10 @@ export default function ImageUpload({
         <div className="relative">
           <div className="relative w-full h-48 border border-gray-300 rounded-lg overflow-hidden bg-gray-50">
             <Image
-              src={normalizeImageUrl(previewUrl)}
+              // The picture being uploaded shows as the browser read it (a data: URL);
+              // normalizeImageUrl would turn that into "image/png;base64,…", which
+              // next/image throws on in development and draws broken in production.
+              src={previewUrl.startsWith('data:') ? previewUrl : normalizeImageUrl(previewUrl)}
               alt="Preview"
               fill
               className="object-contain"

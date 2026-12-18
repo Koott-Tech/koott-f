@@ -1,0 +1,437 @@
+{
+  "about": "Story 16.3 (16.3c Assessments), requirement 2: what the Assessment page builder saves. `create` is what e2e/assessments-editor-calls.spec.mjs types into a new page (every field kind: the basic settings with the menu category, the hero with its three bullets, two doctors assigned (one swapped) and cash payment on, text and long text in each section editor, seven image uploads in the order they happen (`uploads`, what the upload answers), list rows added and removed in benefits, types, FAQs, videos and reviews, the three default info cards edited, the selects, the SEO fields, the schema toggle off, the therapists heading from the preview), and `body`, the POST /assessments/admin body as the page sends it, key for key and in order (left_image_url last: the new page's form only gains it from the Images editor). `record` is the richest page the edit screen loads (GET /assessments/admin/:id, every form field filled, in the order the form loads them, plus columns the form does not edit); saved unchanged, the PUT body is its form fields byte for byte. `marketing` is Marketing's new page (slug and hero title only: the rest as the empty form holds it) and the hero title its edit changes.",
+  "create": {
+    "slug_typed": "ADHD Check-in",
+    "slug": "adhd-check-in",
+    "status_label": "Published",
+    "category_label": "Emotional & Behavioral Screening",
+    "menu_order": 2,
+    "hero_title": "ADHD check-in for children",
+    "hero_subtext": "A first look at attention and focus, online with a child psychologist.",
+    "hero_cta_text": "Start with a free call today",
+    "hero_points": [
+      "Licensed child psychologists",
+      "Two online sessions",
+      "A short written summary"
+    ],
+    "doctors": [
+      "Meera Nair",
+      "Arjun Varma",
+      "Lakshmi Pillai"
+    ],
+    "benefits_title": "Why parents choose this check-in",
+    "benefits": [
+      {
+        "title": "Removed benefit",
+        "iconUrl": "https://example.com/icons/x.svg",
+        "description": "This row is removed before saving."
+      },
+      {
+        "title": "A clear next step",
+        "iconUrl": "https://example.com/icons/step.svg",
+        "description": "Know whether a full assessment would help."
+      }
+    ],
+    "types_title": "What the check-in covers",
+    "types": [
+      {
+        "title": "Attention",
+        "description": "Focus at home and in class."
+      },
+      {
+        "title": "Removed type",
+        "description": "This row is removed before saving."
+      }
+    ],
+    "condition_box": {
+      "title": "Worry",
+      "description": "When worry gets in the way",
+      "link": "/assessments/worry-check"
+    },
+    "info_card_title": "Find a child therapist near you",
+    "info_card_link": "/assessments/adhd",
+    "info_card_color": "Purple",
+    "faqs": [
+      {
+        "question": "Removed question?",
+        "answer": "This row is removed before saving."
+      },
+      {
+        "question": "Do I need a referral?",
+        "answer": "No, you can book directly."
+      }
+    ],
+    "videos": [
+      {
+        "title": "What a check-in looks like",
+        "url": "/hero-calm-mobile.mp4",
+        "position": "0"
+      },
+      {
+        "title": "Removed video",
+        "url": "/demo/story-1.mp4"
+      }
+    ],
+    "reviews": [
+      {
+        "author": "Priya, parent",
+        "text": "Quick, clear and kind."
+      },
+      {
+        "author": "Removed author",
+        "text": "This row is removed before saving."
+      }
+    ],
+    "therapists_heading": "Psychologists who run this check-in",
+    "seo_title": "ADHD Check-in for Children | Koott",
+    "seo_description": "An online ADHD check-in for children with Malayali child psychologists.",
+    "seo_keywords": "adhd check, child attention, kids assessment",
+    "og_title": "ADHD check-in with Koott",
+    "og_description": "A first look at attention and focus.",
+    "og_image": "https://koott.in/og/adhd-check.jpg",
+    "canonical_url": "https://koott.in/assessments/adhd-check-in",
+    "robots_label": "No Index, No Follow (Completely hide)",
+    "schema_service_type": "Child ADHD Screening",
+    "uploads": [
+      "/design/service/kochi.webp",
+      "/design/service/face-1.webp",
+      "/design/service/face-2.webp",
+      "/design/service/face-3.webp",
+      "/design/service/face-4.webp",
+      "/design/service/video-how.webp",
+      "/design/service/face-5.webp"
+    ],
+    "body": {
+      "slug": "adhd-check-in",
+      "status": "published",
+      "category": "ebs",
+      "menu_order": 2,
+      "seo_title": "ADHD Check-in for Children | Koott",
+      "seo_description": "An online ADHD check-in for children with Malayali child psychologists.",
+      "seo_keywords": "adhd check, child attention, kids assessment",
+      "og_title": "ADHD check-in with Koott",
+      "og_description": "A first look at attention and focus.",
+      "og_image": "https://koott.in/og/adhd-check.jpg",
+      "canonical_url": "https://koott.in/assessments/adhd-check-in",
+      "robots": "noindex,nofollow",
+      "schema_enabled": false,
+      "schema_service_type": "Child ADHD Screening",
+      "hero_title": "ADHD check-in for children",
+      "hero_subtext": "A first look at attention and focus, online with a child psychologist.",
+      "hero_cta_text": "Start with a free call today",
+      "hero_image_url": "/design/service/kochi.webp",
+      "hero_point_1": "Licensed child psychologists",
+      "hero_point_2": "Two online sessions",
+      "hero_point_3": "A short written summary",
+      "therapists_heading": "Psychologists who run this check-in",
+      "benefits": [
+        {
+          "title": "A clear next step",
+          "description": "Know whether a full assessment would help.",
+          "iconUrl": "https://example.com/icons/step.svg"
+        }
+      ],
+      "types": [
+        {
+          "title": "Attention",
+          "description": "Focus at home and in class."
+        }
+      ],
+      "types_title": "What the check-in covers",
+      "faqs": [
+        {
+          "question": "Do I need a referral?",
+          "answer": "No, you can book directly."
+        }
+      ],
+      "benefits_title": "Why parents choose this check-in",
+      "benefits_image_url": "/design/service/face-1.webp",
+      "right_image_url": "/design/service/face-2.webp",
+      "mobile_image_url": "/design/service/face-4.webp",
+      "condition_boxes": [
+        {
+          "title": "ADHD",
+          "description": "Support for attention and focus challenges",
+          "link": "/assessments/adhd-vanderbilt"
+        },
+        {
+          "title": "Worry",
+          "description": "When worry gets in the way",
+          "link": "/assessments/worry-check"
+        },
+        {
+          "title": "Depression",
+          "description": "Support for mood and emotional wellbeing",
+          "link": "/assessments/child-depression-inventory"
+        }
+      ],
+      "info_cards": [
+        {
+          "icon": "speech-bubble",
+          "iconColor": "purple",
+          "title": "Find a child therapist near you",
+          "description": "Child therapy provides a safe and nurturing space where children can express their feelings, build coping skills, and navigate challenges like anxiety, behavior issues, or school stress.",
+          "cta": "Find a therapist",
+          "ctaLink": "/counselling",
+          "link": "/counselling"
+        },
+        {
+          "icon": "pill",
+          "iconColor": "green",
+          "title": "Get clarity with experts for your child's needs and strengths",
+          "description": "Understanding your child’s strengths and challenges is the key to giving the right support. Child Assessments help identify learning, attention, or emotional concerns like ADHD or autism.",
+          "cta": "Book an assessment",
+          "ctaLink": "/assessments/adhd",
+          "link": "/assessments/adhd"
+        },
+        {
+          "icon": "combination",
+          "iconColor": "purple",
+          "title": "Learn strategies and tools to be a better parent that you always wanted to be",
+          "description": "Parenting doesn’t come with a manual—but with supportive parenting counseling, you can learn effective ways to manage behaviour, communicate better, and understand your child’s emotions.",
+          "cta": "Start parent coaching",
+          "ctaLink": "/better-parenting",
+          "link": "/better-parenting"
+        }
+      ],
+      "videos": [
+        {
+          "title": "What a check-in looks like",
+          "url": "/hero-calm-mobile.mp4",
+          "thumbnailUrl": "/design/service/video-how.webp",
+          "position": 0
+        }
+      ],
+      "reviews": [
+        {
+          "author": "Priya, parent",
+          "text": "Quick, clear and kind.",
+          "avatarUrl": "/design/service/face-5.webp"
+        }
+      ],
+      "assigned_doctor_ids": [
+        "a3f1c2d4-1111-4a6b-9c01-000000000002",
+        "a3f1c2d4-1111-4a6b-9c01-000000000003"
+      ],
+      "allow_cash_payment": true,
+      "left_image_url": "/design/service/face-3.webp"
+    }
+  },
+  "record": {
+    "id": "as-rich",
+    "slug": "autism-screening",
+    "status": "published",
+    "category": "intelligence",
+    "menu_order": 4,
+    "seo_title": "Autism Screening for Children | Koott",
+    "seo_description": "Online autism screening with child psychologists, in Malayalam or English.",
+    "seo_keywords": "autism screening, child development",
+    "og_title": "Autism screening with Koott",
+    "og_description": "A gentle first step.",
+    "og_image": "https://koott.in/og/autism.jpg",
+    "canonical_url": "https://koott.in/assessments/autism-screening",
+    "robots": "noindex,follow",
+    "schema_enabled": false,
+    "schema_service_type": "Autism Screening",
+    "hero_title": "Autism screening for young children",
+    "hero_subtext": "Play-based and online, with a report you can share with school.",
+    "hero_cta_text": "Book a screening call",
+    "hero_image_url": "/design/service/dubai.webp",
+    "hero_point_1": "Child psychologists",
+    "hero_point_2": "Play-based sessions",
+    "hero_point_3": "A report for school",
+    "therapists_heading": "Psychologists who screen for autism",
+    "benefits": [
+      {
+        "title": "Early answers",
+        "description": "Support starts sooner.",
+        "iconUrl": "https://example.com/icons/early.svg"
+      },
+      {
+        "title": "A plan for home",
+        "description": "Ideas you can use this week.",
+        "iconUrl": "https://example.com/icons/home.svg"
+      }
+    ],
+    "types": [
+      {
+        "title": "Communication",
+        "description": "Words, gestures and play."
+      },
+      {
+        "title": "Social play",
+        "description": "Taking turns and sharing."
+      }
+    ],
+    "types_title": "What we look at",
+    "faqs": [
+      {
+        "question": "How old should my child be?",
+        "answer": "From two years."
+      },
+      {
+        "question": "Is it a diagnosis?",
+        "answer": "It is a screening; we tell you if a full assessment would help."
+      }
+    ],
+    "benefits_title": "Why screen early",
+    "benefits_image_url": "/design/service/face-5.webp",
+    "right_image_url": "/design/service/band-sky.webp",
+    "left_image_url": "/design/service/aswathy.webp",
+    "mobile_image_url": "/design/service/face-2.webp",
+    "condition_boxes": [
+      {
+        "title": "Autism",
+        "description": "Screening for young children",
+        "link": "/assessments/autism-screening"
+      },
+      {
+        "title": "Speech",
+        "description": "Late talking",
+        "link": "/assessments/speech"
+      }
+    ],
+    "info_cards": [
+      {
+        "icon": "pill",
+        "iconColor": "green",
+        "title": "Talk to us first",
+        "description": "A free call with our care team.",
+        "cta": "Book a call",
+        "ctaLink": "/get-in-touch",
+        "link": "/get-in-touch"
+      },
+      {
+        "icon": "combination",
+        "iconColor": "blue",
+        "title": "Read about autism",
+        "description": "Our guide for parents.",
+        "cta": "Read the guide",
+        "ctaLink": "/blog",
+        "link": "/blog"
+      }
+    ],
+    "videos": [
+      {
+        "title": "A screening session",
+        "url": "/hero-calm-mobile.mp4",
+        "thumbnailUrl": "/design/service/video-how.webp",
+        "position": 1
+      },
+      {
+        "title": "After the report",
+        "url": "/demo/story-2.mp4",
+        "thumbnailUrl": "/design/service/kochi.webp"
+      }
+    ],
+    "reviews": [
+      {
+        "author": "Leena, parent",
+        "text": "We had answers in two weeks.",
+        "avatarUrl": "/design/service/face-1.webp"
+      },
+      {
+        "author": "Sam, parent",
+        "text": "Gentle with our son.",
+        "avatarUrl": "/design/service/face-3.webp"
+      }
+    ],
+    "assigned_doctor_ids": [
+      "a3f1c2d4-1111-4a6b-9c01-000000000001",
+      "a3f1c2d4-1111-4a6b-9c01-000000000003"
+    ],
+    "allow_cash_payment": true,
+    "assessment_card_title": "Screening overview",
+    "assessment_card_description": "Two play-based sessions online.",
+    "assessment_card_sessions_info": "A report follows within a week.",
+    "created_at": "2026-10-12T08:00:00.000Z",
+    "updated_at": "2026-12-03T10:15:00.000Z"
+  },
+  "marketing": {
+    "slug_typed": "sleep-check",
+    "hero_title": "Sleep check for children",
+    "body": {
+      "slug": "sleep-check",
+      "status": "draft",
+      "category": "",
+      "menu_order": 0,
+      "seo_title": "",
+      "seo_description": "",
+      "seo_keywords": "",
+      "og_title": "",
+      "og_description": "",
+      "og_image": "",
+      "canonical_url": "",
+      "robots": "index,follow",
+      "schema_enabled": true,
+      "schema_service_type": "",
+      "hero_title": "Sleep check for children",
+      "hero_subtext": "",
+      "hero_cta_text": "",
+      "hero_image_url": "",
+      "hero_point_1": "",
+      "hero_point_2": "",
+      "hero_point_3": "",
+      "therapists_heading": "",
+      "benefits": [],
+      "types": [],
+      "types_title": "",
+      "faqs": [],
+      "benefits_title": "",
+      "benefits_image_url": "",
+      "right_image_url": "",
+      "mobile_image_url": "",
+      "condition_boxes": [
+        {
+          "title": "ADHD",
+          "description": "Support for attention and focus challenges",
+          "link": "/assessments/adhd-vanderbilt"
+        },
+        {
+          "title": "Anxiety",
+          "description": "Help managing worry and stress",
+          "link": "/assessments/spence-anxiety-scale"
+        },
+        {
+          "title": "Depression",
+          "description": "Support for mood and emotional wellbeing",
+          "link": "/assessments/child-depression-inventory"
+        }
+      ],
+      "info_cards": [
+        {
+          "icon": "speech-bubble",
+          "iconColor": "purple",
+          "title": "Find licensed therapist to support your child's bigger emotions",
+          "description": "Child therapy provides a safe and nurturing space where children can express their feelings, build coping skills, and navigate challenges like anxiety, behavior issues, or school stress.",
+          "cta": "Find a therapist",
+          "ctaLink": "/counselling",
+          "link": "/counselling"
+        },
+        {
+          "icon": "pill",
+          "iconColor": "green",
+          "title": "Get clarity with experts for your child's needs and strengths",
+          "description": "Understanding your child’s strengths and challenges is the key to giving the right support. Child Assessments help identify learning, attention, or emotional concerns like ADHD or autism.",
+          "cta": "Book an assessment",
+          "ctaLink": "/assessments",
+          "link": "/assessments"
+        },
+        {
+          "icon": "combination",
+          "iconColor": "blue",
+          "title": "Learn strategies and tools to be a better parent that you always wanted to be",
+          "description": "Parenting doesn’t come with a manual—but with supportive parenting counseling, you can learn effective ways to manage behaviour, communicate better, and understand your child’s emotions.",
+          "cta": "Start parent coaching",
+          "ctaLink": "/better-parenting",
+          "link": "/better-parenting"
+        }
+      ],
+      "videos": [],
+      "reviews": [],
+      "assigned_doctor_ids": [],
+      "allow_cash_payment": false
+    },
+    "edit_title": "Autism screening, ages two to six"
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "about": "Story 16.3 (16.3c Better Parenting), requirement 2: what the Better Parenting page builder saves. `create` is what e2e/better-parenting-editor-calls.spec.mjs types into a new page (every field kind: the basic settings, text and long text in each section editor, the six image uploads in the order they happen (`uploads`, what the upload answers), list rows added and removed in benefits, types, FAQs, videos and reviews, the info card's selects, the video selects, the SEO fields, the two toggles turned off, the therapists heading from the preview), and `body`, the POST /better-parenting/admin body as the page sends it, key for key and in order. `record` is the richest page the edit screen loads (GET /better-parenting/admin/:id, every form field filled, in the form's order, non-default toggles and a 0 featured position, plus columns the form does not edit); saved unchanged, the PUT body is its form fields byte for byte.",
+  "create": {
+    "slug_typed": "Calm Bedtimes",
+    "slug": "calm-bedtimes",
+    "status_label": "Published",
+    "menu_order": 3,
+    "hero_title": "Calmer bedtimes for busy families",
+    "hero_subtext": "Simple routines that help children settle at night.",
+    "benefits_title": "What changes at home",
+    "benefits": [
+      { "title": "Fewer battles", "iconUrl": "https://example.com/icons/calm.svg", "description": "Bedtime stops being a nightly argument." },
+      { "title": "Removed benefit", "iconUrl": "https://example.com/icons/x.svg", "description": "This row is removed before saving." },
+      { "title": "More sleep", "iconUrl": "https://example.com/icons/sleep.svg", "description": "Children fall asleep sooner and wake rested." }
+    ],
+    "types_title": "How we work with parents",
+    "types": [
+      { "title": "Removed type", "description": "This row is removed before saving." },
+      { "title": "Coaching calls", "description": "Weekly calls with a child psychologist." }
+    ],
+    "condition_box": { "title": "Sleep", "description": "Help with settling and night waking", "link": "/better-parenting/sleep" },
+    "faqs": [
+      { "question": "How long is each call?", "answer": "Fifty minutes, online." },
+      { "question": "Removed question?", "answer": "This row is removed before saving." },
+      { "question": "Can both parents join?", "answer": "Yes, from one or two devices." }
+    ],
+    "videos_heading": "Parents in their own words",
+    "videos_subheading": "Short clips from our families",
+    "videos_featured_index": "1",
+    "videos": [
+      { "title": "Our evening routine", "url": "/hero-calm-mobile.mp4", "position": "3" },
+      { "title": "Bath, book, bed", "url": "/hero-calm-desktop.mp4" },
+      { "title": "Removed video", "url": "/demo/story-1.mp4" }
+    ],
+    "reviews_heading": "What parents say about bedtime",
+    "reviews": [
+      { "author": "Divya, parent", "text": "Our daughter now asks for her routine." },
+      { "author": "Removed author", "text": "This row is removed before saving." }
+    ],
+    "info_card": { "title": "Not sure where to start?", "description": "Talk to our care team first.", "icon": "Pill", "iconColor": "Green", "cta": "Talk to us", "ctaLink": "/get-in-touch" },
+    "therapists_heading": "Psychologists who work with parents",
+    "seo_title": "Calmer Bedtimes | Better Parenting | Koott",
+    "seo_description": "Parent coaching for calmer bedtimes, online with child psychologists.",
+    "seo_keywords": "bedtime, sleep routine, parenting",
+    "og_title": "Calmer bedtimes with Koott",
+    "og_description": "Simple routines for calmer nights.",
+    "og_image": "https://koott.in/og/bedtime.jpg",
+    "canonical_url": "https://koott.in/better-parenting/calm-bedtimes",
+    "robots_label": "Noindex, Follow (Don't index, but follow links)",
+    "schema_service_type": "Parent Coaching",
+    "blog_teaser_tag": "sleep",
+    "uploads": [
+      "/design/service/kochi.webp",
+      "/design/service/face-1.webp",
+      "/design/service/face-2.webp",
+      "/design/service/face-3.webp",
+      "/design/service/video-how.webp",
+      "/design/service/face-4.webp"
+    ],
+    "body": {
+      "slug": "calm-bedtimes",
+      "status": "published",
+      "menu_order": 3,
+      "seo_title": "Calmer Bedtimes | Better Parenting | Koott",
+      "seo_description": "Parent coaching for calmer bedtimes, online with child psychologists.",
+      "seo_keywords": "bedtime, sleep routine, parenting",
+      "og_title": "Calmer bedtimes with Koott",
+      "og_description": "Simple routines for calmer nights.",
+      "og_image": "https://koott.in/og/bedtime.jpg",
+      "canonical_url": "https://koott.in/better-parenting/calm-bedtimes",
+      "robots": "noindex,follow",
+      "schema_enabled": false,
+      "schema_service_type": "Parent Coaching",
+      "hero_title": "Calmer bedtimes for busy families",
+      "hero_subtext": "Simple routines that help children settle at night.",
+      "hero_cta_text": "",
+      "hero_image_url": "/design/service/kochi.webp",
+      "benefits_title": "What changes at home",
+      "benefits": [
+        { "title": "Fewer battles", "description": "Bedtime stops being a nightly argument.", "iconUrl": "https://example.com/icons/calm.svg" },
+        { "title": "More sleep", "description": "Children fall asleep sooner and wake rested.", "iconUrl": "https://example.com/icons/sleep.svg" }
+      ],
+      "benefits_image_url": "/design/service/face-1.webp",
+      "types_title": "How we work with parents",
+      "types": [
+        { "title": "Coaching calls", "description": "Weekly calls with a child psychologist." }
+      ],
+      "right_image_url": "/design/service/face-2.webp",
+      "mobile_image_url": "/design/service/face-3.webp",
+      "faqs": [
+        { "question": "How long is each call?", "answer": "Fifty minutes, online." },
+        { "question": "Can both parents join?", "answer": "Yes, from one or two devices." }
+      ],
+      "condition_boxes": [
+        { "title": "Sleep", "description": "Help with settling and night waking", "link": "/better-parenting/sleep" },
+        { "title": "Anxiety", "description": "Help managing worry and stress", "link": "/counselling/anxiety-sadness" },
+        { "title": "Depression", "description": "Support for mood and emotional wellbeing", "link": "/counselling/anxiety-sadness" }
+      ],
+      "therapists_heading": "Psychologists who work with parents",
+      "info_cards": [
+        { "title": "Not sure where to start?", "description": "Talk to our care team first.", "icon": "pill", "iconColor": "green", "cta": "Talk to us", "ctaLink": "/get-in-touch", "link": "/get-in-touch" }
+      ],
+      "videos": [
+        { "title": "Our evening routine", "url": "/hero-calm-mobile.mp4", "thumbnailUrl": "/design/service/video-how.webp", "position": 3 },
+        { "title": "Bath, book, bed", "url": "/hero-calm-desktop.mp4", "thumbnailUrl": "" }
+      ],
+      "reviews": [
+        { "author": "Divya, parent", "text": "Our daughter now asks for her routine.", "avatarUrl": "/design/service/face-4.webp" }
+      ],
+      "videos_heading": "Parents in their own words",
+      "videos_subheading": "Short clips from our families",
+      "videos_featured_index": 1,
+      "reviews_heading": "What parents say about bedtime",
+      "blog_teaser_enabled": false,
+      "blog_teaser_tag": "sleep"
+    }
+  },
+  "record": {
+    "id": "bp-rich",
+    "slug": "screen-time",
+    "status": "published",
+    "menu_order": 2,
+    "seo_title": "Screen Time | Better Parenting | Koott",
+    "seo_description": "Parent coaching on screens, sleep and family rules.",
+    "seo_keywords": "screen time, family rules, parenting",
+    "og_title": "Screen time without the fights",
+    "og_description": "Family rules that children keep.",
+    "og_image": "https://koott.in/og/screens.jpg",
+    "canonical_url": "https://koott.in/better-parenting/screen-time",
+    "robots": "index,nofollow",
+    "schema_enabled": false,
+    "schema_service_type": "Family Counselling",
+    "hero_title": "Screen time without the fights",
+    "hero_subtext": "Family rules that children help make, and keep.",
+    "hero_cta_text": "Book a parent call",
+    "hero_image_url": "/design/service/dubai.webp",
+    "benefits_title": "What families notice",
+    "benefits": [
+      { "title": "Calmer evenings", "description": "Less arguing when the tablet goes away.", "iconUrl": "https://example.com/icons/evening.svg" },
+      { "title": "Shared rules", "description": "Everyone knows the plan.", "iconUrl": "https://example.com/icons/rules.svg" }
+    ],
+    "benefits_image_url": "/design/service/face-5.webp",
+    "types_title": "What we cover",
+    "types": [
+      { "title": "Rules and routines", "description": "A screen plan for school days and weekends." },
+      { "title": "Online safety", "description": "Talking with children about what they see." }
+    ],
+    "right_image_url": "/design/service/band-sky.webp",
+    "mobile_image_url": "/design/service/aswathy.webp",
+    "faqs": [
+      { "question": "Is my child too young?", "answer": "We work with parents of children from three to sixteen." },
+      { "question": "Do you ban screens?", "answer": "No. We help you set limits that fit your family." }
+    ],
+    "condition_boxes": [
+      { "title": "Screens", "description": "Limits that stick", "link": "/better-parenting/screen-time" },
+      { "title": "Sleep", "description": "Settling at night", "link": "/better-parenting/sleep" }
+    ],
+    "therapists_heading": "Psychologists for screen-time worries",
+    "info_cards": [
+      { "title": "Talk to us first", "description": "A free call with our care team.", "icon": "speech-bubble", "iconColor": "purple", "cta": "Book a call", "ctaLink": "/get-in-touch", "link": "/get-in-touch" },
+      { "title": "Read our guide", "description": "Ten ideas for screen rules.", "icon": "combination", "iconColor": "blue", "cta": "Read the guide", "ctaLink": "/blog", "link": "/blog" }
+    ],
+    "videos": [
+      { "title": "Our family screen plan", "url": "/hero-calm-mobile.mp4", "thumbnailUrl": "/design/service/video-how.webp", "position": 2 },
+      { "title": "Weekend rules", "url": "/demo/story-2.mp4", "thumbnailUrl": "/design/service/kochi.webp" }
+    ],
+    "reviews": [
+      { "author": "Nisha, parent", "text": "The tablet goes back in the drawer without tears now.", "avatarUrl": "/design/service/face-1.webp" },
+      { "author": "Joseph, parent", "text": "Practical and kind.", "avatarUrl": "/design/service/face-2.webp" }
+    ],
+    "videos_heading": "Families on screen time",
+    "videos_subheading": "Two minutes each",
+    "videos_featured_index": 0,
+    "reviews_heading": "Parents on our coaching",
+    "blog_teaser_enabled": false,
+    "blog_teaser_tag": "screens",
+    "created_at": "2026-11-02T09:30:00.000Z",
+    "updated_at": "2026-12-01T11:00:00.000Z"
+  }
+}
