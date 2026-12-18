@@ -131,6 +131,9 @@
   --k-pink-100: #FFE3ED; /* Figma color-pink-100: the "Couples and marriage" card */
   /* About v3 (story 6.1, frame 10183:13858); read from the frame where Figma names no variable. */
   --k-warm-150: #F2F1E9; /* the big stats' numerals, the advisors' chips, the founder note's band */
+  /* The preloader (D1.1, frames 7858:79899 / 10285:33123); Figma variables there where named. */
+  --k-warm-splash-end: #EFEEE2; /* the cream panel's lower third (no variable) */
+  --k-warm-neutral-400: #B0AA9B; /* Figma warm-neutral-400: "India's trusted Therapy App" */
   --k-scrim-0: #1E1E1E00; /* the reel cards' scrim, top */
   --k-scrim-90: #1E1E1EE6; /* the reel cards' scrim, bottom */
   --k-scrim-45: #1E1E1E73; /* the reel cards' duration chip */

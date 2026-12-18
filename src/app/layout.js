@@ -109,7 +109,7 @@ export default async function RootLayout({ children }) {
         {/* Fonts: self-hosted by next/font (src/styles/fonts.js), so there is no
             fonts.googleapis.com request here. */}
         {/* Preload logo for instant loading screen display */}
-        <link rel="preload" as="image" href="/loader-mark.webp" type="image/webp" />
+        <link rel="preload" as="image" href="/design/logo/clover.svg" type="image/svg+xml" />
         {/* CRITICAL: Script to manage loader - runs only on client side to prevent hydration mismatch */}
         <script
           dangerouslySetInnerHTML={{
@@ -145,8 +145,8 @@ export default async function RootLayout({ children }) {
                 // looked up again when the loader is hidden.
                 let body = document.body;
                 let loader = document.getElementById(LOADER_ID);
-                // No minimum (UX-22, story 14.1): the loader and the preloader only
-                // cover the time the page really needs, on a first visit as on later ones.
+                // The white loader has no minimum (UX-22, story 14.1). The preloader
+                // on the first Home visit keeps a short one (MIN_DISPLAY_TIME, below).
                 
                 // Show loader immediately on every page load/refresh with smooth fade in
                 function showLoader() {
@@ -193,9 +193,16 @@ export default async function RootLayout({ children }) {
                 var HOLD = firstVisit && location.pathname === '/';
                 window.__koottSplashHold = HOLD;
                 if (HOLD) {
+                  /* The wipe (100 ms in, 900 ms long) reads in full before the
+                     curtain lifts: the splash stays at least this long from the
+                     start of the page load (PL3, 18 Dec), even if Home is ready sooner. */
+                  var MIN_DISPLAY_TIME = 1200;
                   var released = false;
                   var release = function() {
                     if (released) return;
+                    var now = 0;
+                    try { now = performance.now(); } catch (e) { /* old browser */ }
+                    if (now < MIN_DISPLAY_TIME) { setTimeout(release, MIN_DISPLAY_TIME - now); return; }
                     released = true;
                     try { performance.mark('koott-splash-release'); } catch (e) { /* old browser */ }
                     hideLoader();
@@ -301,12 +308,11 @@ export default async function RootLayout({ children }) {
             }
             /* ── the loader these pages share (unchanged) ── */
              #initial-loader .loading-logo {
-              /* The tab icon itself — one square mark, so it is the same thing
-                 people see in the browser tab and on a home screen. */
+              /* The new clover (PL3, 18 Dec), the brand mark of the logo. */
               width: 180px;
               height: 180px;
               margin: 0 auto;
-              background-image: url('/loader-mark.webp'); /* 360 px copy of favicon-512.png (14 KB, was 57 KB) */
+              background-image: url('/design/logo/clover.svg');
               background-size: contain;
               background-repeat: no-repeat;
               background-position: center;
@@ -324,84 +330,48 @@ export default async function RootLayout({ children }) {
               }
             }
 
-            /* ── the preloader (Figma "Preloader" 7858:79501) ──
+            /* ── the preloader (Figma 7858:79899 → 10285:33123, PL1–PL3 18 Dec) ──
                Over the loader, on the first visit of a session only. */
             html.splash-done #koott-splash { display: none !important; }
             #koott-splash {
               position: fixed;
               inset: 0;
               z-index: 1000000;
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              justify-content: center;
-              background: #083226;
+              /* Cream, the bottom third darkening (Figma: from 66.7%). */
+              background: linear-gradient(to bottom, var(--k-warm-surface) 66.721%, var(--k-warm-splash-end));
               overflow: hidden;
               transform: translate3d(0, 0, 0);
               will-change: transform;
             }
-            #koott-splash .kl-glow {
+            /* The new logo, clover + wordmark, a little above the middle (Figma:
+               centred at 50% − 28px). */
+            #koott-splash .kl-mark {
               position: absolute;
               left: 50%;
-              bottom: -60px;
-              width: 140%;
-              height: 190px;
-              transform: translateX(-50%);
-              background: #39AC71;
-              filter: blur(120px);
-              opacity: .85;
-              pointer-events: none;
+              top: calc(50% - 28.02px);
+              width: 131.686px;   /* 36.295 + 9.622 gap + 85.769 */
+              height: 36.306px;
+              margin: -18.153px 0 0 -65.843px;
             }
-            #koott-splash .kl-mark {
-              position: relative;
-              width: 153px;
-              height: 51px;
-              /* Figma sits the wordmark a little above the middle of the screen. */
-              margin-top: -34px;
-            }
-            #koott-splash .kl-mark img { display: block; width: 153px; height: 51px; }
-            #koott-splash .kl-mark-base { opacity: .2; }
-            /* The fill: water flows in from the left, its wavy front rippling as it
-               goes, and the faint mark turns bright behind it.
-               Smooth by construction: only transform moves (the compositor runs
-               it, so the page loading underneath can't make it stutter). The water
-               body slides right while the bright wordmark inside it slides left by
-               the same amount, so the letters stay put and only the water moves.
-               The wavy front is a static mask on the water, repeated downwards; the
-               water also drifts up one wave as it goes, so the front ripples. */
-            #koott-splash .kl-mark-wipe {
+            #koott-splash .kl-logo {
               position: absolute;
               inset: 0;
-              overflow: hidden;
+              display: flex;
+              align-items: center;
+              gap: 9.622px;
             }
-            #koott-splash .kl-flow {
-              position: absolute;
-              left: 0;
-              top: 0;
-              width: 177px;   /* the mark's 153 + the wavy front */
-              height: 71px;   /* the mark's 51 + one wave, for the upward drift */
-              -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 177 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0H160Q172 5 160 10T160 20H0Z'/%3E%3C/svg%3E");
-                      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 177 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0H160Q172 5 160 10T160 20H0Z'/%3E%3C/svg%3E");
-              -webkit-mask-size: 177px 20px;
-                      mask-size: 177px 20px;
-              -webkit-mask-repeat: repeat-y;
-                      mask-repeat: repeat-y;
-              transform: translate3d(-177px, 0, 0);
-              will-change: transform;
-              animation: klFlow 2200ms cubic-bezier(.65,0,.35,1) 100ms forwards;
+            #koott-splash .kl-logo img { display: block; max-width: none; flex: none; }
+            /* The fill: a straight left-to-right wipe of the full-colour logo over
+               the faded one (PL1). clip-path only, so the compositor runs it and the
+               page loading underneath can't make it stutter. */
+            #koott-splash .kl-logo-full {
+              clip-path: inset(0 100% 0 0);
+              will-change: clip-path;
+              animation: klWipe 900ms cubic-bezier(.65,0,.35,1) 100ms forwards;
             }
-            #koott-splash .kl-flow img {
-              transform: translate3d(177px, 0, 0);
-              will-change: transform;
-              animation: klFlowMark 2200ms cubic-bezier(.65,0,.35,1) 100ms forwards;
-            }
-            @keyframes klFlow {
-              from { transform: translate3d(-177px, 0, 0); }
-              to   { transform: translate3d(0, -20px, 0); }
-            }
-            @keyframes klFlowMark {
-              from { transform: translate3d(177px, 0, 0); }
-              to   { transform: translate3d(0, 20px, 0); }
+            @keyframes klWipe {
+              from { clip-path: inset(0 100% 0 0); }
+              to   { clip-path: inset(0 0 0 0); }
             }
             /* Fills the splash, so the badge inside keeps its place when the wrap
                is transformed during the outro. */
@@ -410,17 +380,16 @@ export default async function RootLayout({ children }) {
               position: absolute;
               left: 50%;
               bottom: 60px;
-              width: 160px;
-              transform: translateX(-50%);
+              width: 102px;
+              margin-left: -51px;
               display: flex;
               flex-direction: column;
               align-items: center;
               gap: 5px;
               /* There from the first frame; only a short settle, no wait. */
-              opacity: .4;
               animation: klFade 350ms ease-out both;
             }
-            @keyframes klFade { from { opacity: 0; translate: 0 6px; } to { opacity: .4; translate: 0 0; } }
+            @keyframes klFade { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
             #koott-splash .kl-badge-i {
               display: flex;
               align-items: center;
@@ -428,29 +397,29 @@ export default async function RootLayout({ children }) {
               width: 40px;
               height: 40px;
               border-radius: 9999px;
-              background: rgba(255,255,255,.08);
+              /* Figma's xs shadow (1–4% ink) at 40% is not visible: left out. */
+              opacity: .4;
             }
-            #koott-splash .kl-badge-i svg { width: 20px; height: 20px; }
+            #koott-splash .kl-badge-i img { display: block; max-width: none; }
             #koott-splash .kl-badge-t {
-              font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+              font-family: var(--font-figtree, 'Figtree'), ui-sans-serif, system-ui, sans-serif;
               font-size: 14px;
               font-weight: 600;
               line-height: 18px;
-              letter-spacing: 0.01em;
               text-align: center;
-              color: #C9FFDB;
+              color: var(--k-warm-neutral-400);
             }
-            /* The outro, after Swish (justswish.in): the wordmark and badge settle
-               out first, then the whole green panel lifts away like a curtain — quick
-               off the mark, then a long, soft deceleration into the top edge — and
-               the page is simply there underneath, already in place. Transform only,
-               so the compositor runs it while the page finishes hydrating. */
-            #koott-splash .kl-mark, #koott-splash .kl-badge-wrap, #koott-splash .kl-glow {
+            /* The outro, after Swish (justswish.in): the logo and badge settle out
+               first, then the whole cream panel lifts away like a curtain (PL2) —
+               quick off the mark, then a long, soft deceleration into the top edge —
+               and the page is simply there underneath, already in place. Transform
+               and opacity only, so the compositor runs it while the page finishes
+               hydrating. bookedCurtain.js uses the same tokens (motion.css). */
+            #koott-splash .kl-mark, #koott-splash .kl-badge-wrap {
               transition: opacity 320ms cubic-bezier(.23,1,.32,1), transform 420ms cubic-bezier(.23,1,.32,1);
             }
             body.loaded #koott-splash .kl-mark { opacity: 0; transform: translate3d(0, -14px, 0) scale(.97); }
             body.loaded #koott-splash .kl-badge-wrap { opacity: 0; transform: translate3d(0, -10px, 0); }
-            body.loaded #koott-splash .kl-glow { opacity: 0; }
             body.loaded #koott-splash {
               transform: translate3d(0, -100%, 0);
               pointer-events: none;
@@ -465,8 +434,8 @@ export default async function RootLayout({ children }) {
               transition: none !important;
             }
             @media (prefers-reduced-motion: reduce) {
-              #koott-splash .kl-flow, #koott-splash .kl-flow img { animation: none; transform: none; }
-              #koott-splash .kl-badge { animation: none; opacity: .4; }
+              #koott-splash .kl-logo-full { animation: none; clip-path: none; }
+              #koott-splash .kl-badge { animation: none; }
               body.loaded #koott-splash {
                 transform: none; opacity: 0;
                 transition: opacity 300ms ease-out, visibility 0s linear 300ms;
@@ -519,29 +488,30 @@ export default async function RootLayout({ children }) {
         <div id="initial-loader">
           <div className="loading-logo"></div>
         </div>
-        {/* The Koott 2.0 preloader (Figma "Preloader", 7858:79501), over the top
-            of it: the wordmark wipes in left to right, its two dots land in
-            #4FE18B, and a soft green glow sits along the bottom. Shown once per
-            browser session — the script above adds `splash-done` to <html> on
-            every visit after the first, which keeps this out of the page
-            entirely, so moving between pages never brings it back. */}
+        {/* The preloader (Figma 7858:79899 → 10285:33123, PL1–PL3 18 Dec), over the
+            top of it: on cream, the full-colour clover + wordmark wipe in left to
+            right over the faded logo, then the panel lifts like a curtain. Shown
+            once per browser session — the script above adds `splash-done` to
+            <html> on every visit after the first, which keeps this out of the
+            page entirely, so moving between pages never brings it back. */}
         <div id="koott-splash">
-          <div className="kl-glow" aria-hidden="true"></div>
           <div className="kl-mark" role="img" aria-label="Koott">
-            <img className="kl-mark-base" src="/design/home/logo-white.svg" alt="" width={153} height={51} />
-            <span className="kl-mark-wipe">
-              <span className="kl-flow">
-                <img src="/design/home/logo-splash.svg" alt="" width={153} height={51} />
-              </span>
+            <span className="kl-logo kl-logo-faded">
+              <img src="/design/preloader/clover-faded.svg" alt="" width={36.295} height={36.306} style={{ width: 36.295, height: 36.306 }} />
+              <img src="/design/preloader/wordmark-faded.svg" alt="" width={85.769} height={24.974} style={{ width: 85.769, height: 24.974 }} />
+            </span>
+            <span className="kl-logo kl-logo-full">
+              <img src="/design/logo/clover.svg" alt="" width={36.295} height={36.306} style={{ width: 36.295, height: 36.306 }} />
+              <img src="/design/logo/wordmark.svg" alt="" width={85.769} height={24.974} style={{ width: 85.769, height: 24.974 }} />
             </span>
           </div>
           <div className="kl-badge-wrap" aria-hidden="true">
-          <div className="kl-badge">
-            <span className="kl-badge-i">
-              <svg viewBox="0 0 20 20"><path d="M2.5 4.6h7.1M6 3v1.6m2 0c0 3.1-2.4 5.7-5.5 5.7m5.5-5.7c0 1.7-.9 3.3-2.3 4.4M7.3 9.1 5 6.9m5.4 8.2h6.1m-7.3 2.3 4.2-9.1 4.1 9.1" fill="none" stroke="#C9FFDB" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </span>
-            <span className="kl-badge-t">India&rsquo;s trusted Therapy App</span>
-          </div>
+            <div className="kl-badge">
+              <span className="kl-badge-i">
+                <img src="/design/preloader/badge-award.svg" alt="" width={17.459} height={20.433} style={{ width: 17.459, height: 20.433 }} />
+              </span>
+              <span className="kl-badge-t">India&rsquo;s trusted<br />Therapy App</span>
+            </div>
           </div>
         </div>
         {/* No page-wide <Suspense> here: it made every notFound() page stream a
