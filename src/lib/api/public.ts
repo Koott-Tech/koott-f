@@ -19,7 +19,7 @@ import { read } from './read';
 import { request, type RequestOptions } from './request';
 import { TAG, type Tag } from './tags';
 import type {
-  BlogPost, Career, CuratedReviews, Envelope, EventPage, TagOptions, TherapistDetails, TherapistList, TherapistOrder, TherapistPackages,
+  BlogPagination, BlogPost, BlogTopic, Career, CuratedReviews, Envelope, EventPage, TagOptions, TherapistDetails, TherapistList, TherapistOrder, TherapistPackages,
 } from './types';
 
 /** How a server component wants a read cached (all optional; the browser passes nothing). */
@@ -170,14 +170,21 @@ const blogRows = (json: any): BlogPost[] => {
 
 export const blogs = {
   /**
-   * GET /blogs?status&limit&page — the body. `status`, `limit` and `page` are
-   * sent only when given, in that order (as each caller sent them).
+   * GET /blogs?status&limit&page&editors_pick — the body. Each is sent only
+   * when given, in that order (as each caller sent them). `editors_pick: true`
+   * asks for the flagged published posts only (koott-b story 6.4, 0050).
    */
-  list: ({ status, limit, page, headers, ...o }: ReadOptions & { status?: string; limit?: number; page?: number } = {}) =>
-    request<Envelope<{ blogs: BlogPost[]; pagination?: unknown }>>('/blogs', {
+  list: ({ status, limit, page, editorsPick, headers, ...o }: ReadOptions & { status?: string; limit?: number; page?: number; editorsPick?: boolean } = {}) =>
+    request<Envelope<{ blogs: BlogPost[]; pagination?: BlogPagination }>>('/blogs', {
       ...readOptions({ ...o, headers }, TAG.blog),
-      query: { status, limit, page },
+      query: { status, limit, page, editors_pick: editorsPick ? 'true' : undefined },
     }),
+
+  /**
+   * GET /blogs/topics (story 6.4): `{ topics: [{ slug, label, sort_order,
+   * post_count, categories }] }` by sort order; `[]` before 0050.
+   */
+  topics: (o?: ReadOptions) => request<Envelope<{ topics: BlogTopic[] }>>('/blogs/topics', readOptions(o, TAG.blog)),
 
   /** Published posts, newest first; [] on any failure (was lib/blogApi list). */
   async posts({ limit = 200 }: { limit?: number } = {}): Promise<BlogPost[]> {
@@ -281,6 +288,8 @@ export const pages = {
   blogPost: (slug: string) => content(`/blogs/slug/${enc(slug)}`, TAG.blog),
   blogCategory: (slug: string) => content(`/blogs/categories/${enc(slug)}`, TAG.blog),
   blogAuthor: (id: string) => content(`/blogs/authors/${enc(id)}`, TAG.blog),
+  /** GET /blogs/topics/:slug (story 6.4): `{ topic, posts }`; null for an unknown topic. */
+  blogTopic: (slug: string) => content(`/blogs/topics/${enc(slug)}`, TAG.blog),
   career: (slug: string) => content(`/careers/slug/${enc(slug)}`, TAG.careers),
   eventPage: (slug: string, { revalidate = 300 }: { revalidate?: number } = {}) =>
     content(`/event-pages/public/${enc(slug)}`, TAG.events, revalidate),

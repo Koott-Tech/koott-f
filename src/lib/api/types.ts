@@ -160,6 +160,23 @@ export interface BlogPost extends Open {
   content?: string;
 }
 
+/** GET /blogs's `pagination` (koott-b blogController). */
+export interface BlogPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages?: number;
+}
+
+/** One of GET /blogs/topics's `topics` (koott-b story 6.4). */
+export interface BlogTopic {
+  slug: string;
+  label: string;
+  sort_order?: number;
+  post_count?: number;
+  categories?: string[];
+}
+
 export interface Career extends Open {
   id?: string | number;
   slug: string;
