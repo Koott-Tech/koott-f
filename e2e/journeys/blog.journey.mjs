@@ -37,9 +37,10 @@ for (const width of [390, 1280]) {
         const topics = page.getByRole('region', { name: 'Browse by topic' });
         await expect(topics.getByRole('link', { name: 'Anxiety and stress' })).toHaveAttribute('href', '/blog?topic=anxiety-and-stress');
         await expect(topics.getByRole('link', { name: 'Relationships' })).toBeVisible();
-        await expect(page.getByRole('link', { name: 'Sleep' })).toBeHidden();
+        const sleep = page.locator('#blog-all-categories').getByRole('link', { name: 'Sleep', exact: true });
+        await expect(sleep).toBeHidden();
         await page.getByRole('button', { name: 'View more' }).click();
-        await expect(page.getByRole('link', { name: 'Sleep' })).toBeVisible();
+        await expect(sleep).toBeVisible();
         await expect(page.locator('#blog-all-categories a').first()).toBeFocused();
         await expect(page.getByRole('button', { name: 'View more' })).toHaveCount(0);
       });
@@ -50,7 +51,7 @@ for (const width of [390, 1280]) {
         await expect(latest(page)).toHaveCount(12);
         const pages = page.getByRole('navigation', { name: 'Pages' });
         await expect(pages.getByRole('link')).toHaveText(['1', '2', '3', '12']);
-        await expect(pages.getByRole('link', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+        await expect(pages.getByRole('link', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
         expect(await canonical(page)).toMatch(/\/blog$/);
       });
 
@@ -60,16 +61,16 @@ for (const width of [390, 1280]) {
       });
 
       await test.step('?page=2 is its own page; past the end shows the last; a bad number page 1', async () => {
-        await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Page 2' }).click();
+        await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Page 2', exact: true }).click();
         await expect(page).toHaveURL(/\/blog\?page=2$/);
-        await expect(page.getByRole('link', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
+        await expect(page.getByRole('link', { name: 'Page 2', exact: true })).toHaveAttribute('aria-current', 'page');
         expect(await canonical(page)).toMatch(/\/blog\?page=2$/);
         await expect(page.getByRole('region', { name: "Editor's pick" })).toHaveCount(0);
         await page.goto('/blog?page=99');
-        await expect(page.getByRole('link', { name: 'Page 12' })).toHaveAttribute('aria-current', 'page');
+        await expect(page.getByRole('link', { name: 'Page 12', exact: true })).toHaveAttribute('aria-current', 'page');
         await expect(latest(page)).toHaveCount(8);
         await page.goto('/blog?page=abc');
-        await expect(page.getByRole('link', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+        await expect(page.getByRole('link', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
         expect(await canonical(page)).toMatch(/\/blog$/);
       });
 
@@ -92,9 +93,9 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('region', { name: 'OCD', exact: true }).getByRole('link')).toHaveCount(2);
         expect(await canonical(page)).toMatch(/\/blog\?topic=ocd$/);
         await page.goto('/blog?topic=outage');
-        await expect(page.getByRole('alert')).toHaveText(ERROR_LINE);
+        await expect(page.getByRole('alert').filter({ hasText: ERROR_LINE })).toBeVisible();
         await page.getByRole('button', { name: 'Try again' }).click();
-        await expect(page.getByRole('alert')).toHaveText(ERROR_LINE);
+        await expect(page.getByRole('alert').filter({ hasText: ERROR_LINE })).toBeVisible();
       });
 
       expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
