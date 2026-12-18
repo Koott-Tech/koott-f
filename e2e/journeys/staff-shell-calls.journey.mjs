@@ -62,6 +62,11 @@ const sorted = (list) => [...list].sort();
 
 const settle = async (page) => {
   await expect(page.locator('main#admin-main')).toBeVisible();
+  // The shell is ready (access allowed) once it draws the Search button; its ⌘K /
+  // Ctrl+K listener is attached in the effect after that render. Without this the
+  // first press can land before the listener on a slow machine (linux amd64).
+  await expect(page.getByRole('button', { name: 'Search' }).and(page.locator('[aria-keyshortcuts]')).first()).toBeVisible();
+  await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
   await page.waitForLoadState('networkidle').catch(() => {});
 };
 
