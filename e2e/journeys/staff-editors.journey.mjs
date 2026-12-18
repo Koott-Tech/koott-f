@@ -5,6 +5,11 @@
 // with a visible focus ring and a programmatic name, and axe scans the form
 // (scanScreen; the totals are held to axe-baseline.json). At 1280 the form
 // fits too. Then a new job is made with the keyboard alone and saved.
+//
+// 16.3b, the blog editor: the same checks on its bar (page controls, toolbar,
+// Preview, the page's actions), its settings column and its document at 390,
+// the preview's bar (6.2's article under it is the public page, scanned by
+// the blog journeys), and the editor at 1280.
 
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -29,10 +34,16 @@ const SCREENS = [
   ['hr', '/hr/careers/new', 'Create New Job', 26],
 ];
 
-async function open(browser, testInfo, role, size) {
+const { record: BLOG } = JSON.parse(readFileSync(new URL('../support/fixtures/editors/blogs.json', import.meta.url), 'utf8'));
+const BLOGS_API = {
+  'GET /blogs/admin': { blogs: [], pagination: { page: 1, limit: 200, total: 0 } },
+  [`GET /blogs/admin/${BLOG.id}`]: BLOG,
+};
+
+async function open(browser, testInfo, role, size, api = CAREERS_API) {
   const tab = await openAs(browser, testInfo, role, size);
   await tab.page.addInitScript((v) => localStorage.setItem('koott.admin.whatsNew.intro', v), WHATS_NEW_VERSION);
-  tab.setApi(CAREERS_API);
+  tab.setApi(api);
   return tab;
 }
 
@@ -76,7 +87,7 @@ const nameOf = (el) => {
  * button). Each control: its name, and whether moving focus away changes how it
  * looks (its focus ring).
  */
-async function walkForm(page, max = 150) {
+async function walkForm(page, max = 150, scope = '#admin-main form, #admin-main header') {
   const seen = [];
   let prev = null;
   for (let i = 0; i < max; i += 1) {
@@ -88,7 +99,7 @@ async function walkForm(page, max = 150) {
       prev = null;
     }
     const handle = await page.evaluateHandle(() => document.activeElement);
-    const info = await handle.evaluate((el) => ({ inForm: Boolean(el.closest('#admin-main form, #admin-main header')), tag: el.tagName.toLowerCase(), type: el.getAttribute('type') || el.getAttribute('role') || '' }));
+    const info = await handle.evaluate((el, sel) => ({ inForm: Boolean(el.closest(sel)), tag: el.tagName.toLowerCase(), type: el.getAttribute('type') || el.getAttribute('role') || '' }), scope);
     if (!info.inForm) {
       if (seen.length) break;
       continue;
@@ -172,6 +183,97 @@ test('careers editor at 390: a new job made and saved with the keyboard alone', 
     expect(posts[0].body).toMatchObject({
       title: 'Receptionist', description: 'Front desk in Kochi.', responsibilities: 'Greet families\n', employment_type: 'Part-time', is_remote: true, status: 'draft',
     });
+    expect(tab.errors).toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+/* ---- 16.3b: the blog editor ---------------------------------------------- */
+
+/** The blog editor: its bar, its settings column and its document. */
+const BLOG_EDITOR = '#admin-main header, #admin-main aside, #admin-main [data-blog-cms-editor], #admin-main textarea';
+
+/** [path, what the bar shows when it's in, the editor's controls that must take focus (settings shown)] */
+const BLOG_SCREENS = [
+  ['/admin/blogs/new', 'New Post', 30],
+  [`/admin/blogs/${BLOG.id}/edit`, 'Published', 30],
+];
+
+for (const [path, shows, controls] of BLOG_SCREENS) {
+  test(`blog editor ${path} as admin at 390: no sideways scroll, every control by keyboard with a ring and a name, axe`, async ({ browser }, testInfo) => {
+    const tab = await open(browser, testInfo, 'admin', PHONE, BLOGS_API);
+    const { page } = tab;
+    try {
+      await page.goto(path);
+      await expect(page.locator('#admin-main').getByText(shows, { exact: true })).toBeVisible();
+      await expect(page.getByPlaceholder('Post title')).toBeVisible();
+      expect(await noSidewaysScroll(page), 'no sideways page scroll').toBe(true);
+      await page.getByRole('button', { name: 'Show sidebar' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'Settings' })).toBeVisible();
+      expect(await noSidewaysScroll(page), 'no sideways page scroll with the settings shown').toBe(true);
+      await page.locator('#admin-main').focus();
+      const walked = await walkForm(page, 150, BLOG_EDITOR);
+      expect(walked.length, 'every control in the editor takes focus').toBeGreaterThanOrEqual(controls);
+      expect(walked.filter((c) => !c.ring).map((c) => `${c.what} ${c.name}`), 'focused controls show a ring').toEqual([]);
+      expect(walked.filter((c) => !c.name).map((c) => c.what), 'every control has a name').toEqual([]);
+      const kind = path.includes('/edit') ? 'edit' : 'new';
+      await scanSettled(page, `Staff editors · blog ${kind} · 390`);
+      await page.getByRole('button', { name: 'SEO', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'SEO' })).toBeVisible();
+      expect(await noSidewaysScroll(page), 'no sideways page scroll on SEO').toBe(true);
+      await scanSettled(page, `Staff editors · blog ${kind} SEO · 390`);
+      expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+    } finally {
+      await tab.close();
+    }
+  });
+}
+
+test('blog editor preview at 390: opens by keyboard, Close preview takes focus, Escape returns it', async ({ browser }, testInfo) => {
+  const tab = await open(browser, testInfo, 'admin', PHONE, BLOGS_API);
+  const { page } = tab;
+  try {
+    await page.goto(`/admin/blogs/${BLOG.id}/edit`);
+    await expect(page.getByPlaceholder('Post title')).toHaveValue(BLOG.title);
+    const preview = page.getByRole('button', { name: 'Preview', exact: true });
+    await preview.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Post preview' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('article[data-page="blog-post"] h1')).toHaveText(BLOG.title);
+    await expect(page.getByRole('button', { name: 'Close preview' })).toBeFocused();
+    expect(await dialog.locator('[data-public-preview]').evaluate((el) => el.closest('.board-root, main')?.tagName), 'no .board-root between the article and main').toBe('MAIN');
+    expect(await noSidewaysScroll(page)).toBe(true);
+    await scanSettled(page, 'Staff editors · blog preview · 390');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(preview).toBeFocused();
+    expect(tab.errors).toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+test('blog editor at 1280: the bar, the settings and the document fit beside the menu', async ({ browser }, testInfo) => {
+  const tab = await open(browser, testInfo, 'marketing', DESKTOP, BLOGS_API);
+  const { page } = tab;
+  try {
+    for (const [path, shows] of [['/marketing/blogs/new', 'New Post'], [`/marketing/blogs/${BLOG.id}/edit`, 'Published']]) {
+      await page.goto(path);
+      await expect(page.locator('#admin-main').getByText(shows, { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Show sidebar' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'Settings' })).toBeVisible();
+      expect(await noSidewaysScroll(page), `${path}: no sideways page scroll`).toBe(true);
+      // The whole toolbar shows at 1280 (it scrolls inside itself only on narrow screens).
+      const clipped = await page.locator('#admin-main header [role="group"][aria-label="History and inserts"]').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        let box = el.parentElement;
+        while (box && getComputedStyle(box).overflowX === 'visible') box = box.parentElement;
+        return box ? r.right > box.getBoundingClientRect().right + 1 : false;
+      });
+      expect(clipped, `${path}: the toolbar's last group is in view`).toBe(false);
+    }
     expect(tab.errors).toEqual([]);
   } finally {
     await tab.close();

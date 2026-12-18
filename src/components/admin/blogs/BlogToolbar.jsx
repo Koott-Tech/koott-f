@@ -49,7 +49,7 @@ const BLOCK_TYPES = [
 const FONT_SIZES = [12, 14, 16, 18, 20, 24, 32];
 
 /** A toolbar menu: its button and, while open, its options (a listbox of buttons). */
-function ToolMenu({ label, value, open, onToggle, className, menuRef, children }) {
+function ToolMenu({ label, name = label, value, open, onToggle, className, menuRef, children }) {
   return (
     <div className="relative shrink-0" ref={menuRef}>
       <Button
@@ -57,7 +57,7 @@ function ToolMenu({ label, value, open, onToggle, className, menuRef, children }
         size="small"
         trailingIcon={RiArrowDownSLine}
         title={label}
-        aria-label={label}
+        aria-label={name}
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cx('justify-between', open && PRESSED, className)}
@@ -130,6 +130,8 @@ export default function BlogToolbar({ editorRef, state }) {
       </ToolMenu>
       <ToolMenu
         label="Font size"
+        // The name holds the size it shows (axe: label-content-name-mismatch).
+        name={`Font size ${size}`}
         value={size}
         open={sizeOpen}
         menuRef={sizeRef}

@@ -33,7 +33,31 @@ const SCANNED = [
   'components/admin/careers',
   'app/admin/careers',
   'app/hr/careers',
+  // 16.3b: the blog editor (BlogEditorPage beside the list, DocumentStyleEditor
+  // moved in from components/) and its routes
+  'components/admin/blogs',
+  'app/admin/blogs',
+  'app/marketing/(shell)/blogs',
 ];
+
+/*
+ * 16.3b: colours the blog editor writes INTO a post's HTML (inline styles and
+ * classes on the quote, code, divider and highlight it makes). They are the
+ * saved post, not the editor's screen: changing them changes what every post
+ * saves (req 2, held by the DocumentStyleEditor output snapshot). Each is
+ * named here with the file and the exact text; nothing else is let through,
+ * and an entry that no longer matches fails the check below.
+ */
+const WRITTEN_INTO_POSTS = {
+  'components/admin/blogs/DocumentStyleEditor.jsx': [
+    "const QUOTE_STYLE = { borderLeft: '4px solid #d1d5db', color: '#4b5563' };",
+    "const CODE_BACKGROUND = '#f3f4f6';",
+    "const DIVIDER_CSS = 'border: none; border-top: 1px solid #e5e7eb; margin: 1.5rem 0;';",
+    "const SLASH_QUOTE_HTML = '<blockquote class=\"border-l-4 border-gray-300 pl-4 italic my-4\">Quote</blockquote>';",
+    "const SLASH_CODE_HTML = '<pre class=\"bg-gray-100 p-4 rounded-lg overflow-x-auto my-4\"><code>Code block</code></pre>';",
+    "const DEFAULT_HIGHLIGHT = '#fde047';",
+  ],
+};
 
 const PALETTE = 'slate|gray|grey|zinc|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
 const UTILITY = 'bg|text|border|border-[trblxyse]|ring|ring-offset|outline|from|via|to|fill|stroke|divide|shadow|decoration|accent|caret|placeholder';
@@ -64,7 +88,9 @@ function rawColours(list = SCANNED) {
   const hits = [];
   for (const rel of list) {
     for (const f of files(rel)) {
+      const kept = WRITTEN_INTO_POSTS[path.relative(SRC, f)] || [];
       fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        if (kept.includes(line)) return;
         for (const [name, re] of RULES) {
           for (const m of line.matchAll(re)) hits.push(`${path.relative(SRC, f)}:${i + 1} ${name} ${m[0]}`);
         }
@@ -76,6 +102,13 @@ function rawColours(list = SCANNED) {
 
 test('every scanned folder and file exists', () => {
   for (const rel of SCANNED) expect(fs.existsSync(path.join(SRC, rel))).toBe(true);
+});
+
+test('each colour written into posts is still where it is named', () => {
+  for (const [rel, lines] of Object.entries(WRITTEN_INTO_POSTS)) {
+    const source = fs.readFileSync(path.join(SRC, rel), 'utf8').split('\n');
+    for (const line of lines) expect(source).toContain(line);
+  }
 });
 
 test('the daily staff pages use BoardUI colour tokens only', () => {
