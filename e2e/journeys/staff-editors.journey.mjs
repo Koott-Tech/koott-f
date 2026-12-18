@@ -18,6 +18,14 @@
 // Assigned Doctors and SEO editors scanned, the preview (7.2's ServicePage,
 // scanned by the public journeys) shown with no .board-root above it, and the
 // builder at 1280 with the panel beside the preview.
+//
+// 16.3d, the event page editor: the new-page form at 390 (every control, axe),
+// the builder at 390 (the bar and the panel: Back to list, View live, Save
+// changes, Close editor and every field of the always-open sections, axe;
+// Close editor by keyboard shows the preview, 6.3's event page, with no
+// .board-root above it, and Show editor brings the panel back), and both
+// screens as Marketing at 1280 (the panel beside the preview, the way back
+// to Marketing's list).
 
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -384,5 +392,92 @@ test('page builders at 1280: the panel beside the preview, inside the shell', as
     } finally {
       await tab.close();
     }
+  }
+});
+
+/* ---- 16.3d: the event page editor ---------------------------------------- */
+
+const EV = fixture('events');
+const EVENT_API = {
+  'GET /event-pages/admin': { pages: [], pagination: { page: 1, limit: 200, total: 0 } },
+  [`GET /event-pages/admin/${EV.id}`]: EV,
+};
+
+/** The event builder's bar and panel (the preview beside them is the public page). */
+const EVENT_BUILDER = '#admin-main [data-builder-bar], #admin-main aside';
+
+test('event page editor /admin/events-cms/create as admin at 390: no sideways scroll, every control by keyboard with a ring and a name, axe', async ({ browser }, testInfo) => {
+  const tab = await open(browser, testInfo, 'admin', PHONE, EVENT_API);
+  const { page } = tab;
+  try {
+    await page.goto('/admin/events-cms/create');
+    await expect(page.getByRole('heading', { level: 1, name: 'New event page' })).toBeVisible();
+    expect(await noSidewaysScroll(page), 'no sideways page scroll').toBe(true);
+    const walked = await walkForm(page);
+    expect(walked.length, 'every control in the form takes focus').toBeGreaterThanOrEqual(7);
+    expect(walked.filter((c) => !c.ring).map((c) => `${c.what} ${c.name}`), 'focused controls show a ring').toEqual([]);
+    expect(walked.filter((c) => !c.name).map((c) => c.what), 'every control has a name').toEqual([]);
+    await scanSettled(page, 'Staff editors · event page new · 390');
+    expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+test(`event page editor /admin/events-cms/${EV.id}/edit as admin at 390: every control by keyboard, axe, the preview by Close editor`, async ({ browser }, testInfo) => {
+  const tab = await open(browser, testInfo, 'admin', PHONE, EVENT_API);
+  const { page } = tab;
+  try {
+    await page.goto(`/admin/events-cms/${EV.id}/edit`);
+    await expect(page.getByRole('heading', { level: 2, name: 'Event page builder' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Topic', exact: true })).toHaveValue(EV.cms_data.topic);
+    expect(await noSidewaysScroll(page), 'no sideways page scroll').toBe(true);
+    await page.locator('#admin-main').focus();
+    const walked = await walkForm(page, 150, EVENT_BUILDER);
+    expect(walked.length, 'every control in the bar and the panel takes focus').toBeGreaterThanOrEqual(28);
+    expect(walked.filter((c) => !c.ring).map((c) => `${c.what} ${c.name}`), 'focused controls show a ring').toEqual([]);
+    expect(walked.filter((c) => !c.name).map((c) => c.what), 'every control has a name').toEqual([]);
+    await scanSettled(page, 'Staff editors · event page edit · 390');
+
+    // Close editor shows the preview: the public event page, with no .board-root above it.
+    await page.getByRole('button', { name: 'Close editor', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    const show = page.getByRole('button', { name: 'Show editor', exact: true });
+    await expect(show).toBeFocused();
+    const preview = page.locator('#admin-main [data-public-preview]');
+    await expect(preview.locator('[data-k-skin="dec12"] article h1')).toHaveText(EV.cms_data.topic);
+    expect(await preview.evaluate((el) => el.closest('.board-root, main')?.tagName), 'no .board-root between the preview and main').toBe('MAIN');
+    expect(await noSidewaysScroll(page), 'no sideways page scroll on the preview').toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Close editor', exact: true })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2, name: 'Event page builder' })).toBeVisible();
+    expect(tab.errors, 'no uncaught or console errors').toEqual([]);
+  } finally {
+    await tab.close();
+  }
+});
+
+test('event page editor at 1280 as Marketing: the form fits, the panel beside the preview, the way back to Marketing\'s list', async ({ browser }, testInfo) => {
+  const tab = await open(browser, testInfo, 'marketing', DESKTOP, EVENT_API);
+  const { page } = tab;
+  try {
+    await page.goto('/marketing/events-cms/create');
+    await expect(page.getByRole('heading', { level: 1, name: 'New event page' })).toBeVisible();
+    expect(await noSidewaysScroll(page), 'create: no sideways page scroll').toBe(true);
+    await expect(page.getByRole('link', { name: 'Cancel', exact: true })).toHaveAttribute('href', '/marketing/events-cms');
+
+    await page.goto(`/marketing/events-cms/${EV.id}/edit`);
+    const aside = page.getByRole('complementary', { name: 'Event page builder' });
+    await expect(aside).toBeVisible();
+    const preview = page.locator('#admin-main [data-public-preview]');
+    await expect(preview.locator('[data-k-skin="dec12"]')).toBeVisible();
+    expect(await noSidewaysScroll(page), 'edit: no sideways page scroll').toBe(true);
+    const [a, p] = [await aside.boundingBox(), await preview.boundingBox()];
+    expect(p.x, 'the preview sits beside the panel').toBeGreaterThanOrEqual(a.x + a.width - 1);
+    await expect(page.getByRole('link', { name: 'Back to list', exact: true })).toHaveAttribute('href', '/marketing/events-cms');
+    await expect(page.getByRole('button', { name: 'Show editor', exact: true })).toHaveCount(0);
+    expect(tab.errors).toEqual([]);
+  } finally {
+    await tab.close();
   }
 });
