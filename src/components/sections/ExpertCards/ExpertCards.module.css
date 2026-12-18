@@ -1,0 +1,37 @@
+/* ExpertCards (D6.4a): Figma 10456:8135 "Our Experts & What They Do". Colours are tokens only. */
+.section{display:flex;flex-direction:column;align-items:center;gap:28px;padding:72px var(--sp-pad,24px);background:var(--k-neutral-0);scroll-margin-top:72px;}
+.head{display:flex;flex-direction:column;gap:12px;width:100%;max-width:720px;text-align:center;overflow-wrap:break-word;}
+.title{font-size:28px;line-height:34px;font-weight:600;color:var(--k-neutral-900);}
+.subtitle{font-size:16px;line-height:24px;color:var(--k-neutral-600);}
+.cards{display:grid;grid-template-columns:1fr;gap:16px;width:100%;max-width:1100px;margin:0;padding:0;list-style:none;}
+.card{display:flex;flex-direction:column;gap:14px;padding:22px 22px 20px;border-radius:24px;background:var(--k-warm-surface);}
+.top{display:flex;align-items:center;gap:16px;}
+.tile{flex:none;}
+.pillTile,.pillTileSm{display:flex;align-items:center;justify-content:center;flex:none;width:56px;height:56px;border-radius:14px;background:var(--k-cream-100);}
+.pillTileSm{width:48px;height:48px;border-radius:12px;}
+.pill{width:26.25px;height:15.75px;border-radius:26.25px;background:var(--k-amber-400);}
+.pillTileSm .pill{width:22.5px;height:13.5px;}
+.names{display:flex;flex-direction:column;gap:2px;flex:1 0 0;min-width:0;}
+.name{font-size:18px;line-height:24px;font-weight:600;color:var(--k-neutral-900);overflow-wrap:break-word;}
+.note{font-size:14px;line-height:20px;color:var(--k-neutral-600);}
+.text{font-size:14px;line-height:21px;color:var(--k-neutral-600);overflow-wrap:break-word;}
+.divider{height:1px;background:var(--k-neutral-200);}
+.foot{display:flex;align-items:center;gap:12px;margin-top:auto;}
+.price{display:flex;flex-direction:column;gap:2px;flex:1 0 0;min-width:0;}
+.priceLabel{font-size:12px;line-height:16px;color:var(--k-neutral-500);}
+.priceValue{font-size:14px;line-height:30px;color:var(--k-neutral-600);}
+.priceValue strong{font-size:24px;font-weight:700;color:var(--k-neutral-900);}
+.action{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;height:40px;padding:0 20px;border-radius:9999px;
+  border:1px solid var(--k-white-40);background:linear-gradient(180deg,var(--k-lime-200),var(--k-lime-300));
+  box-shadow:inset 0 7px 12.6px var(--k-white-25);
+  font-size:14px;line-height:20px;font-weight:600;color:var(--k-lime-ink);white-space:nowrap;
+}
+.action:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
+
+@media (min-width:768px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (min-width:1024px){
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr));}
+}

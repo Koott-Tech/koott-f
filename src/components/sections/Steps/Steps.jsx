@@ -7,9 +7,17 @@
  *
  *   <Steps title="…" subtitle="…" video={{ src, title }} steps={[{ title, body }]} />
  *
+ * D6.4a (the marketing hubs' "How It Works", Figma 10456:8287, 10457:8213):
+ * `visuals` names each card's picture in order, from 'shapes' (three shape
+ * tiles), 'faces', 'days' and 'still' (default ['faces', 'days', 'still'],
+ * the condition pages'); `tone="warm"` is the hubs' warm band (72 px above and
+ * below, the 28 px heading).
+ *
  * The pictures are decoration (hidden from assistive tech). Drawn nothing
  * without steps.
  */
+import Image from 'next/image';
+import clsx from 'clsx';
 import { VideoCard } from '../VideoCard';
 import styles from './Steps.module.css';
 
@@ -22,8 +30,27 @@ const FACES = [
 ];
 const DAYS = [['Mon', '16'], ['Tue', '17'], ['Wed', '18'], ['Thu', '19']];
 
-function Visual({ index }) {
-  if (index === 0) {
+const SHAPES = [
+  { src: '/design/hubs/step-star.svg', size: 52 },
+  { src: '/design/hubs/step-ring.svg', size: 62 },
+  { src: '/design/hubs/step-half.svg', size: 52 },
+];
+
+export const DEFAULT_VISUALS = ['faces', 'days', 'still'];
+
+function Visual({ kind }) {
+  if (kind === 'shapes') {
+    return (
+      <div className={styles.visual} aria-hidden="true">
+        <div className={styles.shapes}>
+          {SHAPES.map((t) => (
+            <Image key={t.src} src={t.src} alt="" width={t.size} height={t.size} style={{ width: t.size, height: t.size }} unoptimized />
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (kind === 'faces') {
     return (
       <div className={styles.visual} aria-hidden="true">
         <div className={styles.faces}>
@@ -33,7 +60,7 @@ function Visual({ index }) {
       </div>
     );
   }
-  if (index === 1) {
+  if (kind === 'days') {
     return (
       <div className={styles.visual} aria-hidden="true">
         <div className={styles.days}>
@@ -51,10 +78,10 @@ function Visual({ index }) {
   );
 }
 
-export function Steps({ title, subtitle, video, steps = [] }) {
+export function Steps({ title, subtitle, video, steps = [], visuals = DEFAULT_VISUALS, tone }) {
   if (!steps.length) return null;
   return (
-    <section className={styles.section} aria-labelledby="steps-title">
+    <section className={clsx(styles.section, tone === 'warm' && styles.warm)} aria-labelledby="steps-title">
       <div className={styles.head}>
         <h2 id="steps-title" className={styles.title}>{title}</h2>
         {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
@@ -66,7 +93,7 @@ export function Steps({ title, subtitle, video, steps = [] }) {
       <ol className={styles.rail} tabIndex={0} aria-labelledby="steps-title">
         {steps.map((s, i) => (
           <li key={`${s.title}-${i}`} className={styles.card}>
-            <Visual index={i} />
+            <Visual kind={visuals[i] || 'still'} />
             <div className={styles.text}>
               <span className={styles.label}>Step {i + 1}</span>
               <h3 className={styles.stepTitle}>{s.title}</h3>

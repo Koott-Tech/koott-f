@@ -5,6 +5,7 @@ import path from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_FOOTER } from '@/data/footerConfig';
+import { EXPERT_ROLES } from '@/data/experts';
 import { CANCELLATION_RULE } from '@/lib/policy';
 import { DEFAULT_CONTENT, footerContent, footerHref, footerLabel } from '../SiteFooter/footerContent';
 import { isLiveHref } from '../sitePages';
@@ -239,13 +240,15 @@ describe('the mock backend\'s footer fixtures (requirement 6)', () => {
 
 describe('live pages only, and the Locations tags (D1.3)', () => {
   test('today\'s footer: the SEO doc\'s sections with live links; sections with none are left out', () => {
-    expect(DEFAULT_CONTENT.findHelp.map((g) => g.title)).toEqual(['Services', 'Locations', 'Conditions', 'Resources']);
+    expect(DEFAULT_CONTENT.findHelp.map((g) => g.title)).toEqual(['Experts', 'Services', 'Locations', 'Conditions', 'Resources']);
+    // D6.4a: the eight Experts role pages are live.
+    expect(DEFAULT_CONTENT.findHelp[0].links.map((l) => l.href)).toEqual(EXPERT_ROLES.map((r) => `/experts/${r.slug}`));
     const all = [
       ...DEFAULT_CONTENT.findHelp.flatMap((g) => g.links), ...DEFAULT_CONTENT.koott, ...DEFAULT_CONTENT.support,
       ...DEFAULT_CONTENT.legal, ...DEFAULT_CONTENT.policies,
     ];
     for (const l of all) expect(isLiveHref(l.href)).toBe(true);
-    for (const hidden of ['/experts/consultant-psychologist', '/videos', '/locations', '/support-kit']) {
+    for (const hidden of ['/services/individual-therapy', '/videos', '/locations', '/support-kit']) {
       expect(all.some((l) => l.href === hidden)).toBe(false);
     }
   });
@@ -254,7 +257,7 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
     const c = footerContent({
       columns: [
         { heading: 'Resources', links: [{ label: 'Videos', href: '/videos' }, { label: 'Articles', href: '/blog' }] },
-        { heading: 'Experts', links: [{ label: 'Psychiatrists', href: '/experts/psychiatrists?x=1' }] },
+        { heading: 'Services', links: [{ label: 'Psychiatry Care', href: '/services/psychiatry-care?x=1' }] },
       ],
     });
     expect(c.findHelp).toEqual([{ title: 'Resources', links: [{ label: 'Articles', href: '/blog', kind: 'page' }] }]);

@@ -399,6 +399,11 @@
   /* The profile's Book bar (D3.3, P4): white at 82% over a 20 px blur, colour lifted 1.6x. */
   --k-glass-bar-bg: rgba(255, 255, 255, .82);
   --k-glass-bar-filter: blur(20px) saturate(1.6);
+  /* The marketing hubs (D6.4a; Experts 10456:8052, Locations 10457:8038); Figma variables there. */
+  --k-blue-60: #EFF6FE; /* Figma color-blue-50 in those frames: the UAE flag tile */
+  --k-pink-50: #FEF1F6; /* Figma color-pink-50: the UK flag tile */
+  --k-white-25: #FFFFFF40; /* the "Learn More" button's inner light (Figma inset 0 7 12.6) */
+  --k-hub-panel-end: #F5F3E7; /* "Why Choose Koott?" panel's gradient foot (no variable) */
 }
 
 /* ── The 12 Dec skin (story 1.6) ──────────────────────────────────────────

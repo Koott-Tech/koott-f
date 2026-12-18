@@ -13,6 +13,9 @@
  * hospitals, helpline, tiles, link, and from story 7.2 video (a CMS page's
  * video, VideoEmbed) and rows (a list of row links, TopicRow) (BLOCK_KINDS).
  * An unknown kind is skipped.
+ *
+ * D6.4a adds the marketing hubs' kinds: expertCards, whyPanel, and the
+ * hero's `media: { kind: 'team' }` (TeamArt).
  */
 import { Fragment } from 'react';
 import { ContentTeasers } from '@/components/sections/ContentTeasers';
@@ -20,6 +23,7 @@ import { CirclePhoto } from '@/components/sections/CirclePhoto';
 import { ConditionChips } from '@/components/sections/ConditionChips';
 import { CtaBand } from '@/components/sections/CtaBand';
 import { DarkList } from '@/components/sections/DarkList';
+import { ExpertCards } from '@/components/sections/ExpertCards';
 import { FaqSection } from '@/components/sections/FaqSection';
 import { FeaturedTherapistBio } from '@/components/sections/FeaturedTherapistBio';
 import { HelplineCard } from '@/components/sections/HelplineCard';
@@ -34,15 +38,19 @@ import { ShapeCardGrid } from '@/components/sections/ShapeCardGrid';
 import { StatTiles } from '@/components/sections/StatTiles';
 import { Steps } from '@/components/sections/Steps';
 import { SymptomChecklist } from '@/components/sections/SymptomChecklist';
+import { TeamArt } from '@/components/sections/TeamArt';
 import { TextSection } from '@/components/sections/TextSection';
 import { TherapistRow } from '@/components/sections/TherapistRow';
 import { TileGrid } from '@/components/sections/TileGrid';
 import { TopicRow } from '@/components/sections/TopicRow';
 import { VideoCard } from '@/components/sections/VideoCard';
 import { VideoEmbed } from '@/components/sections/VideoEmbed';
+import { WhyPanel } from '@/components/sections/WhyPanel';
 import styles from './ServicePage.module.css';
 
 function heroMedia(media) {
+  // D6.4a: the Experts hub's team photo over the warm curve (Figma 10456:8096).
+  if (media?.kind === 'team') return <TeamArt />;
   if (!media?.src) return null;
   if (media.kind === 'circle') return <CirclePhoto src={media.src} alt={media.alt} />;
   return <VideoCard src={media.src} title={media.title} loading="eager" />;
@@ -62,6 +70,9 @@ const SECTIONS = {
   faq: (p) => <FaqSection {...p} />,
   // D6.3: the location template's "Conditions We Treat" (Figma 10459:8142).
   conditionChips: (p) => <ConditionChips {...p} />,
+  // D6.4a: the Experts hub (10456:8052).
+  expertCards: (p) => <ExpertCards {...p} />,
+  whyPanel: (p) => <WhyPanel {...p} />,
   text: ({ blocks = [], ...p }) => (
     <TextSection {...p}>{blocks.map((b, i) => <Block key={`${b.kind}-${i}`} {...b} />)}</TextSection>
   ),

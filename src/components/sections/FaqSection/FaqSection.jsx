@@ -11,13 +11,18 @@
  *                     so each question is an h2 rather than an h3;
  *                     `label` names the section and the list, `className` goes on the section
  *
+ * `more` (D6.4a): the marketing hubs' "View All FAQs" link under the list
+ * (Figma 10456:8549): { label, href }.
+ *
  * Drawn nothing without items.
  */
+import Image from 'next/image';
+import Link from 'next/link';
 import clsx from 'clsx';
 import { Accordion, AccordionItem } from '@/components/primitives/Accordion';
 import styles from './FaqSection.module.css';
 
-export function FaqSection({ title = 'FAQ’s', intro, items = [], label, className }) {
+export function FaqSection({ title = 'FAQ’s', intro, items = [], label, className, more = null }) {
   if (!items.length) return null;
   const name = label ?? title;
   return (
@@ -35,6 +40,12 @@ export function FaqSection({ title = 'FAQ’s', intro, items = [], label, classN
             </AccordionItem>
           ))}
         </Accordion>
+        {more?.href && more?.label ? (
+          <Link href={more.href} className={styles.more}>
+            <span>{more.label}</span>
+            <Image src="/design/hubs/arrow-right.svg" alt="" width={18} height={18} style={{ width: 18, height: 18 }} unoptimized />
+          </Link>
+        ) : null}
       </div>
     </section>
   );

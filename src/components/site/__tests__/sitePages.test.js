@@ -20,7 +20,8 @@ test('liveOnly keeps links with no flag or live: true, unless their address is a
 test('isLiveHref: false only for the address of a page not live yet (any query, hash or trailing slash)', () => {
   expect(isLiveHref('/videos')).toBe(false);
   expect(isLiveHref('/videos/?a=1#b')).toBe(false);
-  expect(isLiveHref('/experts/consultant-psychologist')).toBe(false);
+  expect(isLiveHref('/experts/consultant-psychologist')).toBe(true); // live since D6.4a
+  expect(isLiveHref('/support-kit')).toBe(false);
   expect(isLiveHref('/blog')).toBe(true);
   expect(isLiveHref('/some-other-page')).toBe(true);
   expect(isLiveHref(null)).toBe(false);

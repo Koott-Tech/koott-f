@@ -1,0 +1,5 @@
+/* TeamArt (D6.4a): Figma 10456:8096. The photo 560 x 252 at (-90, 37) in a 332 px band on a 402 frame,
+   the warm ellipse (900 x 220) over its top edge; centred on wider screens. */
+.art{position:relative;height:332px;width:100%;overflow:hidden;}
+.photo{position:absolute;left:calc(50% - 291.24px);top:36.95px;max-width:none;object-fit:cover;}
+.curve{position:absolute;left:calc(50% - 453.97px);top:-169.35px;max-width:none;}

@@ -11,12 +11,14 @@
  * `title` may be a list of lines (each its own line, as the dark bands break).
  * Drawn nothing without a title. `actionSize="lg"` draws the 54 px pill (a blog
  * post's lime band, Figma 10328:18248; story 6.2).
+ * `actionTone` (D6.4a) overrides the pill's tone: the marketing hubs' dark band
+ * draws a white pill ("Get Guidance", Figma 10456:8559), with `actionSize="lg"`.
  */
 import clsx from 'clsx';
 import { PillLink } from '../PillLink';
 import styles from './CtaBand.module.css';
 
-export function CtaBand({ tone = 'lime', eyebrow, title, text, action, headingLevel = 2, actionSize }) {
+export function CtaBand({ tone = 'lime', eyebrow, title, text, action, headingLevel = 2, actionSize, actionTone }) {
   if (!title || (Array.isArray(title) && !title.length)) return null;
   const H = `h${headingLevel}`;
   const lines = Array.isArray(title) ? title : [title];
@@ -30,7 +32,7 @@ export function CtaBand({ tone = 'lime', eyebrow, title, text, action, headingLe
       </H>
       {texts.map((t, i) => <p key={`${t}-${i}`} className={styles.text}>{t}</p>)}
       {action?.href ? (
-        <PillLink href={action.href} external={action.external} tone={tone === 'lime' ? 'dark' : 'lime'} size={actionSize} className={styles.action}>
+        <PillLink href={action.href} external={action.external} tone={actionTone || (tone === 'lime' ? 'dark' : 'lime')} size={actionSize} className={styles.action}>
           {action.label}
         </PillLink>
       ) : null}

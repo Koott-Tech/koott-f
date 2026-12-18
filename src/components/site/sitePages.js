@@ -18,15 +18,15 @@
  * D6.4 confirms each one when it builds the page.
  */
 export const SITE_PAGES = Object.freeze({
-  // Experts (SEO doc 2a): role pages, D6.4.
-  consultantPsychologist: { href: '/experts/consultant-psychologist', live: false },
-  clinicalPsychologist: { href: '/experts/clinical-psychologist', live: false },
-  coupleTherapist: { href: '/experts/couple-therapist', live: false },
-  psychiatrists: { href: '/experts/psychiatrists', live: false },
-  sexIntimacySpecialist: { href: '/experts/sex-and-intimacy-specialist', live: false },
-  childPsychologists: { href: '/experts/child-psychologists', live: false },
-  parentingSpecialists: { href: '/experts/parenting-specialists', live: false },
-  geriatricSpecialist: { href: '/experts/geriatric-specialist', live: false },
+  // Experts (SEO doc 2a): the role pages, live since D6.4a (app/experts/[role], data/experts).
+  consultantPsychologist: { href: '/experts/consultant-psychologist', live: true },
+  clinicalPsychologist: { href: '/experts/clinical-psychologist', live: true },
+  coupleTherapist: { href: '/experts/couple-therapist', live: true },
+  psychiatrists: { href: '/experts/psychiatrists', live: true },
+  sexIntimacySpecialist: { href: '/experts/sex-and-intimacy-specialist', live: true },
+  childPsychologists: { href: '/experts/child-psychologists', live: true },
+  parentingSpecialists: { href: '/experts/parenting-specialists', live: true },
+  geriatricSpecialist: { href: '/experts/geriatric-specialist', live: true },
   // Locations (2b): Calicut is the Kozhikode page (FT2 sizing).
   calicut: { href: '/best-online-psychologist-in-kozhikode', live: true },
   kochi: { href: '/best-psychologist-in-kochi', live: true },

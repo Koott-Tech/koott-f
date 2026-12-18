@@ -1,4 +1,5 @@
 import { CONDITION_SLUGS } from '@/data/conditions';
+import { EXPERT_ROLES } from '@/data/experts';
 import { KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
 import { publicApi } from '@/lib/api/public';
 import { postHref } from '@/lib/blog/postHref';
@@ -39,6 +40,9 @@ export default async function sitemap() {
     "/privacy-policy",
     "/terms-and-conditions",
     REFUND_PATH,
+    // The Experts hub and its eight role pages (D6.4a).
+    "/experts",
+    ...EXPERT_ROLES.map((r) => `/experts/${r.slug}`),
   ].map(
     (route) => ({
       url: `${baseUrl}${route}`,

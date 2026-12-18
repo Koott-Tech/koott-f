@@ -76,10 +76,10 @@ export const SEEDED_FOOTER = {
   brand: { company: 'Koott Care Pvt. Ltd.', address: ['Mini Bypass Road, Puthiyara', 'Kozhikode, Kerala 673004'], email: 'care@koott.in', phone: '+91 86060 40400', whatsapp: 'https://wa.me/918606040400' },
   columns: [
     { heading: 'Experts', links: [
-      L('Consultant Psychologist', '/experts/consultant-psychologist', false), L('Clinical Psychologist', '/experts/clinical-psychologist', false),
-      L('Couple Therapist', '/experts/couple-therapist', false), L('Psychiatrists', '/experts/psychiatrists', false),
-      L('Sex & Intimacy Specialist', '/experts/sex-and-intimacy-specialist', false), L('Child Psychologists', '/experts/child-psychologists', false),
-      L('Parenting Specialists', '/experts/parenting-specialists', false), L('Geriatric (Elderly) Specialist', '/experts/geriatric-specialist', false),
+      L('Consultant Psychologist', '/experts/consultant-psychologist'), L('Clinical Psychologist', '/experts/clinical-psychologist'),
+      L('Couple Therapist', '/experts/couple-therapist'), L('Psychiatrists', '/experts/psychiatrists'),
+      L('Sex & Intimacy Specialist', '/experts/sex-and-intimacy-specialist'), L('Child Psychologists', '/experts/child-psychologists'),
+      L('Parenting Specialists', '/experts/parenting-specialists'), L('Geriatric (Elderly) Specialist', '/experts/geriatric-specialist'),
     ] },
     { heading: 'Services', links: [
       L('Individual Therapy', '/services/individual-therapy', false), L('Couple Therapy', '/online-couples-therapy'),

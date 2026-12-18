@@ -28,3 +28,29 @@
   .condition .actions{max-width:420px;}
   .title{font-size:40px;line-height:46px;}
 }
+
+/* The marketing hubs (D6.4a; Experts 10456:8053, Locations 10457:8039): centred on the warm band,
+   the copy 48 / 51 apart from the art, the team photo or round art over the white curve. */
+.hub{background:var(--k-warm-surface);padding:48px 0 0;gap:0;}
+.hub .copy{align-items:center;gap:32px;padding:0 var(--sp-pad) 51px;text-align:center;}
+.hub .heading{gap:20px;width:100%;}
+.hub .title{font-size:36px;line-height:41px;font-weight:700;letter-spacing:-0.72px;}
+.hub .subtitle{color:var(--k-forest);}
+.hubCrumbs{display:flex;justify-content:center;line-height:18px;}
+.hubCrumbs ol{justify-content:center;gap:6px;}
+.hubCrumbs li{gap:6px;}
+.hubCrumbs a,.hubCrumbs span{color:var(--k-neutral-500);}
+.hubCrumbs [aria-current]{font-weight:600;color:var(--k-olive-650);}
+.hubActions{display:flex;flex-direction:column;align-items:center;gap:20px;width:100%;}
+.hub .actions{flex-wrap:wrap;justify-content:center;gap:12px;}
+.promises{display:flex;flex-direction:column;gap:10px;width:100%;padding:8px 12px 0;margin:0;list-style:none;text-align:left;}
+.promise{display:flex;align-items:center;gap:10px;font-size:16px;line-height:24px;font-weight:500;color:var(--k-forest);}
+.tick{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:999px;background:var(--k-lime-300);}
+.tickSoft{background:var(--k-lime-200);}
+.hub .media{width:100%;}
+.hub .curve{bottom:-156.78px;margin-left:6.25px;}
+
+@media (min-width:768px){
+  .hub .title{font-size:40px;line-height:46px;}
+  .hub .promises{width:auto;}
+}

@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="62" height="62" viewBox="0 0 62 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Shape tile">
+<rect x="1" y="1" width="60" height="60" rx="14.5" fill="white"/>
+<rect x="1" y="1" width="60" height="60" rx="14.5" stroke="#96CA2C" stroke-width="2"/>
+<path id="Shape / ring" d="M45.5312 31C45.5312 39.0254 39.0254 45.5312 31 45.5312C22.9746 45.5312 16.4688 39.0254 16.4688 31C16.4688 22.9746 22.9746 16.4688 31 16.4688C39.0254 16.4688 45.5312 22.9746 45.5312 31ZM23.7344 31C23.7344 35.0127 26.9873 38.2656 31 38.2656C35.0127 38.2656 38.2656 35.0127 38.2656 31C38.2656 26.9873 35.0127 23.7344 31 23.7344C26.9873 23.7344 23.7344 26.9873 23.7344 31Z" fill="#96CA2C"/>
+</g>
+</svg>

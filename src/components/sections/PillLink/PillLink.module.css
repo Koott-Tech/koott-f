@@ -20,3 +20,8 @@
 .pill[data-focus-visible]{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 .full,.limeFlat{gap:8px;}
 .full :is(img,svg),.limeFlat :is(img,svg){flex:none;}
+/* D6.4a, the marketing hubs: "Explore Our Experts" (Figma 10456:8120, a 1.5 px forest ring on the warm band)
+   and the dark band's white "Get Guidance" (10456:8559). */
+.ghost{background:transparent;color:var(--k-forest);border:1.5px solid var(--k-forest);}
+.ghost.lg{padding:13.5px 26.5px;}
+.white{background:var(--k-neutral-0);color:var(--color-k-text-primary);}

@@ -17,6 +17,9 @@
  * "Join on Google Meet" on the Live card), and PillButton (PillButton.jsx), the
  * same pill as a button (react-aria Button: `onPress`, `isDisabled`) for what happens in place
  * ("View open roles", "Request to join").
+ *
+ * D6.4a (the marketing hubs): the tones `ghost` (no fill, a 1.5 px forest ring:
+ * "Explore Our Experts") and `white` (the dark band's white pill: "Get Guidance").
  */
 import Link from 'next/link';
 import clsx from 'clsx';

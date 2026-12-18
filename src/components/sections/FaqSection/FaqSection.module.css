@@ -7,3 +7,4 @@
 .item.item{border-bottom:1px solid var(--k-neutral-200);}
 .item button{padding:22px 0;gap:16px;font-size:18px;line-height:24px;font-weight:500;color:var(--color-k-text-primary);}
 .item p{padding-bottom:12px;font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.more{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:16px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);text-decoration:underline;text-underline-position:from-font;}
