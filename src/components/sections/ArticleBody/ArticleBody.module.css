@@ -1,0 +1,8 @@
+/* ArticleBody (story 6.1): Phase 1 `.prose` (ds.css). */
+.prose{font-size:16px;line-height:26px;color:var(--color-k-text-body);overflow-wrap:break-word;}
+.prose h2{margin:32px 0 12px;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-0.01em;color:var(--color-k-text-primary);}
+.prose h3{margin:24px 0 8px;font-size:18px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.prose p{margin:0 0 16px;}
+.prose ul{margin:0 0 16px;padding-left:20px;list-style:disc;}
+.prose li{margin-bottom:6px;}
+.prose > :first-child{margin-top:0;}

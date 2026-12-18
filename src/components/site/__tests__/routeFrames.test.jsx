@@ -28,8 +28,13 @@ const frameOf = (Layout) => {
 const PUBLIC = [
   'about-us', 'plans-pricing', 'faq', 'get-in-touch', 'blog', 'jobs', 'career', 'events', 'event-list',
   'counselling', 'assessments', 'better-parenting', '[conditionSlug]',
-  'online-child-psychologist', 'members-area', 'privacy-policy', 'refund-policy',
-  'terms-and-conditions', 'therapy-agreement', 'ads', 'kit', 'conditions',
+  'online-child-psychologist', 'members-area', 'ads', 'kit', 'conditions',
+];
+
+// Story 6.1: the legal pages (and FAQ, Contact as they land) wear a column frame.
+const FRAMED = [
+  ['privacy-policy', 'reading'], ['refund-policy', 'reading'], ['terms-and-conditions', 'reading'],
+  ['therapy-agreement', 'reading'],
 ];
 
 describe('public routes (requirement 8)', () => {
@@ -38,6 +43,16 @@ describe('public routes (requirement 8)', () => {
     expect(type).toBe(PageShell);
     expect(props.children).toBe('content');
     for (const p of ['frame', 'header', 'phoneHeader', 'footer', 'whatsapp', 'legacyPadding', 'backBar']) {
+      expect(props[p]).toBeUndefined();
+    }
+  });
+
+  test.each(FRAMED)('/%s wears the %s frame, with the solid header, footer and WhatsApp (story 6.1)', (segment, frame) => {
+    const { type, props } = frameOf(layout(segment));
+    expect(type).toBe(PageShell);
+    expect(props.children).toBe('content');
+    expect(props.frame).toBe(frame);
+    for (const p of ['header', 'phoneHeader', 'footer', 'whatsapp', 'legacyPadding', 'backBar']) {
       expect(props[p]).toBeUndefined();
     }
   });

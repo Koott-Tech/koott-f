@@ -107,6 +107,14 @@ describe('legacyScope', () => {
     }
   });
 
+  test('the legal pages drop the legacy layer (story 6.1); near-misses keep it', () => {
+    for (const p of ['/privacy-policy', '/terms-and-conditions/', '/refund-policy', '/therapy-agreement']) {
+      expect(isLegacyPath(p)).toBe(false);
+      expect(isReferencePath(p)).toBe(false);
+    }
+    for (const p of ['/privacy-policyx', '/refund-policy/x', '/refundpolicy', '/agreement']) expect(isLegacyPath(p)).toBe(true);
+  });
+
   test('the inline head script agrees with isLegacyPath', () => {
     const script = legacyScopeScript();
     const run = (path) => {

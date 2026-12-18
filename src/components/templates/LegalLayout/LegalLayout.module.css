@@ -1,0 +1,5 @@
+/* LegalLayout (story 6.1): the reading column's page, PageHead then the words,
+   with room before the footer. */
+.root{padding-bottom:56px;color:var(--color-k-text-primary);}
+.body{padding-top:16px;}
+@media (min-width:1024px){ .root{padding-bottom:80px;} }

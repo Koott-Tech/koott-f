@@ -1,0 +1,10 @@
+/* PageHead (story 6.1): Phase 1 `.pagehead` (ds.css): padding 32/8, 56/16 from
+   1024; h1 t-display 600 32/40, 40/48 from 768, -0.02em; the line t-body-lg in
+   the secondary text colour, 620 wide at most; the overline 600 11/16, 0.08em,
+   upper case, in the brand text colour. */
+.head{display:flex;flex-direction:column;gap:12px;padding:32px 0 8px;}
+.overline{margin:0;font-size:11px;line-height:16px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-k-text-brand);}
+.title{margin:0;font-size:32px;line-height:40px;font-weight:600;letter-spacing:-0.02em;color:var(--color-k-text-primary);overflow-wrap:break-word;}
+.lead{margin:0;max-width:620px;font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+@media (min-width:768px){ .title{font-size:40px;line-height:48px;} }
+@media (min-width:1024px){ .head{padding:56px 0 16px;} }

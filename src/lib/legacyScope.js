@@ -51,6 +51,7 @@ export const DS_PATHS = [
   new RegExp(`^\\/(${SERVICE_PAGE_SLUGS.join('|')})\\/?$`),
   /^\/counselling\/?$/, // The Concerns hub (story 7.2)
   /^\/(assessments|better-parenting)(\/[^/]+)?\/?$/, // The CMS indexes and pages, on ServicePage (story 7.2)
+  /^\/(privacy-policy|terms-and-conditions|refund-policy|therapy-agreement)\/?$/, // The legal pages, on LegalLayout (story 6.1)
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */
