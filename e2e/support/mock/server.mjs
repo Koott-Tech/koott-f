@@ -2,6 +2,8 @@
 // components, ISR and `next build`), which page.route can't intercept.
 //
 //   node e2e/support/mock/server.mjs            listens on 127.0.0.1:5999
+//   node e2e/support/mock/server.mjs --mode seo the same with the SEO check's data (the
+//                                               old-address guard, story U1)
 //
 // Playwright starts it first in a config's webServer list (see
 // playwright.gate.config.mjs); GET /health answers once it is up. Calls nothing
@@ -65,7 +67,8 @@ export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = tr
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  startMockServer().then(() => {
+  const at = process.argv.indexOf('--mode');
+  startMockServer({ mode: at > 0 ? process.argv[at + 1] : undefined }).then(() => {
     process.stdout.write(`[mock-backend] listening on http://127.0.0.1:${MOCK_PORT}\n`);
   }, (err) => {
     process.stderr.write(`[mock-backend] could not start: ${err.message}\n`);

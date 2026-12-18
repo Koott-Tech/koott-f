@@ -17,14 +17,16 @@ import { mockAppEnv } from './env.mjs';
 export const appOrigin = (port) => `http://localhost:${port}`;
 
 /**
- * @param {{ port: number, distDir: string, env?: Record<string, string> }} o  distDir: e.g.
- *   '.next-gate' (gitignored); env: extra build settings for this suite only
+ * @param {{ port: number, distDir: string, env?: Record<string, string>, mockMode?: string }} o
+ *   distDir: e.g. '.next-gate' (gitignored); env: extra build settings for this suite
+ *   only; mockMode: the mock's data set ('seo': the SEO check's recorded koott.in
+ *   content too, for the old-address guard; default: the fixed fixtures)
  */
-export function mockedProductionServers({ port, distDir, env = {} }) {
+export function mockedProductionServers({ port, distDir, env = {}, mockMode }) {
   const origin = appOrigin(port);
   return [
     {
-      command: 'node e2e/support/mock/server.mjs',
+      command: `node e2e/support/mock/server.mjs${mockMode ? ` --mode ${mockMode}` : ''}`,
       url: `${MOCK_ORIGIN}/health`,
       reuseExistingServer: false,
       timeout: 30_000,

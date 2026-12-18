@@ -4,175 +4,22 @@
  * that worked before keeps working, either served or by ONE permanent (308)
  * redirect to the page with the same intent.
  *
- * This is the static half of the guard. It loads next.config.mjs's redirects
- * through Next's own loader (load-custom-routes: validation and the built-in
- * trailing-slash rule) and matches them as Next's router does (path-match with
- * the /_next restriction, `has` through matchHas, the Location through
- * prepareDestination), then resolves where each address lands among the
- * src/app page and route files. The runtime half, on a production build, is
+ * This is the static half of the guard: e2e/old-addresses/resolve.mjs answers each
+ * address as Next's own loader and router helpers would, from next.config.mjs and
+ * the src/app files. The runtime half, on a production build, is
  * e2e/old-addresses/old-addresses.guard.mjs.
  */
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
-import { modifyRouteRegex } from 'next/dist/lib/redirect-status';
-import { matchHas, prepareDestination } from 'next/dist/shared/lib/router/utils/prepare-destination';
 import { CONDITION_SLUGS } from '@/data/conditions';
 import { STATIC_PAGE_SLUGS } from '@/data/koottStaticPages';
+import { createResolver, loadRedirects } from '../../e2e/old-addresses/resolve.mjs';
 
 const ROOT = path.resolve(__dirname, '../..');
-
-// ---- the redirect table, as Next loads and matches it ------------------------
-
-/** next.config.mjs's redirects after Next's loader (a build's phase, a test API URL). */
-function loadRedirects() {
-  const code = `
-    const m = await import('./next.config.mjs');
-    const cfg = m.default('phase-production-build');
-    const mod = await import('next/dist/lib/load-custom-routes.js');
-    const load = mod.default.default;
-    const r = await load({ ...cfg, basePath: '', trailingSlash: false, i18n: null, experimental: {} });
-    process.stdout.write(JSON.stringify(r.redirects));`;
-  const out = execFileSync(process.execPath, ['--input-type=module', '-e', code], {
-    cwd: ROOT,
-    env: { PATH: process.env.PATH, NEXT_PUBLIC_API_URL: 'https://api.koott.test/api' },
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  return JSON.parse(out);
-}
-
-const REDIRECTS = loadRedirects().map((r) => ({
-  ...r,
-  match: getPathMatch(r.source, {
-    strict: true,
-    removeUnnamedParams: true,
-    regexModifier: (regex) => (r.internal ? regex : modifyRouteRegex(regex, ['/_next'])),
-  }),
-}));
-
-/** The rules written in next.config.mjs (not Next's own trailing-slash rule). */
-const OWN = REDIRECTS.filter((r) => !r.internal);
-
-/**
- * What the redirect table answers for an address (path + query, percent-encoded as
- * a browser sends it): { status, location, rule } for the first rule that matches,
- * or null when none does and the address goes on to the app's routes.
- */
-function redirectOf(address) {
-  const url = new URL(address, 'http://app.invalid');
-  const query = Object.fromEntries(url.searchParams);
-  const req = { headers: {}, cookies: {} };
-  for (const rule of REDIRECTS) {
-    let params = rule.match(url.pathname);
-    if (params && (rule.has || rule.missing)) {
-      const extra = matchHas(req, query, rule.has, rule.missing);
-      params = extra ? { ...params, ...extra } : false;
-    }
-    if (!params) continue;
-    const { parsedDestination } = prepareDestination({
-      appendParamsToQuery: false, destination: rule.destination, params, query,
-    });
-    const search = new URLSearchParams(parsedDestination.query).toString();
-    return {
-      status: rule.statusCode || (rule.permanent ? 308 : 307),
-      location: `${parsedDestination.pathname}${search ? `?${search}` : ''}${parsedDestination.hash || ''}`,
-      rule: rule.source,
-    };
-  }
-  return null;
-}
-
-// ---- the app's routes ----------------------------------------------------------
-
-/** Every page.* and route.* under src/app, as segment lists (route groups dropped). */
-const ROUTES = (() => {
-  const out = [];
-  const walk = (dir) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) {
-        if (e.name !== '__tests__') walk(p);
-      } else if (/^(page|route)\.(js|jsx|ts|tsx)$/.test(e.name)) {
-        const rel = path.relative(path.join(ROOT, 'src/app'), path.dirname(p)).split(path.sep).filter(Boolean);
-        out.push({ file: path.relative(ROOT, p), segments: rel.filter((s) => !/^\(.*\)$/.test(s)) });
-      }
-    }
-  };
-  walk(path.join(ROOT, 'src/app'));
-  return out;
-})();
-
-const KIND = (seg) => {
-  if (/^\[\[\.\.\..+\]\]$/.test(seg)) return 3; // optional catch-all
-  if (/^\[\.\.\..+\]$/.test(seg)) return 2; // catch-all
-  if (/^\[.+\]$/.test(seg)) return 1; // dynamic
-  return 0; // static
-};
-
-function matchRoute(route, parts) {
-  const segs = route.segments;
-  for (let i = 0; i < segs.length; i += 1) {
-    const kind = KIND(segs[i]);
-    if (kind >= 2) return kind === 3 || parts.length > i;
-    if (i >= parts.length) return false;
-    if (kind === 0 && segs[i] !== parts[i]) return false;
-  }
-  return segs.length === parts.length;
-}
-
-/** The order Next picks among matching routes: segment by segment, static before dynamic before catch-all. */
-const rank = (route) => route.segments.map(KIND);
-const before = (a, b) => {
-  const ra = rank(a);
-  const rb = rank(b);
-  for (let i = 0; i < Math.max(ra.length, rb.length); i += 1) {
-    const x = ra[i] ?? -1;
-    const y = rb[i] ?? -1;
-    if (x !== y) return x - y;
-  }
-  return 0;
-};
-
 const SERVED_SLUGS = new Set([...CONDITION_SLUGS, ...STATIC_PAGE_SLUGS]);
-
-/**
- * Where a path (no redirect) lands: { kind, file } with kind
- *   'page'     a static page or route file,
- *   'data'     a dynamic page that answers when the backend has the record
- *              (proven at runtime by the guard),
- *   'missing'  no file, a portal's not-found catch-all, or a top-level slug
- *              that is no condition or ported page (dynamicParams false).
- */
-function routeOf(address) {
-  const { pathname } = new URL(address, 'http://app.invalid');
-  const parts = pathname.split('/').filter(Boolean).map((s) => {
-    try { return decodeURIComponent(s); } catch { return s; }
-  });
-  const hits = ROUTES.filter((r) => matchRoute(r, parts)).sort(before);
-  const route = hits[0];
-  if (!route) return { kind: 'missing', file: null };
-  const kinds = route.segments.map(KIND);
-  if (kinds.some((k) => k >= 2) && /unknownAddress/.test(route.file)) return { kind: 'missing', file: route.file };
-  if (route.segments.length === 1 && route.segments[0] === '[conditionSlug]') {
-    return { kind: SERVED_SLUGS.has(parts[0]) ? 'page' : 'missing', file: route.file };
-  }
-  return { kind: kinds.some((k) => k > 0) ? 'data' : 'page', file: route.file };
-}
-
-/** An address's whole answer: the redirect chain (at most 5 hops) and where it lands. */
-function answerOf(address) {
-  const hops = [];
-  let at = address;
-  for (let i = 0; i < 5; i += 1) {
-    const r = redirectOf(at);
-    if (!r) break;
-    hops.push(r);
-    at = r.location;
-  }
-  return { hops, lands: at, route: routeOf(at) };
-}
+const { OWN, redirectOf, answerOf } = createResolver({
+  root: ROOT, redirects: loadRedirects(ROOT), servedSlugs: SERVED_SLUGS,
+});
 
 // ---- the rules story U1 adds --------------------------------------------------
 
@@ -291,5 +138,54 @@ describe('/career/<slug> (item 9)', () => {
 describe('the assessment questionnaires are held (user decision 18 Dec: port before go-live)', () => {
   test.each(['/assessments/big-five', '/assessments/dass-21', '/assessments/kalyana-raman'])('%s has no redirect', (p) => {
     expect(redirectOf(p)).toBeNull();
+  });
+});
+
+// ---- every address of the audit (e2e/old-addresses/addresses.json) ------------------
+
+const ROWS = JSON.parse(fs.readFileSync(path.join(ROOT, 'e2e/old-addresses/addresses.json'), 'utf8'));
+const LIVE = JSON.parse(fs.readFileSync(path.join(ROOT, 'e2e/seo/live-urls.json'), 'utf8')).urls;
+/** 308s a route handler answers (not next.config): the row's own route file. */
+const HANDLER_308 = { '/therapist-profile': 'src/app/therapist-profile/route.js' };
+
+describe('every old address answers, as the guard will check it on the build', () => {
+  test('the list holds every koott.in live URL and the audit’s missing rows, once each', () => {
+    const paths = new Set(ROWS.map((r) => r.path));
+    expect(paths.size).toBe(ROWS.length);
+    expect(LIVE.filter((u) => !paths.has(u.url)).map((u) => u.url)).toEqual([]);
+    for (const p of [
+      '/payment/complete', '/api/newsletter/subscribe', '/event-organizer', '/event-organizer/events',
+      '/event-organizer/events-cms', '/event-organizer/events-cms/create', '/admin/wix-discover',
+      '/admin/wix-therapists', '/admin/counselling', '/admin/counselling/create', '/superadmin/counselling',
+      '/dev/blog-editor-test', '/dev/marketing-preview', '/counselling/anxiety-sadness', '/counselling/depression',
+      '/profile/contact',
+    ]) expect([p, paths.has(p)]).toEqual([p, true]);
+  });
+
+  test('the three questionnaires are the only held rows: "port before go-live (deferred-work.md, 18 Dec)"', () => {
+    const held = ROWS.filter((r) => r.hold);
+    expect(held.map((r) => r.path)).toEqual(['/assessments/big-five', '/assessments/dass-21', '/assessments/kalyana-raman']);
+    for (const r of held) expect(r.hold).toBe('port before go-live (deferred-work.md, 18 Dec)');
+  });
+
+  const rows = ROWS.filter((r) => !r.hold);
+  test.each(rows.map((r) => [r.path, r]))('%s', (address, row) => {
+    const { hops, route } = answerOf(address);
+    if (row.expect === 308 && HANDLER_308[address]) {
+      expect(hops).toEqual([]);
+      expect(route.file).toBe(HANDLER_308[address]);
+    } else if (row.expect === 308 && /^\/career\/.*%E2%80%9[34]/i.test(address)) {
+      // The dashed /career addresses: no config hop; the redirect-only route answers.
+      expect(hops).toEqual([]);
+      expect(route.file).toBe('src/app/career/[slug]/route.js');
+      expect(row.to).toBe(address.replace('/career/', '/jobs/'));
+    } else if (row.expect === 308) {
+      expect(hops.map((h) => [h.status, h.location])).toEqual([[308, row.to]]);
+      expect(route.kind).not.toBe('missing');
+    } else {
+      // 200, or /api/payment/result's own 302: no config redirect, a file serves it.
+      expect(hops).toEqual([]);
+      expect(route.kind).not.toBe('missing');
+    }
   });
 });

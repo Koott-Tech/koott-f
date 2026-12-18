@@ -83,3 +83,6 @@ __pycache__/
 # SEO check production build (npm run seo:check)
 /.next-seo/
 /.next-seo-no0041/
+
+# Old-address guard production build (npm run urls:guard, story U1)
+/.next-old-addresses/

@@ -41,7 +41,7 @@ import {
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
 import { validateCoupon } from './fixtures/coupons.mjs';
 import { adminPlans, adminTags, createPlan, publicPlans, retirePlan, updatePlan } from './fixtures/plans.mjs';
-import { inboundLead, workshopRegister } from './fixtures/publicForms.mjs';
+import { inboundLead, newsletterSubscribe, workshopRegister } from './fixtures/publicForms.mjs';
 import { eventPageBySlug, eventPageList, eventRegistration } from './fixtures/events.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
 import {
@@ -229,6 +229,8 @@ export const ROUTES = [
   // The public forms koott-f's own routes relay (story 12.2): the Next server calls these.
   ['POST', '/leads/inbound', (ctx) => inboundLead(ctx)],
   ['POST', '/events/workshop-register', (ctx) => workshopRegister(ctx)],
+  // Story U1: the old same-site newsletter address relays here (app/api/newsletter/subscribe).
+  ['POST', '/newsletter/subscribe', (ctx) => newsletterSubscribe(ctx)],
   // Story 6.3: events in koott-b 6.4's shape, each state (fixtures/events.mjs; a slug it
   // does not have is looked up in koott.in's recorded events), and the signed-in
   // registration (GET / POST / DELETE, kept in state per mock instance).
