@@ -2,13 +2,13 @@
 
 /**
  * Full-screen preview of a blog post in the public article design
- * (BlogArticle), fed from the editor's current state — so drafts can be
+ * (features/blog Article, the 12 Dec post page; story 6.2), fed from the editor's current state — so drafts can be
  * checked before they are published, and what the editor shows is what the
  * site will show.
  */
 
 import { useEffect, useState } from 'react';
-import BlogArticle from '@/components/BlogArticle';
+import { Article } from '@/components/features/blog/Article';
 
 /**
  * "Preview" button for the editor header. `getPost` is called when it is
@@ -73,7 +73,7 @@ export default function BlogPreviewOverlay({ open, post, onClose }) {
           Close preview
         </button>
       </div>
-      <BlogArticle post={post} preview />
+      <Article post={post} />
     </div>
   );
 }

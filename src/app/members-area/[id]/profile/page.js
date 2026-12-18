@@ -3,8 +3,9 @@
  * (story 15.2, criterion 4; epic Decision 2026-12-08: the 25 live URLs answer
  * 200 as the author's page). Live: title "Member Page | Koott", no description,
  * the author's name as the one h1, ProfilePage + ImageObject JSON-LD, and the
- * author's posts. Here the same, with the blog's own listing (no new design):
- * the name and role in its heading, the posts as its cards.
+ * author's posts. Here the same on the 12 Dec frame (story 6.2 requirement 4):
+ * their role over their name (the h1) and their bio, then their posts as the
+ * Blog hub's rows.
  *
  * Data: GET /api/blogs/authors/:slug (koott-b migration 0042 and the koott.in
  * backup); the id in the URL is the author's slug. Unknown author (or a koott-b
@@ -13,7 +14,13 @@
  */
 
 import { notFound } from 'next/navigation';
-import BlogListing from '@/components/BlogListing';
+import { toRows } from '@/components/features/blog/cards';
+import styles from '@/components/features/blog/Blog.module.css';
+import { StateBlock } from '@/components/composites/StateBlock';
+import { PageHead } from '@/components/sections/PageHead';
+import { PostList } from '@/components/sections/PostList';
+import base from '@/components/templates/ServicePage/ServicePage.module.css';
+import { BLOG_COPY } from '@/data/blogHub';
 import { publicApi } from '@/lib/api/public';
 import { decodeSlug } from '@/lib/decodeSlug';
 import { authorProfileJsonLd, authorProfilePath, buildMetadata, JsonLd } from '@/lib/seo';
@@ -25,9 +32,7 @@ export async function generateStaticParams() { return []; }
 async function loadAuthor(id) {
   const data = await publicApi.pages.blogAuthor(decodeSlug(id));
   if (!data?.author?.name) return null;
-  // Post cards show their date from created_at (the /blog list's field).
-  const posts = (data.posts || []).map((p) => ({ ...p, created_at: p.created_at || p.published_at }));
-  return { author: data.author, posts };
+  return { author: data.author, posts: Array.isArray(data.posts) ? data.posts : [] };
 }
 
 export async function generateMetadata({ params }) {
@@ -55,18 +60,14 @@ export default async function MemberProfilePage({ params }) {
   return (
     <>
       <JsonLd data={authorProfileJsonLd(author, posts)} />
-      {/* Header.jsx is position:fixed and reserves no space of its own. */}
-      <div style={{ paddingTop: 64 }}>
-        <BlogListing
-          initialPosts={posts}
-          postsOnly
-          emptyText="No posts yet."
-          heading={{
-            title: author.name,
-            subtitle: author.title || undefined,
-            intro: author.bio || `Everything ${author.name} has written for Koott.`,
-          }}
-        />
+      <div className={base.root} data-k-skin="dec12" data-page="blog-author">
+        <div className={`${styles.column} ${styles.listHead}`}>
+          <PageHead overline={author.title || undefined} title={author.name} lead={author.bio || BLOG_COPY.authorLead(author.name)} />
+        </div>
+        <div className={`${styles.column} ${styles.listBody}`}>
+          {posts.length ? <PostList posts={toRows(posts)} />
+            : <StateBlock state="empty" empty={{ icon: 'file-06', text: BLOG_COPY.authorEmpty }} />}
+        </div>
       </div>
     </>
   );

@@ -24,8 +24,8 @@ const REFERENCE = [
 // A sample of the Wix-port and old-Figma screens, plus near-misses.
 const LEGACY = [
   '/about',
-  '/blog',
-  '/blog/some-post',
+  '/blogs',
+  '/blog/some-post/extra',
   '/book-malayali-psychologists/extra',
   '/pricing',
   '/contact',
@@ -112,6 +112,15 @@ describe('legacyScope', () => {
       expect(isReferencePath(p)).toBe(false);
     }
     for (const p of ['/privacy-policyx', '/refund-policy/x', '/refundpolicy', '/agreement']) expect(isLegacyPath(p)).toBe(true);
+  });
+
+  test('the blog drops the legacy layer (story 6.2); near-misses keep it', () => {
+    for (const p of ['/blog', '/blog/', '/blog/anxiety-vs-stress', '/blog/categories/adhd', '/blog/categories/adhd/', '/members-area/abc-123/profile']) {
+      expect(isLegacyPath(p)).toBe(false);
+    }
+    for (const p of ['/blogs', '/blog/a/b', '/blog/categories/a/b', '/members-area/abc', '/members-area/abc/profile/x']) {
+      expect(isLegacyPath(p)).toBe(true);
+    }
   });
 
   test('About, FAQ and Contact drop the legacy layer (story 6.1)', () => {

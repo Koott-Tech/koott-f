@@ -3,13 +3,13 @@
  *
  * The 144 posts brought over from Wix are stored as a small markdown dialect —
  * "## " and "### " headings, "- " list items, "> " quotes, "![alt](src)" images,
- * a blank line between paragraphs, and inline "[text](url)" links. BlogArticle
+ * a blank line between paragraphs, and inline "[text](url)" links. The post page
  * renders that directly, but the admin editor is a rich-text surface that sets
  * innerHTML, so opening an imported post showed the raw "##" marks and saving
  * would have written them into the page as literal text.
  *
  * Converting on the way into the editor fixes that: a post opens formatted, and
- * once saved it is stored as HTML, which BlogArticle already renders through its
+ * once saved it is stored as HTML, which the post page (lib/blog/blocks) renders through its
  * other path. Posts nobody edits stay exactly as they were imported.
  */
 

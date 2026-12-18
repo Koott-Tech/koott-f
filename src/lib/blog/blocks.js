@@ -7,7 +7,8 @@
  *   `structured_content` blocks  the older block editor (heading, paragraph,
  *                                image, quote, spacer, link, list) and the 12 Dec
  *                                styled blocks (pull_quote, checklist, tips,
- *                                disclaimer: Figma 10312:11462), when a post holds them
+ *                                disclaimer: Figma 10312:11462), when a post holds them;
+ *                                a `cta` block marks where the lime band goes
  *   markdown-ish `content`       imported posts: "## ", "### ", "> ", "- ", ![alt](src)
  *
  * bodyOf(post) → { kind: 'html', html } | { kind: 'blocks', blocks }. A block
@@ -79,6 +80,7 @@ export function fromStructured(blocks) {
       return;
     }
     if (type === 'spacer') return;
+    if (type === 'cta') { out.push({ type: 'cta' }); return; } // where the page's "Talk to a psychologist" band goes
     if (type === 'link') {
       const href = str(b.href).trim();
       if (!href) return;

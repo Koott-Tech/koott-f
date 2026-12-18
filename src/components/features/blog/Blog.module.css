@@ -1,0 +1,26 @@
+/* The blog's pages on the 12 Dec design (story 6.2; Figma 10312:11056, 10312:11462). Sections 24 in, one column, wider from 768. */
+.section{display:flex;flex-direction:column;gap:16px;width:100%;max-width:1120px;margin:0 auto;padding:16px var(--sp-pad, 24px) 48px;}
+.topics{padding:40px var(--sp-pad, 24px) 48px;}
+.latest{gap:0;padding-bottom:24px;}
+.latest > h2{padding-bottom:16px;}
+.pagination{padding:16px var(--sp-pad, 24px) 56px;}
+.heading{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);}
+.more{
+  align-self:center;height:40px;padding:0 24px;border:0;border-radius:999px;background:var(--color-k-action-quiet);
+  font:inherit;font-size:14px;line-height:18px;font-weight:600;color:var(--color-k-text-primary);cursor:pointer;
+}
+.moreRows{padding-top:12px;}
+.moreRows[hidden]{display:none;}
+.noMatch{padding:8px 0;font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.visuallyHidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+/* A post (10312:11462): contents 32 / 8, the body 24 / 48, the people 0 / 48, "Keep reading" on warm 56 / 64. */
+.column{width:100%;max-width:768px;margin:0 auto;padding-left:var(--sp-pad, 24px);padding-right:var(--sp-pad, 24px);}
+.toc{padding-top:32px;padding-bottom:8px;}
+.body{display:flex;flex-direction:column;gap:16px;padding-top:24px;padding-bottom:48px;}
+.people{display:flex;flex-direction:column;gap:15px;padding-bottom:48px;}
+.related{background:var(--color-k-surface-warm);}
+.relatedInner{display:flex;flex-direction:column;gap:16px;padding-top:56px;padding-bottom:64px;}
+/* A category or author page: the crumbs, the head, the posts. */
+.listHead{padding-top:24px;}
+.listBody{padding-bottom:56px;}
+.afterCta{padding-top:48px;}

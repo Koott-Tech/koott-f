@@ -45,7 +45,7 @@ const cut = (s, n) => {
   return `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…`;
 };
 
-/** The first few text blocks as clean HTML (BlogArticle's HTML path). */
+/** The first few text blocks as clean HTML (the post page's HTML path, lib/blog/blocks). */
 function bodyHtml(blocks, n = BODY_BLOCKS) {
   const out = [];
   for (const b of blocks || []) {

@@ -1,21 +1,32 @@
 /**
- * Blog category landing pages — koott.in/blog/categories/<slug> (86 indexed on
- * the live site).
+ * Blog category landing pages, koott.in/blog/categories/<slug> (86 indexed on
+ * the live site), on the 12 Dec frame (story 6.2 requirement 3): "Blog /
+ * {label}", the label and its line, the category's posts as the hub's rows.
  *
  * The category and its posts come from koott-b (GET /api/blogs/categories/:slug,
  * migration 0042 and the koott.in backup, story 15.2). Title and description are
  * the live page's, word for word: its SEO title (the bare label for most, a
- * written one for 16) and its SEO description when it has one. The SEO check
- * holds them to e2e/seo/baseline.json.
+ * written one for 16) and its SEO description when it has one; its h1 is live's
+ * wordmark line, visually hidden (the label shows as the page's h2). The SEO
+ * check and the E6 parity fixture hold them to live.
  *
  * A koott-b without 0042 answers that endpoint 404 (or 5xx while its tables are
  * missing): the page then uses the categories in data/blogCategories.js, with
- * the posts fetched in the browser as before. Unreachable backend: throws
- * (lib/api/public pages), so nothing broken is cached.
+ * the posts picked on the server from GET /blogs (by the category's post slugs
+ * and its label). Unreachable backend: throws (lib/api/public pages), so nothing
+ * broken is cached.
  */
 
 import { notFound } from 'next/navigation';
-import BlogListing from '@/components/BlogListing';
+import { RetryRead } from '@/components/features/blog/RetryRead';
+import { toRows } from '@/components/features/blog/cards';
+import styles from '@/components/features/blog/Blog.module.css';
+import { StateBlock } from '@/components/composites/StateBlock';
+import { Breadcrumb } from '@/components/sections/Breadcrumb';
+import { PageHead } from '@/components/sections/PageHead';
+import { PostList } from '@/components/sections/PostList';
+import base from '@/components/templates/ServicePage/ServicePage.module.css';
+import { BLOG_COPY, POST_COPY } from '@/data/blogHub';
 import { findBlogCategory } from '@/data/blogCategories';
 import { isApiError } from '@/lib/api/errors';
 import { publicApi } from '@/lib/api/public';
@@ -40,13 +51,22 @@ async function loadCategory(rawSlug) {
     // endpoint is what a koott-b without 0042's tables answers.
     if (!isApiError(err) || err.code !== 'content_unavailable' || !(err.status >= 500)) throw err;
   }
-  if (data?.category) {
-    // Post cards show their date from created_at (the /blog list's field).
-    const posts = (data.posts || []).map((p) => ({ ...p, created_at: p.created_at || p.published_at }));
-    return { category: data.category, posts };
-  }
+  if (data?.category) return { category: data.category, posts: Array.isArray(data.posts) ? data.posts : [] };
   const cat = findBlogCategory(slug);
   return cat ? { category: { ...cat, static: true }, posts: null } : null;
+}
+
+/** Without 0042: the category's posts from GET /blogs (its listed slugs, or its label among a post's categories); null on failure. */
+async function staticPosts(cat) {
+  try {
+    const json = await publicApi.blogs.list({ limit: 200, page: 1, revalidate: 300 });
+    const all = (json?.data ?? json)?.blogs || [];
+    const slugs = new Set(cat.posts || []);
+    const label = String(cat.label).toLowerCase();
+    return all.filter((p) => slugs.has(p.slug) || (p.categories || []).some((c) => String(c).toLowerCase() === label));
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }) {
@@ -68,33 +88,21 @@ export default async function BlogCategoryPage({ params }) {
   const { slug } = await params;
   const found = await loadCategory(slug);
   if (!found) notFound();
-  const { category: cat, posts } = found;
+  const cat = found.category;
+  const posts = found.posts ?? await staticPosts(cat);
 
   return (
-    // Header.jsx is position:fixed and reserves no space of its own.
-    <div style={{ paddingTop: 64 }}>
-      {posts ? (
-        <BlogListing
-          initialPosts={posts}
-          postsOnly
-          heading={{
-            title: cat.label,
-            subtitle: 'Mental Health Updates for Kerala',
-            intro: cat.description || `Everything we have written on ${cat.label}.`,
-          }}
-        />
-      ) : (
-        <BlogListing
-          initialCategory={cat.label}
-          extraSlugs={cat.posts}
-          heading={{
-            title: cat.label,
-            subtitle: 'Mental Health Updates for Kerala',
-            intro: cat.description
-              || `Everything we have written on ${cat.label}.`,
-          }}
-        />
-      )}
+    <div className={base.root} data-k-skin="dec12" data-page="blog-category">
+      <h1 className={styles.visuallyHidden}>{BLOG_COPY.h1}</h1>
+      <div className={`${styles.column} ${styles.listHead}`}>
+        <Breadcrumb items={[{ label: POST_COPY.blog, href: '/blog' }, { label: cat.label }]} />
+        <PageHead headingLevel={2} title={cat.label} lead={cat.description || BLOG_COPY.categoryLead(cat.label)} />
+      </div>
+      <div className={`${styles.column} ${styles.listBody}`}>
+        {!posts ? <RetryRead />
+          : posts.length ? <PostList posts={toRows(posts)} />
+            : <StateBlock state="empty" empty={{ icon: 'file-06', text: BLOG_COPY.categoryEmpty }} />}
+      </div>
     </div>
   );
 }

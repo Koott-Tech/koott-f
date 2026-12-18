@@ -1,6 +1,19 @@
+/**
+ * /blog/<slug>, a blog post on the 12 Dec design (story 6.2 requirement 2,
+ * Figma "Article" 10312:11462); koott.in's /post/<slug> moves here with one 308.
+ *
+ * Server-rendered from koott-b's post (with `author` and `category_refs` since
+ * 0042, `verified_by`, `key_points`, `is_editors_pick` since 0050): its text is
+ * in the HTML (lib/sanitizeHtml on the server), with its live title,
+ * description, canonical, Open Graph and BlogPosting JSON-LD as before. An
+ * unknown slug is a real 404; a backend that cannot answer throws (lib/api/public
+ * pages), so the last good copy stays cached, or the site's error screen shows.
+ * "Keep reading" is the two newest other posts of its first category (else the
+ * newest posts), and goes when that read fails.
+ */
 import { notFound } from 'next/navigation';
-import BlogArticle from '@/components/BlogArticle';
-import { BLOG_SAMPLE_POSTS } from '@/data/blogSampleData';
+import { Article } from '@/components/features/blog/Article';
+import { primaryCategory } from '@/lib/blog/articleFields';
 import { publicApi } from '@/lib/api/public';
 import { buildMetadata, blogPostingJsonLd, JsonLd } from '@/lib/seo';
 
@@ -8,19 +21,23 @@ import { buildMetadata, blogPostingJsonLd, JsonLd } from '@/lib/seo';
 export const revalidate = 300;
 export async function generateStaticParams() { return []; }
 
-/**
- * Server-side lookup so title/description/OG are in the HTML, not painted in
- * after hydration (koott.in's /post/<slug> moves here with one 308). koott-b's
- * post answer, with `author` and `category_refs` since 0042 and without them
- * before. A post the backend does not have falls back to the sample posts while
- * the CMS is empty, else null (404). A backend that cannot answer throws
- * (lib/api/public pages): nothing broken is cached.
- */
 async function loadPost(slug) {
   const data = await publicApi.pages.blogPost(slug);
   const post = data?.blog || data;
-  if (post?.title) return post;
-  return BLOG_SAMPLE_POSTS.find((p) => p.slug === slug) || null;
+  return post?.title ? post : null;
+}
+
+/** Up to three posts to choose "Keep reading" from; [] when koott-b cannot say. */
+async function loadRelated(post) {
+  const others = (list) => (Array.isArray(list) ? list.filter((p) => p?.slug && p.slug !== post.slug) : []);
+  const category = primaryCategory(post);
+  if (category?.slug) {
+    const data = await publicApi.pages.blogCategory(category.slug).catch(() => null);
+    const posts = others(data?.posts);
+    if (posts.length) return posts;
+  }
+  const json = await publicApi.blogs.list({ limit: 3, page: 1, revalidate: 300 }).catch(() => null);
+  return others((json?.data ?? json)?.blogs);
 }
 
 export async function generateMetadata(props) {
@@ -43,13 +60,11 @@ export default async function BlogPostPage(props) {
   const params = await props.params;
   const post = await loadPost(params.slug);
   if (!post) notFound();
+  const related = await loadRelated(post);
   return (
     <>
       <JsonLd data={blogPostingJsonLd(post, `/blog/${post.slug}`)} />
-      {/* The post is already loaded here for the metadata and the JSON-LD.
-          Handing it to the component renders the article in the first HTML
-          instead of fetching the same row again after hydration. */}
-      <BlogArticle slug={params.slug} post={post} />
+      <Article post={post} related={related} />
     </>
   );
 }

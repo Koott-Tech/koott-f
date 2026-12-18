@@ -1,9 +1,11 @@
 /**
  * Story 6.2: the blog's pure parts. The server-side sanitiser (a post's text is
  * in the server HTML), the hub's numbered pages, the contents list, the post's
- * people and extras with and without koott-b 6.4's fields, the body shapes and
- * the date.
+ * people and extras with and without koott-b 6.4's fields, the body shapes, the
+ * date, and the fonts the old blog loaded.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { sanitizeHtmlString, sanitizeHtml } from '@/lib/sanitizeHtml';
 import { PER_PAGE, parsePage, clampPage, pageHref, pageItems } from '@/lib/blog/page';
 import { headingId, htmlText, tocFromHtml, tocFromBlocks } from '@/lib/blog/toc';
@@ -174,5 +176,18 @@ describe('dates', () => {
     expect(formatBlogDate('2026-09-01T20:00:00Z')).toBe('2 Sep 2026');
     expect(formatBlogDate('nope')).toBe('');
     expect(formatBlogDate(null)).toBe('');
+  });
+});
+
+describe('fonts', () => {
+  it('no file in src/ loads the old blog fonts (Work Sans, Mulish, Jost)', () => {
+    const root = path.resolve(__dirname, '../../..');
+    const hits = [];
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== '__tests__') walk(p); } else if (/\.(js|jsx|ts|tsx|css)$/.test(e.name) && /Work[ +]Sans|Mulish|\bJost\b/.test(fs.readFileSync(p, 'utf8'))) hits.push(path.relative(root, p));
+    });
+    walk(path.join(root, 'src'));
+    expect(hits).toEqual([]);
   });
 });

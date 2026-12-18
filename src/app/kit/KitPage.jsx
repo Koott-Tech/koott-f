@@ -24,6 +24,7 @@ import { AccountKit } from './AccountKit';
 import { HubPartsKit } from './HubPartsKit';
 import { ServicePageKit } from './ServicePageKit';
 import { ContentKit } from './ContentKit';
+import { BlogKit } from './BlogKit';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -346,6 +347,7 @@ export default function KitPage() {
     <ServicePageKit />
     <HubPartsKit />
     <ContentKit />
+    <BlogKit />
     </>
   );
 }

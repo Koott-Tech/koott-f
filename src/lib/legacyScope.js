@@ -55,6 +55,8 @@ export const DS_PATHS = [
   /^\/faq\/?$/, // FAQ, on PageHead and FaqSection (story 6.1)
   /^\/get-in-touch\/?$/, // Contact, on ContactChannels and the form card (story 6.1)
   /^\/about-us\/?$/, // About v3, on ServicePage's base (story 6.1)
+  /^\/blog(\/[^/]+|\/categories\/[^/]+)?\/?$/, // The Blog hub, its posts and categories, on ServicePage's base (story 6.2)
+  /^\/members-area\/[^/]+\/profile\/?$/, // A blog author's page (story 6.2)
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */

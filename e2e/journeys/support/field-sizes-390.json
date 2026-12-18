@@ -36,7 +36,7 @@
     "textarea Your message": 16
   },
   "blog": {
-    "input[email] Enter your email here *": 17.0625
+    "input[search] Search articles": 16
   },
   "kit": {
     "input[radio] 1 star": 16,
