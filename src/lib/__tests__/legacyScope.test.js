@@ -93,7 +93,16 @@ describe('legacyScope', () => {
       expect(isLegacyPath(`/${slug}/`)).toBe(false);
       expect(isReferencePath(`/${slug}`)).toBe(false);
     }
-    for (const p of ['/anxiety-treatment/x', '/anxiety-treatmentx', '/xanxiety-treatment', '/business/extra', '/counselling']) {
+    for (const p of ['/anxiety-treatment/x', '/anxiety-treatmentx', '/xanxiety-treatment', '/business/extra', '/counselling/x']) {
+      expect(isLegacyPath(p)).toBe(true);
+    }
+  });
+
+  test('the Concerns hub and the CMS indexes and pages drop the legacy layer (story 7.2); near-misses keep it', () => {
+    for (const p of ['/counselling', '/counselling/', '/assessments', '/assessments/adhd-test', '/better-parenting', '/better-parenting/calm-homes/']) {
+      expect(isLegacyPath(p)).toBe(false);
+    }
+    for (const p of ['/counsellingx', '/assessments/a/b', '/better-parentingx', '/admin/assessments/create']) {
       expect(isLegacyPath(p)).toBe(true);
     }
   });

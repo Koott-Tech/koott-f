@@ -49,6 +49,8 @@ export const DS_PATHS = [
   /^\/profile\/(profile|packages|receipts|reports)\/?$/, // The four account sub-pages, on the account chassis (story 5.1)
   // The 66 condition, city and other ported pages, on ServicePage (story 7.1).
   new RegExp(`^\\/(${SERVICE_PAGE_SLUGS.join('|')})\\/?$`),
+  /^\/counselling\/?$/, // The Concerns hub (story 7.2)
+  /^\/(assessments|better-parenting)(\/[^/]+)?\/?$/, // The CMS indexes and pages, on ServicePage (story 7.2)
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */
