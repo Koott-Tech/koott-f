@@ -1,0 +1,167 @@
+{
+  "about": "Story 16.3 (16.3d Event pages), requirement 2: what the event page editor saves. `create` is what the e2e spec types into a new event page (the title that fills the slug and SEO fields, then the slug, status and SEO fields typed over); `record` is the richest event page the edit screen loads (GET /event-pages/admin/:id: every row column the form edits and a cms_data tree with every key the editor and the public page read, already in the shape mergeWorkshopEventCms gives it, so a save without a change sends it back as it came); `edit` is what the edit spec changes (every field kind: selects, text, long text, the image upload, an image URL typed, the event mode that shows the location field, the materials list with one added by upload and one removed). e2e/events-editor-calls.spec.mjs asserts the request bodies field by field.",
+  "create": {
+    "title": "Calm Mornings Workshop",
+    "auto_slug": "calm-mornings-workshop",
+    "auto_seo_title": "Calm Mornings Workshop | Events",
+    "auto_seo_description": "Join Calm Mornings Workshop on MyKoott. Workshop details, schedule, and registration.",
+    "slug_typed": "  Calm Mornings Kochi  ",
+    "slug": "calm-mornings-kochi",
+    "status": "published",
+    "status_label": "Published",
+    "seo_title": "Calm Mornings for families in Kochi | Koott",
+    "seo_description": "A one-hour parent and child workshop on calmer school mornings."
+  },
+  "record": {
+    "id": "ep-rich",
+    "slug": "big-feelings-at-home",
+    "status": "published",
+    "seo_title": "Big Feelings at Home | Koott Events",
+    "seo_description": "A parent and child workshop on naming and sharing big feelings at home.",
+    "canonical_url": "https://www.koott.in/events/big-feelings-at-home",
+    "created_at": "2026-11-02T05:30:00.000Z",
+    "updated_at": "2026-12-01T09:15:00.000Z",
+    "cms_data": {
+      "registerEventSlug": "big-feelings-at-home-2026",
+      "sessionJoinUrl": "https://meet.example.test/big-feelings",
+      "topic": "Big Feelings at Home",
+      "speaker": "Irene Cherian",
+      "date": "Sat, 16 January 2027",
+      "time": "11:00 AM IST",
+      "method": "Hybrid",
+      "posterUrl": "/events/summer-workshop-hero.png",
+      "heroImageUrl": "/events/summer-workshop-hero.png",
+      "heroImageAlt": "A parent and child talking at the kitchen table",
+      "hero": {
+        "eyebrow": "Koott Winter Workshops 2027",
+        "title": "Big Feelings at Home",
+        "body": "Speaker: Irene Cherian"
+      },
+      "eventListCard": {
+        "category": "Family Workshop",
+        "title": "Big Feelings at Home",
+        "description": "Speaker: Irene Cherian",
+        "organizer": "Koott",
+        "scheduleText": "Sat, 16 January 2027 at 11:00 AM IST",
+        "imageUrl": "/events/summer-workshop-hero.png"
+      },
+      "ticketCard": {
+        "admitLabel": "ADMIT ONE",
+        "seriesLine": "Koott · Winter 2027",
+        "sessionTitle": "Big Feelings at Home",
+        "datetimeLine": "Sat, 16 January 2027 · 11:00 AM IST · Hybrid",
+        "sessionPassLabel": "Session pass",
+        "priceLabel": "₹300",
+        "registerCta": "Register",
+        "helperText": "You'll get a confirmation on WhatsApp and email."
+      },
+      "whatIsThis": {
+        "eyebrow": "Workshop Format",
+        "title": "What is this?",
+        "body": "A one-hour session for parents and children together, with games and role-plays.",
+        "bullets": [
+          { "iconKey": "Heart", "text": "Name the feeling before the reaction." },
+          { "iconKey": "MessageCircle", "text": "Practise a calm way to ask for help." }
+        ]
+      },
+      "speakers": {
+        "eyebrow": "Meet the speakers",
+        "heading": "Panelists for this session",
+        "autoAdvanceMs": 8000,
+        "items": [
+          {
+            "name": "Irene Cherian",
+            "designation": "Child Psychologist",
+            "experience": "8+ years experience",
+            "image": "/events/summer-workshop-family-at-home.jpg",
+            "details": "Works with children and parents on everyday emotional skills.",
+            "languages": "English, Malayalam",
+            "focus": "Emotional regulation",
+            "style": "Warm and activity-based"
+          }
+        ]
+      },
+      "whyItMatters": {
+        "eyebrow": "Why it matters",
+        "heading": "Why this workshop matters",
+        "body": "Small moments at home shape how children share what they feel.",
+        "outcomeCards": [
+          { "iconKey": "Clock", "title": "Calmer evenings", "body": "Fewer shut-downs after school." },
+          { "iconKey": "Layers", "title": "Shared words", "body": "A family language for feelings." }
+        ],
+        "ctaLabel": "Learn more"
+      },
+      "whoCanJoin": {
+        "heading": "Who can join?",
+        "badge": "Age 7-12",
+        "columns": [
+          { "label": "Primary attendees", "body": "Parents with their children aged 7 to 12" },
+          { "label": "Best suited for", "body": "Families with frequent after-school meltdowns" }
+        ]
+      },
+      "sessionBanner": {
+        "passLabel": "Session pass",
+        "strikePrice": "₹600",
+        "priceLarge": "₹300",
+        "badgeText": "Half price this edition",
+        "title": "Big Feelings at Home",
+        "subtitle": "One-session parent-child workshop ticket.",
+        "details": [
+          { "label": "Date", "value": "Sat, 16 January 2027" },
+          { "label": "Time", "value": "11:00 AM IST" },
+          { "label": "Format", "value": "Hybrid" }
+        ],
+        "ctaText": "Register Now"
+      },
+      "takeBack": {
+        "title": "What You'll Take Back",
+        "body": "Tools you can use the same evening.",
+        "items": [
+          { "iconKey": "Heart", "text": "A feelings check-in card" },
+          { "iconKey": "Users", "text": "A five-minute family routine" }
+        ]
+      },
+      "reviews": {
+        "title": "What families said after this event",
+        "items": [
+          { "author": "Meera", "text": "My son used the check-in card the same night.", "avatarUrl": "/testimonialgirl.png" }
+        ]
+      },
+      "registerModal": {
+        "title": "Reserve your spot",
+        "subtitle": ""
+      },
+      "eventMode": "hybrid",
+      "eventLocation": "Koott Studio, Kochi",
+      "materials": [
+        { "name": "Feelings check-in card.pdf", "url": "https://files.example.test/check-in-card.pdf" },
+        { "name": "Family routine.pptx", "url": "https://files.example.test/family-routine.pptx" }
+      ],
+      "certificateTemplateUrl": "/events/summer-workshop-family-at-home.jpg",
+      "certificateText": "This certifies that {{participant_name}} took part in Big Feelings at Home."
+    }
+  },
+  "edit": {
+    "status": "draft",
+    "status_label": "Draft",
+    "canonical_url": "",
+    "seo_title": "Big Feelings at Home, Kochi | Koott Events",
+    "seo_description": "Name and share big feelings at home: a parent and child workshop in Kochi.",
+    "topic": "Big Feelings, Calm Homes",
+    "speaker": "Irene Cherian and Sreerag Babu",
+    "date": "Sat, 23 January 2027",
+    "time": "10:30 AM IST",
+    "method": "Offline",
+    "poster_uploaded_url": "https://files.example.test/uploads/poster-big-feelings.webp",
+    "hero_image_url": "/events/summer-workshop-family-at-home.jpg",
+    "register_event_slug": "big-feelings-calm-homes-2027",
+    "event_mode": "offline",
+    "event_mode_label": "Offline",
+    "event_location": "Koott Studio, Panampilly Nagar, Kochi",
+    "session_join_url": "https://meet.example.test/calm-homes",
+    "material_uploaded": { "name": "Calm homes handout.pdf", "url": "https://files.example.test/uploads/calm-homes-handout.pdf" },
+    "material_removed": "Family routine.pptx",
+    "certificate_template_url": "https://files.example.test/uploads/certificate-blank.png",
+    "certificate_text": "{{participant_name}} completed Big Feelings, Calm Homes with Koott."
+  }
+}
