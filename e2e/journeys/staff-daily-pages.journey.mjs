@@ -35,6 +35,12 @@ const ROUTES = [
   ['finance', '/finance/doctors/p1', DOCTOR, 'Session breakdown'],
 ];
 
+/** Scan once nothing is moving (a drawer or modal fading in would be measured half-drawn). */
+async function scanSettled(page, name) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 }).catch(() => {});
+  await scanScreen(page, name);
+}
+
 /** The page is no wider than the screen (a table may scroll inside its frame). */
 const noSidewaysScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
@@ -66,7 +72,7 @@ for (const [role, path, api, shows] of ROUTES) {
       const rings = await focusRings(tab.page);
       expect(rings.length, 'controls in the page take focus').toBeGreaterThan(0);
       expect(rings.filter((f) => !f.ring).map((f) => f.what), 'focused controls show a ring').toEqual([]);
-      await scanScreen(tab.page, `Staff daily · ${path} (${role}) · 390`);
+      await scanSettled(tab.page, `Staff daily · ${path} (${role}) · 390`);
       expect(tab.errors, 'no uncaught or console errors').toEqual([]);
     } finally {
       await tab.close();
@@ -83,12 +89,12 @@ test('at 390: a task\'s drawer, a new task, the receipts\' forms and a user\'s d
     await expect(page.getByRole('dialog', { name: 'Call Asha about her package' })).toBeVisible();
     await expect(page.getByText('She prefers evening calls.')).toBeVisible();
     expect(await noSidewaysScroll(page)).toBe(true);
-    await scanScreen(page, 'Staff daily · task drawer · 390');
+    await scanSettled(page, 'Staff daily · task drawer · 390');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /New task/ }).click();
     await expect(page.getByPlaceholder(/What needs doing/)).toBeVisible();
     expect(await noSidewaysScroll(page)).toBe(true);
-    await scanScreen(page, 'Staff daily · new task · 390');
+    await scanSettled(page, 'Staff daily · new task · 390');
   } finally {
     await tab.close();
   }
@@ -100,18 +106,18 @@ test('at 390: a task\'s drawer, a new task, the receipts\' forms and a user\'s d
     await fin.page.getByRole('button', { name: /Payout Receipt - 2026/ }).click();
     await expect(fin.page.getByText('Calculated Summary')).toBeVisible();
     expect(await noSidewaysScroll(fin.page)).toBe(true);
-    await scanScreen(fin.page, 'Staff daily · payout receipt form · 390');
+    await scanSettled(fin.page, 'Staff daily · payout receipt form · 390');
     await fin.page.goto('/finance/receipts');
     await fin.page.getByRole('button', { name: /Salary Certificate/ }).click();
     await expect(fin.page.getByText('Net Payable Amount')).toBeVisible();
     expect(await noSidewaysScroll(fin.page)).toBe(true);
-    await scanScreen(fin.page, 'Staff daily · salary certificate form · 390');
+    await scanSettled(fin.page, 'Staff daily · salary certificate form · 390');
     await fin.page.goto('/finance/users');
     await fin.page.getByRole('row', { name: /Asha Menon/ }).getByRole('button', { name: 'More actions' }).click();
     await fin.page.getByRole('menuitem', { name: 'View Details' }).click();
     await expect(fin.page.getByText('Basic Information')).toBeVisible();
     expect(await noSidewaysScroll(fin.page)).toBe(true);
-    await scanScreen(fin.page, 'Staff daily · user details · 390');
+    await scanSettled(fin.page, 'Staff daily · user details · 390');
   } finally {
     await fin.close();
   }

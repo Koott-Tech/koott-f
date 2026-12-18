@@ -210,8 +210,12 @@ export async function mockBackend(page, { today = new Date() } = {}) {
 
 /* ----------------------------------------------------------- smoke tests */
 
-const APP_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1):3100\//;
-const isOwn = (url) => APP_ORIGIN.test(url) || url.startsWith(MOCK_API);
+// The app: `next dev` for npm run e2e (:3100), the production build for journeys (:3300).
+const APP_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1):(3100|3300)\//;
+// The backend: next dev calls MOCK_API; the production builds call it as localhost (mock/env.mjs).
+const MOCK_BROWSER_API = 'http://localhost:5999/api';
+const isMockApi = (url) => url.startsWith(`${MOCK_API}/`) || url.startsWith(`${MOCK_BROWSER_API}/`);
+const isOwn = (url) => APP_ORIGIN.test(url) || isMockApi(url);
 
 /** Answers every page gets unless its fixture says otherwise (the shell's own calls, History, saved views). */
 const SHARED_API = {
@@ -232,7 +236,7 @@ const SHARED_API = {
 export async function routeApi(target, getApi) {
   const requests = [];
   await target.route((url) => !isOwn(url.href), (route) => route.abort());
-  await target.route(`${MOCK_API}/**`, async (route) => {
+  await target.route((url) => isMockApi(url.href), async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     const path = url.pathname.replace(/^\/api/, '');

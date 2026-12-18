@@ -109,6 +109,14 @@ export async function checkPage(page, entry) {
   const found = await oldGreenOffenders(page);
   // Pickers, menus and dialogs the page opens (story 16.2; 9.1's note: the old
   // components/ui parts were never opened here, so the probe never saw them).
+  // An admin's first visit shows the What's new intro (a modal over the page; the
+  // probe above has seen it): Escape takes it through "Got it" and the spot step.
+  const intro = page.getByTestId('whats-new-intro');
+  for (let i = 0; i < 4 && (entry.open || []).length && await intro.isVisible(); i += 1) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  }
+  if ((entry.open || []).length) await expect(intro).toBeHidden();
   for (const step of entry.open || []) {
     await page.getByRole('button', { name: step.button }).first().click();
     const overlay = page.getByRole(step.role || 'dialog', step.name ? { name: step.name } : undefined).first();
