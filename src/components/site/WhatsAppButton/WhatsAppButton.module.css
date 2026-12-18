@@ -18,7 +18,23 @@
   view-transition-name: k-whatsapp;
 }
 
-.root[data-hidden] { display: none; }
+/* Hidden while a sheet or dialog is open (D7b, MO2 gap 18): it fades and
+   shrinks away over 150 ms rather than vanishing (opacity and transform only;
+   visibility follows once the fade is done, so it can't be tapped or focused),
+   and comes back the same way. */
+.root {
+  transition:
+    opacity var(--km-dur-exit) var(--km-ease-out),
+    transform var(--km-dur-exit) var(--km-ease-out),
+    visibility 0s linear 0s;
+}
+.root[data-hidden] {
+  opacity: 0;
+  transform: scale(0.95);
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, 0s, var(--km-dur-exit);
+}
 
 .button {
   display: grid;
@@ -68,7 +84,9 @@
 }
 .button:focus-visible + .tip { opacity: 1; transform: none; }
 
+/* Reduced motion keeps the fades and drops the movement (MOTION.md rule 7). */
 @media (prefers-reduced-motion: reduce) {
-  .button,
-  .tip { transition: none; }
+  .button { transition: none; }
+  .tip { transition-property: opacity; transform: none; }
+  .root[data-hidden] { transform: none; }
 }
