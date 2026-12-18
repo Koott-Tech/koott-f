@@ -293,10 +293,13 @@ export const events = {
   list: ({ limit, ...o }: ReadOptions & { limit?: number } = {}) =>
     request<Envelope<EventPage[]>>('/event-pages/public', { ...readOptions(o, TAG.events), query: { limit } }),
 
-  /** POST /events/workshop-register (app/api/events/workshop-register relays the form): the Response. */
-  register: (form: unknown) =>
+  /**
+   * POST /events/workshop-register (app/api/events/workshop-register relays the form): the Response.
+   * `headers`: the relay's own (lib/relayHeaders: x-koott-relay + the visitor's X-Forwarded-For), as relay.inboundLead.
+   */
+  register: (form: unknown, headers: Record<string, string> = {}) =>
     request<Response>('/events/workshop-register', {
-      method: 'POST', headers: SEND_JSON, body: JSON.stringify(form), cache: 'no-store', profile: 'response',
+      method: 'POST', headers: { ...SEND_JSON, ...headers }, body: JSON.stringify(form), cache: 'no-store', profile: 'response',
     }),
 };
 
