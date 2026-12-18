@@ -422,15 +422,10 @@ const PROFILE_STATES = [
     },
     capture: (p) => p,
   },
-  {
-    id: 'therapist-profile-later-day',
-    name: 'Therapist profile · a later day picked',
-    act: async (p) => {
-      await p.getByRole('button', { name: /^Wed 9\b/ }).click();
-      await advance(p);
-    },
-    capture: (p) => p.locator('[data-sec="availability"]'),
-  },
+  /* 'therapist-profile-later-day' (a later day picked in Availability) is gone:
+     D3.3 removed the profile's Availability section and its day picker (the Book
+     bar's availabilityText and the booking flow's ?step=date replace it), so
+     there is no state left to capture. Its baselines are left as they are (D8). */
   {
     id: 'therapist-profile-concerns-all',
     name: 'Therapist profile · all concerns',
