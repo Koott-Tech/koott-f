@@ -1246,3 +1246,75 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+// Story 6.1 adds, at 390 and 1280, the content-page parts (ContentKit): the
+// article body, the contact channels, About's gallery (still under reduced
+// motion; it takes focus), the name band, a big stat, the advisor carousel
+// (Show more opens the bio; the arrows by keyboard), the team list, the paper
+// card (inactive with no address), the story carousel (the pager follows the
+// arrows), the join card and the company card.
+for (const width of [390, 1280]) {
+  test.describe(`kit page content parts at ${width}`, () => {
+    test.use({ viewport: { width, height: width === 390 ? 844 : 900 } });
+
+    test(`content parts at ${width}`, async ({ page, baseURL }) => {
+      const { api } = await startJourney(page, { baseURL });
+      await page.goto('/kit');
+      const kit = page.getByTestId('content-parts-kit');
+      await kit.scrollIntoViewIfNeeded();
+      await expect(kit.locator('[data-k-skin="dec12"]')).toHaveCount(1);
+
+      await test.step('the parts and their words', async () => {
+        await expect(kit.getByRole('heading', { level: 2, name: 'Article heading (example)' })).toBeVisible();
+        await expect(kit.getByRole('link', { name: 'care@koott.in' }).first()).toHaveAttribute('href', 'mailto:care@koott.in');
+        await expect(kit.getByRole('heading', { level: 2, name: 'koott means company' })).toBeVisible();
+        await expect(kit.getByText('A big stat (example)')).toBeVisible();
+        await expect(kit.getByRole('button', { name: 'Read the paper' })).toBeDisabled();
+        await expect(kit.getByRole('link', { name: 'A link (example)' })).toHaveAttribute('href', '#content-parts');
+        await expect(kit.getByRole('region', { name: 'Company card (example)' })).toBeVisible();
+      });
+
+      await test.step('the gallery stands still under reduced motion and takes focus', async () => {
+        const gallery = kit.getByRole('region', { name: 'Gallery (example)' });
+        await gallery.focus();
+        await expect(gallery).toBeFocused();
+        const name = await gallery.locator('.km-loop-marquee').first().evaluate((el) => getComputedStyle(el).animationName);
+        expect(name).toBe('none');
+      });
+
+      await test.step('the advisor carousel: Show more, then the arrows by keyboard where the row scrolls', async () => {
+        const board = kit.getByRole('region', { name: 'Advisor carousel (example)' });
+        const more = board.getByRole('button', { name: 'Show more' }).first();
+        await more.click();
+        await expect(board.getByText('A longer bio (example).')).toBeVisible();
+        await expect(board.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true');
+        const rail = board.getByRole('list', { name: 'Advisor carousel (example)' });
+        const scrolls = await rail.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+        if (scrolls) {
+          const next = board.getByRole('button', { name: 'Next' });
+          await next.focus();
+          await page.keyboard.press('Enter');
+          await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+          await expect(board.getByRole('button', { name: 'Previous' })).toBeEnabled();
+        }
+      });
+
+      await test.step('the story carousel: the pager follows the arrows', async () => {
+        const story = kit.locator('section[aria-labelledby="kit-story-title"]');
+        await story.scrollIntoViewIfNeeded();
+        await expect(story.getByText('1 / 3')).toBeVisible();
+        await story.getByRole('button', { name: 'Next' }).click();
+        await expect(story.getByText('2 / 3')).toBeVisible();
+        await expect(story.getByRole('button', { name: 'Previous' })).toBeEnabled();
+      });
+
+      await test.step('axe: the content parts', async () => {
+        const record = await scanScreen(page, `Kit · content parts @${width}`, { include: '[data-testid="content-parts-kit"]' });
+        expect(record.violations.filter((v) => !v.exception && v.impact === 'critical'), 'critical axe violations').toEqual([]);
+      });
+
+      expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+      expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+    });
+  });
+}

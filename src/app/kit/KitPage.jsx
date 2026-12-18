@@ -23,6 +23,7 @@ import { BookingKit } from './BookingKit';
 import { AccountKit } from './AccountKit';
 import { HubPartsKit } from './HubPartsKit';
 import { ServicePageKit } from './ServicePageKit';
+import { ContentKit } from './ContentKit';
 import { Labelled, Section } from './KitLayout';
 import styles from './kit.module.css';
 
@@ -344,6 +345,7 @@ export default function KitPage() {
     <AccountKit />
     <ServicePageKit />
     <HubPartsKit />
+    <ContentKit />
     </>
   );
 }
