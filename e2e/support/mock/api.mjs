@@ -15,7 +15,7 @@ import { curatedReviews } from './fixtures/reviews.mjs';
 import { tagOptions } from './fixtures/tags.mjs';
 import {
   psychologistBySlug, psychologistCacheVersion, psychologistDetails, psychologistList, psychologistOrder,
-  psychologistPackages, psychologistRange, psychologistSlots,
+  psychologistPackages, psychologistRange, psychologistSlots, servicePrices,
 } from './fixtures/therapists.mjs';
 import { assessmentList, betterParentingList, cmsPageBySlug, counsellingList } from './fixtures/pages.mjs';
 import { JOBS, NO_TEAM_JOB, applyToJob, careerBySlug, careerList } from './fixtures/careers.mjs';
@@ -96,6 +96,8 @@ export const ROUTES = [
   ['GET', '/availability/psychologist/:id/range', () => psychologistRange()],
   ['GET', '/public/psychologists/cache-version', () => psychologistCacheVersion()],
   ['GET', '/public/reviews', () => curatedReviews()],
+  // D0.2: Home's Our Services, /services and the expert pages read "From ₹" here.
+  ['GET', '/public/services/prices', (ctx) => ctx.raw(200, servicePrices())],
   ['GET', '/tags', () => tagOptions()],
   // Story 8.1: the plans on sale (/plans-pricing reads them on the server), koott-b 8.1-B's shape.
   ['GET', '/plans', (ctx) => publicPlans(ctx.state)],

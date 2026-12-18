@@ -201,6 +201,30 @@ export function psychologistDetails(id) {
   };
 }
 
+/**
+ * GET /public/services/prices (koott-b D0.2) → the body: each service's lowest price
+ * among the therapists offering it, read from the packages below (individual and
+ * couple from the therapists, psychiatry from the psychiatrists' 30-min consult);
+ * null where nobody offers it, which hides "From ₹" (H5).
+ */
+export function servicePrices() {
+  const lowest = (type) => {
+    const prices = THERAPISTS.flatMap((t) => psychologistPackages(t.id).packages)
+      .filter((r) => r.package_type === type).map((r) => Number(r.price));
+    return prices.length ? Math.min(...prices) : null;
+  };
+  return {
+    success: true,
+    data: {
+      currency: 'INR',
+      prices: {
+        individual: lowest('individual'), couple: lowest('couple'), psychiatry: lowest('psychiatry_30'),
+        child: null, sexual: null, parenting: null, elderly: null, assessment: null,
+      },
+    },
+  };
+}
+
 /** GET /public/psychologists/:id/packages → data */
 export function psychologistPackages(id, state) {
   const t = byId(id);
