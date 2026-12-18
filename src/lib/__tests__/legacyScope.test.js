@@ -123,6 +123,15 @@ describe('legacyScope', () => {
     }
   });
 
+  test('careers and events drop the legacy layer (story 6.3); near-misses keep it', () => {
+    for (const p of ['/jobs', '/jobs/', '/jobs/consultant-psychologist', '/events', '/events/', '/events/marital-conflict-workshop']) {
+      expect(isLegacyPath(p)).toBe(false);
+    }
+    for (const p of ['/job', '/jobs/a/b', '/eventsx', '/events/a/b', '/event-list', '/career']) {
+      expect(isLegacyPath(p)).toBe(true);
+    }
+  });
+
   test('About, FAQ and Contact drop the legacy layer (story 6.1)', () => {
     for (const p of ['/about-us', '/about-us/', '/faq', '/faq/', '/get-in-touch', '/get-in-touch/']) expect(isLegacyPath(p)).toBe(false);
     for (const p of ['/about', '/about-us/x', '/faqs', '/faq/x', '/get-in-touchx', '/contact-us']) expect(isLegacyPath(p)).toBe(true);

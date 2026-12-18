@@ -57,6 +57,8 @@ export const DS_PATHS = [
   /^\/about-us\/?$/, // About v3, on ServicePage's base (story 6.1)
   /^\/blog(\/[^/]+|\/categories\/[^/]+)?\/?$/, // The Blog hub, its posts and categories, on ServicePage's base (story 6.2)
   /^\/members-area\/[^/]+\/profile\/?$/, // A blog author's page (story 6.2)
+  /^\/jobs(\/[^/]+)?\/?$/, // Careers and a job's page, on ServicePage's base (story 6.3)
+  /^\/events(\/[^/]+)?\/?$/, // Events and an event's page, on ServicePage's base (story 6.3)
 ];
 
 /** Every route that drops the legacy layer: the reference pages plus DS_PATHS. */
