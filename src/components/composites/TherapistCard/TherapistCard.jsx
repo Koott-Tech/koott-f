@@ -41,6 +41,7 @@ import clsx from 'clsx';
 import { VoiceRing, useIntroAudio } from '../VoiceRing';
 import { AvailabilityLine } from '../AvailabilityLine';
 import { marqueeSpeed } from '@/lib/motion';
+import { marqueeCanSleep, notifyScreen, onScreenChange } from './marquee';
 import styles from './TherapistCard.module.css';
 
 /** Koott has no recorded introductions yet: every card plays this short clip. */
@@ -61,7 +62,10 @@ const watchOnScreen = (el) => {
   if (!el || typeof IntersectionObserver === 'undefined') return () => {};
   if (!offscreenIO) {
     offscreenIO = new IntersectionObserver((entries) => {
-      entries.forEach((e) => e.target.toggleAttribute('data-off', !e.isIntersecting));
+      entries.forEach((e) => {
+        e.target.toggleAttribute('data-off', !e.isIntersecting);
+        notifyScreen(e.target, e.isIntersecting); // wakes the marquee's frame loop (D7b)
+      });
     }, { rootMargin: '120px 0px' });
   }
   el.setAttribute('data-off', '');
@@ -173,13 +177,18 @@ function ConcernMarquee({ tags }) {
   const hovering = useRef(false);
   const pointer = useRef({ x: 0, y: 0, time: 0, velocity: 0, id: -1, axis: null });
   const wheelUntil = useRef(0);
+  const setWidth = useRef(0); // one set's width, measured on resize, never per frame (D7b)
+  const wake = useRef(() => {});
   const key = tags.join('|');
 
   useEffect(() => {
     const el = box.current;
     const one = set.current;
     if (!el || !one || typeof ResizeObserver === 'undefined') return undefined;
-    const measure = () => setRun(one.getBoundingClientRect().width > el.clientWidth + 1);
+    const measure = () => {
+      setWidth.current = one.offsetWidth;
+      setRun(one.getBoundingClientRect().width > el.clientWidth + 1);
+    };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     ro.observe(one);
@@ -198,16 +207,20 @@ function ConcernMarquee({ tags }) {
     // start speed; it rests at its left edge (as Figma draws it) and still drags.
     if (reduce) velocity.current = 0;
     const card = box.current?.closest('[data-therapist-card]');
+    /* D7b (MO2 gap 20): the loop runs only while the row moves. It sleeps off
+       screen and once the row rests (reduced motion, a hovering mouse), and wake()
+       starts it again (a drag, a wheel, the mouse leaving, back on screen). */
     let raf = 0;
-    let last = performance.now();
+    let last = 0;
     const tick = (time) => {
+      raf = 0;
       const dt = Math.min((time - last) / 1000, 0.05);
       last = time;
-      raf = requestAnimationFrame(tick);
       if (card && card.hasAttribute('data-off')) return;
-      const width = set.current?.offsetWidth ?? 0;
+      const width = setWidth.current;
+      const still = reduce || hovering.current;
       if (!holding.current && time > wheelUntil.current) {
-        const drift = reduce || hovering.current ? 0 : AUTO_SPEED;
+        const drift = still ? 0 : AUTO_SPEED;
         velocity.current += (drift - velocity.current) * (1 - Math.exp(-dt * 1.6));
         offset.current += velocity.current * dt;
       }
@@ -217,8 +230,19 @@ function ConcernMarquee({ tags }) {
         offset.current = wrapped > 0 ? wrapped - width : 0;
         if (track.current) track.current.style.transform = `translate3d(${offset.current.toFixed(2)}px,0,0)`;
       }
+      if (marqueeCanSleep({ holding: holding.current, now: time, wheelUntil: wheelUntil.current, still, velocity: velocity.current })) {
+        velocity.current = 0;
+        return;
+      }
+      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    wake.current = () => {
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    wake.current();
+    const stopWatching = onScreenChange(card, (on) => { if (on) wake.current(); });
 
     const el = box.current;
     const onWheel = (e) => {
@@ -227,10 +251,14 @@ function ConcernMarquee({ tags }) {
       offset.current -= e.deltaX;
       velocity.current = 0;
       wheelUntil.current = performance.now() + 350;
+      wake.current();
     };
     el?.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       cancelAnimationFrame(raf);
+      raf = 0;
+      wake.current = () => {};
+      stopWatching();
       el?.removeEventListener('wheel', onWheel);
     };
   }, [run]);
@@ -243,6 +271,7 @@ function ConcernMarquee({ tags }) {
       velocity.current = 0;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone */ }
       setDragging(true);
+      wake.current();
     }
   };
 
@@ -262,6 +291,7 @@ function ConcernMarquee({ tags }) {
       velocity.current = 0;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
       setDragging(true);
+      wake.current();
     }
     const now = performance.now();
     const dx = e.clientX - p.x;
@@ -281,6 +311,7 @@ function ConcernMarquee({ tags }) {
     velocity.current = Math.max(-1800, Math.min(1800, fling));
     if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     setDragging(false);
+    wake.current(); // the fling, then the ease back into the drift
   };
 
   // role listitem: the row is a list (axe aria-required-children); the copy the marquee
@@ -296,7 +327,7 @@ function ConcernMarquee({ tags }) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') hovering.current = true; }}
-      onPointerLeave={(e) => { if (e.pointerType === 'mouse') hovering.current = false; }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') { hovering.current = false; wake.current(); } }}
       role="list"
       aria-label={`Concerns: ${tags.join(', ')}`}
     >
