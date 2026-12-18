@@ -29,6 +29,10 @@ const SCANNED = [
   // 16.2: the kit parts that replaced components/ui
   'components/admin/kit/RowMenu.jsx',
   'components/admin/kit/RangePresetPicker.jsx',
+  // 16.3a: the careers editor (CareerEditor beside the list) and its routes
+  'components/admin/careers',
+  'app/admin/careers',
+  'app/hr/careers',
 ];
 
 const PALETTE = 'slate|gray|grey|zinc|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
