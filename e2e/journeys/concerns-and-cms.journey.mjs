@@ -34,7 +34,6 @@ test('the hub and the CMS pages as the server sends them', async ({ browser, bas
     await expect(page.getByRole('heading', { level: 2, name: "What's on your mind?" })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/counselling$/);
     await expect(page).toHaveTitle('All Conditions | Online Counselling in Malayalam | Koott');
-    await expect(page.locator('html')).not.toHaveClass(/\blegacy\b/);
     const hrefs = await page.locator(`${ROOT} a[href^="/"]`).evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     expect(hrefs).toContain('/sleep-disorder-treatment');
     expect(hrefs).toContain('/book-malayali-psychologists?concern=loneliness');
@@ -87,6 +86,7 @@ for (const width of [390, 1280]) {
 
       await test.step('the hub: its headline, the start-here cards, the topics', async () => {
         expect((await page.goto('/counselling')).status()).toBe(200);
+        await expect(page.locator('html')).not.toHaveClass(/\blegacy\b/);
         await expect(page.getByRole('heading', { level: 2, name: "What's on your mind?" })).toBeVisible();
         await expect(page.getByRole('list', { name: 'People often start here' })).toBeVisible();
         await expect(page.getByRole('region', { name: 'Feelings' })).toBeVisible();

@@ -1216,23 +1216,24 @@ for (const width of [390, 1280]) {
         await expect(kit.getByRole('link', { name: /A self-check \(example\)/ })).toBeVisible();
       });
 
-      await test.step('the carousel: the row scrolls by keyboard; from 768 the arrows work by keyboard', async () => {
+      await test.step('the carousel: from 768 the arrows work by keyboard; the row scrolls by keyboard', async () => {
         const rail = kit.getByRole('list', { name: 'Card carousel (example)' });
-        await rail.focus();
-        await page.keyboard.press('ArrowRight');
-        await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-        await rail.evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+        await rail.scrollIntoViewIfNeeded();
         const next = kit.getByRole('button', { name: 'Next' });
         const prev = kit.getByRole('button', { name: 'Previous' });
         if (width < 768) {
           await expect(next).toBeHidden();
-          return;
+        } else {
+          await expect(prev).toBeDisabled();
+          await next.focus();
+          await page.keyboard.press('Enter');
+          await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+          await expect(prev).toBeEnabled();
         }
-        await expect(prev).toBeDisabled();
-        await next.focus();
-        await page.keyboard.press('Enter');
-        await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-        await expect(prev).toBeEnabled();
+        const before = await rail.evaluate((el) => el.scrollLeft);
+        await rail.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
       });
 
       await test.step('axe: the hub parts', async () => {
