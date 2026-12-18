@@ -880,8 +880,8 @@ export const ADMIN_PAGES = [
     api: CAREERS_API,
   },
   // Story 16.3a: the careers editor (one page; /hr re-exports it).
-  { path: '/admin/careers/new', title: 'Careers', shows: 'Create New Job' },
-  { path: '/admin/careers/ca1/edit', title: 'Careers', shows: 'Edit Job', api: CAREER_EDIT_API },
+  { path: '/admin/careers/new', title: 'Careers', heading: 'Create New Job' },
+  { path: '/admin/careers/ca1/edit', title: 'Careers', heading: 'Edit Job', shows: 'Child psychologist', api: CAREER_EDIT_API },
   {
     path: '/admin/events-cms',
     title: 'Event pages',
@@ -1021,8 +1021,8 @@ export const DASHBOARD_PAGES = [
   { path: '/hr/calendar', role: 'hr', title: 'Calendar sync', heading: 'Calendar sync', table: 'Calendar sync', shows: 'Ravi Rao', api: PEOPLE_API },
   { path: '/hr/training', role: 'hr', title: 'Training', heading: 'Training', table: 'Training progress', shows: 'Anu Joseph', api: TRAINING_API },
   { path: '/hr/careers', role: 'hr', title: 'Job postings', heading: 'Job postings', table: 'Job postings', shows: 'Child psychologist', api: CAREERS_API },
-  { path: '/hr/careers/new', role: 'hr', title: 'Job postings', shows: 'Create New Job' },
-  { path: '/hr/careers/ca1/edit', role: 'hr', title: 'Job postings', shows: 'Edit Job', api: CAREER_EDIT_API },
+  { path: '/hr/careers/new', role: 'hr', title: 'Job postings', heading: 'Create New Job' },
+  { path: '/hr/careers/ca1/edit', role: 'hr', title: 'Job postings', heading: 'Edit Job', shows: 'Child psychologist', api: CAREER_EDIT_API },
   { path: '/hr/tasks', role: 'hr', title: 'Tasks', heading: 'Tasks', shows: 'Call Asha about her package', drawer: { query: 'task=tk1', name: 'Call Asha about her package' }, api: DAILY.TASKS_API('u-hr') },
   { path: '/hr/applications', role: 'hr', title: 'Applications', heading: 'Job applications', table: 'Job applications', shows: 'Meera Pillai', api: APPLICATIONS_API },
   // /marketing is in the admin shell (S7.1), with the marketing nav.

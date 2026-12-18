@@ -41,17 +41,30 @@ export function TableScroll({ className = '', children }) {
   return <div className={cx('min-w-0 overflow-x-auto', className)}>{children}</div>;
 }
 
-/** The page: its own BoardRoot, a title row with actions, then the content. */
-export function KitPage({ title, description, actions, className = '', children, maxWidth = 'max-w-[1400px]' }) {
+/**
+ * The page: its own BoardRoot, a title row with actions, then the content.
+ * `leading` sits before the title (a Back button on an editor).
+ */
+export function KitPage({ title, description, actions, leading, className = '', children, maxWidth = 'max-w-[1400px]' }) {
+  const heading = title ? (
+    <div className="flex min-w-0 flex-col gap-1">
+      <h1 className="text-title-1-semibold text-text-primary">{title}</h1>
+      {description ? <p className="text-body-regular text-text-secondary">{description}</p> : null}
+    </div>
+  ) : null;
   return (
     <BoardRoot>
       <div className={cx('mx-auto flex w-full min-w-0 flex-col gap-4 p-4 sm:p-6 print:p-0', maxWidth, className)}>
         {title ? (
           <header className="flex flex-wrap items-end justify-between gap-3 print:hidden">
-            <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="text-title-1-semibold text-text-primary">{title}</h1>
-              {description ? <p className="text-body-regular text-text-secondary">{description}</p> : null}
-            </div>
+            {leading ? (
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="shrink-0">{leading}</div>
+                {heading}
+              </div>
+            ) : (
+              heading
+            )}
             {actions ? <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
           </header>
         ) : null}
