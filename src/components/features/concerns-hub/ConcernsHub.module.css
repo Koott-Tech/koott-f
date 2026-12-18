@@ -1,0 +1,8 @@
+/* "Browse by topic" (Figma 10312:10519): centred heading, groups 40 px apart. */
+.browse{display:flex;flex-direction:column;align-items:center;gap:40px;padding:8px var(--sp-pad, 24px) 72px;scroll-margin-top:80px;}
+.browse > *{width:100%;max-width:1120px;}
+.title{font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.42px;color:var(--color-k-text-primary);text-align:center;}
+.status:empty{margin-top:-40px;}
+.noMatch{font-size:16px;line-height:24px;color:var(--color-k-text-secondary);text-align:center;}
+.noMatchLink{color:var(--color-k-text-brand);text-decoration:underline;text-underline-position:from-font;}
+.visuallyHidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}

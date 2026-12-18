@@ -466,3 +466,7 @@
 
 /* Story 7.1: the service page parts, drawn by ServicePage itself (its own root). */
 .servicePageKit { border-top: 1px solid var(--color-k-border-subtle); }
+
+/* Story 7.2: the hub parts, on the service pages' base (their own dec12 root). */
+.hubKitTopics { display: flex; justify-content: center; padding: 24px; }
+.hubKitTopics > * { max-width: 1120px; }

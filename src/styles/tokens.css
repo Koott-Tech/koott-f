@@ -126,6 +126,9 @@
   --k-white-72: #FFFFFFB8; /* Figma text-on-dark-secondary */
   --k-coral-50: #FDECE8; /* the helpline card (no variable) */
   --k-coral-600: #C2412D; /* the helpline numbers (no variable) */
+  /* The Concerns hub (story 7.2, frame 10312:10463); Figma's variables there. */
+  --k-blue-400: #65AFFF; /* Figma color-blue-400: the blue pill shape */
+  --k-pink-100: #FFE3ED; /* Figma color-pink-100: the "Couples and marriage" card */
   /* Extended: in the live 2.0 code, not in Figma's variables (inside its gradient styles) */
   --k-mint-25: #F0FBED;
   --k-mint-75: #EAF3ED;
