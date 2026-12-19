@@ -4,14 +4,17 @@
 
 .trust{
   position:relative;isolation:isolate;overflow:hidden;
-  display:flex;flex-direction:column;align-items:center;gap:28px;padding:86px 16px 42px;
+  display:flex;flex-direction:column;align-items:center;gap:28px;padding:86px 16px 140px;
   background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-warm-25) 8.9072%,var(--k-warm-25) 87.794%,var(--k-neutral-0) 100%);
 }
 .unions{position:absolute;inset:0;z-index:-1;pointer-events:none;}
 /* 927.863 x 725.217, centred (−0.17); the upper one flipped at the top, the lower 281.73 down. */
 .unions img{position:absolute;left:calc(50% - 0.17px);width:927.863px;height:725.217px;max-width:none;}
 .unions .unionTop{top:-.2px;transform:translateX(-50%) scaleY(-1);}
-.unions .unionBottom{top:281.73px;transform:translateX(-50%);}
+/* The lower one sits on the section's foot, not 281.73 from the top: the
+   reviews make the phone section taller than Figma's, which hid its curve and
+   point under the cards (user, 19 Dec). The 140 px foot keeps them in view. */
+.unions .unionBottom{top:auto;bottom:0;transform:translateX(-50%);}
 
 .head{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;}
 .heading{
