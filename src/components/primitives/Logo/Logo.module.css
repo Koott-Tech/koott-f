@@ -15,15 +15,15 @@
 .hat {
   display: none;
   position: absolute;
-  left: calc(var(--logo-mark) * -0.1);
-  top: calc(var(--logo-mark) * -0.32);
-  width: calc(var(--logo-mark) * 0.7);
+  left: calc(var(--logo-mark) * -0.2);
+  top: calc(var(--logo-mark) * -0.36);
+  width: calc(var(--logo-mark) * 0.82);
   height: auto;
   aspect-ratio: 24 / 20;
   /* Flipped horizontally and sat square on the clover, leaning a little to the
      left (user, 19 Dec), as if the logo were wearing it. In the flipped frame a
      positive angle leans left on screen. */
-  transform: scaleX(-1) rotate(10deg);
+  transform: scaleX(-1) rotate(22deg);
   overflow: visible;
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgb(3 43 34 / 0.18));
@@ -40,7 +40,7 @@
   animation: hatSway 3.6s ease-in-out infinite alternate;
 }
 @keyframes hatSway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
-@keyframes hatIn { from { opacity: 0; transform: scaleX(-1) rotate(10deg) translateY(-3px); } }
+@keyframes hatIn { from { opacity: 0; transform: scaleX(-1) rotate(22deg) translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   /* Soft red, a deeper fold, warm white trim (no tokens for a festive red: the hat is seasonal). */
 .hatRed { fill: #df6b62; }
