@@ -99,7 +99,10 @@ describe('each editor section has its place (requirement 2; the Figma footer sin
     expect(screen.queryByText('Never shown')).toBeNull();
     for (const h of ['About', 'Terms', 'Third']) expect(screen.queryByText(h)).toBeNull();
     // No bottom-row policy was stored: today's three stay in the bottom row.
-    const policies = within(screen.getByRole('list', { name: 'Policies' })).getAllByRole('link').map((a) => a.textContent);
+    // D11.16: they have no pages of their own, so they are drawn disabled (no link).
+    const list = screen.getByRole('list', { name: 'Policies' });
+    expect(within(list).queryAllByRole('link')).toEqual([]);
+    const policies = [...list.querySelectorAll('[aria-disabled="true"]')].map((a) => a.textContent);
     expect(policies).toEqual(['Clinical Report Release Policy', 'Minor Reporting Policy', 'Information & Security Policy']);
   });
 
@@ -258,7 +261,15 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
       ...DEFAULT_CONTENT.findHelp.flatMap((g) => g.links), ...DEFAULT_CONTENT.koott, ...DEFAULT_CONTENT.support,
       ...DEFAULT_CONTENT.legal, ...DEFAULT_CONTENT.policies,
     ];
-    for (const l of all) expect(isLiveHref(l.href)).toBe(true);
+    // D11.16: every link opens a live page; the ones with no page are disabled, with no href and a tag.
+    for (const l of all.filter((x) => x.kind !== 'disabled')) expect(isLiveHref(l.href)).toBe(true);
+    expect(all.filter((x) => x.kind === 'disabled')).toEqual([
+      { label: 'Calicut', kind: 'disabled', tag: 'Live' }, { label: 'Kochi', kind: 'disabled', tag: 'Soon' },
+      { label: 'Free Assessments', kind: 'disabled', tag: 'Soon' },
+      { label: 'Clinical Report Release Policy', kind: 'disabled', tag: 'Soon' },
+      { label: 'Minor Reporting Policy', kind: 'disabled', tag: 'Soon' },
+      { label: 'Information & Security Policy', kind: 'disabled', tag: 'Soon' },
+    ]);
     // D6.4b: the Resources pages and the HTML sitemap are live too.
     for (const href of ['/content-library', '/videos', '/support-kit', '/site-map']) {
       expect(all.some((l) => l.href === href)).toBe(true);
@@ -277,7 +288,35 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
     ] }]);
   });
 
-  test('Locations links carry their tag: the stored one, else today\'s for that address', () => {
+  test('D11.16: a stored link with no page is disabled: live false, a page not live, tagged Soon, or one of today\'s no-page labels', () => {
+    const c = footerContent({
+      columns: [{ heading: 'Resources', links: [
+        { label: 'Videos', href: '/videos' },
+        { label: 'Podcasts', href: '/podcasts', live: false },
+        { label: 'Free Assessments', href: '/assessments', live: true }, // an older seed's address
+        { label: 'Self-tests', href: '/free-assessments' },
+        { label: 'Workshops', href: '/event-list', tag: 'Soon' },
+      ] }],
+    });
+    expect(c.findHelp[0].links).toEqual([
+      { label: 'Videos', href: '/videos', kind: 'page' },
+      { label: 'Podcasts', kind: 'disabled', tag: 'Soon' },
+      { label: 'Free Assessments', kind: 'disabled', tag: 'Soon' },
+      { label: 'Self-tests', kind: 'disabled', tag: 'Soon' },
+      { label: 'Workshops', kind: 'disabled', tag: 'Soon' },
+    ]);
+    render(<SiteFooterView content={c} />);
+    expect(screen.getByRole('link', { name: 'Videos' })).toHaveAttribute('href', '/videos');
+    for (const label of ['Podcasts', 'Free Assessments', 'Self-tests', 'Workshops']) {
+      expect(screen.queryByRole('link', { name: label })).toBeNull();
+      const el = screen.getByText(label);
+      expect(el).toHaveAttribute('aria-disabled', 'true');
+      expect(el).not.toHaveAttribute('href');
+      expect(el.nextSibling.className).toMatch(/tagSoon/);
+    }
+  });
+
+  test('Locations links carry their tag: the stored one, else today\'s (an Offline city is disabled, D11.16)', () => {
     const c = footerContent({
       columns: [{ heading: 'Locations', links: [
         { label: 'Calicut', href: '/best-online-psychologist-in-kozhikode' },
@@ -285,6 +324,8 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
       ] }],
     });
     expect(c.findHelp[0].links.map((l) => l.tag)).toEqual(['Live', 'Opening in March']);
+    // The online city pages are not the Offline cities' pages: both are disabled.
+    expect(c.findHelp[0].links.map((l) => l.kind)).toEqual(['disabled', 'disabled']);
     render(<SiteFooterView content={c} />);
     expect(screen.getByText('Opening in March').className).toMatch(/tag/);
   });

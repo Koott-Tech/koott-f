@@ -7,7 +7,8 @@
  *   <ServiceTiles title="…" subtitle="…" items={[{ label, tile, href }]} />
  *
  * A tile with `href` is a link (its page is live); one without is plain text,
- * so no tile leads to a page that is not built yet. Draws nothing without items.
+ * so no tile leads to a page that is not built yet; `disabled: true` marks such a
+ * tile (a link with no page yet, D11.16): muted and aria-disabled. Draws nothing without items.
  *
  * `look="feature"` (D6.4b, the service template's "What is …?", Figma
  * 10455:8134): on white, the line under the heading is the section's text, and
@@ -43,7 +44,9 @@ export function ServiceTiles({ title, subtitle, items = [], look, id }) {
           );
           return (
             <li key={t.label}>
-              {t.href ? <Link href={t.href} className={clsx(styles.tile, tint)}>{inner}</Link> : <div className={clsx(styles.tile, tint)}>{inner}</div>}
+              {t.href
+                ? <Link href={t.href} className={clsx(styles.tile, tint)}>{inner}</Link>
+                : <div className={clsx(styles.tile, tint, t.disabled && styles.disabled)} aria-disabled={t.disabled ? 'true' : undefined}>{inner}</div>}
             </li>
           );
         })}

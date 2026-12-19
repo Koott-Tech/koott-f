@@ -14,12 +14,15 @@ export const HEADER_LINKS = [
   { label: 'About Koott', href: '/about-us' },
 ];
 
-/** Therapy types, with Menu2's links (the /counselling/<slug> pages they once named do not exist). */
+/**
+ * Therapy types: each opens its own service page (D11.16; Individual and
+ * Psychiatry opened the whole therapist listing, Sexual wellness one condition).
+ */
 export const THERAPY_TYPES = [
-  { label: 'Individual', href: '/book-malayali-psychologists' },
-  { label: 'Couples', href: '/online-couples-therapy' },
-  { label: 'Psychiatry', href: '/book-malayali-psychologists' },
-  { label: 'Sexual wellness', href: '/sexual-intimacy-issues' },
+  page('individualTherapy', 'Individual'),
+  page('coupleTherapy', 'Couples'),
+  page('psychiatryCare', 'Psychiatry'),
+  page('sexualCare', 'Sexual wellness'),
 ];
 
 /** About Koott's group in SiteMenu (M2, 18 Dec). */

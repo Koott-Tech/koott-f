@@ -102,7 +102,7 @@ describe('SiteMenu', () => {
     ]);
   });
 
-  test("Therapy types expands to Menu2's four links", async () => {
+  test('Therapy types expands to four links, each to its own service page (D11.16)', async () => {
     const { menu } = await openMenu();
     const types = within(menu).getByRole('button', { name: 'Therapy types' });
     expect(types).toHaveAttribute('aria-expanded', 'false');
@@ -111,10 +111,10 @@ describe('SiteMenu', () => {
     await userEvent.click(types);
     expect(types).toHaveAttribute('aria-expanded', 'true');
     expect(couples.closest('[inert]')).toBeNull();
-    expect(within(menu).getByRole('link', { name: 'Individual' })).toHaveAttribute('href', '/book-malayali-psychologists');
+    expect(within(menu).getByRole('link', { name: 'Individual' })).toHaveAttribute('href', '/services/individual-therapy');
     expect(within(menu).getByRole('link', { name: 'Couples' })).toHaveAttribute('href', '/online-couples-therapy');
-    expect(within(menu).getByRole('link', { name: 'Psychiatry' })).toHaveAttribute('href', '/book-malayali-psychologists');
-    expect(within(menu).getByRole('link', { name: 'Sexual wellness' })).toHaveAttribute('href', '/sexual-intimacy-issues');
+    expect(within(menu).getByRole('link', { name: 'Psychiatry' })).toHaveAttribute('href', '/services/psychiatry-care');
+    expect(within(menu).getByRole('link', { name: 'Sexual wellness' })).toHaveAttribute('href', '/services/sexual-care');
   });
 
   test('signed out it ends with Log in and Chat with us (WhatsApp from lib/contact, tracked)', async () => {

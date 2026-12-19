@@ -38,8 +38,14 @@ function Tag({ children }) {
 /** Figma's Online group (10716:5346): the countries served online, as words (no pages of their own). */
 const ONLINE_PLACES = ['India', 'UAE'];
 
-/** One link: a Koott page through next/link; the sitemap (a file) and https: addresses as plain links. */
+/**
+ * One link: a Koott page through next/link; the sitemap (a file) and https: addresses
+ * as plain links; a link with no page yet (D11.16) as muted text, no href, aria-disabled.
+ */
 function FooterLink({ link, className }) {
+  if (link.kind === 'disabled') {
+    return <span className={clsx(className, styles.disabled)} aria-disabled="true">{link.label}</span>;
+  }
   if (link.kind === 'page') return <Link href={link.href} className={className}>{link.label}</Link>;
   if (link.kind === 'external') return <a href={link.href} className={className} rel="noopener noreferrer">{link.label}</a>;
   return <a href={link.href} className={className}>{link.label}</a>;
@@ -231,7 +237,10 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
           {policies.length > 0 && (
             <ul className={clsx(styles.legal, styles.policies)} aria-label="Policies">
               {policies.map((l, i) => (
-                <li key={`${i}-${l.label}-${l.href}`}><FooterLink link={l} className={clsx(styles.legalLink, styles.underlined)} /></li>
+                <li key={`${i}-${l.label}-${l.href}`} className={l.tag ? styles.tagged : undefined}>
+                  <FooterLink link={l} className={clsx(styles.legalLink, l.kind !== 'disabled' && styles.underlined)} />
+                  {l.tag && <Tag>{l.tag}</Tag>}
+                </li>
               ))}
             </ul>
           )}

@@ -14,8 +14,10 @@
  */
 
 /*
- * Every page is live since D6.4b. A page added later that is not built yet
- * takes live: false, and its address is a placeholder until it is.
+ * Every page is live since D6.4b, except the few a link promises that do not
+ * exist yet (D11.16): those take live: false and a placeholder address, and
+ * every link to them is drawn disabled (footer: muted text with a tag, no
+ * href) or left out (menu), never sent to a different page.
  */
 export const SITE_PAGES = Object.freeze({
   // Experts (SEO doc 2a): the role pages, live since D6.4a (app/experts/[role], data/experts).
@@ -31,6 +33,11 @@ export const SITE_PAGES = Object.freeze({
   calicut: { href: '/best-online-psychologist-in-kozhikode', live: true },
   kochi: { href: '/best-psychologist-in-kochi', live: true },
   locations: { href: '/locations', live: true }, // the hub, live since D6.4a (app/locations)
+  // D11.16: the footer's Offline cities. Both city pages above are about online
+  // sessions, so an Offline link to them goes to the wrong page; no in-person page
+  // exists yet, so these are placeholders and the links are disabled.
+  calicutOffline: { href: '/locations/calicut-offline', live: false },
+  kochiOffline: { href: '/locations/kochi-offline', live: false },
   // Services (2c): the six service pages, live since D6.4b (app/services/[service], data/services).
   individualTherapy: { href: '/services/individual-therapy', live: true },
   coupleTherapy: { href: '/online-couples-therapy', live: true },
@@ -40,6 +47,9 @@ export const SITE_PAGES = Object.freeze({
   parentingSupport: { href: '/services/parenting-support', live: true },
   elderlyCare: { href: '/services/elderly-care', live: true },
   assessments: { href: '/assessments', live: true },
+  // D11.16: "Free Assessments". /assessments is the paid psychometric assessments
+  // page (booked with a psychologist); no free self-test page exists yet.
+  freeAssessments: { href: '/free-assessments', live: false },
   // Treatment approaches (2d): live since D6.4b (app/treatment-approaches/[approach], data/approaches).
   evidenceBased: { href: '/treatment-approaches/evidence-based-psychotherapy', live: true },
   traumaInformed: { href: '/treatment-approaches/trauma-informed-care', live: true },
@@ -71,6 +81,11 @@ export const SITE_PAGES = Object.freeze({
   refundPolicy: { href: '/refundpolicy', live: true }, // koott.in's own path (U1, D6.1)
   privacyPolicy: { href: '/privacy-policy', live: true },
   terms: { href: '/terms-and-conditions', live: true },
+  // D11.16: the bottom row's three policies (FT1) have no pages of their own; they
+  // linked to the Privacy Policy and the Therapy Agreement, so they are disabled.
+  clinicalReportPolicy: { href: '/clinical-report-release-policy', live: false },
+  minorReportingPolicy: { href: '/minor-reporting-policy', live: false },
+  informationSecurityPolicy: { href: '/information-security-policy', live: false },
   // The HTML sitemap (D6.4b, app/site-map): not /sitemap, which Next reserves for the
   // metadata route app/sitemap.js (/sitemap.xml, still the search engines' sitemap).
   sitemap: { href: '/site-map', live: true },

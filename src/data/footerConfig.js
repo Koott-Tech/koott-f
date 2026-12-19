@@ -4,7 +4,7 @@
  *
  * Every link comes from components/site/sitePages (one list, shared with the
  * menu): `{ label, href, live }`. A link whose page is not live yet stays in
- * this list and is hidden (footerContent); D6.4 switches it on in sitePages.
+ * this list and is drawn disabled, with its tag or "Soon" (footerContent, D11.16).
  * The Locations links carry Figma's tag ("Live", "Soon"; D11.6).
  *
  * This is the shape stored in the CMS under `cms.key = 'site_footer'` (the
@@ -19,7 +19,8 @@
  *                   last three sit in the bottom row (FT1)
  *
  * Re-seed the CMS after changing this file:
- *   node backend/scripts/seedFooterConfig.js --force
+ *   (koott-b) node scripts/footer/exportFooterDefault.js
+ *             node scripts/seedFooterConfig.js --force
  */
 
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
@@ -72,8 +73,10 @@ export const DEFAULT_FOOTER = {
       links: [
         // D11.6, Figma 10707:12835: Calicut "Live", Kochi "Soon" (copy review), then
         // the hub as "View all locations"; the view draws them under Offline / Online.
-        tagged(page('calicut', 'Calicut'), 'Live'),
-        tagged(page('kochi', 'Kochi'), 'Soon'),
+        // D11.16: the city pages are online-only, so under Offline both are disabled
+        // (no in-person page yet); Calicut keeps Figma's "Live" (the centre is open).
+        tagged(page('calicutOffline', 'Calicut'), 'Live'),
+        tagged(page('kochiOffline', 'Kochi'), 'Soon'),
         page('locations', 'View all locations'),
       ],
     },
@@ -106,7 +109,7 @@ export const DEFAULT_FOOTER = {
         page('contentLibrary', 'Content Library'),
         page('articles', 'Articles'),
         page('videos', 'Videos'),
-        page('assessments', 'Free Assessments'),
+        page('freeAssessments', 'Free Assessments'), // D11.16: no free page yet (disabled)
         page('supportKit', 'Support Kit'),
       ],
     },
@@ -130,10 +133,11 @@ export const DEFAULT_FOOTER = {
         page('refundPolicy', 'Refund Policy'),
         page('privacyPolicy', 'Privacy Policy'),
         page('terms', 'Terms & Conditions'),
-        // The bottom row's three (FT1), at today's addresses.
-        page('privacyPolicy', BOTTOM_POLICY_LABELS[0]),
-        page('therapyAgreement', BOTTOM_POLICY_LABELS[1]),
-        page('privacyPolicy', BOTTOM_POLICY_LABELS[2]),
+        // The bottom row's three (FT1). D11.16: none has a page of its own (they went
+        // to the Privacy Policy and the Therapy Agreement), so they are disabled.
+        page('clinicalReportPolicy', BOTTOM_POLICY_LABELS[0]),
+        page('minorReportingPolicy', BOTTOM_POLICY_LABELS[1]),
+        page('informationSecurityPolicy', BOTTOM_POLICY_LABELS[2]),
       ],
     },
   ],

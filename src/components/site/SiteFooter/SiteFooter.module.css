@@ -302,3 +302,12 @@
   }
   .col { display: contents; }
 }
+
+/* D11.16: a link whose page does not exist yet: plain text, muted, with its tag. */
+.disabled,
+.disabled:hover {
+  opacity: .35;
+  cursor: default;
+  text-decoration: none;
+}
+.policies .tagged { justify-content: center; align-items: center; }

@@ -88,8 +88,8 @@ export const SEEDED_FOOTER = {
       L('Elderly Care', '/services/elderly-care'), L('Psychological Assessments', '/assessments'),
     ] },
     { heading: 'Locations', links: [
-      T('Calicut', '/best-online-psychologist-in-kozhikode', true, 'Live'),
-      T('Kochi', '/best-psychologist-in-kochi', true, 'Soon'),
+      T('Calicut', '/locations/calicut-offline', false, 'Live'),
+      T('Kochi', '/locations/kochi-offline', false, 'Soon'),
       L('View all locations', '/locations'),
     ] },
     { heading: 'Treatment Approaches', links: [
@@ -106,15 +106,15 @@ export const SEEDED_FOOTER = {
     ] },
     { heading: 'Resources', links: [
       L('Content Library', '/content-library'), L('Articles', '/blog'), L('Videos', '/videos'),
-      L('Free Assessments', '/assessments'), L('Support Kit', '/support-kit'),
+      L('Free Assessments', '/free-assessments', false), L('Support Kit', '/support-kit'),
     ] },
   ],
   lowerColumns: [
     { heading: 'About Koott', links: [L('About Us', '/about-us'), L('Events', '/event-list'), L('Careers', '/jobs'), L('Contact us', '/get-in-touch'), L('FAQ\u2019s', '/faq')] },
     { heading: 'Links', links: [
       L('Therapy Agreement', '/agreement'), L('Refund Policy', '/refundpolicy'), L('Privacy Policy', '/privacy-policy'),
-      L('Terms & Conditions', '/terms-and-conditions'), L('Clinical Report Release Policy', '/privacy-policy'),
-      L('Minor Reporting Policy', '/agreement'), L('Information & Security Policy', '/privacy-policy'),
+      L('Terms & Conditions', '/terms-and-conditions'), L('Clinical Report Release Policy', '/clinical-report-release-policy', false),
+      L('Minor Reporting Policy', '/minor-reporting-policy', false), L('Information & Security Policy', '/information-security-policy', false),
     ] },
   ],
   join: { label: 'Join us', href: '/jobs' },

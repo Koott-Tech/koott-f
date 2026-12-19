@@ -37,7 +37,7 @@ describe('SiteFooter', () => {
     expect(footer.querySelector('h1')).toBeNull();
   });
 
-  test('every DEFAULT_FOOTER link has its place: every page is live since D6.4b', () => {
+  test('every DEFAULT_FOOTER link has its place: live pages as links, the rest disabled (D11.16)', () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
     const links = within(footer).getAllByRole('link').map((a) => ({ text: norm(a.textContent), name: a.getAttribute('aria-label'), href: a.getAttribute('href') }));
@@ -49,7 +49,15 @@ describe('SiteFooter', () => {
     const shown = (l) => links.some((a) => a.href === l.href && a.text === norm(l.label));
     expect(all.filter((l) => l.live !== false && !shown(l))).toEqual([]);
     expect(all.filter((l) => l.live === false && shown(l))).toEqual([]);
-    expect(all.filter((l) => l.live === false)).toEqual([]);
+    // D11.16: the links with no page yet are drawn as muted text, aria-disabled, no href.
+    const off = [...footer.querySelectorAll('[aria-disabled="true"]')].map((e) => norm(e.textContent));
+    expect(off).toEqual(all.filter((l) => l.live === false).map((l) => norm(l.label)));
+    expect(off).toEqual(['Calicut', 'Kochi', 'Free Assessments', 'Clinical Report Release Policy', 'Minor Reporting Policy', 'Information & Security Policy'].map(norm));
+    for (const e of footer.querySelectorAll('[aria-disabled="true"]')) {
+      expect(e.tagName).toBe('SPAN');
+      expect(e).not.toHaveAttribute('href');
+      expect(e.className).toMatch(/disabled/);
+    }
     expect(links).toContainEqual(expect.objectContaining({ text: norm('Sitemap'), href: '/site-map' }));
     for (const s of DEFAULT_FOOTER.socials) {
       expect(links).toContainEqual(expect.objectContaining({ name: s.label, href: s.href }));
@@ -58,15 +66,22 @@ describe('SiteFooter', () => {
 
   test('the pages the brief maps: Calicut, Kochi, Couple Therapy, the assessments', () => {
     render(<SiteFooter />);
-    expect(screen.getByRole('link', { name: 'Calicut' })).toHaveAttribute('href', '/best-online-psychologist-in-kozhikode');
-    expect(screen.getByRole('link', { name: 'Kochi' })).toHaveAttribute('href', '/best-psychologist-in-kochi');
+    // D11.16: under Offline, Calicut and Kochi went to the online city pages; no
+    // in-person page exists, so both are disabled (no link), each with its tag.
+    for (const city of ['Calicut', 'Kochi']) {
+      expect(screen.queryByRole('link', { name: city })).toBeNull();
+      expect(screen.getByText(city)).toHaveAttribute('aria-disabled', 'true');
+    }
     expect(screen.getByRole('link', { name: 'Couple Therapy' })).toHaveAttribute('href', '/online-couples-therapy');
     expect(screen.getByRole('link', { name: 'Psychological Assessments' })).toHaveAttribute('href', '/assessments');
-    expect(screen.getByRole('link', { name: 'Free Assessments' })).toHaveAttribute('href', '/assessments');
+    // /assessments is the paid psychometric page: "Free Assessments" has no page yet.
+    expect(screen.queryByRole('link', { name: 'Free Assessments' })).toBeNull();
+    expect(screen.getByText('Free Assessments')).toHaveAttribute('aria-disabled', 'true');
     // D11.6 (Figma 10707:12835): Offline (Calicut Live, Kochi Soon), then Online
     // (Worldwide) with India and UAE as words, and the hub (D6.4a) as the chip.
     expect(screen.getByText('Live').className).toMatch(/tag/);
-    expect(screen.getByText('Soon').className).toMatch(/tagSoon/);
+    expect(screen.getByText('Kochi').nextSibling).toHaveTextContent('Soon');
+    expect(screen.getByText('Kochi').nextSibling.className).toMatch(/tagSoon/);
     expect(screen.getByText('Worldwide').className).toMatch(/tagWorld/);
     expect(screen.getByText('Offline')).toBeInTheDocument();
     for (const place of ['India', 'UAE']) expect(screen.getByText(place).closest('a')).toBeNull();
@@ -83,11 +98,14 @@ describe('SiteFooter', () => {
       'Therapy Agreement', 'Refund Policy', 'Privacy Policy', 'Terms & Conditions', 'Sitemap',
     ]);
     expect(screen.getByRole('link', { name: 'View more' }).className).toMatch(/more/);
-    const policies = within(screen.getByRole('list', { name: 'Policies' })).getAllByRole('link');
-    expect(policies.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Clinical Report Release Policy', '/privacy-policy'],
-      ['Minor Reporting Policy', '/agreement'],
-      ['Information & Security Policy', '/privacy-policy'],
+    // D11.16: the three have no pages of their own (they opened other policies): disabled, "Soon".
+    const list = screen.getByRole('list', { name: 'Policies' });
+    expect(within(list).queryAllByRole('link')).toEqual([]);
+    const policies = [...list.querySelectorAll('[aria-disabled="true"]')];
+    expect(policies.map((e) => [e.textContent, e.getAttribute('href'), e.nextSibling.textContent])).toEqual([
+      ['Clinical Report Release Policy', null, 'Soon'],
+      ['Minor Reporting Policy', null, 'Soon'],
+      ['Information & Security Policy', null, 'Soon'],
     ]);
     expect(policies[0].closest('[class*="base"]')).toBe(footer.querySelector('[class*="base"]'));
   });

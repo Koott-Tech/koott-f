@@ -48,11 +48,12 @@ const band = () => ({
   props: { tone: 'dark', title: C.ctaTitle, text: C.ctaText, action: { label: C.book, href: LISTING_PATH }, actionTone: 'white', actionSize: 'lg' },
 });
 
-/** Tiles from `{ id | href, label, tile }`: a SITE_PAGES page is a link only while live; an href always. */
+/** Tiles from `{ id | href, label, tile }`: a SITE_PAGES page is a link only while live (else a disabled tile); an href always. */
 export function resourceTilesOf(items, pages = SITE_PAGES) {
   return list(items).map((t) => {
     const page = t.id ? pages[t.id] : null;
-    return { label: t.label, tile: t.tile, href: page ? (page.live ? page.href : undefined) : t.href };
+    if (page && !page.live) return { label: t.label, tile: t.tile, href: undefined, disabled: true }; // D11.16
+    return { label: t.label, tile: t.tile, href: page ? page.href : t.href };
   });
 }
 

@@ -23,3 +23,5 @@ a.tile:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-out
 @media (min-width:1024px){
   .tiles{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px;}
 }
+/* D11.16: a tile whose page does not exist yet (plain, muted). */
+.disabled{opacity:.5;cursor:default;}

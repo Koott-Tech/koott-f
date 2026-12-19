@@ -17,8 +17,12 @@ test('liveOnly keeps links with no flag or live: true, unless their address is a
   expect(liveOnly(undefined)).toEqual([]);
 });
 
-test('isLiveHref: every footer and menu page is live since D6.4b; any query, hash or trailing slash', () => {
-  expect(Object.values(SITE_PAGES).every((p) => p.live)).toBe(true);
+test('isLiveHref: every built page is live; any query, hash or trailing slash', () => {
+  // D11.16: only the links that promise a page that does not exist yet are not live.
+  expect(Object.keys(SITE_PAGES).filter((k) => !SITE_PAGES[k].live)).toEqual([
+    'calicutOffline', 'kochiOffline', 'freeAssessments', 'clinicalReportPolicy', 'minorReportingPolicy', 'informationSecurityPolicy',
+  ]);
+  expect(isLiveHref('/free-assessments')).toBe(false);
   expect(isLiveHref('/videos')).toBe(true);
   expect(isLiveHref('/videos/?a=1#b')).toBe(true);
   expect(isLiveHref('/experts/consultant-psychologist')).toBe(true); // live since D6.4a

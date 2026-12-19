@@ -20,7 +20,9 @@ describe('/content-library', () => {
   test('tiles to Articles, Videos, Free Assessments, Support Kit and Events', () => {
     const p = libraryPageOf();
     expect(kinds(p)).toEqual(['hero', 'serviceTiles', 'band']);
-    expect(p.sections[1].props.items.map((t) => t.href)).toEqual(['/blog', '/videos', '/assessments', '/support-kit', '/event-list']);
+    // D11.16: /assessments is the paid page, so "Free Assessments" is a disabled tile (no page yet).
+    expect(p.sections[1].props.items.map((t) => t.href)).toEqual(['/blog', '/videos', undefined, '/support-kit', '/event-list']);
+    expect(p.sections[1].props.items[2]).toMatchObject({ label: 'Free Assessments', disabled: true });
   });
   test('a tile whose page is not live is not a link', () => {
     const items = resourceTilesOf([{ id: 'videos', label: 'Videos' }, { href: '/selfhelp', label: 'Self' }], { videos: { href: '/videos', live: false } });
@@ -38,7 +40,8 @@ describe('/support-kit', () => {
   test('free tools: assessments, the self-help guide, articles, conditions; then self-help', () => {
     const p = supportKitPageOf();
     expect(kinds(p)).toEqual(['hero', 'text', 'serviceTiles', 'text', 'band']);
-    expect(p.sections[2].props.items.map((t) => t.href)).toEqual(['/assessments', '/selfhelp', '/blog', '/counselling']);
+    expect(p.sections[2].props.items.map((t) => t.href)).toEqual([undefined, '/selfhelp', '/blog', '/counselling']);
+    expect(p.sections[2].props.items[0]).toMatchObject({ label: 'Free Assessments', disabled: true }); // D11.16
     expect(p.sections[3].props.blocks.at(-1)).toMatchObject({ kind: 'link', href: '/selfhelp' });
   });
 });
@@ -96,7 +99,7 @@ describe('/site-map', () => {
     expect(by.Services).toContain('/assessments');
     expect(by['Treatment Approaches']).toHaveLength(5);
     expect(by.Locations).toContain('/locations');
-    expect(by.Resources).toEqual(['/content-library', '/blog', '/videos', '/assessments', '/support-kit', '/event-list']);
+    expect(by.Resources).toEqual(['/content-library', '/blog', '/videos', '/support-kit', '/event-list']); // Free Assessments: no page (D11.16)
     expect(by.Policies).toEqual(['/agreement', '/refundpolicy', '/privacy-policy', '/terms-and-conditions']);
   });
   test('the condition pages in the menu\'s order and words', () => {

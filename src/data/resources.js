@@ -36,7 +36,7 @@ export const LIBRARY = {
   tiles: [
     { id: 'articles', label: 'Articles', tile: 'ring' }, // copy review
     { id: 'videos', label: 'Videos', tile: 'half' }, // copy review
-    { id: 'assessments', label: 'Free Assessments', tile: 'star' }, // copy review (the footer's words)
+    { id: 'freeAssessments', label: 'Free Assessments', tile: 'star' }, // copy review (the footer's words); D11.16: no free page yet, so a plain tile
     { id: 'supportKit', label: 'Support Kit', tile: 'circle' }, // copy review
     { id: 'events', label: 'Events', tile: 'pill' }, // copy review
   ],
@@ -76,7 +76,7 @@ export const SUPPORT_KIT = {
   toolsTitle: 'Free tools to start with', // copy review
   toolsSubtitle: 'Understand what you are going through, at your own pace.', // copy review
   tools: [
-    { id: 'assessments', label: 'Free Assessments', tile: 'star' }, // copy review (the footer's words)
+    { id: 'freeAssessments', label: 'Free Assessments', tile: 'star' }, // copy review (the footer's words); D11.16: no free page yet, so a plain tile
     { id: null, href: '/selfhelp', label: 'Self-Help Guide', tile: 'ring' }, // copy review (/selfhelp, a ported koott.in page)
     { id: 'articles', label: 'Articles', tile: 'half' }, // copy review
     { id: 'conditions', label: 'Conditions We Treat', tile: 'circle' }, // copy review

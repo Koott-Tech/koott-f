@@ -24,10 +24,12 @@
  * Not shown (held, story 2.2 Notes): brand.email / phone / whatsapp (they come
  * from lib/contact), the second-row headings, a third or later second-row column.
  *
- * Live pages only (D1.3): a link to a page that is not live yet
- * (components/site/sitePages) is left out, stored or default, and a section left
- * with no link is not drawn. A Locations link keeps its tag ("Offline coming
- * soon"): the stored `tag`, else today's for that address.
+ * No link to a page that does not exist (D11.16; was D1.3's "left out"): a link
+ * stored or defaulted with `live: false`, to a page that is not live yet
+ * (components/site/sitePages), or tagged "Soon" is kept as a disabled entry,
+ * `{ label, kind: 'disabled', tag }` with no href, its tag the stored one,
+ * else today's, else "Soon". A Locations link keeps its tag: the stored `tag`,
+ * else today's for that address (or, for a disabled one, that label).
  *
  * The merge is today's (`mergeFooterConfig`: a section that is missing, null or
  * an empty list keeps the default). Then each link must be a Koott page (by
@@ -93,27 +95,63 @@ export function footerLabel(raw) {
 
 const pathOf = (href) => (href.split(/[?#]/)[0].replace(/(.)\/+$/, '$1'));
 
-/** Today's tag per address (Locations: "Offline coming soon", "Worldwide"). */
+/** Today's tag per address (Locations: "Live", "Soon", "Worldwide"). */
 const DEFAULT_TAGS = new Map(FIND_HELP.flatMap((g) => g.links.filter((l) => l.tag).map((l) => [l.href, l.tag])));
+/** Today's tag per label, for a disabled link (stored before D11.16 at another address). */
+const DEFAULT_LABEL_TAGS = new Map(FIND_HELP.flatMap((g) => g.links.filter((l) => l.tag).map((l) => [l.label.toLowerCase(), l.tag])));
 
-/** One stored { label, href, tag? } as a view link, or null when it is unusable or its page is not live yet. */
+/**
+ * Today's links that have no page (live: false), by label: a stored link with one
+ * of these labels is disabled too, whatever address an earlier seed stored for it
+ * (Calicut and Kochi went to the online city pages, the three policies to other
+ * policies; D11.16), until its page is live in sitePages.
+ */
+const NO_PAGE_LABELS = new Set(
+  [...FIND_HELP.flatMap((g) => g.links), ...KOOTT_LINKS, ...SUPPORT_LINKS, ...LEGAL_LINKS, ...POLICY_LINKS]
+    .filter((l) => l.live === false)
+    .map((l) => l.label.toLowerCase()),
+);
+
+/** The tag a link with no page carries when it has none (Figma's violet "Soon"). */
+export const SOON = 'Soon';
+
+const isSoon = (tag) => typeof tag === 'string' && /^\s*soon\s*$/i.test(tag);
+
+/** A link with no page: its words and tag, no href (D11.16). */
+const disabled = (label, tag) => ({ label, kind: 'disabled', tag: tag || SOON });
+
+/**
+ * One stored { label, href, live?, tag? } as a view link: disabled when it has
+ * no page (live: false, a page not live yet, or tagged "Soon"); null when it is
+ * unusable (no label, or an address the footer may not link).
+ */
 function link(stored) {
   if (!stored || typeof stored !== 'object') return null;
   const label = footerLabel(stored.label);
+  if (!label) return null;
   const target = footerHref(stored.href);
-  if (!label || !target || !isLiveHref(target.href)) return null;
-  const tag = target.kind === 'page' ? (text(stored.tag) ?? DEFAULT_TAGS.get(pathOf(target.href))) : null;
+  const storedTag = text(stored.tag);
+  const defaultTag = (target && DEFAULT_TAGS.get(pathOf(target.href))) ?? DEFAULT_LABEL_TAGS.get(label.toLowerCase());
+  const noPage = stored.live === false || NO_PAGE_LABELS.has(label.toLowerCase());
+  if (noPage || (target && !isLiveHref(target.href)) || isSoon(storedTag)) {
+    return disabled(label, storedTag ?? defaultTag);
+  }
+  if (!target) return null;
+  const tag = target.kind === 'page' ? (storedTag ?? DEFAULT_TAGS.get(pathOf(target.href))) : null;
   return tag ? { label, ...target, tag } : { label, ...target };
 }
+
+/** A link that opens a page (not a disabled one). */
+const opens = (l) => l && l.kind !== 'disabled';
 
 const links = (list) => (Array.isArray(list) ? list.map(link).filter(Boolean) : []);
 
 const isBottomPolicy = (l) => BOTTOM_POLICY_LABELS.some((b) => b.toLowerCase() === l.label.toLowerCase());
 
-/** Today's links as view links: live pages only (its `plain` flag → kind; tags kept). */
-const asView = (list) => list
-  .filter((l) => l.live !== false && isLiveHref(l.href))
-  .map((l) => ({ label: l.label, href: l.href, kind: l.plain ? 'plain' : 'page', ...(l.tag ? { tag: l.tag } : {}) }));
+/** Today's links as view links (its `plain` flag → kind; tags kept); a link with no page is disabled. */
+const asView = (list) => list.map((l) => (l.live === false || !isLiveHref(l.href) || isSoon(l.tag)
+  ? disabled(l.label, l.tag)
+  : { label: l.label, href: l.href, kind: l.plain ? 'plain' : 'page', ...(l.tag ? { tag: l.tag } : {}) }));
 
 const DEFAULT_SUPPORT_PAGES = asView(SUPPORT_LINKS.filter((l) => !l.sitemap));
 
@@ -178,8 +216,8 @@ export function footerContent(stored) {
   const policies = terms.filter(isBottomPolicy);
   // Join us (Figma draws none): shown when it is not already one of About Koott's addresses.
   const join = link(cfg.join);
-  const joins = join && !koottPages.some((l) => l.href === join.href) ? [join] : [];
-  const storedSitemap = link(cfg.sitemap);
+  const joins = opens(join) && !koottPages.some((l) => l.href === join.href) ? [join] : [];
+  const storedSitemap = opens(link(cfg.sitemap)) ? link(cfg.sitemap) : null;
   const sitemap = storedSitemap
     ? storedSitemap
     : DEFAULT_CONTENT.support[DEFAULT_CONTENT.support.length - 1];
