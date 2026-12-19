@@ -109,6 +109,23 @@ function Festive() {
   );
 }
 
+/**
+ * Christmas only: Santa's sleigh and two reindeer fly across the top of the
+ * sky now and then, over the photo and under the words, the button and the
+ * snow. One picture moved by CSS (.santa carries it across, .santaBob is the
+ * rise, bob and tilt), so no Lottie player is loaded. Hidden under reduced motion.
+ */
+function SantaFlight() {
+  return (
+    <div className={s.santa} aria-hidden="true">
+      {/* A plain img at low priority: decorative, and parked off-screen until it
+          flies, so lazy loading could hold it back. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={s.santaBob} src="/design/home4/santa-sleigh.webp" alt="" width={600} height={247} decoding="async" fetchPriority="low" />
+    </div>
+  );
+}
+
 /** Figma's search-sm (the list's own search glyph), drawn at `size`. */
 function SearchMark({ size }) {
   return (
@@ -147,6 +164,7 @@ export default function HomeHero({ onConsult, onSearch, quick = [], onQuick }) {
           <div className={s.clouds} />
         </div>
         <Festive />
+        <SantaFlight />
         <div className={s.copy}>
           <h1 className={s.h1} id="home-h1">{HOME_H1}</h1>
           <div className={s.body}>

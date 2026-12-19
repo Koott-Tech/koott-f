@@ -15,7 +15,7 @@
 .hat {
   display: none;
   position: absolute;
-  left: calc(var(--logo-mark) * -0.2);
+  left: calc(var(--logo-mark) * -0.47);
   top: calc(var(--logo-mark) * -0.36);
   width: calc(var(--logo-mark) * 0.82);
   height: auto;
@@ -23,7 +23,7 @@
   /* Flipped horizontally and sat square on the clover, leaning a little to the
      left (user, 19 Dec), as if the logo were wearing it. In the flipped frame a
      positive angle leans left on screen. */
-  transform: scaleX(-1) rotate(22deg);
+  transform: scaleX(-1) rotate(40deg);
   overflow: visible;
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgb(3 43 34 / 0.18));

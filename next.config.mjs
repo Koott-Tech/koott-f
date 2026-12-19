@@ -59,6 +59,13 @@ const remotePatterns = [
 const nextConfig = {
   // No X-Powered-By header (SF-01, story 10.2).
   poweredByHeader: false,
+  // `next dev` only: let a phone on the same network open the dev server by the
+  // Mac's LAN address (Next 16 blocks its scripts from any origin but localhost
+  // otherwise). Private ranges only; production ignores this.
+  allowedDevOrigins: ['10.*.*.*', '192.168.*.*', '172.*.*.*'],
+  // `next dev` only: no Next.js "N" badge in the corner, so demos on a phone
+  // show the page as it ships. Build errors still show their overlay.
+  devIndicators: false,
   // While indexing is off, every response — pages, images, PDFs, API proxies — carries
   // a noindex header, so nothing gets indexed even if a crawler ignores robots.txt.
   async headers() {
