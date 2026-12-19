@@ -45,7 +45,9 @@
  * listing write the Concerns labels in, lib/therapistCards withConcernTags).
  */
 
-import { morphPhotoFrom } from '@/lib/photoMorph';
+import { openWithMorph } from '@/lib/photoMorph';
+import { createPortal, flushSync } from 'react-dom';
+import ProfileSkeleton from '@/components/features/profile/ProfileSkeleton';
 import { useEffect, useId, useRef, useState } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { preload } from 'react-dom';
@@ -483,7 +485,7 @@ export function TherapistCard({
   // Never stays pressed: a cancelled or new-tab open lets go after a moment.
   useEffect(() => {
     if (!opening) return undefined;
-    const id = window.setTimeout(() => setOpening(false), 2500);
+    const id = window.setTimeout(() => setOpening(false), 8000);
     return () => window.clearTimeout(id);
   }, [opening]);
 
@@ -504,6 +506,11 @@ export function TherapistCard({
      Book now with a slow sheen across it. */
   return (
     <article className={clsx(styles.card, playing && styles.isPlaying, opening && styles.isOpening, className)} style={style} ref={cardRef} data-therapist-card="">
+      {/* The profile's skeleton, over the list from the tap until the page arrives. */}
+      {opening && typeof document !== 'undefined' && createPortal(
+        <div className={styles.openingSheet} aria-hidden="true"><ProfileSkeleton /></div>,
+        document.body,
+      )}
       <div className={styles.head}>
         <div className={styles.avatar}>
           <span className={styles.photo}>
@@ -561,8 +568,7 @@ export function TherapistCard({
             prefetch
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-              setOpening(true);
-              morphPhotoFrom(portraitRef.current);
+              openWithMorph(portraitRef.current, () => flushSync(() => setOpening(true)));
             }}>
             <ProfileLinkInner />
           </Link>

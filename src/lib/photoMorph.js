@@ -20,3 +20,26 @@ export function morphPhotoFrom(el) {
   el.setAttribute(MARK, '');
   window.setTimeout(() => { el.style.viewTransitionName = ''; el.removeAttribute(MARK); }, 1600);
 }
+
+/**
+ * Open a profile with no wait (user, 19 Dec): on the tap itself, `show()` puts the
+ * profile's skeleton over the list (TherapistCard's opening sheet) inside a view
+ * transition, so the list cross-fades into it and the card's photo flies into the
+ * skeleton's photo at once. When the real page arrives, its photo takes over from
+ * the skeleton's in the same place (the page transition pairs them by name).
+ * Without View Transitions or under reduced motion, `show()` just runs.
+ */
+export function openWithMorph(el, show) {
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (typeof document === 'undefined' || typeof document.startViewTransition !== 'function' || reduced || !el) {
+    show();
+    return;
+  }
+  document.querySelectorAll(`[${MARK}]`).forEach((n) => { n.style.viewTransitionName = ''; n.removeAttribute(MARK); });
+  el.style.viewTransitionName = PHOTO_MORPH;
+  document.startViewTransition(() => {
+    // Only one element may carry the name once the sheet's skeleton (named) is in.
+    el.style.viewTransitionName = '';
+    show();
+  });
+}

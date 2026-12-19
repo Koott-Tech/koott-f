@@ -183,6 +183,11 @@
 .profileIcon[data-pending] img{opacity:0;transform:scale(.6);}
 .profileIcon[data-pending] .profileSpin{opacity:1;transform:none;}
 @keyframes profileSpin{to{rotate:360deg;}}
+/* The profile's skeleton over the list from the tap (lib/photoMorph openWithMorph):
+   the whole screen on a phone (the profile has no site header there), under the
+   fixed site header from 768, where the profile keeps it. */
+.openingSheet{position:fixed;inset:0;z-index:100;overflow:hidden;background:var(--k-neutral-0);pointer-events:none;}
+@media (min-width:768px){.openingSheet{z-index:6;padding-top:63px;}}
 /* From the tap until the page changes the card stays gently pressed. */
 .card{transition:transform 160ms var(--km-ease-out);}
 .card.isOpening{transform:scale(.985);}
