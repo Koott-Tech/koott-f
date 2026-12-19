@@ -230,6 +230,29 @@
   padding: 0;
 }
 
+/* D10.1: on the phone's bottom sheet (booking's first steps and the login) the
+   pinned row is 12 above and 12 below the buttons, plus the home-indicator gap;
+   the sheet's own 34 foot and the 20 gap above the row give way to it. Over the
+   keyboard the row keeps just its 12 (D4.1). */
+@media (max-width: 599px) {
+  .sheet.sheet {
+    padding-bottom: 0;
+  }
+  :global(:root[data-k-keyboard]) .sheet.sheet {
+    padding-bottom: 0;
+  }
+  .sheet .sheetFoot {
+    margin-top: calc(-1 * var(--spacing-k-20));
+    padding: var(--spacing-k-12) 0 calc(var(--spacing-k-12) + env(safe-area-inset-bottom));
+  }
+  :global(:root[data-k-keyboard]) .sheet .sheetFoot {
+    padding-bottom: var(--spacing-k-12);
+  }
+  .sheet .sheetFoot .foot {
+    padding-top: 0;
+  }
+}
+
 /* "Change number": small and tertiary (L4). */
 .foot .change {
   color: var(--color-k-text-tertiary);
