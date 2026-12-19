@@ -458,6 +458,49 @@
 }
 .tileTitle { font-size: 14px; font-weight: 500; line-height: 18px; color: var(--ink-body); }
 
+/* what clients say (D11.9; Figma 10707:25690): the tags, then a swipe row of 272-wide
+   review cards (Profile/Review card 10707:25698) that snaps softly to each card. */
+.reviewTags { display: flex; flex-wrap: wrap; gap: var(--spacing-k-8); padding: 0 var(--pad); }
+.reviewTag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--spacing-k-12); border-radius: var(--radius-k-full); background: var(--color-k-surface-quiet); font-size: 12px; font-weight: 500; line-height: 16px; color: var(--ink-body); white-space: nowrap; }
+.reviewTagCount { color: var(--ink-mute); }
+.reviewRail {
+  display: flex;
+  align-items: stretch;
+  gap: var(--spacing-k-12);
+  padding: 0 var(--pad);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pad);
+  scrollbar-width: none;
+}
+.reviewRail::-webkit-scrollbar { display: none; }
+.review {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-k-12);
+  flex: none;
+  width: 272px;
+  padding: var(--spacing-k-16);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-k-16);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  scroll-snap-align: start;
+}
+.reviewTop { display: flex; align-items: center; gap: var(--spacing-k-8); }
+.reviewStars { display: flex; gap: 2px; }
+.reviewAgo,
+.reviewMeta { font-size: 12px; line-height: 16px; color: var(--ink-mute); white-space: nowrap; }
+.reviewQuote { flex: 1 0 auto; font-size: 14px; line-height: 20px; color: var(--ink-body); }
+.reviewBy { display: flex; align-items: center; gap: var(--spacing-k-8); min-width: 0; max-width: 100%; }
+.reviewMeta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The avatar (Figma 7836:6894): 32, surface-quiet, a white edge, shadow xs, a 44 photo blurred 2 px. */
+.reviewAvatar { position: relative; flex: none; width: 32px; height: 32px; overflow: hidden; border: 1px solid var(--color-k-surface-card); border-radius: var(--radius-k-full); background: var(--color-k-surface-quiet); box-shadow: var(--shadow-k-xs); }
+.reviewAvatar img { position: absolute; left: -7px; top: -7px; max-width: none; filter: blur(2px); }
+.reviewName { flex: none; font-size: 14px; font-weight: 500; line-height: 18px; color: var(--ink); white-space: nowrap; }
+
 /* faq */
 .faq { display: flex; flex-direction: column; gap: var(--spacing-k-4); padding: 0 var(--pad); }
 .faqRow { display: flex; flex-direction: column; padding: var(--spacing-k-16) 0; border-bottom: 1px solid var(--line); }

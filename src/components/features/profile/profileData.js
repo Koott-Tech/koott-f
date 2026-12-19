@@ -5,6 +5,7 @@
 
 import { packageKind } from '@/lib/sessionSlots';
 import { CANCELLATION_RULE } from '@/lib/policy';
+import { reviewMeta } from '@/components/features/home/reviews';
 
 export const nameOf = (t) => t?.name || `${t?.first_name || ''} ${t?.last_name || ''}`.trim();
 /**
@@ -247,3 +248,54 @@ export const WAVE = [
   9.594, 9.594, 8, 8, 8, 8, 4.797, 4.797, 4.797, 6.398, 9.594, 8, 4.797, 4.797, 4.797,
   4.797, 4.797, 4.797, 4.797, 4.797, 12.797, 16, 12.797, 9.594, 6.398, 6.398, 9.594, 9.594, 9.594, 8,
 ];
+
+/* ── "What clients say" (D11.9; Figma 10707:25690, card 10707:25698) ── */
+
+/**
+ * The details answer's `reviews` (koott-b: real ones from completed sessions first,
+ * then the demo ones, `demo: true`) as Figma's cards: { id, quote, name, meta, rating, at, tags }.
+ * meta is "Anxiety · 6 sessions" (home/reviews reviewMeta); a review with no words is left out.
+ */
+export function profileReviews(d) {
+  const list = Array.isArray(d?.reviews) ? d.reviews : [];
+  return list
+    .filter((r) => r && String(r.words || r.quote || '').trim())
+    .map((r, i) => {
+      const n = Math.round(Number(r.rating));
+      return {
+        id: String(r.id ?? `r${i}`),
+        quote: String(r.words || r.quote).trim().replace(/^[“"]|[”"]$/g, ''),
+        name: String(r.by || r.name || '').trim(),
+        meta: reviewMeta({ concern: r.concern, sessions: Number(r.sessions) }),
+        rating: n >= 1 && n <= 5 ? n : 5,
+        at: r.at || null,
+        tags: (Array.isArray(r.tags) ? r.tags : []).map((t) => String(t).trim()).filter(Boolean),
+      };
+    });
+}
+
+/** Figma's tag row ("Felt heard 12"): the tags the reviews carry, most used first, at most `max`. */
+export function reviewTags(reviews, max = 3) {
+  const counts = new Map();
+  for (const r of reviews || []) {
+    for (const t of new Set(r.tags || [])) counts.set(t, (counts.get(t) || 0) + 1);
+  }
+  return [...counts.entries()].map(([label, count], i) => ({ label, count, i }))
+    .sort((a, b) => (b.count - a.count) || (a.i - b.i))
+    .slice(0, max)
+    .map(({ label, count }) => ({ label, count }));
+}
+
+/** "2 weeks ago" for a review's date (Figma's line by the stars); '' without a date or a clock. */
+export function agoText(at, now) {
+  const then = Date.parse(at || '');
+  if (!Number.isFinite(then) || !Number.isFinite(now)) return '';
+  const days = Math.floor((now - then) / 86400000);
+  if (days < 0) return '';
+  const say = (n, unit) => `${n} ${unit}${n === 1 ? '' : 's'} ago`;
+  if (days < 1) return 'Today';
+  if (days < 7) return say(days, 'day');
+  if (days < 31) return say(Math.floor(days / 7), 'week');
+  if (days < 365) return say(Math.floor(days / 30), 'month');
+  return say(Math.floor(days / 365), 'year');
+}

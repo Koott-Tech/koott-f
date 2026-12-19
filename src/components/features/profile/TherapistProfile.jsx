@@ -17,7 +17,10 @@
  *                 lines, Can help you with (the record's therapy_kinds of Individual /
  *                 Couple / Sexual / Child, its concerns as chips), Approaches I use,
  *                 Qualifications (the college fields and the registration), How you can meet
- *   About         About {first}, See how {first} works, You might be wondering
+ *   About         About {first}, See how {first} works, What clients say (Figma
+ *                 10707:25690: the tags and a swipe row of review cards; real reviews
+ *                 first, then koott-b's demo ones; hidden with none, D11.9),
+ *                 You might be wondering
  *   Media         Articles / Videos / Podcasts (hidden with none)
  *   book bar      the next free time as the card's AvailabilityLine writes it, and
  *                 Book a session; either opens booking on the date step (P3)
@@ -31,6 +34,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useRouter } from 'next/navigation';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import clsx from 'clsx';
+import Image from 'next/image';
 
 import { StoryViewer } from '@/components/composites/StoryViewer';
 import { VOICE_PLACEHOLDER } from '@/components/composites/TherapistCard';
@@ -46,8 +50,8 @@ import { track } from '@/analytics';
 import ConcernSheet from './ConcernSheet';
 import IntroPlayer from './IntroPlayer';
 import {
-  asList, bookUrl, concernLabel, concernLines, councilOf, durationOf, faqs as faqsOf, firstNameOf, initials,
-  kindSegments, meetModes, nameOf, photoOf, qualifications, startsFrom,
+  agoText, asList, bookUrl, concernLabel, concernLines, councilOf, durationOf, faqs as faqsOf, firstNameOf, initials,
+  kindSegments, meetModes, nameOf, photoOf, profileReviews, qualifications, reviewTags, startsFrom,
 } from './profileData';
 import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
 import { isStuckEntry, useStuck } from '@/lib/useStuck';
@@ -84,6 +88,35 @@ const I = {
   pause: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5h2.6v11H6.5zM10.9 4.5h2.6v11h-2.6z" fill="currentColor" /></svg>,
   headphones: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5Z" {...S} strokeWidth={2} /></svg>,
 };
+
+/* The review avatar: Home's blurred photo (Figma 7843:9669), shifted a little per card so no two match. */
+const AVATAR_SHIFT = [[0, 0], [-4, 2], [3, -3], [-2, -4], [4, 3], [-3, 4]];
+
+/** One "What clients say" card (Figma Profile/Review card 10707:25698). `ago` is '' until hydrated. */
+function ReviewCard({ review, index, ago }) {
+  const [dx, dy] = AVATAR_SHIFT[index % AVATAR_SHIFT.length];
+  return (
+    <li className={styles.review}>
+      <span className={styles.reviewTop}>
+        <span className={styles.reviewStars} role="img" aria-label={`${review.rating} out of 5 stars`}>
+          {Array.from({ length: review.rating }, (_, i) => (
+            <img key={i} src="/design/profile3/review-star.svg" alt="" style={{ width: 14, height: 14 }} />
+          ))}
+        </span>
+        {ago && <span className={styles.reviewAgo}>{ago}</span>}
+      </span>
+      <p className={styles.reviewQuote}>{review.quote}</p>
+      <span className={styles.reviewBy}>
+        <span className={styles.reviewAvatar} aria-hidden="true">
+          <Image src="/design/home6/review-photo.webp" alt="" width={44} height={44} loading="lazy"
+            style={{ width: 44, height: 44, translate: `${dx}px ${dy}px` }} />
+        </span>
+        {review.name && <span className={styles.reviewName}>{review.name}</span>}
+        {review.meta && <span className={styles.reviewMeta}>{review.meta}</span>}
+      </span>
+    </li>
+  );
+}
 
 /** A section's heading row. */
 const Head = ({ children, end }) => (
@@ -192,6 +225,9 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const modes = meetModes(d);
   const quals = qualifications(d);
   const faqList = faqsOf(d);
+  const reviews = useMemo(() => profileReviews(d), [d]);
+  const tags = reviewTags(reviews);
+  const now = clock ? Date.parse(clock.today) : NaN; // IST today; no relative dates in the server HTML
   const bio = String(d.description || '').trim();
   const approaches = Array.isArray(d.approaches) ? d.approaches : [];
   const shownApproaches = allApproaches ? approaches : approaches.slice(0, APPROACHES_SHOWN);
@@ -232,7 +268,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
     ['about', 'About'],
     hasMedia && ['media', 'Media'],
   ].filter(Boolean);
-  const hasAbout = bio || videos.length > 0 || faqList.length > 0;
+  const hasAbout = bio || videos.length > 0 || reviews.length > 0 || faqList.length > 0;
   const tabIndex = tabs.findIndex(([k]) => k === tab);
 
   /* ── sticky top: the name pill, and scroll-spy for the tabs ── */
@@ -545,6 +581,24 @@ export default function TherapistProfile({ therapist, bookHref }) {
                       );
                     })}
                   </div>
+                </section>
+              )}
+
+              {reviews.length > 0 && (
+                <section className={styles.block} data-reviews="">
+                  <Head>What clients say</Head>
+                  {tags.length > 0 && (
+                    <ul className={styles.reviewTags} aria-label="What clients mention most">
+                      {tags.map((t) => (
+                        <li className={styles.reviewTag} key={t.label}>
+                          {t.label}<span className={styles.reviewTagCount}>{t.count}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <ul className={styles.reviewRail} aria-label="Reviews">
+                    {reviews.map((r, i) => <ReviewCard key={r.id} review={r} index={i} ago={agoText(r.at, now)} />)}
+                  </ul>
                 </section>
               )}
 
