@@ -2,8 +2,11 @@ import "./globals.css";
 import "./motion.css";
 // iPhone-only: fields at 16px or more so a tap does not zoom (story 1.5).
 import "@/styles/ios-fields.css";
+// Smoothed corners in Safari and Firefox (D11.7, components/site/SquircleCorners).
+import "@/styles/squircle.css";
 import Script from "next/script";
 import ConditionalProviders from "@/components/site/ConditionalProviders";
+import SquircleCorners from "@/components/site/SquircleCorners";
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
@@ -586,6 +589,7 @@ export default async function RootLayout({ children }) {
                 PageShell in its page or segment layout; staff portals wear none. */}
             {children}
             <AnalyticsProvider />
+            <SquircleCorners />
           </ConditionalProviders>
         </PostHogProvider>
         {/* GA4: consent-gated, redacted URLs (components/analytics/ThirdPartyAnalytics) */}

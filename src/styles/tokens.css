@@ -317,9 +317,15 @@
   --radius-k-card-lg: 24px; /* therapist card, session card, FAQ shell, bill */
   --radius-k-media: 16px;
   --radius-k-sheet: 24px; /* top corners only on phones */
-  /* Figma's 60% corner smoothing as a CSS superellipse. Browsers without
-     corner-shape (Safari and Firefox today) keep the plain radius. */
-  --k-corner: superellipse(1.5);
+  /* Figma's 60% corner smoothing (D11.7). A superellipse only matches it in
+     a corner box larger than the radius (1.152 · r with superellipse(1.24),
+     lib/squircle), which CSS cannot work out from an unknown radius, so the
+     smoothing is set per element by components/site/SquircleCorners (every
+     engine: corner-shape in Chromium, a clip in Safari and Firefox). On the
+     plain radius a circle is the closest to Figma (1.3% of r off; the old
+     superellipse(1.5) here was 11% off, squarer than Figma), so this stays
+     round: it is what shows before the script runs and without it. */
+  --k-corner: round;
 
   /* ── Strokes ── */
   --k-stroke-hairline: 0.5px;

@@ -1,0 +1,14 @@
+/* Smoothed corners in Safari and Firefox (D11.7, lib/squircleCorners): the
+   script sets data-sq="clip" and the --sq-clip path on each element. :where()
+   keeps this at no specificity, so any clip-path of the page's own still wins.
+   Chromium uses corner-shape inline instead and never gets the attribute
+   value "clip". The variables do not inherit, so setting one restyles only
+   that element. */
+@property --sq-clip {
+  syntax: "*";
+  inherits: false;
+}
+
+:where([data-sq="clip"]) {
+  clip-path: var(--sq-clip);
+}
