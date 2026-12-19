@@ -22,7 +22,8 @@
   --km-ease-hover: ease;                             /* colour, border, shadow changes */
 
   /* Durations */
-  --km-dur-press: 160ms;    /* :active scale feedback */
+  --km-dur-press: 160ms;    /* :active scale feedback; also the release back to rest */
+  --km-dur-press-in: 100ms; /* the press going in: quicker than the release (D11.14) */
   --km-dur-hover: 150ms;    /* colour / shadow / lift on hover */
   --km-dur-tooltip: 150ms;
   --km-dur-popover: 180ms;  /* dropdowns, selects, menus, popovers */
@@ -34,6 +35,8 @@
   --km-dur-exit: 150ms;     /* every exit: leaving is quicker than arriving */
   --km-dur-page: 220ms;     /* route change: the new page's fade in (app/template.js) */
   --km-page-shift: 12px;    /* route change: the slide between listing, profile and booking (D1.4) */
+  --km-dur-nav-wait: 120ms;  /* route change: how long a move may take before the top bar shows (D11.14) */
+  --km-dur-nav-crawl: 2400ms; /* route change: the top bar's slow crawl while the next page loads (D11.14) */
 
   /* Group entrances */
   --km-stagger: 45ms;
@@ -68,6 +71,58 @@
 }
 .km-press:active:not(:disabled):not([aria-disabled="true"]) {
   transform: scale(0.97);
+}
+
+/* Press feedback everywhere (D11.14). Every link, button and tab answers the
+   moment it is pressed, without each component having to ask for it:
+   - Pressables scale to .97 (100 ms in, 160 ms back out). transform does nothing
+     to an inline box, so a text link inside a sentence is left alone here.
+   - Text links in running text (paragraphs, quotes, captions, table cells, and
+     plain unclassed links in lists) dim instead, a soft opacity response.
+   - Every rule is wrapped in :where(), so it has no specificity: a component's
+     own transform, opacity or transition (its own press, a centring translate,
+     its hover lift) always wins, and nothing scales twice.
+   - Disabled controls stay still. Focus outlines are untouched. Reduced motion
+     drops the scale and keeps a light fade. */
+:where(a[href], button, [role="button"], [role="tab"], summary, input:is([type="button"], [type="submit"], [type="reset"])) {
+  transition: transform var(--km-dur-press) var(--km-ease-out);
+}
+:where(a[href], button, [role="button"], [role="tab"], summary, input:is([type="button"], [type="submit"], [type="reset"])):where(:active):where(:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+  transform: scale(0.97);
+  transition-duration: var(--km-dur-press-in);
+}
+:where(p, blockquote, figcaption, small, dd, td) :where(a[href]),
+:where(li) > :where(a[href]:not([class])) {
+  transition: opacity var(--km-dur-press) var(--km-ease-hover);
+}
+:where(p, blockquote, figcaption, small, dd, td) :where(a[href]):where(:active),
+:where(li) > :where(a[href]:not([class])):where(:active) {
+  opacity: 0.6;
+  transition-duration: var(--km-dur-press-in);
+}
+
+/* The top bar of a page move (D11.14; components/site/NavPendingHint): 2 px of
+   the brand lime along the top. It shows only once a move has taken
+   --km-dur-nav-wait, crawls most of the way while the page loads, then fades out
+   (not back) the moment the new page is there. Opacity and scaleX only. */
+.km-nav-hint {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10000;
+  height: 2px;
+  background: var(--k-lime-500);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--km-dur-exit) var(--km-ease-out), transform 0s linear var(--km-dur-exit);
+}
+html[data-k-nav-pending] .km-nav-hint {
+  opacity: 1;
+  transform: scaleX(0.85);
+  transition:
+    opacity var(--km-dur-hover) var(--km-ease-out) var(--km-dur-nav-wait),
+    transform var(--km-dur-nav-crawl) var(--km-ease-out) var(--km-dur-nav-wait);
 }
 
 /* Cards that lift on hover. Gated: touch screens fire a sticky hover on tap. */
@@ -359,6 +414,14 @@
     animation-name: km-fade-out;
   }
   .km-press:active:not(:disabled) { transform: none; }
+  :where(a[href], button, [role="button"], [role="tab"], summary, input:is([type="button"], [type="submit"], [type="reset"])):where(:active):where(:not(:disabled, [aria-disabled="true"], [data-disabled])) {
+    transform: none;
+    opacity: 0.85;
+  }
+  html[data-k-nav-pending] .km-nav-hint {
+    transform: scaleX(1);
+    transition: opacity var(--km-dur-hover) var(--km-ease-out) var(--km-dur-nav-wait);
+  }
   .km-lift:hover { transform: none; }
   .km-drawer { transition-property: none; }
   .km-toast { transition-property: opacity; }

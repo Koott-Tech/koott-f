@@ -30,6 +30,7 @@ export const easeCss = {
 
 export const ms = {
   press: 160,
+  pressIn: 100, // the press going in, quicker than the 160 ms release (--km-dur-press-in; D11.14)
   hover: 150,
   tooltip: 150,
   popover: 180,
@@ -40,6 +41,8 @@ export const ms = {
   toast: 400,
   exit: 150,
   page: 220,
+  navWait: 120, // route change: how long a move may take before the top bar shows (--km-dur-nav-wait; D11.14)
+  navCrawl: 2400, // route change: the top bar's crawl while the next page loads (--km-dur-nav-crawl; D11.14)
   stagger: 45,
   // Loops and the curtain (story 1.6, the 12 Dec design)
   ringTurn: 8000, // profile ring: one turn per 8 s (P3)

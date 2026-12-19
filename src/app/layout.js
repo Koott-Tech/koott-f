@@ -7,6 +7,7 @@ import "@/styles/squircle.css";
 import Script from "next/script";
 import ConditionalProviders from "@/components/site/ConditionalProviders";
 import SquircleCorners from "@/components/site/SquircleCorners";
+import NavPendingHint from "@/components/site/NavPendingHint";
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
@@ -590,6 +591,8 @@ export default async function RootLayout({ children }) {
             {children}
             <AnalyticsProvider />
             <SquircleCorners />
+            {/* D11.14: the top bar a page move shows while the next page loads. */}
+            <NavPendingHint />
           </ConditionalProviders>
         </PostHogProvider>
         {/* GA4: consent-gated, redacted URLs (components/analytics/ThirdPartyAnalytics) */}

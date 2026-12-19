@@ -29,7 +29,8 @@ for something people see all day.
 | `--km-ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Something already on screen moving to a new place |
 | `--km-ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Sheets and drawers |
 | `--km-ease-hover` | `ease` | Colour, border and shadow changes |
-| `--km-dur-press` | 160ms | `:active` feedback |
+| `--km-dur-press` | 160ms | `:active` feedback; the release back to rest |
+| `--km-dur-press-in` | 100ms | The press going in (D11.14), quicker than the release |
 | `--km-dur-hover` | 150ms | Hover colour / lift |
 | `--km-dur-tooltip` | 150ms | Tooltips |
 | `--km-dur-popover` | 180ms | Dropdowns, selects, menus |
@@ -40,6 +41,8 @@ for something people see all day.
 | `--km-dur-toast` | 400ms | Toasts (plain `ease`) |
 | `--km-dur-exit` | 150ms | Every exit. Leaving is quicker than arriving |
 | `--km-dur-page` | 220ms | Route change: the new page's fade in (after the old page's 150 ms `--km-dur-exit` fade out) |
+| `--km-dur-nav-wait` | 120ms | Route change: how long a move may take before the top bar shows (D11.14) |
+| `--km-dur-nav-crawl` | 2400ms | Route change: the top bar's crawl while the next page loads (D11.14) |
 | `--km-page-shift` | 12px | Route change: the slide between listing, profile and booking (`pageShift`) |
 | `--km-stagger` | 45ms | Step between items in a group |
 | `--km-dur-ring-turn` | 8000ms | Profile ring: one turn per 8 s (`.km-loop-ring`) |
@@ -62,6 +65,7 @@ Tailwind's own `ease-out`/`ease-in-out` are weak curves. In Tailwind, write
 
 | Interaction | CSS class | framer-motion |
 | --- | --- | --- |
+| Any link, button, tab (site-wide, D11.14) | nothing: motion.css's "Press feedback everywhere" rule scales it to .97 on press; text links in running text dim instead. Zero specificity, so a component's own press, transform or transition wins | n/a |
 | Button / pressable card | `km-press` | `whileTap={{ scale: 0.97 }}` |
 | Card that lifts on hover | `km-lift` | n/a |
 | Link underline on hover | `km-underline` inside a `group` | n/a |
@@ -85,6 +89,7 @@ Tailwind's own `ease-out`/`ease-in-out` are weak curves. In Tailwind, write
 | Marquee row (two identical sets in a track) | `km-loop-marquee` + `--km-marquee-distance` | n/a |
 | Sheen across a button | `km-loop-sheen` on the band + `--km-sheen-distance` | n/a |
 | Route change | `app/template.js`: React `<ViewTransition>` (class `k-page`) + the `::view-transition` rules in `motion.css`; the direction from `lib/pageTransition`. Fixed bars hold still with their own `view-transition-name` | n/a |
+| A click that leaves the page | `NavPendingHint` (root layout) sets `data-k-nav-pending` on `<html>`; `.km-nav-hint` draws a 2 px top bar after `--km-dur-nav-wait` | n/a |
 | Rare success moment | n/a | `presets.pop` |
 | Drag, swipe, gestures | n/a | `spring.gentle` |
 
