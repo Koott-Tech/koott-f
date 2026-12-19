@@ -197,25 +197,79 @@ export default async function RootLayout({ children }) {
                 var HOLD = firstVisit && location.pathname === '/';
                 window.__koottSplashHold = HOLD;
                 if (HOLD) {
-                  /* The wipe (100 ms in, 900 ms long) reads in full before the
-                     curtain lifts: the splash stays at least this long from the
-                     start of the page load (PL3, 18 Dec), even if Home is ready sooner. */
+                  /* The order is fixed (D9.1, 19 Dec): the faded logo is on screen, the
+                     full-colour logo wipes in left to right (WIPE_MS), holds (HOLD_MS),
+                     and only then does the curtain lift, once Home is ready too.
+                     Before, the wipe was a CSS animation that started with the first
+                     style pass, whether or not its SVGs had loaded, and the lift waited
+                     only for Home plus 1200 ms from the navigation start, so on a slow
+                     or busy load the wipe ran unseen, or was cut off by the lift.
+                     Now the wipe starts only once its four images are decoded and a
+                     frame has painted them (html.kl-wipe, CSS below), and the lift
+                     waits for the wipe's own end. */
                   var MIN_DISPLAY_TIME = 1200;
+                  var WIPE_MS = 1400;
+                  var HOLD_MS = 300;
+                  /* Never trapped: past this (from the navigation start) the splash
+                     lifts whatever the wipe or the page are doing. */
+                  var SAFETY_CAP_MS = 8000;
                   var released = false;
-                  var release = function() {
+                  var pageReady = false;
+                  var wipeDone = false;
+                  var now = function() { try { return performance.now(); } catch (e) { return 0; } };
+                  var mark = function(name) { try { performance.mark(name); } catch (e) { /* old browser */ } };
+                  var release = function(force) {
                     if (released) return;
-                    var now = 0;
-                    try { now = performance.now(); } catch (e) { /* old browser */ }
-                    if (now < MIN_DISPLAY_TIME) { setTimeout(release, MIN_DISPLAY_TIME - now); return; }
+                    if (force !== true) {
+                      if (!pageReady || !wipeDone) return;
+                      var t = now();
+                      if (t < MIN_DISPLAY_TIME) { setTimeout(release, MIN_DISPLAY_TIME - t); return; }
+                    }
                     released = true;
-                    try { performance.mark('koott-splash-release'); } catch (e) { /* old browser */ }
+                    mark('koott-splash-release');
                     hideLoader();
                   };
-                  if (window.__koottReady) release();
-                  window.addEventListener('koott:ready', release, { once: true });
-                  setTimeout(release, 8000);
+                  var finishWipe = function() {
+                    if (wipeDone) return;
+                    mark('koott-splash-wipe-end');
+                    setTimeout(function() { wipeDone = true; release(); }, HOLD_MS);
+                  };
+                  var reduce = false;
+                  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* old browser */ }
+                  /* Start the wipe once the splash's images are decoded (at most
+                     1.5 s each, a broken image never blocks it) and a frame has
+                     painted the faded logo: two frames after the decode. */
+                  var startWipe = function() {
+                    var splash = document.getElementById('koott-splash');
+                    if (!splash) { setTimeout(startWipe, 16); return; }
+                    var full = splash.querySelector('.kl-logo-full');
+                    var imgs = splash.querySelectorAll('.kl-mark img');
+                    var waits = [];
+                    for (var i = 0; i < imgs.length; i += 1) {
+                      var img = imgs[i];
+                      waits.push(Promise.race([
+                        img.decode ? img.decode().catch(function() {}) : Promise.resolve(),
+                        new Promise(function(r) { setTimeout(r, 1500); }),
+                      ]));
+                    }
+                    Promise.all(waits).then(function() {
+                      requestAnimationFrame(function() { requestAnimationFrame(function() {
+                        mark('koott-splash-wipe-start');
+                        if (reduce || !full) { finishWipe(); return; }
+                        full.addEventListener('animationend', finishWipe, { once: true });
+                        document.documentElement.classList.add('kl-wipe');
+                        /* If animationend never comes (a hidden tab), the clock ends it. */
+                        setTimeout(finishWipe, WIPE_MS + 600);
+                      }); });
+                    });
+                  };
+                  startWipe();
+                  var onReady = function() { pageReady = true; release(); };
+                  if (window.__koottReady) onReady();
+                  window.addEventListener('koott:ready', onReady, { once: true });
+                  setTimeout(function() { release(true); }, SAFETY_CAP_MS);
                   window.addEventListener('pageshow', function(event) {
-                    if (event.persisted) release();
+                    if (event.persisted) release(true);
                   });
                 } else
                 // Hide as soon as the page's HTML is ready — the server-rendered content
@@ -371,7 +425,10 @@ export default async function RootLayout({ children }) {
             #koott-splash .kl-logo-full {
               clip-path: inset(0 100% 0 0);
               will-change: clip-path;
-              animation: klWipe 900ms cubic-bezier(.65,0,.35,1) 100ms forwards;
+            }
+            /* Started by the script above once the logo is painted (D9.1). */
+            html.kl-wipe #koott-splash .kl-logo-full {
+              animation: klWipe 1400ms cubic-bezier(.65,0,.35,1) forwards;
             }
             @keyframes klWipe {
               from { clip-path: inset(0 100% 0 0); }
@@ -438,7 +495,7 @@ export default async function RootLayout({ children }) {
               transition: none !important;
             }
             @media (prefers-reduced-motion: reduce) {
-              #koott-splash .kl-logo-full { animation: none; clip-path: none; }
+              #koott-splash .kl-logo-full, html.kl-wipe #koott-splash .kl-logo-full { animation: none; clip-path: none; }
               #koott-splash .kl-badge { animation: none; }
               body.loaded #koott-splash {
                 transform: none; opacity: 0;

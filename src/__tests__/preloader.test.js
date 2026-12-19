@@ -1,7 +1,8 @@
 /**
  * D1.1 (PL1–PL3, 18 Dec): the preloader inline in app/layout.js.
  *  - cream panel, the new clover + wordmark faded, the full-colour copy wiped in
- *    left to right (clip-path, 900 ms, cubic-bezier(.65,0,.35,1));
+ *    left to right (clip-path, 1400 ms since D9.1, cubic-bezier(.65,0,.35,1)),
+ *    started by the script once the logo is painted (preloaderTiming.test.js);
  *  - the curtain lift keeps 1100 ms on the splash curve, which bookedCurtain reads
  *    from the same tokens (motion.css / lib/motion);
  *  - first Home visit per session, at least 1200 ms;
@@ -48,8 +49,10 @@ test('the new logo: faded clover + wordmark under the full-colour ones, all file
   expect(src).not.toMatch(/klFlow/);
 });
 
-test('a straight left-to-right clip-path wipe, 900 ms on the ease-in-out curve', () => {
-  expect(src).toMatch(/animation: klWipe 900ms cubic-bezier\(\.65,0,\.35,1\)/);
+test('a straight left-to-right clip-path wipe, 1400 ms on the ease-in-out curve, only once started (D9.1)', () => {
+  expect(src).toMatch(/html\.kl-wipe #koott-splash \.kl-logo-full \{\s*animation: klWipe 1400ms cubic-bezier\(\.65,0,\.35,1\) forwards;/);
+  // Not on the element itself: a wipe that started before its images painted ran unseen.
+  expect(src).not.toMatch(/^\s*#koott-splash \.kl-logo-full \{[^}]*animation/m);
   const frames = keyframes(src).klWipe;
   expect(frames).toMatch(/from \{ clip-path: inset\(0 100% 0 0\); \}/);
   expect(frames).toMatch(/to\s+\{ clip-path: inset\(0 0 0 0\); \}/);
