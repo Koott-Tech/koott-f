@@ -228,3 +228,6 @@
    the rest at 0.01em; that is now the panel's own, AuthModal.module.css, 14.1).
    (The login sheet itself has its own scope on <body> since story 3.4.) */
 .root [data-email-panel] :is(div,small):not(#_){letter-spacing:normal;}
+
+/* The crisis helpline above the cards (same as the listing's .help). */
+.help { box-sizing: border-box; width: 100%; max-width: 362px; align-self: center; }

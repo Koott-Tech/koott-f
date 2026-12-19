@@ -74,7 +74,7 @@ import { TherapistCard } from '@/components/composites/TherapistCard';
 import { TopBar } from '@/components/composites/TopBar';
 import { isEmptySelection } from '@/components/composites/FilterSheet';
 import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
-import { TherapistSearch } from '@/components/composites/TherapistSearch';
+import { CrisisHelp, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
 import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
 import { listingHref } from '@/lib/filters/listingUrl';
@@ -521,6 +521,8 @@ export default function Home({ initial = null, sections = null }) {
 
           {/* The cards. */}
           <div className={s.list}>
+            {/* Crisis concern applied: the helpline first, as on the listing. */}
+            {appliesCrisis(applied) ? <CrisisHelp className={s.help} /> : null}
             {status === 'loading' && <CardListSkeleton count={3} />}
             {status === 'error' && <p className={s.note}>We couldn’t load the therapists just now. Please refresh to try again.</p>}
             {status === 'ready' && visible.length === 0 && (
