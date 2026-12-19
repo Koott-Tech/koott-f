@@ -8,9 +8,10 @@ import { Sheet, sheetManager } from '@/components/primitives/Sheet';
 import { holdOverlay, resetOverlays, useOverlayHold } from '@/lib/openOverlays';
 import { WhatsAppButton } from '../WhatsAppButton';
 
-// Story 2.1, requirement 6 and D10.2: the floating contact speed-dial (Call and
-// WhatsApp pills; open/close, aria, Escape, outside tap) and contact_clicked
-// tracking; hidden while any sheet or dialog is open, back when it closes.
+// Story 2.1, requirement 6, D10.2 and D11.4: the floating contact button (a
+// phone that opens Call us, WhatsApp us and Email us circles over a soft grey
+// rise; open/close, aria, Escape, outside tap) and contact_clicked tracking;
+// hidden while any sheet or dialog is open, back when it closes.
 
 const mockTrack = jest.fn();
 jest.mock('../../../analytics', () => ({ track: (...a) => mockTrack(...a) }));
@@ -24,7 +25,7 @@ const button = () => screen.queryByRole('button', { name: /contact options/i });
 const pill = (name) => screen.queryByRole('link', { name });
 const WA = `https://wa.me/918606040400?text=${encodeURIComponent("Hi Koott, I'd like to know more about your services.")}`;
 
-describe('WhatsAppButton (speed-dial, D10.2)', () => {
+describe('WhatsAppButton (contact button, D10.2 / D11.4)', () => {
   test('closed: one named button, aria-expanded false, controls the hidden pills', () => {
     render(<WhatsAppButton />);
     const b = button();
@@ -34,26 +35,30 @@ describe('WhatsAppButton (speed-dial, D10.2)', () => {
     expect(list).toBeInTheDocument();
     expect(list).toHaveAttribute('aria-hidden', 'true');
     expect(list).toHaveAttribute('inert');
-    expect(pill('Call')).toBeNull();
-    expect(pill('WhatsApp')).toBeNull();
+    expect(pill('Call us')).toBeNull();
+    expect(pill('WhatsApp us')).toBeNull();
+    expect(pill('Email us')).toBeNull();
+    expect(document.querySelector('[data-contact-scrim]')).not.toHaveAttribute('data-open');
   });
 
-  test('tap opens the Call and WhatsApp pills, the button becomes Close, focus on the first pill', async () => {
+  test('tap opens Call us, WhatsApp us and Email us over the scrim, the button becomes Close, focus on the first', async () => {
     render(<WhatsAppButton />);
     await userEvent.click(button());
     const b = button();
     expect(b).toHaveAccessibleName('Close contact options');
     expect(b).toHaveAttribute('aria-expanded', 'true');
     expect(document.querySelector('[data-whatsapp-button]')).toHaveAttribute('data-open');
-    expect(pill('Call')).toHaveAttribute('href', 'tel:+918606040400');
-    const wa = pill('WhatsApp');
+    expect(document.querySelector('[data-contact-scrim]')).toHaveAttribute('data-open');
+    expect(pill('Call us')).toHaveAttribute('href', 'tel:+918606040400');
+    expect(pill('Email us')).toHaveAttribute('href', 'mailto:care@koott.in');
+    const wa = pill('WhatsApp us');
     expect(wa).toHaveAttribute('href', WA);
     expect(wa).toHaveAttribute('target', '_blank');
     expect(wa).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(pill('Call')).toHaveFocus();
+    expect(pill('Call us')).toHaveFocus();
     await userEvent.click(b);
     expect(button()).toHaveAttribute('aria-expanded', 'false');
-    expect(pill('Call')).toBeNull();
+    expect(pill('Call us')).toBeNull();
   });
 
   test('Escape closes and gives focus back to the button', async () => {
@@ -67,28 +72,31 @@ describe('WhatsAppButton (speed-dial, D10.2)', () => {
   test('a tap outside closes; a tap inside does not', async () => {
     render(<><p>Outside</p><WhatsAppButton /></>);
     await userEvent.click(button());
-    pill('Call').addEventListener('click', (e) => e.preventDefault());
     await userEvent.pointer({ keys: '[MouseLeft]', target: document.querySelector('ul') });
     expect(button()).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(screen.getByText('Outside'));
     expect(button()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('choosing a pill tracks it and closes', async () => {
+  test('a tap on the grey scrim closes', async () => {
     render(<WhatsAppButton />);
     await userEvent.click(button());
-    pill('WhatsApp').addEventListener('click', (e) => e.preventDefault());
-    await userEvent.click(pill('WhatsApp'));
-    expect(mockTrack).toHaveBeenCalledWith('contact_clicked', { method: 'whatsapp' });
-    expect(button()).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(button());
-    pill('Call').addEventListener('click', (e) => e.preventDefault());
-    await userEvent.click(pill('Call'));
-    expect(mockTrack).toHaveBeenCalledWith('contact_clicked', { method: 'phone' });
+    await userEvent.pointer({ keys: '[MouseLeft]', target: document.querySelector('[data-contact-scrim]') });
     expect(button()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('a sheet opening over it closes the pills', async () => {
+  test('choosing one tracks it and closes', async () => {
+    render(<WhatsAppButton />);
+    for (const [name, method] of [['WhatsApp us', 'whatsapp'], ['Call us', 'phone'], ['Email us', 'email']]) {
+      await userEvent.click(button());
+      pill(name).addEventListener('click', (e) => e.preventDefault());
+      await userEvent.click(pill(name));
+      expect(mockTrack).toHaveBeenCalledWith('contact_clicked', { method });
+      expect(button()).toHaveAttribute('aria-expanded', 'false');
+    }
+  });
+
+  test('a sheet opening over it closes the circles', async () => {
     render(<WhatsAppButton />);
     await userEvent.click(button());
     let release;

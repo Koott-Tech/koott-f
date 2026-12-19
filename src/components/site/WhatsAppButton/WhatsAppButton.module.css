@@ -1,6 +1,7 @@
-/* WhatsAppButton (story 2.1; EXPERIENCE › Site chrome; D10.2 speed-dial).
-   Tokens only: the live white circle with the brand-green mark, a soft md
-   shadow, 20 from the right and 40 from the bottom as today. */
+/* WhatsAppButton (story 2.1; EXPERIENCE › Site chrome; D10.2 speed-dial;
+   D11.4 contact button). Tokens only: the live white circle with the
+   brand-green phone, a soft md shadow, 20 from the right and 40 from the
+   bottom as today. */
 
 .root {
   position: relative;
@@ -57,87 +58,149 @@
   outline-offset: 2px;
 }
 
-/* D10.2: the speed-dial. The mark and ✕ share the circle; opening turns the
-   mark out and the ✕ in (a cross-fade with a quarter turn). */
+/* D11.4: the phone and ✕ share the circle and cross-fade, each with a small
+   scale and a 2 px blur so the swap reads as one icon turning into the other. */
 .glyph {
   grid-area: 1 / 1;
   transition:
     opacity var(--km-dur-swap) var(--km-ease-out),
-    transform var(--km-dur-swap) var(--km-ease-out);
+    transform var(--km-dur-swap) var(--km-ease-out),
+    filter var(--km-dur-swap) var(--km-ease-out);
 }
-.glyphClose { opacity: 0; transform: rotate(-90deg); }
-.root[data-open] .glyphMark { opacity: 0; transform: rotate(90deg); }
-.root[data-open] .glyphClose { opacity: 1; transform: none; }
+.glyphClose { opacity: 0; transform: scale(0.7); filter: blur(2px); }
+.root[data-open] .glyphMark { opacity: 0; transform: scale(0.7); filter: blur(2px); }
+.root[data-open] .glyphClose { opacity: 1; transform: none; filter: none; }
 
-/* The pills: stacked upward above the button, right-aligned, 12 above it and
-   8 apart; the same white, radius and shadow as the button, the brand-green
-   icon and primary label text. */
-.pills {
+/* The soft grey rise: a gradient from the bottom edge, about the lower 360 px
+   of the screen, with a gentle blur that fades out with it (the mask), so the
+   circles read clearly over any page. Fades in on the enter token, out on the
+   quicker exit; a tap on it closes the circles (it is outside the root). */
+.scrim {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: min(360px, 60dvh);
+  z-index: 49;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-k-surface-inverse) 28%, transparent) 0%,
+    color-mix(in srgb, var(--color-k-surface-inverse) 12%, transparent) 55%,
+    transparent 100%
+  );
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to top, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 35%, transparent 100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--km-dur-exit) var(--km-ease-out),
+    visibility 0s linear var(--km-dur-exit);
+}
+.scrim[data-open] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity var(--km-dur-enter) var(--km-ease-out),
+    visibility 0s linear 0s;
+}
+
+/* The three circles: stacked upward above the button, centred on it, 12 above
+   it and 12 apart; the button's white, radius and shadow at 48, brand-green
+   icons. Each has a small white label chip on its left. */
+.items {
   position: absolute;
-  right: 0;
+  right: calc((var(--spacing-k-56) - var(--spacing-k-48)) / 2);
   bottom: calc(100% + var(--spacing-k-12));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--spacing-k-8);
+  gap: var(--spacing-k-12);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.pill {
+.action {
   display: inline-flex;
   align-items: center;
-  gap: var(--spacing-k-8);
-  min-height: var(--spacing-k-48);
-  padding: 0 var(--spacing-k-16);
+  gap: var(--spacing-k-12);
   border-radius: var(--radius-k-full);
-  background: var(--color-k-surface-card);
-  box-shadow: var(--shadow-k-md);
   color: var(--color-k-text-primary);
-  font-size: var(--text-k-label);
-  line-height: var(--text-k-label--line-height);
-  font-weight: var(--text-k-label--font-weight);
-  white-space: nowrap;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   transition: transform var(--km-dur-press) var(--km-ease-out);
 }
-.pill:active { transform: scale(0.97); }
-.pill:focus-visible {
+.action:active { transform: scale(0.97); }
+.action:focus-visible { outline: none; }
+.action:focus-visible .circle {
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
   outline-offset: 2px;
 }
-.pillIcon { flex: none; color: var(--color-k-text-brand); }
 
-/* Rise and fade in, 200 ms ease-out, the pill nearest the button first and
-   the next 40 ms later; closing runs the other way round. Hidden once gone. */
+.circle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--spacing-k-48);
+  height: var(--spacing-k-48);
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-md);
+  color: var(--color-k-text-brand);
+}
+
+.label {
+  padding: var(--spacing-k-4) var(--spacing-k-12);
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-sm);
+  font-size: var(--text-k-label);
+  line-height: var(--text-k-label--line-height);
+  font-weight: var(--text-k-label--font-weight);
+  white-space: nowrap;
+}
+
+/* In: each rises 12 px from just under its place, from 0.96, and fades in on
+   the enter token, the circle nearest the button first, then 45 and 80 ms
+   later (non-uniform stagger). Out: quicker (the exit token), the top one
+   first and the rest 25 ms apart. Hidden once gone. */
 .item {
   opacity: 0;
-  transform: translateY(var(--spacing-k-8));
+  transform: translateY(var(--spacing-k-12)) scale(0.96);
+  transform-origin: right center;
   visibility: hidden;
   transition:
-    opacity var(--km-dur-swap) var(--km-ease-out),
-    transform var(--km-dur-swap) var(--km-ease-out),
-    visibility 0s linear var(--km-dur-swap);
+    opacity var(--km-dur-exit) var(--km-ease-out),
+    transform var(--km-dur-exit) var(--km-ease-out),
+    visibility 0s linear calc(var(--km-dur-exit) + 50ms);
 }
-.item:first-child { transition-delay: 0s, 0s, calc(var(--km-dur-swap) + 40ms); }
-.item:last-child { transition-delay: 40ms, 40ms, calc(var(--km-dur-swap) + 40ms); }
+.item:nth-child(2) { transition-delay: 25ms, 25ms, calc(var(--km-dur-exit) + 50ms); }
+.item:nth-child(3) { transition-delay: 50ms, 50ms, calc(var(--km-dur-exit) + 50ms); }
 .root[data-open] .item {
   opacity: 1;
   transform: none;
   visibility: visible;
-  transition-delay: 0s;
+  transition:
+    opacity var(--km-dur-enter) var(--km-ease-out),
+    transform var(--km-dur-enter) var(--km-ease-out),
+    visibility 0s linear 0s;
+  transition-delay: 80ms, 80ms, 0s;
 }
-.root[data-open] .item:first-child { transition-delay: 40ms, 40ms, 0s; }
+.root[data-open] .item:nth-child(2) { transition-delay: 45ms, 45ms, 0s; }
+.root[data-open] .item:nth-child(3) { transition-delay: 0s, 0s, 0s; }
 
-/* Reduced motion keeps the fades and drops the movement (MOTION.md rule 7). */
+/* Reduced motion keeps the fades and drops the movement and blur (MOTION.md
+   rule 7). */
 @media (prefers-reduced-motion: reduce) {
   .button { transition: none; }
-  .pill { transition: none; }
-  .glyph { transition-property: opacity; transform: none; }
-  .root[data-open] .glyphMark { transform: none; }
-  .item { transition-property: opacity, visibility; transform: none; }
+  .action { transition: none; }
+  .glyph,
+  .glyphClose,
+  .root[data-open] .glyphMark { transform: none; filter: none; }
+  .item,
+  .root[data-open] .item { transform: none; }
   .root[data-hidden] { transform: none; }
 }

@@ -19,7 +19,7 @@ const LIVE_TEXT = {
   payment_attempt_failed: () => 'A payment attempt failed.',
   payment_failed: () => 'A payment order failed.',
   booking_completed: (e) => `New paid booking${e.value ? ` · ${INRfull(e.value)}` : ''}.`,
-  contact_clicked: (e) => `A visitor tapped ${e.method === 'phone' ? 'call' : 'WhatsApp'}.`,
+  contact_clicked: (e) => `A visitor tapped ${{ phone: 'call', email: 'email' }[e.method] || 'WhatsApp'}.`,
 };
 export const liveText = (e) => (LIVE_TEXT[e.name] || (() => 'Activity on the site.'))(e);
 export const liveMeta = (e) => [e.region, e.device && e.device[0].toUpperCase() + e.device.slice(1)].filter(Boolean).join(' · ');
