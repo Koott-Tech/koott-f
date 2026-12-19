@@ -74,5 +74,5 @@ test('eventValue: labels, "Any" when cleared', () => {
   const panes = buildFilterPanes(cards, vocab);
   expect(eventValue({ language: ['Hindi'] }, 'language', panes)).toBe('Hindi');
   expect(eventValue({}, 'language', panes)).toBe('Any');
-  expect(SHEET_SEARCH_HINT).toBe('Search for therapists');
+  expect(SHEET_SEARCH_HINT).toBe('Search');
 });

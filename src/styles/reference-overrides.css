@@ -33,7 +33,7 @@
   --k-ref-play-edge: #F8F8F8; /* the play button's border */
   --k-ref-pulse: #4C9F62; /* the listen halo, a played tick */
   --k-ref-hint: #1C5A3E; /* the "Tap to listen" pill */
-  --k-ref-tick: #C4CCC7; /* the voice ring's resting ticks */
+  --k-ref-tick: #E2E7E4; /* the voice ring's resting ticks, still to play (lighter, user 19 Dec; was #C4CCC7) */
   --k-ref-mint-ring: #46C57A; /* the "+2 slots" pill and Home's step number pill */
   --k-ref-book-hover-top: #D6F48A; /* Book now on hover */
   --k-ref-book-hover-bottom: #C8EE5C;
@@ -50,7 +50,7 @@
   --k-ref-warm-neutral-600: #6B6659; /* the "Hear {first}" tab label (Figma warm-neutral-600) */
   --k-ref-warm-neutral-700: #4F4B41; /* a concern line */
   --k-ref-wave-played: #191301; /* the intro waveform, played bars */
-  --k-ref-wave-rest: #D9D9D9; /* the intro waveform, bars still to play */
+  --k-ref-wave-rest: #EDEDED; /* the intro waveform, bars still to play (lighter, user 19 Dec; was #D9D9D9) */
   --k-ref-shade-ink: rgba(3, 43, 34, .55); /* the foot of a video tile's shade (Figma #032b228c) */
   --k-ref-avatar-shadow: 0 4px 10px rgba(156, 156, 156, .1), 0 17px 17px rgba(156, 156, 156, .09), 0 39px 23px rgba(156, 156, 156, .05), 0 69px 28px rgba(156, 156, 156, .01);
   --k-ref-pill-shadow: 0 0 1px rgba(148, 148, 148, .1), 0 1px 1px rgba(148, 148, 148, .09), 0 3px 2px rgba(148, 148, 148, .05), 0 6px 2px rgba(148, 148, 148, .01);

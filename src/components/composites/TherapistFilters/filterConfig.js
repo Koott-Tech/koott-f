@@ -48,7 +48,7 @@ export const FILTER_CHIPS = [
 ];
 
 /** The sheet's in-pane search hint (story 4.1). */
-export const SHEET_SEARCH_HINT = 'Search for therapists';
+export const SHEET_SEARCH_HINT = 'Search'; // just "Search" inside the filter popups (user, 19 Dec)
 
 /** The pane a chip opens; null (the whole sheet, as "Filters" opens it) for null or an unknown chip. */
 export function paneForChip(chipId) {
