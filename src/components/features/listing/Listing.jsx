@@ -43,6 +43,7 @@ import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { LISTING_PATH, listingHref, parseListingSearch } from '@/lib/filters/listingUrl';
 import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
+import { TherapistSearch } from '@/components/composites/TherapistSearch';
 import { TherapistFilters } from '@/components/composites/TherapistFilters';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { TopBar } from '@/components/composites/TopBar';
@@ -73,8 +74,6 @@ const BAR_LINKS = [
 
 /** The order is refreshed in the browser past this age (its server copy lives a minute). */
 const ORDER_STALE_MS = 2 * 60 * 1000;
-/** The search is written to the URL (and search_used sent) once typing pauses this long. */
-const SEARCH_SETTLE_MS = 600;
 
 const NO_URL = { selection: {}, query: '', concern: '', conditions: [] };
 
@@ -178,18 +177,14 @@ export default function Listing({ initial = null }) {
     changed.forEach((id) => track('filter_applied', { filter: id, value: 'Any' }));
   };
 
-  /* The search: the list narrows as the visitor types; the URL and search_used
-     follow once typing pauses. */
-  const searchTimer = useRef(0);
-  const onQuery = (v) => {
-    setOwn({ applied, query: v });
-    window.clearTimeout(searchTimer.current);
-    searchTimer.current = window.setTimeout(() => {
-      writeUrl(applied, v);
-      if (v.trim()) track('search_used', { length: v.trim().length });
-    }, SEARCH_SETTLE_MS);
+  /* The search (D9.3): a pick in the search overlay. A concern or an expert is
+     the filter, typed text the search (`applied` left out: the filters stay);
+     the URL follows at once, as it did once typing paused. */
+  const searchPicked = ({ applied: next, query: q = '' }) => {
+    const nextApplied = next || applied;
+    setOwn({ applied: nextApplied, query: q });
+    writeUrl(nextApplied, q);
   };
-  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
 
   /* ── the bar's menu and login (the page draws its own bar: PageShell header="none") ── */
   const session = useFrameSession();
@@ -238,19 +233,24 @@ export default function Listing({ initial = null }) {
         <h1 className={s.visuallyHidden}>{LISTING_H1}</h1>
 
         <div className={s.search}>
-          <label className={s.searchField}>
-            <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
-              <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
-            </svg>
-            <input
-              type="search"
-              className="ph-no-capture"
-              value={query}
-              placeholder="Search for therapists"
-              aria-label="Search for a therapist or a concern"
-              onChange={(e) => onQuery(e.target.value)}
-            />
-          </label>
+          {/* The search pill opens the search overlay (D9.3, composites/TherapistSearch,
+              shared with Home); a pick lands in the URL as the filters and `q` did. */}
+          <TherapistSearch
+            cards={cards}
+            panes={panes}
+            vocab={initial?.vocab || null}
+            query={query}
+            hint="Search for therapists"
+            onSubmit={searchPicked}
+            getPortalContainer={() => skinRef.current}
+            triggerClassName={s.searchField}
+            textClassName={s.searchText}
+            icon={(
+              <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
+              </svg>
+            )}
+          />
         </div>
 
         {/* Where the chip row rests (D7a, MO2 gap 8): once it has scrolled under the

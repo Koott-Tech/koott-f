@@ -151,21 +151,22 @@ test('12 a batch: "Load more" adds the next 12 and focuses the first new card; t
   expect(screen.getByText(END_TEXT)).toBeInTheDocument();
 });
 
-test('the search narrows the list as you type; the URL and search_used (length only) once typing pauses', async () => {
-  jest.useFakeTimers();
-  try {
-    window.history.replaceState(null, '', '/book-malayali-psychologists');
-    render(<Listing initial={initial(THREE)} />);
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    await user.type(screen.getByRole('searchbox', { name: 'Search for a therapist or a concern' }), 'p02');
-    expect(names()).toEqual(['P02 Nair']);
-    expect(track.mock.calls.filter(([n]) => n === 'search_used')).toEqual([]);
-    act(() => { jest.advanceTimersByTime(700); });
-    expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists?q=p02', { scroll: false });
-    expect(track.mock.calls.filter(([n]) => n === 'search_used')).toEqual([['search_used', { length: 3 }]]);
-  } finally {
-    jest.useRealTimers();
-  }
+test('D9.3: the search pill opens the overlay; Enter searches, into the URL (q) with search_used (length only)', async () => {
+  window.history.replaceState(null, '', '/book-malayali-psychologists');
+  render(<Listing initial={initial(THREE)} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: 'Search for a therapist or a concern' }));
+  const overlay = screen.getByRole('dialog', { name: 'Search therapists' });
+  const field = within(overlay).getByRole('searchbox', { name: 'Search for a therapist or a concern' });
+  expect(field).toHaveFocus();
+  await user.type(field, 'p02');
+  // The therapist it finds opens their profile.
+  expect(within(overlay).getByRole('link', { name: /P02 Nair/ })).toHaveAttribute('href', expect.stringMatching(/^\/service-page\//));
+  await user.keyboard('{Enter}');
+  expect(names()).toEqual(['P02 Nair']);
+  expect(replace).toHaveBeenLastCalledWith('/book-malayali-psychologists?q=p02', { scroll: false });
+  expect(track.mock.calls.filter(([n]) => n === 'search_used')).toEqual([['search_used', { length: 3 }]]);
+  expect(screen.getByRole('button', { name: 'Search: p02' })).toBeInTheDocument();
 });
 
 test('the list could not be read: the error state; Try again reads it again', async () => {

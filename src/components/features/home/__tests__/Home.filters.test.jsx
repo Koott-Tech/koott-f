@@ -130,7 +130,8 @@ test('D2.3: the chips in F3 order, the search hint; D5.1: Expertise opens its Ro
   render(<Home initial={INITIAL} />);
   expect(within(chips()).getAllByRole('button').map((b) => b.textContent))
     .toEqual(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
-  expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search for therapists… concerns… conditions…');
+  // D9.3: the pill opens the search overlay; it still shows F3's hint.
+  expect(screen.getByRole('button', { name: 'Search for a therapist or a concern' })).toHaveTextContent('Search for therapists… concerns… conditions…');
   await userEvent.click(within(chips()).getByRole('button', { name: 'Expertise' }));
   let sheet = await screen.findByRole('dialog', { name: 'Filters' });
   // D2.6: the listing's seven panes.
@@ -174,4 +175,37 @@ test('no curated reviews: the review row is not drawn', () => {
   const { container } = render(<Home initial={INITIAL} />);
   expect(container.querySelector('[data-home-reviews]')).toBeNull();
   expect(screen.getByText('Why people trust Koott')).toBeInTheDocument();
+});
+
+test('D9.3: the search pill opens the overlay; a concern narrows the cards, Esc closes it', async () => {
+  render(<Home initial={INITIAL} />);
+  const pill = screen.getByRole('button', { name: 'Search for a therapist or a concern' });
+  await userEvent.click(pill);
+  let overlay = screen.getByRole('dialog', { name: 'Search therapists' });
+  const field = within(overlay).getByRole('searchbox');
+  expect(field).toHaveFocus();
+  expect(document.body.style.overflow).toBe('hidden');
+
+  // Esc closes; focus goes back to the pill and the page scrolls again.
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search therapists' })).toBeNull());
+  expect(pill).toHaveFocus();
+  expect(document.body.style.overflow).toBe('');
+
+  // Typing finds the concern; picking it is the Concerns filter.
+  await userEvent.click(pill);
+  overlay = screen.getByRole('dialog', { name: 'Search therapists' });
+  await userEvent.type(within(overlay).getByRole('searchbox'), 'anx');
+  await userEvent.click(within(overlay).getByRole('button', { name: /Anx\s?iety disorders/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search therapists' })).toBeNull());
+  expect(names()).toEqual(['Meera Nair']);
+  expect(readHomeFilters()).toEqual({ expertise: ['anxiety-disorders'] });
+
+  // Typed text with Enter is the search, the filters kept.
+  await userEvent.click(pill);
+  overlay = screen.getByRole('dialog', { name: 'Search therapists' });
+  await userEvent.type(within(overlay).getByRole('searchbox'), 'zzz{Enter}');
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search therapists' })).toBeNull());
+  expect(screen.getByRole('button', { name: 'Search: zzz' })).toBeInTheDocument();
+  expect(names()).toEqual([]);
 });

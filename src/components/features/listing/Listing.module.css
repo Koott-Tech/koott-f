@@ -53,14 +53,19 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-k-6);
+  width: 100%;
   height: 48px;
   padding: 0 var(--spacing-k-16);
+  border: 0;
   border-radius: 9999px;
   background: var(--color-k-surface-quiet);
   color: var(--color-k-text-disabled);
+  font: inherit;
+  text-align: left;
   cursor: text;
 }
-.searchField:focus-within {
+/* The pill is a button that opens the search overlay (D9.3); it looks as the field did. */
+.searchField:focus-visible {
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
   outline-offset: 2px;
 }
@@ -74,24 +79,18 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.searchField input {
+.searchText {
   flex: 1;
   min-width: 0;
-  height: 18px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  outline: none;
-  appearance: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--color-k-text-primary);
-  font: inherit;
   font-size: 14px;
   font-weight: 500;
   line-height: 18px;
 }
-.searchField input::placeholder { color: var(--color-k-text-tertiary); }
-.searchField input::-webkit-search-cancel-button { appearance: none; }
+.searchText[data-empty] { color: var(--color-k-text-tertiary); }
 
 /* ── the chip row (Figma 10213:7186), sticky under the bar. Its scroller pads
       the chips 16 in: the row reaches 16 past the column, so the first chip

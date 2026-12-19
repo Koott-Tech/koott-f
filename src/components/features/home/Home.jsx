@@ -74,6 +74,7 @@ import { TherapistCard } from '@/components/composites/TherapistCard';
 import { TopBar } from '@/components/composites/TopBar';
 import { isEmptySelection } from '@/components/composites/FilterSheet';
 import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
+import { TherapistSearch } from '@/components/composites/TherapistSearch';
 import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
 import { listingHref } from '@/lib/filters/listingUrl';
@@ -125,23 +126,6 @@ function SearchGlyph() {
     <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
       <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
     </svg>
-  );
-}
-
-/** The search pill (Figma 10647:11391), with F3's hint. */
-function Search({ query, onQuery }) {
-  return (
-    <label className={s.search}>
-      <SearchGlyph />
-      <input
-        type="search"
-        className="ph-no-capture"
-        value={query}
-        placeholder={SEARCH_HINT}
-        aria-label="Search for a therapist or a concern"
-        onChange={(e) => onQuery(e.target.value)}
-      />
-    </label>
   );
 }
 
@@ -386,6 +370,14 @@ export default function Home({ initial = null, sections = null }) {
     setApplied(next);
     setHomeFilters(next);
   };
+  /* A pick in the search overlay (D9.3): a concern or an expert is the filter,
+     typed text the search (`applied` left out: the filters stay). The list then
+     opens in its booking view, as "Consult a therapist" does. */
+  const searchPicked = ({ applied: next, query: q = '' }) => {
+    if (next) applyFilters(next);
+    setQuery(q);
+    requestAnimationFrame(() => scrollToBookingView());
+  };
   const clearAll = () => {
     setQuery('');
     if (isEmptySelection(applied)) return;
@@ -468,7 +460,20 @@ export default function Home({ initial = null, sections = null }) {
           {/* The search and chips (10647:11388): sticky, pinned in the booking view. */}
           <div className={s.finder} ref={finderRef}>
             <div className={s.finderSearch}>
-              <Search query={query} onQuery={setQuery} />
+              {/* The search pill (Figma 10647:11391, F3's hint) opens the search
+                  overlay (D9.3, composites/TherapistSearch, shared with the listing). */}
+              <TherapistSearch
+                cards={cards}
+                panes={panes}
+                vocab={vocab || { expertise: legacyExpertise }}
+                query={query}
+                hint={SEARCH_HINT}
+                onSubmit={searchPicked}
+                getPortalContainer={() => skinRef.current}
+                triggerClassName={s.search}
+                textClassName={s.searchText}
+                icon={<SearchGlyph />}
+              />
             </div>
             {/* The one therapist filter (D2.6): the listing's chips, sheet and panes. */}
             <TherapistFilters
