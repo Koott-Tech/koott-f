@@ -171,9 +171,9 @@ test('D2.3: Consult a therapist scrolls to the list in place; the URL keeps no h
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Find your Malayali Psychologist' }));
 });
 
-test('no curated reviews: the review row is not drawn', () => {
+test('no curated reviews: the row still shows the written ones (D11.6)', () => {
   const { container } = render(<Home initial={INITIAL} />);
-  expect(container.querySelector('[data-home-reviews]')).toBeNull();
+  expect(container.querySelector('[data-home-reviews]')).not.toBeNull();
   expect(screen.getByText('Why people trust Koott')).toBeInTheDocument();
 });
 

@@ -52,7 +52,9 @@ const realResolved = Intl.DateTimeFormat.prototype.resolvedOptions;
 const inZone = (timeZone) => jest.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
   .mockImplementation(function resolvedOptions() { return { ...realResolved.call(this), timeZone }; });
 
+// jsdom has no 2D canvas; the in-season Snowfall (D11.2) gets none and draws nothing.
 beforeAll(() => {
+  HTMLCanvasElement.prototype.getContext = () => null;
   global.IS_REACT_ACT_ENVIRONMENT = true;
   window.scrollTo = jest.fn();
   // jsdom has no media playback; the cards' voice notes pause on unmount.
@@ -93,12 +95,11 @@ it('hydrates the server HTML with no recoverable error when server and browser c
   spy.mockRestore();
   expect(errors).toEqual([]);
 
-  // Once hydrated: the browser's own "Next available" and the review's age
-  // (25 Nov is 15 days before the browser's 10 Dec). The top of the page (D2.5)
+  // Once hydrated: the browser's own "Next available". The top of the page (D2.5)
   // hydrates as the server drew it: one h1, the first hero line, the badges.
   const values = [...container.querySelectorAll('[data-therapist-card] .value')].map((n) => n.textContent);
-  expect(values).toEqual(expect.arrayContaining([expect.stringMatching(/^Today, /), '30 min']));
-  expect(container.textContent).toContain('2 weeks ago');
+  expect(values).toEqual(expect.arrayContaining([expect.stringMatching(/^Today \d/), '30 min']));
+  // D11.6: Figma's review card (10707:12398) carries no date, so no review age.
   expect(container.querySelectorAll('h1')).toHaveLength(1);
   expect(container.querySelector('[data-hero-line="on"]').textContent).toBe('Stress less');
   expect(container.textContent).toContain('46k+');

@@ -63,7 +63,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { easeInOutCubic, scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { track } from '@/analytics';
@@ -72,8 +71,6 @@ import { publicApi } from '@/lib/api/public';
 import { useApi } from '@/lib/api/useApi';
 import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { clientTimeZone } from '@/lib/sessionSlots';
-import { useHydrated } from '@/lib/useHydrated';
-import { relativeDate } from '@/lib/relativeDate';
 import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
@@ -104,13 +101,14 @@ import TrustBadges from './TrustBadges';
 import RecognisedBy from './RecognisedBy';
 import PromiseCard from './PromiseCard';
 import WhatsAppBand from './WhatsAppBand';
+import WhyTrust from './WhyTrust';
 import OurServices from './OurServices';
 import FirstSession from './FirstSession';
 import AboutCard from './AboutCard';
 import LatestArticles from './LatestArticles';
 import HomeFaq from './HomeFaq';
 import HomeCta from './HomeCta';
-import { HERO_SEARCH, HOME_LIST_H2, promiseIndex, statsFor } from './homeContent';
+import { HERO_SEARCH, HOME_LIST_H2, promiseIndex } from './homeContent';
 import { quickPicks } from './heroQuick';
 import { TUCK_SLACK, bookingViewScrollY, isBookingView, tuckDuration, tuckLead } from './bookingView';
 import s from './Home.module.css';
@@ -121,64 +119,11 @@ export const HOME_BATCH = 6;
 /** The arriving batch's stagger (ms per card; a little less each step, choreograph). */
 const ARRIVE_DELAYS = [0, 45, 81, 112, 140, 162];
 
-// Figma "Trust" in 7858:79928 (10183:9417). Words kept from 3.1 except the first point's title;
-// the icons are Figma's solid shield-tick, lock-01 and translate-01.
-const TRUST_POINTS = [
-  {
-    // The SEO doc's words (item d.i; Figma 10699:13700). copy review: "RCI & NCAHP Approved"
-    title: 'Expert Clinical Care',
-    desktopIcon: 'trust-shield',
-    body: 'Human-first care; RCI & NCAHP Approved.',
-    icon: <path fillRule="evenodd" clipRule="evenodd" d="M9.76186 0.907025C9.91995 0.884182 10.0805 0.884182 10.2386 0.907025C10.4208 0.933352 10.5903 0.997397 10.7249 1.04825L10.761 1.06185L15.338 2.77811C15.8528 2.97032 16.305 3.13912 16.6531 3.44597C16.9577 3.71441 17.1924 4.05298 17.3368 4.43244C17.5018 4.8662 17.5011 5.34879 17.5003 5.89833L17.5002 9.99989C17.5002 12.3554 16.2191 14.3192 14.8343 15.7619C13.4403 17.2142 11.8452 18.24 11.0018 18.7321L10.9677 18.7521C10.8137 18.8425 10.614 18.9598 10.3497 19.0165C10.1335 19.0628 9.86697 19.0628 9.65075 19.0165C9.38649 18.9598 9.18671 18.8425 9.0328 18.7521L8.99864 18.7321C8.15522 18.24 6.56019 17.2142 5.1661 15.7619C3.7813 14.3192 2.50022 12.3554 2.50022 9.99989L2.50011 5.89833C2.49931 5.3488 2.49861 4.8662 2.66367 4.43244C2.80806 4.05298 3.0427 3.71441 3.34729 3.44597C3.69548 3.13912 4.1476 2.97032 4.66242 2.77811L9.23945 1.06185L9.27552 1.04825C9.41014 0.997398 9.57967 0.933352 9.76186 0.907025ZM13.5061 8.08926C13.8316 7.76382 13.8316 7.23618 13.5061 6.91074C13.1807 6.58531 12.6531 6.58531 12.3276 6.91074L9.16687 10.0715L8.08946 8.99408C7.76402 8.66864 7.23638 8.66864 6.91095 8.99408C6.58551 9.31952 6.58551 9.84715 6.91095 10.1726L8.57761 11.8393C8.90305 12.1647 9.43069 12.1647 9.75613 11.8393L13.5061 8.08926Z" />,
-  },
-  {
-    title: 'Only you and your therapist',
-    desktopIcon: 'trust-lock',
-    body: 'What you share stays between you two.',
-    icon: <path fillRule="evenodd" clipRule="evenodd" d="M5 6.66667C5 3.90524 7.23858 1.66667 10 1.66667C12.7614 1.66667 15 3.90524 15 6.66667V7.62527C15.2355 7.67688 15.4615 7.75202 15.68 7.86331C16.3072 8.18289 16.8171 8.69283 17.1367 9.32003C17.3428 9.72448 17.4249 10.1551 17.4632 10.6235C17.5 11.0745 17.5 11.6281 17.5 12.2989V13.5344C17.5 14.2052 17.5 14.7589 17.4632 15.2099C17.4249 15.6783 17.3428 16.1089 17.1367 16.5133C16.8171 17.1405 16.3072 17.6504 15.68 17.97C15.2755 18.1761 14.8449 18.2582 14.3765 18.2965C13.9255 18.3334 13.3719 18.3333 12.7011 18.3333H7.29894C6.62812 18.3333 6.07448 18.3334 5.62348 18.2965C5.15506 18.2582 4.72448 18.1761 4.32003 17.97C3.69283 17.6504 3.18289 17.1405 2.86331 16.5133C2.65724 16.1089 2.5751 15.6783 2.53683 15.2099C2.49998 14.7589 2.49999 14.2052 2.5 13.5344V12.2989C2.49999 11.6281 2.49998 11.0745 2.53683 10.6235C2.5751 10.1551 2.65724 9.72448 2.86331 9.32003C3.18289 8.69283 3.69283 8.18289 4.32003 7.86331C4.53845 7.75202 4.76449 7.67688 5 7.62527V6.66667ZM13.3333 6.66667V7.50135H6.66667V6.66667C6.66667 4.82572 8.15905 3.33333 10 3.33333C11.8409 3.33333 13.3333 4.82572 13.3333 6.66667ZM10.8333 12.0833C10.8333 11.6231 10.4602 11.25 10 11.25C9.53976 11.25 9.16667 11.6231 9.16667 12.0833V13.75C9.16667 14.2102 9.53976 14.5833 10 14.5833C10.4602 14.5833 10.8333 14.2102 10.8333 13.75V12.0833Z" />,
-  },
-  {
-    title: 'In your language',
-    desktopIcon: 'trust-translate',
-    body: 'Malayalam, English and more.',
-    icon: <><path d="M7.49998 2.5C7.49998 2.03976 7.12688 1.66667 6.66665 1.66667C6.20641 1.66667 5.83331 2.03976 5.83331 2.5V3.33333H1.66665C1.20641 3.33333 0.833314 3.70643 0.833314 4.16667C0.833314 4.6269 1.20641 5 1.66665 5H8.56593C8.17812 6.64558 7.52632 8.16394 6.6467 9.51082C5.90559 8.81513 5.27709 7.98704 4.93428 7.17567C4.75516 6.75172 4.26627 6.55325 3.84232 6.73237C3.41837 6.91149 3.2199 7.40038 3.39902 7.82433C3.86047 8.9165 4.68384 9.98413 5.64565 10.8546C4.46033 12.2554 2.9922 13.4107 1.29579 14.2537C0.883638 14.4586 0.715565 14.9587 0.920385 15.3709C1.12521 15.783 1.62536 15.9511 2.03751 15.7463C3.9676 14.7871 5.63241 13.4674 6.96963 11.8698C7.30862 12.0865 7.65192 12.2741 7.9918 12.4268C8.41162 12.6154 8.90484 12.428 9.09346 12.0082C9.28207 11.5884 9.09464 11.0951 8.67483 10.9065C8.44154 10.8017 8.20537 10.6753 7.97049 10.5308C9.06106 8.89132 9.84611 7.02473 10.2735 5H11.6666C12.1269 5 12.5 4.6269 12.5 4.16667C12.5 3.70643 12.1269 3.33333 11.6666 3.33333H9.59707C9.58721 3.33316 9.57737 3.33316 9.56756 3.33333H7.49998V2.5Z" /><path fillRule="evenodd" clipRule="evenodd" d="M14.2936 7.75672C13.9502 7.59089 13.5498 7.59089 13.2064 7.75672C12.9077 7.90097 12.7457 8.15232 12.6653 8.28758C12.581 8.42929 12.4945 8.61019 12.4096 8.78789L10.0166 13.7914C10.0112 13.8021 10.006 13.8129 10.0011 13.8238L8.41488 17.1404C8.21631 17.5556 8.39191 18.0532 8.80711 18.2517C9.22231 18.4503 9.71986 18.2747 9.91844 17.8595L11.286 15H16.2139L17.5815 17.8595C17.7801 18.2747 18.2777 18.4503 18.6929 18.2517C19.1081 18.0532 19.2837 17.5556 19.0851 17.1404L17.4989 13.8238C17.494 13.8129 17.4888 13.8021 17.4834 13.7914L15.0904 8.78789C15.0055 8.61022 14.919 8.42928 14.8347 8.28758C14.7542 8.15232 14.5923 7.90097 14.2936 7.75672ZM13.75 9.84807L15.4168 13.3333H12.0831L13.75 9.84807Z" /></>,
-  },
-];
-
 function SearchGlyph() {
   return (
     <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
       <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
     </svg>
-  );
-}
-
-function Stars({ rating }) {
-  const n = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
-  if (!n) return null;
-  return (
-    <span className={s.stars} role="img" aria-label={`${n} out of 5 stars`}>
-      {Array.from({ length: n }, (_, i) => (
-        <svg key={i} viewBox="0 0 14 14" aria-hidden="true"><path d="M7.37659 1.0358C7.13839 0.922229 6.86164 0.922229 6.62344 1.0358C6.41751 1.13399 6.30397 1.30446 6.24672 1.39798C6.18752 1.49466 6.12676 1.61782 6.06754 1.73786L4.81003 4.28545L1.99716 4.69659C1.86475 4.71591 1.72889 4.73574 1.61869 4.76224C1.51208 4.78788 1.31496 4.84332 1.1581 5.0089C0.97663 5.20045 0.891287 5.46365 0.925832 5.72524C0.955694 5.95136 1.08277 6.11192 1.15405 6.19524C1.22774 6.28136 1.32612 6.37714 1.422 6.47049L3.45654 8.45214L2.97648 11.2511C2.95382 11.3831 2.93057 11.5185 2.92162 11.6315C2.91296 11.7409 2.90459 11.9455 3.0135 12.1461C3.13948 12.378 3.36341 12.5406 3.62291 12.5888C3.84727 12.6303 4.03935 12.5591 4.14064 12.5171C4.24537 12.4736 4.36695 12.4097 4.48546 12.3473L7.00001 11.0249L9.51458 12.3473C9.63308 12.4097 9.75466 12.4736 9.85939 12.5171C9.96068 12.5591 10.1528 12.6303 10.3771 12.5888C10.6366 12.5406 10.8606 12.378 10.9865 12.1461C11.0954 11.9455 11.0871 11.7409 11.0784 11.6315C11.0695 11.5185 11.0462 11.3831 11.0236 11.2512L10.5435 8.45214L12.5781 6.47047C12.6739 6.37713 12.7723 6.28135 12.846 6.19524C12.9173 6.11192 13.0443 5.95136 13.0742 5.72524C13.1087 5.46365 13.0234 5.20045 12.8419 5.0089C12.6851 4.84332 12.488 4.78788 12.3813 4.76224C12.2711 4.73574 12.1353 4.71591 12.0029 4.69658L9.19 4.28545L7.93251 1.73791C7.87328 1.61786 7.81251 1.49467 7.75331 1.39798C7.69606 1.30446 7.58252 1.13399 7.37659 1.0358Z" /></svg>
-      ))}
-    </span>
-  );
-}
-
-/** "Anxiety · 6 sessions" — whatever the review has; nothing when it has neither. */
-const reviewMeta = (r) => [
-  r.concern || null,
-  Number.isFinite(r.sessions) && r.sessions > 0 ? `${r.sessions} ${r.sessions === 1 ? 'session' : 'sessions'}` : null,
-].filter(Boolean).join(' · ');
-
-/** Figma's ornament image (10183:9421, 123.345 x 18.935); the second one is flipped. */
-function Ornament({ flip = false }) {
-  return (
-    <img
-      className={clsx(s.ornament, flip && s.isFlipped)}
-      src="/design/trust/ornament.png" alt="" aria-hidden="true" loading="lazy"
-      width={123} height={19} style={{ width: 'var(--orn-w, 123.345px)', height: 'var(--orn-h, 18.935px)' }}
-    />
   );
 }
 
@@ -521,9 +466,6 @@ export default function Home({ initial = null, sections = null }) {
   /* The band folds past the pin and opens going back up (D11.5, lib/useFinderFold). */
   useFinderFold({ band: finderRef, mark: pinMarkRef, row: chipRowRef });
 
-  /* A review's "2 weeks ago" comes from the visitor's clock, so only once
-     hydrated (lib/useHydrated): the server's day is not the browser's. */
-  const hydrated = useHydrated();
   /* The hero's version (D11.2, lib/heroSeason): in the Christmas season a light
      snow falls over the page. Known only after mount (the clock is the visitor's). */
   const heroTheme = useHeroTheme();
@@ -644,77 +586,17 @@ export default function Home({ initial = null, sections = null }) {
           </div>
         </section>
 
-        {/* ───────────────── not sure who to choose? (SEO item c) ───────────────── */}
-        <WhatsAppBand />
+        {/* ───────────────── not sure who to choose? On a laptop it stays here (Figma 10759:6581) ───────────────── */}
+        <WhatsAppBand only="laptop" />
 
-        {/* ───────────────── why people trust Koott ───────────────── */}
-        <section className={s.trust}>
-          <div className={s.trustPanel}>
-            <div className={s.trustHead}>
-              <h2 className={s.trustHeading}>Why people trust Koott</h2>
-              <Ornament />
-            </div>
-            <div className={s.trustPoints}>
-              {TRUST_POINTS.map((t) => (
-                <div className={s.point} key={t.title}>
-                  <span className={s.pointTile} aria-hidden="true">
-                    <svg viewBox="0 0 20 20">{t.icon}</svg>
-                    <Image className={s.pointIcon} src={`/design/home-desktop/${t.desktopIcon}.svg`} alt="" width={29} height={29} style={{ width: 28.8, height: 28.8 }} unoptimized />
-                  </span>
-                  <span className={s.pointText}>
-                    <span className={s.pointTitle}>{t.title}</span>
-                    <span className={s.pointBody}>{t.body}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-            {/* The trust numbers (Figma 10640:9656), from homeContent HOME_STATS. */}
-            <ul className={s.trustStats}>
-              {statsFor('trust').map((st) => (
-                <li className={s.trustStat} key={st.id}>
-                  <span className={s.trustValue}>
-                    {st.mark === 'google' && (
-                      <Image className={s.trustMark} src="/design/home4/google-g.webp" alt="Google" width={30} height={30} />
-                    )}
-                    {st.value}
-                    {st.tag && <span className={s.trustTag}>{st.tag}</span>}
-                  </span>
-                  <span className={s.trustLabel}>{st.label}</span>
-                </li>
-              ))}
-            </ul>
-            {reviews.length > 0 && (
-              <>
-                <Ornament flip />
-                <div className={s.reviews} data-home-reviews="">
-                  {reviews.map((r) => {
-                    const when = hydrated ? relativeDate(r.reviewedOn) : null;
-                    const meta = reviewMeta(r);
-                    return (
-                      <article className={s.review} key={r.id}>
-                        <span className={s.reviewTop}>
-                          <Stars rating={r.rating} />
-                          {when && <span className={s.reviewWhen}>{when}</span>}
-                        </span>
-                        <p className={s.reviewText}>{`“${r.quote}”`}</p>
-                        {(r.initials || meta) && (
-                          <span className={s.reviewBy}>
-                            {r.initials && <span className={s.reviewAvatar} aria-hidden="true">{r.initials.replace(/[^A-Z]/g, '').slice(0, 2)}</span>}
-                            {r.initials && <span className={s.reviewName}>{r.initials}</span>}
-                            {meta && <span className={s.reviewMeta}>{meta}</span>}
-                          </span>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-        </section>
+        {/* ───────────────── why people trust Koott (D11.6, Figma 10707:12359) ───────────────── */}
+        <WhyTrust reviews={reviews} />
 
-        {/* ───────────────── recognised by (H7) ───────────────── */}
+        {/* ───────────────── recognised by (H7; D11.6, 10707:12416) ───────────────── */}
         <RecognisedBy />
+
+        {/* ───────────────── not sure who to choose? On phones and tablets it follows (10707:12493) ───────────────── */}
+        <WhatsAppBand only="phone" />
 
         {/* ───────────────── our services (H5) ───────────────── */}
         <OurServices prices={sections?.prices} />
