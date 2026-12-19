@@ -20,14 +20,14 @@ export const metadata = {
         url: "https://www.koott.in/refundpolicy",
         siteName: "Koott",
         images: [
-            { url: "https://www.koott.in/logo.png", width: 1200, height: 630, alt: "Koott logo" },
+            { url: "https://www.koott.in/og-image.jpg", width: 1200, height: 630, alt: "Koott" },
         ],
     },
     twitter: {
         card: "summary_large_image",
         title: "Refund Policy | Koott Wellness PVT. LTD.",
         description: "Koott Wellness: Get clear on refund options for online therapy sessions. Know cancellation deadlines and exceptions.",
-        images: ["https://www.koott.in/logo.png"],
+        images: ["https://www.koott.in/og-image.jpg"],
     },
 };
 

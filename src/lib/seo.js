@@ -21,7 +21,7 @@ export const SITE_URL = (
   'https://www.koott.in'
 ).replace(/\/+$/, '');
 
-const OG_IMAGE = '/logo.png';
+const OG_IMAGE = '/og-image.jpg';
 
 /**
  * Build a Next.js metadata object.

@@ -60,7 +60,7 @@ export async function generateMetadata({ params }) {
     const url = `${SITE}/${conditionSlug}`;
     const title = stat.seo.title || stat.title;
     const description = stat.seo.description || stat.intro || '';
-    const image = stat.seo.image || `${SITE}/logo.png`;
+    const image = stat.seo.image || `${SITE}/og-image.jpg`;
     return {
       title: { absolute: title },
       description,
@@ -77,7 +77,7 @@ export async function generateMetadata({ params }) {
   const c = row.content || {};
   const title = row.seo_title || c.seo?.title || c.hero?.title || 'Koott';
   const description = row.seo_description || c.seo?.description || '';
-  const image = row.og_image || row.cover_image_url || `${SITE}/logo.png`;
+  const image = row.og_image || row.cover_image_url || `${SITE}/og-image.jpg`;
   const url = `${SITE}/${conditionSlug}`;
 
   return {

@@ -24,7 +24,6 @@
     "src/components/features/events/EventDetail.jsx",
     "src/components/features/events/EventRegistration.jsx",
     "src/components/features/home/FollowUpSheet.jsx",
-    "src/components/features/home/Home.jsx",
     "src/components/features/landing/Landing.jsx",
     "src/components/features/listing/ResumeBookingCard.jsx",
     "src/components/features/listing/ResumeCard.jsx",

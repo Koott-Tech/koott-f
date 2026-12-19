@@ -32,7 +32,7 @@ export const metadata = {
     url: `${SITE}/plans-pricing`,
     type: 'website',
     siteName: 'Koott',
-    images: [{ url: `${SITE}/logo.png`, width: 1200, height: 630, alt: 'Koott' }],
+    images: [{ url: `${SITE}/og-image.jpg`, width: 1200, height: 630, alt: 'Koott' }],
   },
 };
 

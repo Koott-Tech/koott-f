@@ -9,7 +9,7 @@ import { publicApi } from '@/lib/api/public';
 import { cmsRowOf, slugWords } from '@/lib/servicePage/cmsAdapter';
 
 const SITE = 'https://www.koott.in';
-const SHARE_IMAGE = `${SITE}/logo.png`;
+const SHARE_IMAGE = `${SITE}/og-image.jpg`;
 
 /** Today's words where the CMS has none, per section. */
 const FALLBACK = {

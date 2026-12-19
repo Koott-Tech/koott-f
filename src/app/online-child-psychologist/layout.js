@@ -12,7 +12,7 @@ export const metadata = {
     url: "https://www.koott.in/online-child-psychologist",
     images: [
       {
-        url: "https://www.koott.in/logo.png",
+        url: "https://www.koott.in/og-image.jpg",
         width: 1200,
         height: 630,
         alt: "Koott logo",
@@ -24,7 +24,7 @@ export const metadata = {
     title: "Find Malayali Psychologists Online | Koott",
     description:
       "Browse licensed Malayali psychologists at Koott. Compare experience, specialties and pricing to find the right therapist for you.",
-    images: ["https://www.koott.in/logo.png"],
+    images: ["https://www.koott.in/og-image.jpg"],
   },
   alternates: {
     canonical: "https://www.koott.in/online-child-psychologist",

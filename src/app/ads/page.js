@@ -47,7 +47,7 @@ const pageMetadata = {
     description: 'Discover professional child psychology services and online counseling for children and families. Expert child psychologists help with anxiety, behavior, ADHD, and emotional support.',
     images: [
       {
-        url: 'https://www.koott.in/logo.png',
+        url: 'https://www.koott.in/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'MyKoott logo',
@@ -58,7 +58,7 @@ const pageMetadata = {
     card: 'summary_large_image',
     title: 'Child Psychology Services & Online Counseling | MyKoott',
     description: 'Discover professional child psychology services and online counseling for children and families. Expert child psychologists help with anxiety, behavior, ADHD, and emotional support.',
-    images: ['https://www.koott.in/logo.png'],
+    images: ['https://www.koott.in/og-image.jpg'],
     creator: '@koott',
   },
   alternates: {

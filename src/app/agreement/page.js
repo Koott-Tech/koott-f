@@ -20,14 +20,14 @@ export const metadata = {
         url: "https://www.koott.in/agreement",
         siteName: "Koott",
         images: [
-            { url: "https://www.koott.in/logo.png", width: 1200, height: 630, alt: "Koott logo" },
+            { url: "https://www.koott.in/og-image.jpg", width: 1200, height: 630, alt: "Koott" },
         ],
     },
     twitter: {
         card: "summary_large_image",
         title: "Therapy Agreement | Koott Wellness PVT. LTD.",
         description: "Understand our therapy agreement before booking your appointment with a Koott therapist. Learn about session fees, cancellation policies, and patient confidentiality",
-        images: ["https://www.koott.in/logo.png"],
+        images: ["https://www.koott.in/og-image.jpg"],
     },
 };
 

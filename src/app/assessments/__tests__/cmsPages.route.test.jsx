@@ -62,7 +62,7 @@ describe.each([
     const m = await metadataOf(props(slug));
     expect(m.title).toBe(seoTitle);
     expect(m.alternates.canonical).toBe(`https://www.koott.in/${section}/${slug}`);
-    expect(m.openGraph.images[0].url).toBe('https://www.koott.in/logo.png');
+    expect(m.openGraph.images[0].url).toBe('https://www.koott.in/og-image.jpg');
     expect(m.robots).toBeUndefined();
   });
 

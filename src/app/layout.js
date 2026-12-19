@@ -53,10 +53,10 @@ export const metadata = {
     siteName: "Koott",
     images: [
       {
-        url: "/logo.png",
+        url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "Koott",
+        alt: "Koott — online counselling in Malayalam",
       },
     ],
   },
@@ -64,7 +64,7 @@ export const metadata = {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: [`${siteUrl}/logo.png`],
+    images: [`${siteUrl}/og-image.jpg`],
   },
   robots: {
     index: allowIndexing,

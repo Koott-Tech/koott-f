@@ -18,14 +18,14 @@ export const metadata = {
         url: "https://www.koott.in/privacy-policy",
         siteName: "Koott",
         images: [
-            { url: "https://www.koott.in/logo.png", width: 1200, height: 630, alt: "Koott logo" },
+            { url: "https://www.koott.in/og-image.jpg", width: 1200, height: 630, alt: "Koott" },
         ],
     },
     twitter: {
         card: "summary_large_image",
         title: "Privacy Policy | Koott Wellness PVT. LTD.",
         description: "Confidentiality assured at Koott Wellness. Discover how your online therapy sessions stay private. Explore data practices for peace of mind.",
-        images: ["https://www.koott.in/logo.png"],
+        images: ["https://www.koott.in/og-image.jpg"],
     },
 };
 

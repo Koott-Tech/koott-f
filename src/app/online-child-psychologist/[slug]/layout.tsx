@@ -125,7 +125,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: `https://www.koott.in/online-child-psychologist/${slug}`,
       images: [
         {
-          url: 'https://www.koott.in/logo.png',
+          url: 'https://www.koott.in/og-image.jpg',
           width: 1200,
           height: 630,
           alt: 'Koott',
@@ -136,7 +136,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       card: 'summary_large_image',
       title: fallbackTitle,
       description: 'Book an online session with an experienced Malayali psychologist at Koott. Private online counselling in Malayalam.',
-      images: ['https://www.koott.in/logo.png'],
+      images: ['https://www.koott.in/og-image.jpg'],
     },
     alternates: {
       canonical: `https://www.koott.in/online-child-psychologist/${slug}`,

@@ -18,14 +18,14 @@ export const metadata = {
         url: "https://www.koott.in/terms-and-conditions",
         siteName: "Koott",
         images: [
-            { url: "https://www.koott.in/logo.png", width: 1200, height: 630, alt: "Koott logo" },
+            { url: "https://www.koott.in/og-image.jpg", width: 1200, height: 630, alt: "Koott" },
         ],
     },
     twitter: {
         card: "summary_large_image",
         title: "Terms & Conditions | Koott Wellness PVT. LTD.",
         description: "Koott Wellness PVT. LTD.'s Terms & Conditions outline expectations for users of their platform, including confidentiality, appointment scheduling, and limitations of liability.",
-        images: ["https://www.koott.in/logo.png"],
+        images: ["https://www.koott.in/og-image.jpg"],
     },
 };
 
