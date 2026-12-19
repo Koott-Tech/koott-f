@@ -1,4 +1,6 @@
-import { bookingViewScrollY, isBookingView } from '../bookingView';
+import {
+  TUCK_LATENCY_MS, TUCK_SLACK, bookingViewScrollY, isBookingView, tuckDuration, tuckLead,
+} from '../bookingView';
 import { SEARCH_HINT } from '../homeContent';
 
 // D2.3 / D2.6: the booking view's rule (H3) and the offset "Consult a therapist" scrolls to.
@@ -86,5 +88,31 @@ describe('D9.2 styles', () => {
     expect(h1).toMatch(/white-space:nowrap/);
     expect(h1).toMatch(/--h1-size:14px/);
     expect(h1).toMatch(/font-size:min\(var\(--h1-size\),calc\(\(100cqi - 16px\) \/ var\(--h1-em\)\)\)/);
+  });
+});
+
+describe('the bar tucks a little ahead (D9.3: the chips never pass under it)', () => {
+  test('the lead: a few px at rest, more the faster the page goes down', () => {
+    expect(tuckLead(0)).toBe(TUCK_SLACK);
+    expect(tuckLead(-3)).toBe(TUCK_SLACK);
+    expect(tuckLead(0.2)).toBe(TUCK_SLACK + 10);
+    expect(tuckLead(3)).toBe(TUCK_SLACK + 150);
+  });
+  test('isBookingView turns on that far below the bar, never past the section', () => {
+    const base = { sectionBottom: 3000, barHeight: BAR, pinHeight: PIN };
+    expect(isBookingView({ ...base, markTop: BAR + 20, lead: 20 })).toBe(true);
+    expect(isBookingView({ ...base, markTop: BAR + 21, lead: 20 })).toBe(false);
+    expect(isBookingView({ ...base, markTop: BAR + 21 })).toBe(false);
+    expect(isBookingView({ ...base, sectionBottom: BAR + PIN, markTop: 0, lead: 50 })).toBe(false);
+  });
+  test('the slide is the drawer’s 400 ms at rest, shorter when fast, so the bar is gone before the search reaches the top', () => {
+    expect(tuckDuration({ markTop: 74, barHeight: BAR, speed: 0 })).toBe(400);
+    for (const speed of [0.2, 0.5, 1, 2, 4, 6]) {
+      const markTop = BAR + tuckLead(speed);
+      const d = tuckDuration({ markTop, barHeight: BAR, speed });
+      expect(d).toBeLessThanOrEqual(400);
+      // Where the search is when the bar is gone: still at or below the top.
+      expect(markTop - speed * (TUCK_LATENCY_MS + d)).toBeGreaterThanOrEqual(-0.5);
+    }
   });
 });

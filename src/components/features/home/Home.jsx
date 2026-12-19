@@ -96,7 +96,7 @@ import LatestArticles from './LatestArticles';
 import HomeFaq from './HomeFaq';
 import HomeCta from './HomeCta';
 import { HOME_LIST_H2, SEARCH_HINT, promiseIndex, statsFor } from './homeContent';
-import { bookingViewScrollY, isBookingView } from './bookingView';
+import { TUCK_SLACK, bookingViewScrollY, isBookingView, tuckDuration, tuckLead } from './bookingView';
 import s from './Home.module.css';
 import { Logo } from '@/components/primitives/Logo';
 
@@ -392,7 +392,9 @@ export default function Home({ initial = null, sections = null }) {
      that line, the bar comes back. Only the bar's transform moves
      (Home.module.css), and the state is written straight
      onto the elements (data-tucked, data-pinned), so scrolling never re-renders
-     the cards. One read per frame at most. */
+     the cards. One read per frame at most. The bar tucks a little ahead of the
+     line, more on a fast flick, and quicker, so the chips never pass under it
+     (D9.3; bookingView tuckLead / tuckDuration). */
   useEffect(() => {
     const bar = siteBarRef.current;
     const band = finderRef.current;
@@ -401,9 +403,15 @@ export default function Home({ initial = null, sections = null }) {
     if (!bar || !band || !mark || !section) return undefined;
     let frame = 0;
     let on = null;
-    const set = (next) => {
+    let onLead = 0;
+    let lastY = window.scrollY;
+    let lastT = 0;
+    const set = (next, duration = null) => {
       if (next === on) return;
       on = next;
+      // The tuck's length for this speed (tuckDuration); back to the drawer's own on the way back.
+      if (next && duration != null) bar.style.transitionDuration = `${duration}ms`;
+      else bar.style.removeProperty('transition-duration');
       bar.toggleAttribute('data-tucked', next);
       // A tucked bar is out of sight: out of the tab order and the reading order too.
       bar.toggleAttribute('inert', next);
@@ -411,18 +419,44 @@ export default function Home({ initial = null, sections = null }) {
     };
     const measure = () => {
       frame = 0;
-      set(isBookingView({
+      // How fast the page is going down (px per ms); 0 at rest, going up, or after a pause.
+      const now = performance.now();
+      const y = window.scrollY;
+      const dt = now - lastT;
+      const speed = lastT && dt > 0 && dt < 100 ? Math.max(0, (y - lastY) / dt) : 0;
+      lastY = y;
+      lastT = now;
+      const m = {
         markTop: mark.getBoundingClientRect().top,
         sectionBottom: section.getBoundingClientRect().bottom,
         barHeight: bar.offsetHeight,
         pinHeight: band.offsetHeight,
-      }));
+      };
+      if (!on) {
+        // Tuck a little ahead, more the faster it goes (bookingView tuckLead, D9.3).
+        const lead = tuckLead(speed);
+        if (isBookingView({ ...m, lead })) {
+          onLead = lead;
+          set(true, tuckDuration({ markTop: m.markTop, barHeight: m.barHeight, speed }));
+        } else set(false);
+        return;
+      }
+      // While it keeps going down it stays tucked; at rest or going up, the bar
+      // comes back once the search is below its lower edge again.
+      set(isBookingView({ ...m, lead: speed > 0 ? Math.max(onLead, tuckLead(speed)) : TUCK_SLACK }));
     };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    // Once the page stops, one more look at rest (speed 0).
+    let settle = 0;
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+      clearTimeout(settle);
+      settle = setTimeout(() => { if (!frame) frame = requestAnimationFrame(measure); }, 150);
+    };
     measure();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
+      clearTimeout(settle);
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
