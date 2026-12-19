@@ -59,7 +59,7 @@ describe('articleArt', () => {
   test('Latest articles draws the picture for each post, not the blog’s photo', () => {
     render(<LatestArticles articles={[{ slug: 'work-burnout', title: 'Work burnout: signs', image: 'https://cdn.example/stock.jpg' }]} />);
     const img = screen.getByRole('listitem').querySelector('img');
-    expect(img.getAttribute('src')).toContain('work.webp');
+    expect(img.getAttribute('src')).toMatch(/home-articles.*work\.webp/);
     expect(img.getAttribute('src')).not.toContain('stock.jpg');
   });
 });
