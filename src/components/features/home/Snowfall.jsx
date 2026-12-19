@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * A light snowfall over Home in the Christmas season (D11.2). Few, soft, slow
- * flakes of different sizes, each swaying on its own; one fixed canvas the
- * size of the screen, under the page's bars and sheets, that never takes a
- * tap (pointer-events none).
+ * A light snowfall in Home's hero in the Christmas season (D11.2). Few, soft,
+ * slow flakes of different sizes, each swaying on its own; one canvas that
+ * fills the hero's sky card (its parent) and only snows there (user, 19 Dec),
+ * never taking a tap (pointer-events none).
  *
  * Cheap on phones: one flake per ~38 px of width (12 to 34), the canvas at
  * most 1.5x the device pixels, one draw per frame. It stops while the tab is
@@ -47,8 +47,9 @@ export default function Snowfall() {
     const colour = getComputedStyle(canvas).color; // the flakes' colour (Snowfall.module.css)
     const size = () => {
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      w = window.innerWidth;
-      h = window.innerHeight;
+      const box = canvas.parentElement || canvas;
+      w = box.clientWidth || window.innerWidth;
+      h = box.clientHeight || window.innerHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -89,11 +90,14 @@ export default function Snowfall() {
     start();
     io?.observe(canvas);
     window.addEventListener('resize', size);
+    const ro = typeof ResizeObserver === 'function' && canvas.parentElement ? new ResizeObserver(size) : null;
+    ro?.observe(canvas.parentElement);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       stop();
       io?.disconnect();
       window.removeEventListener('resize', size);
+      ro?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);

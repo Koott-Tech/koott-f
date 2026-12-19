@@ -28,7 +28,15 @@
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgb(3 43 34 / 0.18));
 }
-:global(html[data-k-hero="christmas"]) .hat { display: block; animation: hatIn 400ms var(--km-ease-out) both; }
+:global(html[data-k-hero="christmas"]) .hat {
+  display: block;
+  transform-origin: 50% 88%; /* the brim, where it sits on the leaf */
+  /* In, then a slight jiggle now and then (user, 19 Dec): a quick, damped
+     wobble about the brim every 4.5 s, resting in between. */
+  animation:
+    hatIn 400ms var(--km-ease-out) both,
+    hatJiggle 4.5s ease-in-out 1.2s infinite;
+}
 /* Soft red, a deeper fold, warm white trim (no tokens for a festive red: the hat is seasonal). */
 .hatRed { fill: #df6b62; }
 .hatShade { fill: #c4544c; }
@@ -40,13 +48,16 @@
   animation: hatSway 3.6s ease-in-out infinite alternate;
 }
 @keyframes hatSway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
-@keyframes hatIn { from { opacity: 0; transform: scaleX(-1) rotate(22deg) translateY(-3px); } }
+@keyframes hatIn { from { opacity: 0; transform: scaleX(-1) rotate(40deg) translateY(-3px); } }
+@keyframes hatJiggle {
+  0%, 78%, 100% { transform: scaleX(-1) rotate(40deg); }
+  82% { transform: scaleX(-1) rotate(45deg) translateY(-1px); }
+  86% { transform: scaleX(-1) rotate(36deg); }
+  90% { transform: scaleX(-1) rotate(43deg); }
+  94% { transform: scaleX(-1) rotate(38.5deg); }
+  97% { transform: scaleX(-1) rotate(40.6deg); }
+}
 @media (prefers-reduced-motion: reduce) {
-  /* Soft red, a deeper fold, warm white trim (no tokens for a festive red: the hat is seasonal). */
-.hatRed { fill: #df6b62; }
-.hatShade { fill: #c4544c; }
-.hatTrim { fill: #fffaf2; }
-.hatFold { fill: #ece6dc; }
-.hatTip { animation: none; }
+  .hatTip { animation: none; }
   :global(html[data-k-hero="christmas"]) .hat { animation: none; }
 }

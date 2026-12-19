@@ -94,7 +94,6 @@ import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 import { homeFontVariables } from '@/styles/homeFont';
 import FollowUpSheet from './FollowUpSheet';
 import HomeHero from './HomeHero';
-import Snowfall from './Snowfall';
 import { useHeroTheme } from '@/lib/useHeroTheme';
 import { useFinderFold } from '@/lib/useFinderFold';
 import TrustBadges from './TrustBadges';
@@ -480,8 +479,7 @@ export default function Home({ initial = null, sections = null }) {
 
         {/* ───────────────── bar, hero and trust badges (D2.5, 10699:12890) ───────────────── */}
         <header className={s.siteBar} ref={siteBarRef}>{bar}</header>
-        <HomeHero onConsult={toList} onSearch={openSearch} quick={quick} onQuick={searchPicked} />
-        {heroTheme === 'christmas' && <Snowfall />}
+        <HomeHero onConsult={toList} onSearch={openSearch} quick={quick} onQuick={searchPicked} snow={heroTheme === 'christmas'} />
         <TrustBadges />
 
         {/* ───────────────── therapists (D2.3) ───────────────── */}

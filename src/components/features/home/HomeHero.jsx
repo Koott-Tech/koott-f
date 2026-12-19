@@ -35,6 +35,7 @@ import clsx from 'clsx';
 import { FoldText } from '@/components/primitives/FoldText';
 import { HERO_ENTER_ATTR, HERO_ENTRANCE_MS } from '@/lib/heroSeason';
 import { HERO_FOLD, HERO_LINES, HERO_SEARCH, HERO_TAIL, HOME_H1, SHOW_HERO_PAGER } from './homeContent';
+import Snowfall from './Snowfall';
 import s from './HomeHero.module.css';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -138,7 +139,7 @@ function SearchMark({ size }) {
  * list's search overlay), `quick` ([{ label, pick }], heroQuick) and
  * `onQuick(pick)`. The laptop parts are drawn from 1100 only (CSS).
  */
-export default function HomeHero({ onConsult, onSearch, quick = [], onQuick }) {
+export default function HomeHero({ onConsult, onSearch, quick = [], onQuick, snow = false }) {
   const phase = useHeroEntrance();
   const [on, setOn] = useState(0);
   return (
@@ -161,6 +162,8 @@ export default function HomeHero({ onConsult, onSearch, quick = [], onQuick }) {
           <div className={s.clouds} />
         </div>
         <Festive />
+        {/* Christmas: the snow falls only here, inside the sky card. */}
+        {snow && <Snowfall />}
         <SantaFlight />
         <div className={s.copy}>
           <h1 className={s.h1} id="home-h1">{HOME_H1}</h1>
