@@ -4,8 +4,9 @@
    D2.2 (H4, 18 Dec): Figma's two looks. Within the hour (10647:11493) the label,
    then ⚡ 14 px and the minutes 4 px apart; later (10647:11711) the label, then the
    time and an "+N slots" chip 8 px apart. The time is body-lg (SemiBold 16/24).
-   On a card narrower than Figma's the chip goes under the time, and only a time
-   too long for the line on its own wraps. */
+   D11.13: the time and the chip keep one row at every width. At Figma's 402 and
+   up they are Figma's sizes; below it the time (16 → 13.5) and the gap (8 → 4)
+   ease down with the screen, and a time still too long ends in an ellipsis. */
 
 .line{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 0;}
 .label{font-size:13px;font-weight:500;line-height:19px;color:var(--k-neutral-500);}
@@ -21,9 +22,12 @@
 }
 @keyframes flashSweep{0%,55%{background-position:120% 0;}85%,100%{background-position:-20% 0;}}
 @keyframes flashGlow{0%,55%,100%{filter:drop-shadow(0 0 0 rgba(52,199,89,0));}72%{filter:drop-shadow(0 0 2.5px rgba(52,199,89,.4));}}
-.row{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;}
-.row.isNow{gap:2px 4px;}
-.value{font-size:16px;font-weight:600;line-height:24px;color:var(--color-k-text-primary);}
+.row{display:flex;align-items:center;flex-wrap:nowrap;gap:clamp(4px, calc(4px + 4 * (100vw - 320px) / 82), 8px);min-width:0;}
+.row.isNow{gap:4px;}
+.value{
+  min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-size:clamp(13.5px, calc(13.5px + 2.5 * (100vw - 320px) / 82), 16px);font-weight:600;line-height:24px;color:var(--color-k-text-primary);
+}
 /* Figma 10707:11846 ("Additional Slots"), D11.5: fill and 1 px inside edge
    both run from solid on the left to clear on the right: warm-neutral-100 to
    clear by 57% (Figma's white begins at 43% from the right), and a

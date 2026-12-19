@@ -460,8 +460,10 @@
 
 /* what clients say (D11.9; Figma 10707:25690): the tags, then a swipe row of 272-wide
    review cards (Profile/Review card 10707:25698) that snaps softly to each card. */
-.reviewTags { display: flex; flex-wrap: wrap; gap: var(--spacing-k-8); padding: 0 var(--pad); }
-.reviewTag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--spacing-k-12); border-radius: var(--radius-k-full); background: var(--color-k-surface-quiet); font-size: 12px; font-weight: 500; line-height: 16px; color: var(--ink-body); white-space: nowrap; }
+/* D11.13: the tags keep one row on a narrow phone: below 402 the gap (8 → 6) and
+   each tag's side padding (12 → 7) and text (12 → 11.5) ease down. More tags than fit still wrap. */
+.reviewTags { display: flex; flex-wrap: wrap; gap: clamp(6px, calc(6px + 2 * (100vw - 320px) / 82), 8px); padding: 0 var(--pad); }
+.reviewTag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 clamp(7px, calc(7px + 5 * (100vw - 320px) / 82), 12px); border-radius: var(--radius-k-full); background: var(--color-k-surface-quiet); font-size: clamp(11.5px, calc(11.5px + 0.5 * (100vw - 320px) / 82), 12px); font-weight: 500; line-height: 16px; color: var(--ink-body); white-space: nowrap; }
 .reviewTagCount { color: var(--ink-mute); }
 .reviewRail {
   display: flex;

@@ -105,9 +105,14 @@
 @media (prefers-reduced-motion:reduce){
   .halo::before,.halo::after,.hint,.card.isPlaying .play::before{animation:none;}
 }
-.who{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:0 4px;}
-/* A long name wraps (Figma keeps one line at its widths); a single long word breaks. */
-.name{max-width:100%;padding:0 4px;font-size:18px;font-weight:600;line-height:24px;color:var(--color-k-text-primary);overflow-wrap:anywhere;}
+.who{display:flex;flex:1 1 0;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:0 4px;container-type:inline-size;}
+/* D11.13: the name keeps Figma's one line. It is 18 px while the card is as wide
+   as Figma's (402) or wider; on a narrower card it eases down with the space
+   beside the photo (to 14 px), and only a name still too long ends in an ellipsis. */
+.name{
+  max-width:100%;padding:0 4px;font-size:clamp(14px, calc((100cqi - 16px) / 11.5), 18px);font-weight:600;line-height:24px;color:var(--color-k-text-primary);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 /* D2.2 (H4): not a pill. A neutral-50 → white fade, square, opened by the slanted
    4.38 px edge Figma draws (role-edge.svg); the text ellipses on a narrow card. */
 .role{
@@ -175,10 +180,16 @@
 .statFirst{min-width:0;overflow:hidden;text-overflow:ellipsis;}
 /* "+1" (Figma 10647:11485): the value's own size, in neutral-400. */
 .statV small{flex:none;font-size:14px;font-weight:600;line-height:18px;color:var(--k-neutral-400);}
-.avail{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px 12px;}
+/* D11.13: "Next available … Book now" stays one row: below Figma's 402 the side
+   padding (12 → 8), the gap (12 → 6) and the button's padding (20 → 14) ease down. */
+.avail{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:clamp(6px, calc(6px + 6 * (100vw - 320px) / 82), 12px);
+  padding:0 clamp(8px, calc(8px + 4 * (100vw - 320px) / 82), 12px) 12px;
+}
 .book{
-  position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 20px;
-  border-radius:9999px;color:var(--k-lime-ink);font-size:14px;font-weight:600;line-height:20px;border:1px solid var(--k-white-40);
+  position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 clamp(14px, calc(14px + 6 * (100vw - 320px) / 82), 20px);
+  border-radius:9999px;color:var(--k-lime-ink);white-space:nowrap;font-size:14px;font-weight:600;line-height:20px;border:1px solid var(--k-white-40);
   background:linear-gradient(180deg,var(--k-lime-200) 0%,var(--k-lime-300) 100%) border-box;box-shadow:inset 0 7px 12.6px rgba(255,255,255,var(--k-ref-alpha-25));
 }
 /* A skewed band of light crosses the button once per --km-dur-sheen (Figma: 3

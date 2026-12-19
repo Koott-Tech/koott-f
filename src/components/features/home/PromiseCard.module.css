@@ -2,7 +2,7 @@
    screen's edges (the cards' 20, less 4), 24 above and below its words. */
 .wrap{width:calc(100% + 8px);margin:0 -4px;}
 .card{
-  position:relative;display:flex;align-items:center;gap:16px;padding:24px 20px;overflow:hidden;
+  position:relative;display:flex;align-items:center;gap:clamp(10px, calc(10px + 6 * (100vw - 320px) / 82), 16px);padding:24px clamp(14px, calc(14px + 6 * (100vw - 320px) / 82), 20px);overflow:hidden;
   border-radius:24px;corner-shape:var(--k-corner);background:var(--k-violet-25);
 }
 /* Figma's faint shapes (10699:13195), placed as the frame places them. */
@@ -14,7 +14,7 @@
 .coinC{left:49.12px;top:35.09px;}
 .coinD{left:14px;top:37.76px;}
 .text{position:relative;flex:1 0 0;min-width:0;display:flex;flex-direction:column;gap:4px;margin:0;}
-.title{font-size:15px;font-weight:600;line-height:20px;color:var(--k-neutral-900);}
+.title{font-size:clamp(13.5px, calc(13.5px + 1.5 * (100vw - 320px) / 82), 15px);white-space:nowrap;font-weight:600;line-height:20px;color:var(--k-neutral-900);}
 .note{font-size:12px;font-weight:500;line-height:16px;color:var(--k-violet-ink);white-space:nowrap;}
 
 /* Laptop (D10.3; Figma 10759:6049): the full 1200 row, the coin and words
