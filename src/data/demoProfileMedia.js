@@ -1,8 +1,9 @@
 /**
  * DEMO — placeholder stories, articles, videos and podcasts for the therapist profile
  * (Koott 2.0), so the Media section, the videos rail and the avatar story ring can be
- * seen before therapists publish their own. Every asset is local: thumbnails from
- * /public/design, portrait clips from /public/demo, audio from /public/audio.
+ * seen before therapists publish their own. Every asset is local: each thumbnail is a photo
+ * fitting the item's topic (profileMediaImages.js, /public/design/profile-media; D11.15),
+ * portrait clips from /public/demo, audio from /public/audio.
  *
  * Which profile gets what is fixed, so the demo looks the same on every load:
  *   index 0 in the public list   everything — stories, the videos rail and all three kinds
@@ -16,17 +17,14 @@
  * TherapistProfile2 once real media exists.
  */
 
+import { imagesFor } from './profileMediaImages';
+
 export const DEMO_MEDIA_ON = String(process.env.NEXT_PUBLIC_DEMO_MEDIA ?? 'true').toLowerCase() !== 'false';
 
 /* Portrait (9:16) placeholder clips, so a story fills the screen the way a real one will. */
 const CLIP_A = '/demo/story-1.mp4';
 const CLIP_B = '/demo/story-2.mp4';
-const POSTER = { [CLIP_A]: '/demo/story-1.webp', [CLIP_B]: '/demo/story-2.webp' };
 const AUDIO = '/audio/voice-placeholder.m4a';
-const THUMBS = [
-  '/design/helps-2.webp', '/design/cta-1.webp', '/design/cta-2.webp', '/design/cta-3.webp',
-  '/design/about-mobile.webp', '/design/why-video.webp', '/design/types.webp', '/design/hero.webp',
-];
 
 const CLIPS = [
   { title: 'A short hello', url: CLIP_A },
@@ -91,32 +89,36 @@ function seeded(seed) {
 
 const EMPTY = Object.freeze({ clips: [], media: [] });
 
-const thumbAt = (i, photo) => (i === 0 && photo ? photo : THUMBS[i % THUMBS.length]);
+/* Each item gets the photo of its topic, also as the clip's poster in the viewer. */
+const withPhotos = (items, type) => {
+  const pics = imagesFor(items.map((m) => ({ title: m.title, type: m.type || type })));
+  return items.map((m, i) => ({ ...m, thumb: pics[i], ...(m.url && /\.mp4$/.test(m.url) ? { poster: pics[i] } : {}) }));
+};
 
-function build({ clips, articles, videos, podcasts }, photo) {
+function build({ clips, articles, videos, podcasts }) {
   return {
-    clips: CLIPS.slice(0, clips).map((c, i) => ({ ...c, thumb: thumbAt(i, photo), poster: POSTER[c.url] })),
-    media: [
-      ...ARTICLES.slice(0, articles).map((m, i) => ({ ...m, type: 'article', thumb: THUMBS[(i + 1) % THUMBS.length], url: '/blog' })),
-      ...VIDEOS.slice(0, videos).map((m, i) => ({ ...m, type: 'video', thumb: THUMBS[(i + 3) % THUMBS.length], url: i % 2 ? CLIP_B : CLIP_A, poster: POSTER[i % 2 ? CLIP_B : CLIP_A] })),
-      ...PODCASTS.slice(0, podcasts).map((m, i) => ({ ...m, type: 'podcast', thumb: thumbAt(i, photo), url: AUDIO })),
-    ],
+    clips: withPhotos(CLIPS.slice(0, clips), 'story'),
+    media: withPhotos([
+      ...ARTICLES.slice(0, articles).map((m) => ({ ...m, type: 'article', url: '/blog' })),
+      ...VIDEOS.slice(0, videos).map((m, i) => ({ ...m, type: 'video', url: i % 2 ? CLIP_B : CLIP_A })),
+      ...PODCASTS.slice(0, podcasts).map((m) => ({ ...m, type: 'podcast', url: AUDIO })),
+    ]),
   };
 }
 
 /**
  * The demo stories (clips, which also fill the videos rail) and media for the
- * therapist at `index` in orderedForDemo(). `photo` is their own picture, used as one
- * thumbnail so the demo reads as theirs.
+ * therapist at `index` in orderedForDemo(). (`photo` is accepted but no longer used: every
+ * thumbnail is a topic photo, D11.15.)
  */
-export function demoMediaFor({ slug, index, photo, enabled = DEMO_MEDIA_ON } = {}) {
+export function demoMediaFor({ slug, index, enabled = DEMO_MEDIA_ON } = {}) {
   if (!enabled || !Number.isInteger(index) || index < 0) return EMPTY;
-  if (index === 0) return build({ clips: 4, articles: 6, videos: 4, podcasts: 2 }, photo);
+  if (index === 0) return build({ clips: 4, articles: 6, videos: 4, podcasts: 2 });
   if (index === 1) return EMPTY;
   const r = seeded(slugHash(slug));
   const pick = (max) => (r() < 0.5 ? 0 : 1 + Math.floor(r() * max));
   const mix = { clips: pick(3), articles: pick(4), videos: pick(3), podcasts: pick(2) };
   // A mix is never empty — that is what index 1 is for.
   if (!mix.articles && !mix.videos && !mix.podcasts) mix[['articles', 'videos', 'podcasts'][Math.floor(r() * 3)]] = 1 + Math.floor(r() * 2);
-  return build(mix, photo);
+  return build(mix);
 }

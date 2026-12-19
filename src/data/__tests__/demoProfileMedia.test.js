@@ -39,3 +39,24 @@ describe('demoProfileMedia mix', () => {
     }
   });
 });
+
+describe('demoProfileMedia photos (D11.15)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { ALL, imageFor } = require('../profileMediaImages');
+
+  it('gives every story and item a topic photo that ships in public/', () => {
+    const { clips, media } = demoMediaFor({ slug: 'x', index: 0, photo: '/therapists/x.webp', enabled: true });
+    [...clips, ...media].forEach((m) => {
+      expect(ALL).toContain(m.thumb);
+      if (/\.mp4$/.test(m.url)) expect(m.poster).toBe(m.thumb);
+    });
+    ALL.forEach((p) => expect(fs.existsSync(path.join(process.cwd(), 'public', p))).toBe(true));
+  });
+
+  it('picks by topic', () => {
+    expect(imageFor('Grounding in two minutes', 'video')).toBe('/design/profile-media/calm-lake-ripples.webp');
+    expect(imageFor('Koott Conversations: grief', 'podcast')).toBe('/design/profile-media/candle-in-wildflowers.webp');
+    expect(imageFor('What a first session looks like')).toBe('/design/profile-media/sunlit-sitting-room.webp');
+  });
+});
