@@ -23,6 +23,7 @@ import { withoutAssessmentSpecialist } from '@/lib/servicePage/cmsAdapter';
 import { getListingTherapists } from '@/lib/listingTherapists';
 import { applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { concernOfSlug } from '@/lib/filters/listingUrl';
+import { coverFor } from '@/lib/blog/coverFor';
 
 /** As many as the CMS pages show (the 12 Dec design's three). */
 export const THERAPIST_COUNT = 3;
@@ -88,7 +89,7 @@ export function postsOf(json, count = BLOG_COUNT) {
   const posts = rows
     .filter((b) => b && b.slug && b.title)
     .slice(0, count)
-    .map((b) => ({ title: b.title, href: postHref(b.slug), image: b.featured_image_url || null }));
+    .map((b) => ({ title: b.title, href: postHref(b.slug), image: coverFor(b) }));
   return posts.length ? posts : null;
 }
 

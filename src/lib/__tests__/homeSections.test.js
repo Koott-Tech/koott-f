@@ -24,9 +24,9 @@ describe('latestOf', () => {
       { slug: 'd', title: 'D' },
     ] } };
     expect(latestOf(json)).toEqual([
-      { slug: 'a', title: 'A', image: 'https://x/a.png' },
-      { slug: 'b', title: 'B', image: null },
-      { slug: 'c', title: 'C', image: null },
+      { slug: 'a', title: 'A', image: '/design/home6/articles/calm.webp' },
+      { slug: 'b', title: 'B', image: '/design/home6/articles/calm.webp' },
+      { slug: 'c', title: 'C', image: '/design/home6/articles/calm.webp' },
     ]);
     expect(latestOf(null)).toEqual([]);
   });
@@ -40,7 +40,7 @@ describe('getHomeSections', () => {
     const out = await getHomeSections();
     expect(prices).toHaveBeenCalledWith(expect.objectContaining({ revalidate: 600 }));
     expect(list).toHaveBeenCalledWith(expect.objectContaining({ limit: 3, revalidate: 300 }));
-    expect(out.articles).toEqual([{ slug: 'x', title: 'X', image: null }]);
+    expect(out.articles).toEqual([{ slug: 'x', title: 'X', image: '/design/home6/articles/calm.webp' }]);
     expect(out.prices.individual).toBeNull();
   });
 });

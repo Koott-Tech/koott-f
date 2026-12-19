@@ -32,6 +32,7 @@ import { bodyOf, splitLead } from '@/lib/blog/blocks';
 import { tagsOfPost } from '@/lib/blog/tags';
 import { tocFromBlocks, tocFromHtml } from '@/lib/blog/toc';
 import { toRows } from './cards';
+import { coverFor } from '@/lib/blog/coverFor';
 import styles from './Blog.module.css';
 
 /** The body with ids on its h2s, and the contents list. */
@@ -94,7 +95,7 @@ export function Article({ post, related = [] }) {
 
   return (
     <article className={base.root} data-k-skin="dec12" data-page="blog-post">
-      <ArticleHero crumbs={crumbs} title={post.title} author={author} reviewer={reviewer} image={post.featured_image_url || null} />
+      <ArticleHero crumbs={crumbs} title={post.title} author={author} reviewer={reviewer} image={coverFor(post)} />
       {items.length >= 2 ? (
         <div className={`${styles.column} ${styles.toc}`}>
           <ArticleToc items={items} title={POST_COPY.tocTitle} />

@@ -50,7 +50,8 @@ describe('articleArt', () => {
     expect(articleArt('Panic attacks explained')).toBe('/design/home6/articles/anxiety.webp');
     expect(articleArt('When a marriage feels distant')).toBe('/design/home6/articles/couple.webp');
     expect(articleArt('Why you can’t sleep')).toBe('/design/home6/articles/sleep.webp');
-    expect(articleArt('Living with grief')).toBe('/design/home6/articles/heal.webp');
+    expect(articleArt('Living with grief')).toBe('/design/blog/covers/grief.webp');
+    expect(articleArt('Healing after trauma')).toBe('/design/home6/articles/heal.webp');
     expect(articleArt('What therapy is like')).toBe('/design/home6/articles/calm.webp');
     expect(articleArt(undefined)).toBe('/design/home6/articles/calm.webp');
   });

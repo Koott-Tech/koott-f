@@ -4,13 +4,17 @@
  */
 import { cardDate, cardTag } from '@/lib/blog/articleFields';
 import { formatBlogDate } from '@/lib/blog/date';
+import { coverFor } from '@/lib/blog/coverFor';
 
-/** A card → PostList's post ({ slug, title, tag, image }). Cards without a slug or title are dropped. */
+/**
+ * A card → PostList's post ({ slug, title, tag, image }). Cards without a slug or
+ * title are dropped. `image` is the post's soft topic cover (lib/blog/coverFor, D11.11).
+ */
 export const toRow = (card) => ({
   slug: card.slug,
   title: card.title,
   tag: cardTag(card),
-  image: card.featured_image_url || null,
+  image: coverFor(card),
 });
 
 export const toRows = (cards) => (Array.isArray(cards) ? cards : []).filter((c) => c?.slug && c?.title).map(toRow);

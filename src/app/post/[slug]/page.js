@@ -16,6 +16,7 @@ import { notFound } from 'next/navigation';
 import { Article } from '@/components/features/blog/Article';
 import { primaryCategory } from '@/lib/blog/articleFields';
 import { postHref } from '@/lib/blog/postHref';
+import { coverFor } from '@/lib/blog/coverFor';
 import { publicApi } from '@/lib/api/public';
 import { buildMetadata, blogPostingJsonLd, JsonLd } from '@/lib/seo';
 
@@ -52,7 +53,8 @@ export async function generateMetadata(props) {
     title: post.seo_title || `${post.title} | Koott`,
     description: post.seo_description || post.excerpt || '',
     canonical: postHref(post.slug),
-    image: post.featured_image_url || '/logo.png',
+    // The post's own image when it has one (what shares and image search already know), else its cover.
+    image: post.featured_image_url || coverFor(post),
     type: 'article',
     publishedTime: post.published_at || post.created_at,
   });

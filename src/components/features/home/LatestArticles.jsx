@@ -5,8 +5,8 @@
  * Each card links to the post through lib/blog/postHref, the one place a post's
  * address is made (D6.1 moves it to /post/<slug> there). "See all" goes to the
  * blog. With no posts (koott-b down) the section is not drawn. D11.6: each
- * cover is a soft illustration for the post's topic (articleArt), not the
- * blog's stock photo.
+ * cover is a soft illustration for the post's topic, not the blog's stock
+ * photo: lib/blog/coverFor, the blog's one topic-to-cover mapping (D11.11).
  *
  * Props: `articles` ([{ slug, title, image }]; `image` is not drawn here).
  */
@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { postHref } from '@/lib/blog/postHref';
 import { SITE_PAGES } from '@/components/site/sitePages';
 import { ARTICLES } from './homeContent';
-import { articleArt } from './articleArt';
+import { coverFor } from '@/lib/blog/coverFor';
 import s from './LatestArticles.module.css';
 
 export default function LatestArticles({ articles = [] }) {
@@ -37,7 +37,7 @@ export default function LatestArticles({ articles = [] }) {
               <span className={s.cover}>
                 <Image
                   className={s.coverImg}
-                  src={articleArt(p.title)}
+                  src={coverFor(p)}
                   alt=""
                   width={960}
                   height={620}

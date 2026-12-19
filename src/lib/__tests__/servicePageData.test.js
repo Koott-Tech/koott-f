@@ -29,7 +29,7 @@ describe('servicePageData (story 7.1)', () => {
 
   test('posts: the blog list → teaser rows; nothing usable is null', () => {
     expect(postsOf({ data: { blogs: [{ slug: 's', title: 'T', featured_image_url: 'https://x/y.jpg' }, { slug: '', title: 'no slug' }] } }))
-      .toEqual([{ title: 'T', href: '/post/s', image: 'https://x/y.jpg' }]);
+      .toEqual([{ title: 'T', href: '/post/s', image: '/design/home6/articles/calm.webp' }]);
     expect(postsOf({ data: { blogs: [] } })).toBeNull();
     expect(postsOf(null)).toBeNull();
   });
@@ -40,14 +40,14 @@ describe('servicePageData (story 7.1)', () => {
     const out = await getServicePageData();
     // D6.3: the 18 Dec frames draw four cards.
     expect(out.therapists).toHaveLength(4);
-    expect(out.posts).toEqual([{ title: 'T', href: '/post/s', image: null }]);
+    expect(out.posts).toEqual([{ title: 'T', href: '/post/s', image: '/design/home6/articles/calm.webp' }]);
     expect(publicApi.blogs.list).toHaveBeenCalledWith(expect.objectContaining({ limit: 3, revalidate: 300 }));
   });
 
   test('a failed read is null on its own; the other still loads', async () => {
     getListingTherapists.mockRejectedValue(new Error('down'));
     publicApi.blogs.list.mockResolvedValue({ data: { blogs: [{ slug: 's', title: 'T' }] } });
-    expect(await getServicePageData()).toEqual({ therapists: null, posts: [{ title: 'T', href: '/post/s', image: null }] });
+    expect(await getServicePageData()).toEqual({ therapists: null, posts: [{ title: 'T', href: '/post/s', image: '/design/home6/articles/calm.webp' }] });
 
     getListingTherapists.mockResolvedValue({ list: rows, order: null });
     publicApi.blogs.list.mockRejectedValue(new Error('down'));
