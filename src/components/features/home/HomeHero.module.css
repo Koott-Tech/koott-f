@@ -232,7 +232,7 @@
 :global(html[data-k-hero-enter="wait"]) .h1,
 :global(html[data-k-hero-enter="wait"]) .actions,
 :global(html[data-k-hero-enter="wait"]) .find{animation-play-state:paused;}
-@keyframes heroWindow{from{clip-path:inset(7% 9% 7% 9% round 40px);}to{clip-path:inset(0 round 0 0 var(--hero-radius,24px) var(--hero-radius,24px));}}
+@keyframes heroWindow{from{clip-path:inset(7% 9% 7% 9% round 40px);}to{clip-path:inset(0 round var(--hero-radius,24px));}}
 @keyframes heroMedia{from{opacity:0;transform:scale(1.08);filter:blur(8px);}}
 @keyframes heroLine{from{transform:translate3d(0,105%,0);}}
 @keyframes heroSoft{from{opacity:0;transform:translate3d(0,10px,0);}}
@@ -306,8 +306,7 @@
 }
 
 /* Immersive (user, 19 Dec): the sky card runs the full width of the screen at
-   every size, edge to edge with no side gutters, square at the top under the
-   bar and rounded only at its foot. Last in the file so it outweighs the
-   gutters set per size above. */
+   every size, edge to edge with no side gutters, keeping Figma's rounded
+   corners on all four sides (the top two show just under the bar). Last in
+   the file so it outweighs the gutters set per size above. */
 .hero{padding-left:0;padding-right:0;max-width:none;}
-.card{border-radius:0 0 var(--hero-radius) var(--hero-radius);}

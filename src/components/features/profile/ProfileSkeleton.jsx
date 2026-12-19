@@ -15,6 +15,7 @@
  * motion). Back works while it waits; nothing else is interactive.
  */
 
+import { PHOTO_MORPH } from '@/lib/photoMorph';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
@@ -58,7 +59,7 @@ export default function ProfileSkeleton() {
                 <span className={styles.ring}>
                   <span className={clsx(styles.ringTurn, 'km-loop-ring')} />
                 </span>
-                <span className={clsx(styles.photo, 'km-pulse')} />
+                <span className={clsx(styles.photo, 'km-pulse')} style={{ viewTransitionName: PHOTO_MORPH }} />
               </span>
             </div>
             <div className={styles.intro}>

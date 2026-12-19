@@ -45,6 +45,7 @@
  * listing write the Concerns labels in, lib/therapistCards withConcernTags).
  */
 
+import { morphPhotoFrom } from '@/lib/photoMorph';
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
@@ -532,7 +533,8 @@ export function TherapistCard({
               profile too, so the tap lands on the page itself. */}
           <Link className={clsx(styles.profile, 'km-press')} href={profileHref}
             prefetch={wantsProfile ? true : null}
-            onMouseEnter={showIntent} onTouchStart={showIntent} onFocus={showIntent}>
+            onMouseEnter={showIntent} onTouchStart={showIntent} onFocus={showIntent}
+            onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) morphPhotoFrom(portraitRef.current); }}>
             View Profile
             <img src="/design/card2/chevron.svg" alt="" width={16} height={16} />
           </Link>

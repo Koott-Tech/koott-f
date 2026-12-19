@@ -57,6 +57,7 @@ import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
 import { isStuckEntry, useStuck } from '@/lib/useStuck';
 import { applyPinned } from './pinBar';
 import { skeletonJustShown } from './profileSkeletonMark';
+import { PHOTO_MORPH } from '@/lib/photoMorph';
 import styles from './TherapistProfile.module.css';
 
 /* Today and the next two days in IST, where the Book bar looks for the next free
@@ -371,7 +372,9 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
       <span className={styles.ring} aria-hidden="true">
         <span className={clsx(styles.ringTurn, 'km-loop-ring')} />
       </span>
-      <span className={styles.photo}>
+      {/* The card's photo flies into this one on the way in (lib/photoMorph); set
+          here, not in the CSS module, which would rename it. */}
+      <span className={styles.photo} style={{ viewTransitionName: PHOTO_MORPH }}>
         {photo
           ? <img src={photo} alt={hasStories ? '' : name} style={{ width: '100%', height: '100%' }} />
           : <span className={styles.initials}>{initials(name)}</span>}

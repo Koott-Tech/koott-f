@@ -497,6 +497,35 @@ html[data-k-page-nav="forward"]::view-transition-new(.k-page) { --km-page-from: 
 html[data-k-page-nav="back"]::view-transition-old(.k-page) { --km-page-to: var(--km-page-shift); }
 html[data-k-page-nav="back"]::view-transition-new(.k-page) { --km-page-from: calc(-1 * var(--km-page-shift)); }
 
+/* Into a profile and back (user, 19 Dec: "should be a smooth animation"): the
+   new page no longer waits for the old one to be gone; it starts 60 ms in and
+   eases in over 300 ms, so the two cross rather than blink through blank. */
+html[data-k-page-nav="forward"]::view-transition-new(.k-page),
+html[data-k-page-nav="back"]::view-transition-new(.k-page) {
+  animation-delay: 60ms;
+  animation-duration: 300ms;
+}
+
+/* The therapist's photo flies from the card into the profile (lib/photoMorph):
+   position and size glide over 420 ms on the out ease, the two pictures cross-fade. */
+::view-transition-group(k-therapist-photo) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 60;
+}
+::view-transition-old(k-therapist-photo),
+::view-transition-new(k-therapist-photo) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  height: 100%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(k-therapist-photo),
+  ::view-transition-old(k-therapist-photo),
+  ::view-transition-new(k-therapist-photo) { animation: none; }
+}
+
 @keyframes km-page-out {
   from { opacity: 1; transform: translateX(0); }
   to { opacity: 0; transform: translateX(var(--km-page-to, 0px)); }
