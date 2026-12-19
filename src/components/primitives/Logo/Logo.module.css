@@ -15,9 +15,9 @@
 .hat {
   display: none;
   position: absolute;
-  left: calc(var(--logo-mark) * 0.04);
-  top: calc(var(--logo-mark) * -0.4);
-  width: calc(var(--logo-mark) * 0.86);
+  left: calc(var(--logo-mark) * -0.1);
+  top: calc(var(--logo-mark) * -0.32);
+  width: calc(var(--logo-mark) * 0.7);
   height: auto;
   aspect-ratio: 24 / 20;
   /* Flipped horizontally and sat square on the clover, leaning a little to the
