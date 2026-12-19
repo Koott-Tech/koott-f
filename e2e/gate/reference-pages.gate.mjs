@@ -127,8 +127,9 @@ const scrollToY = async (page, y) => {
   await page.evaluate((to) => { window.scrollTo(0, to); window.dispatchEvent(new Event('scroll')); }, y);
   await advance(page, 500);
 };
-/** The finder's top, in page px (the fixed bar shows past it). */
-const finderTop = (page) => page.getByRole('searchbox', { name: 'Search for a therapist or a concern' }).first()
+/** The finder's top, in page px (the fixed bar shows past it). D9.3: the search is
+    a pill (a button) that opens the search overlay. */
+const finderTop = (page) => page.locator('[data-search-trigger]').first()
   .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
 const openConcerns = async (p) => {
   await p.getByRole('group', { name: 'Filters' }).first().getByRole('button', { name: 'Concerns' }).click();

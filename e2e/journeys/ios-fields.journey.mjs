@@ -72,9 +72,13 @@ const dialog = '[role="dialog"]';
 const SCREENS = [
   {
     id: 'home',
+    // D9.3: Home's search field is the search overlay's (its pill is a button).
+    scope: '[data-search-overlay]',
     go: async (page) => {
       await page.goto('/');
       await expect(page.getByText('Meera Nair', { exact: true }).first()).toBeVisible();
+      await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+      await expect(page.getByRole('searchbox', { name: 'Search for a therapist or a concern' })).toBeVisible();
     },
   },
   {

@@ -5,7 +5,9 @@
 // "Filters" green; Clear All then Apply empties the URL; a reload keeps the
 // filters; nobody matching shows the empty state; Home's applied filters ride
 // "View all therapists"; /lp's Book link applies its concern; the old child
-// list is one 308 to "Child & teen"; axe at both widths.
+// list is one 308 to "Child & teen"; the search pill opens the search overlay
+// (D9.3), where a concern writes ?expertise=, "All therapists" clears and typed
+// text with Enter writes ?q=; axe at both widths.
 //
 // "Load more" (12 a batch, focus on the first new card) and the error state
 // (Try again, Chat with us) are Listing.test.jsx's: the server reads the list
@@ -41,7 +43,8 @@ for (const width of [390, 1280]) {
         await expect(page.getByText('That’s everyone for now')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
         await expect(chips.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('data-active', '');
-        await expect(page.getByRole('searchbox', { name: 'Search for a therapist or a concern' })).toHaveAttribute('placeholder', 'Search for therapists');
+        // D9.3: the search is a pill (a button) that opens the search overlay.
+        await expect(page.getByRole('button', { name: 'Search for a therapist or a concern' })).toHaveText('Search for therapists');
         await scanScreen(page, `Listing @${width}`);
       });
 
@@ -105,6 +108,48 @@ for (const width of [390, 1280]) {
         await expect(sheet).toBeHidden();
         await expect.poll(() => search(page)).toBe('');
         await expect.poll(() => names(page)).toEqual(ALL);
+      });
+
+      await test.step('the search overlay (D9.3): a concern writes ?expertise=, typed text and Enter writes ?q=', async () => {
+        const overlay = page.getByRole('dialog', { name: 'Search therapists' });
+        const box = overlay.getByRole('searchbox', { name: 'Search for a therapist or a concern' });
+        await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+        await expect(overlay).toBeVisible();
+        await expect(box).toBeFocused();
+        await expect(box).toHaveAttribute('placeholder', 'Search a concern, expert or name');
+        await expect(overlay.getByRole('heading', { name: 'Common concerns' })).toBeVisible();
+        await box.fill('child');
+        await overlay.getByRole('button', { name: /^Child & teen/ }).first().click();
+        await expect(overlay).toBeHidden();
+        await expect.poll(() => search(page)).toBe('?expertise=child-teen');
+        await expect.poll(() => names(page)).toEqual(['Anjali Thomas']);
+        await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active', '');
+
+        // "All therapists" clears every filter.
+        await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+        await expect(overlay.getByRole('heading', { name: 'Recent' })).toBeVisible();
+        await overlay.getByRole('button', { name: 'All therapists' }).click();
+        await expect(overlay).toBeHidden();
+        await expect.poll(() => search(page)).toBe('');
+        await expect.poll(() => names(page)).toEqual(ALL);
+
+        await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+        await box.fill('Meera');
+        await scanScreen(page, `Listing · search overlay @${width}`, { include: '[data-search-overlay]' });
+        await box.press('Enter');
+        await expect(overlay).toBeHidden();
+        await expect.poll(() => search(page)).toBe('?q=Meera');
+        await expect.poll(() => names(page)).toEqual(['Meera Nair']);
+        const trigger = page.getByRole('button', { name: 'Search: Meera' });
+        await expect(trigger).toBeFocused();
+
+        // Esc closes it with nothing changed; it opens on the applied text.
+        await trigger.click();
+        await expect(box).toHaveValue('Meera');
+        await page.keyboard.press('Escape');
+        await expect(overlay).toBeHidden();
+        await expect(trigger).toBeFocused();
+        expect(search(page)).toBe('?q=Meera');
       });
 
       await test.step('unknown parameters and values are ignored (Any)', async () => {

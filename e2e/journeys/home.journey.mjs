@@ -74,6 +74,30 @@ for (const width of [390, 1280]) {
         await expect(chips.getByRole('button', { name: 'Concerns' })).not.toHaveAttribute('data-active', '');
       });
 
+      // D9.3: the search pill opens the search overlay; a concern applies the
+      // Concerns filter in place, as the sheet does (the URL stays /).
+      await test.step('the search overlay: typing finds a concern; picking it narrows the cards in place', async () => {
+        const overlay = page.getByRole('dialog', { name: 'Search therapists' });
+        const box = overlay.getByRole('searchbox', { name: 'Search for a therapist or a concern' });
+        await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+        await expect(overlay).toBeVisible();
+        await expect(box).toBeFocused();
+        await box.fill('anxiety');
+        await scanScreen(page, `Home · search overlay @${width}`, { include: '[data-search-overlay]' });
+        await overlay.getByRole('button', { name: /^Anxiety disorders/ }).first().click();
+        await expect(overlay).toBeHidden();
+        expect(new URL(page.url()).pathname).toBe('/');
+        expect(new URL(page.url()).search).toBe('');
+        await expect(page.locator('[data-therapist-card]')).toHaveCount(2);
+        expect(await CARD_NAMES(page)).toEqual(['Meera Nair', 'Rahul Menon']);
+        await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active', '');
+        await chips.getByRole('button', { name: 'Filters' }).click();
+        await sheet.getByRole('button', { name: 'Clear All' }).click();
+        await sheet.getByRole('button', { name: 'Apply Filter' }).click();
+        await expect(sheet).toBeHidden();
+        await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
+      });
+
       await test.step('the Language tile opens its tooltip from the keyboard; Esc closes it', async () => {
         const tile = page.getByRole('button', { name: /^Language: / }).first();
         await tile.focus();
