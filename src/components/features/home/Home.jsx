@@ -114,10 +114,8 @@ import { TUCK_SLACK, bookingViewScrollY, isBookingView, tuckDuration, tuckLead }
 import s from './Home.module.css';
 import { Logo } from '@/components/primitives/Logo';
 
-/** Cards Home shows at first, and how many more each "View all therapists" brings (D11.5). */
+/** Cards Home shows (D11.5); "View all therapists" opens the listing for the rest. */
 export const HOME_BATCH = 6;
-/** The arriving batch's stagger (ms per card; a little less each step, choreograph). */
-const ARRIVE_DELAYS = [0, 45, 81, 112, 140, 162];
 
 function SearchGlyph() {
   return (
@@ -342,27 +340,10 @@ export default function Home({ initial = null, sections = null }) {
 
   const promiseAt = status === 'ready' ? promiseIndex(visible.length) : -1;
 
-  /* D11.5: HOME_BATCH at first; "View all therapists" brings the next batch in
-     place until all are shown. A new search or filter starts over. The newest
-     batch rises in (km-rise), a little after one another. */
-  const listKey = `${JSON.stringify(applied)}|${query}`;
-  const [paging, setPaging] = useState({ key: listKey, shown: HOME_BATCH, from: -1 });
-  if (paging.key !== listKey) setPaging({ key: listKey, shown: HOME_BATCH, from: -1 });
-  const shown = paging.key === listKey ? paging.shown : HOME_BATCH;
-  const arriveFrom = paging.key === listKey ? paging.from : -1;
-  const focusFrom = useRef(-1);
-  const showMore = () => {
-    focusFrom.current = shown;
-    setPaging({ key: listKey, shown: shown + HOME_BATCH, from: shown });
-  };
-  /* Keyboard focus moves to the first new card's first link (the button may
-     have turned into the listing's link), without a jump. */
-  useEffect(() => {
-    if (focusFrom.current < 0) return;
-    const card = listRef.current?.querySelectorAll('[data-therapist-card]')[focusFrom.current];
-    focusFrom.current = -1;
-    card?.querySelector('a[href]')?.focus({ preventScroll: true });
-  }, [shown]);
+  /* Home shows the first HOME_BATCH cards; "View all therapists" opens the
+     listing with what is applied (user, 19 Dec: it goes to the all-therapists
+     page rather than growing the list in place). */
+  const shown = HOME_BATCH;
   const drawn = useMemo(() => withConcernTags(visible.slice(0, shown), panes), [visible, shown, panes]);
 
   // TherapistFilters sends filter_applied (one per changed pane, as on the listing).
@@ -562,8 +543,7 @@ export default function Home({ initial = null, sections = null }) {
               <Fragment key={c.id}>
                 <TherapistCard
                   therapist={c}
-                  className={clsx(s.listCard, arriveFrom >= 0 && i >= arriveFrom && 'km-rise')}
-                  style={arriveFrom >= 0 && i >= arriveFrom ? { animationDelay: `${ARRIVE_DELAYS[Math.min(i - arriveFrom, ARRIVE_DELAYS.length - 1)]}ms` } : undefined}
+                  className={s.listCard}
                   tagOffset={i}
                   hint={i === 0}
                   nextAt={order?.nextAt?.get(String(c.id)) || null}
@@ -575,12 +555,8 @@ export default function Home({ initial = null, sections = null }) {
                 {i === promiseAt && <PromiseCard className={s.promise} />}
               </Fragment>
             ))}
-            {/* Figma's "View all therapists": the next batch while there is more,
-                then the listing (with what is applied). */}
-            {status === 'ready' && visible.length > shown && (
-              <button type="button" className={s.viewall} onClick={showMore} data-home-more="">View all therapists</button>
-            )}
-            {status === 'ready' && visible.length > 0 && visible.length <= shown && (
+            {/* Figma's "View all therapists": the listing, with what is applied. */}
+            {status === 'ready' && visible.length > 0 && (
               <Link className={s.viewall} href={listingHref(applied)}>View all therapists</Link>
             )}
           </div>
