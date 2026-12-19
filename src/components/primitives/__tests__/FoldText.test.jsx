@@ -22,9 +22,10 @@ describe('pieceState', () => {
     expect(pieceState(0.5, 0, opts).blur).toBeCloseTo(3);
     expect(pieceState(1, 0, opts)).toEqual({ progress: 1, opacity: 1, blur: 0 });
   });
-  test('leaving: dims to dimTo and blurs before it folds away', () => {
+  test('leaving: blurs, dims and folds away together, the fold only a moment later', () => {
+    expect(pieceState(1, 0.03, opts).progress).toBe(1); // the fold's short lag
     const early = pieceState(1, 0.2, opts);
-    expect(early.progress).toBe(1); // not folding yet
+    expect(early.progress).toBeLessThan(1); // already folding while it blurs
     expect(early.opacity).toBeLessThan(1);
     expect(early.blur).toBeGreaterThan(0);
     const dimmed = pieceState(1, 0.45, opts);

@@ -16,10 +16,10 @@ import { useEffect, useRef } from 'react';
 import s from './Snowfall.module.css';
 
 /** How many flakes for a screen `width` px wide. */
-export const flakeCount = (width) => Math.round(Math.min(34, Math.max(12, width / 38)));
+export const flakeCount = (width) => Math.round(Math.min(48, Math.max(22, width / 24)));
 
 function makeFlake(w, h, anywhere) {
-  const r = 0.8 + Math.random() * Math.random() * 2.6; // mostly small, a few larger
+  const r = 1.1 + Math.random() * Math.random() * 3; // mostly small, a few larger
   return {
     x: Math.random() * w,
     y: anywhere ? Math.random() * h : -10 - Math.random() * 40,
@@ -28,7 +28,7 @@ function makeFlake(w, h, anywhere) {
     sway: 6 + Math.random() * 16, // px either side
     swaySpeed: 0.25 + Math.random() * 0.5, // radians per second
     phase: Math.random() * Math.PI * 2,
-    alpha: 0.35 + Math.random() * 0.45,
+    alpha: 0.6 + Math.random() * 0.4,
   };
 }
 
@@ -62,6 +62,9 @@ export default function Snowfall() {
       last = now;
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = colour;
+      // White flakes over a mostly white page: a soft blue-grey halo keeps them visible.
+      ctx.shadowColor = 'rgba(84, 112, 140, 0.45)';
+      ctx.shadowBlur = 4;
       flakes.forEach((f, i) => {
         f.y += f.vy * dt;
         f.phase += f.swaySpeed * dt;

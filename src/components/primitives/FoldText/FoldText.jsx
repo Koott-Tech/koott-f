@@ -50,14 +50,17 @@ export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 /**
  * One piece's look at unfold `t` and fold-back `f` (both 0→1, before easing).
- * On the way out the piece first blurs and dims (over the first `DIM_SPAN` of
- * `f`), then folds away; `progress` is how open it is (1 = flat).
+ * On the way out the piece blurs, dims and folds away together: the blur and
+ * dim run over the first `DIM_SPAN` of `f` and the fold starts only `FOLD_LAG`
+ * after them (user, 19 Dec: one exit, not blur-then-fold). `progress` is how
+ * open it is (1 = flat).
  */
 export const DIM_SPAN = 0.45;
+export const FOLD_LAG = 0.06;
 export function pieceState(t, f, { unfoldEase = (x) => x, foldEase = (x) => x, blurIn = 0, blurOut = 0, dimTo = 1 } = {}) {
   const open = unfoldEase(clamp(t, 0, 1));
   const dim = clamp(f / DIM_SPAN, 0, 1);
-  const fold = foldEase(clamp((f - DIM_SPAN * 0.5) / (1 - DIM_SPAN * 0.5), 0, 1));
+  const fold = foldEase(clamp((f - FOLD_LAG) / (1 - FOLD_LAG), 0, 1));
   const progress = open * (1 - fold);
   return {
     progress,

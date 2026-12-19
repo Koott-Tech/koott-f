@@ -20,7 +20,8 @@
   width: calc(var(--logo-mark) * 0.86);
   height: auto;
   aspect-ratio: 24 / 20;
-  transform: rotate(-14deg);
+  /* Flipped horizontally (user, 19 Dec): the tip falls the other way. */
+  transform: scaleX(-1) rotate(-14deg);
   overflow: visible;
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgb(3 43 34 / 0.18));
@@ -37,7 +38,7 @@
   animation: hatSway 3.6s ease-in-out infinite alternate;
 }
 @keyframes hatSway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
-@keyframes hatIn { from { opacity: 0; transform: rotate(-14deg) translateY(-3px); } }
+@keyframes hatIn { from { opacity: 0; transform: scaleX(-1) rotate(-14deg) translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   /* Soft red, a deeper fold, warm white trim (no tokens for a festive red: the hat is seasonal). */
 .hatRed { fill: #df6b62; }

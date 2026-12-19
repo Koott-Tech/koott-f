@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-k-4) var(--pad) var(--spacing-k-12);
+  padding: var(--spacing-k-16) var(--pad) var(--spacing-k-12); /* 16 px on top (user, 19 Dec) */
 }
 /* D7a (MO2 gap 7): from 768 the bar and the tabs are pinned under the site
    header (--top). When the header slides away (SiteHeader marks <html> with

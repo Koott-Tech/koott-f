@@ -93,9 +93,11 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  /* Out (user, 19 Dec: dismissing must be as smooth as opening): it fades a
+     little after the circles start leaving and ends with the last of them. */
   transition:
-    opacity var(--km-dur-exit) var(--km-ease-out),
-    visibility 0s linear var(--km-dur-exit);
+    opacity 300ms var(--km-ease-in-out) 40ms,
+    visibility 0s linear 340ms;
 }
 .scrim[data-open] {
   opacity: 1;
@@ -165,32 +167,39 @@
 
 /* In: each rises 12 px from just under its place, from 0.96, and fades in on
    the enter token, the circle nearest the button first, then 45 and 80 ms
-   later (non-uniform stagger). Out: quicker (the exit token), the top one
-   first and the rest 25 ms apart. Hidden once gone. */
+   later (non-uniform stagger). Out (user, 19 Dec: as smooth as the way in):
+   the reverse of the way in, 220 ms each with a soft 2 px blur, the top one
+   first and the rest 35 ms apart, so they settle back into the button rather
+   than snap away. Hidden once gone. */
 .item {
+  --out: 220ms;
   opacity: 0;
-  transform: translateY(var(--spacing-k-12)) scale(0.96);
+  transform: translateY(var(--spacing-k-12)) scale(0.92);
+  filter: blur(2px);
   transform-origin: right center;
   visibility: hidden;
   transition:
-    opacity var(--km-dur-exit) var(--km-ease-out),
-    transform var(--km-dur-exit) var(--km-ease-out),
-    visibility 0s linear calc(var(--km-dur-exit) + 50ms);
+    opacity var(--out) var(--km-ease-out),
+    transform var(--out) var(--km-ease-in-out),
+    filter var(--out) var(--km-ease-out),
+    visibility 0s linear calc(var(--out) + 80ms);
 }
-.item:nth-child(2) { transition-delay: 25ms, 25ms, calc(var(--km-dur-exit) + 50ms); }
-.item:nth-child(3) { transition-delay: 50ms, 50ms, calc(var(--km-dur-exit) + 50ms); }
+.item:nth-child(2) { transition-delay: 35ms, 35ms, 35ms, calc(var(--out) + 80ms); }
+.item:nth-child(3) { transition-delay: 70ms, 70ms, 70ms, calc(var(--out) + 80ms); }
 .root[data-open] .item {
   opacity: 1;
   transform: none;
+  filter: none;
   visibility: visible;
   transition:
     opacity var(--km-dur-enter) var(--km-ease-out),
     transform var(--km-dur-enter) var(--km-ease-out),
+    filter var(--km-dur-enter) var(--km-ease-out),
     visibility 0s linear 0s;
-  transition-delay: 80ms, 80ms, 0s;
+  transition-delay: 80ms, 80ms, 80ms, 0s;
 }
-.root[data-open] .item:nth-child(2) { transition-delay: 45ms, 45ms, 0s; }
-.root[data-open] .item:nth-child(3) { transition-delay: 0s, 0s, 0s; }
+.root[data-open] .item:nth-child(2) { transition-delay: 45ms, 45ms, 45ms, 0s; }
+.root[data-open] .item:nth-child(3) { transition-delay: 0s, 0s, 0s, 0s; }
 
 /* Reduced motion keeps the fades and drops the movement and blur (MOTION.md
    rule 7). */
@@ -201,6 +210,6 @@
   .glyphClose,
   .root[data-open] .glyphMark { transform: none; filter: none; }
   .item,
-  .root[data-open] .item { transform: none; }
+  .root[data-open] .item { transform: none; filter: none; }
   .root[data-hidden] { transform: none; }
 }

@@ -7,7 +7,8 @@
 /* ── The sky card: 418 tall, radius 24, the photo filling it from 6.69 above ── */
 .card{
   position:relative;height:418px;overflow:hidden;isolation:isolate;
-  border-radius:24px;corner-shape:var(--k-corner);background:var(--k-sky-300);
+  --hero-radius:24px;
+  border-radius:var(--hero-radius);corner-shape:var(--k-corner);background:var(--k-sky-300);
 }
 /* The sky (D11.2): .sky is what the entrance scales and blurs in; .drift
    sways the photo slowly side to side (it is 10% wider than the card, so the
@@ -78,6 +79,38 @@
 .lights i:nth-child(5){left:78%;bottom:27px;animation-delay:-1.1s;}
 .lights i:nth-child(6){left:90%;bottom:40px;animation-delay:-2.8s;width:4px;height:4px;}
 @keyframes twinkle{from{opacity:.55;}to{opacity:1;}}
+
+/* Santa's flight (Christmas only): .santa is a card-wide track that carries
+   the picture (parked just off the left edge) across to just off the right,
+   at an even speed, in the first 35% of each cycle; the rest is a pause.
+   .santaBob is the rise, bob and tilt on the same cycle. After the festive
+   layer in the markup and also at z-index -1, so it is over the sky and under
+   the words. It flies low, just above the snowy hills (.hills: 96 tall, 140
+   from 1100), the picture's foot on the track. Transform only.
+   --santa-w / --santa-bottom / --santa-cycle per size. */
+.santa{
+  --santa-w:150px;--santa-bottom:62px;--santa-cycle:12s;
+  display:none;position:absolute;left:0;bottom:var(--santa-bottom);width:100%;height:0;z-index:-1;pointer-events:none;
+  animation:santaFly var(--santa-cycle) linear 1.4s infinite backwards;will-change:transform;
+}
+:global(html[data-k-hero="christmas"]) .santa{display:block;}
+:global(html[data-k-hero-enter="wait"]) .santa,
+:global(html[data-k-hero-enter="wait"]) .santaBob{animation-play-state:paused;}
+.santa .santaBob{
+  position:absolute;right:100%;bottom:0;display:block;
+  width:var(--santa-w);height:auto;max-width:none;
+  filter:drop-shadow(0 6px 10px rgb(20 30 70 / .25));
+  animation:santaBob var(--santa-cycle) linear 1.4s infinite backwards;
+}
+@keyframes santaFly{
+  0%{transform:translate3d(0,0,0);}
+  35%,100%{transform:translate3d(calc(100% + var(--santa-w)),0,0);}
+}
+/* Sampled from the reference flight: y in % of the picture's height, tilt in degrees. */
+@keyframes santaBob{0%{transform:translate3d(0,0%,0) rotate(-1.85deg);}1.49%{transform:translate3d(0,.86%,0) rotate(-1.7deg);}2.98%{transform:translate3d(0,1.2%,0) rotate(-1.86deg);}4.47%{transform:translate3d(0,.64%,0) rotate(-2.28deg);}5.96%{transform:translate3d(0,-.93%,0) rotate(-2.85deg);}7.45%{transform:translate3d(0,-3.35%,0) rotate(-3.4deg);}8.94%{transform:translate3d(0,-6.24%,0) rotate(-3.79deg);}10.43%{transform:translate3d(0,-9.06%,0) rotate(-3.9deg);}11.91%{transform:translate3d(0,-11.3%,0) rotate(-3.7deg);}13.4%{transform:translate3d(0,-12.62%,0) rotate(-3.25deg);}14.89%{transform:translate3d(0,-12.93%,0) rotate(-2.68deg);}16.38%{transform:translate3d(0,-12.41%,0) rotate(-2.14deg);}17.87%{transform:translate3d(0,-11.5%,0) rotate(-1.78deg);}19.36%{transform:translate3d(0,-10.73%,0) rotate(-1.71deg);}20.85%{transform:translate3d(0,-10.59%,0) rotate(-1.94deg);}22.34%{transform:translate3d(0,-11.4%,0) rotate(-2.42deg);}23.83%{transform:translate3d(0,-13.2%,0) rotate(-3deg);}25.32%{transform:translate3d(0,-15.79%,0) rotate(-3.52deg);}26.81%{transform:translate3d(0,-18.71%,0) rotate(-3.84deg);}28.3%{transform:translate3d(0,-21.43%,0) rotate(-3.88deg);}29.79%{transform:translate3d(0,-23.46%,0) rotate(-3.61deg);}31.28%{transform:translate3d(0,-24.53%,0) rotate(-3.11deg);}32.77%{transform:translate3d(0,-24.6%,0) rotate(-2.53deg);}34.26%{transform:translate3d(0,-23.94%,0) rotate(-2.03deg);}35%,100%{transform:translate3d(0,-23.48%,0) rotate(-1.85deg);}}
+@media (prefers-reduced-motion:reduce){:global(html[data-k-hero="christmas"]) .santa{display:none;}}
+@media (min-width:768px){.santa{--santa-w:200px;--santa-bottom:62px;--santa-cycle:14s;}}
+@media (min-width:1100px){.santa{--santa-w:260px;--santa-bottom:92px;--santa-cycle:18s;}}
 
 /* The pill sits 83 from the card's top (Figma 10704:14795); the headline and
    button follow 20 below it, where Figma's centred copy block starts (132) when
@@ -191,6 +224,11 @@
    then the tag and the button (or the laptop's search) fade up. All on the
    ease-out token; the last piece ends at 1300 ms (HERO_ENTRANCE_MS). The
    script never sets it under reduced motion. ── */
+/* The hero image itself opens like hinge.co's (user, 19 Dec): the card's
+   picture grows out from a smaller inset window to its full rounded card while
+   the sky inside settles from its scale. Backwards fill only, so once it ends
+   the card's own clip (the squircle corners) applies again. */
+:global(html[data-k-hero-enter]) .card{animation:heroWindow 1100ms var(--km-ease-out) backwards;}
 :global(html[data-k-hero-enter]) .sky{animation:heroMedia 1200ms var(--km-ease-out) both;}
 :global(html[data-k-hero-enter]) .mask{overflow-y:clip;overflow-clip-margin:4px;}
 :global(html[data-k-hero-enter]) .rise{animation:heroLine 950ms var(--km-ease-out) 180ms both;}
@@ -198,16 +236,19 @@
 :global(html[data-k-hero-enter]) .h1{animation:heroSoft 700ms var(--km-ease-out) 520ms both;}
 :global(html[data-k-hero-enter]) .actions,
 :global(html[data-k-hero-enter]) .find{animation:heroSoftBlur 700ms var(--km-ease-out) 600ms both;}
+:global(html[data-k-hero-enter="wait"]) .card,
 :global(html[data-k-hero-enter="wait"]) .sky,
 :global(html[data-k-hero-enter="wait"]) .rise,
 :global(html[data-k-hero-enter="wait"]) .h1,
 :global(html[data-k-hero-enter="wait"]) .actions,
 :global(html[data-k-hero-enter="wait"]) .find{animation-play-state:paused;}
+@keyframes heroWindow{from{clip-path:inset(7% 9% 7% 9% round 40px);}to{clip-path:inset(0 round var(--hero-radius,24px));}}
 @keyframes heroMedia{from{opacity:0;transform:scale(1.08);filter:blur(8px);}}
 @keyframes heroLine{from{transform:translate3d(0,105%,0);}}
 @keyframes heroSoft{from{opacity:0;transform:translate3d(0,10px,0);}}
 @keyframes heroSoftBlur{from{opacity:0;transform:translate3d(0,12px,0);filter:blur(4px);}}
 @media (prefers-reduced-motion:reduce){
+  :global(html[data-k-hero-enter]) .card,
   :global(html[data-k-hero-enter]) .sky,
   :global(html[data-k-hero-enter]) .rise,
   :global(html[data-k-hero-enter]) .h1,
@@ -231,7 +272,7 @@
    "Book a session" does what Consult does there (Home.jsx). */
 @media (min-width:1100px){
   .hero{max-width:none;padding:8px 16px 0;}
-  .card{height:640px;border-radius:40px;}
+  .card{height:640px;--hero-radius:40px;}
   .drift .photo{top:0;height:100%;object-position:50% 50%;}
   .hills,.lights{height:140px;}
   .copy{top:125.5px;width:min(1100px,calc(100% - 64px));}
