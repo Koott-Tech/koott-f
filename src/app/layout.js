@@ -434,8 +434,7 @@ export default async function RootLayout({ children }) {
               from { clip-path: inset(0 100% 0 0); }
               to   { clip-path: inset(0 0 0 0); }
             }
-            /* Fills the splash, so the badge inside keeps its place when the wrap
-               is transformed during the outro. */
+            /* Fills the splash, so the badge keeps its place in the panel. */
             #koott-splash .kl-badge-wrap { position: absolute; inset: 0; pointer-events: none; }
             #koott-splash .kl-badge {
               position: absolute;
@@ -470,24 +469,25 @@ export default async function RootLayout({ children }) {
               text-align: center;
               color: var(--k-warm-neutral-400);
             }
-            /* The outro, after Swish (justswish.in): the logo and badge settle out
-               first, then the whole cream panel lifts away like a curtain (PL2) —
-               quick off the mark, then a long, soft deceleration into the top edge —
-               and the page is simply there underneath, already in place. Transform
-               and opacity only, so the compositor runs it while the page finishes
-               hydrating. bookedCurtain.js uses the same tokens (motion.css). */
-            #koott-splash .kl-mark, #koott-splash .kl-badge-wrap {
-              transition: opacity 320ms cubic-bezier(.23,1,.32,1), transform 420ms cubic-bezier(.23,1,.32,1);
-            }
-            body.loaded #koott-splash .kl-mark { opacity: 0; transform: translate3d(0, -14px, 0) scale(.97); }
-            body.loaded #koott-splash .kl-badge-wrap { opacity: 0; transform: translate3d(0, -10px, 0); }
+            /* The outro, after Swish (justswish.in): the whole cream panel lifts
+               away like a curtain (PL2) — quick off the mark, then a long, soft
+               deceleration into the top edge — and the page is simply there
+               underneath, already in place. The logo and the badge leave with it
+               (D9, 19 Dec): they have no outro of their own and ride up inside the
+               panel, so they start on the same frame, take the same 1100 ms on the
+               same curve and are gone together. (Before, they faded out in 320 ms
+               first and the panel followed 180 ms later, so the logo vanished on
+               its own.) Figma's preloader frames (7858:79899, 10285:33123) show the
+               wipe's two ends only, no outro. Transform only, so the compositor
+               runs it while the page finishes hydrating. The curve and length are
+               bookedCurtain.js's (motion.css). */
             body.loaded #koott-splash {
               transform: translate3d(0, -100%, 0);
               pointer-events: none;
               visibility: hidden;
               transition:
-                transform 1100ms cubic-bezier(.76, 0, .18, 1) 180ms,
-                visibility 0s linear 1300ms;
+                transform 1100ms cubic-bezier(.76, 0, .18, 1),
+                visibility 0s linear 1100ms;
             }
             /* The white loader under the splash must not show through as the panel
                lifts: on a first visit it goes at once, the splash does the reveal. */

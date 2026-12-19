@@ -58,10 +58,12 @@ test('a straight left-to-right clip-path wipe, 1400 ms on the ease-in-out curve,
   expect(frames).toMatch(/to\s+\{ clip-path: inset\(0 0 0 0\); \}/);
 });
 
-test('the cream curtain lifts 1100 ms after 180 ms, the values bookedCurtain uses', () => {
-  expect(src).toMatch(/transform 1100ms cubic-bezier\(\.76, 0, \.18, 1\) 180ms/);
+test('the cream curtain lifts 1100 ms on bookedCurtain\'s curve, the logo and badge riding up with it (D9)', () => {
+  expect(src).toMatch(/transform 1100ms cubic-bezier\(\.76, 0, \.18, 1\),\s*visibility 0s linear 1100ms;/);
   expect(ms.curtain).toBe(1100);
-  expect(ms.curtainDelay).toBe(180);
+  // No outro of their own: they leave inside the panel, on its frame, length and curve.
+  expect(src).not.toMatch(/body\.loaded #koott-splash \.kl-(mark|badge-wrap)/);
+  expect(src).not.toMatch(/#koott-splash \.kl-mark, #koott-splash \.kl-badge-wrap \{\s*transition/);
 });
 
 test('at least 1200 ms, on the first Home visit of a session only', () => {
