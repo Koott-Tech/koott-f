@@ -12,7 +12,7 @@
  * It writes straight onto the band, so scrolling never re-renders the page:
  *   data-folded     while folded (the page's CSS draws the fold)
  *   --finder-fold   px of the band's foot to clip away when folded: the chip
- *                   row's height less `keep` (the white kept under the search)
+ *                   row's height less `keep` (the white kept under the search: 20 px, user 19 Dec)
  * One read per frame at most. From `wideFrom` px (the laptop layout, where the
  * search and chips share one row) it never folds.
  */
@@ -21,7 +21,7 @@ import { useEffect } from 'react';
 import { stickyLine } from './useStuck';
 import { FOLD_START, foldStep } from './finderFold';
 
-export function useFinderFold({ band, mark, row, keep = 12, wideFrom = 1100 }) {
+export function useFinderFold({ band, mark, row, keep = 20, wideFrom = 1100 }) {
   useEffect(() => {
     const el = band.current;
     const sentinel = mark.current;
