@@ -1,5 +1,5 @@
 import {
-  COMMON_CONCERNS, RECENT_MAX, chipConcerns, concernsOf, expertsForConcern, expertsOf, highlight, isCrisis,
+  COMMON_CONCERNS, RECENT_MAX, appliesCrisis, chipConcerns, isCrisisConcern, concernsOf, expertsForConcern, expertsOf, highlight, isCrisis,
   matchConcerns, matchTherapists, readRecent, suggest, textHit, withRecent, withinOneEdit, writeRecent,
 } from '../searchSuggest';
 
@@ -93,6 +93,29 @@ test('crisis words come first, with two experts below', () => {
   expect(suggest('suicidal thoughts', { concerns, experts, cards })).toEqual({
     mode: 'crisis', experts: [experts[0], experts[3]],
   });
+});
+
+test('Suicide & self-harm prevention keeps the helpline: crisis words still answer crisis, and results that offer it say so', () => {
+  const withCrisis = concernsOf(
+    [{ id: 'expertise', label: 'Concerns', options: [...panes[0].options, { value: 'suicide-self-harm', label: 'Suicide & self-harm prevention' }] }],
+    { expertise: [...vocab.expertise, { value: 'suicide-self-harm', label: 'Suicide & self-harm prevention', conditions: ['suicide-self-harm', 'crisis'] }] },
+  );
+  // Typed crisis words: the helpline first, as before (the concern never replaces it).
+  expect(suggest('suicide', { concerns: withCrisis, experts, cards }).mode).toBe('crisis');
+  expect(suggest('self-harm', { concerns: withCrisis, experts, cards }).mode).toBe('crisis');
+  // Words that find the concern without being crisis words: results, with the helpline on top.
+  const prevention = suggest('prevention', { concerns: withCrisis, experts, cards });
+  expect(prevention.mode).toBe('results');
+  expect(prevention.concerns.map((c) => c.value)).toEqual(['suicide-self-harm']);
+  expect(prevention.crisis).toBe(true);
+  expect(suggest('crisis', { concerns: withCrisis, experts, cards }).crisis).toBe(true);
+  expect(suggest('anx', { concerns: withCrisis, experts, cards }).crisis).toBe(false);
+  // Applied as a filter (the listing): the helpline shows.
+  expect(isCrisisConcern('suicide-self-harm')).toBe(true);
+  expect(isCrisisConcern('anxiety-disorders')).toBe(false);
+  expect(appliesCrisis({ expertise: ['anxiety-disorders', 'suicide-self-harm'] })).toBe(true);
+  expect(appliesCrisis({ expertise: ['anxiety-disorders'] })).toBe(false);
+  expect(appliesCrisis(null)).toBe(false);
 });
 
 test('one answer per query: idle, results, no match', () => {

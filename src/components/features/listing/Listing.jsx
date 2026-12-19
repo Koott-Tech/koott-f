@@ -43,7 +43,7 @@ import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
 import { LISTING_PATH, listingHref, parseListingSearch } from '@/lib/filters/listingUrl';
 import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
-import { TherapistSearch } from '@/components/composites/TherapistSearch';
+import { CrisisHelp, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
 import { TherapistFilters } from '@/components/composites/TherapistFilters';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { TopBar } from '@/components/composites/TopBar';
@@ -267,6 +267,9 @@ export default function Listing({ initial = null }) {
         />
 
         <section className={s.list} aria-label="Therapists" ref={gridRef}>
+          {/* Suicide & self-harm prevention applied: the overlay's helpline card stays on top
+              of the results, so the pick is never only a plain filter. */}
+          {appliesCrisis(applied) ? <CrisisHelp className={s.help} /> : null}
           {/* Server HTML for a filtered URL: these until the browser has applied it. */}
           <div className={s.pendingOnly} aria-hidden="true"><CardListSkeleton count={3} /></div>
           <div className={s.results}>

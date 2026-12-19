@@ -111,6 +111,29 @@ test('expertise=child-teen: the child specialists', async () => {
   await waitFor(() => expect(names()).toEqual(['P03 Nair']));
 });
 
+test('expertise=suicide-self-harm: the Tele MANAS helpline above the therapists, never only a filter', async () => {
+  const list = [person(1, { expertise: ['suicide-self-harm'] }), person(2)];
+  const withVocab = {
+    ...initial(list),
+    vocab: {
+      condition: [],
+      expertise: [{ value: 'suicide-self-harm', label: 'Suicide & self-harm prevention', sortOrder: 1, isActive: true, conditions: ['suicide-self-harm', 'crisis'] }],
+      method: [],
+    },
+  };
+  window.history.replaceState(null, '', '/book-malayali-psychologists?expertise=suicide-self-harm');
+  const view = render(<Listing initial={withVocab} />);
+  await waitFor(() => expect(names()).toEqual(['P01 Nair']));
+  const help = screen.getByRole('note');
+  expect(within(help).getByRole('heading', { name: 'You don’t have to handle this alone' })).toBeInTheDocument();
+  expect(within(help).getByRole('link', { name: /Call 1-800-891-4416/ })).toHaveAttribute('href', expect.stringMatching(/^tel:/));
+  view.unmount();
+  window.history.replaceState(null, '', '/book-malayali-psychologists');
+  render(<Listing initial={withVocab} />);
+  await waitFor(() => expect(names()).toEqual(['P01 Nair', 'P02 Nair']));
+  expect(screen.queryByRole('note')).toBeNull();
+});
+
 test('Apply writes the URL (replace, no scroll) and one filter_applied per changed pane', async () => {
   window.history.replaceState(null, '', '/book-malayali-psychologists');
   render(<Listing initial={initial(THREE)} />);

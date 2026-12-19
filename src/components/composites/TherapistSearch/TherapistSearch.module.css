@@ -112,6 +112,8 @@
 }
 .overlay .call{color:var(--k-neutral-0);}
 .crisisList{gap:12px;}
+/* The same card above results that offer a crisis concern, and on the listing. */
+.resultsHelp{padding-bottom:16px;}
 .crisisList .row{padding:10px 0;}
 
 /* ── motion (Figma's notes; motion tokens): the overlay fades in as the pill grows

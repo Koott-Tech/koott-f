@@ -11,7 +11,8 @@
  *   02 / 07 Typing       Concern(s) (by name or everyday word), Experts for it,
  *                        Expert(s) by name, Therapist(s) by name (frame 05)
  *   08 No match          a few concerns, then the care team
- *   09 Crisis words      the Tele MANAS helpline first, two experts below
+ *   09 Crisis words      the Tele MANAS helpline first, two experts below; the same
+ *                        card tops results that offer Suicide & self-harm prevention
  *
  * A pick hands the page what to apply through `onSubmit({ applied, query })`,
  * the page's own filter state and URL (lib/filters/listingUrl), so URLs stay as
@@ -74,6 +75,20 @@ function Shape({ shape, size }) {
     return <span className={s.half} style={{ width: size, height: size }} aria-hidden="true"><Svg name={`shape-${shape}`} w={size} h={size / 2} /></span>;
   }
   return <Svg name={`shape-${shape}`} size={size} />;
+}
+
+/**
+ * Frame 09's helpline card: in the overlay for crisis words and above results that offer a
+ * crisis concern, and on the listing while that concern is applied (searchSuggest appliesCrisis).
+ */
+export function CrisisHelp({ className }) {
+  return (
+    <div className={clsx(s.crisisCard, className)} role="note">
+      <h2 className={s.crisisTitle}>You don’t have to handle this alone</h2>
+      <p className={s.crisisText}>If you or someone you know is at risk right now, please call the national Tele MANAS helpline.</p>
+      <a className={s.call} href={TELE_MANAS_TEL}><Svg name="phone" size={18} />Call 1-800-891-4416</a>
+    </div>
+  );
 }
 
 function Photo({ src, name, size }) {
@@ -327,13 +342,7 @@ export function TherapistSearch({
   } else if (answer.mode === 'crisis') {
     content = (
       <div className={s.crisis}>
-        {section('help', (
-          <div className={s.crisisCard} role="note">
-            <h2 className={s.crisisTitle}>You don’t have to handle this alone</h2>
-            <p className={s.crisisText}>If you or someone you know is at risk right now, please call the national Tele MANAS helpline.</p>
-            <a className={s.call} href={TELE_MANAS_TEL}><Svg name="phone" size={18} />Call 1-800-891-4416</a>
-          </div>
-        ))}
+        {section('help', <CrisisHelp />)}
         {answer.experts.length > 0 && section('talk', (
           <>
             <p className={clsx(s.head, s.headTight)}>Talk to someone at Koott</p>
@@ -367,9 +376,10 @@ export function TherapistSearch({
       </div>
     );
   } else {
-    const { concerns: found, concernFor, expertsFor, experts: named, therapists } = answer;
+    const { concerns: found, concernFor, expertsFor, experts: named, therapists, crisis } = answer;
     content = (
       <div className={s.results}>
+        {crisis && section('help', <CrisisHelp />, s.resultsHelp)}
         {found.length > 0 && section('concerns', (
           <>
             <Head>{plural(found.length, 'Concern', 'Concerns')}</Head>

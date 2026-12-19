@@ -233,13 +233,29 @@ export function isCrisis(query) {
   return q.trim().length > 0 && CRISIS.some((re) => re.test(q));
 }
 
+/**
+ * Concerns whose pick must still show the helpline (koott-b 0055 "Suicide & self-harm
+ * prevention"): a plain filter is never all the page shows for them.
+ */
+export const CRISIS_CONCERNS = ['suicide-self-harm'];
+
+/** True when a concern value is one of CRISIS_CONCERNS. */
+export const isCrisisConcern = (value) => CRISIS_CONCERNS.includes(String(value ?? ''));
+
+/** True when an applied selection ({ expertise: [...] }) holds a crisis concern. */
+export function appliesCrisis(applied) {
+  return (Array.isArray(applied?.expertise) ? applied.expertise : []).some(isCrisisConcern);
+}
+
 /* ── one answer for the overlay ────────────────────────────────────────── */
 
 /**
  * What the overlay shows for a query:
  *   { mode: 'idle' }                          nothing typed (frames 01, 06)
  *   { mode: 'crisis', experts }               frame 09: help first, then two experts
- *   { mode: 'results', concerns, concernFor, expertsFor, experts, therapists }   frames 02, 05, 07
+ *   { mode: 'results', concerns, concernFor, expertsFor, experts, therapists, crisis }   frames 02, 05, 07;
+ *                                             crisis: a found concern is a crisis concern, so the
+ *                                             helpline shows above the results
  *   { mode: 'none' }                          frame 08
  */
 export function suggest(query, { concerns = [], experts = [], cards = [] } = {}) {
@@ -263,6 +279,7 @@ export function suggest(query, { concerns = [], experts = [], cards = [] } = {})
     expertsFor: foundConcerns.length === 1 ? expertsFor : [],
     experts: foundExperts,
     therapists,
+    crisis: foundConcerns.some((c) => isCrisisConcern(c.value)),
   };
 }
 

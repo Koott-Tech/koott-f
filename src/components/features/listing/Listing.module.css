@@ -127,6 +127,8 @@
   padding-top: var(--spacing-k-32);
 }
 .results { display: contents; }
+/* The helpline card (composites/TherapistSearch CrisisHelp) at the cards' width. */
+.help { box-sizing: border-box; width: 100%; max-width: 362px; align-self: center; }
 .skeletons,
 .pendingOnly > * {
   display: flex;
