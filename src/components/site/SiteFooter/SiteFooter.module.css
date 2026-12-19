@@ -263,6 +263,7 @@
   background: var(--k-forest);
   font-size: var(--text-k-caption);
   line-height: var(--text-k-caption--line-height);
+  text-align: center; /* user, 19 Dec */
 }
 
 .crisis {

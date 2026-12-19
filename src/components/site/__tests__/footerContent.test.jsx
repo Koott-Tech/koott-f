@@ -99,11 +99,8 @@ describe('each editor section has its place (requirement 2; the Figma footer sin
     expect(screen.queryByText('Never shown')).toBeNull();
     for (const h of ['About', 'Terms', 'Third']) expect(screen.queryByText(h)).toBeNull();
     // No bottom-row policy was stored: today's three stay in the bottom row.
-    // D11.16: they have no pages of their own, so they are drawn disabled (no link).
-    const list = screen.getByRole('list', { name: 'Policies' });
-    expect(within(list).queryAllByRole('link')).toEqual([]);
-    const policies = [...list.querySelectorAll('[aria-disabled="true"]')].map((a) => a.textContent);
-    expect(policies).toEqual(['Clinical Report Release Policy', 'Minor Reporting Policy', 'Information & Security Policy']);
+    // They have no pages of their own yet, so the bottom row leaves them out (19 Dec).
+    expect(screen.queryByRole('list', { name: 'Policies' })).toBeNull();
   });
 
   test('socials in order; copyright, notices, company and address in their places', () => {

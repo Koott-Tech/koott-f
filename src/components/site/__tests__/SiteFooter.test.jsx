@@ -51,8 +51,9 @@ describe('SiteFooter', () => {
     expect(all.filter((l) => l.live === false && shown(l))).toEqual([]);
     // D11.16: the links with no page yet are drawn as muted text, aria-disabled, no href.
     const off = [...footer.querySelectorAll('[aria-disabled="true"]')].map((e) => norm(e.textContent));
-    expect(off).toEqual(all.filter((l) => l.live === false).map((l) => norm(l.label)));
-    expect(off).toEqual(['Calicut', 'Kochi', 'Free Assessments', 'Clinical Report Release Policy', 'Minor Reporting Policy', 'Information & Security Policy'].map(norm));
+    // The pageless bottom-row policies are left out entirely (19 Dec), so only these show disabled.
+    expect(all.filter((l) => l.live === false && !shown(l)).length).toBe(6);
+    expect(off).toEqual(['Calicut', 'Kochi', 'Free Assessments'].map(norm));
     for (const e of footer.querySelectorAll('[aria-disabled="true"]')) {
       expect(e.tagName).toBe('SPAN');
       expect(e).not.toHaveAttribute('href');
@@ -98,16 +99,9 @@ describe('SiteFooter', () => {
       'Therapy Agreement', 'Refund Policy', 'Privacy Policy', 'Terms & Conditions', 'Sitemap',
     ]);
     expect(screen.getByRole('link', { name: 'View more' }).className).toMatch(/more/);
-    // D11.16: the three have no pages of their own (they opened other policies): disabled, "Soon".
-    const list = screen.getByRole('list', { name: 'Policies' });
-    expect(within(list).queryAllByRole('link')).toEqual([]);
-    const policies = [...list.querySelectorAll('[aria-disabled="true"]')];
-    expect(policies.map((e) => [e.textContent, e.getAttribute('href'), e.nextSibling.textContent])).toEqual([
-      ['Clinical Report Release Policy', null, 'Soon'],
-      ['Minor Reporting Policy', null, 'Soon'],
-      ['Information & Security Policy', null, 'Soon'],
-    ]);
-    expect(policies[0].closest('[class*="base"]')).toBe(footer.querySelector('[class*="base"]'));
+    // 19 Dec: the three have no pages of their own yet, so the bottom row leaves them out.
+    expect(screen.queryByRole('list', { name: 'Policies' })).toBeNull();
+    expect(footer.querySelector('[class*="base"]').textContent).not.toMatch(/Clinical Report|Minor Reporting|Information & Security/);
   });
 
   test('email and the WhatsApp number from lib/contact; no Chat with us pill', () => {

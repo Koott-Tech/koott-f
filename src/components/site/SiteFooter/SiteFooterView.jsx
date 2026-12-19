@@ -163,6 +163,9 @@ function Copyright({ text }) {
  */
 export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap = 0 }) {
   const { findHelp, koott, support, legal, policies = [], socials, copyright, crisis, helpline, company, address } = content;
+  // A policy with no page yet is left out rather than shown as "Soon" (user, 19 Dec);
+  // it appears here on its own once its page is live (footerContent marks it 'disabled').
+  const livePolicies = policies.filter((l) => l.kind !== 'disabled');
   const supportPages = support.slice(0, -1);
   const sitemap = support[support.length - 1];
   const closing = [
@@ -234,9 +237,9 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
             policies and the company line (FT1, the SEO doc's links) follow it, small. */}
         <div className={styles.base}>
           <Copyright text={copyright} />
-          {policies.length > 0 && (
+          {livePolicies.length > 0 && (
             <ul className={clsx(styles.legal, styles.policies)} aria-label="Policies">
-              {policies.map((l, i) => (
+              {livePolicies.map((l, i) => (
                 <li key={`${i}-${l.label}-${l.href}`} className={l.tag ? styles.tagged : undefined}>
                   <FooterLink link={l} className={clsx(styles.legalLink, l.kind !== 'disabled' && styles.underlined)} />
                   {l.tag && <Tag>{l.tag}</Tag>}
