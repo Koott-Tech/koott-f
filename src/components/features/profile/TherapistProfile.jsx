@@ -30,7 +30,7 @@
  * (NEXT_PUBLIC_DEMO_MEDIA). Every time and day is Asia/Kolkata.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import clsx from 'clsx';
@@ -56,6 +56,7 @@ import {
 import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
 import { isStuckEntry, useStuck } from '@/lib/useStuck';
 import { applyPinned } from './pinBar';
+import { skeletonJustShown } from './profileSkeletonMark';
 import styles from './TherapistProfile.module.css';
 
 /* Today and the next two days in IST, where the Book bar looks for the next free
@@ -126,13 +127,23 @@ const Head = ({ children, end }) => (
   </div>
 );
 
-export default function TherapistProfile({ therapist, bookHref }) {
+/* useLayoutEffect warns during the server render; it only has work in the browser. */
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+/**
+ * `initialDetails` / `initialDemoIndex` (D11.10): what the server page already
+ * read (the /details record, the place in the demo-media order). With them the
+ * blocks and tabs are in the first paint, and the profile does not ask again.
+ */
+export default function TherapistProfile({ therapist, bookHref, initialDetails, initialDemoIndex }) {
   const router = useRouter();
   const t = useMemo(() => therapist || {}, [therapist]);
   const rootRef = useRef(null);
-  const [details, setDetails] = useState(null);
+  const [details, setDetails] = useState(initialDetails || null);
   const [next, setNext] = useState(null); // { at }
-  const [demoIndex, setDemoIndex] = useState(-1);
+  const [demoIndex, setDemoIndex] = useState(Number.isInteger(initialDemoIndex) ? initialDemoIndex : -1);
+  const haveDetails = Boolean(initialDetails);
+  const haveDemoIndex = Number.isInteger(initialDemoIndex);
   const [packages, setPackages] = useState([]);
   const [slotMap, setSlotMap] = useState(null); // { istDay: [slot] } for the three days
   const [tab, setTab] = useState('overview');
@@ -178,23 +189,33 @@ export default function TherapistProfile({ therapist, bookHref }) {
     let live = true;
     (async () => {
       const [det, order, list, pk] = await Promise.all([
-        publicApi.therapists.details(t.id).catch(() => null),
+        haveDetails ? null : publicApi.therapists.details(t.id).catch(() => null),
         bookable ? publicApi.therapists.orderBody('default').catch(() => null) : null,
-        DEMO_MEDIA_ON ? publicApi.therapists.listBody().catch(() => null) : null,
+        DEMO_MEDIA_ON && !haveDemoIndex ? publicApi.therapists.listBody().catch(() => null) : null,
         bookable ? publicApi.therapists.packagesBody(t.id).catch(() => null) : null,
       ]);
       if (!live) return;
-      setDetails(det?.data?.psychologist || null);
+      if (!haveDetails) setDetails(det?.data?.psychologist || null);
       const row = (order?.data?.order || order?.order || []).find?.((x) => x.id === t.id || x.psychologist_id === t.id);
       if (row) setNext({ at: row.nextAvailableAt || row.next_available_at || null });
-      const ld = list?.data ?? list?.message ?? list;
-      const rows = ld?.psychologists || (Array.isArray(ld) ? ld : []);
-      setDemoIndex(orderedForDemo(rows).findIndex((x) => x.id === t.id));
+      if (!haveDemoIndex) {
+        const ld = list?.data ?? list?.message ?? list;
+        const rows = ld?.psychologists || (Array.isArray(ld) ? ld : []);
+        setDemoIndex(orderedForDemo(rows).findIndex((x) => x.id === t.id));
+      }
       const pd = pk?.data ?? pk?.message ?? pk;
       setPackages((pd?.packages || (Array.isArray(pd) ? pd : [])).filter((p) => p.is_active !== false));
     })();
     return () => { live = false; };
-  }, [t?.id, bookable]);
+  }, [t?.id, bookable, haveDetails, haveDemoIndex]);
+
+  /* D11.10: opened over the route skeleton (ProfileSkeleton), whose Book bar has
+     already slid up: this one takes its place without sliding again. Before the
+     first paint, so it never starts. */
+  const bookbarRef = useRef(null);
+  useBrowserLayoutEffect(() => {
+    if (skeletonJustShown() && bookbarRef.current) bookbarRef.current.dataset.settled = '';
+  }, []);
 
   /* Free starts for today and the next two days, keyed by IST day: the Book bar's
      next time when the order has none. */
@@ -696,7 +717,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
           {/* ── the bar at the bottom (a card beside the page from 1024). An old
                #availability link lands here. ── */}
           <div className={styles.bookbar} id="availability">
-            <div className={styles.bookbarIn}>
+            <div className={styles.bookbarIn} ref={bookbarRef}>
               {bookable ? (
                 <>
                   <button type="button" className={styles.next} onClick={() => book()} data-next-free="">

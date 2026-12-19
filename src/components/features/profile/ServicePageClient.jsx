@@ -14,10 +14,11 @@ import { therapistSlug } from '@/lib/therapistSlug';
 import TherapistProfile from '@/components/features/profile';
 import styles from './ServicePageClient.module.css';
 
-export default function ServicePageClient({ therapist }) {
+export default function ServicePageClient({ therapist, initialDetails, initialDemoIndex }) {
   return (
     <div className={styles.own}>
-      <TherapistProfile therapist={therapist} bookHref={`/book/${therapistSlug(therapist)}`} />
+      <TherapistProfile therapist={therapist} bookHref={`/book/${therapistSlug(therapist)}`}
+        initialDetails={initialDetails} initialDemoIndex={initialDemoIndex} />
     </div>
   );
 }

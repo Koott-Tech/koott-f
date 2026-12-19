@@ -649,3 +649,10 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
   .page { --w: 1200px; }
   .wrap { grid-template-columns: 380px minmax(0, 1fr); column-gap: 48px; }
 }
+
+/* ── D11.10: the route skeleton (ProfileSkeleton) and the hand-over from it ── */
+/* Opened over the skeleton, whose bar has already slid up: no second slide. */
+.bookbarIn[data-settled] { animation: none; }
+/* The skeleton fills the screen, so the footer never shows under it. */
+.skeleton { min-height: 100vh; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

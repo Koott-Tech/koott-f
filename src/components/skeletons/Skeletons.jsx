@@ -64,40 +64,7 @@ export function CardListSkeleton({ count = 3 }) {
   );
 }
 
-/** A therapist profile (features/profile): header, avatar, name, tabs, sections. */
-export function ProfileSkeleton() {
-  return (
-    <Busy label="Loading profile" style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px 120px', background: '#fff' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
-        <Bone w={40} h={40} r={9999} /><Bone w={40} h={40} r={9999} />
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '16px 0 24px' }}>
-        <Bone w={130} h={130} r={9999} />
-        <Bone w={160} h={26} />
-        <Bone w={130} h={16} />
-        <Bone w={150} h={28} r={9999} />
-      </div>
-      <div style={{ display: 'flex', gap: 24, padding: '12px 0', borderBottom: '1px solid #EEF1EF' }}>
-        <Bone w={52} h={20} /><Bone w={64} h={20} /><Bone w={52} h={20} />
-      </div>
-      <Bone h={108} r={20} style={{ marginTop: 32 }} />
-      <div style={{ display: 'flex', gap: 12, marginTop: 28 }}>
-        <Bone h={52} /><Bone h={52} /><Bone h={52} />
-      </div>
-      <Bone w={120} h={22} style={{ marginTop: 40 }} />
-      <Bone h={14} style={{ marginTop: 14 }} />
-      <Bone h={14} style={{ marginTop: 8 }} />
-      <Bone w="70%" h={14} style={{ marginTop: 8 }} />
-      <Bone w={140} h={22} style={{ marginTop: 40 }} />
-      {[0, 1, 2].map((i) => (
-        <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 16 }}>
-          <Bone w={40} h={40} r={9999} />
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}><Bone w="80%" h={14} /><Bone w="50%" h={12} /></div>
-        </div>
-      ))}
-    </Busy>
-  );
-}
+/* The therapist profile's skeleton lives with the profile (features/profile/ProfileSkeleton, D11.10). */
 
 /** Account / My sessions: greeting, a session card, a list. */
 export function AccountSkeleton() {

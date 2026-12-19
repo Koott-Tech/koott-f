@@ -456,6 +456,10 @@ export function TherapistCard({
     return () => window.clearTimeout(id);
   }, [hintState]);
 
+  /* D11.10: the visitor reached for "View Profile": prefetch the full page. */
+  const [wantsProfile, setWantsProfile] = useState(false);
+  const showIntent = () => { if (!wantsProfile) setWantsProfile(true); };
+
   const toggleVoice = () => {
     if (hintState === 'on') dismissHint();
     if (playing) {
@@ -523,7 +527,12 @@ export function TherapistCard({
           <div className={styles.tags}>
             <ConcernMarquee tags={t.tags} />
           </div>
-          <Link className={styles.profile} href={profileHref}>
+          {/* D11.10: presses in (km-press). The skeleton is prefetched when the card
+              is on screen (the default); a hover, touch or focus fetches the whole
+              profile too, so the tap lands on the page itself. */}
+          <Link className={clsx(styles.profile, 'km-press')} href={profileHref}
+            prefetch={wantsProfile ? true : null}
+            onMouseEnter={showIntent} onTouchStart={showIntent} onFocus={showIntent}>
             View Profile
             <img src="/design/card2/chevron.svg" alt="" width={16} height={16} />
           </Link>

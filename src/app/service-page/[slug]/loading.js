@@ -1,5 +1,8 @@
-import { RouteSkeleton, ProfileSkeleton } from '@/components/skeletons/Skeletons';
+import { RouteSkeleton } from '@/components/skeletons/Skeletons';
+import ProfileSkeleton from '@/components/features/profile/ProfileSkeleton';
 
+/* D11.10: the profile's own shape (features/profile/ProfileSkeleton), so the
+   skeleton dissolves into the page with nothing moving. */
 export default function Loading() {
-  return <RouteSkeleton><div style={{ paddingTop: 63 }}><ProfileSkeleton /></div></RouteSkeleton>;
+  return <RouteSkeleton><ProfileSkeleton /></RouteSkeleton>;
 }

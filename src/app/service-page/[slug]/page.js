@@ -14,6 +14,12 @@
  * regeneration, "Handling uncaught exceptions"); a page never rendered before
  * answers 500. Nothing broken is cached as the page.
  * Public data only (AD-5): nothing here depends on who is asking.
+ *
+ * D11.10: the record's details (bio, approaches, reviews, FAQs…) and its place
+ * in the demo-media order are read here too, cached like the record, and handed
+ * to the profile, so its blocks and tabs are in the first paint instead of
+ * popping in (and pushing the page down) once the browser has asked for them.
+ * Either one failing just leaves the profile to ask, as before.
  */
 
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -21,6 +27,8 @@ import ServicePageClient from '@/components/features/profile/ServicePageClient';
 import { findTherapistBySlug, therapistRedirectSlug } from '@/lib/therapistLookup';
 import { therapistJsonLd, therapistMetadata } from '@/lib/therapistSeo';
 import { JsonLd } from '@/lib/seo';
+import { publicApi } from '@/lib/api/public';
+import { DEMO_MEDIA_ON, orderedForDemo } from '@/data/demoProfileMedia';
 
 // Built once per therapist and kept for 5 minutes (it was rebuilt on every visit).
 export const revalidate = 300;
@@ -40,6 +48,26 @@ async function therapistOrRedirect(slug) {
   throw new Error(`Therapist data unavailable for /service-page/${slug}`);
 }
 
+const EXTRAS_CACHE = { revalidate: 60 };
+
+/**
+ * What the profile would otherwise fetch after it mounts: `details` (the
+ * psychologist record of /details, or undefined) and `demoIndex` (the place in
+ * orderedForDemo, or undefined). Never throws.
+ */
+async function profileExtras(therapist) {
+  if (!therapist?.id) return {};
+  const [det, list] = await Promise.all([
+    publicApi.therapists.detailsRead(therapist.id, EXTRAS_CACHE).catch(() => null),
+    DEMO_MEDIA_ON ? publicApi.therapists.listBody(EXTRAS_CACHE).catch(() => null) : null,
+  ]);
+  const details = det?.data?.psychologist || undefined;
+  const ld = list?.data ?? list?.message ?? list;
+  const rows = ld?.psychologists || (Array.isArray(ld) ? ld : null);
+  const demoIndex = rows ? orderedForDemo(rows).findIndex((x) => x.id === therapist.id) : undefined;
+  return { details, demoIndex };
+}
+
 export async function generateMetadata(props) {
   const { slug } = await props.params;
   const therapist = await therapistOrRedirect(slug);
@@ -51,10 +79,11 @@ export default async function ServicePage(props) {
   const { slug } = await props.params;
   const therapist = await therapistOrRedirect(slug);
   if (!therapist) notFound();
+  const { details, demoIndex } = await profileExtras(therapist);
   return (
     <>
       <JsonLd data={therapistJsonLd(slug, therapist)} />
-      <ServicePageClient therapist={therapist} />
+      <ServicePageClient therapist={therapist} initialDetails={details} initialDemoIndex={demoIndex} />
     </>
   );
 }
