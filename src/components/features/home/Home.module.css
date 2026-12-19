@@ -23,7 +23,7 @@
 :where(.root) :where(a){text-decoration:none;color:inherit;}
 :where(.root) :where(img){display:block;}
 
-.page{background:var(--color-k-surface-page);}
+.page{--home-bar:66px;padding-top:var(--home-bar);background:var(--color-k-surface-page);}
 
 .visuallyHidden{
   position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
@@ -34,9 +34,14 @@
    The bar itself is the shared TopBar (composites, story 4.1); Home sets only its
    height and its gutters (below, at 768 and 1100). D2.1: Figma's header
    10639:9607 is 66 tall (16 round a 34 button) on white, over the hero card. */
-.topbar{height:66px;padding:0 16px;}
+.topbar{height:var(--home-bar);padding:0 16px;}
 
-/* The bar is fixed at the top (the page keeps its 66 in .page's padding). In the
+/* The bar is fixed at the top, so the page keeps its 66 as its own top padding:
+   the hero starts under the bar, its card 4 below it as Figma draws (header
+   10639:9607 at 62–128, hero card 10704:14788 at 132). D9.2 had dropped this
+   padding with the band's old offset, so the bar covered the hero's top. The
+   band is sticky at 0 regardless and the booking view measures the page, so the
+   padding only moves everything down by the bar's height. In the
    booking view (D2.3, H3; ./bookingView) it slides up out of sight once the
    search has come up to its lower edge. Transform only: nothing in the page
    moves with it (D9.2). */

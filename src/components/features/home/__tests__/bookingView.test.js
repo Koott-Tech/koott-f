@@ -67,7 +67,8 @@ describe('bookingViewScrollY (D2.6: no gap under the pinned chips)', () => {
 
 // D9.2: the band is plain sticky at the top (it pins only when it reaches it, and
 // never moves on its own), only the bar's transform changes, and the h1 pill
-// stays on one line by setting its size from the copy block's width.
+// stays on one line by setting its size from the card's width (D9: the full
+// content width, the user's call; it was the copy block's).
 describe('D9.2 styles', () => {
   const fs = require('node:fs');
   const path = require('node:path');
@@ -83,11 +84,18 @@ describe('D9.2 styles', () => {
   test('the bar tucks with a transform only', () => {
     expect(rule(home, '.siteBar[data-tucked]')).toBe('transform:translate3d(0,-100%,0);');
   });
-  test('the h1 pill: one line, Figma 14 at most, smaller to fit the copy block', () => {
+  test('the h1 pill: one line, Figma 14 at most, smaller to fit the card\'s full width (D9)', () => {
     const h1 = rule(read('HomeHero.module.css'), '.h1');
     expect(h1).toMatch(/white-space:nowrap/);
     expect(h1).toMatch(/--h1-size:14px/);
-    expect(h1).toMatch(/font-size:min\(var\(--h1-size\),calc\(\(100cqi - 16px\) \/ var\(--h1-em\)\)\)/);
+    // The card is the copy block (100cqi) plus its 28 px insets on each side.
+    expect(h1).toMatch(/--h1-room:calc\(100cqi \+ 56px\)/);
+    expect(h1).toMatch(/max-width:var\(--h1-room\)/);
+    expect(h1).toMatch(/font-size:min\(var\(--h1-size\),calc\(\(var\(--h1-room\) - 16px\) \/ var\(--h1-em\)\)\)/);
+  });
+  test('the page starts under the fixed bar: its top padding is the bar\'s 66 (D9)', () => {
+    expect(rule(home, '.page')).toMatch(/--home-bar:66px;padding-top:var\(--home-bar\);/);
+    expect(rule(home, '.topbar')).toMatch(/height:var\(--home-bar\);/);
   });
 });
 
