@@ -48,8 +48,8 @@ describe('cardWhenLabel (D11.5)', () => {
   // Late morning so "now" is the same IST day in every zone the suite runs under.
   const now = at('2026-12-08T04:30:00Z'); // Tue 8 Dec, 10:00 IST
   test('today: "Today" and the time, the hour alone on the hour', () => {
-    expect(cardWhenLabel('2026-12-08T06:30:00Z', undefined, now)).toBe('Today 12 PM');
-    expect(cardWhenLabel('2026-12-08T07:00:00Z', undefined, now)).toBe('Today 12:30 PM');
+    expect(cardWhenLabel('2026-12-08T06:30:00Z', undefined, now)).toBe('Today, 12 PM');
+    expect(cardWhenLabel('2026-12-08T07:00:00Z', undefined, now)).toBe('Today, 12:30 PM');
   });
   test('the next six days: three capital letters and the time, never "Tomorrow"', () => {
     expect(cardWhenLabel('2026-12-09T10:30:00Z', undefined, now)).toBe('WED 4 PM');
@@ -63,7 +63,7 @@ describe('cardWhenLabel (D11.5)', () => {
   });
   test('the day turns at India\'s midnight', () => {
     const late = at('2026-12-08T18:20:00Z'); // 23:50 IST, Tue 8
-    expect(cardWhenLabel('2026-12-08T18:29:00Z', undefined, late)).toBe('Today 11:59 PM');
+    expect(cardWhenLabel('2026-12-08T18:29:00Z', undefined, late)).toBe('Today, 11:59 PM');
     expect(cardWhenLabel('2026-12-08T18:30:00Z', undefined, late)).toBe('WED 12 AM');
   });
   test('nothing for no time or a bad one', () => {

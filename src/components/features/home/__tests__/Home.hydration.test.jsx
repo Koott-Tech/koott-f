@@ -98,7 +98,7 @@ it('hydrates the server HTML with no recoverable error when server and browser c
   // Once hydrated: the browser's own "Next available". The top of the page (D2.5)
   // hydrates as the server drew it: one h1, the first hero line, the badges.
   const values = [...container.querySelectorAll('[data-therapist-card] .value')].map((n) => n.textContent);
-  expect(values).toEqual(expect.arrayContaining([expect.stringMatching(/^Today \d/), '30 min']));
+  expect(values).toEqual(expect.arrayContaining([expect.stringMatching(/^Today, \d/), '30 min']));
   // D11.6: Figma's review card (10707:12398) carries no date, so no review age.
   expect(container.querySelectorAll('h1')).toHaveLength(1);
   expect(container.querySelector('[data-hero-line="on"]').textContent).toBe('Stress less');
