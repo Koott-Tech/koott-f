@@ -120,6 +120,8 @@
   display:block;align-self:center;flex:none;object-fit:cover;
 }
 .ornament.isFlipped{transform:scaleY(-1);}
+/* The laptop's point icons (D10.3, 10762:5658): Figma's warm-gradient glyphs, shown from 1100. */
+.pointIcon{display:none;}
 .trustPoints{display:flex;flex-direction:column;gap:20px;}
 .point{display:flex;align-items:flex-start;gap:14px;}
 .pointTile{
@@ -204,20 +206,119 @@
   .review{flex:1;min-width:0;width:auto;}
 }
 
+/* ───────── laptop: the desktop Figma (D10.3) ─────────
+   From 1100 (the bar's own laptop step, TopBar) Home follows "Home · Desktop
+   1440" (10759:5602): a 1200 page (120 at the sides at 1440, 40 at least), the
+   88-tall bar with Figma's links and "Book a session", and each section's own
+   desktop layout. 768–1099 keeps the widened phone page above. Nothing below
+   1100 changes. */
 @media (min-width:1100px){
-  .trustHeading{font-size:32px;line-height:40px;}
-  /* One page width on a laptop and up: 1200. The bar's contents, the card grid
-     (three full-size cards a row) and every band line up on it. */
   .root{
-    --home-gutter:56px;--home-page:1200px;--home-content:var(--home-page);--home-cardgap:28px;--home-cardmin:356px;
+    --home-gutter:40px;--home-page:1200px;--home-content:var(--home-page);--home-cardgap:24px;--home-cardmin:0px;
     --home-edge:max(var(--home-gutter),calc((100% - var(--home-page)) / 2));
   }
+  /* The bar (10759:5603): 88 tall, white, logo · links (40 apart, Medium 16/22)
+     · Log In and Book a session (44 tall, 12 apart), spread across the page. */
+  .page{--home-bar:88px;}
   .topbar{padding-left:var(--home-edge);padding-right:var(--home-edge);}
-  .finderSearch,.finder .chipRow{max-width:calc(var(--home-page) + 2 * var(--home-gutter));}
-  .list{
-    padding:32px var(--home-gutter) 56px;max-width:calc(var(--home-page) + 2 * var(--home-gutter));
-    grid-template-columns:repeat(auto-fill,362px);justify-content:space-between;
+  .topbar > a{margin-right:0;}
+  .topbar nav{position:static;transform:none;gap:40px;margin:0 auto;}
+  .topbar nav a{font-size:16px;font-weight:500;line-height:22px;color:var(--k-neutral-900);}
+  .topbar > nav + button{height:44px;padding:0 22px;border-color:var(--k-neutral-200);font-size:15px;font-weight:600;line-height:20px;}
+
+  /* "Find your Malayali Psychologist" (10759:5672): the h2 96 + 20 down, 48/56. */
+  .listH2{padding:116px 24px 0;font-size:48px;line-height:56px;}
+  /* The search and chips share one 1200 row (10759:5675), 40 under the h2: the
+     400-wide search, 16, then the chips. Pinned, the row is white edge to edge. */
+  .pinMark{margin-top:40px;}
+  .finder{
+    display:flex;align-items:center;gap:16px;
+    width:calc(100% - 2 * var(--home-gutter));max-width:var(--home-page);margin:0 auto;
+    background:var(--k-neutral-0);box-shadow:0 0 0 100vmax var(--k-neutral-0);clip-path:inset(0 -100vmax);
   }
+  .finderSearch,.finder .chipRow{max-width:none;margin:0;}
+  .finderSearch{flex:none;width:400px;padding:5px 16px;background:none;box-shadow:none;clip-path:none;}
+  .finder .chipRow{flex:1 1 0;min-width:0;}
+  .finder .chipRow > div{padding-left:16px;padding-right:16px;}
+  /* Figma's field (10759:5678): white, a 2px border-default edge, 48 tall. */
+  .search{gap:8px;padding:6px 4px 6px 16px;border:2px solid var(--k-neutral-200);background:var(--k-neutral-0);}
+
+  /* The cards (10759:5717): three 384-wide a row, 24 apart, 40 under the
+     search row; the refund promise the full row; View all 40 below; 112 under it. */
+  .list{
+    grid-template-columns:repeat(3,minmax(0,384px));justify-content:center;gap:24px;
+    padding:40px var(--home-gutter) 112px;max-width:calc(var(--home-page) + 2 * var(--home-gutter));
+  }
+  .list .listCard{justify-self:stretch;width:100%;max-width:384px;}
+  .list .promise{max-width:none;}
+  .viewall{height:48px;margin-top:16px;}
+
+  /* "Why people trust Koott" (10762:5650): no panel; the cream ornament
+     shapes (two Unions, one flipped) behind, white side fades over the
+     reviews, 176 above and below. */
+  .trust{
+    position:relative;isolation:isolate;overflow:hidden;display:block;container-type:inline-size;
+    padding:176px var(--home-edge);
+    background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-warm-25) 38.097%,var(--k-warm-25) 52.062%,var(--k-neutral-0) 100%);
+  }
+  .trust::before,.trust::after{content:'';position:absolute;inset:0;pointer-events:none;}
+  .trust::before{
+    z-index:-1;
+    background:
+      url('/design/home-desktop/trust-union-flip.svg') 50% 0 / 2696.37px 1377.91px no-repeat,
+      url('/design/home-desktop/trust-union.svg') calc(50% + 12px) -83.1px / 2696.37px 1377.91px no-repeat;
+  }
+  .trust::after{
+    z-index:2;
+    background:
+      url('/design/home-desktop/trust-fade-left.webp') -5.6px 0 / 116.11px 100% no-repeat,
+      url('/design/home-desktop/trust-fade-right.webp') 100% 0 / 116.11px 100% no-repeat;
+  }
+  .trustPanel{
+    max-width:var(--home-page);margin:0 auto;padding:0;gap:0;overflow:visible;
+    border-radius:0;background:none;
+  }
+  .trustHead{gap:16px;}
+  .trustHeading{font-size:48px;line-height:56px;letter-spacing:-.01em;color:var(--k-neutral-900);}
+  .ornament{--orn-w:172.683px;--orn-h:26.508px;}
+  .trustPoints{flex-direction:row;gap:0;margin-top:64px;}
+  .point{
+    flex:1 0 0;align-items:center;gap:20px;padding:4px 40px;
+    border-right:1px solid color-mix(in srgb,var(--k-neutral-900) 8%,transparent);
+  }
+  .point:first-child{padding-left:0;}
+  .point:last-child{padding-right:0;border-right:0;}
+  .pointTile{width:60px;height:60px;box-shadow:inset 0 0 0 1.2px var(--k-neutral-100),var(--shadow-k-xs);}
+  .pointTile svg{display:none;}
+  .pointTile .pointIcon{display:block;}
+  .pointTitle{font-size:20px;line-height:28px;color:var(--k-neutral-900);}
+  .pointBody{font-size:16px;line-height:24px;color:var(--k-neutral-600);}
+  .trustStats{justify-content:center;gap:24px;margin-top:72px;}
+  .trustStat{flex:none;width:384px;min-height:0;gap:5.2px;padding:26px;border-radius:31.2px;}
+  .trustValue{gap:7.8px;padding-bottom:7.8px;font-size:41.6px;line-height:57.2px;}
+  .trustValue .trustMark{width:38.573px;height:39.417px;}
+  .trustTag{padding:1.3px 7.8px;border-radius:10.4px;font-size:19.5px;line-height:26px;}
+  .trustLabel{font-size:19.5px;line-height:26px;}
+  .ornament.isFlipped{margin-top:72px;}
+  /* The reviews run edge to edge and scroll (10762:5693): 390 wide, 24 apart. */
+  .reviews{
+    --rv-edge:max(var(--home-gutter),calc((100cqw - var(--home-page)) / 2));
+    justify-content:safe center;gap:24px;margin:72px calc(-1 * var(--rv-edge)) 0;padding:0 var(--rv-edge);
+    overflow-x:auto;scroll-padding-inline:var(--rv-edge);
+  }
+  .review{
+    flex:none;width:390px;min-height:0;justify-content:flex-start;gap:18.2px;padding:28.6px;
+    border-radius:31.2px;box-shadow:inset 0 0 0 1.3px var(--k-neutral-200);
+  }
+  .stars{gap:1.8px;}
+  .stars svg{width:18.2px;height:18.2px;}
+  .reviewTop{min-height:23.4px;}
+  .reviewWhen{font-size:15.6px;line-height:20.8px;}
+  .reviewText{font-size:24.7px;font-weight:500;line-height:35.1px;letter-spacing:-.01em;color:var(--k-neutral-900);}
+  .reviewBy{gap:10.4px;}
+  .reviewAvatar{width:41.6px;height:41.6px;font-size:15.6px;line-height:20.8px;}
+  .reviewName{font-size:18.2px;line-height:23.4px;}
+  .reviewMeta{font-size:15.6px;line-height:20.8px;}
 }
 
 /* ───────── the email sign-in form's tracking (kept look, EX-1) ─────────

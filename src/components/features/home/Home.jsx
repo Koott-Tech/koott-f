@@ -75,6 +75,7 @@ import { TopBar } from '@/components/composites/TopBar';
 import { isEmptySelection } from '@/components/composites/FilterSheet';
 import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
 import { CrisisHelp, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
+import { browseExperts, concernsOf, expertsOf } from '@/components/composites/TherapistSearch/searchSuggest';
 import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
 import { listingHref } from '@/lib/filters/listingUrl';
@@ -95,7 +96,8 @@ import AboutCard from './AboutCard';
 import LatestArticles from './LatestArticles';
 import HomeFaq from './HomeFaq';
 import HomeCta from './HomeCta';
-import { HOME_LIST_H2, SEARCH_HINT, promiseIndex, statsFor } from './homeContent';
+import { HERO_SEARCH, HOME_LIST_H2, SEARCH_HINT, promiseIndex, statsFor } from './homeContent';
+import { quickPicks } from './heroQuick';
 import { TUCK_SLACK, bookingViewScrollY, isBookingView, tuckDuration, tuckLead } from './bookingView';
 import s from './Home.module.css';
 import { Logo } from '@/components/primitives/Logo';
@@ -106,16 +108,19 @@ const TRUST_POINTS = [
   {
     // The SEO doc's words (item d.i; Figma 10699:13700). copy review: "RCI & NCAHP Approved"
     title: 'Expert Clinical Care',
+    desktopIcon: 'trust-shield',
     body: 'Human-first care; RCI & NCAHP Approved.',
     icon: <path fillRule="evenodd" clipRule="evenodd" d="M9.76186 0.907025C9.91995 0.884182 10.0805 0.884182 10.2386 0.907025C10.4208 0.933352 10.5903 0.997397 10.7249 1.04825L10.761 1.06185L15.338 2.77811C15.8528 2.97032 16.305 3.13912 16.6531 3.44597C16.9577 3.71441 17.1924 4.05298 17.3368 4.43244C17.5018 4.8662 17.5011 5.34879 17.5003 5.89833L17.5002 9.99989C17.5002 12.3554 16.2191 14.3192 14.8343 15.7619C13.4403 17.2142 11.8452 18.24 11.0018 18.7321L10.9677 18.7521C10.8137 18.8425 10.614 18.9598 10.3497 19.0165C10.1335 19.0628 9.86697 19.0628 9.65075 19.0165C9.38649 18.9598 9.18671 18.8425 9.0328 18.7521L8.99864 18.7321C8.15522 18.24 6.56019 17.2142 5.1661 15.7619C3.7813 14.3192 2.50022 12.3554 2.50022 9.99989L2.50011 5.89833C2.49931 5.3488 2.49861 4.8662 2.66367 4.43244C2.80806 4.05298 3.0427 3.71441 3.34729 3.44597C3.69548 3.13912 4.1476 2.97032 4.66242 2.77811L9.23945 1.06185L9.27552 1.04825C9.41014 0.997398 9.57967 0.933352 9.76186 0.907025ZM13.5061 8.08926C13.8316 7.76382 13.8316 7.23618 13.5061 6.91074C13.1807 6.58531 12.6531 6.58531 12.3276 6.91074L9.16687 10.0715L8.08946 8.99408C7.76402 8.66864 7.23638 8.66864 6.91095 8.99408C6.58551 9.31952 6.58551 9.84715 6.91095 10.1726L8.57761 11.8393C8.90305 12.1647 9.43069 12.1647 9.75613 11.8393L13.5061 8.08926Z" />,
   },
   {
     title: 'Only you and your therapist',
+    desktopIcon: 'trust-lock',
     body: 'What you share stays between you two.',
     icon: <path fillRule="evenodd" clipRule="evenodd" d="M5 6.66667C5 3.90524 7.23858 1.66667 10 1.66667C12.7614 1.66667 15 3.90524 15 6.66667V7.62527C15.2355 7.67688 15.4615 7.75202 15.68 7.86331C16.3072 8.18289 16.8171 8.69283 17.1367 9.32003C17.3428 9.72448 17.4249 10.1551 17.4632 10.6235C17.5 11.0745 17.5 11.6281 17.5 12.2989V13.5344C17.5 14.2052 17.5 14.7589 17.4632 15.2099C17.4249 15.6783 17.3428 16.1089 17.1367 16.5133C16.8171 17.1405 16.3072 17.6504 15.68 17.97C15.2755 18.1761 14.8449 18.2582 14.3765 18.2965C13.9255 18.3334 13.3719 18.3333 12.7011 18.3333H7.29894C6.62812 18.3333 6.07448 18.3334 5.62348 18.2965C5.15506 18.2582 4.72448 18.1761 4.32003 17.97C3.69283 17.6504 3.18289 17.1405 2.86331 16.5133C2.65724 16.1089 2.5751 15.6783 2.53683 15.2099C2.49998 14.7589 2.49999 14.2052 2.5 13.5344V12.2989C2.49999 11.6281 2.49998 11.0745 2.53683 10.6235C2.5751 10.1551 2.65724 9.72448 2.86331 9.32003C3.18289 8.69283 3.69283 8.18289 4.32003 7.86331C4.53845 7.75202 4.76449 7.67688 5 7.62527V6.66667ZM13.3333 6.66667V7.50135H6.66667V6.66667C6.66667 4.82572 8.15905 3.33333 10 3.33333C11.8409 3.33333 13.3333 4.82572 13.3333 6.66667ZM10.8333 12.0833C10.8333 11.6231 10.4602 11.25 10 11.25C9.53976 11.25 9.16667 11.6231 9.16667 12.0833V13.75C9.16667 14.2102 9.53976 14.5833 10 14.5833C10.4602 14.5833 10.8333 14.2102 10.8333 13.75V12.0833Z" />,
   },
   {
     title: 'In your language',
+    desktopIcon: 'trust-translate',
     body: 'Malayalam, English and more.',
     icon: <><path d="M7.49998 2.5C7.49998 2.03976 7.12688 1.66667 6.66665 1.66667C6.20641 1.66667 5.83331 2.03976 5.83331 2.5V3.33333H1.66665C1.20641 3.33333 0.833314 3.70643 0.833314 4.16667C0.833314 4.6269 1.20641 5 1.66665 5H8.56593C8.17812 6.64558 7.52632 8.16394 6.6467 9.51082C5.90559 8.81513 5.27709 7.98704 4.93428 7.17567C4.75516 6.75172 4.26627 6.55325 3.84232 6.73237C3.41837 6.91149 3.2199 7.40038 3.39902 7.82433C3.86047 8.9165 4.68384 9.98413 5.64565 10.8546C4.46033 12.2554 2.9922 13.4107 1.29579 14.2537C0.883638 14.4586 0.715565 14.9587 0.920385 15.3709C1.12521 15.783 1.62536 15.9511 2.03751 15.7463C3.9676 14.7871 5.63241 13.4674 6.96963 11.8698C7.30862 12.0865 7.65192 12.2741 7.9918 12.4268C8.41162 12.6154 8.90484 12.428 9.09346 12.0082C9.28207 11.5884 9.09464 11.0951 8.67483 10.9065C8.44154 10.8017 8.20537 10.6753 7.97049 10.5308C9.06106 8.89132 9.84611 7.02473 10.2735 5H11.6666C12.1269 5 12.5 4.6269 12.5 4.16667C12.5 3.70643 12.1269 3.33333 11.6666 3.33333H9.59707C9.58721 3.33316 9.57737 3.33316 9.56756 3.33333H7.49998V2.5Z" /><path fillRule="evenodd" clipRule="evenodd" d="M14.2936 7.75672C13.9502 7.59089 13.5498 7.59089 13.2064 7.75672C12.9077 7.90097 12.7457 8.15232 12.6653 8.28758C12.581 8.42929 12.4945 8.61019 12.4096 8.78789L10.0166 13.7914C10.0112 13.8021 10.006 13.8129 10.0011 13.8238L8.41488 17.1404C8.21631 17.5556 8.39191 18.0532 8.80711 18.2517C9.22231 18.4503 9.71986 18.2747 9.91844 17.8595L11.286 15H16.2139L17.5815 17.8595C17.7801 18.2747 18.2777 18.4503 18.6929 18.2517C19.1081 18.0532 19.2837 17.5556 19.0851 17.1404L17.4989 13.8238C17.494 13.8129 17.4888 13.8021 17.4834 13.7914L15.0904 8.78789C15.0055 8.61022 14.919 8.42928 14.8347 8.28758C14.7542 8.15232 14.5923 7.90097 14.2936 7.75672ZM13.75 9.84807L15.4168 13.3333H12.0831L13.75 9.84807Z" /></>,
   },
@@ -153,7 +158,7 @@ function Ornament({ flip = false }) {
     <img
       className={clsx(s.ornament, flip && s.isFlipped)}
       src="/design/trust/ornament.png" alt="" aria-hidden="true" loading="lazy"
-      width={123} height={19} style={{ width: 123.345, height: 18.935 }}
+      width={123} height={19} style={{ width: 'var(--orn-w, 123.345px)', height: 'var(--orn-h, 18.935px)' }}
     />
   );
 }
@@ -353,6 +358,11 @@ export default function Home({ initial = null, sections = null }) {
     () => buildFilterPanes(cards, vocab || { expertise: legacyExpertise }),
     [cards, vocab, legacyExpertise],
   );
+  /* The laptop hero's quick picks (D10.3; heroQuick). */
+  const quick = useMemo(
+    () => quickPicks(HERO_SEARCH.quick, { concerns: concernsOf(panes, vocab || { expertise: legacyExpertise }), experts: browseExperts(expertsOf(), cards) }),
+    [panes, vocab, legacyExpertise, cards],
+  );
   const expertiseLabel = useMemo(() => labelsOf(panes.find((p) => p.id === 'expertise').options), [panes]);
 
   const visible = useMemo(() => cards.filter((c) => {
@@ -474,7 +484,21 @@ export default function Home({ initial = null, sections = null }) {
     if (signedInClient) router.push('/profile/sessions');
     else { authFromProfile.current = false; setAuthOpen(true); }
   };
-  const bar = <TopBar onMenu={() => setMenuOpen(true)} onLogIn={logIn} signedInClient={signedInClient} className={s.topbar} />;
+  /* The laptop bar's "Book a session" (D10.3, Figma 10759:5630) is the laptop's
+     "Consult a therapist": the same smooth scroll to the list's booking view. */
+  const bar = (
+    <TopBar
+      onMenu={() => setMenuOpen(true)}
+      onLogIn={logIn}
+      signedInClient={signedInClient}
+      action={{ label: 'Book a session', onClick: toList }}
+      className={s.topbar}
+    />
+  );
+  /* The laptop hero's search (D10.3) opens the list's own search overlay (one
+     overlay, composites/TherapistSearch); its quick picks apply what the overlay
+     would for the same pick, then open the booking view. */
+  const openSearch = () => finderRef.current?.querySelector('[data-search-trigger]')?.click();
 
   return (
     <div className={clsx(s.root, homeFontVariables)}>
@@ -482,7 +506,7 @@ export default function Home({ initial = null, sections = null }) {
 
         {/* ───────────────── bar, hero and trust badges (D2.5, 10699:12890) ───────────────── */}
         <header className={s.siteBar} ref={siteBarRef}>{bar}</header>
-        <HomeHero onConsult={toList} />
+        <HomeHero onConsult={toList} onSearch={openSearch} quick={quick} onQuick={searchPicked} />
         <TrustBadges />
 
         {/* ───────────────── therapists (D2.3) ───────────────── */}
@@ -568,6 +592,7 @@ export default function Home({ initial = null, sections = null }) {
                 <div className={s.point} key={t.title}>
                   <span className={s.pointTile} aria-hidden="true">
                     <svg viewBox="0 0 20 20">{t.icon}</svg>
+                    <Image className={s.pointIcon} src={`/design/home-desktop/${t.desktopIcon}.svg`} alt="" width={29} height={29} style={{ width: 28.8, height: 28.8 }} unoptimized />
                   </span>
                   <span className={s.pointText}>
                     <span className={s.pointTitle}>{t.title}</span>

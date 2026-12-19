@@ -24,4 +24,14 @@ describe('TopBar', () => {
     expect(screen.getByRole('button', { name: 'My sessions' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'How it works' })).toHaveAttribute('href', '/#how');
   });
+
+  test('an action (Home’s Book a session, D10.3) sits after Log In; none by default', async () => {
+    const onClick = jest.fn();
+    const { rerender } = render(<TopBar action={{ label: 'Book a session', onClick }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Book a session' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    rerender(<TopBar />);
+    expect(screen.queryByRole('button', { name: 'Book a session' })).toBeNull();
+    expect(HOME_BAR_LINKS.map((l) => l.label)).toEqual(['Therapists', 'Services', 'Conditions', 'Resources', 'About us']);
+  });
 });

@@ -5,8 +5,9 @@ import HomeHero from '@/components/features/home/HomeHero';
 import { ROLL_FROM, ROLL_MS, rollStagger } from '@/components/features/home/RollingLine';
 import RecognisedBy from '@/components/features/home/RecognisedBy';
 import TrustBadges from '@/components/features/home/TrustBadges';
+import { quickPicks } from '@/components/features/home/heroQuick';
 import {
-  HERO_LINES, HERO_LINE_MS, HOME_H1, HOME_STATS, RECOGNISED_LOGOS, badgeLines, nextLine, shownLogos, statsFor,
+  HERO_LINES, HERO_LINE_MS, HERO_SEARCH, HOME_H1, HOME_STATS, RECOGNISED_LOGOS, badgeLines, nextLine, shownLogos, statsFor,
 } from '@/components/features/home/homeContent';
 
 // D2.1, D2.5: the top of the new Home (Figma 10699:12890, the 18 Dec SEO doc).
@@ -103,6 +104,43 @@ describe('HomeHero', () => {
     render(<HomeHero onConsult={() => {}} />);
     act(() => { jest.advanceTimersByTime(HERO_LINE_MS * 3); });
     expect(onLine()).toBe('Stress less');
+  });
+});
+
+// D10.3: the laptop hero (Figma 10759:5634): a search pill and quick picks.
+describe('HomeHero on a laptop', () => {
+  test('the search pill opens the search; a quick pick hands over its pick', () => {
+    const onSearch = jest.fn();
+    const onQuick = jest.fn();
+    const quick = [{ label: 'Anxiety', pick: { applied: { expertise: ['anxiety'] }, query: '' } }];
+    render(<HomeHero onConsult={() => {}} onSearch={onSearch} quick={quick} onQuick={onQuick} />);
+    screen.getByRole('button', { name: 'Search a concern, expert or name' }).click();
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(HERO_SEARCH.hint)).toBeInTheDocument();
+    screen.getByRole('button', { name: 'Anxiety' }).click();
+    expect(onQuick).toHaveBeenCalledWith(quick[0].pick);
+    expect(screen.getByRole('group', { name: 'Popular searches' })).toHaveTextContent(/^PopularAnxiety$/);
+  });
+
+  test('no quick picks, no Popular row', () => {
+    render(<HomeHero onConsult={() => {}} />);
+    expect(screen.queryByRole('group', { name: 'Popular searches' })).toBeNull();
+  });
+});
+
+describe('quickPicks', () => {
+  const concerns = [
+    { value: 'anxiety', label: 'Anxiety', words: [] },
+    { value: 'stress-management', label: 'Stress management', words: ['stress'] },
+  ];
+  const experts = [{ slug: 'couple-therapist', label: 'Couple Therapist', names: ['Couple Therapist', 'Couple Therapists'], pick: { applied: {}, query: 'couple' } }];
+  test('an expert by its own name, else the concern a word finds; nothing for a word that finds neither', () => {
+    expect(quickPicks(['Anxiety', 'Stress', 'Couple Therapist', 'Sleep'], { concerns, experts })).toEqual([
+      { label: 'Anxiety', pick: { applied: { expertise: ['anxiety'] }, query: '' } },
+      { label: 'Stress', pick: { applied: { expertise: ['stress-management'] }, query: '' } },
+      { label: 'Couple Therapist', pick: { applied: {}, query: 'couple' } },
+    ]);
+    expect(quickPicks(HERO_SEARCH.quick)).toEqual([]);
   });
 });
 

@@ -23,7 +23,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import clsx from 'clsx';
-import { HERO_LINES, HERO_LINE_MS, HERO_TAIL, HOME_H1, nextLine } from './homeContent';
+import { HERO_LINES, HERO_LINE_MS, HERO_SEARCH, HERO_TAIL, HOME_H1, nextLine } from './homeContent';
 import RollingLine from './RollingLine';
 import s from './HomeHero.module.css';
 
@@ -65,7 +65,22 @@ export function useTurningLine(count, everyMs, ref) {
   return state;
 }
 
-export default function HomeHero({ onConsult }) {
+/** Figma's search-sm (the list's own search glyph), drawn at `size`. */
+function SearchMark({ size }) {
+  return (
+    <svg className={s.searchMark} viewBox="0 0 20 20" width={size} height={size} aria-hidden="true">
+      <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
+    </svg>
+  );
+}
+
+/**
+ * Props: `onConsult()` (Consult a therapist; phones and tablets), and for the
+ * laptop hero (D10.3, Figma 10759:5634): `onSearch()` (the search pill opens the
+ * list's search overlay), `quick` ([{ label, pick }], heroQuick) and
+ * `onQuick(pick)`. The laptop parts are drawn from 1100 only (CSS).
+ */
+export default function HomeHero({ onConsult, onSearch, quick = [], onQuick }) {
   const ref = useRef(null);
   const { on, prev } = useTurningLine(HERO_LINES.length, HERO_LINE_MS, ref);
   return (
@@ -77,7 +92,7 @@ export default function HomeHero({ onConsult }) {
           alt=""
           width={1158}
           height={1410}
-          sizes="(min-width: 768px) 744px, 100vw"
+          sizes="(min-width: 1100px) 100vw, (min-width: 768px) 744px, 100vw"
           preload
           fetchPriority="high"
         />
@@ -92,6 +107,22 @@ export default function HomeHero({ onConsult }) {
             </p>
             <div className={s.actions}>
               <button type="button" className={s.consult} onClick={onConsult}>Consult a therapist</button>
+            </div>
+            {/* The laptop's search and quick picks (Figma 10759:5638, 10762:5821). */}
+            <div className={s.find}>
+              <button type="button" className={s.searchPill} onClick={onSearch} aria-label="Search a concern, expert or name" aria-haspopup="dialog">
+                <SearchMark size={22} />
+                <span className={s.searchHint}>{HERO_SEARCH.hint}</span>
+                <span className={s.searchGo}><SearchMark size={18} />{HERO_SEARCH.action}</span>
+              </button>
+              {quick.length > 0 && (
+                <div className={s.quick} role="group" aria-label="Popular searches">
+                  <span className={s.popular}>{HERO_SEARCH.popular}</span>
+                  {quick.map((q) => (
+                    <button type="button" key={q.label} className={s.quickChip} onClick={() => onQuick?.(q.pick)}>{q.label}</button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

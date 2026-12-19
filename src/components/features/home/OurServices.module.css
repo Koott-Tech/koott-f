@@ -35,3 +35,25 @@
   .head,.grid{max-width:calc(var(--home-content,744px) + 2 * var(--home-gutter,32px));padding-left:var(--home-gutter,32px);padding-right:var(--home-gutter,32px);}
   .grid{grid-template-columns:repeat(4,minmax(0,1fr));}
 }
+
+/* Laptop (D10.3; Figma 10759:6598): 112 above and below, 48 under the heading
+   (48/56; the lead Medium 18/28), four 1200-row columns 24 apart; a card
+   padding 20, radius 25, a 1.25 edge; the tile 50, the name 20/27.5, the
+   price 16.25/22.5. */
+@media (min-width:1100px){
+  .section{gap:48px;padding:112px 0;}
+  .head,.grid{max-width:calc(var(--home-page,1200px) + 2 * var(--home-gutter,40px));}
+  .title{font-size:48px;line-height:56px;}
+  .lead{font-size:18px;line-height:28px;}
+  .grid{gap:24px;}
+  .card{
+    min-height:0;padding:20px;border-radius:25px;border-width:1.25px;
+    --svc-tile:50px;--svc-arrow:17.5px;
+  }
+  .top{gap:12.5px;}
+  .pillTile{width:50px;height:50px;border-radius:12.5px;}
+  .pill{width:23.438px;height:14.063px;border-radius:23.438px;}
+  .name{font-size:20px;line-height:27.5px;}
+  .price,.moreText{font-size:16.25px;line-height:22.5px;}
+  .more{gap:5px;}
+}

@@ -26,3 +26,15 @@
   font-size:12px;font-weight:600;line-height:14px;color:var(--k-neutral-400);
 }
 .line{display:block;}
+
+/* Laptop (D10.3; Figma 10759:5650): 40 above, 24 below, the badges in one row
+   24 apart; laurels 35.6 x 76.3, the award 50.4 x 51.2, 7.3 between parts; the
+   number Barlow 36.6, the words Figtree SemiBold 21.9, both on 25.6 lines. */
+@media (min-width:1100px){
+  .band{padding:40px 0 24px;}
+  .list{flex-wrap:nowrap;min-height:0;}
+  .badge{gap:7.315px;--laurel-w:35.581px;--laurel-h:76.255px;--award-w:50.392px;--award-h:51.202px;}
+  .body{gap:7.315px;}
+  .value{font-size:36.573px;line-height:25.601px;}
+  .label{font-size:21.944px;line-height:25.601px;}
+}

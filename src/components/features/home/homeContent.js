@@ -37,6 +37,14 @@ export const HOME_LIST_H2 = 'Find your Malayali Psychologist';
 /** The list's search pill hint (F3; was homeChips.js until the filter was shared, D2.6). */
 export const SEARCH_HINT = 'Search for therapists… concerns… conditions…';
 
+/** The laptop hero's search and quick picks (D10.3; Figma 10759:5634 in 10759:5602). */
+export const HERO_SEARCH = {
+  hint: 'Search “anxiety”',
+  action: 'Search',
+  popular: 'Popular',
+  quick: ['Anxiety', 'Stress', 'Couple Therapist', 'Sleep'],
+};
+
 /** The next line's index, wrapping round. */
 export const nextLine = (i, count = HERO_LINES.length) => (count > 0 ? (i + 1) % count : 0);
 

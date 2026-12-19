@@ -71,6 +71,9 @@
 .consult:active{transform:scale(.97);}
 .consult:focus-visible{outline:var(--k-stroke-focus) solid var(--k-neutral-0);outline-offset:3px;}
 
+/* The laptop's search and quick picks (D10.3): not drawn below 1100. */
+.find{display:none;}
+
 /* ── The pager under the card (10704:14797): it follows the turning line ── */
 /* D7b: transform only, on the tokens. Every dot keeps a 6 px slot, so the row
    never re-lays out. The chosen one is drawn 18 wide: its two 6 px caps move 6
@@ -113,9 +116,51 @@
   .headline{--hero-size:48px;--hero-leading:54px;}
   .h1{--h1-size:15px;}
 }
+/* Laptop (D10.3; Figma 10759:5632 in "Home · Desktop 1440"): the sky card runs
+   the screen's width less 16 a side, 640 tall, radius 40; the pill, the 72/86
+   headline, a 600-wide search and the quick picks, 26 apart, 125.5 from the top.
+   "Consult a therapist" and the pager are not in the desktop frame: the bar's
+   "Book a session" does what Consult does there (Home.jsx). */
 @media (min-width:1100px){
-  .hero{max-width:calc(var(--home-page) + 2 * var(--home-gutter));}
-  .card{height:520px;}
-  .copy{top:110px;}
-  .headline{--hero-size:56px;--hero-leading:64px;}
+  .hero{max-width:none;padding:8px 16px 0;}
+  .card{height:640px;border-radius:40px;}
+  .card .photo{top:0;height:100%;object-position:50% 50%;}
+  .copy{top:125.5px;width:min(1100px,calc(100% - 64px));}
+  .body{margin-top:26px;gap:26px;}
+  .h1{
+    --h1-size:17.5px;
+    padding:5px 15px;border-radius:9999px;line-height:26.25px;
+    background:linear-gradient(90deg,
+      color-mix(in srgb,var(--k-neutral-0) 20%,transparent) 0%,
+      color-mix(in srgb,var(--k-neutral-0) 10%,transparent) 44.234%,
+      color-mix(in srgb,var(--k-neutral-0) 20%,transparent) 77.888%,
+      color-mix(in srgb,var(--k-neutral-0) 10%,transparent) 100%);
+    -webkit-backdrop-filter:blur(12.125px);backdrop-filter:blur(12.125px);
+  }
+  .headline{--hero-size:72px;--hero-leading:86px;}
+  .actions,.pager{display:none;}
+  .find{display:flex;flex-direction:column;align-items:center;gap:26px;}
+  .searchPill{
+    display:flex;align-items:center;gap:12px;width:600px;height:68px;padding:0 8px 0 24px;
+    border:2px solid var(--k-neutral-200);border-radius:999px;background:var(--k-neutral-0);
+    filter:drop-shadow(0 12px 16px color-mix(in srgb,var(--k-black-60) 13.333%,transparent));
+    color:var(--k-neutral-500);font:inherit;text-align:left;cursor:pointer;
+  }
+  .searchMark{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.67;stroke-linecap:round;stroke-linejoin:round;}
+  .searchHint{flex:1 0 0;min-width:0;font-size:17px;font-weight:400;line-height:24px;color:var(--color-k-text-tertiary);}
+  .searchGo{
+    flex:none;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 26px 0 22px;border-radius:999px;
+    background:var(--k-lime-300);color:var(--k-forest);font-size:16px;font-weight:600;line-height:22px;white-space:nowrap;
+  }
+  .searchPill:focus-visible,.quickChip:focus-visible{outline:var(--k-stroke-focus) solid var(--k-neutral-0);outline-offset:3px;}
+  .quick{display:flex;align-items:center;gap:8px;}
+  .popular,.quickChip{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;font-size:14px;line-height:normal;white-space:nowrap;}
+  .popular{
+    font-weight:600;color:var(--k-neutral-0);
+    background:linear-gradient(270deg,color-mix(in srgb,var(--k-neutral-0) 0%,transparent),color-mix(in srgb,var(--k-neutral-0) 20%,transparent));
+  }
+  .quickChip{
+    border:0;background:color-mix(in srgb,var(--k-neutral-0) 78%,transparent);
+    font:inherit;font-size:14px;font-weight:500;line-height:normal;color:var(--k-neutral-900);cursor:pointer;
+  }
 }

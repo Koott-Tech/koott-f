@@ -15,8 +15,10 @@
  * 12 Dec values.
  *
  * Props: `onMenu()`, `onLogIn()`, `signedInClient` (the button reads "My
- * sessions"), `links` ({ href, label }[]; Home's: Find a therapist · How it
- * works · Blog · About Koott), `className`.
+ * sessions"), `links` ({ href, label, route? }[]; Home's: the desktop Figma's
+ * Therapists · Services · Conditions · Resources · About us, D10.3),
+ * `action` ({ label, onClick }: a lime pill after Log In, laptop only; Home's
+ * "Book a session", Figma 10759:5630), `className`.
  */
 
 import Link from 'next/link';
@@ -24,15 +26,16 @@ import clsx from 'clsx';
 import { Logo } from '@/components/primitives/Logo';
 import styles from './TopBar.module.css';
 
-/** Home's laptop links: two of them are Home's own sections. */
+/** Home's laptop links (D10.3; the desktop Figma's nav 10759:5621). */
 export const HOME_BAR_LINKS = [
-  { href: '#therapists', label: 'Find a therapist' },
-  { href: '#how', label: 'How it works' },
-  { href: '/blog', label: 'Blog', route: true },
-  { href: '/about-us', label: 'About Koott', route: true },
+  { href: '/book-malayali-psychologists', label: 'Therapists', route: true },
+  { href: '/services', label: 'Services', route: true },
+  { href: '/counselling', label: 'Conditions', route: true },
+  { href: '/content-library', label: 'Resources', route: true },
+  { href: '/about-us', label: 'About us', route: true },
 ];
 
-export function TopBar({ onMenu, onLogIn, signedInClient = false, links = HOME_BAR_LINKS, className }) {
+export function TopBar({ onMenu, onLogIn, signedInClient = false, links = HOME_BAR_LINKS, action = null, className }) {
   return (
     <div className={clsx(styles.bar, className)} data-top-bar="">
       <button type="button" className={styles.burger} onClick={onMenu} aria-label="Menu">
@@ -52,6 +55,9 @@ export function TopBar({ onMenu, onLogIn, signedInClient = false, links = HOME_B
       <button type="button" className={styles.login} onClick={onLogIn} aria-label={signedInClient ? undefined : 'Log in'}>
         {signedInClient ? 'My sessions' : 'Log In'}
       </button>
+      {action ? (
+        <button type="button" className={styles.action} onClick={action.onClick}>{action.label}</button>
+      ) : null}
     </div>
   );
 }

@@ -26,3 +26,20 @@
 @media (min-width:768px){
   .head,.rail{width:100%;max-width:calc(var(--home-content,744px) + 2 * var(--home-gutter,32px));margin:0 auto;padding-left:var(--home-gutter,32px);padding-right:var(--home-gutter,32px);}
 }
+
+/* Laptop (D10.3; Figma 10759:6718): 112 above and below, the heading row
+   (40/48, See all 16/22) 32 over three columns 24 apart; a cover 260 tall,
+   radius 24; the title 18/26, Read article 15/20, 16 apart. Only three show. */
+@media (min-width:1100px){
+  .section{gap:32px;padding:112px 0;}
+  .head,.rail{max-width:calc(var(--home-page,1200px) + 2 * var(--home-gutter,40px));}
+  .title{font-size:40px;line-height:48px;}
+  .seeAll{font-size:16px;line-height:22px;}
+  .rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;overflow:visible;scroll-snap-type:none;}
+  .item{width:auto;}
+  .item:nth-child(n + 4){display:none;}
+  .card{gap:16px;}
+  .cover{height:260px;border-radius:24px;}
+  .postTitle{font-size:18px;line-height:26px;}
+  .read{font-size:15px;line-height:20px;}
+}

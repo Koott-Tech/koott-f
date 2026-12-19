@@ -22,7 +22,7 @@ function Tile({ icon }) {
     // Child & Teen: Figma draws this tile in place (10647:11266), cream with an amber pill.
     return <span className={s.pillTile} aria-hidden="true"><span className={s.pill} /></span>;
   }
-  return <Image className={s.tile} src={`/design/home5/svc-${icon}.svg`} alt="" width={40} height={40} style={{ width: 40, height: 40 }} unoptimized />;
+  return <Image className={s.tile} src={`/design/home5/svc-${icon}.svg`} alt="" width={40} height={40} style={{ width: 'var(--svc-tile, 40px)', height: 'var(--svc-tile, 40px)' }} unoptimized />;
 }
 
 export default function OurServices({ prices = {} }) {
@@ -48,7 +48,7 @@ export default function OurServices({ prices = {} }) {
                 ) : svc.more ? (
                   <span className={s.more}>
                     <span className={s.moreText}>{svc.more}</span>
-                    <Image src="/design/home5/svc-arrow-right.svg" alt="" width={14} height={14} style={{ width: 14, height: 14 }} unoptimized />
+                    <Image src="/design/home5/svc-arrow-right.svg" alt="" width={14} height={14} style={{ width: 'var(--svc-arrow, 14px)', height: 'var(--svc-arrow, 14px)' }} unoptimized />
                   </span>
                 ) : null}
               </Link>

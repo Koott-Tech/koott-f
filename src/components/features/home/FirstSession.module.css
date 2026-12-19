@@ -36,3 +36,39 @@
 @media (min-width:768px){
   .wrap{width:100%;max-width:608px;margin:0 auto;}
 }
+
+/* Laptop (D10.3; Figma 10759:6663): one white card (radius 40, padding 8, the
+   warm edge) across the 1200 page, 112 above and below: the illustration fills
+   its left 600 (radius 32); on the right, 72 in, the heading (44/52, left), the
+   steps and the pill, 32 apart and centred down the card. The phone's heading
+   and pill sit outside the card, so the card here is the section's grid: its
+   box is a ::before over every cell, and .wrap and .card step out of the way. */
+@media (min-width:1100px){
+  .section{
+    display:grid;grid-template-columns:608px minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;
+    gap:0;min-height:calc(713px + 224px);
+    padding:112px max(var(--home-gutter,40px),calc((100% - var(--home-page,1200px)) / 2));
+  }
+  .section::before{
+    content:'';grid-area:1 / 1 / -1 / -1;
+    border:1px solid var(--k-warm-border);border-radius:40px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+  }
+  .wrap,.card{display:contents;}
+  .art{
+    grid-area:1 / 1 / -1 / 2;position:relative;height:auto;margin:8px 0 8px 8px;border-radius:32px;
+    --art-h:100%;
+  }
+  .art .artImg{top:0;object-fit:cover;}
+  .head{grid-area:2 / 2;align-items:flex-start;gap:16px;padding:72px 72px 0;text-align:left;}
+  .title{font-size:44px;line-height:52px;}
+  .lead{font-size:18px;line-height:28px;}
+  .steps{grid-area:3 / 2;margin:32px 72px 0;padding:27.6px 23px;}
+  .step{gap:18.4px;}
+  .dot{width:32.2px;height:32.2px;font-size:14.95px;}
+  .line{width:2.3px;}
+  .text{gap:4.6px;}
+  .text.hasNext{padding-bottom:27.6px;}
+  .when{font-size:14.95px;}
+  .what{font-size:20.7px;line-height:27.6px;}
+  .actionRow{grid-area:4 / 2;justify-content:flex-start;padding:32px 72px 72px 88px;}
+}

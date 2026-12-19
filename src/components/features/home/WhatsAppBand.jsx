@@ -29,7 +29,7 @@ export default function WhatsAppBand() {
           {W.before}<span className={s.highlight}>{W.highlight}</span>{W.after}
           <br />
           <span className={s.brand}>
-            <Image className={s.mark} src="/design/home5/whatsapp.webp" alt="" width={33} height={33} style={{ width: 32.921, height: 32.921 }} />
+            <Image className={s.mark} src="/design/home5/whatsapp.webp" alt="" width={33} height={33} style={{ width: 'var(--wa-mark, 32.921px)', height: 'var(--wa-mark, 32.921px)' }} />
             {W.brand}
           </span>
         </h2>

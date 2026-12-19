@@ -25,6 +25,8 @@ export default function HomeCta() {
           <Image className={s.glow} src={`${ART}/cta-glow.svg`} alt="" width={370} height={142} unoptimized />
           <Image className={s.mascot} src={`${ART}/cta-mascot.svg`} alt="" width={370} height={305} unoptimized />
         </span>
+        {/* The laptop card's own art (D10.3; Figma 10759:6781 less its words): shown from 1100. */}
+        <Image className={s.desktopArt} src="/design/home-desktop/cta-art.svg" alt="" width={1200} height={440} unoptimized aria-hidden="true" />
         <div className={s.copy}>
           <h2 className={s.title} id="home-cta">{C.title[0]}<br />{C.title[1]}</h2>
           <p className={s.body}>{C.body}</p>

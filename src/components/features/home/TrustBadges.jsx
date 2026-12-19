@@ -24,7 +24,7 @@ function Laurel({ flip = false }) {
       alt=""
       width={48}
       height={102}
-      style={{ width: 19.458, height: 41.7 }}
+      style={{ width: 'var(--laurel-w, 19.458px)', height: 'var(--laurel-h, 41.7px)' }}
     />
   );
 }
@@ -47,7 +47,7 @@ export default function TrustBadges({ stats = statsFor('badges') }) {
                     alt=""
                     width={112}
                     height={114}
-                    style={{ width: 27.557, height: 28 }}
+                    style={{ width: 'var(--award-w, 27.557px)', height: 'var(--award-h, 28px)' }}
                   />
                 )}
                 {st.value && <span className={s.value}>{st.value}</span>}

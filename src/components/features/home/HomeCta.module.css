@@ -6,6 +6,7 @@
   position:relative;height:412px;overflow:hidden;border-radius:36px;corner-shape:var(--k-corner);background:var(--k-lime-300);
 }
 .art{position:absolute;inset:0;pointer-events:none;}
+.card .desktopArt{display:none;}
 .art img{position:absolute;left:calc(50% - 185px);max-width:none;}
 .art .shapes{top:0;width:370px;height:412px;}
 /* The wash (10697:11194): lime-300 from clear, over a 37.65 px background blur. */
@@ -32,4 +33,25 @@
 @media (min-width:768px){
   .section{padding:16px var(--home-gutter,32px) 40px;}
   .card{max-width:var(--home-content,744px);margin:0 auto;}
+}
+
+/* Laptop (D10.3; Figma 10759:6779): warm, 112 above, 140 below; the 1200 x 440
+   card, radius 40, carries Figma's own art (the pattern, the light curve, the
+   smiling clover), held to its right edge; the words 88 in and 91 down, left:
+   Bold 56/62, 20/30, the pill 12 below. */
+@media (min-width:1100px){
+  .section{padding:112px max(var(--home-gutter,40px),calc((100% - var(--home-page,1200px)) / 2)) 140px;overflow:hidden;isolation:isolate;}
+  /* Figma's "Curve edge" (10759:6780): a 2400 x 620 ellipse in the footer's
+     green, 320 below the section, rising behind the card into the footer. */
+  .section::before{
+    content:'';position:absolute;z-index:-1;left:50%;bottom:-320px;width:2400px;height:620px;
+    border-radius:50%;background:var(--k-ref-footer-bg);transform:translateX(-50%);pointer-events:none;
+  }
+  .card{max-width:var(--home-page,1200px);height:440px;border-radius:40px;}
+  .art{display:none;}
+  .card .desktopArt{display:block;position:absolute;top:0;right:0;width:1200px;height:440px;max-width:none;pointer-events:none;}
+  .copy{left:88px;top:91px;width:560px;align-items:flex-start;gap:20px;text-align:left;}
+  .title{font-size:56px;line-height:62px;}
+  .body{font-size:20px;line-height:30px;}
+  .actionRow{padding-top:12px;}
 }

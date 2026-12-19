@@ -30,8 +30,8 @@ export default function FirstSession() {
               alt=""
               width={800}
               height={800}
-              sizes="(min-width: 768px) 560px, 100vw"
-              style={{ width: '100%', height: '170%' }}
+              sizes="(min-width: 1100px) 600px, (min-width: 768px) 560px, 100vw"
+              style={{ width: '100%', height: 'var(--art-h, 170%)' }}
             />
           </div>
           <ol className={s.steps}>

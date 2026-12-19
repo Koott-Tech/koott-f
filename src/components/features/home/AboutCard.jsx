@@ -18,11 +18,11 @@ export default function AboutCard() {
       <div className={s.card}>
         <div className={s.body}>
           <span className={s.iconTile} aria-hidden="true">
-            <Image src="/design/home5/about-clover.svg" alt="" width={31} height={31} style={{ width: 30.508, height: 30.517 }} unoptimized />
+            <Image src="/design/home5/about-clover.svg" alt="" width={31} height={31} style={{ width: 'var(--clover-w, 30.508px)', height: 'var(--clover-h, 30.517px)' }} unoptimized />
           </span>
           <div className={s.text}>
             <p className={s.eyebrow}>{A.eyebrow}</p>
-            <h2 className={s.title} id="home-about">{A.title[0]}<br />{A.title[1]}</h2>
+            <h2 className={s.title} id="home-about">{A.title[0]}{' '}<br className={s.titleBreak} />{A.title[1]}</h2>
           </div>
           <Link className={s.action} href={SITE_PAGES.about.href}>{A.action}</Link>
         </div>
@@ -33,8 +33,8 @@ export default function AboutCard() {
             alt=""
             width={900}
             height={404}
-            sizes="206px"
-            style={{ width: 102.385, height: 94.51 }}
+            sizes="(min-width: 1100px) 600px, 206px"
+            style={{ width: 'var(--photo-w, 102.385px)', height: 'var(--photo-h, 94.51px)' }}
           />
           <figcaption className={s.caption}>{A.caption}</figcaption>
         </figure>
