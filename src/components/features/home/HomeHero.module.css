@@ -55,18 +55,7 @@
   letter-spacing:-.02em;
   --hero-size:36px;--hero-leading:41px;
 }
-/* Every line in one cell: the cell keeps the longest line's box, so a change of
-   line moves nothing. A line too wide for the card is set smaller so it stays on
-   one line (Figtree Regular runs about 0.52 em a letter). */
-.lines{display:grid;width:100%;height:var(--hero-leading);place-items:center;}
-.line{
-  grid-area:1 / 1;white-space:nowrap;
-  font-weight:400;
-  font-size:min(var(--hero-size),calc(100cqi / (var(--chars) * 0.52)));
-  line-height:var(--hero-leading);
-  opacity:0;transition:opacity var(--km-dur-hero-line) var(--km-ease-out);
-}
-.line.isOn{opacity:1;}
+/* The turning line's cell and letters: RollingLine.module.css. */
 .tail{
   font-size:var(--hero-size);font-weight:700;line-height:var(--hero-leading);
 }

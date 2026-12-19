@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom';
 import { act, render, screen } from '@testing-library/react';
 import HomeHero from '@/components/features/home/HomeHero';
+import { ROLL_FROM, ROLL_MS, rollStagger } from '@/components/features/home/RollingLine';
 import RecognisedBy from '@/components/features/home/RecognisedBy';
 import TrustBadges from '@/components/features/home/TrustBadges';
 import {
@@ -64,8 +65,13 @@ describe('HomeHero', () => {
     expect(onLine()).toBe('Feel less anxious');
     act(() => { jest.advanceTimersByTime(HERO_LINE_MS * 4); });
     expect(onLine()).toBe('Stress less');
-    // Only the line on show is read out.
-    expect(document.querySelectorAll('[aria-hidden="true"][style]')).toHaveLength(HERO_LINES.length - 1);
+    // The phrase is read out once, as text; the drawn letters are hidden.
+    const p = document.querySelector('p');
+    const read = [...p.querySelectorAll('span')].filter((n) => !n.closest('[aria-hidden="true"]') && !n.querySelector('span'));
+    expect(read.map((n) => n.textContent)).toEqual(['Stress less', 'with koott']);
+    // A change rolls the letters: the leaving phrase and the next, letter by letter.
+    expect(p.querySelectorAll('[aria-hidden="true"][style*="--chars"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-hero-line="on"] > span')).toHaveLength('Stress less'.length);
     screen.getByRole('button', { name: 'Consult a therapist' }).click();
     expect(onConsult).toHaveBeenCalledTimes(1);
     // The numbers moved to TrustBadges; the pager follows the line.
@@ -77,6 +83,18 @@ describe('HomeHero', () => {
     render(<HomeHero onConsult={() => {}} />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(document.querySelector('p').textContent).toContain('with koott');
+  });
+
+  test('the roll: a phrase lands in about 0.8–0.9 s, letters 20–30 ms apart', () => {
+    HERO_LINES.forEach((line) => {
+      const st = rollStagger(line.length);
+      expect(st).toBeGreaterThanOrEqual(20);
+      expect(st).toBeLessThanOrEqual(30);
+      const total = ROLL_MS + st * (line.length - 1);
+      expect(total).toBeGreaterThanOrEqual(750);
+      expect(total).toBeLessThanOrEqual(950);
+    });
+    expect(ROLL_FROM).toBe('top');
   });
 
   test('reduced motion: the first line stays', () => {
