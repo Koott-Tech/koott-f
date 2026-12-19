@@ -2,7 +2,8 @@
    19 Dec: "limit the snowfall to the hero section"), filling it, over the sky
    and the hills, never in the way of a tap; it fades in. */
 .snow{
-  position:absolute;inset:0;color:var(--k-neutral-0);width:100%;height:100%;z-index:0;pointer-events:none;
+  /* Over the words and the button too (user, 19 Dec: "snow can go over the button"); taps pass straight through. */
+  position:absolute;inset:0;color:var(--k-neutral-0);width:100%;height:100%;z-index:2;pointer-events:none;
   animation:snowIn 1.6s var(--km-ease-out) both;
 }
 @keyframes snowIn{from{opacity:0;}}
