@@ -305,8 +305,3 @@
   }
 }
 
-/* Immersive (user, 19 Dec): the sky card runs the full width of the screen at
-   every size, edge to edge with no side gutters, keeping Figma's rounded
-   corners on all four sides (the top two show just under the bar). Last in
-   the file so it outweighs the gutters set per size above. */
-.hero{padding-left:0;padding-right:0;max-width:none;}
