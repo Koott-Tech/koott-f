@@ -6,15 +6,17 @@
  * 7981:20859 / 8012:21196. It was profile2/TherapistProfile2 with its injected
  * PROFILE2_CSS; it now reads TherapistProfile.module.css and the tokens.
  *
- *   hero          back and share, the clover-and-wordmark watermark in glass, the 150 px photo on its
- *                 story ring, name and role; the REG. NO band (not drawn without
- *                 a number)
+ *   hero          back and share, the old koott logo in glass behind the photo (Figma 10707:21606,
+ *                 which is also the "koott" watermark), the 150 px photo on its story
+ *                 ring (always turning, D11.3), name and role; the REG. NO band (not
+ *                 drawn without a number)
  *   tabs          Overview / About / Media: a tap scrolls to the section, and
  *                 the tab follows the section being read (Availability went in
  *                 the 18 Dec update, P3; the Book bar carries the next time)
  *   Overview      audio intro, Experience and Starts from, Speaks, the concern
- *                 lines, Can help you with (Individual / Couple / Sexual / Child),
- *                 Approaches I use, Qualifications, How you can meet
+ *                 lines, Can help you with (the record's therapy_kinds of Individual /
+ *                 Couple / Sexual / Child, its concerns as chips), Approaches I use,
+ *                 Qualifications (the college fields and the registration), How you can meet
  *   About         About {first}, See how {first} works, You might be wondering
  *   Media         Articles / Videos / Podcasts (hidden with none)
  *   book bar      the next free time as the card's AvailabilityLine writes it, and
@@ -44,8 +46,8 @@ import { track } from '@/analytics';
 import ConcernSheet from './ConcernSheet';
 import IntroPlayer from './IntroPlayer';
 import {
-  asList, bookUrl, concernLabel, concernLines, durationOf, faqs as faqsOf, firstNameOf, helpSegments, initials,
-  meetModes, nameOf, photoOf, qualifications, startsFrom,
+  asList, bookUrl, concernLabel, concernLines, councilOf, durationOf, faqs as faqsOf, firstNameOf, initials,
+  kindSegments, meetModes, nameOf, photoOf, qualifications, startsFrom,
 } from './profileData';
 import { markSeen, storyId, useStoriesSeen } from './storiesSeen';
 import { isStuckEntry, useStuck } from '@/lib/useStuck';
@@ -178,8 +180,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
   }, [t?.id, kind, days, bookable]);
 
   /* ── what the record holds; anything empty hides its block ── */
-  const expertise = asList(d.area_of_expertise);
-  const segments = helpSegments(expertise, { psychiatrist });
+  const segments = kindSegments(d, { psychiatrist });
   const shownSegment = segments.find((s) => s.key === segment) || segments[0] || null;
   const segItems = shownSegment?.items || [];
   const chips = allChips ? segItems : segItems.slice(0, CHIPS_SHOWN);
@@ -195,6 +196,7 @@ export default function TherapistProfile({ therapist, bookHref }) {
   const approaches = Array.isArray(d.approaches) ? d.approaches : [];
   const shownApproaches = allApproaches ? approaches : approaches.slice(0, APPROACHES_SHOWN);
   const reg = String(d.registration_number || d.reg_no || '').trim();
+  const council = councilOf(reg);
   const voice = d.voice_intro_url || VOICE_PLACEHOLDER;
 
   /* Real media first; the demo set only fills what is empty. */
@@ -305,12 +307,12 @@ export default function TherapistProfile({ therapist, bookHref }) {
   /* Booking opens on the date step (P3): the Book bar, its time, the story viewer's Book. */
   const book = (to = dateHref) => openBooking(router, to);
 
-  /* ── the photo on its ring ── */
-  const ringState = !hasStories || seen ? 'still' : 'turning';
+  /* ── the photo on its ring: Figma's conic ring turns slowly for everyone (D11.3);
+     only the gradient layer turns, never the photo; still under reduced motion. ── */
   const portrait = (
-    <span className={styles.avatar} data-ring={ringState}>
+    <span className={styles.avatar} data-ring="turning">
       <span className={styles.ring} aria-hidden="true">
-        <span className={clsx(styles.ringTurn, ringState === 'turning' && 'km-loop-ring')} />
+        <span className={clsx(styles.ringTurn, 'km-loop-ring')} />
       </span>
       <span className={styles.photo}>
         {photo
@@ -337,8 +339,10 @@ export default function TherapistProfile({ therapist, bookHref }) {
 
           <header className={styles.hero}>
             <div className={styles.portrait}>
+              {/* Figma 10707:21606 as Figma renders it (letter shapes, 10% fill, 12% edge,
+                  glass and shadows): the old koott logo, its "o" behind the photo. */}
               <span className={styles.watermark} aria-hidden="true">
-                <img src="/design/profile3/watermark.svg" alt="" style={{ width: 468.365, height: 357.749 }} />
+                <img src="/design/profile3/old-logo-watermark.webp" alt="" style={{ width: 402, height: 358 }} />
               </span>
               {hasStories ? (
                 <button type="button" className={styles.avatarOpen} onClick={() => setViewer({ mode: 'story', start: 0 })}
@@ -467,12 +471,12 @@ export default function TherapistProfile({ therapist, bookHref }) {
               </section>
             )}
 
-            {quals.length > 0 && (
-              <section className={styles.block}>
+            {(quals.length > 0 || reg) && (
+              <section className={styles.block} data-qualifications="">
                 <Head>Qualifications</Head>
                 <ul className={styles.rows}>
                   {quals.map((q) => (
-                    <li className={styles.row} key={q.title}>
+                    <li className={styles.row} key={`${q.title}-${q.sub}`}>
                       <span className={styles.rowIcon}><img src="/design/profile3/qual-cap.svg" alt="" style={{ width: 20, height: 20 }} /></span>
                       <span className={styles.rowText}>
                         <span className={styles.rowTitle}>{q.title}</span>
@@ -480,6 +484,15 @@ export default function TherapistProfile({ therapist, bookHref }) {
                       </span>
                     </li>
                   ))}
+                  {reg && (
+                    <li className={styles.row}>
+                      <span className={styles.rowIcon}><img src="/design/profile3/qual-verified.svg" alt="" style={{ width: 20, height: 20 }} /></span>
+                      <span className={styles.rowText}>
+                        <span className={styles.rowTitle}>{council}</span>
+                        <span className={styles.rowSub}>Reg. no {reg} · verified</span>
+                      </span>
+                    </li>
+                  )}
                 </ul>
               </section>
             )}

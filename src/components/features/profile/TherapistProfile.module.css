@@ -104,18 +104,28 @@
 .pillInitials { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-k-full); background: var(--k-warm-neutral-100); font-size: 11px; font-weight: 600; }
 
 /* ── hero: watermark, the 150 photo, name and role, the REG. NO band ── */
-.hero { display: flex; flex-direction: column; align-items: center; }
+.hero { display: flex; flex-direction: column; align-items: center; isolation: isolate; }
 .portrait { position: relative; display: flex; justify-content: center; width: 100%; height: 150px; }
+/* D11.3: the old koott logo, Figma 10707:21606 (letter shapes, fill 10%, edge 12%,
+   GLASS r118 and five grey shadows), is the hero's "koott" watermark, its "o"
+   ring behind the photo. The glass has no SVG or CSS form, so this is Figma's
+   own render of the group over the page's warm-light, framed as "Avatar +
+   watermark" 10707:21605 (402 wide, the photo centred at its top). It sits under
+   the name, role and band (z -1 in the hero), and its foot fades out so it
+   melts into the white card from 1024. */
 .watermark {
   position: absolute;
+  z-index: -1;
   left: 50%;
-  top: 13.28px;
-  width: 333px;
-  height: 108.774px;
+  top: -1.22px; /* the export's top: the group's glass box, 14.5 above its 13.28 */
+  width: 402px;
+  height: 358px;
   transform: translateX(-50%);
   pointer-events: none;
+  -webkit-mask: linear-gradient(180deg, #000 70%, transparent 100%);
+  mask: linear-gradient(180deg, #000 70%, transparent 100%);
 }
-.watermark img { position: absolute; left: -67.7px; top: -14.5px; max-width: none; }
+.watermark img { max-width: none; }
 .avatarOpen { position: relative; display: block; border-radius: var(--radius-k-full); -webkit-tap-highlight-color: transparent; }
 .avatar {
   position: relative;
@@ -131,10 +141,11 @@
   overflow: hidden;
   isolation: isolate;
 }
-/* The ring: Figma's mint → lime → yellow → amber (--k-gradient-ring, D3.2 P2),
-   turning once per 8 s (km-loop-ring) while there are stories not yet watched;
-   warm grey and still once all are, or with none, and still under reduced
-   motion (motion.css). Only the gradient layer turns (transform), under a 4 px mask. */
+/* The ring: Figma 10707:21614's 4 px angular stroke, lime #b4e655 13.2% → mint
+   #84dba9 41.6% → lime 63.3% → amber #ffcb6b 84.3% (the seam at 0/100% is the
+   amber→lime blend there), turning once per 8 s (km-loop-ring) for every
+   therapist (D11.3), still under reduced motion (motion.css). Only the gradient
+   layer turns (transform), under a 4 px mask; the photo stays put. */
 .ring {
   position: absolute;
   inset: 0;
@@ -148,10 +159,8 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-k-full);
-  background: var(--k-gradient-ring);
-  opacity: 0;
+  background: conic-gradient(#d6da5f 0%, var(--k-lime-400) 13.2%, #84dba9 41.6%, var(--k-lime-400) 63.3%, var(--k-ring-amber) 84.3%, #d6da5f 100%);
 }
-[data-ring='turning'] .ringTurn { opacity: 1; }
 .photo {
   position: relative;
   display: flex;
@@ -252,9 +261,8 @@
   box-shadow: var(--k-ref-pill-shadow);
 }
 .meetPlay {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   flex: none;
   width: 42px;
   height: 42px;
@@ -262,7 +270,33 @@
   background: linear-gradient(180deg, var(--k-neutral-0) 0%, var(--k-ref-play-shade) 100%);
   border: 1px solid var(--k-ref-play-edge);
   color: var(--color-k-text-on-brand);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--km-dur-press) var(--km-ease-out);
 }
+/* D11.3: the listing card's play / pause (TherapistCard): while it plays the
+   gradient turns over (play-shade → white, cross-faded in on ::before) and the
+   play icon turns out as the pause turns in. No progress ring here. */
+.meetPlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--k-ref-play-shade) 0%, var(--k-neutral-0) 100%);
+  opacity: 0;
+  transition: opacity 400ms var(--km-ease-hover);
+}
+.meetPlay[aria-pressed='true']::before { opacity: 1; }
+.meetPlay:active { transform: scale(.92); }
+.meetIcon {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  display: flex;
+  transition: opacity 260ms var(--km-ease-hover), transform 360ms var(--km-ease-out);
+}
+.meetIconPause { opacity: 0; transform: scale(.6) rotate(-45deg); }
+.meetPlay[aria-pressed='true'] .meetIconPlay { opacity: 0; transform: scale(.6) rotate(45deg); }
+.meetPlay[aria-pressed='true'] .meetIconPause { opacity: 1; transform: none; }
 .wave { display: flex; flex: 1 1 0; min-width: 0; align-items: center; gap: var(--spacing-k-4); height: 16px; overflow: hidden; }
 .wave i { flex: none; width: 3px; border-radius: var(--radius-k-full); background: var(--k-ref-wave-rest); }
 .wave i[data-on='true'] { background: var(--k-ref-wave-played); }
@@ -476,10 +510,11 @@
   width: 100%;
   max-width: var(--w);
   padding: 18px 22px calc(18px + env(safe-area-inset-bottom, 0px));
-  /* P4: white at 82%, blur(20px) saturate(1.6), a hairline on top. */
-  background: var(--k-glass-bar-bg);
-  backdrop-filter: var(--k-glass-bar-filter);
-  -webkit-backdrop-filter: var(--k-glass-bar-filter);
+  /* D11.3 (the user's ask, beyond Figma's 50% white / blur 39.7): more frosted and
+     closer to white, white at 86% over a strong blur and saturate, a hairline on top. */
+  background: rgba(255, 255, 255, .86);
+  backdrop-filter: blur(32px) saturate(1.8);
+  -webkit-backdrop-filter: blur(32px) saturate(1.8);
   border-top: 1px solid var(--line);
   /* Held still while the page changes (D1.4; app/motion.css). On the glass itself,
      not .bookbar: a named element is a backdrop root for what is inside it. */
@@ -534,6 +569,7 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
   .tabs,
   .segThumb,
   .moreRound img { transition: none; }
+  .meetIcon { transition-property: opacity; transform: none !important; }
   .pill { transition-property: opacity; transform: none; }
   .tabInd { transition-property: opacity; }
 }

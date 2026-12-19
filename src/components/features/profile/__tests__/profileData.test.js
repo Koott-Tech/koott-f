@@ -1,5 +1,5 @@
 import {
-  bookUrl, clock, concernLines, durationOf, faqs, firstNameOf, helpSegments, meetModes, qualifications, segmentOf, startsFrom,
+  bookUrl, clock, concernLines, councilOf, durationOf, faqs, firstNameOf, helpSegments, kindSegments, meetModes, qualifications, segmentOf, startsFrom,
 } from '../profileData';
 import { CANCELLATION_RULE } from '@/lib/policy';
 
@@ -119,5 +119,40 @@ describe('firstNameOf (P5)', () => {
   it('reads first_name/last_name and falls back to "them"', () => {
     expect(firstNameOf({ first_name: 'Dr.', last_name: 'Asha Pillai' })).toBe('Asha');
     expect(firstNameOf({})).toBe('them');
+  });
+});
+
+describe('D11.3: kindSegments, qualifications and councilOf', () => {
+  const d = { concerns: ['anxiety-disorders', 'relationship-skills', 'parenting-concerns'], therapy_kinds: ['couple', 'individual', 'child', 'sexual'] };
+
+  it('only the kinds offered, in Figma order; Individual has every concern, a kind its own or else all', () => {
+    const got = kindSegments(d);
+    expect(got.map((s) => s.key)).toEqual(['individual', 'couple', 'sexual', 'child']);
+    expect(got[0].items).toEqual(d.concerns);
+    expect(got[1].items).toEqual(['relationship-skills']);
+    expect(got[2].items).toEqual(d.concerns); // nothing sexual listed: all of them
+    expect(got[3].items).toEqual(['parenting-concerns']);
+  });
+
+  it('without therapy_kinds falls back to the grouping; without concerns there is nothing', () => {
+    expect(kindSegments({ area_of_expertise: ['anxiety', 'relationships'] }).map((s) => s.key)).toEqual(['individual', 'couple']);
+    expect(kindSegments({ therapy_kinds: ['individual'] })).toEqual([]);
+  });
+
+  it('splits "<degree> – <college>", highest first, and hides empty fields', () => {
+    expect(qualifications({
+      ug_college: 'B.Sc. Psychology – Kannur University', phd_college: 'PhD in Psychology – CHRIST University', pg_college: '',
+    })).toEqual([
+      { title: 'PhD in Psychology', sub: 'CHRIST University' },
+      { title: 'B.Sc. Psychology', sub: 'Kannur University' },
+    ]);
+  });
+
+  it('names the council from the number', () => {
+    expect(councilOf('A41893')).toBe('Rehabilitation Council of India');
+    expect(councilOf('RCI A41117')).toBe('Rehabilitation Council of India');
+    expect(councilOf('TCMC 48215')).toBe('Travancore-Cochin Medical Council');
+    expect(councilOf('KMC90539')).toBe('Kerala Medical Council');
+    expect(councilOf('')).toBe('');
   });
 });

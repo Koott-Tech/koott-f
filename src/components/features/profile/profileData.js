@@ -70,9 +70,11 @@ export function meetModes(d) {
  * Individual.
  */
 const SEGMENT_OF = {
-  couple: ['relationships', 'couples', 'couple', 'marriage', 'marital', 'separation', 'divorce', 'family-conflict', 'premarital', 'infidelity'],
-  sexual: ['sexual-health', 'intimacy', 'sexual-dysfunctions', 'sexuality', 'lgbtq', 'lgbtqia', 'gender-identity'],
-  child: ['child-adolescent', 'parenting', 'adhd', 'learning-academic', 'child-behaviour', 'child-behavior', 'exam-stress', 'bullying', 'screen-time', 'autism', 'adolescent'],
+  couple: ['relationships', 'couples', 'couple', 'marriage', 'marital', 'separation', 'divorce', 'family-conflict', 'premarital', 'infidelity',
+    'relationship-skills', 'communication-skills'],
+  sexual: ['sexual-health', 'intimacy', 'sexual-dysfunctions', 'sexuality', 'lgbtq', 'lgbtqia', 'gender-identity', 'lgbtqia-concerns'],
+  child: ['child-adolescent', 'parenting', 'adhd', 'learning-academic', 'child-behaviour', 'child-behavior', 'exam-stress', 'bullying', 'screen-time', 'autism', 'adolescent',
+    'parenting-concerns', 'academic-concerns'],
 };
 export const HELP_SEGMENTS = [
   { key: 'individual', label: 'Individual' },
@@ -100,6 +102,31 @@ export function helpSegments(expertise, { psychiatrist = false } = {}) {
   return HELP_SEGMENTS.filter((s) => groups[s.key].length).map((s) => ({ ...s, items: groups[s.key] }));
 }
 
+/**
+ * D11.3: the segments from the record's own therapy_kinds (koott-b, a subset of
+ * individual, couple, sexual, child), in Figma's order, only the kinds offered.
+ * The chips are the record's concerns (Concerns-list values, most central first;
+ * area_of_expertise on an older record). Individual lists them all; another kind
+ * lists the concerns that fall in it, or all of them when none does. A record
+ * without therapy_kinds keeps the grouping above (helpSegments).
+ */
+export function kindSegments(d, { psychiatrist = false } = {}) {
+  const offered = new Set(asList(d?.therapy_kinds).map((k) => k.toLowerCase()));
+  const concerns = concernsOf(d);
+  if (!offered.size) return helpSegments(concerns, { psychiatrist });
+  if (!concerns.length) return [];
+  return HELP_SEGMENTS.filter((s) => offered.has(s.key)).map((s) => {
+    const own = s.key === 'individual' ? concerns : concerns.filter((c) => segmentOf(c) === s.key);
+    return { ...s, items: own.length ? own : concerns };
+  });
+}
+
+/** The record's concerns, most central first: koott-b `concerns`, else area_of_expertise. */
+export function concernsOf(d) {
+  const own = asList(d?.concerns);
+  return own.length ? own : asList(d?.area_of_expertise);
+}
+
 /* ── "Concerns I can help you with" ── */
 
 /**
@@ -110,7 +137,7 @@ export function concernLines(d) {
   const rows = (Array.isArray(d?.concern_lines) ? d.concern_lines : [])
     .filter((r) => r && String(r.line || '').trim())
     .map((r) => ({ condition: String(r.condition || '').toLowerCase(), line: String(r.line).trim() }));
-  const order = asList(d?.area_of_expertise).map((c) => c.toLowerCase());
+  const order = concernsOf(d).map((c) => c.toLowerCase());
   const rank = (c) => { const i = order.indexOf(c); return i < 0 ? order.length : i; };
   return rows.map((r, i) => ({ ...r, i })).sort((a, b) => (rank(a.condition) - rank(b.condition)) || (a.i - b.i))
     .map(({ condition, line }) => ({ condition, line }));
@@ -133,11 +160,38 @@ export function startsFrom({ packages = [], price, bookable = true } = {}) {
 
 /* ── the record's text blocks ── */
 
+/**
+ * The degrees, highest first, as Figma's rows ("M.Phil in Clinical Psychology" over
+ * "NIMHANS, Bengaluru"). koott-b writes each college field as "<degree> – <college>";
+ * a value without that dash keeps the level as its title and the text under it.
+ * Empty fields have no row.
+ */
+const DEGREE_SPLIT = /\s+[–—-]\s+/;
 export function qualifications(d) {
   return [
     ['Doctorate', d?.phd_college], ['M.Phil', d?.mphil_college],
     ['Post-graduation', d?.pg_college], ['Graduation', d?.ug_college],
-  ].filter(([, v]) => v && String(v).trim()).map(([title, sub]) => ({ title, sub: String(sub).trim() }));
+  ].filter(([, v]) => v && String(v).trim()).map(([level, v]) => {
+    const text = String(v).trim();
+    const at = text.search(DEGREE_SPLIT);
+    if (at <= 0) return { title: level, sub: text };
+    const sub = text.slice(at).replace(DEGREE_SPLIT, '').trim();
+    return sub ? { title: text.slice(0, at).trim(), sub } : { title: level, sub: text };
+  });
+}
+
+/**
+ * The council a registration number belongs to, for the Qualifications row
+ * (Figma: "Kerala Medical Council" / "Reg. no KMC90539 · verified"): RCI numbers
+ * are A + digits (or carry "RCI"), TCMC and KMC are the Kerala medical councils.
+ */
+export function councilOf(reg) {
+  const r = String(reg || '').trim().toUpperCase();
+  if (!r) return '';
+  if (/^RCI\b/.test(r) || /^A\d+$/.test(r)) return 'Rehabilitation Council of India';
+  if (/^TCMC\b/.test(r)) return 'Travancore-Cochin Medical Council';
+  if (/^KMC/.test(r)) return 'Kerala Medical Council';
+  return 'Registration';
 }
 
 /**

@@ -2,13 +2,15 @@
 
 /**
  * The profile's audio intro (story 3.2, requirement 7; Figma 7858:80652 "Meet
- * wrap"): a white pill with the glass play button, 45 waveform bars that fill as
+ * wrap"): a white pill with the glass play button (D11.3: the listing card's icon
+ * swap and turned-over gradient while it plays), 45 waveform bars that fill as
  * the clip plays, and its length read from the file; under it the "Hear {first}"
  * tab. It plays through the shared useIntroAudio, so starting it stops any other
  * intro on the page (and the other way round).
  */
 
 import { useEffect, useRef, useState } from 'react';
+import clsx from 'clsx';
 import { useIntroAudio } from '@/components/composites/VoiceRing/introAudio';
 import { WAVE, clock } from './profileData';
 import styles from './TherapistProfile.module.css';
@@ -44,9 +46,13 @@ export function IntroPlayer({ src, first }) {
       <div className={styles.meetPill}>
         <button type="button" className={styles.meetPlay} onClick={toggle}
           aria-label={playing ? `Pause ${first}'s voice intro` : `Play ${first}'s voice intro`} aria-pressed={playing}>
-          {playing
-            ? <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="M5.5 3.5h2.4v11H5.5zM10.1 3.5h2.4v11h-2.4z" fill="currentColor" /></svg>
-            : <img src="/design/profile3/play-audio.svg" alt="" style={{ width: 18, height: 18 }} />}
+          {/* D11.3: both icons stay drawn and swap with a turn, as on the listing card. */}
+          <span className={clsx(styles.meetIcon, styles.meetIconPlay)} aria-hidden="true">
+            <img src="/design/profile3/play-audio.svg" alt="" style={{ width: 18, height: 18 }} />
+          </span>
+          <span className={clsx(styles.meetIcon, styles.meetIconPause)} aria-hidden="true">
+            <img src="/design/card2/pause.svg" alt="" style={{ width: 18, height: 18 }} />
+          </span>
         </button>
         <div className={styles.wave} ref={bars} aria-hidden="true">
           {WAVE.map((h, i) => (

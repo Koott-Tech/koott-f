@@ -47,31 +47,27 @@ beforeEach(() => { window.localStorage.clear(); });
 const ring = (container) => container.querySelector('[data-ring]').getAttribute('data-ring');
 
 describe('the ring', () => {
-  it('with no stories: still, and the photo opens nothing', async () => {
+  it('turns for everyone (D11.3); with no stories the photo opens nothing', async () => {
     global.fetch = fakeFetch({ index: 1 }); // index 1: the demo gives nothing
     const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" />);
     await waitFor(() => expect(screen.getByText('Reg. No: RCI A41117')).toBeInTheDocument());
-    expect(ring(container)).toBe('still');
+    expect(ring(container)).toBe('turning');
+    expect(container.querySelector('[data-ring] .km-loop-ring')).not.toBeNull();
     expect(screen.queryByRole('button', { name: "Watch Meera's story" })).toBeNull();
   });
 
-  it('with stories: turns; once every story is watched it is still, and stays so on the next visit', async () => {
+  it('with stories: the photo opens them, and keeps turning once all are watched', async () => {
     global.fetch = fakeFetch({ index: 0 }); // index 0: four demo stories
-    const { container, unmount } = render(<TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" />);
+    const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" />);
     const open = await screen.findByRole('button', { name: "Watch Meera's story" });
-    expect(ring(container)).toBe('turning');
+    expect(open).toHaveAttribute('data-stories', 'new');
 
     fireEvent.click(open);
     const viewer = await screen.findByRole('dialog', { name: 'Meera Nair — story' });
     expect(within(viewer).getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
     for (let i = 0; i < 3; i += 1) fireEvent.keyDown(window, { key: 'ArrowRight' });
-    await waitFor(() => expect(ring(container)).toBe('still'));
-    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY))['meera-nair']).toHaveLength(4);
-    unmount();
-
-    const again = render(<TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" />);
-    await screen.findByRole('button', { name: "Watch Meera's story" });
-    expect(ring(again.container)).toBe('still');
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY))['meera-nair']).toHaveLength(4));
+    expect(ring(container)).toBe('turning');
   });
 });
 
@@ -124,6 +120,41 @@ describe('Overview', () => {
     render(<TherapistProfile therapist={{ ...RECORD, area_of_expertise: ['anxiety', 'sleep'] }} bookHref="/book/meera-nair" />);
     await screen.findByText('Reg. No: RCI A41117');
     expect(screen.queryByRole('group', { name: 'Kind of session' })).toBeNull();
+  });
+});
+
+describe('D11.3 record fields', () => {
+  it('Can help: the switch holds only the therapy_kinds offered, in Figma order, over the concerns', async () => {
+    const rec = { ...RECORD, area_of_expertise: [], concerns: ['anxiety-disorders', 'relationship-skills', 'sexual-dysfunctions'], therapy_kinds: ['sexual', 'individual', 'couple'] };
+    global.fetch = fakeFetch({ extra: { area_of_expertise: [], concerns: rec.concerns, therapy_kinds: rec.therapy_kinds } });
+    render(<TherapistProfile therapist={rec} bookHref="/book/meera-nair" />);
+    const group = await screen.findByRole('group', { name: 'Kind of session' });
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Individual', 'Couple', 'Sexual']);
+    expect(screen.getByRole('button', { name: /^Anxiety disorders/ })).toBeInTheDocument();
+    fireEvent.click(within(group).getByRole('button', { name: 'Couple' }));
+    expect(screen.queryByRole('button', { name: /^Anxiety disorders/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Relationship skills/ })).toBeInTheDocument();
+  });
+
+  it('Qualifications: a row per college field (degree over college), empty ones hidden, then the registration', async () => {
+    global.fetch = fakeFetch({ extra: { registration_number: 'A41893', mphil_college: 'M.Phil in Clinical Psychology – NIMHANS, Bengaluru', ug_college: '', phd_college: null } });
+    const { container } = render(<TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" />);
+    await screen.findByText('M.Phil in Clinical Psychology');
+    const block = container.querySelector('[data-qualifications]');
+    expect(within(block).getByText('NIMHANS, Bengaluru')).toBeInTheDocument();
+    expect(within(block).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(block).getByText('Rehabilitation Council of India')).toBeInTheDocument();
+    expect(within(block).getByText('Reg. no A41893 · verified')).toBeInTheDocument();
+    expect(screen.getByText('Reg. No: A41893')).toBeInTheDocument();
+  });
+
+  it('play turns into pause and back', async () => {
+    global.fetch = fakeFetch();
+    render(<TherapistProfile therapist={RECORD} bookHref="/book/meera-nair" />);
+    const play = screen.getByRole('button', { name: "Play Meera's voice intro" });
+    expect(play).toHaveAttribute('aria-pressed', 'false');
+    await act(async () => { fireEvent.click(play); });
+    expect(await screen.findByRole('button', { name: "Pause Meera's voice intro" })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
