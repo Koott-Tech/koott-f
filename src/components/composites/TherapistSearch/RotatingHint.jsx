@@ -19,7 +19,7 @@ import s from './RotatingHint.module.css';
 
 export const HINT_LEAD = 'Search for';
 export const HINT_WORDS = ['therapists', 'concerns', 'conditions', 'feelings', 'experts'];
-export const HINT_EVERY_MS = 2500;
+export const HINT_EVERY_MS = 3200; // a calmer pace to go with the slower turn (user, 19 Dec; was 2500)
 
 export function RotatingHint({ lead = HINT_LEAD, words = HINT_WORDS, className }) {
   const [step, setStep] = useState(0);

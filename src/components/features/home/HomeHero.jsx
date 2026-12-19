@@ -82,7 +82,7 @@ export function useHeroEntrance() {
   return phase;
 }
 
-/** The Christmas layer: a dusk tint, a few soft stars, snowy hills with warm lights. Drawn always, shown by CSS in season. */
+/** The Christmas layer: a dusk tint, a few soft stars, snowy hills (no window lights: user, 19 Dec). Drawn always, shown by CSS in season. */
 function Festive() {
   return (
     <div className={s.festive} aria-hidden="true">
@@ -102,9 +102,6 @@ function Festive() {
         <path d="M0 64C48 40 92 36 140 52s92 22 140 4 86-26 120-16v80H0Z" fill="url(#k-hill-far)" />
         <path d="M0 88c52-22 106-26 160-12s104 18 150 2 66-14 90-8v50H0Z" fill="url(#k-hill-near)" />
       </svg>
-      <span className={s.lights}>
-        {[0, 1, 2, 3, 4, 5].map((n) => <i key={n} />)}
-      </span>
     </div>
   );
 }

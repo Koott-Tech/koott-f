@@ -7,10 +7,10 @@
 .slot { display: inline-grid; }
 .word { grid-area: 1 / 1; justify-self: start; }
 .word.isEntering {
-  animation: hint-in calc(var(--km-dur-enter) * 2) var(--km-ease-out) both;
+  animation: hint-in 800ms var(--km-ease-out) both; /* slower, softer (user, 19 Dec; was 480 ms) */
 }
 .word.isLeaving {
-  animation: hint-out calc(var(--km-dur-exit) * 2) var(--km-ease-out) both;
+  animation: hint-out 560ms var(--km-ease-in-out) both; /* was 300 ms */
 }
 @keyframes hint-in { from { opacity: 0; transform: translate3d(0, 6px, 0); filter: blur(3px); } }
 @keyframes hint-out { to { opacity: 0; transform: translate3d(0, -6px, 0); filter: blur(3px); } }

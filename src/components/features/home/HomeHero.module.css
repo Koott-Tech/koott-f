@@ -66,18 +66,6 @@
 .farTop{stop-color:#e9eef8;}.farFoot{stop-color:#d5deef;}
 .nearTop{stop-color:#fbfcff;}.nearFoot{stop-color:#e6ecf6;}
 .hills{position:absolute;left:0;bottom:0;width:100%;height:96px;display:block;}
-.lights{position:absolute;left:0;right:0;bottom:0;height:96px;}
-.lights i{
-  position:absolute;width:5px;height:5px;border-radius:50%;
-  background:#ffd79a;box-shadow:0 0 6px 2px rgb(255 196 120 / .75);
-  animation:twinkle 3.2s ease-in-out infinite alternate;
-}
-.lights i:nth-child(1){left:14%;bottom:30px;animation-delay:-.4s;}
-.lights i:nth-child(2){left:22%;bottom:24px;animation-delay:-1.6s;}
-.lights i:nth-child(3){left:47%;bottom:20px;animation-delay:-.9s;}
-.lights i:nth-child(4){left:71%;bottom:34px;animation-delay:-2.2s;}
-.lights i:nth-child(5){left:78%;bottom:27px;animation-delay:-1.1s;}
-.lights i:nth-child(6){left:90%;bottom:40px;animation-delay:-2.8s;width:4px;height:4px;}
 @keyframes twinkle{from{opacity:.55;}to{opacity:1;}}
 
 /* Santa's flight (Christmas only): .santa is a card-wide track that carries
@@ -216,7 +204,7 @@
   .consult{transition:none;}
   .consult:active{transform:none;}
   .dot,.dot::before,.dot::after,.dotBar{transition-property:background-color;}
-  .drift,.clouds,.stars,.lights i{animation:none;}
+  .drift,.clouds,.stars{animation:none;}
 }
 
 /* ── The entrance (D11.2, after hinge.co): html[data-k-hero-enter] is 'wait'
@@ -244,7 +232,7 @@
 :global(html[data-k-hero-enter="wait"]) .h1,
 :global(html[data-k-hero-enter="wait"]) .actions,
 :global(html[data-k-hero-enter="wait"]) .find{animation-play-state:paused;}
-@keyframes heroWindow{from{clip-path:inset(7% 9% 7% 9% round 40px);}to{clip-path:inset(0 round var(--hero-radius,24px));}}
+@keyframes heroWindow{from{clip-path:inset(7% 9% 7% 9% round 40px);}to{clip-path:inset(0 round 0 0 var(--hero-radius,24px) var(--hero-radius,24px));}}
 @keyframes heroMedia{from{opacity:0;transform:scale(1.08);filter:blur(8px);}}
 @keyframes heroLine{from{transform:translate3d(0,105%,0);}}
 @keyframes heroSoft{from{opacity:0;transform:translate3d(0,10px,0);}}
@@ -276,7 +264,7 @@
   .hero{max-width:none;padding:8px 16px 0;}
   .card{height:640px;--hero-radius:40px;}
   .drift .photo{top:0;height:100%;object-position:50% 50%;}
-  .hills,.lights{height:140px;}
+  .hills{height:140px;}
   .copy{top:125.5px;width:min(1100px,calc(100% - 64px));}
   .body{margin-top:26px;gap:26px;}
   .h1{
@@ -316,3 +304,10 @@
     font:inherit;font-size:14px;font-weight:500;line-height:normal;color:var(--k-neutral-900);cursor:pointer;
   }
 }
+
+/* Immersive (user, 19 Dec): the sky card runs the full width of the screen at
+   every size, edge to edge with no side gutters, square at the top under the
+   bar and rounded only at its foot. Last in the file so it outweighs the
+   gutters set per size above. */
+.hero{padding-left:0;padding-right:0;max-width:none;}
+.card{border-radius:0 0 var(--hero-radius) var(--hero-radius);}
