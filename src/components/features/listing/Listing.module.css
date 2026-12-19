@@ -22,7 +22,7 @@
 
 /* A band that is white to the window's edges, though the page is a column. */
 .bar,
-.chipRow {
+.finder {
   background: var(--k-neutral-0);
   box-shadow: 0 0 0 100vmax var(--k-neutral-0);
   clip-path: inset(0 -100vmax);
@@ -92,20 +92,68 @@
 }
 .searchText[data-empty] { color: var(--color-k-text-tertiary); }
 
-/* ── the chip row (Figma 10213:7186), sticky under the bar. Its scroller pads
-      the chips 16 in: the row reaches 16 past the column, so the first chip
-      lines up with the search and the chips scroll out past the gutter. ── */
-.chipRow {
+/* ── the search and the chip row (Figma 10213:7186; D11.5 Figma 10707:13173),
+      sticky together under the bar on solid white. The chips' scroller pads
+      them 16 in: the row reaches 16 past the column, so the first chip lines up
+      with the search and the chips scroll out past the gutter. ── */
+.finder {
   position: sticky;
   top: var(--listing-bar);
   z-index: 10;
+  transition: clip-path var(--km-dur-enter) var(--km-ease-out);
+}
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0px;
+  column-gap: 0;
+  align-items: center;
+  transition: grid-template-columns var(--km-dur-enter) var(--km-ease-out), column-gap var(--km-dur-enter) var(--km-ease-out);
+}
+.chipRow {
   margin-inline: calc(-1 * var(--spacing-k-16));
+  transition: opacity var(--km-dur-enter) var(--km-ease-out), transform var(--km-dur-enter) var(--km-ease-out), visibility 0s;
+}
+/* The folded band (D11.5, Figma 10707:13454; lib/useFinderFold sets
+   data-folded and --finder-fold): its place in the page never changes, its
+   foot is clipped away, the chips fade up out of sight, and the search makes a
+   48 px column, 12 apart, for the round filter button. Below 1100 only. */
+.foldButton {
+  justify-self: end;
+  opacity: 0;
+  transform: scale(0.9);
+  visibility: hidden;
+  transition: opacity var(--km-dur-exit) var(--km-ease-out), transform var(--km-dur-exit) var(--km-ease-out), visibility 0s linear var(--km-dur-exit);
+}
+@media (max-width: 1099.98px) {
+  .finder[data-folded] { clip-path: inset(0 -100vmax var(--finder-fold, 0px) -100vmax); }
+  .finder[data-folded] .search { grid-template-columns: minmax(0, 1fr) 48px; column-gap: 12px; }
+  .finder[data-folded] .foldButton {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition: opacity var(--km-dur-enter) var(--km-ease-out), transform var(--km-dur-enter) var(--km-ease-out), visibility 0s;
+  }
+  .finder[data-folded] .chipRow {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+    visibility: hidden;
+    transition: opacity var(--km-dur-exit) var(--km-ease-out), transform var(--km-dur-exit) var(--km-ease-out), visibility 0s linear var(--km-dur-exit);
+  }
+  /* The stuck divider stays at the foot of what shows. */
+  .finder[data-folded]::after { transform: translate3d(0, calc(-1 * var(--finder-fold, 0px)), 0); }
+}
+@media (min-width: 1100px) {
+  .foldButton { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finder, .search { transition: none; }
+  .foldButton, .finder[data-folded] .foldButton, .finder[data-folded] .chipRow { transform: none; }
 }
 /* Stuck under the bar (D7a, MO2 gap 8; lib/useStuck sets data-stuck): a 1px
    border-default rule fades in along its foot, to the window's edges as the
    band's white does. Opacity only, kept under reduced motion. */
 .stuckMark { display: block; height: 0; }
-.chipRow::after {
+.finder::after {
   content: '';
   position: absolute;
   left: -100vmax;
@@ -115,9 +163,9 @@
   background: var(--color-k-border-default);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--km-dur-swap) var(--km-ease-out);
+  transition: opacity var(--km-dur-swap) var(--km-ease-out), transform var(--km-dur-enter) var(--km-ease-out);
 }
-.chipRow[data-stuck]::after { opacity: 1; }
+.finder[data-stuck]::after { opacity: 1; }
 
 /* ── the list (Figma "Find a therapist": 32 above and below, cards 24 apart) ── */
 .list {

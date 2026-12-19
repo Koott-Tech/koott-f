@@ -27,6 +27,16 @@
  *                 and chips pin at the top (bookingView), a full-screen, ready
  *                 to book view; back above it, the bar returns. The URL stays `/`.
  *                 PromiseCard follows the 3rd card (D2.4).
+ *                 D11.5: the pill's hint turns ("Search for" therapists,
+ *                 concerns, … RotatingHint); the chips sit on solid white; past
+ *                 the pin, going down, the band folds (lib/useFinderFold): the
+ *                 chips fold away and the search makes room for a round filter
+ *                 button that opens the same sheet; going back up, they return.
+ *                 HOME_BATCH (6) cards show; "View all therapists" brings the
+ *                 next 6 in place, each rising in a little after the last, and
+ *                 once all are shown it is the link to the listing. The cards
+ *                 keep the API's order (pinned first, lib/therapistOrder); their
+ *                 marquee reads the Concerns labels of the therapist's concerns.
  *
  * Below the list (D2.4; Figma 10699:12890, the confirmed frame, in the 18 Dec
  * SEO doc's order; one component per section, words in homeContent.js):
@@ -74,14 +84,14 @@ import { staffDestination } from '@/lib/staffRoles';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { TopBar } from '@/components/composites/TopBar';
 import { isEmptySelection } from '@/components/composites/FilterSheet';
-import { TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
-import { CrisisHelp, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
+import { FilterButton, TherapistFilters, buildFilterPanes } from '@/components/composites/TherapistFilters';
+import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
 import { browseExperts, concernsOf, expertsOf } from '@/components/composites/TherapistSearch/searchSuggest';
 import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { setHomeFilters } from '@/lib/filters/homeFilters';
 import { listingHref } from '@/lib/filters/listingUrl';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
-import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
+import { bookHref, profileHref, toListCard, withConcernTags } from '@/lib/therapistCards';
 import { SiteMenu } from '@/components/site/SiteMenu';
 import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 import { homeFontVariables } from '@/styles/homeFont';
@@ -89,6 +99,7 @@ import FollowUpSheet from './FollowUpSheet';
 import HomeHero from './HomeHero';
 import Snowfall from './Snowfall';
 import { useHeroTheme } from '@/lib/useHeroTheme';
+import { useFinderFold } from '@/lib/useFinderFold';
 import TrustBadges from './TrustBadges';
 import RecognisedBy from './RecognisedBy';
 import PromiseCard from './PromiseCard';
@@ -99,11 +110,16 @@ import AboutCard from './AboutCard';
 import LatestArticles from './LatestArticles';
 import HomeFaq from './HomeFaq';
 import HomeCta from './HomeCta';
-import { HERO_SEARCH, HOME_LIST_H2, SEARCH_HINT, promiseIndex, statsFor } from './homeContent';
+import { HERO_SEARCH, HOME_LIST_H2, promiseIndex, statsFor } from './homeContent';
 import { quickPicks } from './heroQuick';
 import { TUCK_SLACK, bookingViewScrollY, isBookingView, tuckDuration, tuckLead } from './bookingView';
 import s from './Home.module.css';
 import { Logo } from '@/components/primitives/Logo';
+
+/** Cards Home shows at first, and how many more each "View all therapists" brings (D11.5). */
+export const HOME_BATCH = 6;
+/** The arriving batch's stagger (ms per card; a little less each step, choreograph). */
+const ARRIVE_DELAYS = [0, 45, 81, 112, 140, 162];
 
 // Figma "Trust" in 7858:79928 (10183:9417). Words kept from 3.1 except the first point's title;
 // the icons are Figma's solid shield-tick, lock-01 and translate-01.
@@ -190,6 +206,9 @@ export default function Home({ initial = null, sections = null }) {
   const sectionRef = useRef(null);
   const siteBarRef = useRef(null);
   const listH2Ref = useRef(null);
+  const chipRowRef = useRef(null);
+  const filtersRef = useRef(null);
+  const listRef = useRef(null);
   // The sheet was opened by a pending "please log in" from /profile, so signing in goes there.
   const authFromProfile = useRef(false);
   const [followUp, setFollowUp] = useState(null);
@@ -378,6 +397,29 @@ export default function Home({ initial = null, sections = null }) {
 
   const promiseAt = status === 'ready' ? promiseIndex(visible.length) : -1;
 
+  /* D11.5: HOME_BATCH at first; "View all therapists" brings the next batch in
+     place until all are shown. A new search or filter starts over. The newest
+     batch rises in (km-rise), a little after one another. */
+  const listKey = `${JSON.stringify(applied)}|${query}`;
+  const [paging, setPaging] = useState({ key: listKey, shown: HOME_BATCH, from: -1 });
+  if (paging.key !== listKey) setPaging({ key: listKey, shown: HOME_BATCH, from: -1 });
+  const shown = paging.key === listKey ? paging.shown : HOME_BATCH;
+  const arriveFrom = paging.key === listKey ? paging.from : -1;
+  const focusFrom = useRef(-1);
+  const showMore = () => {
+    focusFrom.current = shown;
+    setPaging({ key: listKey, shown: shown + HOME_BATCH, from: shown });
+  };
+  /* Keyboard focus moves to the first new card's first link (the button may
+     have turned into the listing's link), without a jump. */
+  useEffect(() => {
+    if (focusFrom.current < 0) return;
+    const card = listRef.current?.querySelectorAll('[data-therapist-card]')[focusFrom.current];
+    focusFrom.current = -1;
+    card?.querySelector('a[href]')?.focus({ preventScroll: true });
+  }, [shown]);
+  const drawn = useMemo(() => withConcernTags(visible.slice(0, shown), panes), [visible, shown, panes]);
+
   // TherapistFilters sends filter_applied (one per changed pane, as on the listing).
   const applyFilters = (next) => {
     setApplied(next);
@@ -476,6 +518,9 @@ export default function Home({ initial = null, sections = null }) {
     };
   }, []);
 
+  /* The band folds past the pin and opens going back up (D11.5, lib/useFinderFold). */
+  useFinderFold({ band: finderRef, mark: pinMarkRef, row: chipRowRef });
+
   /* A review's "2 weeks ago" comes from the visitor's clock, so only once
      hydrated (lib/useHydrated): the server's day is not the browser's. */
   const hydrated = useHydrated();
@@ -532,12 +577,18 @@ export default function Home({ initial = null, sections = null }) {
                 panes={panes}
                 vocab={vocab || { expertise: legacyExpertise }}
                 query={query}
-                hint={SEARCH_HINT}
+                hint={<RotatingHint />}
                 onSubmit={searchPicked}
                 getPortalContainer={() => skinRef.current}
                 triggerClassName={s.search}
                 textClassName={s.searchText}
                 icon={<SearchGlyph />}
+              />
+              {/* Folded (Figma 10707:13454): the round button opens the filter sheet. */}
+              <FilterButton
+                className={s.foldButton}
+                active={!isEmptySelection(applied)}
+                onPress={() => filtersRef.current?.open()}
               />
             </div>
             {/* The one therapist filter (D2.6): the listing's chips, sheet and panes. */}
@@ -547,11 +598,13 @@ export default function Home({ initial = null, sections = null }) {
               onApply={applyFilters}
               getPortalContainer={() => skinRef.current}
               className={s.chipRow}
+              ref={filtersRef}
+              rowRef={chipRowRef}
             />
           </div>
 
           {/* The cards. */}
-          <div className={s.list}>
+          <div className={s.list} ref={listRef}>
             {/* Crisis concern applied: the helpline first, as on the listing. */}
             {appliesCrisis(applied) ? <CrisisHelp className={s.help} /> : null}
             {status === 'loading' && <CardListSkeleton count={3} />}
@@ -563,11 +616,13 @@ export default function Home({ initial = null, sections = null }) {
                 <button type="button" className={s.noteLink} onClick={clearAll}>Show everyone</button>
               </p>
             )}
-            {visible.map((c, i) => (
+            {drawn.map((c, i) => (
               <Fragment key={c.id}>
                 <TherapistCard
                   therapist={c}
-                  className={s.listCard}
+                  className={clsx(s.listCard, arriveFrom >= 0 && i >= arriveFrom && 'km-rise')}
+                  style={arriveFrom >= 0 && i >= arriveFrom ? { animationDelay: `${ARRIVE_DELAYS[Math.min(i - arriveFrom, ARRIVE_DELAYS.length - 1)]}ms` } : undefined}
+                  tagOffset={i}
                   hint={i === 0}
                   nextAt={order?.nextAt?.get(String(c.id)) || null}
                   slotsOnDay={order?.slotsOnDay?.get(String(c.id)) ?? null}
@@ -578,7 +633,12 @@ export default function Home({ initial = null, sections = null }) {
                 {i === promiseAt && <PromiseCard className={s.promise} />}
               </Fragment>
             ))}
-            {status === 'ready' && visible.length > 0 && (
+            {/* Figma's "View all therapists": the next batch while there is more,
+                then the listing (with what is applied). */}
+            {status === 'ready' && visible.length > shown && (
+              <button type="button" className={s.viewall} onClick={showMore} data-home-more="">View all therapists</button>
+            )}
+            {status === 'ready' && visible.length > 0 && visible.length <= shown && (
               <Link className={s.viewall} href={listingHref(applied)}>View all therapists</Link>
             )}
           </div>

@@ -33,6 +33,16 @@
  * play icon is Figma's play.svg; "+1" on the Language tile is full size in
  * neutral-400; Book now has Figma's white-40% edge and a 42 px soft band of light.
  * The role line still shows `role` (the designation; lib/therapistCards).
+ *
+ * D11.5 (Figma 10707:11576): the line under the name shows the therapist's
+ * card tags (card_tags, 1–3; the designation when they have none). With more
+ * than one they take turns, as koott-therapist-cards.vercel.app does: the next
+ * rises in from below out of a slight blur while the last one leaves upward,
+ * one every TAG_EVERY_MS, the first turn after TAG_FIRST_MS plus this card's own
+ * offset (`tagOffset`, a page passes the card's place in the list), so cards
+ * don't turn together. Paused off screen and in a hidden tab; one tag, or
+ * reduced motion, stays still. The marquee's pills are the page's (Home and the
+ * listing write the Concerns labels in, lib/therapistCards withConcernTags).
  */
 
 import { useEffect, useId, useRef, useState } from 'react';
@@ -43,6 +53,15 @@ import { AvailabilityLine } from '../AvailabilityLine';
 import { marqueeSpeed } from '@/lib/motion';
 import { marqueeCanSleep, notifyScreen, onScreenChange } from './marquee';
 import styles from './TherapistCard.module.css';
+
+/** The tag line's timing (D11.5): first turn, then one turn every TAG_EVERY_MS. */
+export const TAG_FIRST_MS = 2400;
+export const TAG_EVERY_MS = 3000;
+/** How far apart neighbouring cards turn: a card's offset is (tagOffset % 4) steps of this. */
+export const TAG_STAGGER_MS = 700;
+
+/** The card's tag line: its card tags, else the designation (lib/therapistCards). */
+export const roleTagsOf = (t) => (Array.isArray(t?.cardTags) && t.cardTags.length ? t.cardTags : [t?.role].filter(Boolean));
 
 /** Koott has no recorded introductions yet: every card plays this short clip. */
 export const VOICE_PLACEHOLDER = '/audio/voice-placeholder.m4a';
@@ -162,6 +181,56 @@ function LanguageTile({ langs }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** One tag as Figma draws it (10707:11576): the slanted edge, then the words on a fade. */
+function RoleTag({ text, className, hidden = false }) {
+  return (
+    <span className={clsx(styles.role, className)} aria-hidden={hidden || undefined}>
+      <img className={styles.roleEdge} src="/design/card2/role-edge.svg" alt="" width={4.38} height={24} style={{ width: 4.38, height: 24 }} aria-hidden="true" />
+      <span className={styles.roleText}>{text}</span>
+    </span>
+  );
+}
+
+/**
+ * The tag line (D11.5). One tag: still. More: they take turns in a 24 px window,
+ * the leaving one and the arriving one drawn together for the turn. `step`
+ * counts turns; the tag shown is tags[step % n]. Keyed by its tags, so new tags start over.
+ */
+function RoleTags({ tags, offset = 0, cardRef }) {
+  const [step, setStep] = useState(0);
+  const many = tags.length > 1;
+  useEffect(() => {
+    if (!many || typeof window === 'undefined') return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let every = 0;
+    // Off screen (the card's data-off) or in a hidden tab, the turn waits.
+    const turn = () => {
+      if (document.hidden || cardRef.current?.hasAttribute('data-off')) return;
+      setStep((n) => n + 1);
+    };
+    const first = window.setTimeout(() => {
+      turn();
+      every = window.setInterval(turn, TAG_EVERY_MS);
+    }, TAG_FIRST_MS + (Math.abs(Number(offset) || 0) % 4) * TAG_STAGGER_MS);
+    return () => { window.clearTimeout(first); window.clearInterval(every); };
+  }, [many, offset, cardRef]);
+
+  if (!tags.length) return null;
+  if (!many) return <RoleTag text={tags[0]} />;
+  const shown = step === 0 ? [0] : [step - 1, step];
+  return (
+    <span className={styles.roleWindow}>
+      {/* Read once, whole; the turning copies are only drawn. */}
+      <span className={styles.srOnly}>{tags.join(', ')}</span>
+      {shown.map((n) => {
+        let state = null;
+        if (step > 0) state = n === step ? styles.isEntering : styles.isLeaving;
+        return <RoleTag key={n} text={tags[n % tags.length]} className={state} hidden />;
+      })}
+    </span>
   );
 }
 
@@ -344,7 +413,7 @@ function ConcernMarquee({ tags }) {
 const cutoutOf = (src) => (/^\/therapists\/[^/]+\.webp$/.test(src) ? src.replace('/therapists/', '/therapists/cutout/') : src);
 
 export function TherapistCard({
-  therapist: t, nextAt = null, slotsOnDay = null, profileHref, bookHref, hint = false, className,
+  therapist: t, nextAt = null, slotsOnDay = null, profileHref, bookHref, hint = false, className, style, tagOffset = 0,
 }) {
   const [playing, setPlaying] = useState(false);
   // off → on → fading → off. Starts off so the server and first paint agree; it comes
@@ -403,7 +472,7 @@ export function TherapistCard({
      pills sliding under a fade into "View Profile", the three stat tiles, and a lime
      Book now with a slow sheen across it. */
   return (
-    <article className={clsx(styles.card, playing && styles.isPlaying, className)} ref={cardRef} data-therapist-card="">
+    <article className={clsx(styles.card, playing && styles.isPlaying, className)} style={style} ref={cardRef} data-therapist-card="">
       <div className={styles.head}>
         <div className={styles.avatar}>
           <span className={styles.photo}>
@@ -443,13 +512,9 @@ export function TherapistCard({
         </div>
         <div className={styles.who}>
           <span className={styles.name}>{t.name}</span>
-          {/* Figma 10647:11429: no pill, a grey-to-white fade with a slanted edge on its left. */}
-          {t.role && (
-            <span className={styles.role}>
-              <img className={styles.roleEdge} src="/design/card2/role-edge.svg" alt="" width={4.38} height={24} style={{ width: 4.38, height: 24 }} aria-hidden="true" />
-              <span className={styles.roleText}>{t.role}</span>
-            </span>
-          )}
+          {/* Figma 10647:11429 / 10707:11576: no pill, a grey-to-white fade with a slanted
+              edge on its left; several card tags take turns (D11.5). */}
+          <RoleTags key={roleTagsOf(t).join('|')} tags={roleTagsOf(t)} offset={tagOffset} cardRef={cardRef} />
         </div>
       </div>
 

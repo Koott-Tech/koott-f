@@ -130,8 +130,8 @@ test('D2.3: the chips in F3 order, the search hint; D5.1: Expertise opens its Ro
   render(<Home initial={INITIAL} />);
   expect(within(chips()).getAllByRole('button').map((b) => b.textContent))
     .toEqual(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
-  // D9.3: the pill opens the search overlay; it still shows F3's hint.
-  expect(screen.getByRole('button', { name: 'Search for a therapist or a concern' })).toHaveTextContent('Search for therapists… concerns… conditions…');
+  // D11.5: "Search for" and a turning word (RotatingHint); it starts on "therapists".
+  expect(screen.getByRole('button', { name: 'Search for a therapist or a concern' })).toHaveTextContent('Search for therapists');
   await userEvent.click(within(chips()).getByRole('button', { name: 'Expertise' }));
   let sheet = await screen.findByRole('dialog', { name: 'Filters' });
   // D2.6: the listing's seven panes.

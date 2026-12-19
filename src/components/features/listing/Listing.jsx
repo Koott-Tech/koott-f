@@ -15,6 +15,13 @@
  * FilterSheet with seven panes (Concerns, Expertise (Role and Degree, D5.1),
  * Approaches, Languages, Availability, Price, Mode).
  *
+ * D11.5: the search and the chips stick together under the bar, on solid
+ * white; the pill's hint turns (RotatingHint); going on down the list the band
+ * folds (lib/useFinderFold: the chips fold away, the search makes room for a
+ * round FilterButton that opens the same sheet) and opens again going back up.
+ * The cards keep the API's order (pinned first) and their marquee reads the
+ * Concerns labels of each therapist's concerns (withConcernTags).
+ *
  * Sticky (D2.6): globals.css makes <body> a scroll container (overflow-x:
  * hidden), where nothing can stick; data-k-sticky-page lets styles/sticky-page.css
  * clip instead while this page is on screen, so the bar and chips do stick.
@@ -39,12 +46,12 @@ import { useApi } from '@/lib/api/useApi';
 import { applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
 import { useHydrated } from '@/lib/useHydrated';
 import { therapistSlug } from '@/lib/therapistSlug';
-import { bookHref, profileHref, toListCard } from '@/lib/therapistCards';
+import { bookHref, profileHref, toListCard, withConcernTags } from '@/lib/therapistCards';
 import { LISTING_PATH, listingHref, parseListingSearch } from '@/lib/filters/listingUrl';
 import { matchesFilters } from '@/lib/filters/therapistFilters';
 import { labelsOf, matchesSearch } from '@/lib/filters/searchMatch';
-import { CrisisHelp, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
-import { TherapistFilters } from '@/components/composites/TherapistFilters';
+import { CrisisHelp, RotatingHint, TherapistSearch, appliesCrisis } from '@/components/composites/TherapistSearch';
+import { FilterButton, TherapistFilters } from '@/components/composites/TherapistFilters';
 import { StateBlock } from '@/components/composites/StateBlock';
 import { TopBar } from '@/components/composites/TopBar';
 import { Button } from '@/components/primitives/Button';
@@ -57,6 +64,8 @@ import { useBookingDraft } from '@/components/features/listing/ResumeBookingCard
 import { ResumeCard } from './ResumeCard';
 import { BATCH, PENDING_ATTR, buildPanes, urlSelection } from './listingState';
 import { useStuck } from '@/lib/useStuck';
+import { useFinderFold } from '@/lib/useFinderFold';
+import { isEmptySelection } from '@/components/composites/FilterSheet';
 import s from './Listing.module.css';
 
 /** The page's one h1: today's text (kept for search engines), visually hidden (F6). */
@@ -97,7 +106,11 @@ export default function Listing({ initial = null }) {
   const skinRef = useRef(null);
   const gridRef = useRef(null);
   const chipMarkRef = useRef(null);
+  const finderRef = useRef(null);
+  const chipRowRef = useRef(null);
+  const filtersRef = useRef(null);
   useStuck(chipMarkRef);
+  useFinderFold({ band: finderRef, mark: chipMarkRef, row: chipRowRef });
 
   /* ── data: the server's copy, else the browser's (lib/api useApi) ── */
   const serverList = Array.isArray(initial?.list) ? initial.list : null;
@@ -201,7 +214,7 @@ export default function Listing({ initial = null }) {
   const showDraft = Boolean(booking.draft && rows.some((t) => therapistSlug(t) === booking.draft.slug));
 
   const pending = status === 'loading' || urlSearch === null;
-  const items = visible.slice(0, shown).map((c) => ({
+  const items = withConcernTags(visible.slice(0, shown), panes).map((c) => ({
     therapist: c,
     nextAt: order?.nextAt?.get(String(c.id)) || null,
     slotsOnDay: order?.slotsOnDay?.get(String(c.id)) ?? null,
@@ -232,39 +245,50 @@ export default function Listing({ initial = null }) {
         />
         <h1 className={s.visuallyHidden}>{LISTING_H1}</h1>
 
-        <div className={s.search}>
-          {/* The search pill opens the search overlay (D9.3, composites/TherapistSearch,
-              shared with Home); a pick lands in the URL as the filters and `q` did. */}
-          <TherapistSearch
-            cards={cards}
+        {/* Where the band rests (D7a, MO2 gap 8): once it has scrolled under the
+            bar, useStuck sets data-stuck on it and its divider fades in;
+            useFinderFold reads it too (D11.5). */}
+        <i className={s.stuckMark} ref={chipMarkRef} aria-hidden="true" />
+        {/* The search and the one therapist filter (D2.6, shared with Home), sticky
+            together under the bar (D11.5). The sheet portals into the scope, so it
+            takes the 12 Dec look (story 1.6). */}
+        <div className={s.finder} ref={finderRef}>
+          <div className={s.search}>
+            {/* The search pill opens the search overlay (D9.3, composites/TherapistSearch,
+                shared with Home); a pick lands in the URL as the filters and `q` did. */}
+            <TherapistSearch
+              cards={cards}
+              panes={panes}
+              vocab={initial?.vocab || null}
+              query={query}
+              hint={<RotatingHint />}
+              onSubmit={searchPicked}
+              getPortalContainer={() => skinRef.current}
+              triggerClassName={s.searchField}
+              textClassName={s.searchText}
+              icon={(
+                <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
+                </svg>
+              )}
+            />
+            {/* Folded (Figma 10707:13454): the round button opens the filter sheet. */}
+            <FilterButton
+              className={s.foldButton}
+              active={!isEmptySelection(applied)}
+              onPress={() => filtersRef.current?.open()}
+            />
+          </div>
+          <TherapistFilters
             panes={panes}
-            vocab={initial?.vocab || null}
-            query={query}
-            hint="Search for therapists"
-            onSubmit={searchPicked}
+            applied={applied}
+            onApply={applyFilters}
             getPortalContainer={() => skinRef.current}
-            triggerClassName={s.searchField}
-            textClassName={s.searchText}
-            icon={(
-              <svg className={s.searchIcon} viewBox="0 0 20 20" aria-hidden="true">
-                <path d="m17.5 17.5-2.9-2.9m1.57-3.77a5.33 5.33 0 1 1-10.67 0 5.33 5.33 0 0 1 10.67 0Z" />
-              </svg>
-            )}
+            className={s.chipRow}
+            ref={filtersRef}
+            rowRef={chipRowRef}
           />
         </div>
-
-        {/* Where the chip row rests (D7a, MO2 gap 8): once it has scrolled under the
-            bar, useStuck sets data-stuck on the row and its divider fades in. */}
-        <i className={s.stuckMark} ref={chipMarkRef} aria-hidden="true" />
-        {/* The one therapist filter (D2.6, shared with Home): sticky under the bar.
-            Its sheet portals into the scope, so it takes the 12 Dec look (story 1.6). */}
-        <TherapistFilters
-          panes={panes}
-          applied={applied}
-          onApply={applyFilters}
-          getPortalContainer={() => skinRef.current}
-          className={s.chipRow}
-        />
 
         <section className={s.list} aria-label="Therapists" ref={gridRef}>
           {/* Suicide & self-harm prevention applied: the overlay's helpline card stays on top

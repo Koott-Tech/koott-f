@@ -46,7 +46,7 @@ describe('TherapistProfile and bookable', () => {
     expect(screen.getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
     // The Book bar carries the next free time (the order's, two hours away), as the card's line writes it.
     const next = container.querySelector('[data-next-free]');
-    await waitFor(() => expect(next).toHaveTextContent(/^Next available(Today|Tomorrow), /));
+    await waitFor(() => expect(next).toHaveTextContent(/^Next available(Today|[A-Z]{3}) \d/));
     // No Availability tab or section any more (P3).
     expect(screen.queryByRole('button', { name: 'Availability' })).toBeNull();
     expect(container.querySelector('[data-sec="availability"]')).toBeNull();

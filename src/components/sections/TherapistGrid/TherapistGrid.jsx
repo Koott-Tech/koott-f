@@ -35,6 +35,7 @@ export function TherapistGrid({ items = [], lead = null, hintFirst = false, clas
             profileHref={it.profileHref}
             bookHref={it.bookHref}
             hint={hintFirst && i === 0}
+            tagOffset={i}
           />
         </li>
       ))}

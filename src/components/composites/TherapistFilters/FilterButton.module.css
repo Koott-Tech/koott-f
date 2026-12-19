@@ -1,0 +1,38 @@
+/* FilterButton (D11.5; Figma 10707:13487): 48 round, #f4f4f4, padding 14 round
+   a 24 slider icon in text-primary; pressed it gives a little (km-press). */
+.button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: #f4f4f4;
+  color: var(--color-k-text-primary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--km-dur-press) var(--km-ease-out), color var(--km-dur-hover) var(--km-ease-hover);
+}
+.button:active { transform: scale(0.97); }
+.button:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.button svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.isActive { color: var(--color-k-text-brand); }
+@media (prefers-reduced-motion: reduce) {
+  .button:active { transform: none; }
+}

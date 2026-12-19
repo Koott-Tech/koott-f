@@ -5,21 +5,23 @@
  * free time, as the therapist card writes it.
  *
  *   within an hour   "Next available in" · ⚡ "16 min" (or "Under a minute")
- *   later            "Next available" · "Today, 8:25 PM" · "+2 slots"
+ *   later            "Next available" · "Today 8:25 PM" / "MON 4 PM" / "12 FEB" · "+2 slots"
  *   none             "Next available" · "Ask for a time"
  *
  *   <AvailabilityLine nextAt={iso | null} slotsOnDay={n | null} />
  *
  * `nextAt` and `slotsOnDay` come from /api/public/psychologists/order (lib/therapistOrder:
  * order.nextAt / order.slotsOnDay), so the line needs no request of its own. The time
- * and the day ("Today", "Tomorrow") are India's (Asia/Kolkata, lib/nextAvailable), never
+ * and the day are India's (Asia/Kolkata, lib/nextAvailable), never
  * the machine's zone. It is read against the visitor's clock, so only once hydrated
  * (lib/useHydrated): the server's clock differs, and different text would not hydrate.
  * Until then it says "Next available" over a blank value of the same height.
+ * D11.5: the short forms only (lib/nextAvailable cardWhenLabel): "Today 12 PM",
+ * "MON 4 PM" within the week, "12 FEB" later; never "Tomorrow".
  */
 
 import clsx from 'clsx';
-import { whenLabel } from '@/lib/nextAvailable';
+import { cardWhenLabel } from '@/lib/nextAvailable';
 import { useHydrated } from '@/lib/useHydrated';
 import styles from './AvailabilityLine.module.css';
 
@@ -46,7 +48,7 @@ export function availabilityText({ nextAt, slotsOnDay, hydrated = true, now = Da
   const extra = Number(slotsOnDay) > 1 ? Number(slotsOnDay) - 1 : 0;
   return {
     label: 'Next available',
-    value: nextAt && !hydrated ? ' ' : whenLabel(nextAt, undefined, now) || 'Ask for a time',
+    value: nextAt && !hydrated ? ' ' : cardWhenLabel(nextAt, undefined, now) || 'Ask for a time',
     bolt: false,
     slots: extra,
   };

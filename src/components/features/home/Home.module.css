@@ -78,7 +78,44 @@
 @media (prefers-reduced-motion:reduce){
   .siteBar{transition:none;}
 }
-.finderSearch{padding:12px 16px 0;background:var(--k-neutral-0);}
+.finderSearch{
+  display:grid;grid-template-columns:minmax(0,1fr) 0px;column-gap:0;align-items:center;
+  padding:12px 16px 0;background:var(--k-neutral-0);
+  transition:grid-template-columns var(--km-dur-enter) var(--km-ease-out),column-gap var(--km-dur-enter) var(--km-ease-out);
+}
+/* D11.5, the fold (Figma 10707:13173 → 10707:13454; lib/useFinderFold sets
+   data-folded and --finder-fold). The band's place in the page never changes
+   (so the cards never jump): its foot is clipped away instead, the chips fade
+   up out of sight, and the search's row opens a 48 px column (12 apart) for
+   the round filter button, which grows in from 90%. Back up, all of it
+   returns. Clip, opacity and transform, plus the search row's own columns.
+   Below 1100 only: the laptop's search and chips share one row. */
+.finder{clip-path:inset(0 -100vmax 0 -100vmax);transition:clip-path var(--km-dur-enter) var(--km-ease-out);}
+.foldButton{
+  justify-self:end;opacity:0;transform:scale(.9);visibility:hidden;
+  transition:opacity var(--km-dur-exit) var(--km-ease-out),transform var(--km-dur-exit) var(--km-ease-out),visibility 0s linear var(--km-dur-exit);
+}
+.finder .chipRow{
+  transition:opacity var(--km-dur-enter) var(--km-ease-out),transform var(--km-dur-enter) var(--km-ease-out),visibility 0s;
+}
+@media (max-width:1099.98px){
+  .finder[data-folded]{clip-path:inset(0 -100vmax var(--finder-fold,0px) -100vmax);}
+  .finder[data-folded] .finderSearch{grid-template-columns:minmax(0,1fr) 48px;column-gap:12px;}
+  .finder[data-folded] .foldButton{
+    opacity:1;transform:none;visibility:visible;
+    transition:opacity var(--km-dur-enter) var(--km-ease-out),transform var(--km-dur-enter) var(--km-ease-out),visibility 0s;
+  }
+  .finder[data-folded] .chipRow{
+    opacity:0;transform:translate3d(0,-8px,0);visibility:hidden;
+    transition:opacity var(--km-dur-exit) var(--km-ease-out),transform var(--km-dur-exit) var(--km-ease-out),visibility 0s linear var(--km-dur-exit);
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  /* Reduced motion: the fold is a fade; nothing slides or grows. */
+  .finder,.finderSearch{transition:none;}
+  .foldButton,.finder[data-folded] .foldButton{transform:none;}
+  .finder[data-folded] .chipRow{transform:none;}
+}
 .search{
   display:flex;align-items:center;gap:6px;width:100%;height:48px;padding:0 4px 0 16px;border-radius:9999px;
   background:var(--k-neutral-50);color:var(--color-k-text-disabled);text-align:left;
@@ -102,6 +139,9 @@
   border-radius:9999px;background:var(--k-neutral-100);color:var(--ink);font-size:14px;font-weight:600;line-height:18px;
 }
 .viewall:hover{background:var(--k-neutral-150);}
+/* D11.5: a button while more cards are to come; it gives a little when pressed. */
+.viewall{transition:background var(--km-dur-hover) var(--km-ease-hover),transform var(--km-dur-press) var(--km-ease-out);}
+.viewall:active{transform:scale(.97);}
 .viewall:focus-visible,.noteLink:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 
 
@@ -185,6 +225,8 @@
   .finderSearch,.finder .chipRow{max-width:calc(var(--home-content) + 2 * var(--home-gutter));margin:0 auto;}
   .finderSearch{padding:12px var(--home-gutter) 0;box-shadow:0 0 0 100vmax var(--k-neutral-0);clip-path:inset(0 -100vmax);}
   .finder .chipRow > div{padding-left:var(--home-gutter);padding-right:var(--home-gutter);}
+  /* The chips' row is solid white now (D11.5), so it paints to the window's edges too. */
+  .finder .chipRow{box-shadow:0 0 0 100vmax var(--k-neutral-0);clip-path:inset(0 -100vmax);}
 
   /* The card keeps its Figma width (362) and is never stretched past it. */
   .list{
@@ -238,7 +280,8 @@
   }
   .finderSearch,.finder .chipRow{max-width:none;margin:0;}
   .finderSearch{flex:none;width:400px;padding:5px 16px;background:none;box-shadow:none;clip-path:none;}
-  .finder .chipRow{flex:1 1 0;min-width:0;}
+  .foldButton{display:none;}
+  .finder .chipRow{flex:1 1 0;min-width:0;box-shadow:none;clip-path:none;}
   .finder .chipRow > div{padding-left:16px;padding-right:16px;}
   /* Figma's field (10759:5678): white, a 2px border-default edge, 48 tall. */
   .search{gap:8px;padding:6px 4px 6px 16px;border:2px solid var(--k-neutral-200);background:var(--k-neutral-0);}

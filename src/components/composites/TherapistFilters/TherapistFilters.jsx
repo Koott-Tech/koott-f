@@ -21,12 +21,16 @@
  *     className={s.chipRow}                  // on the chip row (the page makes it sticky)
  *   />
  *
+ * D11.5: `ref` gives `{ open(paneId?) }`, so a page's own control (the folded
+ * band's round FilterButton) opens the same sheet "Filters" does; `rowRef`
+ * reaches the chip row itself (the page folds it away).
+ *
  * The chip row is drawn where this is placed; the sheet is a modal and portals
  * into `getPortalContainer()` (react-aria's default when omitted), so the row can
  * sit inside a sticky or transformed band.
  */
 
-import { useState } from 'react';
+import { useImperativeHandle, useState } from 'react';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { track } from '@/analytics';
 import { FilterChipRow } from '@/components/composites/FilterChipRow';
@@ -41,8 +45,11 @@ export function TherapistFilters({
   getPortalContainer = null,
   className,
   searchPlaceholder = SHEET_SEARCH_HINT,
+  ref = null,
+  rowRef = null,
 }) {
   const [sheet, setSheet] = useState({ open: false, on: null });
+  useImperativeHandle(ref, () => ({ open: (paneId = null) => setSheet({ open: true, on: paneForChip(paneId) }) }), []);
   const [reveal, setReveal] = useState(null);
 
   const apply = (next, changed) => {
@@ -72,6 +79,7 @@ export function TherapistFilters({
         filtersActive={!isEmptySelection(applied)}
         reveal={reveal}
         className={className}
+        ref={rowRef}
       />
       {getPortalContainer
         ? <UNSAFE_PortalProvider getContainer={getPortalContainer}>{sheetEl}</UNSAFE_PortalProvider>

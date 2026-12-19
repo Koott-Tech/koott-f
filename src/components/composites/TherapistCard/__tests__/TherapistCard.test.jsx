@@ -149,3 +149,36 @@ test('the play button draws Figma\'s play icon', () => {
   expect(container.querySelector('img[src="/design/card2/play.svg"]')).not.toBeNull();
   expect(container.querySelector('img[src="/design/card2/play-voice.svg"]')).toBeNull();
 });
+
+describe('the tag line under the name (D11.5)', () => {
+  afterEach(() => { jest.useRealTimers(); });
+
+  test('one card tag: shown still, in place of the designation', () => {
+    render(card({ therapist: { ...MEERA, cardTags: ['Couples Therapist'] } }));
+    expect(screen.getByText('Couples Therapist')).toBeInTheDocument();
+    expect(screen.queryByText('Clinical Psychologist')).toBeNull();
+  });
+
+  test('several: read once as a whole, and they take turns after the first wait', () => {
+    jest.useFakeTimers();
+    const { container } = render(card({ therapist: { ...MEERA, cardTags: ['Consultant Psychologist', 'Couples Therapist'] } }));
+    expect(screen.getByText('Consultant Psychologist, Couples Therapist')).toBeInTheDocument();
+    const drawn = () => [...container.querySelectorAll('[aria-hidden="true"] > span')].map((n) => n.textContent).filter((x) => /Psych|Therap/.test(x));
+    expect(drawn()).toEqual(['Consultant Psychologist']);
+    act(() => { jest.advanceTimersByTime(2400); });
+    expect(drawn()).toEqual(['Consultant Psychologist', 'Couples Therapist']);
+    act(() => { jest.advanceTimersByTime(3000); });
+    expect(drawn()).toEqual(['Couples Therapist', 'Consultant Psychologist']);
+  });
+
+  test('a later card in the list waits its own offset', () => {
+    jest.useFakeTimers();
+    const { container } = render(card({ tagOffset: 1, therapist: { ...MEERA, cardTags: ['A tag', 'B tag'] } }));
+    const count = () => container.querySelectorAll('[aria-hidden="true"] > span').length;
+    const before = count();
+    act(() => { jest.advanceTimersByTime(2400); });
+    expect(count()).toBe(before);
+    act(() => { jest.advanceTimersByTime(700); });
+    expect(count()).toBeGreaterThan(before);
+  });
+});

@@ -21,18 +21,18 @@ describe('availabilityText', () => {
   });
 
   test('later: the day and time, and the other starts left that day', () => {
-    expect(availabilityText({ nextAt: inMin(150), slotsOnDay: 3 })).toEqual({ label: 'Next available', value: 'Today, 12:30 PM', bolt: false, slots: 2 });
-    expect(availabilityText({ nextAt: inMin(1560), slotsOnDay: 1 })).toEqual({ label: 'Next available', value: 'Tomorrow, 12:00 PM', bolt: false, slots: 0 });
+    expect(availabilityText({ nextAt: inMin(150), slotsOnDay: 3 })).toEqual({ label: 'Next available', value: 'Today 12:30 PM', bolt: false, slots: 2 });
+    expect(availabilityText({ nextAt: inMin(1560), slotsOnDay: 1 })).toEqual({ label: 'Next available', value: 'WED 12 PM', bolt: false, slots: 0 });
   });
 
   test('near IST midnight the day is India\'s, not the machine\'s', () => {
     const late = new Date('2026-12-08T18:00:00.000Z').getTime(); // Tue 8 Dec, 23:30 IST
     // 01:15 IST on Wed 9 Dec is still the 8th in UTC and in Los Angeles.
-    expect(availabilityText({ nextAt: '2026-12-08T19:45:00.000Z', slotsOnDay: 1, now: late }).value).toBe('Tomorrow, 1:15 AM');
+    expect(availabilityText({ nextAt: '2026-12-08T19:45:00.000Z', slotsOnDay: 1, now: late }).value).toBe('WED 1:15 AM');
     // 23:55 IST on Tue 8 Dec is "Today" just before midnight.
     expect(availabilityText({ nextAt: '2026-12-08T18:25:00.000Z', slotsOnDay: 1, now: late }).bolt).toBe(true);
     expect(availabilityText({ nextAt: '2026-12-08T18:29:00.000Z', slotsOnDay: 1, now: new Date('2026-12-08T16:00:00.000Z').getTime() }).value)
-      .toBe('Today, 11:59 PM');
+      .toBe('Today 11:59 PM');
   });
 
   test('no start: "Ask for a time"', () => {
@@ -48,7 +48,7 @@ describe('AvailabilityLine', () => {
   test('draws the label, the value and the slot pill', () => {
     render(<AvailabilityLine nextAt={inMin(150)} slotsOnDay={2} />);
     expect(screen.getByText('Next available')).toBeInTheDocument();
-    expect(screen.getByText('Today, 12:30 PM')).toBeInTheDocument();
+    expect(screen.getByText('Today 12:30 PM')).toBeInTheDocument();
     expect(screen.getByText('+1 slot')).toBeInTheDocument();
   });
 
@@ -68,8 +68,8 @@ describe('AvailabilityLine', () => {
     expect(screen.getByText('34 min').parentElement).toHaveClass('row', 'isNow');
     expect(screen.queryByText(/slots?$/)).toBeNull();
     rerender(<AvailabilityLine nextAt={inMin(150)} slotsOnDay={6} />);
-    expect(screen.getByText('Today, 12:30 PM').parentElement).toHaveClass('row');
-    expect(screen.getByText('Today, 12:30 PM').parentElement).not.toHaveClass('isNow');
+    expect(screen.getByText('Today 12:30 PM').parentElement).toHaveClass('row');
+    expect(screen.getByText('Today 12:30 PM').parentElement).not.toHaveClass('isNow');
     expect(screen.getByText('+5 slots')).toHaveClass('slots');
     expect(container.querySelector('img')).toBeNull();
   });

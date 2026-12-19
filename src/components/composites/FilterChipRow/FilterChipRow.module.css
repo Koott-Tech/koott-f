@@ -1,5 +1,6 @@
 /* FilterChipRow (composites, story 3.15). Figma chip row 10213:7186, drawn at
-   402: padding 12/16 on a white-to-clear wash, chips 8 apart; a chip is at
+   402: padding 12/16 on white (D11.5: solid, Figma 13173, no longer a
+   white-to-clear wash), chips 8 apart; a chip is at
    least 32 tall and 54 wide, padding 8/12, Figtree Medium 13/16, a 1px
    border-default edge, a white fill and the chip shadow; pills (radius 59),
    "Filters" squared (radius 8). Active: the brand border and the soft lime
@@ -8,7 +9,7 @@
 .row {
   box-sizing: border-box;
   padding: var(--spacing-k-12) 0;
-  background: linear-gradient(180deg, var(--k-neutral-0) 0%, transparent 100%);
+  background: var(--k-neutral-0);
   font-family: var(--font-k-sans);
 }
 

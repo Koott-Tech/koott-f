@@ -1,4 +1,4 @@
-import { bookHref, profileHref, titleCase, toCard, toListCard } from '../therapistCards';
+import { bookHref, concernTags, profileHref, titleCase, toCard, toListCard, withConcernTags } from '../therapistCards';
 
 // Story 4.1, requirement 2: one card mapping, shared by the listing, Home and the condition pages.
 const P = {
@@ -50,5 +50,29 @@ describe('toListCard (the shared card, Home and the listing)', () => {
   test('story 4.2: a stored profile slug with no name slug links the profile straight, not the old page', () => {
     expect(profileHref({ id: 'a1', slug: '', pageSlug: 'meera-nair-psychologist' })).toBe('/service-page/meera-nair-psychologist');
     expect(bookHref({ id: 'a1', slug: '' })).toBe('/therapist-profile?doctor=a1');
+  });
+});
+
+describe('concern tags and card tags (D11.5)', () => {
+  const OPTIONS = [
+    { value: 'anxiety-disorders', label: 'Anxiety' },
+    { value: 'trauma', label: 'Trauma' },
+    { value: 'ocd', label: 'OCD' },
+  ];
+  test('toListCard keeps concerns in order and at most three card tags', () => {
+    const c = toListCard({ id: 1, name: 'A', concerns: ['trauma', 'ocd'], card_tags: ['One', ' Two ', '', 'Three', 'Four'] });
+    expect(c.concerns).toEqual(['trauma', 'ocd']);
+    expect(c.cardTags).toEqual(['One', 'Two', 'Three']);
+    expect(toListCard({ id: 2, name: 'B' })).toMatchObject({ concerns: [], cardTags: [] });
+  });
+  test('the marquee reads the Concerns labels in the therapist\'s order', () => {
+    expect(concernTags({ concerns: ['ocd', 'anxiety-disorders', 'grief-and-loss'], tags: ['Old'] }, OPTIONS))
+      .toEqual(['OCD', 'Anxiety', 'Grief And Loss']);
+  });
+  test('no concerns: the old tags stay', () => {
+    expect(concernTags({ concerns: [], tags: ['Old'] }, OPTIONS)).toEqual(['Old']);
+    const cards = [{ id: 1, concerns: [], tags: ['Old'] }, { id: 2, concerns: ['trauma'], tags: ['X'] }];
+    const panes = [{ id: 'expertise', options: OPTIONS }];
+    expect(withConcernTags(cards, panes).map((c) => c.tags)).toEqual([['Old'], ['Trauma']]);
   });
 });

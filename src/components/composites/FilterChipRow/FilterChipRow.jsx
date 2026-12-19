@@ -60,6 +60,7 @@ export function FilterChipRow({
   'aria-label': ariaLabel = 'Filters',
   reveal = null,
   filtersActive = null,
+  ref = null,
 }) {
   const anyActive = filtersActive ?? chips.some((c) => c.count > 0);
   const scrollRef = useRef(null);
@@ -82,7 +83,7 @@ export function FilterChipRow({
     if (to !== row.scrollLeft) row.scrollTo({ left: to });
   }, [reveal]);
   return (
-    <div className={clsx(styles.row, className)} role="group" aria-label={ariaLabel} data-filter-chip-row="">
+    <div className={clsx(styles.row, className)} ref={ref} role="group" aria-label={ariaLabel} data-filter-chip-row="">
       <div className={styles.scroll} ref={scrollRef}>
         {showFilters && (
           <>
