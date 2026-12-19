@@ -1,0 +1,8 @@
+/* Home's Christmas snowfall (D11.2): the screen's size, over the page but
+   under its bars and sheets, never in the way of a tap; it fades in. */
+.snow{
+  position:fixed;inset:0;color:var(--k-neutral-0);width:100vw;height:100vh;z-index:4;pointer-events:none;
+  animation:snowIn 1.6s var(--km-ease-out) both;
+}
+@keyframes snowIn{from{opacity:0;}}
+@media (prefers-reduced-motion:reduce){.snow{display:none;}}

@@ -2,12 +2,11 @@
 import '@testing-library/jest-dom';
 import { act, render, screen } from '@testing-library/react';
 import HomeHero from '@/components/features/home/HomeHero';
-import { ROLL_FROM, ROLL_MS, rollStagger } from '@/components/features/home/RollingLine';
 import RecognisedBy from '@/components/features/home/RecognisedBy';
 import TrustBadges from '@/components/features/home/TrustBadges';
 import { quickPicks } from '@/components/features/home/heroQuick';
 import {
-  HERO_LINES, HERO_LINE_MS, HERO_SEARCH, HOME_H1, HOME_STATS, RECOGNISED_LOGOS, badgeLines, nextLine, shownLogos, statsFor,
+  HERO_FOLD, HERO_LINES, HERO_SEARCH, HOME_H1, SHOW_HERO_PAGER, HOME_STATS, RECOGNISED_LOGOS, badgeLines, nextLine, shownLogos, statsFor,
 } from '@/components/features/home/homeContent';
 
 // D2.1, D2.5: the top of the new Home (Figma 10699:12890, the 18 Dec SEO doc).
@@ -55,29 +54,24 @@ describe('homeContent', () => {
 });
 
 describe('HomeHero', () => {
-  test('its h1 is the SEO doc line; the first line shows and turns every 3 s', () => {
-    jest.useFakeTimers();
+  test('its h1 is Figma\'s tag line; the first line is plain text, read once; no pager', () => {
     const onConsult = jest.fn();
     render(<HomeHero onConsult={onConsult} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(HOME_H1);
-    expect(HOME_H1).toBe('Kerala’s First Online Counselling Platform in Malayalam');
+    expect(HOME_H1).toBe('Kerala’s First Online Counselling Platform');
     expect(onLine()).toBe('Stress less');
-    act(() => { jest.advanceTimersByTime(HERO_LINE_MS); });
-    expect(onLine()).toBe('Feel less anxious');
-    act(() => { jest.advanceTimersByTime(HERO_LINE_MS * 4); });
-    expect(onLine()).toBe('Stress less');
-    // The phrase is read out once, as text; the drawn letters are hidden.
+    // Not split into letters until it starts to fold.
+    expect(document.querySelectorAll('[data-fold-piece]')).toHaveLength(0);
+    // The phrase is read out once, as text; the drawn line is hidden.
     const p = document.querySelector('p');
     const read = [...p.querySelectorAll('span')].filter((n) => !n.closest('[aria-hidden="true"]') && !n.querySelector('span'));
     expect(read.map((n) => n.textContent)).toEqual(['Stress less', 'with koott']);
-    // A change rolls the letters: the leaving phrase and the next, letter by letter.
-    expect(p.querySelectorAll('[aria-hidden="true"][style*="--chars"]')).toHaveLength(2);
-    expect(document.querySelectorAll('[data-hero-line="on"] > span')).toHaveLength('Stress less'.length);
     screen.getByRole('button', { name: 'Consult a therapist' }).click();
     expect(onConsult).toHaveBeenCalledTimes(1);
-    // The numbers moved to TrustBadges; the pager follows the line.
+    // The numbers moved to TrustBadges; Figma's pager is hidden (D11.2).
     expect(screen.queryByText('46k+')).toBeNull();
-    expect(document.querySelectorAll('section > div[aria-hidden="true"] > i')).toHaveLength(HERO_LINES.length);
+    expect(SHOW_HERO_PAGER).toBe(false);
+    expect(document.querySelectorAll('section > div[aria-hidden="true"] > i')).toHaveLength(0);
   });
 
   test('one h1 only, and the headline reads as one sentence', () => {
@@ -86,24 +80,43 @@ describe('HomeHero', () => {
     expect(document.querySelector('p').textContent).toContain('with koott');
   });
 
-  test('the roll: a phrase lands in about 0.8–0.9 s, letters 20–30 ms apart', () => {
-    HERO_LINES.forEach((line) => {
-      const st = rollStagger(line.length);
-      expect(st).toBeGreaterThanOrEqual(20);
-      expect(st).toBeLessThanOrEqual(30);
-      const total = ROLL_MS + st * (line.length - 1);
-      expect(total).toBeGreaterThanOrEqual(750);
-      expect(total).toBeLessThanOrEqual(950);
-    });
-    expect(ROLL_FROM).toBe('top');
+  test('the fold: blurred in, holds, dims and blurs out', () => {
+    expect(HERO_FOLD.hold).toBeGreaterThanOrEqual(1.5);
+    expect(HERO_FOLD.blurIn).toBeGreaterThan(0);
+    expect(HERO_FOLD.blurOut).toBeGreaterThan(0);
+    expect(HERO_FOLD.dimTo).toBeLessThan(0.5);
   });
 
-  test('reduced motion: the first line stays', () => {
-    jest.useFakeTimers();
-    reduce = true;
+  test('both hero versions are in the markup; CSS picks one (nothing reads the clock)', () => {
     render(<HomeHero onConsult={() => {}} />);
-    act(() => { jest.advanceTimersByTime(HERO_LINE_MS * 3); });
+    expect(document.querySelector('section svg path')).not.toBeNull();
+  });
+
+  test('reduced motion: no entrance; the first line shows', () => {
+    reduce = true;
+    document.documentElement.setAttribute('data-k-hero-enter', 'wait');
+    render(<HomeHero onConsult={() => {}} />);
+    expect(document.documentElement.hasAttribute('data-k-hero-enter')).toBe(false);
     expect(onLine()).toBe('Stress less');
+  });
+
+  test('without the page script (a client-side visit) the entrance plays on mount, then clears', () => {
+    jest.useFakeTimers();
+    document.documentElement.removeAttribute('data-k-hero-enter');
+    const { unmount } = render(<HomeHero onConsult={() => {}} />);
+    expect(document.documentElement.getAttribute('data-k-hero-enter')).toBe('play');
+    act(() => { jest.advanceTimersByTime(2000); });
+    expect(document.documentElement.hasAttribute('data-k-hero-enter')).toBe(false);
+    unmount();
+  });
+
+  test('after the preloader: waits while the page script says wait, plays when it says play', () => {
+    jest.useFakeTimers();
+    document.documentElement.setAttribute('data-k-hero-enter', 'wait');
+    const { unmount } = render(<HomeHero onConsult={() => {}} />);
+    act(() => { jest.advanceTimersByTime(3000); });
+    expect(document.documentElement.getAttribute('data-k-hero-enter')).toBe('wait');
+    unmount();
   });
 });
 

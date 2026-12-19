@@ -14,8 +14,9 @@
  * D2.5, with the 18 Dec SEO doc's words and order):
  *   bar           menu · logo · Log In on white (10639:9607)
  *   hero          HomeHero: the sky card, the page's one h1 (the SEO doc's line)
- *                 in a frosted pill, the turning headline, Consult a therapist,
- *                 and the pager under the card (10704:14787)
+ *                 in a frosted pill, the folding headline, Consult a therapist
+ *                 (10704:14787); D11.2: the sky or Christmas version, the
+ *                 entrance after the preloader, and snow over the page in season
  *   badges        TrustBadges: Expert Clinicians, 1M+, 46k+ between laurels
  *                 (10699:14615; homeContent HOME_STATS 'badges')
  *   therapists    the list section (D2.3): its h2, the search and the chips
@@ -86,6 +87,8 @@ import { CardListSkeleton } from '@/components/skeletons/Skeletons';
 import { homeFontVariables } from '@/styles/homeFont';
 import FollowUpSheet from './FollowUpSheet';
 import HomeHero from './HomeHero';
+import Snowfall from './Snowfall';
+import { useHeroTheme } from '@/lib/useHeroTheme';
 import TrustBadges from './TrustBadges';
 import RecognisedBy from './RecognisedBy';
 import PromiseCard from './PromiseCard';
@@ -476,6 +479,9 @@ export default function Home({ initial = null, sections = null }) {
   /* A review's "2 weeks ago" comes from the visitor's clock, so only once
      hydrated (lib/useHydrated): the server's day is not the browser's. */
   const hydrated = useHydrated();
+  /* The hero's version (D11.2, lib/heroSeason): in the Christmas season a light
+     snow falls over the page. Known only after mount (the clock is the visitor's). */
+  const heroTheme = useHeroTheme();
   const reviews = Array.isArray(initial?.reviews) ? initial.reviews : [];
 
   // This page hides the site header, so the menu and the Log In popup live here.
@@ -507,6 +513,7 @@ export default function Home({ initial = null, sections = null }) {
         {/* ───────────────── bar, hero and trust badges (D2.5, 10699:12890) ───────────────── */}
         <header className={s.siteBar} ref={siteBarRef}>{bar}</header>
         <HomeHero onConsult={toList} onSearch={openSearch} quick={quick} onQuick={searchPicked} />
+        {heroTheme === 'christmas' && <Snowfall />}
         <TrustBadges />
 
         {/* ───────────────── therapists (D2.3) ───────────────── */}

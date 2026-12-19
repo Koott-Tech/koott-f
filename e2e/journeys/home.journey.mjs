@@ -30,7 +30,7 @@ for (const width of [390, 1280]) {
         await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
         await expect(chips.getByRole('button')).toHaveText(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
         // One h1, the SEO doc's line in the hero's pill (D2.1, H1); the list's h2 under it.
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kerala’s First Online Counselling Platform in Malayalam');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kerala’s First Online Counselling Platform');
         await expect(page.getByRole('heading', { level: 2, name: 'Find your Malayali Psychologist' })).toBeVisible();
         await expect(page.locator('[data-hero-line="on"]')).toHaveText('Stress less');
       });

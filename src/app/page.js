@@ -14,6 +14,7 @@ import { PageShell } from '@/components/site/PageShell';
 import { buildMetadata, PAGE_SEO, organizationJsonLd, JsonLd } from '@/lib/seo';
 import { getHomeTherapists } from '@/lib/homeTherapists';
 import { getHomeSections } from '@/lib/homeSections';
+import { HERO_THEME_SCRIPT } from '@/lib/heroSeason';
 // The search and chips stick (D2.6): body clips instead of scrolling (data-k-sticky-page).
 import '@/styles/sticky-page.css';
 
@@ -36,6 +37,9 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
+      {/* The hero's version (sky or Christmas) and its entrance, set on <html>
+          before the hero paints (D11.2, lib/heroSeason). */}
+      <script dangerouslySetInnerHTML={{ __html: HERO_THEME_SCRIPT }} />
       {/* Koott 2.0 home (the 12 Dec Figma, story 3.15; its top is the 18 Dec frame, D2.1/D2.3).
           It carries its own bar, fixed at the top and tucked away in the list's booking view
           (its menu button opens SiteMenu), so its frame has no site header: only the

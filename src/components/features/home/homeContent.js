@@ -16,8 +16,9 @@ import { inr } from '@/lib/format';
 import { FAQ } from '@/data/koottHomeContent';
 import { FAQ_WINDOW_ANSWERS } from '@/data/faqContent';
 
-/** The hero's first line, in turn every HERO_LINE_MS (H1b). The first is the one
-    the server draws and the one that stays under reduced motion. */
+/** The hero's first line, in turn (H1b; D11.2 folds each one in and out with
+    FoldText). The first is the one the server draws and the one reduced motion
+    starts on. */
 export const HERO_LINES = [
   'Stress less',
   'Feel less anxious',
@@ -27,10 +28,15 @@ export const HERO_LINES = [
 ];
 /** The hero's second line, under the turning one. */
 export const HERO_TAIL = 'with koott';
-export const HERO_LINE_MS = 3000;
+/** The fold's timing (s; FoldText props, D11.2): each phrase folds in letter by
+    letter, holds, blurs and dims, then folds out before the next. */
+export const HERO_FOLD = { duration: 0.7, stagger: 0.035, hold: 2.2, blurIn: 6, blurOut: 4, dimTo: 0.3 };
+/** Figma's five-dot pager under the hero card is hidden (Figma hides it too;
+    the user, 19 Dec: it marks image slides that don't exist yet). true draws it again. */
+export const SHOW_HERO_PAGER = false;
 
-/** The page's one h1 (H1; the SEO doc's text exactly). */
-export const HOME_H1 = 'Kerala’s First Online Counselling Platform in Malayalam'; // copy review: "Kerala's First"
+/** The page's one h1 (H1). D11.2: Figma's tag text, which the user chose over the SEO doc's "… in Malayalam". */
+export const HOME_H1 = 'Kerala’s First Online Counselling Platform'; // Figma 10756:18326 (D11.2). copy review: "Kerala's First"
 /** The therapist list's h2 (H1). */
 export const HOME_LIST_H2 = 'Find your Malayali Psychologist';
 

@@ -6,3 +6,44 @@
 }
 
 .logo > img { display: block; flex: none; }
+
+/* The Christmas hat (D11.2): over the clover's top left, tilted, sized from the
+   mark; only in season (html[data-k-hero="christmas"], lib/heroSeason). The
+   tip and pompom sway slowly about the brim. */
+.markWrap { position: relative; display: block; flex: none; }
+.markWrap > img { display: block; }
+.hat {
+  display: none;
+  position: absolute;
+  left: calc(var(--logo-mark) * -0.1);
+  top: calc(var(--logo-mark) * -0.5);
+  width: calc(var(--logo-mark) * 0.86);
+  height: auto;
+  aspect-ratio: 24 / 20;
+  transform: rotate(-14deg);
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgb(3 43 34 / 0.18));
+}
+:global(html[data-k-hero="christmas"]) .hat { display: block; animation: hatIn 400ms var(--km-ease-out) both; }
+/* Soft red, a deeper fold, warm white trim (no tokens for a festive red: the hat is seasonal). */
+.hatRed { fill: #df6b62; }
+.hatShade { fill: #c4544c; }
+.hatTrim { fill: #fffaf2; }
+.hatFold { fill: #ece6dc; }
+.hatTip {
+  transform-box: view-box;
+  transform-origin: 8px 15px;
+  animation: hatSway 3.6s ease-in-out infinite alternate;
+}
+@keyframes hatSway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+@keyframes hatIn { from { opacity: 0; transform: rotate(-14deg) translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  /* Soft red, a deeper fold, warm white trim (no tokens for a festive red: the hat is seasonal). */
+.hatRed { fill: #df6b62; }
+.hatShade { fill: #c4544c; }
+.hatTrim { fill: #fffaf2; }
+.hatFold { fill: #ece6dc; }
+.hatTip { animation: none; }
+  :global(html[data-k-hero="christmas"]) .hat { animation: none; }
+}
