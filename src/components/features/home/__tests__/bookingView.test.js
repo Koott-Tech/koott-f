@@ -62,3 +62,29 @@ describe('bookingViewScrollY (D2.6: no gap under the pinned chips)', () => {
     expect(bookingViewScrollY({ markDocY: 500, pinnedTop: NaN })).toBe(500);
   });
 });
+
+// D9.2: the band is plain sticky at the top (it pins only when it reaches it, and
+// never moves on its own), only the bar's transform changes, and the h1 pill
+// stays on one line by setting its size from the copy block's width.
+describe('D9.2 styles', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const home = read('Home.module.css');
+  const rule = (css, sel) => (css.match(new RegExp(`\\n${sel.replace(/[.[\]]/g, '\\$&')}\\{([^}]*)\\}`)) || [])[1] || '';
+
+  test('the search and chips stick at 0 with no transform or transition', () => {
+    expect(rule(home, '.finder')).toMatch(/position:sticky;top:0;/);
+    expect(rule(home, '.finder')).not.toMatch(/transform|transition/);
+    expect(rule(home, '.finder[data-pinned]')).not.toMatch(/transform|top:/);
+  });
+  test('the bar tucks with a transform only', () => {
+    expect(rule(home, '.siteBar[data-tucked]')).toBe('transform:translate3d(0,-100%,0);');
+  });
+  test('the h1 pill: one line, Figma 14 at most, smaller to fit the copy block', () => {
+    const h1 = rule(read('HomeHero.module.css'), '.h1');
+    expect(h1).toMatch(/white-space:nowrap/);
+    expect(h1).toMatch(/--h1-size:14px/);
+    expect(h1).toMatch(/font-size:min\(var\(--h1-size\),calc\(\(100cqi - 16px\) \/ var\(--h1-em\)\)\)/);
+  });
+});

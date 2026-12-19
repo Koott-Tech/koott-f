@@ -50,7 +50,7 @@
  */
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { scrollToY } from '@/lib/smoothScroll';
+import { easeInOutCubic, scrollToY } from '@/lib/smoothScroll';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -322,12 +322,19 @@ export default function Home({ initial = null, sections = null }) {
   }, [authLoading, isConfirming, user, isAuthenticated]);
 
   /* The list in its booking view: the search's resting place at the top of the
-     screen, where the pinned band shows once the bar has tucked away, so the
-     first card sits right under the chips (bookingView, D2.6). */
+     screen, where the band pins, so the first card sits right under the chips
+     (bookingView, D2.6). One eased scroll straight there (D9.2): the band never
+     moves on its own and the bar tucks with a transform, so nothing changes the
+     layout on the way and there is no correction at the end. Reduced motion:
+     there at once. */
   function scrollToBookingView() {
     const mark = pinMarkRef.current;
     if (!mark) return;
-    scrollToY(bookingViewScrollY({ markDocY: mark.getBoundingClientRect().top + window.scrollY, pinnedTop: 0 }));
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    scrollToY(
+      bookingViewScrollY({ markDocY: mark.getBoundingClientRect().top + window.scrollY, pinnedTop: 0 }),
+      { immediate: Boolean(reduce), duration: 1.1, easing: easeInOutCubic },
+    );
   }
 
   const closeFollowUp = useCallback(() => {
@@ -388,9 +395,10 @@ export default function Home({ initial = null, sections = null }) {
   };
 
   /* The booking view (D2.3, H3; lib: ./bookingView). Once the search has come up
-     to the bar, the bar slides up out of sight and the search and chips (sticky
-     under it) slide up with it to the top; above that line, both come back.
-     Only transforms move (Home.module.css), and the state is written straight
+     to the bar, the bar slides up out of sight; the search and chips, plain
+     sticky, go on with the page and pin when they reach the top (D9.2); above
+     that line, the bar comes back. Only the bar's transform moves
+     (Home.module.css), and the state is written straight
      onto the elements (data-tucked, data-pinned), so scrolling never re-renders
      the cards. One read per frame at most. */
   useEffect(() => {

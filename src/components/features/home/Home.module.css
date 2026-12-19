@@ -37,10 +37,9 @@
 .topbar{height:66px;padding:0 16px;}
 
 /* The bar is fixed at the top (the page keeps its 66 in .page's padding). In the
-   booking view (D2.3, H3; ./bookingView) it slides up out of sight, and the
-   sticky search and chips slide up by the same height on the same curve, so the
-   two move as one. Transforms only. */
-.page{--home-bar:66px;padding-top:var(--home-bar);}
+   booking view (D2.3, H3; ./bookingView) it slides up out of sight once the
+   search has come up to its lower edge. Transform only: nothing in the page
+   moves with it (D9.2). */
 .siteBar{
   position:fixed;top:0;left:0;right:0;z-index:7;background:var(--k-neutral-0);
   transform:translate3d(0,0,0);will-change:transform;
@@ -59,21 +58,20 @@
 /* Where the search rests in the page; the booking view measures it. 12 here and
    the band's own 12 make Figma's 24 under the h2. */
 .pinMark{height:0;margin-top:12px;}
-/* The search and chips: sticky under the bar; pinned, they slide up to the top
-   with it. The search row is white (12 above it, so pinned it doesn't touch the
-   screen's edge); the chips keep FilterChipRow's white-to-clear wash, so the
-   cards fade under them as Figma draws (10647:11397). */
-.finder{
-  position:sticky;top:var(--home-bar);z-index:5;
-  transform:translate3d(0,0,0);
-  transition:transform var(--km-dur-sheet) var(--km-ease-drawer);
-}
+/* The search and chips: plain sticky at the top of the screen (D9.2). They
+   scroll with the page and pin only when they reach the top, never earlier; the
+   bar has tucked away by then (it starts as the search meets its lower edge).
+   Nothing about the band changes when it pins, so the cards never jump, and its
+   place in the page is where it shows pinned ("Consult a therapist" lands there).
+   The search row is white (12 above it, so pinned it doesn't touch the screen's
+   edge); the chips keep FilterChipRow's white-to-clear wash, so the cards fade
+   under them as Figma draws (10647:11397). */
+.finder{position:sticky;top:0;z-index:5;}
 .finder[data-pinned]{
-  transform:translate3d(0,calc(-1 * var(--home-bar)),0);
   view-transition-name:k-home-bar; /* the pinned band holds still while the page changes (D1.4) */
 }
 @media (prefers-reduced-motion:reduce){
-  .siteBar,.finder{transition:none;}
+  .siteBar{transition:none;}
 }
 .finderSearch{padding:12px 16px 0;background:var(--k-neutral-0);}
 .search{

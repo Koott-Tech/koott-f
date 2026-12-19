@@ -26,17 +26,22 @@
 }
 .body{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:20px;}
 
-/* The page's h1, drawn as Figma's frosted pill: white 10% → 20% → 10%. */
+/* The page's h1, drawn as Figma's frosted pill: white 10% → 20% → 10%.
+   Always one line (D9.2): Figma's SemiBold 14/21, set smaller when the SEO doc's
+   line (about 24.7 em wide, longer than Figma's "…Counselling Platform") would
+   not fit inside the copy block: --h1-em is that width with a little room, 16 is
+   the pill's padding, cqi is the copy block (.copy is the container). */
 .h1{
+  --h1-em:25;--h1-size:14px;
   margin:0;padding:4px 8px;border-radius:8px;corner-shape:var(--k-corner);
   background:linear-gradient(90deg,
     color-mix(in srgb,var(--k-neutral-0) 10%,transparent),
     color-mix(in srgb,var(--k-neutral-0) 20%,transparent) 47.118%,
     color-mix(in srgb,var(--k-neutral-0) 10%,transparent));
   -webkit-backdrop-filter:blur(9.7px);backdrop-filter:blur(9.7px);
-  font-size:14px;font-weight:600;line-height:21px;letter-spacing:0;text-align:center;
+  font-size:min(var(--h1-size),calc((100cqi - 16px) / var(--h1-em)));
+  font-weight:600;line-height:21px;letter-spacing:0;text-align:center;white-space:nowrap;
   color:color-mix(in srgb,var(--k-neutral-0) 90%,transparent);
-  text-wrap:balance;
 }
 
 /* Figma's DS3 display-xl: 36/41, -2%; the first line Regular, "with koott" Bold. */
@@ -113,7 +118,7 @@
   .card{height:460px;}
   .copy{left:50%;right:auto;width:min(560px,calc(100% - 48px));transform:translateX(-50%);top:84px;}
   .headline{--hero-size:48px;--hero-leading:54px;}
-  .h1{font-size:15px;}
+  .h1{--h1-size:15px;}
 }
 @media (min-width:1100px){
   .hero{max-width:calc(var(--home-page) + 2 * var(--home-gutter));}

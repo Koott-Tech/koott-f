@@ -5,7 +5,8 @@
  *
  * The 418-tall sky card (sky only: the photo's hills sit below the card's edge):
  * the page's one h1 in a frosted pill (the SEO doc's line, longer than Figma's
- * "Kerala’s First Online Counselling Platform", so it may take two lines), the
+ * "Kerala’s First Online Counselling Platform", so it is set smaller on narrow
+ * phones to stay on one line, D9.2), the
  * headline (a regular first line, turning every 3 s through HERO_LINES with a
  * soft crossfade, H1b, over a bold "with koott"), and "Consult a therapist".
  * Under the card, Figma's five-dot pager follows the turning line. The trust

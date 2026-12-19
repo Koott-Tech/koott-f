@@ -3,10 +3,14 @@
  * the top, the site bar tucks away (slides up) and the search and chips pin at
  * the top; back above the list, the bar comes back.
  *
- * How it is drawn (Home.module.css): the search and chips are sticky just under
- * the bar (top: the bar's height). On, the bar slides up by its height and the
- * sticky band slides up by the same height on the same curve, so they move as
- * one and only transforms change.
+ * How it is drawn (Home.module.css, D9.2): the search and chips are plain
+ * sticky at the top of the screen (top: 0), so they scroll with the page and pin
+ * exactly when they reach the top. On, the bar slides up out of sight (a
+ * transform; it is fixed, so nothing in the page moves). The band itself never
+ * changes when the view turns on or off. (D2.3–D2.6 stuck the band under the
+ * bar, a bar's height early, and slid it up 66 px when the view turned on: it
+ * snapped before the cards arrived, and "Consult a therapist" ended with that
+ * slide on top of its own scroll.)
  *
  * Read from where things are, never from which way the page last moved, so a
  * small bounce can't flicker it:
@@ -17,9 +21,10 @@
  *   barHeight      the site bar's height
  *   pinHeight      the search and chips' height
  *
- * On: the search has come up to the bar's lower edge, and the section still
- * reaches below the band (past that the band lets go and scrolls away, and the
- * bar is back for the rest of the page).
+ * On: the search has come up to the bar's lower edge (the bar starts to leave
+ * as the band reaches it, and is gone by the time the band pins at the top), and
+ * the section still reaches below the band (past that the band lets go and
+ * scrolls away, and the bar is back for the rest of the page).
  */
 export function isBookingView({ markTop, sectionBottom, barHeight, pinHeight }) {
   if (![markTop, sectionBottom, barHeight, pinHeight].every(Number.isFinite)) return false;
@@ -34,13 +39,10 @@ export function isBookingView({ markTop, sectionBottom, barHeight, pinHeight }) 
  *   pinnedTop  where the band's top sits on screen once pinned: 0, as the bar has
  *              tucked away and the band slid up by its height (D2.3)
  *
- * The band's place in the flow has to be where it shows pinned. D2.3 stopped
- * one bar's height short (markDocY - barHeight + 1): the band stuck at the bar's
- * height and then slid up to 0, but the cards stay in the flow under the band's
- * own place, so a bar-high gap (65 px, plus the list's 24) opened between the
- * pinned chips and the first card (D2.6). At markDocY - pinnedTop the mark is at
- * pinnedTop (≤ the bar's height, so isBookingView is on) and the band, stuck and
- * slid up, is drawn exactly over its own place: the cards follow it directly.
+ * The band's place in the page is where it shows pinned (sticky at 0, never
+ * moved), so at markDocY - pinnedTop the mark is at pinnedTop (≤ the bar's
+ * height, so isBookingView is on and the bar is tucked, as it stays) and the
+ * first card follows the chips directly. One scroll there, nothing to correct.
  */
 export function bookingViewScrollY({ markDocY, pinnedTop = 0 }) {
   if (!Number.isFinite(markDocY)) return 0;

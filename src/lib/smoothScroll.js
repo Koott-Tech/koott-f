@@ -17,11 +17,18 @@ export function getLenis() {
   return lenis;
 }
 
-/** Scroll the page so `y` (document px) is at the top. */
-export function scrollToY(y, { immediate = false } = {}) {
+/** An ease-in-out (cubic): a gentle start and a long, soft landing. */
+export const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
+
+/**
+ * Scroll the page so `y` (document px) is at the top.
+ * `duration` (s) and `easing` (t → 0..1) shape Lenis's one tween; the browser's
+ * own smooth scroll is used without Lenis (it takes neither).
+ */
+export function scrollToY(y, { immediate = false, duration = 0.9, easing } = {}) {
   const top = Math.max(0, Math.round(y));
   if (lenis) {
-    lenis.scrollTo(top, { immediate, duration: immediate ? 0 : 0.9 });
+    lenis.scrollTo(top, { immediate, duration: immediate ? 0 : duration, ...(easing ? { easing } : {}) });
     return;
   }
   if (typeof window === 'undefined') return;
