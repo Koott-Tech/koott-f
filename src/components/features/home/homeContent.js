@@ -105,7 +105,7 @@ export const shownLogos = (logos = RECOGNISED_LOGOS) => logos.filter((l) => l.ap
  * The refund promise Figma puts between the 3rd and 4th therapist card
  * (10699:13192 in the confirmed frame 10699:12890). The hours come from lib/policy.
  */
-export const PROMISE = { title: '100% refund. Koott promise.', note: `with ${CANCEL_WINDOW_HOURS} hrs notice.` }; // copy review: "100% refund"
+export const PROMISE = { title: '100% refund. Koott promise.', note: `Full refund with ${CANCEL_WINDOW_HOURS} hrs notice.` }; // Figma 10707:11887; copy review: "100% refund"
 /** The promise goes after this many therapist cards (or after the last, in a shorter list). */
 export const PROMISE_AFTER = 3;
 /** Index of the therapist card the promise follows; -1 when there are no cards. */

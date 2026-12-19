@@ -22,7 +22,7 @@ describe('homeContent (D2.4)', () => {
     expect(promiseIndex(3)).toBe(2);
     expect(promiseIndex(2)).toBe(1);
     expect(promiseIndex(0)).toBe(-1);
-    expect(PROMISE.note).toBe(`with ${CANCEL_WINDOW_HOURS} hrs notice.`);
+    expect(PROMISE.note).toBe(`Full refund with ${CANCEL_WINDOW_HOURS} hrs notice.`);
   });
 
   test('"From ₹…" only for a positive price; never a written price', () => {

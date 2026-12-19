@@ -1,6 +1,6 @@
 /**
- * The refund promise (D2.4; Figma 10699:13192 in the confirmed Home frame
- * 10699:12890), the tile Figma puts between the 3rd and 4th therapist card:
+ * The refund promise (D2.4; Figma 10699:13192, restyled to 10707:11887 on 19 Dec:
+ * the 3D coin, bold title, violet-50 tile), the tile Figma puts between the 3rd and 4th therapist card:
  * Figma's rupee-coin art beside "100% refund. Koott promise." and its notice,
  * over faint shapes on violet. The hours come from lib/policy (homeContent
  * PROMISE). The 10639:9591 frame's second tile (free reschedule) is not in the
@@ -16,15 +16,11 @@ import s from './PromiseCard.module.css';
 
 const ART = '/design/home5';
 
-/** Figma's coin art (10699:13232): four pieces inside a 55.7 x 44.6 box. */
+/** Figma's 3D rupee coin with its refund arrow (10712:15077), 68.6 x 57.5. */
 function Coin() {
   return (
-    <span className={s.coin} aria-hidden="true">
-      <Image className={s.coinA} src={`${ART}/coin-a.svg`} alt="" width={40} height={43} style={{ width: 39.804, height: 42.515 }} unoptimized />
-      <Image className={s.coinB} src={`${ART}/coin-b.svg`} alt="" width={8} height={8} style={{ width: 7.658, height: 8.194 }} unoptimized />
-      <Image className={s.coinC} src={`${ART}/coin-c.svg`} alt="" width={6} height={6} style={{ width: 5.559, height: 5.99 }} unoptimized />
-      <Image className={s.coinD} src={`${ART}/coin-d.svg`} alt="" width={5} height={5} style={{ width: 4.725, height: 5.092 }} unoptimized />
-    </span>
+    <Image className={s.coin} src={`${ART}/promise-coin.webp`} alt="" width={69} height={57}
+      style={{ width: 68.62, height: 57.466 }} aria-hidden="true" />
   );
 }
 
