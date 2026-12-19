@@ -131,7 +131,7 @@ export function videoGroupsOf(rows, detailsById) {
 export function videosPageOf({ groups = [] } = {}) {
   const youtube = DEFAULT_FOOTER.socials.find((s) => s.icon === 'youtube');
   const body = groups.length
-    ? { kind: 'videoStories', props: { title: VIDEOS.gridTitle, subtitle: VIDEOS.gridSubtitle, groups, watchLabel: VIDEOS.watch } }
+    ? { kind: 'videoStories', props: { title: VIDEOS.gridTitle, subtitle: VIDEOS.gridSubtitle, groups } } // no watchLabel: a function cannot cross from a server page to a client component; VideoStories' default reads the same ("Watch <title>")
     : {
       kind: 'text',
       props: {
