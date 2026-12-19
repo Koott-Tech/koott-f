@@ -2,7 +2,8 @@
  * "Your first session, step by step" (D2.4; Figma 10699:13897 in the confirmed frame 10699:12890; unchanged from 10647:11108; the SEO doc's
  * "How it works", item h). Replaces the 12 Dec three-card "How it works". One
  * card: Figma's chai-call illustration over a three-step timeline (Before,
- * During, After), then a dark pill to the therapist listing. Words:
+ * During, After), then a dark pill to the therapist listing, inside the card
+ * since D11.6 (Figma 10707:12566). Words:
  * homeContent FIRST_SESSION.
  */
 
@@ -48,10 +49,11 @@ export default function FirstSession() {
               </li>
             ))}
           </ol>
+          {/* D11.6 (Figma 10709:15103): the pill sits inside the card, full width. */}
+          <div className={s.actionRow}>
+            <Link className={s.action} href={LISTING_PATH}>{F.action}</Link>
+          </div>
         </div>
-      </div>
-      <div className={s.actionRow}>
-        <Link className={s.action} href={LISTING_PATH}>{F.action}</Link>
       </div>
     </section>
   );

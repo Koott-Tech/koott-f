@@ -88,9 +88,9 @@ export const SEEDED_FOOTER = {
       L('Elderly Care', '/services/elderly-care'), L('Psychological Assessments', '/assessments'),
     ] },
     { heading: 'Locations', links: [
-      T('Calicut', '/best-online-psychologist-in-kozhikode', true, 'Offline coming soon'),
-      T('Kochi', '/best-psychologist-in-kochi', true, 'Offline coming soon'),
-      T('View All Locations', '/locations', true, 'Worldwide'),
+      T('Calicut', '/best-online-psychologist-in-kozhikode', true, 'Live'),
+      T('Kochi', '/best-psychologist-in-kochi', true, 'Soon'),
+      L('View all locations', '/locations'),
     ] },
     { heading: 'Treatment Approaches', links: [
       L('Evidence-Based Psychotherapy', '/treatment-approaches/evidence-based-psychotherapy'),
@@ -124,10 +124,10 @@ export const SEEDED_FOOTER = {
     { icon: 'youtube', label: 'YouTube', href: 'https://www.youtube.com/@koott' },
     { icon: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/company/koott-in/' },
   ],
-  copyright: '© Koott 2026',
+  copyright: '© Copyright 2026 Koott. All Rights Reserved.',
   sitemap: { label: 'Sitemap', href: '/site-map', live: true },
-  crisis: 'If you or someone you know is in immediate danger or facing a serious mental health crisis, please don\'t face it alone. Reach out to a trusted person and contact a helpline or visit the nearest hospital for immediate support.',
-  helpline: 'For urgent mental health support, call Tele-MANAS: 1-800-891-4416.',
+  crisis: 'If you or someone you know is experiencing at-risk behaviors or safety concerns, or any other life-threatening extreme-case issues or critical mental health situation, contact a helpline or go to the nearest hospital or extreme-case support room. Having a close family member or friend with you for support can be invaluable during this time.',
+  helpline: 'For extreme-case mental health support, please call the national Tele MANAS helpline at 1-800-891-4416.',
   marks: [{ icon: 'hipaa', label: 'HIPAA' }, { icon: 'certified', label: 'CERTIFIED' }],
 };
 

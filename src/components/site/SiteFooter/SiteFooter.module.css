@@ -27,7 +27,7 @@
   flex-direction: column;
   width: min(347px, calc(100% - 2 * var(--spacing-k-16)));
   margin: 0 auto;
-  padding: var(--spacing-k-40) 0 112px;
+  padding: var(--spacing-k-40) 0;
 }
 
 .list,
@@ -109,8 +109,32 @@
   white-space: nowrap;
 }
 
+/* D11.6: Figma's other two tags: Soon (violet, 10707:12845) and Worldwide (warm, 10712:15092).
+   Figma's own fills, which have no token. */
+.tagSoon { background: #5744df66; color: #d8d6ff; }
+.tagWorld { background: #4f4b41; color: var(--k-warm-neutral-300); }
+
+/* Locations (D11.6; 10707:12838): the Offline and Online groups, 24 apart, 12 inside. */
+.groups { display: flex; flex-direction: column; gap: var(--spacing-k-24); }
+.group { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-k-12); }
+.groupTitle {
+  color: var(--color-k-text-on-dark);
+  font-size: var(--text-k-body-medium);
+  line-height: var(--text-k-body-medium--line-height);
+  font-weight: var(--text-k-body-medium--font-weight);
+}
+.groupTitle.tagged { align-items: center; }
+.place {
+  color: var(--color-k-text-on-dark);
+  opacity: .6;
+  font-size: var(--text-k-body-medium);
+  line-height: var(--text-k-body-medium--line-height);
+  font-weight: var(--text-k-body-medium--font-weight);
+}
+
 /* "View more": Figma's chip, white 10% with a 4 px corner. */
 .more {
+  opacity: 1;
   padding: 0 var(--spacing-k-4);
   border-radius: var(--radius-k-4);
   background: var(--k-ref-footer-chip);
@@ -182,12 +206,15 @@
   background: var(--k-ref-footer-social);
 }
 
-/* ── The bottom row: copyright, the three extra policies two across (FT1), the company line ── */
+/* ── The end (D11.6, Figma 10707:12966): the copyright centred, 12 above and
+   below; the three extra policies and the company line (FT1) under it. ── */
 .base {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--spacing-k-12);
-  padding-top: var(--spacing-k-32);
+  padding-top: var(--spacing-k-12);
+  text-align: center;
 }
 
 .copyright,
@@ -209,7 +236,7 @@
 }
 
 /* The three extra policies: one under another on a phone (their names are long). */
-.policies { grid-template-columns: 1fr; }
+.policies { grid-template-columns: 1fr; justify-items: center; }
 
 .legalLink {
   color: var(--color-k-text-on-dark);
@@ -222,7 +249,6 @@
 }
 
 .company {
-  padding-bottom: var(--spacing-k-16);
   color: var(--k-neutral-400);
   font-weight: 400;
 }
@@ -247,13 +273,6 @@
 .helpline {
   color: var(--color-k-text-on-dark);
   font-weight: 500;
-}
-
-/* ── The Malayalam wordmark, faint, 104 below the card ── */
-.watermark {
-  display: block;
-  align-self: center;
-  margin: 104px 0 0 -8px;
 }
 
 .logo:focus-visible,

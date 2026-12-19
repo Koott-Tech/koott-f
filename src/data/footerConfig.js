@@ -5,7 +5,7 @@
  * Every link comes from components/site/sitePages (one list, shared with the
  * menu): `{ label, href, live }`. A link whose page is not live yet stays in
  * this list and is hidden (footerContent); D6.4 switches it on in sitePages.
- * The Locations links carry Figma's tag ("Offline coming soon", "Worldwide").
+ * The Locations links carry Figma's tag ("Live", "Soon"; D11.6).
  *
  * This is the shape stored in the CMS under `cms.key = 'site_footer'` (the
  * admin "Pages → Footer" editor). The component prefers whatever the CMS
@@ -70,9 +70,11 @@ export const DEFAULT_FOOTER = {
     {
       heading: 'Locations',
       links: [
-        tagged(page('calicut', 'Calicut'), 'Offline coming soon'),
-        tagged(page('kochi', 'Kochi'), 'Offline coming soon'),
-        tagged(page('locations', 'View All Locations'), 'Worldwide'),
+        // D11.6, Figma 10707:12835: Calicut "Live", Kochi "Soon" (copy review), then
+        // the hub as "View all locations"; the view draws them under Offline / Online.
+        tagged(page('calicut', 'Calicut'), 'Live'),
+        tagged(page('kochi', 'Kochi'), 'Soon'),
+        page('locations', 'View all locations'),
       ],
     },
     {
@@ -146,16 +148,18 @@ export const DEFAULT_FOOTER = {
     { icon: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/company/koott-in/' },
   ],
 
-  copyright: '© Koott 2026',
+  // D11.6: Figma's footer words (10707:12963–12971); copy review before production.
+  copyright: '© Copyright 2026 Koott. All Rights Reserved.',
   // The HTML sitemap page (D6.4b); the XML for search engines stays at /sitemap.xml.
   sitemap: page('sitemap', 'Sitemap'),
 
   crisis:
-    'If you or someone you know is in immediate danger or facing a serious mental health crisis, '
-    + "please don't face it alone. Reach out to a trusted person and contact a helpline or visit "
-    + 'the nearest hospital for immediate support.',
+    'If you or someone you know is experiencing at-risk behaviors or safety concerns, or any other '
+    + 'life-threatening extreme-case issues or critical mental health situation, contact a helpline or '
+    + 'go to the nearest hospital or extreme-case support room. Having a close family member or friend '
+    + 'with you for support can be invaluable during this time.',
 
-  helpline: 'For urgent mental health support, call Tele-MANAS: 1-800-891-4416.',
+  helpline: 'For extreme-case mental health support, please call the national Tele MANAS helpline at 1-800-891-4416.',
 
   marks: [
     { icon: 'hipaa', label: 'HIPAA' },

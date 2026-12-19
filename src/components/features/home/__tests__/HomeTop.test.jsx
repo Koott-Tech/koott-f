@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom';
 import { act, render, screen } from '@testing-library/react';
 import HomeHero from '@/components/features/home/HomeHero';
-import RecognisedBy from '@/components/features/home/RecognisedBy';
+import RecognisedBy, { activeDot } from '@/components/features/home/RecognisedBy';
 import TrustBadges from '@/components/features/home/TrustBadges';
 import { quickPicks } from '@/components/features/home/heroQuick';
 import {
@@ -45,9 +45,9 @@ describe('homeContent', () => {
     expect(badgeLines('Expert Clinicians')).toEqual(['Expert', 'Clinicians']);
     expect(badgeLines('Verified')).toEqual(['Verified']);
   });
-  test('no logo is approved yet, and only approved logos are shown', () => {
-    expect(RECOGNISED_LOGOS.every((l) => l.approved === false)).toBe(true);
-    expect(shownLogos()).toEqual([]);
+  test('all six logos show for the demo (D11.6), and only approved logos are shown', () => {
+    expect(RECOGNISED_LOGOS.every((l) => l.approved === true)).toBe(true);
+    expect(shownLogos().map((l) => l.id)).toEqual(['ksum', 'startup-india', 'rci', 'nimhans', 'hipaa', 'dpdp']);
     const some = RECOGNISED_LOGOS.map((l, i) => ({ ...l, approved: i === 1 || i === 4 }));
     expect(shownLogos(some).map((l) => l.id)).toEqual(['startup-india', 'hipaa']);
   });
@@ -170,31 +170,43 @@ describe('TrustBadges', () => {
 
 describe('RecognisedBy', () => {
   test('not drawn while no logo is approved', () => {
-    const { container } = render(<RecognisedBy />);
+    const none = RECOGNISED_LOGOS.map((l) => ({ ...l, approved: false }));
+    const { container } = render(<RecognisedBy logos={none} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  test('approved logos only, each read once, under Figma\'s three-dot pager', () => {
+  test('approved logos only, each read once, in one scrolling row (D11.6)', () => {
     const logos = RECOGNISED_LOGOS.map((l) => ({ ...l, approved: l.id === 'ksum' || l.id === 'dpdp' }));
     const { container } = render(<RecognisedBy logos={logos} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Recognised by' })).toBeInTheDocument();
-    const read = screen.getAllByRole('listitem').filter((li) => li.getAttribute('aria-hidden') !== 'true');
-    expect(read.map((li) => li.textContent)).toEqual(['Kerala Startup Mission (KSUM)', 'DPDP ActDPDP']);
-    expect(container.querySelectorAll('[aria-hidden="true"] > i')).toHaveLength(3);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Kerala Startup Mission (KSUM)', 'DPDP ActDPDP']);
+    expect(container.querySelector('.km-loop-marquee')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  test('tapping the strip pauses and resumes it; the keyboard toggle does the same', () => {
+  test('the pager follows the scroll: three dots, the one for the part in view is on', () => {
     const logos = RECOGNISED_LOGOS.map((l) => ({ ...l, approved: true }));
     const { container } = render(<RecognisedBy logos={logos} />);
-    const strip = container.querySelector('[data-recognised-strip]');
-    const toggle = screen.getByRole('button', { name: 'Pause the logos' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    act(() => strip.click());
-    expect(screen.getByRole('button', { name: 'Play the logos' })).toHaveAttribute('aria-pressed', 'true');
-    act(() => strip.click());
-    expect(screen.getByRole('button', { name: 'Pause the logos' })).toHaveAttribute('aria-pressed', 'false');
-    act(() => toggle.click());
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    const row = container.querySelector('[data-recognised-strip]');
+    // jsdom lays nothing out: nothing scrolls, so no pager.
+    expect(container.querySelectorAll('[aria-hidden="true"] > i')).toHaveLength(0);
+    Object.defineProperty(row, 'scrollWidth', { configurable: true, value: 1000 });
+    Object.defineProperty(row, 'clientWidth', { configurable: true, value: 400 });
+    row.scrollLeft = 600;
+    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 1; });
+    act(() => { row.dispatchEvent(new Event('scroll')); });
+    const dots = [...container.querySelectorAll('[aria-hidden="true"] > i')];
+    expect(dots).toHaveLength(3);
+    expect(dots.map((d) => /isOn/.test(d.className))).toEqual([false, false, true]);
+    window.requestAnimationFrame.mockRestore();
+  });
+
+  test('activeDot maps the scroll to one of three dots', () => {
+    expect(activeDot(0, 600)).toBe(0);
+    expect(activeDot(290, 600)).toBe(1);
+    expect(activeDot(600, 600)).toBe(2);
+    expect(activeDot(900, 600)).toBe(2);
+    expect(activeDot(50, 0)).toBe(0);
   });
 });
+

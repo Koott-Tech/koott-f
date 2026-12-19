@@ -114,7 +114,7 @@ describe('sections', () => {
   test('the promise and the WhatsApp band', () => {
     render(<><PromiseCard /><WhatsAppBand /></>);
     expect(screen.getByText(PROMISE.title)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /Not sure who to choose\?/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Not sure, who to choose\?/ })).toBeInTheDocument();
     const chat = screen.getByRole('link', { name: /Let’s chat/ });
     expect(chat.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/918606040400\?text=/);
     expect(chat).toHaveAttribute('target', '_blank');

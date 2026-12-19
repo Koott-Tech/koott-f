@@ -244,7 +244,7 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
     expect(DEFAULT_CONTENT.findHelp.map((g) => g.title)).toEqual(['Experts', 'Services', 'Locations', 'Treatment Approaches', 'Conditions', 'Resources']);
     // D6.4a: the eight Experts role pages are live.
     expect(DEFAULT_CONTENT.findHelp[0].links.map((l) => l.href)).toEqual(EXPERT_ROLES.map((r) => `/experts/${r.slug}`));
-    // …and the Locations hub ("View All Locations").
+    // …and the Locations hub ("View all locations").
     expect(DEFAULT_CONTENT.findHelp.find((g) => g.title === 'Locations').links.map((l) => l.href)).toContain('/locations');
     // D6.4b: the six service pages, with Couple Therapy and Assessments, are live.
     expect(DEFAULT_CONTENT.findHelp.find((g) => g.title === 'Services').links.map((l) => l.href)).toEqual([
@@ -284,7 +284,7 @@ describe('live pages only, and the Locations tags (D1.3)', () => {
         { label: 'Kochi', href: '/best-psychologist-in-kochi', tag: 'Opening in March' },
       ] }],
     });
-    expect(c.findHelp[0].links.map((l) => l.tag)).toEqual(['Offline coming soon', 'Opening in March']);
+    expect(c.findHelp[0].links.map((l) => l.tag)).toEqual(['Live', 'Opening in March']);
     render(<SiteFooterView content={c} />);
     expect(screen.getByText('Opening in March').className).toMatch(/tag/);
   });

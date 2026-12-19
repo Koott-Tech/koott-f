@@ -1,7 +1,14 @@
 /* The closing card (D2.4; Figma 10699:14007 = 10641:9744): warm, 16 above, 40
    below; the footer reaches 178 up behind it (PageShell footerOverlap). The
    art layers are Figma's, each 370 wide and held to the card's bottom. */
-.section{position:relative;z-index:1;padding:16px 16px 40px;background:var(--k-warm-surface);}
+.section{position:relative;z-index:1;isolation:isolate;overflow:hidden;padding:16px 16px 40px;background:var(--k-warm-surface);}
+/* The green arc (D11.6; Figma "Curve edge" 10756:18330): 634.717 x 280.566,
+   centred, 83.87 below the section (the part below is over the footer's own
+   green, so clipping it shows nothing). */
+.section .curve{
+  position:absolute;z-index:-1;left:calc(50% - 317.3585px);bottom:-83.87px;
+  width:634.717px;height:280.566px;max-width:none;pointer-events:none;
+}
 .card{
   position:relative;height:412px;overflow:hidden;border-radius:36px;corner-shape:var(--k-corner);background:var(--k-lime-300);
 }
@@ -15,8 +22,19 @@
   background:linear-gradient(180deg,color-mix(in srgb,var(--k-lime-300) 0%,transparent) 0%,var(--k-lime-300) 100%);
   -webkit-backdrop-filter:blur(37.65px);backdrop-filter:blur(37.65px);
 }
-.art .glow{bottom:0;width:370px;height:142px;}
-.art .mascot{bottom:0;width:370px;height:305px;}
+/* D11.6 (Figma 10707:12717): the horizon, 1241 square turned 48.48°, centred
+   11.84 left of the card's middle and 1018.34 down, layer blur 28.9. */
+.art .horizon{
+  left:calc(50% - 11.84px - 620.505px);top:397.65px;width:1241.01px;height:1241.38px;
+  rotate:48.48deg;filter:blur(14.45px);
+}
+/* The clover face (10707:12720, #F2FFE3), 228.87 down; its glow (12721) a 291 circle
+   drawn in a 475 box; the eyes and smile (12722–12724) at Figma's turns. */
+.art .face{left:calc(50% - 0.18px - 126.135px);top:228.87px;width:252.27px;height:252.345px;}
+.art .faceGlow{left:calc(50% - 0.17px - 237.4985px);top:117.54px;width:474.997px;height:474.997px;}
+.art .eyeLeft{left:calc(50% - 28.49px - 19.9321px);top:306.98px;width:39.8642px;height:12.2516px;rotate:3.06deg;}
+.art .eyeRight{left:calc(50% + 32.7px - 19.9321px);top:310.25px;width:39.8642px;height:12.2516px;rotate:-176.94deg;scale:1 -1;}
+.art .smile{left:calc(50% + 2.54px - 35.6136px);top:336.82px;width:71.2271px;height:15.8783px;rotate:3.06deg;}
 .copy{
   position:absolute;left:calc(50% - 157px);top:39.39px;width:314px;
   display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;
@@ -47,6 +65,7 @@
     content:'';position:absolute;z-index:-1;left:50%;bottom:-320px;width:2400px;height:620px;
     border-radius:50%;background:var(--k-ref-footer-bg);transform:translateX(-50%);pointer-events:none;
   }
+  .section .curve{display:none;}
   .card{max-width:var(--home-page,1200px);height:440px;border-radius:40px;}
   .art{display:none;}
   .card .desktopArt{display:block;position:absolute;top:0;right:0;width:1200px;height:440px;max-width:none;pointer-events:none;}

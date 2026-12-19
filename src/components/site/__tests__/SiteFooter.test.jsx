@@ -63,10 +63,16 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('link', { name: 'Couple Therapy' })).toHaveAttribute('href', '/online-couples-therapy');
     expect(screen.getByRole('link', { name: 'Psychological Assessments' })).toHaveAttribute('href', '/assessments');
     expect(screen.getByRole('link', { name: 'Free Assessments' })).toHaveAttribute('href', '/assessments');
-    expect(screen.getAllByText('Offline coming soon')).toHaveLength(2);
-    // The Locations hub is live (D6.4a): "View All Locations" with its Worldwide tag.
-    expect(screen.getByRole('link', { name: 'View All Locations' })).toHaveAttribute('href', '/locations');
-    expect(screen.getByText('Worldwide')).toBeInTheDocument();
+    // D11.6 (Figma 10707:12835): Offline (Calicut Live, Kochi Soon), then Online
+    // (Worldwide) with India and UAE as words, and the hub (D6.4a) as the chip.
+    expect(screen.getByText('Live').className).toMatch(/tag/);
+    expect(screen.getByText('Soon').className).toMatch(/tagSoon/);
+    expect(screen.getByText('Worldwide').className).toMatch(/tagWorld/);
+    expect(screen.getByText('Offline')).toBeInTheDocument();
+    for (const place of ['India', 'UAE']) expect(screen.getByText(place).closest('a')).toBeNull();
+    const hub = screen.getByRole('link', { name: 'View all locations' });
+    expect(hub).toHaveAttribute('href', '/locations');
+    expect(hub.className).toMatch(/more/);
   });
 
   test('Links ends with the sitemap; "View more" is a chip; the three extra policies sit in the bottom row', () => {
@@ -98,7 +104,10 @@ describe('SiteFooter', () => {
   test('copyright, the company and address, the crisis notice and Tele-MANAS', () => {
     render(<SiteFooter />);
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByText(DEFAULT_FOOTER.copyright.replace(/^©\s*/, ''), { exact: false })).toBeInTheDocument();
+    expect(footer.querySelector('[class*="copyright"]').textContent).toBe(DEFAULT_FOOTER.copyright);
+    // D11.6: Figma ends on the copyright, after the crisis notice; no watermark.
+    expect(footer.querySelector('[class*="notice"]').compareDocumentPosition(footer.querySelector('[class*="copyright"]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(footer.querySelector('img[src*="watermark"]')).toBeNull();
     expect(within(footer).getByText(DEFAULT_FOOTER.crisis)).toBeInTheDocument();
     expect(within(footer).getByText(DEFAULT_FOOTER.helpline)).toBeInTheDocument();
     expect(within(footer).getByText(/Koott Care Pvt\. Ltd\., Mini Bypass Road, Puthiyara, Kozhikode, Kerala 673004/)).toBeInTheDocument();

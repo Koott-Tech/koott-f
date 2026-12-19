@@ -20,8 +20,23 @@ function Heading({ level = 2, className, children }) {
   return <div role="heading" aria-level={level} className={className}>{children}</div>;
 }
 
-/** "View more" (and an older "+35 more conditions"): Figma's chip. */
-const isMore = (label) => /^\+\s?\d/.test(label) || /^view more$/i.test(label);
+/** "View more", "View all locations" (and an older "+35 more conditions"): Figma's chip. */
+const isMore = (label) => /^\+\s?\d/.test(label) || /^view (more|all\b)/i.test(label);
+
+/** A tag's colours by its word (Figma 10707:12841 / 12845 / 10712:15092): Live lime, Soon violet, Worldwide warm. */
+const tagTone = (tag) => {
+  const t = String(tag).toLowerCase();
+  if (/soon/.test(t) && !/offline coming/.test(t)) return styles.tagSoon;
+  if (/worldwide|online/.test(t)) return styles.tagWorld;
+  return null;
+};
+
+function Tag({ children }) {
+  return <span className={clsx(styles.tag, tagTone(children))}>{children}</span>;
+}
+
+/** Figma's Online group (10716:5346): the countries served online, as words (no pages of their own). */
+const ONLINE_PLACES = ['India', 'UAE'];
 
 /** One link: a Koott page through next/link; the sitemap (a file) and https: addresses as plain links. */
 function FooterLink({ link, className }) {
@@ -30,7 +45,50 @@ function FooterLink({ link, className }) {
   return <a href={link.href} className={className}>{link.label}</a>;
 }
 
+/**
+ * Locations as Figma groups it (D11.6; 10707:12835): "Offline", then each city
+ * with its tag (Live, Soon); "Online" with its Worldwide tag, India and UAE;
+ * then the hub ("View all locations") as the chip. The links are the SEO doc's,
+ * unchanged; only the grouping words and the two countries are Figma's.
+ */
+function LocationsSection({ title, links }) {
+  const hub = links.filter((l) => isMore(l.label));
+  const cities = links.filter((l) => !isMore(l.label));
+  return (
+    <div className={styles.section}>
+      <Heading className={styles.heading}>{title}</Heading>
+      <div className={styles.groups}>
+        {cities.length > 0 && (
+          <div className={styles.group}>
+            <span className={styles.groupTitle}>Offline</span>
+            <ul className={styles.list}>
+              {cities.map((l, i) => (
+                <li key={`${i}-${l.label}-${l.href}`} className={l.tag ? styles.tagged : undefined}>
+                  <FooterLink link={l} className={styles.link} />
+                  {l.tag && <Tag>{l.tag}</Tag>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className={styles.group}>
+          <span className={clsx(styles.groupTitle, styles.tagged)}>Online <Tag>Worldwide</Tag></span>
+          <ul className={styles.list}>
+            {ONLINE_PLACES.map((p) => <li key={p}><span className={styles.place}>{p}</span></li>)}
+            {hub.map((l, i) => (
+              <li key={`${i}-${l.label}-${l.href}`}>
+                <FooterLink link={l} className={clsx(styles.link, styles.more)} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Section({ title, links }) {
+  if (/^locations$/i.test(title)) return <LocationsSection title={title} links={links} />;
   return (
     <div className={styles.section}>
       <Heading className={styles.heading}>{title}</Heading>
@@ -38,7 +96,7 @@ function Section({ title, links }) {
         {links.map((l, i) => (
           <li key={`${i}-${l.label}-${l.href}`} className={l.tag ? styles.tagged : undefined}>
             <FooterLink link={l} className={clsx(styles.link, isMore(l.label) && styles.more)} />
-            {l.tag && <span className={styles.tag}>{l.tag}</span>}
+            {l.tag && <Tag>{l.tag}</Tag>}
           </li>
         ))}
       </ul>
@@ -76,11 +134,12 @@ function Copyright({ text }) {
  * drawn as the 18 Dec Figma's Home footer (10639:9591 → 10641:9783) with the SEO
  * doc's links: a dark green band; headed link sections in two columns (four
  * across from 1024), each heading an uppercase overline over links at 60% white,
- * a Locations link with its lime tag; the clover and the cream wordmark centred;
- * the email and WhatsApp number (lib/contact) on green dots; the round social
- * buttons; the bottom row (copyright, the three extra policies, the company and
- * address: FT1); the crisis notice and the Tele-MANAS line in a forest card; the
- * Malayalam wordmark as a faint watermark.
+ * Locations grouped Offline / Online with Figma's tags (D11.6); the clover and
+ * the wordmark centred; the email and WhatsApp number (lib/contact) on green
+ * dots; the round social buttons; the crisis notice and the Tele MANAS line in a
+ * forest card; then (D11.6, Figma 10707:12731) the copyright centred, with the
+ * three extra policies and the company and address (FT1) under it. Figma's
+ * faint wordmark layer is empty, so no watermark is drawn.
  *
  * Where the editor's content goes (footerContent's shape):
  *   findHelp groups        one section each, the group title its heading
@@ -160,6 +219,13 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
           })}
         </ul>
 
+        <div className={styles.notice}>
+          <div className={styles.crisis}>{crisis}</div>
+          <div className={styles.helpline}>{helpline}</div>
+        </div>
+
+        {/* Figma ends on the copyright, centred (10707:12966). The three extra
+            policies and the company line (FT1, the SEO doc's links) follow it, small. */}
         <div className={styles.base}>
           <Copyright text={copyright} />
           {policies.length > 0 && (
@@ -171,13 +237,6 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
           )}
           <div className={styles.company}>{company}, {address.join(', ')}</div>
         </div>
-
-        <div className={styles.notice}>
-          <div className={styles.crisis}>{crisis}</div>
-          <div className={styles.helpline}>{helpline}</div>
-        </div>
-
-        <img className={styles.watermark} src="/design/footer/watermark.svg" alt="" loading="lazy" width={206} height={93} style={{ width: 205.97, height: 92.7 }} />
       </div>
     </footer>
   );

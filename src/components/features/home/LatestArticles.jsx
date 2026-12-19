@@ -4,17 +4,19 @@
  * read on the server by lib/homeSections), in a sideways rail of 248-wide cards.
  * Each card links to the post through lib/blog/postHref, the one place a post's
  * address is made (D6.1 moves it to /post/<slug> there). "See all" goes to the
- * blog. With no posts (koott-b down) the section is not drawn.
+ * blog. With no posts (koott-b down) the section is not drawn. D11.6: each
+ * cover is a soft illustration for the post's topic (articleArt), not the
+ * blog's stock photo.
  *
- * Props: `articles` ([{ slug, title, image }]).
+ * Props: `articles` ([{ slug, title, image }]; `image` is not drawn here).
  */
 
 import Image from 'next/image';
 import Link from 'next/link';
 import { postHref } from '@/lib/blog/postHref';
-import { sizedImage } from '@/lib/imageSize';
 import { SITE_PAGES } from '@/components/site/sitePages';
 import { ARTICLES } from './homeContent';
+import { articleArt } from './articleArt';
 import s from './LatestArticles.module.css';
 
 export default function LatestArticles({ articles = [] }) {
@@ -33,17 +35,15 @@ export default function LatestArticles({ articles = [] }) {
           <li className={s.item} key={p.slug}>
             <Link className={s.card} href={postHref(p.slug)}>
               <span className={s.cover}>
-                {p.image ? (
-                  <Image
-                    className={s.coverImg}
-                    src={sizedImage(p.image, 496)}
-                    alt=""
-                    width={248}
-                    height={156}
-                    style={{ width: '100%', height: '100%' }}
-                    unoptimized
-                  />
-                ) : null}
+                <Image
+                  className={s.coverImg}
+                  src={articleArt(p.title)}
+                  alt=""
+                  width={960}
+                  height={620}
+                  sizes="(min-width: 1100px) 384px, 248px"
+                  style={{ width: '100%', height: '100%' }}
+                />
               </span>
               <span className={s.postTitle}>{p.title}</span>
               <span className={s.read} aria-hidden="true">

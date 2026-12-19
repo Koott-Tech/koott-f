@@ -1,0 +1,110 @@
+/* "Why people trust Koott" (D11.6; Figma 10707:12359, drawn at 402): 86 above,
+   42 below, 16 at the sides, 28 between blocks; warm-light, white at the very
+   top and bottom; the two cream Unions behind. */
+
+.trust{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;gap:28px;padding:86px 16px 42px;
+  background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-warm-25) 8.9072%,var(--k-warm-25) 87.794%,var(--k-neutral-0) 100%);
+}
+.unions{position:absolute;inset:0;z-index:-1;pointer-events:none;}
+/* 927.863 x 725.217, centred (−0.17); the upper one flipped at the top, the lower 281.73 down. */
+.unions img{position:absolute;left:calc(50% - 0.17px);width:927.863px;height:725.217px;max-width:none;}
+.unions .unionTop{top:-.2px;transform:translateX(-50%) scaleY(-1);}
+.unions .unionBottom{top:281.73px;transform:translateX(-50%);}
+
+.head{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;}
+.heading{
+  margin:0;width:100%;text-align:center;font-family:inherit;
+  font-size:28px;font-weight:600;line-height:34px;letter-spacing:-.01em;color:var(--k-neutral-900);
+}
+.ornament{display:block;flex:none;object-fit:cover;}
+.ornament.isFlipped{transform:scaleY(-1);}
+
+/* The points (10707:12365): rows 18 tall padding, a border-default rule under each. */
+.points{display:flex;flex-direction:column;width:100%;margin:0;padding:0;list-style:none;}
+.point{
+  display:flex;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid var(--k-neutral-200);
+}
+.tile{
+  flex:none;display:flex;align-items:center;justify-content:center;width:50px;height:50px;box-sizing:border-box;
+  border:1px solid var(--k-neutral-100);border-radius:9999px;background:var(--k-neutral-0);box-shadow:var(--shadow-k-xs);
+}
+.tile .icon{display:block;}
+.text{flex:1 0 0;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.title{font-size:17px;font-weight:600;line-height:24px;color:var(--k-neutral-900);}
+.body{font-size:15px;font-weight:400;line-height:22px;color:var(--k-neutral-600);}
+
+/* The trust numbers (10707:12384): white tiles 154 tall, radius 24, 12 apart. */
+.stats{display:flex;gap:12px;width:100%;margin:0;padding:0;list-style:none;}
+.stat{
+  flex:1 0 0;min-width:0;box-sizing:border-box;min-height:154px;display:flex;flex-direction:column;gap:4px;padding:20px;
+  border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
+}
+.value{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-bottom:6px;
+  font-size:32px;font-weight:600;line-height:44px;letter-spacing:-.03em;color:var(--k-neutral-900);white-space:nowrap;
+}
+.value .mark{display:block;flex:none;width:29.671px;height:30.32px;}
+.tag{
+  display:inline-flex;align-items:center;padding:1px 6px;border-radius:8px;corner-shape:var(--k-corner);
+  background:var(--k-violet-25);color:var(--k-violet-500);
+  font-size:15px;font-weight:600;line-height:20px;letter-spacing:0;
+}
+.label{font-size:15px;font-weight:600;line-height:20px;color:var(--k-neutral-900);}
+
+/* Tablet: the phone layout at the shared content width; the reviews stay edge to edge. */
+@media (min-width:768px){
+  .trust{--rv-bleed:max(var(--home-gutter,32px),calc((100vw - var(--home-content,744px)) / 2));padding-left:var(--rv-bleed);padding-right:var(--rv-bleed);}
+  .head,.points,.stats{max-width:var(--home-content,744px);}
+}
+
+/* Laptop (D10.3; Figma 10762:5650): no Unions of the phone; the laptop's cream
+   shapes (two Unions, one flipped) behind, white side fades over the reviews,
+   176 above and below; points three across, the tiles 384 wide and centred,
+   72 between blocks; the reviews run edge to edge. */
+@media (min-width:1100px){
+  .trust{
+    container-type:inline-size;display:flex;gap:0;
+    --rv-bleed:max(var(--home-gutter,40px),calc((100cqw - var(--home-page,1200px)) / 2));
+    --rv-edge:var(--rv-bleed);
+    padding:176px var(--home-edge,40px);
+    background:linear-gradient(180deg,var(--k-neutral-0) 0%,var(--k-warm-25) 38.097%,var(--k-warm-25) 52.062%,var(--k-neutral-0) 100%);
+  }
+  .unions{display:none;}
+  .trust::before,.trust::after{content:'';position:absolute;inset:0;pointer-events:none;}
+  .trust::before{
+    z-index:-1;
+    background:
+      url('/design/home-desktop/trust-union-flip.svg') 50% 0 / 2696.37px 1377.91px no-repeat,
+      url('/design/home-desktop/trust-union.svg') calc(50% + 12px) -83.1px / 2696.37px 1377.91px no-repeat;
+  }
+  .trust::after{
+    z-index:2;
+    background:
+      url('/design/home-desktop/trust-fade-left.webp') -5.6px 0 / 116.11px 100% no-repeat,
+      url('/design/home-desktop/trust-fade-right.webp') 100% 0 / 116.11px 100% no-repeat;
+  }
+  .head,.points,.stats{max-width:var(--home-page,1200px);}
+  .head{gap:16px;}
+  .heading{font-size:48px;line-height:56px;}
+  .ornament{--orn-w:172.683px;--orn-h:26.508px;}
+  .points{flex-direction:row;margin-top:64px;}
+  .point{
+    flex:1 0 0;min-width:0;gap:20px;padding:4px 40px;border-bottom:0;
+    border-right:1px solid color-mix(in srgb,var(--k-neutral-900) 8%,transparent);
+  }
+  .point:first-child{padding-left:0;}
+  .point:last-child{padding-right:0;border-right:0;}
+  .tile{width:60px;height:60px;border-width:1.2px;--icon:28.8px;}
+  .title{font-size:20px;line-height:28px;}
+  .body{font-size:16px;line-height:24px;}
+  .stats{justify-content:center;gap:24px;margin-top:72px;}
+  .stat{flex:none;width:384px;min-height:0;gap:5.2px;padding:26px;border-radius:31.2px;}
+  .value{gap:7.8px;padding-bottom:7.8px;font-size:41.6px;line-height:57.2px;}
+  .value .mark{width:38.573px;height:39.417px;}
+  .tag{padding:1.3px 7.8px;border-radius:10.4px;font-size:19.5px;line-height:26px;}
+  .label{font-size:19.5px;line-height:26px;}
+  .ornament.isFlipped{margin-top:72px;}
+  .trust > :last-child{margin-top:72px;}
+}

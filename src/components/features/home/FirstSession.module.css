@@ -27,9 +27,10 @@
 .text.hasNext{padding-bottom:24px;}
 .when{font-size:13px;font-weight:600;line-height:normal;color:var(--k-olive-650);}
 .what{font-size:18px;font-weight:600;line-height:24px;color:var(--k-neutral-900);}
-.actionRow{display:flex;justify-content:center;}
+/* The pill inside the card (D11.6; Figma 10709:15103): 24 above and below, 16 at the sides, full width. */
+.actionRow{display:flex;justify-content:center;padding:24px 16px;}
 .action{
-  display:inline-flex;align-items:center;padding:15px 28px;border-radius:9999px;background:var(--k-forest);
+  flex:1 0 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;padding:15px 28px;border-radius:9999px;background:var(--k-forest);
   font-size:16px;font-weight:600;line-height:normal;color:var(--k-neutral-0);white-space:nowrap;
 }
 .action:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
@@ -71,4 +72,5 @@
   .when{font-size:14.95px;}
   .what{font-size:20.7px;line-height:27.6px;}
   .actionRow{grid-area:4 / 2;justify-content:flex-start;padding:32px 72px 72px 88px;}
+  .action{flex:none;}
 }

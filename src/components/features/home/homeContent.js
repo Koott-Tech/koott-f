@@ -85,13 +85,15 @@ export const statsFor = (where, stats = HOME_STATS) => stats.filter((st) => st.w
  * drawn. `src` is a file under public/; `mark` draws Figma's shield and a word
  * instead (HIPAA, DPDP); `w`/`h` are the drawn logo's size inside its 120×52 box.
  */
+// D11.6: the user asked for the section on the demo, so all six show; each stays
+// on the copy review list (written proof) before production.
 export const RECOGNISED_LOGOS = [
-  { id: 'ksum', name: 'Kerala Startup Mission (KSUM)', src: '/design/home4/logos/ksum.svg', w: 86, h: 48, approved: false }, // copy review
-  { id: 'startup-india', name: 'Startup India (DPIIT)', src: '/design/home4/logos/startup-india.png', w: 120, h: 52, approved: false }, // copy review
-  { id: 'rci', name: 'RCI (Rehabilitation Council of India)', src: '/design/home4/logos/rci.png', w: 120, h: 52, approved: false }, // copy review
-  { id: 'nimhans', name: 'NIMHANS', src: '/design/home4/logos/nimhans.png', w: 120, h: 52, approved: false }, // copy review
-  { id: 'hipaa', name: 'HIPAA', mark: 'HIPAA', approved: false }, // copy review
-  { id: 'dpdp', name: 'DPDP', mark: 'DPDP Act', approved: false }, // copy review
+  { id: 'ksum', name: 'Kerala Startup Mission (KSUM)', src: '/design/home4/logos/ksum.svg', w: 86, h: 48, approved: true }, // copy review
+  { id: 'startup-india', name: 'Startup India (DPIIT)', src: '/design/home4/logos/startup-india.png', w: 120, h: 52, approved: true }, // copy review
+  { id: 'rci', name: 'RCI (Rehabilitation Council of India)', src: '/design/home4/logos/rci.png', w: 120, h: 52, approved: true }, // copy review
+  { id: 'nimhans', name: 'NIMHANS', src: '/design/home4/logos/nimhans.png', w: 120, h: 52, approved: true }, // copy review
+  { id: 'hipaa', name: 'HIPAA', mark: 'HIPAA', approved: true }, // copy review
+  { id: 'dpdp', name: 'DPDP', mark: 'DPDP Act', approved: true }, // copy review
 ];
 
 /** The logos the page may show: approved ones only, in list order. */
@@ -110,11 +112,11 @@ export const PROMISE_AFTER = 3;
 export const promiseIndex = (count, after = PROMISE_AFTER) => (count > 0 ? Math.min(after, count) - 1 : -1);
 
 /**
- * The WhatsApp band (Figma "Media card" 10699:13834; the SEO doc's item c, right
- * after the list). The SEO doc's words "Not sure who to choose?" (Figma adds a comma).
+ * The WhatsApp band (Figma "Media card" 10707:12493). D11.6: Figma's words win,
+ * "Not sure, who to choose?" with its comma (the SEO doc had none). copy review.
  */
 export const WHATSAPP_BAND = {
-  eyebrow: 'Not sure who to choose?',
+  eyebrow: 'Not sure, who to choose?',
   before: 'Ask our ',
   highlight: 'care team',
   after: ' on',
