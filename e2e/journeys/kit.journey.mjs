@@ -459,7 +459,7 @@ for (const width of [390, 1280]) {
 
       await test.step('SiteMenu: full screen from the left, Tab inside, Esc returns focus; WhatsApp hidden while open', async () => {
         const opener = page.getByTestId('open-site-menu');
-        const whatsapp = page.getByRole('link', { name: 'Chat with us on WhatsApp' });
+        const whatsapp = page.getByRole('button', { name: 'Contact options' });
         // The page's own frame (/kit wears PageShell, story 2.1), the WhatsApp demo and the PageShell demo.
         await expect(whatsapp).toHaveCount(3);
         await opener.focus();
@@ -524,15 +524,18 @@ for (const width of [390, 1280]) {
         await expect(bar.getByRole('link', { name: 'Help' })).toHaveAttribute('href', 'https://wa.me/918606040400');
       });
 
-      await test.step('WhatsAppButton: named, the tooltip on hover, a 44+ hit area', async () => {
+      await test.step('WhatsAppButton: a named speed-dial (D10.2), a 44+ hit area, Call and WhatsApp pills', async () => {
         const demo = page.getByTestId('whatsapp-demo');
-        const link = demo.getByRole('link', { name: 'Chat with us on WhatsApp' });
-        const b = await link.boundingBox();
+        const toggle = demo.getByRole('button', { name: 'Contact options' });
+        const b = await toggle.boundingBox();
         expect(b.width).toBeGreaterThanOrEqual(44);
         expect(b.height).toBeGreaterThanOrEqual(44);
-        await link.hover();
-        await expect(demo.getByRole('tooltip')).toHaveText('Chat with us');
-        await expect.poll(() => demo.getByRole('tooltip').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+        await toggle.click();
+        await expect(demo.getByRole('button', { name: 'Close contact options' })).toHaveAttribute('aria-expanded', 'true');
+        await expect(demo.getByRole('link', { name: 'Call' })).toBeVisible();
+        await expect(demo.getByRole('link', { name: 'WhatsApp' })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(demo.getByRole('button', { name: 'Contact options' })).toHaveAttribute('aria-expanded', 'false');
       });
 
       await test.step('SiteFooter: the sections with live links, WhatsApp and email', async () => {

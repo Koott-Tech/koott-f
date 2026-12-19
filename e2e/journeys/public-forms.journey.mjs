@@ -78,7 +78,7 @@ test('contact: the enquiry reaches koott-b with the relay headers; the visitor i
   await page.getByRole('button', { name: 'Send message' }).click();
   // Story 6.1: the thanks line and "Chat with us" replace the form.
   await expect(page.getByRole('status').filter({ hasText: 'Thanks — we’ll get back to you shortly.' })).toBeVisible();
-  // exact: the floating WhatsApp button is "Chat with us on WhatsApp" (the frame's, on every page).
+  // exact: the floating contact button's WhatsApp pill is "WhatsApp" (the frame's, on every page).
   await expect(page.getByRole('link', { name: 'Chat with us', exact: true })).toHaveAttribute('href', 'https://wa.me/918606040400');
   await expect(page.locator('#c-name')).toHaveCount(0);
 

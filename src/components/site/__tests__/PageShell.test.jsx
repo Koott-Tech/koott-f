@@ -44,7 +44,7 @@ describe('PageShell', () => {
     expect(main()).toHaveAttribute('data-page-shell', 'none');
     expect(main()).toContainElement(screen.getByRole('heading', { level: 1, name: 'FAQ' }));
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Chat with us on WhatsApp' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Contact options' })).toBeInTheDocument();
     expect(document.querySelector('[data-back-bar]')).toBeNull();
   });
 
@@ -82,7 +82,7 @@ describe('PageShell', () => {
   test('footer and WhatsApp off', () => {
     render(<PageShell footer={false} whatsapp={false}>x</PageShell>);
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Chat with us on WhatsApp' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Contact options' })).not.toBeInTheDocument();
   });
 
   test('a BackBar on phones, the header from 768', () => {

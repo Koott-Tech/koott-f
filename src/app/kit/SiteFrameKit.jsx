@@ -64,7 +64,7 @@ export function SiteFrameKit() {
         </div>
       </Section>
 
-      <Section id="whatsapp-button" title="WhatsAppButton" note="One floating button, named Chat with us on WhatsApp, with the Chat with us tooltip. Hidden while any sheet or dialog is open. Shown here in the flow.">
+      <Section id="whatsapp-button" title="WhatsAppButton" note="One floating contact speed-dial (D10.2): the WhatsApp circle, named Contact options, opens Call and WhatsApp pills upward and turns into a close cross. Hidden while any sheet or dialog is open. Shown here in the flow.">
         <div className={styles.row} data-testid="whatsapp-demo">
           <WhatsAppButton position="static" />
         </div>

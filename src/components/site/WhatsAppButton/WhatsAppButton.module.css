@@ -1,7 +1,6 @@
-/* WhatsAppButton (story 2.1; EXPERIENCE › Site chrome). Tokens only: the live
-   white circle with the brand-green mark, a soft md shadow, 20 from the right
-   and 40 from the bottom as today. The tooltip shows on hover and on keyboard
-   focus. */
+/* WhatsAppButton (story 2.1; EXPERIENCE › Site chrome; D10.2 speed-dial).
+   Tokens only: the live white circle with the brand-green mark, a soft md
+   shadow, 20 from the right and 40 from the bottom as today. */
 
 .root {
   position: relative;
@@ -58,35 +57,87 @@
   outline-offset: 2px;
 }
 
-.tip {
-  position: absolute;
-  bottom: calc(100% + var(--spacing-k-8));
-  right: 0;
-  padding: var(--spacing-k-6) var(--spacing-k-12);
-  border-radius: var(--radius-k-10);
-  background: var(--color-k-surface-card);
-  box-shadow: var(--shadow-k-sm);
-  color: var(--color-k-text-primary);
-  font-size: var(--text-k-caption);
-  line-height: var(--text-k-caption--line-height);
-  font-weight: var(--text-k-label--font-weight);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(var(--spacing-k-4));
+/* D10.2: the speed-dial. The mark and ✕ share the circle; opening turns the
+   mark out and the ✕ in (a cross-fade with a quarter turn). */
+.glyph {
+  grid-area: 1 / 1;
   transition:
-    opacity var(--km-dur-tooltip) var(--km-ease-out),
-    transform var(--km-dur-tooltip) var(--km-ease-out);
+    opacity var(--km-dur-swap) var(--km-ease-out),
+    transform var(--km-dur-swap) var(--km-ease-out);
+}
+.glyphClose { opacity: 0; transform: rotate(-90deg); }
+.root[data-open] .glyphMark { opacity: 0; transform: rotate(90deg); }
+.root[data-open] .glyphClose { opacity: 1; transform: none; }
+
+/* The pills: stacked upward above the button, right-aligned, 12 above it and
+   8 apart; the same white, radius and shadow as the button, the brand-green
+   icon and primary label text. */
+.pills {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--spacing-k-12));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--spacing-k-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-@media (hover: hover) {
-  .root:hover .tip { opacity: 1; transform: none; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-k-8);
+  min-height: var(--spacing-k-48);
+  padding: 0 var(--spacing-k-16);
+  border-radius: var(--radius-k-full);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-md);
+  color: var(--color-k-text-primary);
+  font-size: var(--text-k-label);
+  line-height: var(--text-k-label--line-height);
+  font-weight: var(--text-k-label--font-weight);
+  white-space: nowrap;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--km-dur-press) var(--km-ease-out);
 }
-.button:focus-visible + .tip { opacity: 1; transform: none; }
+.pill:active { transform: scale(0.97); }
+.pill:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+.pillIcon { flex: none; color: var(--color-k-text-brand); }
+
+/* Rise and fade in, 200 ms ease-out, the pill nearest the button first and
+   the next 40 ms later; closing runs the other way round. Hidden once gone. */
+.item {
+  opacity: 0;
+  transform: translateY(var(--spacing-k-8));
+  visibility: hidden;
+  transition:
+    opacity var(--km-dur-swap) var(--km-ease-out),
+    transform var(--km-dur-swap) var(--km-ease-out),
+    visibility 0s linear var(--km-dur-swap);
+}
+.item:first-child { transition-delay: 0s, 0s, calc(var(--km-dur-swap) + 40ms); }
+.item:last-child { transition-delay: 40ms, 40ms, calc(var(--km-dur-swap) + 40ms); }
+.root[data-open] .item {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.root[data-open] .item:first-child { transition-delay: 40ms, 40ms, 0s; }
 
 /* Reduced motion keeps the fades and drops the movement (MOTION.md rule 7). */
 @media (prefers-reduced-motion: reduce) {
   .button { transition: none; }
-  .tip { transition-property: opacity; transform: none; }
+  .pill { transition: none; }
+  .glyph { transition-property: opacity; transform: none; }
+  .root[data-open] .glyphMark { transform: none; }
+  .item { transition-property: opacity, visibility; transform: none; }
   .root[data-hidden] { transform: none; }
 }

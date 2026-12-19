@@ -5,7 +5,7 @@
 // backend can serve, at 390 and 1280: no KoottHeader (`header.kh`), KoottFooter
 // (`footer.kf`) or WhatsAppWidget (`.whatsapp-widget-container`) markup; the
 // SiteHeader at the widths its route asks for; SiteFooter only where the story
-// puts it; exactly one "Chat with us on WhatsApp" button, none on /book/* and
+// puts it; exactly one "Contact options" button, none on /book/* and
 // /service-page/*. Staff portals, /staff-login and /dev/* show no public frame
 // (/board-kit is development only: a production build answers 404).
 //
@@ -36,7 +36,8 @@ import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const OLD_FRAME = 'header.kh, footer.kf, .whatsapp-widget-container';
-const WHATSAPP = { name: 'Chat with us on WhatsApp', exact: true };
+// D10.2: the floating contact button is a speed-dial; closed, it is named "Contact options".
+const WHATSAPP = { name: 'Contact options', exact: true };
 
 // header: 'all' (solid SiteHeader at every width), 'md' (from 768 only), 'none'
 // (the page draws its own bar). backBar: PageShell's BackBar below 768.
@@ -93,7 +94,7 @@ const frameOf = (page) => page.evaluate(({ old, name }) => {
     footers: all('[data-site-footer]').length,
     shell: main.length,
     // A named WhatsApp button that is not hidden (aria-hidden while a dialog is open).
-    whatsapp: all(`a[aria-label="${name}"]`).filter((a) => !a.closest('[aria-hidden="true"]')).length,
+    whatsapp: all(`button[aria-label="${name}"]`).filter((a) => !a.closest('[aria-hidden="true"]')).length,
     backBar: shown(main[0]?.previousElementSibling?.querySelector('button[aria-label="Back"]')),
   };
 }, { old: OLD_FRAME, name: WHATSAPP.name });
@@ -225,8 +226,12 @@ test.describe('the frame journey (requirement 18)', () => {
       });
 
       await test.step('the WhatsApp button is named, one on the page', async () => {
-        await expect(page.getByRole('link', WHATSAPP)).toHaveCount(1);
-        await expect(page.getByRole('link', WHATSAPP)).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=/);
+        await expect(page.getByRole('button', WHATSAPP)).toHaveCount(1);
+        await page.getByRole('button', WHATSAPP).click();
+        await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=/);
+        await expect(page.getByRole('link', { name: 'Call', exact: true })).toHaveAttribute('href', 'tel:+918606040400');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('button', WHATSAPP)).toHaveAttribute('aria-expanded', 'false');
       });
 
       await test.step('SiteMenu opens; Tab stays inside; WhatsApp hidden while open; Esc returns focus', async () => {
@@ -238,7 +243,7 @@ test.describe('the frame journey (requirement 18)', () => {
         await page.keyboard.press('Enter');
         const menu = page.getByRole('dialog', { name: 'Menu' });
         await expect(menu).toBeVisible();
-        await expect(page.getByRole('link', WHATSAPP)).toHaveCount(0);
+        await expect(page.getByRole('button', WHATSAPP)).toHaveCount(0);
         await expect(page.locator('[data-whatsapp-button]').first()).toHaveAttribute('data-hidden', 'true');
         for (let i = 0; i < 14; i += 1) {
           await page.keyboard.press(i % 5 === 4 ? 'Shift+Tab' : 'Tab');
@@ -247,7 +252,7 @@ test.describe('the frame journey (requirement 18)', () => {
         await page.keyboard.press('Escape');
         await expect(menu).toHaveCount(0);
         await expect(opener).toBeFocused();
-        await expect(page.getByRole('link', WHATSAPP)).toHaveCount(1);
+        await expect(page.getByRole('button', WHATSAPP)).toHaveCount(1);
       });
 
       await test.step('"How it works" lands on /#how', async () => {
@@ -353,7 +358,7 @@ test.describe('the frame journey (requirement 18)', () => {
       const menu = page.getByRole('dialog', { name: 'Menu' });
       await expect(menu).toBeVisible();
       await expect(menu.getByRole('link', { name: 'Find a therapist' })).toBeVisible();
-      await expect(page.getByRole('link', WHATSAPP)).toHaveCount(0);
+      await expect(page.getByRole('button', WHATSAPP)).toHaveCount(0);
       const scan = await scanScreen(page, `Frame · SiteMenu on /lp @${width}`, { include: '[data-k-sheet]' });
       expect(scan.violations.filter((v) => v.impact === 'critical' && !v.exception), 'critical axe issues in the menu').toEqual([]);
       await page.keyboard.press('Escape');
