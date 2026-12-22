@@ -385,7 +385,8 @@ export default function AdminEditSessionModal({
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-8 bg-slate-50/20">
           {error && (
-            <div className="mb-6 p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-800 text-sm font-semibold flex items-center gap-3 animate-pulse">
+            // The Save button is at the foot of a long form: bring the answer into view.
+            <div role="alert" ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })} className="mb-6 p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-800 text-sm font-semibold flex items-center gap-3 animate-pulse">
               <AlertCircle className="h-5 w-5 text-rose-500" />
               {error}
             </div>

@@ -120,3 +120,30 @@ test('a client source without a search (the admin list) loads once and filters i
   expect(adminApi.getUsers).toHaveBeenCalledTimes(1);
   expect(offered()).toEqual(['own', 'z']);
 });
+
+test('moving a session already paid out is refused: koott-b’s message is brought into view, the form and its values stay', async () => {
+  const scrolled = jest.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  const quiet = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const words = 'Made-up refusal: this session was already paid out to its therapist.';
+  const onClose = jest.fn();
+  const a = {
+    getClients: jest.fn(async () => answer(FIRST_FIFTY)),
+    getPsychologists: jest.fn(async () => ({ success: true, data: { psychologists: [{ id: 'p1', first_name: 'Gauri', last_name: 'Rao' }, { id: 'p2', first_name: 'Hema', last_name: 'Das' }] } })),
+    updateSession: jest.fn(async () => { throw Object.assign(new Error(words), { status: 409, code: 'MADE_UP' }); }),
+  };
+  render(<AdminEditSessionModal isOpen onClose={onClose} session={SESSION} onUpdateSuccess={jest.fn()} apiClient={a} />);
+  await tick(300);
+  fireEvent.click(screen.getByRole('button', { name: 'Reassign Specialist' }));
+  const therapists = () => screen.getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === 'p2'));
+  fireEvent.change(therapists(), { target: { value: 'p2' } });
+  await act(async () => { fireEvent.submit(document.querySelector('form')); });
+  expect(a.updateSession.mock.calls[0][1]).toMatchObject({ psychologist_id: 'p2' });
+  expect(screen.getByRole('alert').textContent).toContain(words);
+  expect(scrolled.mock.contexts).toContain(screen.getByRole('alert'));
+  expect(screen.getByText('Hema Das')).toBeTruthy(); // still the one chosen
+  expect(onClose).not.toHaveBeenCalled();
+  expect(mockShow.showSuccess).not.toHaveBeenCalled();
+  quiet.mockRestore();
+  delete Element.prototype.scrollIntoView;
+});
