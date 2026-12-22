@@ -74,8 +74,11 @@ describe('next.config.mjs', () => {
     expect(configOf({ NEXT_DIST_DIR: '.next-x' })).toMatchObject({ distDir: '.next-x' });
     expect(configOf({ NEXT_DIST_DIR: '.next-x' })).not.toHaveProperty('output');
     expect(configOf({ NEXT_OUTPUT: 'standalone' })).toMatchObject({
-      output: 'standalone', cacheHandler: path.join(root, 'src/lib/pagesInMemory.js'), memory: 256 * 1024 * 1024,
+      output: 'standalone', cacheHandler: path.join(root, 'src/lib/pagesInMemory.js'),
     });
+    // Next's own 50 MB, never raised: at 256 MB a run of unknown addresses, each kept as a
+    // 404 page, ended the container.
+    expect(configOf({ NEXT_OUTPUT: 'standalone' })).not.toHaveProperty('memory');
     // This one switches off the kept pictures too.
     expect(configOf({ NEXT_OUTPUT: 'standalone' })).not.toHaveProperty('flush');
   });
