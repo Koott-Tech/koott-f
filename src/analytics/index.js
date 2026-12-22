@@ -12,7 +12,8 @@
  *
  * Never pass anything a person typed, a concern they described, or contact
  * details. Components never call gtag/fbq/posthog directly for tracking —
- * Meta gets its allowlisted events from here (./meta.js).
+ * Meta gets its allowlisted events from here (./meta.js), and Google its page views
+ * (./google.js).
  */
 
 import { resolveIdentity, extendSession, vendorIds, visitGeo } from './identity';
@@ -139,6 +140,7 @@ if (browser()) {
 // from '@/analytics', never from a file inside it.
 export { CONSENT_VERSION, getConsent, onConsent, openConsentSettings, setConsent } from './consent';
 export { redactPath, redactUrl } from './redact';
+export { googlePage } from './google';
 export { installAutotrack, newPage } from './autotrack';
 export { startVitals } from './vitals';
 export {

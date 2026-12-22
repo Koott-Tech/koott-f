@@ -83,6 +83,16 @@ export function resolveIdentity() {
   return { anonymousId, sessionId, touch: st.touch, first: ft.touch, landingPath: st.landingPath };
 }
 
+/**
+ * The Google click ids this session arrived with, as readTouch kept them (only read).
+ * A visitor who lands on a condition page meets the Ads tag on a later page, whose
+ * address no longer has them (story 6.1, google.js).
+ */
+export function sessionClickIds() {
+  const touch = ls.get(ST)?.touch || {};
+  return Object.fromEntries(['gclid', 'gbraid', 'wbraid'].filter((k) => touch[k]).map((k) => [k, String(touch[k])]));
+}
+
 /** Keep the session alive on activity without re-reading attribution. */
 export function extendSession() {
   const sid = readCookie(SID);

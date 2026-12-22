@@ -29,7 +29,7 @@ const ALLOWED = {
   // Owned by other epics, riding the redirects (requirement 2's last line).
   'app/ads/page.js': 'D7',
   // Not links: path lists and analytics labels.
-  'components/analytics/ThirdPartyAnalytics.jsx': 'a page title for analytics',
+  'analytics/google.js': 'a page title for analytics',
   'analytics/redact.js': 'the path analytics records for an old link',
   'components/admin/marketing/__fixtures__/sampleReports.js': 'sample analytics data',
 };
