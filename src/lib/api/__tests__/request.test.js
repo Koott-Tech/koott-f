@@ -162,6 +162,13 @@ describe("request profile 'app' (was lib/backendApi)", () => {
     await expect(appRequest('/auth/login', { method: 'POST', silent: true })).rejects.toMatchObject({ message: 'Wrong password', status: 401 });
   });
 
+  it('refusal403: a 403 with a message is an answer to show, and nobody is signed out', async () => {
+    storeAuthData({ user: { id: 1 }, remember: true });
+    global.fetch = jest.fn().mockResolvedValue(answer(403, { success: false, message: 'Cannot delete superadmin user' }));
+    await expect(appRequest('/admin/users/u1', { method: 'DELETE', silent: true, refusal403: true })).rejects.toMatchObject({ status: 403, message: 'Cannot delete superadmin user' });
+    expect(localStorage.getItem('userData')).not.toBeNull();
+  });
+
   it('a 403 refusal koott-b names (a plan not for this therapist, not yours) keeps the client signed in with its message', async () => {
     storeAuthData({ user: { id: 1 }, remember: true });
     global.fetch = jest.fn()

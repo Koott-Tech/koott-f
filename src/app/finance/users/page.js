@@ -175,7 +175,11 @@ export default function FinanceUsersPage() {
       return true;
     } catch (error) {
       console.error('Error deleting user:', error);
-      showError('Failed to delete user', 'Delete Error');
+      // The notice opens under the question, so the question closes first.
+      setIsConfirmModalOpen(false);
+      setUserToDelete(null);
+      // koott-b's own reason (a staff member who is also a client, a superadmin), when it gave one.
+      showError(error?.body?.message || 'Failed to delete user', 'Delete Error');
       return false;
     } finally {
       setDeletingUserId(null);

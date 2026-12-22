@@ -59,6 +59,8 @@ export interface RequestOptions {
   /** Console noise on failure ('app' only). */
   silent?: boolean;
   profile?: Profile;
+  /** 'app': a 403 here is an answer to show ("Cannot delete superadmin user"), not a lost session. */
+  refusal403?: boolean;
   /** 'staff': resolve to the whole body instead of `data`. */
   whole?: boolean;
   /** 'staff': the message when the answer had none. */
@@ -76,6 +78,7 @@ export interface AppOptions {
   retries?: number;
   signal?: AbortSignal;
   cache?: RequestCache;
+  refusal403?: boolean;
   [key: string]: unknown;
 }
 
@@ -164,7 +167,7 @@ export const REFUSAL_403_CODES: ReadonlySet<string> = new Set(['PLAN_NOT_FOR_THE
  * there is one (with status, code, kind, field errors and the 400 list), a
  * sign-out on a 401/403 that is not a login, and its fixed wording otherwise.
  */
-async function readAppAnswer(response: Response, endpoint: string, silent: boolean): Promise<unknown> {
+async function readAppAnswer(response: Response, endpoint: string, silent: boolean, refusal403 = false): Promise<unknown> {
   const requestId = requestIdOf(response);
   const status = response.status;
   if (!response.ok) {
@@ -186,7 +189,7 @@ async function readAppAnswer(response: Response, endpoint: string, silent: boole
         });
       }
 
-      if (status === 403 && REFUSAL_403_CODES.has(String(error?.code))) {
+      if (status === 403 && (REFUSAL_403_CODES.has(String(error?.code)) || (refusal403 && error?.message))) {
         throw apiErrorFrom(status, error, requestId, `HTTP error! status: ${status}`);
       }
 
@@ -372,7 +375,7 @@ function requestApp(path: string, o: RequestOptions): Promise<unknown> {
           throw error;
         }
       }
-      return await readAppAnswer(response as Response, path, Boolean(o.silent));
+      return await readAppAnswer(response as Response, path, Boolean(o.silent), Boolean(o.refusal403));
     } finally {
       if (dedupe) pending.delete(key);
     }
@@ -471,7 +474,7 @@ export async function appUpload<T = any>(endpoint: string, form: FormData): Prom
 
 /** lib/backendApi's apiRequest(endpoint, options), for the signed-in app's named functions. */
 export function appRequest<T = any>(endpoint: string, options: AppOptions = {}): Promise<T> {
-  const { method, body, headers, silent, retries, signal, cache } = options;
+  const { method, body, headers, silent, retries, signal, cache, refusal403 } = options;
   return request<T>(endpoint, {
     profile: 'app',
     method,
@@ -481,6 +484,7 @@ export function appRequest<T = any>(endpoint: string, options: AppOptions = {}):
     retries,
     signal,
     cache,
+    refusal403,
   });
 }
 

@@ -603,6 +603,7 @@ export const adminApi = {
   async deleteUser(userId) {
     return apiRequest(`/admin/users/${userId}`, {
       method: 'DELETE',
+      refusal403: true, // "Cannot delete superadmin user" is shown, not a sign-out
     });
   },
 
@@ -1347,6 +1348,7 @@ export const superadminApi = {
   async deleteUser(userId) {
     return apiRequest(`/superadmin/users/${userId}`, {
       method: 'DELETE',
+      refusal403: true, // "Cannot delete superadmin user" is shown, not a sign-out
     });
   },
 
