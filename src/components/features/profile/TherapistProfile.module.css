@@ -122,8 +122,8 @@
   height: 358px;
   transform: translateX(-50%);
   pointer-events: none;
-  -webkit-mask: linear-gradient(180deg, #000 70%, transparent 100%);
-  mask: linear-gradient(180deg, #000 70%, transparent 100%);
+  -webkit-mask: linear-gradient(180deg, var(--k-mask-solid) 70%, transparent 100%);
+  mask: linear-gradient(180deg, var(--k-mask-solid) 70%, transparent 100%);
 }
 .watermark img { max-width: none; }
 .avatarOpen { position: relative; display: block; border-radius: var(--radius-k-full); -webkit-tap-highlight-color: transparent; }
@@ -159,7 +159,7 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-k-full);
-  background: conic-gradient(#d6da5f 0%, var(--k-lime-400) 13.2%, #84dba9 41.6%, var(--k-lime-400) 63.3%, var(--k-ring-amber) 84.3%, #d6da5f 100%);
+  background: conic-gradient(var(--k-ring-seam) 0%, var(--k-lime-400) 13.2%, var(--k-ring-mint-deep) 41.6%, var(--k-lime-400) 63.3%, var(--k-ring-amber) 84.3%, var(--k-ring-seam) 100%);
 }
 .photo {
   position: relative;
@@ -614,7 +614,8 @@ button.next { text-align: left; -webkit-tap-highlight-color: transparent; }
   .tabs,
   .segThumb,
   .moreRound img { transition: none; }
-  .meetIcon { transition-property: opacity; transform: none !important; }
+  .meetIcon,
+  .meetPlay[aria-pressed='true'] .meetIconPlay { transition-property: opacity; transform: none; }
   .pill { transition-property: opacity; transform: none; }
   .tabInd { transition-property: opacity; }
 }

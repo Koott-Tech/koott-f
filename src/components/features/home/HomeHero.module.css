@@ -54,17 +54,17 @@
 .stars{
   position:absolute;inset:0 0 50% 0;opacity:.8;
   background:
-    radial-gradient(1.2px 1.2px at 12% 18%,#fff 50%,transparent 51%),
-    radial-gradient(1px 1px at 27% 8%,#fff 50%,transparent 51%),
-    radial-gradient(1.4px 1.4px at 46% 14%,#fff8e6 50%,transparent 51%),
-    radial-gradient(1px 1px at 63% 6%,#fff 50%,transparent 51%),
-    radial-gradient(1.3px 1.3px at 81% 16%,#fff 50%,transparent 51%),
-    radial-gradient(1px 1px at 92% 30%,#fff8e6 50%,transparent 51%),
-    radial-gradient(1px 1px at 6% 40%,#fff 50%,transparent 51%);
+    radial-gradient(1.2px 1.2px at 12% 18%,var(--k-neutral-0) 50%,transparent 51%),
+    radial-gradient(1px 1px at 27% 8%,var(--k-neutral-0) 50%,transparent 51%),
+    radial-gradient(1.4px 1.4px at 46% 14%,var(--k-xmas-star) 50%,transparent 51%),
+    radial-gradient(1px 1px at 63% 6%,var(--k-neutral-0) 50%,transparent 51%),
+    radial-gradient(1.3px 1.3px at 81% 16%,var(--k-neutral-0) 50%,transparent 51%),
+    radial-gradient(1px 1px at 92% 30%,var(--k-xmas-star) 50%,transparent 51%),
+    radial-gradient(1px 1px at 6% 40%,var(--k-neutral-0) 50%,transparent 51%);
   animation:twinkle 5s ease-in-out infinite alternate;
 }
-.farTop{stop-color:#e9eef8;}.farFoot{stop-color:#d5deef;}
-.nearTop{stop-color:#fbfcff;}.nearFoot{stop-color:#e6ecf6;}
+.farTop{stop-color:var(--k-xmas-hill-far-top);}.farFoot{stop-color:var(--k-xmas-hill-far-foot);}
+.nearTop{stop-color:var(--k-xmas-hill-near-top);}.nearFoot{stop-color:var(--k-xmas-hill-near-foot);}
 .hills{position:absolute;left:0;bottom:0;width:100%;height:96px;display:block;}
 @keyframes twinkle{from{opacity:.55;}to{opacity:1;}}
 

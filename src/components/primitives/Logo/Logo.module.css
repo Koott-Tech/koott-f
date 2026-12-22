@@ -37,11 +37,11 @@
     hatIn 400ms var(--km-ease-out) both,
     hatJiggle 4.5s ease-in-out 1.2s infinite;
 }
-/* Soft red, a deeper fold, warm white trim (no tokens for a festive red: the hat is seasonal). */
-.hatRed { fill: #df6b62; }
-.hatShade { fill: #c4544c; }
-.hatTrim { fill: #fffaf2; }
-.hatFold { fill: #ece6dc; }
+/* Soft red, a deeper fold, warm white trim. */
+.hatRed { fill: var(--k-xmas-hat); }
+.hatShade { fill: var(--k-xmas-hat-shade); }
+.hatTrim { fill: var(--k-xmas-hat-trim); }
+.hatFold { fill: var(--k-xmas-hat-fold); }
 .hatTip {
   transform-box: view-box;
   transform-origin: 8px 15px;

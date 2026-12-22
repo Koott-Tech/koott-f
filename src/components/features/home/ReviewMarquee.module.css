@@ -8,8 +8,8 @@
 }
 .viewport{
   overflow:hidden;-webkit-tap-highlight-color:transparent;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 32px,#000 calc(100% - 32px),transparent 100%);
-  mask-image:linear-gradient(90deg,transparent 0,#000 32px,#000 calc(100% - 32px),transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,var(--k-mask-solid) 32px,var(--k-mask-solid) calc(100% - 32px),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,var(--k-mask-solid) 32px,var(--k-mask-solid) calc(100% - 32px),transparent 100%);
 }
 .track{
   --km-marquee-distance:calc(var(--rv-n,1) * var(--rv-step));
@@ -28,8 +28,8 @@
   flex:none;box-sizing:border-box;width:var(--rv-w);display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:22px;
   border:1px solid var(--k-neutral-200);border-radius:24px;corner-shape:var(--k-corner);background:var(--k-neutral-0);
 }
-/* Figma's stars are type: SemiBold 14/18, 10% tracking, #F5A524 (Figma's own amber; no token). */
-.stars{font-size:14px;font-weight:600;line-height:18px;letter-spacing:.1em;color:#f5a524;}
+/* Figma's stars are type: SemiBold 14/18, 10% tracking, --k-amber-review. */
+.stars{font-size:14px;font-weight:600;line-height:18px;letter-spacing:.1em;color:var(--k-amber-review);}
 .quote{
   margin:0;flex:1 0 auto;
   font-size:19px;font-weight:500;line-height:27px;letter-spacing:-.01em;color:var(--k-neutral-900);

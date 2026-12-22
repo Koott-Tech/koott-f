@@ -411,6 +411,25 @@
   --k-pink-50: #FEF1F6; /* Figma color-pink-50: the UK flag tile */
   --k-white-25: #FFFFFF40; /* the "Learn More" button's inner light (Figma inset 0 7 12.6) */
   --k-hub-panel-end: #F5F3E7; /* "Why Choose Koott?" panel's gradient foot (no variable) */
+  /* D11 (19 Dec), read from the drawings; none has a Figma variable unless named. */
+  --k-mask-solid: #000; /* the kept part of a CSS mask: only its alpha counts, it is never seen */
+  --k-neutral-filter: #F4F4F4; /* the folded search band's round filter button (10707:13487) */
+  --k-amber-review: #F5A524; /* the review marquee's stars (10707:12398) */
+  --k-ring-seam: #D6DA5F; /* the profile ring's amber to lime blend at 0/100% (10707:21614) */
+  --k-ring-mint-deep: #84DBA9; /* the profile ring's mint stop (10707:21614) */
+  --k-violet-tag: #5744DF66; /* the footer's "Soon" tag (10707:12845) */
+  --k-violet-tag-ink: #D8D6FF; /* its words */
+  --k-warm-neutral-700: #4F4B41; /* the footer's "Worldwide" tag (10712:15092) */
+  /* Christmas (D11.2, seasonal, not in Figma): the hero's warm stars and snowy hills, the logo's hat. */
+  --k-xmas-star: #FFF8E6;
+  --k-xmas-hill-far-top: #E9EEF8;
+  --k-xmas-hill-far-foot: #D5DEEF;
+  --k-xmas-hill-near-top: #FBFCFF;
+  --k-xmas-hill-near-foot: #E6ECF6;
+  --k-xmas-hat: #DF6B62;
+  --k-xmas-hat-shade: #C4544C;
+  --k-xmas-hat-trim: #FFFAF2;
+  --k-xmas-hat-fold: #ECE6DC;
 }
 
 /* ── The 12 Dec skin (story 1.6) ──────────────────────────────────────────

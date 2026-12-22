@@ -109,10 +109,9 @@
   white-space: nowrap;
 }
 
-/* D11.6: Figma's other two tags: Soon (violet, 10707:12845) and Worldwide (warm, 10712:15092).
-   Figma's own fills, which have no token. */
-.tagSoon { background: #5744df66; color: #d8d6ff; }
-.tagWorld { background: #4f4b41; color: var(--k-warm-neutral-300); }
+/* D11.6: Figma's other two tags: Soon (violet, 10707:12845) and Worldwide (warm, 10712:15092). */
+.tagSoon { background: var(--k-violet-tag); color: var(--k-violet-tag-ink); }
+.tagWorld { background: var(--k-warm-neutral-700); color: var(--k-warm-neutral-300); }
 
 /* Locations (D11.6; 10707:12838): the Offline and Online groups, 24 apart, 12 inside. */
 .groups { display: flex; flex-direction: column; gap: var(--spacing-k-24); }

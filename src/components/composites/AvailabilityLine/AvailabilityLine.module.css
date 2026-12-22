@@ -41,8 +41,8 @@
 .slots::before{
   content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
   background:linear-gradient(90deg,var(--k-warm-neutral-300) 0%,color-mix(in srgb,var(--k-warm-neutral-300) 0%,transparent) 100%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask:linear-gradient(var(--k-mask-solid) 0 0) content-box,linear-gradient(var(--k-mask-solid) 0 0);
   -webkit-mask-composite:xor;
-  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  mask:linear-gradient(var(--k-mask-solid) 0 0) content-box exclude,linear-gradient(var(--k-mask-solid) 0 0);
 }
 @media (prefers-reduced-motion:reduce){.bolt,.bolt::after{animation:none;}}

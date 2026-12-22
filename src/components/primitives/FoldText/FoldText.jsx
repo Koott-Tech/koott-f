@@ -195,9 +195,10 @@ export default function FoldText({
         const { progress, opacity, blur } = pieceState(p.t, p.f, opts);
         const lift = foldStyle === 'flip' ? 0.45 * Math.sin(Math.PI * clamp(progress, 0, 1)) : 0;
         const turn = `${axis}(${sign * (1 - progress) * angle}deg)`;
-        p.element.style.transform = lift > 0.001 ? `translateZ(${lift}em) ${turn}` : turn;
+        // Through custom properties, not inline styles, so the reduced-motion rules win.
+        p.element.style.setProperty('--fold-turn', lift > 0.001 ? `translateZ(${lift}em) ${turn}` : turn);
         p.element.style.opacity = String(opacity);
-        p.element.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : '';
+        p.element.style.setProperty('--fold-blur', blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none');
         p.element.style.setProperty('--fold-crease', String(crease * clamp(1 - progress, 0, 1)));
       });
     };
