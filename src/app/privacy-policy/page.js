@@ -18,7 +18,7 @@ export const metadata = {
         url: "https://www.koott.in/privacy-policy",
         siteName: "Koott",
         images: [
-            { url: "https://www.koott.in/og-image.jpg", width: 1200, height: 630, alt: "Koott" },
+            { url: "https://www.koott.in/og-image.jpg", width: 1200, height: 630, alt: "Koott logo" },
         ],
     },
     twitter: {
