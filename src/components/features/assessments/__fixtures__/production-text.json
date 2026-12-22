@@ -1,0 +1,52 @@
+{
+  "from": "koott-frontend origin/price 94d34c841867d158911e7b5e89232240f2cc5817",
+  "files": {
+    "assessmentQuestions": "02d3b3490a1ab371d0763b1b90d0ab67bec320b8",
+    "big5Consent": "e81549a7ba730277c9bc9aaf263752e44b55aa90",
+    "dassConsent": "f4bb0c8e97639740cb6b34a38f075fdb53941b22",
+    "kalyanaConsent": "9678645620e51ff1fb9aa612ff5ae7c3736a5743"
+  },
+  "pages": {
+    "big-five": {
+      "title": "Big Five Personality Inventory (BFI-44)",
+      "intro": [
+        "The BFI-44 is a questionnaire of <b>44 short statements</b> about how you usually are. It takes about ten minutes and gives scores on five personality traits: extraversion, agreeableness, conscientiousness, neuroticism and openness.",
+        "There are no right or wrong answers and no good or bad results — it describes style, not ability. Your psychologist will go through the results with you."
+      ],
+      "questionLead": "I see myself as someone who…",
+      "placeholder": null,
+      "partnerLabel": null,
+      "doneMessage": "The BFI-44 describes personality style rather than ability, and no result is good or bad — your psychologist will go through it with you."
+    },
+    "dass-21": {
+      "title": "Depression Anxiety Stress Scales (DASS-21)",
+      "intro": [
+        "The DASS-21 is a short questionnaire of <b>21 statements</b> about how you have been feeling <b>over the past week</b>. It takes about five minutes. It gives separate scores for depression, anxiety and stress.",
+        "It is a screening measure, not a diagnosis, and there are no right or wrong answers. Your psychologist will go through the results with you."
+      ],
+      "questionLead": "Over the past week…",
+      "placeholder": null,
+      "partnerLabel": null,
+      "doneMessage": "The DASS-21 is a screening measure, not a diagnosis — your psychologist will go through the results with you."
+    },
+    "kalyana-raman": {
+      "title": "Kalyana Raman: Pre-Marital Readiness Assessment",
+      "intro": [
+        "This assessment has <b>30 open questions</b> across <b>10 areas</b> of married life — expectations, communication, money, intimacy, family, children and more. It usually takes 30–45 minutes.",
+        "Please answer <b>on your own, without discussing your answers with your partner beforehand</b>. Write as much or as little as you like — there are no right or wrong answers. Your answers are not shared with your partner without your consent."
+      ],
+      "questionLead": null,
+      "placeholder": "Your answer…",
+      "partnerLabel": "I am completing this as",
+      "doneMessage": "A qualified psychologist will review your responses, meet you for an individual interview, and discuss them with you. Your answers are not shared with your partner without your consent."
+    }
+  },
+  "sentences": [
+    "So your psychologist can reach you about this assessment.",
+    "Tap any question to change your answer.",
+    "Thank you. Please add your details so the report can be identified correctly. All fields are required.",
+    "Your psychologist will go through the results with you in your session.",
+    "This one is your choice and is not part of agreeing to the assessment. We record it as “I do not agree to this use” unless you tell your psychologist otherwise."
+  ],
+  "agree": "I have read and agree to the Informed Consent."
+}

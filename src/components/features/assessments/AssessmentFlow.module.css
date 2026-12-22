@@ -1,0 +1,49 @@
+/* The public assessments (story 5.1): production's steps in Koott's parts. The reading
+   column (720); the card, its paddings, the error block and the sent state are the contact
+   form's (ContactForm.module.css). Tokens only. */
+.root{max-width:var(--container-k-reading);margin:0 auto;padding:calc(var(--spacing-k-header-height) + 24px) var(--spacing-k-page-margin-mobile) 56px;font-family:var(--font-k-sans);color:var(--color-k-text-primary);}
+.title{margin:0 0 16px;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-0.01em;overflow-wrap:break-word;}
+.card{display:flex;flex-direction:column;gap:16px;padding:20px;background:var(--color-k-surface-card);border-radius:var(--radius-k-card-lg);corner-shape:var(--k-corner);box-shadow:inset 0 0 0 1px var(--color-k-border-default),var(--shadow-k-sm);}
+@media (min-width:768px){ .root{padding-top:calc(var(--spacing-k-header-height) + 40px);padding-bottom:80px;} .card{padding:32px;} }
+
+/* The heading takes the focus when its step opens; it is no control, so it draws no ring. */
+.stepTitle,.question{margin:0;outline:none;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-0.005em;}
+.line{margin:0;font-size:16px;line-height:24px;color:var(--color-k-text-secondary);}
+.line b{font-weight:600;color:var(--color-k-text-primary);}
+.small{font-size:12px;line-height:16px;font-weight:500;color:var(--color-k-text-secondary);}
+.fine{composes:small;margin:0;text-align:center;}
+.consent{display:flex;flex-direction:column;align-items:flex-start;gap:8px;}
+.error{display:flex;align-items:flex-start;gap:8px;margin:0;padding:12px 16px;border-radius:var(--radius-k-card);corner-shape:var(--k-corner);background:var(--color-k-status-error-bg);font-size:14px;line-height:20px;color:var(--color-k-text-error);}
+.error svg{flex:none;}
+.actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:8px;}
+
+.progress{display:flex;align-items:center;gap:12px;}
+.track{flex:1;height:8px;overflow:hidden;border-radius:var(--radius-k-full);background:var(--color-k-surface-quiet);box-shadow:inset 0 0 0 1px var(--color-k-border-default);}
+.bar{display:block;height:100%;border-radius:var(--radius-k-full);background:var(--color-k-text-brand);transition:width var(--km-dur-hover) var(--km-ease-hover);}
+.question{display:flex;flex-direction:column;gap:8px;overflow-wrap:break-word;}
+.eyebrow{font-size:12px;line-height:16px;font-weight:600;letter-spacing:0;color:var(--color-k-text-secondary);}
+.lead{font-size:14px;line-height:20px;font-weight:400;letter-spacing:0;color:var(--color-k-text-secondary);}
+.option{display:flex;gap:8px;font-size:16px;line-height:24px;color:var(--color-k-text-primary);}
+.value{flex:none;min-width:16px;font-weight:600;}
+
+.review{margin:0;padding:0;list-style:none;}
+.review li + li{border-top:1px solid var(--color-k-border-default);}
+.jump{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 8px;width:100%;min-height:var(--spacing-k-tap-min);padding:12px 4px;border:0;border-radius:var(--radius-k-8);background:transparent;font:inherit;font-size:14px;line-height:20px;color:var(--color-k-text-primary);text-align:left;cursor:pointer;overflow-wrap:anywhere;}
+.jump:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
+.jump:disabled{cursor:default;}
+@media (hover:hover){ .jump:hover:not(:disabled){background:var(--color-k-surface-quiet);} }
+.number{color:var(--color-k-text-secondary);}
+.given{grid-column:2;font-weight:600;}
+@media (min-width:600px){ .jump{grid-template-columns:24px minmax(0,1fr) minmax(0,40%);} .given{grid-column:3;text-align:right;} }
+
+.sent{display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0;text-align:center;}
+.sentIcon{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--color-k-surface-brand-soft);color:var(--color-k-text-brand);}
+
+.document{display:flex;flex-direction:column;gap:20px;font-size:14px;line-height:20px;color:var(--color-k-text-secondary);}
+.document:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
+.document h3{margin:0 0 6px;font-size:16px;line-height:24px;font-weight:600;color:var(--color-k-text-primary);}
+.document p{margin:0 0 6px;}
+.document ul{margin:0 0 6px;padding-left:20px;list-style:disc;}
+.document b{font-weight:600;color:var(--color-k-text-primary);}
+
+@media (prefers-reduced-motion:reduce){ .bar{transition:none;} }

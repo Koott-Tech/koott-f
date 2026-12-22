@@ -432,5 +432,21 @@ export const newsletter = {
     }),
 };
 
-export const publicApi = { therapists, tags, reviews, plans, tax, services, blogs, careers, pages, events, cms, siteConfig, relay, newsletter };
+// ---- public assessments (story 5.1) -------------------------------------------
+
+export const assessmentReports = {
+  /**
+   * POST /assessment-reports/:slug ('big-five' | 'dass-21' | 'kalyana-raman'): a finished
+   * assessment. HEALTH DATA. Called from the browser, so koott-b's limit (20 an hour) counts the
+   * visitor. Signed out: no session cookie goes along. The Response: the page reads the status and
+   * koott-b's `message` / `errors`; no answer within 30 s throws. No retry here: the page keeps
+   * one request_key per finished form and the visitor tries again.
+   */
+  submit: (slug: string, body: unknown) =>
+    request<Response>(`/assessment-reports/${enc(slug)}`, {
+      method: 'POST', headers: SEND_JSON, body: JSON.stringify(body), credentials: 'omit', cache: 'no-store', timeout: 30000, profile: 'response',
+    }),
+};
+
+export const publicApi = { therapists, tags, reviews, plans, tax, services, blogs, careers, pages, events, cms, siteConfig, relay, newsletter, assessmentReports };
 export default publicApi;
