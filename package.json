@@ -22,6 +22,7 @@
     "perf:lcp": "playwright test -c playwright.perf.config.mjs",
     "seo:baseline": "node e2e/seo/capture-baseline.mjs",
     "seo:check": "node e2e/seo/check.mjs",
+    "conversions": "playwright test -c playwright.conversions.config.mjs",
     "urls:guard": "playwright test -c playwright.old-addresses.config.mjs",
     "boardui": "node scripts/boardui.mjs"
   },

@@ -86,3 +86,6 @@ __pycache__/
 
 # Old-address guard production build (npm run urls:guard, story U1)
 /.next-old-addresses/
+
+# Ad conversions production build (npm run conversions, story 6.1)
+/.next-conversions/

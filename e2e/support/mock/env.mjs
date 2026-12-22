@@ -49,6 +49,12 @@ export function mockAppEnv({ appOrigin, mockOrigin = MOCK_ORIGIN }) {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: '',
     NEXT_PUBLIC_POSTHOG_KEY: '',
     NEXT_PUBLIC_POSTHOG_BACKEND_DOMAIN: '',
+    // Advertising and analytics platforms: off, as by default (story 6.1). The conversions
+    // suite switches them on with made-up ids (playwright.conversions.config.mjs).
+    NEXT_PUBLIC_GOOGLE_ADS_ENABLED: 'false',
+    NEXT_PUBLIC_GOOGLE_ADS_ID: '',
+    NEXT_PUBLIC_GOOGLE_ADS_LABEL: '',
+    NEXT_PUBLIC_GA_ENABLED: 'false',
     NEXT_PUBLIC_GA_MEASUREMENT_ID: '',
     NEXT_PUBLIC_META_PIXEL_ID: '',
     NEXT_PUBLIC_META_PIXEL_ENABLED: 'false',
