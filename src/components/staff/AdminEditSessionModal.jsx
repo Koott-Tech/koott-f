@@ -317,8 +317,6 @@ export default function AdminEditSessionModal({
         updateData.original_scheduled_date = originalScheduledDate;
       }
       
-      console.log('Updating session with original_scheduled_date:', updateData.original_scheduled_date);
-
       const response = await apiClient.updateSession(session.id, updateData);
 
       if (response.success) {

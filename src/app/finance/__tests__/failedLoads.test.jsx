@@ -159,6 +159,29 @@ describe('the dashboard', () => {
     await waitFor(() => expect(mockExported.rows).toBe(2001));
   });
 
+  test('an export says nobody’s name or session data in the console', async () => {
+    mockApi.getDashboard = jest.fn(() => ok(summary));
+    // The second has no therapist, date or amount: rows like it were printed whole.
+    const rows = [
+      { id: 'row-one', price: 4321, payment_id: 'pay-made-up', scheduled_date: '2026-12-08', status: 'completed', client: { first_name: 'Mira', last_name: 'Madeup', email: 'mira@example.test' }, psychologist: { first_name: 'Gauri', last_name: 'Noshow' } },
+      { id: 'row-two', client: { child_name: 'Zoya', email: 'zoya@example.test' } },
+    ];
+    mockApi.getSessions = jest.fn(() => ok({ sessions: rows, pagination: { page: 1, total: 2, totalPages: 1 } }));
+    const said = [];
+    const spies = ['log', 'info', 'debug', 'warn', 'error', 'table', 'dir'].map((how) => jest.spyOn(console, how).mockImplementation((...a) => { said.push(JSON.stringify(a)); }));
+    try {
+      const Page = page('page');
+      await act(async () => { render(<Page />); });
+      fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+      mockExported.rows = null;
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yearly Export' })); });
+      await waitFor(() => expect(mockExported.rows).toBe(2));
+    } finally {
+      spies.forEach((s) => s.mockImplementation(() => {}));
+    }
+    expect(said.filter((line) => /row-one|row-two|Mira|Madeup|Gauri|Zoya|example\.test|pay-made-up|4321/.test(line))).toEqual([]);
+  });
+
   test('an export with a page that fails makes no file', async () => {
     mockApi.getDashboard = jest.fn(() => ok(summary));
     mockApi.getSessions = jest.fn(({ page: p, limit }) => (p === 2 ? down() : ok({ sessions: [{ id: 'a' }], pagination: { page: 1, limit, total: 2001, totalPages: 3 } })));
