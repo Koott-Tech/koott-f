@@ -247,6 +247,28 @@ test('PAYOUT_CHANGED: shown, lists and the open therapist read again, and the ne
   expect(financeApi.markPayoutAsPaid.mock.calls[1][0].sessionIds).toEqual(['s2', 's3']);
 });
 
+test('PAYOUT_CHANGED because some of the sessions are already settled: nothing marked, the rest is sent next', async () => {
+  const u = await open(user());
+  const pay = mark;
+  mark = async () => {
+    // Someone settled s1 and s2 meanwhile: they are no longer due, s3 still is.
+    db.pending.p1 = ['Gauri', GAURI.slice(2)];
+    db.paid.p1 = ['Gauri', 2];
+    throw fail(409, 'PAYOUT_CHANGED', 'Some of these sessions are already paid. Nothing was marked.');
+  };
+  await tryToPay(u);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Some of these sessions are already paid. Nothing was marked.');
+  await waitFor(twoLists);
+  const box = () => screen.getByText(/Are you sure/).parentElement;
+  await waitFor(() => expect(box()).toHaveTextContent('₹600'));
+  expect(box()).toHaveTextContent(/essions[^:]*:\s*1/);
+  expect(tab('Pending payouts')).toHaveAttribute('aria-selected', 'true');
+  mark = pay;
+  await u.click(dialogPay());
+  await waitFor(() => expect(financeApi.markPayoutAsPaid).toHaveBeenCalledTimes(2));
+  expect(financeApi.markPayoutAsPaid.mock.calls[1][0].sessionIds).toEqual(['s3']);
+});
+
 test('the old API: a pending list without amounts shows a dash, not ₹0, and one can still be paid', async () => {
   financeApi.getPendingPayouts.mockImplementation(async (q) => ok(Object.entries(db.pending).filter(([id]) => !q.psychologistId || id === q.psychologistId).map(([id, [n, s]]) => {
     const row = pendingRow(id, n, s, !!q.psychologistId);
