@@ -39,6 +39,17 @@ const NOT_FOUND = expect.objectContaining({ digest: expect.stringMatching(/;404$
 
 const getContent = () => publicApi.pages.blogPost('x');
 
+describe('/post/<slug> typed with capitals (story 8.2)', () => {
+  const meta = (slug) => postMetadata({ params: Promise.resolve({ slug }) });
+  it('answers one 308 to the post, as koott.in does, and a 404 when there is no such post', async () => {
+    global.fetch = mockFetch('seo');
+    await expect(meta('ABUSE')).rejects.toEqual(expect.objectContaining({ digest: expect.stringContaining(';/post/abuse;308;') }));
+    await expect(meta('No-Such-Post')).rejects.toEqual(NOT_FOUND);
+    await expect(meta('no-such-post')).rejects.toEqual(NOT_FOUND);
+    expect((await meta('abuse')).alternates.canonical).toBe('/post/abuse');
+  });
+});
+
 describe('content reads (lib/api/public pages)', () => {
   it('gives data on 200, null on 404 or success:false', async () => {
     global.fetch = jest.fn()

@@ -9,13 +9,16 @@
  * description, canonical, Open Graph and BlogPosting JSON-LD as before. An
  * unknown slug is a real 404; a backend that cannot answer throws (lib/api/public
  * pages), so the last good copy stays cached, or the site's error screen shows.
+ * A slug typed with capitals (/post/ABUSE) answers one 308 to the post's own address, as
+ * koott.in answers it (story 8.2), and only when there is such a post.
  * "Keep reading" is the two newest other posts of its first category (else the
  * newest posts), and goes when that read fails.
  */
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { Article } from '@/components/features/blog/Article';
 import { primaryCategory } from '@/lib/blog/articleFields';
 import { postHref } from '@/lib/blog/postHref';
+import { decodeSlug } from '@/lib/decodeSlug';
 import { coverFor } from '@/lib/blog/coverFor';
 import { publicApi } from '@/lib/api/public';
 import { buildMetadata, blogPostingJsonLd, JsonLd } from '@/lib/seo';
@@ -28,6 +31,14 @@ async function loadPost(slug) {
   const data = await publicApi.pages.blogPost(slug);
   const post = data?.blog || data;
   return post?.title ? post : null;
+}
+
+/** No post at this slug: to the same slug without capitals when that is a post, else a 404. */
+async function notHere(slug) {
+  const small = decodeSlug(slug).toLowerCase();
+  const post = small === decodeSlug(slug) ? null : await loadPost(small);
+  if (post) permanentRedirect(postHref(post.slug));
+  notFound();
 }
 
 /** Up to three posts to choose "Keep reading" from; [] when koott-b cannot say. */
@@ -47,7 +58,7 @@ export async function generateMetadata(props) {
   const params = await props.params;
   const post = await loadPost(params.slug);
   // Called here (before any HTML streams) so an unknown slug answers a real 404.
-  if (!post) notFound();
+  if (!post) return notHere(params.slug);
   return buildMetadata({
     // koott.in's own SEO title, word for word; posts written here before it had one keep the old form.
     title: post.seo_title || `${post.title} | Koott`,
@@ -63,7 +74,7 @@ export async function generateMetadata(props) {
 export default async function BlogPostPage(props) {
   const params = await props.params;
   const post = await loadPost(params.slug);
-  if (!post) notFound();
+  if (!post) return notHere(params.slug);
   const related = await loadRelated(post);
   return (
     <>
