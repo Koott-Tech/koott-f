@@ -1,7 +1,8 @@
 // Story 5.1: the three public assessments, /assessments/big-five, /dass-21 and /kalyana-raman.
 // Each one from start to result at 390 and 1280 (DASS-21 with the keyboard only), an axe scan
-// of every step, what is sent, what each refusal leaves on the page, and that no answer or
-// detail goes anywhere but koott-b. Made-up people only.
+// of every step, what is sent, and what each refusal leaves on the page. Made-up people only.
+// That nothing goes anywhere but koott-b, and that the pages stay out of search, need a build
+// with PostHog and indexing on: e2e/conversions/assessments-private.conversions.mjs.
 //
 //   SHOTS=/some/folder npx playwright test -c playwright.journeys.config.mjs assessments
 //   also saves a picture of every step there, for a review by eye (no baselines).
@@ -10,19 +11,13 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { FIXED_NOW_MS } from '../support/mock/clock.mjs';
 import { ALREADY_SUBMITTED, NOT_SAVED, RATE_LIMITED, RECEIVED, TOO_LARGE } from '../support/mock/fixtures/assessmentReports.mjs';
+import { ASSESSMENTS, PERSON, button, details, intro, questions, toReview } from './support/assessments.mjs';
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
-const PERSON = { name: 'Zubin Testperson', email: 'zubin.testperson@example.com', phone: '9000000001', dob: '1990-05-03', sex: 'Prefer not to say' };
-const ASSESSMENTS = {
-  'big-five': { title: 'Big Five Personality Inventory (BFI-44)', count: 44, value: (i) => 1 + (i % 5), min: 1, done: 'The BFI-44 describes personality style' },
-  'dass-21': { title: 'Depression Anxiety Stress Scales (DASS-21)', count: 21, value: (i) => i % 4, min: 0, done: 'The DASS-21 is a screening measure' },
-  'kalyana-raman': { title: 'Kalyana Raman: Pre-Marital Readiness Assessment', count: 30, value: (i) => `Zebrafinch answer ${i + 1}`, done: 'A qualified psychologist will review your responses' },
-};
 const WIDTHS = [[390, 844], [1280, 900]];
 
 const flow = (page) => page.locator('[data-k-skin="dec12"]').filter({ has: page.locator('form, h2') }).first();
-const button = (page, name) => page.getByRole('button', { name, exact: true });
 const sent = (api) => api.requests.filter((r) => r.path.startsWith('/assessment-reports/'));
 
 /** One step as the person gets it: its heading has the focus, axe finds nothing, nothing is wider than the screen, every control is at least 44 tall. */
@@ -48,45 +43,6 @@ async function announced(page) {
   const busyNode = page.locator('[data-live-announcer] [role="img"]');
   await busyNode.first().waitFor({ state: 'attached', timeout: 3_000 }).catch(() => {});
   await expect(busyNode).toHaveCount(0);
-}
-
-async function intro(page, slug) {
-  if (slug === 'kalyana-raman') await page.getByText('Partner B', { exact: true }).click();
-  await page.getByText('I have read and agree to the Informed Consent.').click();
-  await page.getByLabel('Email ID').fill(PERSON.email);
-  await button(page, 'Continue').click();
-}
-async function details(page) {
-  await page.getByLabel('Name', { exact: true }).fill(PERSON.name);
-  await page.getByLabel('Mobile number').fill(PERSON.phone);
-  await page.getByLabel('Date of birth').fill(PERSON.dob);
-  await page.getByRole('button', { name: /Sex/ }).click();
-  await page.getByRole('option', { name: PERSON.sex }).click();
-  await button(page, 'Start assessment').click();
-}
-async function questions(page, slug, { each } = {}) {
-  const { count, value, min } = ASSESSMENTS[slug];
-  for (let i = 0; i < count; i += 1) {
-    await expect(page.getByRole('heading', { level: 2, name: `Question ${i + 1} of ${count}` })).toBeFocused();
-    if (each) await each(i);
-    if (min === undefined) {
-      await page.getByLabel('Your answer').fill(value(i));
-      await button(page, i < count - 1 ? 'Next' : 'Review my answers').click();
-    } else {
-      // A tap goes to the next question by itself; the last one waits for "Review my answers".
-      // A question that has just come takes no tap for 0.4 s: a slow double tap is not two answers.
-      if (i) await page.waitForTimeout(450);
-      await page.locator('label').filter({ has: page.getByRole('radio') }).nth(value(i) - min).click();
-      if (i === count - 1) await button(page, 'Review my answers').click();
-    }
-  }
-}
-async function toReview(page, slug) {
-  await page.goto(`/assessments/${slug}`);
-  await intro(page, slug);
-  await details(page);
-  await questions(page, slug);
-  await expect(page.getByRole('heading', { name: 'Review your answers' })).toBeFocused();
 }
 
 function expectBody(call, slug) {
@@ -315,48 +271,4 @@ test('a written answer that is too long says so before anything is sent', async 
   await button(page, 'Next').click();
   await expect(page.getByRole('heading', { level: 2, name: 'Question 2 of 30' })).toBeFocused();
   expect(sent(api)).toEqual([]);
-});
-
-test('no answer or detail reaches the console, the address, storage, analytics or another host', async ({ page, baseURL }) => {
-  const logged = [];
-  const requests = [];
-  const addresses = [];
-  page.on('console', (m) => logged.push(m.text()));
-  page.on('request', (r) => requests.push({ url: r.url(), body: r.postData() ?? '' }));
-  page.on('framenavigated', (f) => addresses.push(f.url()));
-  const { api } = await startJourney(page, { baseURL });
-  // Everything accepted: the most the site's own analytics ever records.
-  await page.addInitScript((at) => localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v1', at })), FIXED_NOW_MS);
-  await toReview(page, 'kalyana-raman');
-  api.state.switches.assessmentServerError = true;
-  await button(page, 'Submit').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Something went wrong' })).toBeVisible();
-  api.state.switches.assessmentServerError = false;
-  await button(page, 'Submit').click();
-  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
-  const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]));
-  await page.goto('/jobs'); // leaving sends what the analytics still holds
-
-  const own = (r) => r.url.includes('/api/assessment-reports/');
-  expect(requests.filter(own).length).toBeGreaterThanOrEqual(2);
-  expect(api.requests.some((r) => r.path === '/analytics/events')).toBe(true);
-  const elsewhere = JSON.stringify([logged, addresses, stored, requests.filter((r) => !own(r)), api.requests.filter((r) => !r.path.startsWith('/assessment-reports/')).map((r) => [r.path, r.query, r.body])]);
-  for (const secret of ['Zebrafinch', PERSON.name, PERSON.email, PERSON.phone, PERSON.dob, 'Partner B']) expect(elsewhere).not.toContain(secret);
-});
-
-test('the three pages stay out of search, the sitemap and the menus; the CMS pages still answer', async ({ page, baseURL, request }) => {
-  await startJourney(page, { baseURL });
-  const sitemap = await (await request.get('/sitemap.xml')).text();
-  for (const [slug, { title }] of Object.entries(ASSESSMENTS)) {
-    const html = await (await request.get(`/assessments/${slug}`)).text();
-    expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
-    expect(html).toContain(`<title>${title} | Koott</title>`);
-    expect(html).not.toMatch(/href="\/assessments\/(big-five|dass-21|kalyana-raman)"/);
-    expect(sitemap).not.toContain(`/assessments/${slug}`);
-  }
-  for (const address of ['/assessments', '/assessments/adhd-assessment']) {
-    expect((await page.goto(address)).status()).toBe(200);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    expect(await page.locator('a[href^="/assessments/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')).filter((h) => /big-five|dass-21|kalyana-raman/.test(h)))).toEqual([]);
-  }
 });
