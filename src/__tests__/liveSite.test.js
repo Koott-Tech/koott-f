@@ -338,18 +338,26 @@ describe('the report says what changed and what it means', () => {
     expect(under(t.report(), 'NO ANSWER on the new site')).toMatch(line);
   });
 
-  test('exit codes: 0 nothing to do, 4 something changed, 3 not read whole, 1 no answer; the worst one wins', async () => {
-    const live = await site({ sitemap: ['/', '/post/a'], pages: { ...many(120), '/': { links: Object.keys(many(120)) }, '/post/a': { title: 'A' } } });
+  // More than 100 addresses only where one of them may fail to be read (the allowance is 1 in 100).
+  test.each([
+    ['0 nothing to do, 4 something changed', 5, async ({ live, check }) => {
+      expect(await check()).toBe(0);
+      live.pages['/post/a'] = { title: 'A, edited' };
+      expect(await check()).toBe(4);
+    }],
+    ['3 not read whole, 1 no answer; the worst one wins', 101, async ({ live, newSite, check }) => {
+      live.pages['/post/a'] = { title: 'A, edited' };
+      live.pages['/p3'] = refuse;
+      expect(await check()).toBe(3);
+      delete newSite.pages['/p4'];
+      expect(await check()).toBe(1);
+    }],
+  ])('exit codes: %s', async (_, n, steps) => {
+    const live = await site({ sitemap: ['/', '/post/a'], pages: { ...many(n), '/': { links: Object.keys(many(n)) }, '/post/a': { title: 'A' } } });
     const newSite = await site({ pages: { ...live.pages } });
     const files = await savedLists(live, Object.keys(live.pages));
     const check = () => liveCheck(['--out', path.join(folder, 'out'), '--new-site', newSite.origin], { live: { origin: live.origin, ...FAST }, files, log: () => {} });
-    expect(await check()).toBe(0);
-    live.pages['/post/a'] = { title: 'A, edited' };
-    expect(await check()).toBe(4);
-    live.pages['/p3'] = refuse;
-    expect(await check()).toBe(3);
-    delete newSite.pages['/p4'];
-    expect(await check()).toBe(1);
+    await steps({ live, newSite, check });
   });
 
   test('"404 | Koott" with a 200 is no page: counted under its own heading, and gone when it is a saved one', async () => {
