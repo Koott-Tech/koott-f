@@ -228,8 +228,10 @@ test.describe('the frame journey (requirement 18)', () => {
       await test.step('the WhatsApp button is named, one on the page', async () => {
         await expect(page.getByRole('button', WHATSAPP)).toHaveCount(1);
         await page.getByRole('button', WHATSAPP).click();
-        await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=/);
-        await expect(page.getByRole('link', { name: 'Call', exact: true })).toHaveAttribute('href', 'tel:+918606040400');
+        // D11.4: three choices, each named by its own words.
+        await expect(page.getByRole('link', { name: 'WhatsApp us', exact: true })).toHaveAttribute('href', /^https:\/\/wa\.me\/918606040400\?text=/);
+        await expect(page.getByRole('link', { name: 'Call us', exact: true })).toHaveAttribute('href', 'tel:+918606040400');
+        await expect(page.getByRole('link', { name: 'Email us', exact: true })).toHaveAttribute('href', 'mailto:care@koott.in');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('button', WHATSAPP)).toHaveAttribute('aria-expanded', 'false');
       });
@@ -424,7 +426,7 @@ test.describe('the footer shows what staff publish (story 2.2, requirements 1 an
 
     await test.step('switched off: today\'s footer on /faq', async () => {
       await open(page, '/faq');
-      await expect(footer.getByText('© Koott 2026', { exact: true })).toHaveCount(1);
+      await expect(footer.getByText('© Copyright 2026 Koott. All Rights Reserved.', { exact: true })).toHaveCount(1); // D11.6, Figma's words
       await expect(footer.getByRole('link', { name: e.experts.label })).toHaveCount(0);
       await expect(linkIn(column('Services'), { label: 'Couple Therapy' })).toHaveAttribute('href', '/online-couples-therapy');
     });

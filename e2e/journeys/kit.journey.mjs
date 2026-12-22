@@ -621,7 +621,10 @@ for (const width of [390, 1280]) {
         const lines = page.getByTestId('availability-demo');
         await expect(lines.getByText('Next available in')).toBeVisible();
         await expect(lines.getByText(/^1[56] min$/)).toBeVisible();
-        await expect(lines.getByText('Tomorrow, 11:00 AM')).toBeVisible();
+        // D11.5: a day within the week is its three letters and the short time, never "Tomorrow".
+        // The page's clock starts on Tue 8 Dec 2026, so tomorrow is a Wednesday.
+        await expect(lines.getByText('WED 11 AM', { exact: true })).toBeVisible();
+        await expect(lines.getByText(/Tomorrow/)).toHaveCount(0);
         await expect(lines.getByText('+1 slot')).toBeVisible();
         await expect(lines.getByText('Ask for a time')).toBeVisible();
       });

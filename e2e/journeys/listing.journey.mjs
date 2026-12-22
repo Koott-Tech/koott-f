@@ -62,7 +62,7 @@ for (const width of [390, 1280]) {
 
       await test.step('Apply filters the list, writes the URL, counts the chip, greens "Filters"', async () => {
         await chips.getByRole('button', { name: 'Concerns' }).click();
-        await expect(sheet.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search for therapists');
+        await expect(sheet.getByRole('searchbox')).toHaveAttribute('placeholder', 'Search'); // D11.8
         await sheet.locator('label', { hasText: 'Child & teen' }).click();
         await scanScreen(page, `Listing · filter sheet @${width}`, { include: '[role="dialog"]' });
         await sheet.getByRole('button', { name: 'Apply Filter' }).click();

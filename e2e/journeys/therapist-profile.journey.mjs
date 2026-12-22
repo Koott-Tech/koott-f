@@ -1,8 +1,9 @@
 // The therapist profile on the 12 Dec design (story 3.2), at 390 and 1280: the
 // server HTML is the same with and without the koott_session cookie and has one
 // h1 (the name); the tabs take the reader to their sections; a concern chip opens
-// its sheet; the story viewer opens from the photo, and once every story is
-// watched the ring is still (and stays so after a reload); Share says "Link
+// its sheet; the story viewer opens from the photo, and the ring keeps turning once
+// every story is watched (D11.3), a reload included, with the watched stories
+// remembered; Share says "Link
 // copied"; the Book bar opens booking on the date step (18 Dec, P3: there is
 // no Availability section any more; signed in, so the booking gate goes straight
 // through). Axe scans
@@ -79,19 +80,24 @@ for (const width of [390, 1280]) {
         await expect(sheet).toBeHidden();
       });
 
-      await test.step('the stories: the viewer opens; once all are watched the ring is still, after a reload too', async () => {
+      await test.step('the stories: the viewer opens; once all are watched they are remembered, and the ring keeps turning (D11.3), after a reload too', async () => {
         await page.evaluate(() => window.scrollTo(0, 0));
-        await page.getByRole('button', { name: "Watch Meera's story" }).click();
+        const watch = page.getByRole('button', { name: "Watch Meera's story" });
+        await expect(watch).toHaveAttribute('data-stories', 'new');
+        await watch.click();
         const viewer = page.getByRole('dialog', { name: 'Meera Nair — story' });
         await expect(viewer).toBeVisible();
         await expect(viewer.getByRole('button', { name: 'Book a session' })).toBeVisible();
         for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight');
         await viewer.getByRole('button', { name: 'Close' }).click();
         await expect(viewer).toBeHidden();
-        await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'still');
+        await expect(watch).toHaveAttribute('data-stories', 'seen');
+        await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'turning');
         await page.reload();
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meera Nair');
-        await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'still');
+        await expect(watch).toHaveAttribute('data-stories', 'seen');
+        await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'turning');
+        await expect(page.locator('[data-ring] .km-loop-ring')).toHaveCount(1);
       });
 
       await test.step('Share copies the link and says so', async () => {
