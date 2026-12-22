@@ -1,7 +1,8 @@
 /**
  * Story 8.2, requirement 8: koott.in's indexed Wix plans URL,
- * /pricing-plans/plans-pricing, lands on Pricing in one 308; every other
- * /pricing-plans/* path still goes to the listing. Redirects are matched in
+ * /pricing-plans/plans-pricing, lands on Pricing in one 308, and so do its two plan
+ * lists (/pricing-plans, /pricing-plans/list), where koott.in shows the same page; every
+ * other /pricing-plans/* path still goes to the listing. Redirects are matched in
  * the order next.config.mjs lists them, so the exact rule must come first.
  */
 import fs from 'node:fs';
@@ -25,8 +26,12 @@ test('/pricing-plans/plans-pricing answers one permanent redirect to /plans-pric
   expect(firstRule('/plans-pricing')).toBeUndefined();
 });
 
+test.each(['/pricing-plans', '/pricing-plans/list'])('%s, koott.in\'s list of plans, answers one permanent redirect to /plans-pricing', (source) => {
+  expect(firstRule(source)).toEqual({ source, destination: '/plans-pricing', permanent: true });
+});
+
 test('every other /pricing-plans/* path still goes to the listing', () => {
-  for (const p of ['/pricing-plans', '/pricing-plans/list', '/pricing-plans/plans-pricing/extra', '/pricing-plans/payment']) {
+  for (const p of ['/pricing-plans/plans-pricing/extra', '/pricing-plans/payment']) {
     expect(firstRule(p)).toMatchObject({ destination: '/book-malayali-psychologists', permanent: true });
   }
 });
