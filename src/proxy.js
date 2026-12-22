@@ -14,6 +14,10 @@
  * → /staff-login?next=…, another role → its own home), or 503 while koott-b can't be
  * asked. A redirect or refusal is sent before any of the page.
  *
+ * And for /posthog/* (story 5.1), which next.config.mjs passes on to PostHog: the Referer
+ * names the page (a condition page, an assessment) and the cookies sign the visitor in, so
+ * both are taken off on the way.
+ *
  * koott-b still refuses every staff API to the wrong role (AD-14); this keeps the
  * pages themselves from reaching anyone it would refuse. The CSP stays static in
  * next.config.mjs (AD-13): nothing here sets it.
@@ -35,6 +39,12 @@ export async function proxy(request) {
   if (!decodes(pathname)) {
     return new NextResponse('Bad Request', { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
+  if (pathname === '/posthog' || pathname.startsWith('/posthog/')) {
+    const headers = new Headers(request.headers);
+    headers.delete('referer');
+    headers.delete('cookie');
+    return NextResponse.next({ request: { headers } });
+  }
   // An open page under a portal prefix (/marketing/login): nothing to check, koott-b not asked.
   if (!staffPortalOf(pathname)) return NextResponse.next();
   const session = requestSession(request.cookies);
@@ -54,7 +64,7 @@ export async function proxy(request) {
 }
 
 // The staff portals (lib/staffRoles PORTAL_ROLES) and their sub-pages, an address with a
-// `%` (not Next's own files, which have them in their names), and nothing else. Constants only: Next reads them at build time. /staff-login is not matched
+// `%` (not Next's own files, which have them in their names), what goes on to PostHog, and nothing else. Constants only: Next reads them at build time. /staff-login is not matched
 // ('/staff/:path*' needs a '/' after "staff"); /marketing/login passes in staffGate.
 export const config = {
   matcher: [
@@ -67,6 +77,7 @@ export const config = {
     '/psychologist/:path*',
     '/staff/:path*',
     '/tasks/:path*',
+    '/posthog/:path*',
     '/((?!_next/).*%.*)',
   ],
 };

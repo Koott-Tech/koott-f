@@ -89,6 +89,21 @@ describe('an address that cannot be decoded', () => {
   });
 });
 
+// The browser puts the page's full address (a condition page, an assessment) in the Referer
+// of its own site's requests, and the sign-in cookies with it; the rewrite in
+// next.config.mjs would hand both to PostHog.
+describe('what goes on to PostHog', () => {
+  it('goes without the page it came from and without cookies, and koott-b is not asked', async () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: '/posthog/e/' })).toBe(true);
+    koottB(signedInAs('admin'));
+    const res = await proxy(get('/posthog/e/?ip=0', { cookie: 'koott_session=x', headers: { referer: `${SITE}/assessments/dass-21`, 'content-type': 'text/plain' } }));
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+    expect(res.headers.get('x-middleware-override-headers')).toBe('content-type');
+    expect(JSON.stringify([...res.headers])).not.toMatch(/dass-21|koott_session/);
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('proxy', () => {
   it('no session cookie: /staff-login?next=<page>, and koott-b is not asked', async () => {
     koottB(signedInAs('admin'));

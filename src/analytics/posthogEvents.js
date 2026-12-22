@@ -2,7 +2,10 @@
  * What PostHog may be told (PostHogProvider's before_send; every event passes here).
  *
  * Nothing that identifies a page's condition or a person leaves: URLs are redacted
- * (condition pages → /topic), page titles dropped. Element text is masked in the provider.
+ * (condition pages → /topic) wherever they stand in the event, page titles dropped. Element
+ * text is masked in the provider. Requests that are no event do not pass here: the provider
+ * switches off the two that carry the address (feature flags, logs), and src/proxy.js takes
+ * the Referer and the cookies off everything on its way to PostHog.
  *
  * On the public assessments (story 5.1) that is not enough: a click's place in the page, or
  * on the screen, tells which answer was chosen. No click event leaves those pages, and no
@@ -19,28 +22,53 @@ export function isAnswerPage(address) {
   } catch { return false; }
 }
 
+/** Search words and what an ad said, a page's title, and the element a web vital was measured on. */
+const NEVER = /(^|_)(utm_term|utm_content|ph_keyword)$|^\$?title$|^attribution$/i;
+const WEB_ADDRESS = /https?:\/\/[^\s"'<>\\]+/gi;
+/** A link inside an element chain, and an assessment named without its host. */
+const LINK_IN_TEXT = /(href=")(\/[^"]*)/gi;
+const ASSESSMENT_IN_TEXT = /\/assessments\/[^\s"'?#]+/gi;
+
+function redactText(text) {
+  return text.replace(WEB_ADDRESS, redactUrl)
+    .replace(LINK_IN_TEXT, (_, before, path) => before + redactPath(path))
+    .replace(ASSESSMENT_IN_TEXT, '/assessments');
+}
+
+/** One value under its key; undefined: leave it out. */
+function redactValue(value, key) {
+  if (typeof value === 'string') {
+    if (/pathname$/i.test(key)) return redactPath(value);
+    if (/referrer$/i.test(key) && value !== '$direct') { try { return new URL(value).origin; } catch { return undefined; } }
+    if (/(url|href)$/i.test(key) && value.startsWith('/')) return redactPath(value);
+    return redactText(value);
+  }
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, key));
+  // Plain objects only: an event's timestamp is a Date.
+  if (!value || Object.prototype.toString.call(value) !== '[object Object]') return value;
+  const out = {};
+  Object.entries(value).forEach(([k, v]) => {
+    if (NEVER.test(k) || (/^\$set(_once)?$/.test(key) && /^(email|name)$/.test(k))) return;
+    const name = redactText(k);
+    const clean = redactValue(v, k);
+    if (clean === undefined) return;
+    // Two pages that become one address keep the points of both.
+    out[name] = Array.isArray(out[name]) && Array.isArray(clean) ? out[name].concat(clean) : clean;
+  });
+  return out;
+}
+
 export function redactPostHogEvent(event) {
   if (!event?.properties) return event;
   const p = event.properties;
   if (CLICKS.includes(event.event) && isAnswerPage(p.$current_url || p.$pathname || window.location.href)) return null;
   if (p.$heatmap_data) {
-    // Keyed by page address: redacted like every other URL, so two condition pages become one key.
-    const points = {};
-    Object.entries(p.$heatmap_data).filter(([url]) => !isAnswerPage(url)).forEach(([url, list]) => {
-      const key = redactUrl(url);
-      points[key] = (points[key] || []).concat(list);
-    });
-    if (!Object.keys(points).length) return null;
-    p.$heatmap_data = points;
+    // Keyed by page address.
+    const points = Object.entries(p.$heatmap_data).filter(([url]) => !isAnswerPage(url));
+    if (!points.length) return null;
+    p.$heatmap_data = Object.fromEntries(points);
   }
-  ['$current_url', '$initial_current_url', '$prev_pageview_url'].forEach((k) => { if (p[k]) p[k] = redactUrl(p[k]); });
-  ['$pathname', '$initial_pathname', '$prev_pageview_pathname'].forEach((k) => { if (p[k]) p[k] = redactPath(p[k]); });
-  ['$referrer', '$initial_referrer'].forEach((k) => {
-    if (p[k] && p[k] !== '$direct') { try { p[k] = new URL(p[k]).origin; } catch { delete p[k]; } }
-  });
-  delete p.title;
-  delete p.$title;
-  if (event.$set) { delete event.$set.email; delete event.$set.name; }
-  if (event.$set_once) { delete event.$set_once.email; delete event.$set_once.name; }
-  return event;
+  // By key and by value at any depth, not by a list of events: posthog-js puts addresses
+  // into nested objects (web vitals, exceptions) and under new names between versions.
+  return redactValue(event, '');
 }

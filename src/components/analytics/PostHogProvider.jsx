@@ -155,6 +155,10 @@ export function PostHogProvider({ children }) {
         mask_all_element_attributes: true,
         disable_session_recording: true,
         before_send: redactPostHogEvent,
+        // before_send sees events only. The flags request would carry the visitor's first page
+        // unredacted, and a log line the page it was written on; the site uses neither.
+        advanced_disable_feature_flags: true,
+        logs: { beforeSend: () => null },
         // Enable tracing headers to send session ID on requests to backend
         ...(backendDomains.length > 0 && {
           __add_tracing_headers: backendDomains
