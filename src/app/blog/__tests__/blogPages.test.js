@@ -6,6 +6,7 @@
  *   /blog/page/N                      20 a page; 170 posts → 9 pages
  *   /blog/categories/<c>/page/N       3 a page
  *   /blog/tags/<t>[/page/N]           3 a page, noindex
+ *   /blog/hashtags/<h>                the two with no equal here (story 8.2)
  * Self canonical; past the end or a bad N a 404; /page/1 a 308 to the base;
  * /blog?page=N a 308 to /blog/page/N.
  */
@@ -13,6 +14,7 @@ import { generateMetadata as hubMeta } from '@/app/blog/page';
 import { generateMetadata as hubPageMeta } from '@/app/blog/page/[n]/page';
 import { generateMetadata as categoryMeta } from '@/app/blog/categories/[slug]/page';
 import { generateMetadata as categoryPageMeta } from '@/app/blog/categories/[slug]/page/[n]/page';
+import BlogHashtagPage, { generateMetadata as hashtagMeta } from '@/app/blog/hashtags/[tag]/page';
 import BlogTagPage, { generateMetadata as tagMeta } from '@/app/blog/tags/[slug]/page';
 import { generateMetadata as tagPageMeta } from '@/app/blog/tags/[slug]/page/[n]/page';
 import { LIST_PER_PAGE, pageCount } from '@/lib/blog/page';
@@ -114,5 +116,23 @@ describe('/blog/tags/<t>', () => {
     await expect(tagPageMeta(params({ slug: 'adhd', n: '99' }))).rejects.toEqual(NOT_FOUND);
     await expect(tagMeta(params({ slug: 'no-such-tag' }))).rejects.toEqual(NOT_FOUND);
     await expect(tagPageMeta(params({ slug: 'adhd', n: '1' }))).rejects.toEqual(MOVED('/blog/tags/adhd'));
+  });
+});
+
+describe('/blog/hashtags/<h> (story 8.2)', () => {
+  test.each(['MentalHealthMatters', 'mentalhealthmatters'])('#%s as koott.in has it: the title, no description, noindex, and its three posts in order', async (tag) => {
+    const m = await hashtagMeta(params({ tag }));
+    expect(m.title).toEqual({ absolute: `#${tag}` });
+    expect(m.description).toBeUndefined();
+    expect(m.alternates.canonical).toBe(`/blog/hashtags/${tag}`);
+    expect(m.robots).toMatchObject({ index: false });
+    const { label, list } = (await BlogHashtagPage(params({ tag }))).props;
+    expect(label).toBe(`#${tag}`);
+    expect(list).toMatchObject({ page: 1, totalPages: 1 });
+    expect(list.items.map((p) => p.slug)).toEqual(['visiting-a-counselor-vs-psychotherapist', 'needofsexeducationandimpactofnosexeducation', 'kerala-mental-health']);
+  });
+
+  test('any other hashtag is a 404', async () => {
+    for (const tag of ['Mentalhealthmatters', 'nothing', 'constructor']) await expect(hashtagMeta(params({ tag }))).rejects.toEqual(NOT_FOUND);
   });
 });

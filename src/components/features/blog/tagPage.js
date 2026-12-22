@@ -14,10 +14,11 @@
  */
 import { cache } from 'react';
 import { publicApi } from '@/lib/api/public';
-import { LIST_PER_PAGE, pageOf } from '@/lib/blog/page';
+import { LIST_PER_PAGE, newestFirst, pageOf } from '@/lib/blog/page';
 import { postsWithTag, resolveTag } from '@/lib/blog/tags';
 import { decodeSlug } from '@/lib/decodeSlug';
 import { buildMetadata } from '@/lib/seo';
+import { BLOG_HASHTAGS } from '@/data/blogHashtags';
 import { BLOG_TAG_SEO } from '@/data/blogTagSeo';
 
 const TTL = 300;
@@ -63,9 +64,13 @@ export function tagMetadata(tag, canonical) {
     description: live?.description || `Articles tagged ${tag.label} from Koott — mental health writing in Malayalam and English.`,
     canonical,
   });
-  const follow = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';
-  meta.robots = { index: false, follow, googleBot: { index: false, follow } };
+  meta.robots = noindexFollow();
   return meta;
+}
+
+function noindexFollow() {
+  const follow = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';
+  return { index: false, follow, googleBot: { index: false, follow } };
 }
 
 /** The list page's props for BlogListPage. */
@@ -76,3 +81,20 @@ export const tagListProps = ({ tag, list }) => ({
   lead: `Everything we have written tagged ${tag.label}.`,
   list,
 });
+
+/** One of the two hashtag pages (data/blogHashtags.js) as BlogListPage's props; null for any other, or with none of its posts here. */
+export async function loadHashtagPage(hashtag) {
+  const slugs = Object.hasOwn(BLOG_HASHTAGS, hashtag) ? BLOG_HASHTAGS[hashtag] : null;
+  if (!slugs) return null;
+  const list = pageOf((await allPosts()).filter((p) => slugs.includes(p.slug)).sort(newestFirst), 1, LIST_PER_PAGE);
+  if (!list.items.length) return null;
+  const label = `#${hashtag}`;
+  return { page: 'blog-tag', base: `/blog/hashtags/${hashtag}`, label, lead: `Everything we have written tagged ${label}.`, list };
+}
+
+/** As koott.in has it: the hashtag as the title and no description. */
+export function hashtagMetadata(hashtag) {
+  const meta = buildMetadata({ title: `#${hashtag}`, canonical: `/blog/hashtags/${hashtag}` });
+  meta.robots = noindexFollow();
+  return meta;
+}
