@@ -43,6 +43,8 @@ const PAGES = { 'big-five': bigFive, 'dass-21': dass21, 'kalyana-raman': kalyana
 const SEX_ITEMS = SEXES.map((s) => ({ id: s, label: s }));
 /** As production: a tapped option shows as chosen for a moment, then the next question comes. */
 const ADVANCE_MS = 140;
+/** The second tap of a slow double tap must not answer the question that has just come. */
+const SETTLE_MS = 400;
 
 /** A useFormErrors field on an OptionGroup: the focus goes to its first radio. */
 const onGroup = ({ inputRef, ...field }) => ({ ...field, ref: (el) => inputRef(el?.querySelector('input') ?? null) });
@@ -65,6 +67,8 @@ export function AssessmentFlow({ slug }) {
   const requestKey = useRef(null); // one per finished form; null = the next send makes one
   const busy = useRef(false); // a send is under way (state alone lets a fast second tap through)
   const byPointer = useRef(false);
+  const movedAt = useRef(0); // when the page last moved on by itself
+  const tooSoon = useRef(false); // the tap under way began within SETTLE_MS of that
   const advance = useRef(null);
   const textId = useId();
 
@@ -103,11 +107,12 @@ export function AssessmentFlow({ slug }) {
     clear('consent');
   };
   const choose = (value) => {
+    if (byPointer.current && tooSoon.current) return;
     setAnswer(Number(value));
     // Only a tap moves on by itself: with the arrow keys every option passed is "chosen".
     if (byPointer.current && index < total - 1) {
       clearTimeout(advance.current);
-      advance.current = setTimeout(() => go('questions', index + 1), ADVANCE_MS);
+      advance.current = setTimeout(() => { movedAt.current = Date.now(); go('questions', index + 1); }, ADVANCE_MS);
     }
   };
 
@@ -248,7 +253,10 @@ export function AssessmentFlow({ slug }) {
                 </h2>
                 {alert}
                 {options ? (
-                  <div onPointerDownCapture={() => { byPointer.current = true; }} onKeyDownCapture={() => { byPointer.current = false; }}>
+                  <div
+                    onPointerDownCapture={() => { byPointer.current = true; tooSoon.current = Date.now() - movedAt.current < SETTLE_MS; }}
+                    onKeyDownCapture={() => { byPointer.current = false; }}
+                  >
                     <OptionGroup {...onGroup(field(`answers.${question.key}`))} aria-labelledby={textId} value={form.answers[question.key]?.toString() ?? null} onChange={choose} isRequired>
                       {options.map((o) => (
                         <OptionCard key={o.value} value={String(o.value)}>

@@ -152,6 +152,44 @@ test('a tap moves on by itself; an arrow key does not; Next says what is missing
   jest.useRealTimers();
 });
 
+test('a slow double tap does not answer the next question unseen; the keyboard is not held up', async () => {
+  jest.useFakeTimers();
+  render(<AssessmentFlow slug="dass-21" />);
+  fillIntro();
+  type(/Name/, 'Test Person');
+  type(/Mobile number/, '9000000001');
+  type(/Date of birth/, '1990-05-03');
+  fireEvent.click(screen.getByRole('button', { name: /Sex/ }));
+  fireEvent.click(screen.getByRole('option', { name: 'Female' }));
+  press('Start assessment');
+  const down = (n) => fireEvent.pointerDown(screen.getAllByRole('radio')[n]);
+  const pick = (n) => fireEvent.click(screen.getAllByRole('radio')[n]);
+  const pass = (ms) => act(() => { jest.advanceTimersByTime(ms); });
+  const at = (n) => expect(screen.getByRole('heading', { name: new RegExp(`Question ${n} of 21`) })).toBeInTheDocument();
+  down(2); pick(2);
+  pass(180); // 40 ms after question 2 came
+  at(2);
+  down(2); pick(2);
+  pass(300);
+  // Pressed 340 ms after it came: too soon, however late the finger is lifted.
+  down(2);
+  pass(200);
+  pick(2);
+  pass(1000);
+  at(2);
+  for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+  expect(screen.getByText('1 of 21 answered')).toBeInTheDocument();
+  // The same option again, now that the question has been there for a while.
+  down(2); pick(2);
+  pass(150);
+  at(3);
+  // Straight after the page moved, a key counts at once.
+  fireEvent.keyDown(screen.getAllByRole('radio')[0], { key: ' ' });
+  pick(1);
+  expect(screen.getAllByRole('radio')[1]).toBeChecked();
+  jest.useRealTimers();
+});
+
 test('Kalyana Raman: a partner must be chosen, and there is no couple code', () => {
   render(<AssessmentFlow slug="kalyana-raman" />);
   expect(screen.queryByText(/couple code/i)).toBeNull();

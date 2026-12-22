@@ -74,6 +74,8 @@ async function questions(page, slug, { each } = {}) {
       await button(page, i < count - 1 ? 'Next' : 'Review my answers').click();
     } else {
       // A tap goes to the next question by itself; the last one waits for "Review my answers".
+      // A question that has just come takes no tap for 0.4 s: a slow double tap is not two answers.
+      if (i) await page.waitForTimeout(450);
       await page.locator('label').filter({ has: page.getByRole('radio') }).nth(value(i) - min).click();
       if (i === count - 1) await button(page, 'Review my answers').click();
     }
@@ -248,6 +250,23 @@ for (const [width, height] of WIDTHS) {
     expectBody(sent(api)[0], 'dass-21');
   });
 }
+
+test('a slow double tap answers one question, not two', async ({ page, baseURL }) => {
+  await startJourney(page, { baseURL });
+  await page.goto('/assessments/dass-21');
+  await intro(page, 'dass-21');
+  await details(page);
+  await expect(page.getByRole('heading', { level: 2, name: 'Question 1 of 21' })).toBeFocused();
+  const box = await page.locator('label').filter({ has: page.getByRole('radio') }).nth(2).boundingBox();
+  const at = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.click(...at);
+  await page.waitForTimeout(220);
+  await page.mouse.click(...at);
+  await page.waitForTimeout(800);
+  await expect(page.getByRole('heading', { level: 2, name: 'Question 2 of 21' })).toBeVisible();
+  await expect(page.getByText('1 of 21 answered')).toBeVisible();
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+});
 
 test('each refusal keeps the answers and says what happened; the same key until a 409', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL });
