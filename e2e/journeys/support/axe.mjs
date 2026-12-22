@@ -26,7 +26,8 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 /**
  * Waits until nothing with an end is still moving: a page or a sheet fading in would be
  * measured half drawn (text at 1.0–3:1 that is 4.5:1 a moment later). Loops never end and
- * do not count. Three quiet frames in a row, since one animation often starts the next.
+ * do not count, nor do shapes inside an <svg> (a playing voice ring turns one tick after
+ * another for as long as it plays, and axe reads no text there). Three quiet frames in a row, since one animation often starts the next.
  * After a client navigation Next swaps the <title> a moment after the page: wait for that
  * too, for 5 s at most (a page that never gets one is still reported).
  */
@@ -35,6 +36,7 @@ export async function settled(page) {
   await page.evaluate(() => { window.__axeQuiet = 0; });
   await page.waitForFunction(() => {
     const moving = document.getAnimations().some((a) => a.playState === 'running'
+      && !a.effect?.target?.ownerSVGElement
       && Number.isFinite(Number(a.effect?.getComputedTiming().endTime)));
     window.__axeQuiet = moving ? 0 : window.__axeQuiet + 1;
     return window.__axeQuiet >= 3;

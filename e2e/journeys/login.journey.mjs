@@ -79,6 +79,12 @@ test('a sign-in link as the first page: the full-page /login, then on to next', 
     await page.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Enter verification code' })).toBeVisible();
+    // The Continue button that asked for the code is gone, but its busy node stays 7 s in
+    // react-aria's live region (as in the sheet's journey above). react-aria adds the
+    // first one 100 ms late, so see it come before waiting for it to go.
+    const busyNode = page.locator('[data-live-announcer] [role="img"]');
+    await expect(busyNode).toHaveCount(1);
+    await expect(busyNode).toHaveCount(0, { timeout: 10_000 });
     await scanScreen(page, 'Login page · code');
     await page.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
     await expect(page).toHaveURL(`${baseURL}/faq`);
