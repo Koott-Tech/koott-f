@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { PHASE_TEST } from 'next/constants.js';
 import { platformWarnings, platforms } from './src/analytics/platforms/index.ts';
 import { assertApiConfig } from './src/lib/api/config.ts';
@@ -360,6 +361,20 @@ const nextConfig = {
   // without touching the running one:
   //   $env:NEXT_DIST_DIR = '.next-check'; npm run build
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+
+  // The container image only (the Dockerfile sets NEXT_OUTPUT, story 1.3): a server folder
+  // with just the packages it uses. Not in every build, because `next start` (the gate, the
+  // journeys, the SEO check, the demo) does not support a standalone build. The image runs on
+  // a read-only disk, so refreshed pages stay in memory (lib/pagesInMemory). All of them must
+  // fit: a page dropped for space would come back as it was built. The built pages are 94 MB;
+  // Next's own limit is 50.
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? {
+      output: 'standalone',
+      cacheHandler: fileURLToPath(new URL('./src/lib/pagesInMemory.js', import.meta.url)),
+      cacheMaxMemorySize: 256 * 1024 * 1024,
+    }
+    : {}),
 };
 
 // NEXT_PUBLIC_API_URL is required (AD-7): `next build`, `next dev` and `next start`

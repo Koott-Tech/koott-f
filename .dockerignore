@@ -1,0 +1,22 @@
+# An allow-list: everything is out unless named here, so a new file or folder stays out of the
+# image until someone adds it. Checked by src/__tests__/imageContents.test.js.
+*
+
+!package.json
+!package-lock.json
+!next.config.mjs
+!postcss.config.mjs
+!tsconfig.json
+!jsconfig.json
+!public/**
+!src/**
+
+# Out again, wherever they are
+**/.env*
+**/.git*
+**/.DS_Store
+**/__tests__
+**/__fixtures__
+**/*.test.*
+**/*.spec.*
+src/**/*.md

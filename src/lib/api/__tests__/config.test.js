@@ -69,6 +69,17 @@ describe('next.config.mjs', () => {
     expect(JSON.stringify(rewrites)).not.toMatch(/koott\.test|internal\.test/);
   });
 
+  it('a standalone build only when NEXT_OUTPUT asks for it (the container image), and it keeps refreshed pages in memory', () => {
+    for (const key of ['output', 'cacheHandler', 'memory']) expect(configOf({})).not.toHaveProperty(key);
+    expect(configOf({ NEXT_DIST_DIR: '.next-x' })).toMatchObject({ distDir: '.next-x' });
+    expect(configOf({ NEXT_DIST_DIR: '.next-x' })).not.toHaveProperty('output');
+    expect(configOf({ NEXT_OUTPUT: 'standalone' })).toMatchObject({
+      output: 'standalone', cacheHandler: path.join(root, 'src/lib/pagesInMemory.js'), memory: 256 * 1024 * 1024,
+    });
+    // This one switches off the kept pictures too.
+    expect(configOf({ NEXT_OUTPUT: 'standalone' })).not.toHaveProperty('flush');
+  });
+
   it('next/image fetches from no Supabase project', () => {
     expect(configOf({}).images.map((p) => p.hostname).filter((h) => /supabase/.test(h))).toEqual([]);
   });

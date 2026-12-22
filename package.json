@@ -23,6 +23,7 @@
     "seo:baseline": "node e2e/seo/capture-baseline.mjs",
     "seo:check": "node e2e/seo/check.mjs",
     "conversions": "playwright test -c playwright.conversions.config.mjs",
+    "check:image": "node scripts/image-check/check.mjs",
     "urls:guard": "playwright test -c playwright.old-addresses.config.mjs",
     "boardui": "node scripts/boardui.mjs"
   },

@@ -1,0 +1,111 @@
+{
+  "about": "Hosts the built files may name without being given at build (rules.mjs). A new one needs a reason here.",
+  "groups": [
+    {
+      "why": "Koott's own live site (canonical addresses, structured data) and its earlier name, in next.config.mjs images.remotePatterns",
+      "hosts": [
+        "www.koott.in",
+        "koott.in",
+        "www.little.care",
+        "little.care"
+      ]
+    },
+    {
+      "why": "Pictures, video and links the pages and data files carry",
+      "hosts": [
+        "static.wixstatic.com",
+        "video.wixstatic.com",
+        "images.unsplash.com",
+        "unsplash.com",
+        "picsum.photos",
+        "wa.me",
+        "www.instagram.com",
+        "www.facebook.com",
+        "www.linkedin.com",
+        "twitter.com",
+        "www.google.com",
+        "meet.google.com",
+        "docs.google.com",
+        "forms.google.com",
+        "player.vimeo.com",
+        "i.vimeocdn.com",
+        "i.ytimg.com",
+        "img.youtube.com",
+        "www.youtube-nocookie.com",
+        "www.youtube.com",
+        "youtu.be"
+      ]
+    },
+    {
+      "why": "Vendors the security policy lists or the site calls: payments, mail, analytics, fonts (lib/security/csp)",
+      "hosts": [
+        "api.razorpay.com",
+        "cdn.razorpay.com",
+        "checkout.razorpay.com",
+        "lumberjack.razorpay.com",
+        "api.resend.com",
+        "us.i.posthog.com",
+        "us-assets.i.posthog.com",
+        "fonts.googleapis.com",
+        "fonts.gstatic.com",
+        "www.googletagmanager.com",
+        "connect.facebook.net"
+      ]
+    },
+    {
+      "why": "Names of formats, never fetched: structured data, sitemap, SVG, spreadsheets, and what tools wrote into picture, video and PDF files",
+      "hosts": [
+        "schema.org",
+        "www.sitemaps.org",
+        "www.w3.org",
+        "purl.org",
+        "ns.adobe.com",
+        "ns.attribution.com",
+        "schemas.microsoft.com",
+        "schemas.openxmlformats.org",
+        "www.aiim.org",
+        "www.color.org",
+        "www.iec.ch",
+        "www.videolan.org",
+        "pki.goog",
+        "c2pa-ocsp.pki.goog"
+      ]
+    },
+    {
+      "why": "Texts in packages: links in error messages, lists of crawlers, a package's own other host names",
+      "hosts": [
+        "nextjs.org",
+        "react.dev",
+        "github.com",
+        "gsap.com",
+        "motion.dev",
+        "bit.ly",
+        "stackoverflow.com",
+        "datatracker.ietf.org",
+        "redux.js.org",
+        "redux-toolkit.js.org",
+        "sentry.io",
+        "posthog.com",
+        "app.posthog.com",
+        "us.posthog.com",
+        "yandex.com"
+      ]
+    },
+    {
+      "why": "Placeholders that lead nowhere: a field's example, an address lib uses to read a relative link, supabase-js's own default",
+      "hosts": [
+        "example.com",
+        "api.example.com",
+        "koott.invalid",
+        "localhost:9999"
+      ]
+    },
+    {
+      "why": "images.remotePatterns' entries for `next dev`; with a port it is refused",
+      "hosts": [
+        "localhost",
+        "127.0.0.1"
+      ]
+    }
+  ]
+}
