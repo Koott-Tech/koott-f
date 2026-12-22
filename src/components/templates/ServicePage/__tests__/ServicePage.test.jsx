@@ -52,6 +52,12 @@ describe('ServicePage', () => {
     }
   });
 
+  test('a text section takes the id a button on the page scrolls to, and may hold a round picture (story 8.2)', () => {
+    const { container } = render(<ServicePage sections={[{ kind: 'text', props: { id: 'pricing', title: 'Pricing', blocks: [{ kind: 'picture', src: '/made-up.webp', alt: 'Made up' }] } }]} />);
+    expect(container.querySelector('section#pricing')).toHaveTextContent('Pricing');
+    expect(screen.getByRole('img', { name: 'Made up' })).toHaveAttribute('src', '/made-up.webp');
+  });
+
   test('an unknown kind is skipped', () => {
     const { container } = render(<ServicePage sections={[{ kind: 'nope', props: {} }]} />);
     expect(container.firstChild).toBeEmptyDOMElement();

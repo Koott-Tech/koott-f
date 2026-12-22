@@ -59,12 +59,14 @@ export async function generateMetadata({ params }) {
   if (!row && stat) {
     const url = `${SITE}/${conditionSlug}`;
     const title = stat.seo.title || stat.title;
-    const description = stat.seo.description || stat.intro || '';
+    const description = stat.seo.description ?? stat.intro ?? '';
     const image = stat.seo.image || `${SITE}/og-image.jpg`;
     return {
       title: { absolute: title },
       description,
-      alternates: { canonical: url },
+      // koott.in's own canonical and noindex, where a page has them (story 8.2).
+      alternates: { canonical: stat.seo.canonical ? `${SITE}${stat.seo.canonical}` : url },
+      ...(stat.seo.noindex && { robots: 'noindex' }),
       openGraph: {
         title, description, url, type: 'website', siteName: 'Koott',
         images: [{ url: image, width: 1200, height: 630, alt: title }],
@@ -102,8 +104,9 @@ export default async function ConditionPage({ params }) {
     const stat = findStaticPage(conditionSlug);
     if (!stat) notFound();
     const layout = LOCATION_LAYOUTS[conditionSlug];
-    // D6.3: every city page draws the location template's therapists; the other ported pages read nothing.
-    const data = layout || stat.group === 'LOCATION' ? await getServicePageData({ posts: false }) : {};
+    // D6.3: every city page draws the location template's therapists; another ported page reads
+    // them only where koott.in shows them.
+    const data = layout || stat.group === 'LOCATION' || stat.sections.some((s) => s.therapists) ? await getServicePageData({ posts: false }) : {};
     const page = layout ? locationPageOf(stat, layout, data) : simplePageOf(stat, data);
     return <ServicePage sections={page.sections} />;
   }

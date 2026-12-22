@@ -199,7 +199,7 @@ describe('simplePageOf and locationPageOf (ported pages)', () => {
     const out = layout ? locationPageOf(page, layout, { therapists: THERAPISTS }) : simplePageOf(page);
     const all = textOf(out.sections);
     const dropped = new Set(DROPPED[slug]?.(page) || []);
-    const shown = [page.title, page.intro, ...page.sections.flatMap((s) => [
+    const shown = [page.title, page.intro, ...page.sections.filter((s) => s.paras).flatMap((s) => [
       s.heading, ...s.paras, ...s.cards.flatMap((c) => [c.title, ...(c.items?.length ? c.items : [c.body])]),
     ])].filter((s) => s && !isJunk(s) && !dropped.has(s));
     const missing = shown.filter((s) => !kept(all, s) && !kept(all, String(s).replace(/^Conclusion\s+/, '')) && !kept(all, String(s).replace(/^📞\s*/, '')));
@@ -256,11 +256,46 @@ describe('the city pages on the location template (D6.3)', () => {
     expect(kinds(simplePageOf(page))).not.toContain('therapists');
   });
 
-  test('the other ported pages keep the generic body: no chips, no therapists', () => {
+  test('the other ported pages keep the generic body: no chips, and therapists only where the page asks for them', () => {
     for (const page of others) {
       const k = kinds(simplePageOf(page, { therapists: THERAPISTS }));
       expect(k).not.toContain('conditionChips');
-      expect(k).not.toContain('therapists');
+      expect(k.includes('therapists')).toBe(page.sections.some((s) => s.therapists));
     }
+  });
+});
+
+describe('a ported page with its own blocks (story 8.2)', () => {
+  const PAGE = {
+    slug: 'x', group: 'MISSING', title: 'T', intro: 'One.', lines: ['Two.'], eyebrow: 'E',
+    actions: [{ label: 'WhatsApp Now', href: '#a' }],
+    sections: [
+      { heading: 'A', id: 'a', blocks: [{ kind: 'p', text: 'Said.' }, { kind: 'p', text: 'Said.' }] },
+      { story: null },
+      { heading: 'Our therapists', therapists: true },
+      { heading: 'Asked', faq: [{ q: 'Q?', a: 'A.' }] },
+    ],
+  };
+
+  test('hero lines, eyebrow and actions; each section in the page\'s order, as written', () => {
+    const { sections } = simplePageOf(PAGE, { therapists: THERAPISTS });
+    expect(sections.map((s) => s.kind)).toEqual(['hero', 'text', 'therapists', 'faq', 'band']);
+    expect(sections[0].props).toMatchObject({ eyebrow: 'E', title: 'T', subtitle: ['One.', 'Two.'], actions: PAGE.actions });
+    expect(sections[1].props).toMatchObject({ id: 'a', title: 'A', blocks: PAGE.sections[0].blocks });
+    expect(sections[2].props).toMatchObject({ title: 'Our therapists', therapists: THERAPISTS });
+    expect(sections[3].props).toEqual({ title: 'Asked', items: PAGE.sections[3].faq });
+  });
+
+  test('therapists that did not load take their heading with them', () => {
+    expect(textOf(simplePageOf(PAGE).sections)).not.toContain('Our therapists');
+  });
+
+  test('a story kept back draws nothing at all; its words and picture alone put it back in its place', () => {
+    const story = { heading: 'Made-up heading', blocks: [{ kind: 'picture', src: '/made-up.webp', alt: '' }, { kind: 'p', text: 'Made-up words.' }] };
+    const back = simplePageOf({ ...PAGE, sections: PAGE.sections.map((s) => ('story' in s ? { story } : s)) }, { therapists: THERAPISTS });
+    expect(back.sections.map((s) => s.kind)).toEqual(['hero', 'text', 'text', 'therapists', 'faq', 'band']);
+    expect(back.sections[2].props).toMatchObject({ title: 'Made-up heading', blocks: story.blocks });
+    const without = simplePageOf(PAGE, { therapists: THERAPISTS }).sections;
+    expect(without.filter((s) => s.kind === 'text')).toHaveLength(1);
   });
 });

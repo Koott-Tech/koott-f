@@ -8,13 +8,13 @@ describe('servicePageSlugs', () => {
     expect(CONDITION_PAGE_SLUGS).toHaveLength(45);
   });
 
-  it('lists the 21 ported koott.in pages, in the data order', () => {
+  it('lists every ported koott.in page, in the data order: the first 21, and none of them lost since', () => {
     expect(STATIC_PAGE_SLUGS).toEqual(DATA_STATIC);
-    expect(STATIC_PAGE_SLUGS).toHaveLength(21);
+    expect(STATIC_PAGE_SLUGS.length).toBeGreaterThanOrEqual(21);
   });
 
-  it('is the 66 URLs of app/[conditionSlug], none twice', () => {
-    expect(SERVICE_PAGE_SLUGS).toHaveLength(66);
-    expect(new Set(SERVICE_PAGE_SLUGS).size).toBe(66);
+  it('is every URL of app/[conditionSlug], none twice', () => {
+    expect(SERVICE_PAGE_SLUGS).toHaveLength(45 + STATIC_PAGE_SLUGS.length);
+    expect(new Set(SERVICE_PAGE_SLUGS).size).toBe(SERVICE_PAGE_SLUGS.length);
   });
 });

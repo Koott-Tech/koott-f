@@ -278,11 +278,18 @@ export function cardBlocks(card) {
   return card.title ? [{ kind: 'h3', text: card.title }] : [];
 }
 
-/** The page's sections less the repeats (the scrape keeps a phone and a desktop copy) and junk. */
+/**
+ * The page's sections less the repeats (the scrape keeps a phone and a desktop copy) and junk.
+ * A section with its own blocks (story 8.2: ServicePage's block kinds, in live's order) is kept as written.
+ */
 export function cleanSections(sections = []) {
   const seen = new Set();
   const out = [];
-  for (const s of sections) {
+  for (const entry of sections) {
+    // { story: null }: a section kept back until its words are settled. Nothing of it is drawn.
+    const s = 'story' in entry ? entry.story : entry;
+    if (!s) continue;
+    if (s.blocks || s.faq || s.therapists) { out.push({ ...s, blocks: s.blocks || [] }); continue; }
     const paras = (s.paras || []).filter((p) => p && !isJunk(p) && !seen.has(`p:${p}`));
     const cards = (s.cards || []).filter((c) => !seen.has(`c:${JSON.stringify(c)}`));
     paras.forEach((p) => seen.add(`p:${p}`));
@@ -299,10 +306,11 @@ export function cleanSections(sections = []) {
 
 const cityHero = (page, { photo, subtitle, verifier = CITY_VERIFIER } = {}) => sec('hero', {
   variant: 'city',
+  eyebrow: page.eyebrow,
   title: page.title,
-  subtitle: subtitle ?? page.intro,
+  subtitle: subtitle ?? (page.lines ? [page.intro, ...page.lines] : page.intro),
   verifier,
-  actions: [{ label: SIMPLE_HERO_ACTION, href: LISTING, tone: 'dark' }],
+  actions: page.actions || [{ label: SIMPLE_HERO_ACTION, href: LISTING, tone: 'dark' }],
   media: photo ? { kind: 'circle', src: photo, alt: '' } : null,
 });
 
@@ -320,16 +328,28 @@ const cityClosing = () => sec('band', {
  * made), then the WhatsApp band. The template's other parts (breadcrumb,
  * promises, services with prices, steps, pricing, reviews, posts, FAQ) have
  * no data on these pages and are left out.
+ *
+ * The pages added in story 8.2 say more of what koott.in draws: `eyebrow`, `lines`
+ * (under the intro) and `actions` for the hero, and sections of three more kinds:
+ * { heading, id?, blocks }, { heading, faq: [{ q, a }] } and { heading, therapists: true }.
  */
 export function simplePageOf(page, { therapists = null } = {}) {
   if (!page) return { sections: [] };
   const city = page.group === 'LOCATION';
-  const body = cleanSections(page.sections).map((s, i) => sec('text', {
+  const text = (s, i) => sec('text', {
+    id: s.id,
     title: s.heading || undefined,
     tone: i % 2 ? 'warm' : undefined,
     'aria-label': s.heading ? undefined : page.title,
-    blocks: [...paraBlocks(s.paras), ...s.cards.flatMap(cardBlocks)],
-  }));
+    blocks: s.blocks || [...paraBlocks(s.paras), ...s.cards.flatMap(cardBlocks)],
+  });
+  // A therapists section goes when the read failed, its heading with it.
+  const draw = (s, i) => {
+    if (s.faq) return sec('faq', { title: s.heading, items: s.faq });
+    if (s.therapists) return sec('therapists', { title: s.heading, subtitle: s.subtitle, therapists, moreHref: LISTING }, present(therapists));
+    return text(s, i);
+  };
+  const body = compact(cleanSections(page.sections).map(draw));
   const [first, ...rest] = body;
   return {
     sections: compact([

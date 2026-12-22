@@ -1,6 +1,6 @@
 /**
  * Every top-level page app/[conditionSlug] serves: the 45 condition pages and the
- * 21 pages ported from koott.in (the city pages and the standalone ones). 66 live
+ * pages ported from koott.in (the city pages and the standalone ones). All live
  * koott.in URLs, each kept at its own path.
  *
  * A plain list, with no imports, so the SEO parity capture (e2e/seo/capture-service-parity.mjs) and the journeys can read

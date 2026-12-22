@@ -11,7 +11,8 @@
  * Section kinds: SECTION_KINDS. A "text" section's blocks: p, h3, numbered,
  * h2 (a heading that starts a new part of the section), darkList, quote, bio,
  * hospitals, helpline, tiles, link, and from story 7.2 video (a CMS page's
- * video, VideoEmbed) and rows (a list of row links, TopicRow) (BLOCK_KINDS).
+ * video, VideoEmbed) and rows (a list of row links, TopicRow), and from story 8.2
+ * picture (a round photo, CirclePhoto) (BLOCK_KINDS).
  * An unknown kind is skipped.
  *
  * D6.4a adds the marketing hubs' kinds: expertCards, whyPanel, countries,
@@ -115,6 +116,7 @@ const BLOCKS = {
   link: ({ label, href, tone, external }) => (
     <PillLink href={href} tone={tone} external={external} className={styles.link}>{label}</PillLink>
   ),
+  picture: ({ src, alt }) => <CirclePhoto src={src} alt={alt} />,
   video: ({ url, title, poster }) => <VideoEmbed url={url} title={title} poster={poster} />,
   rows: ({ items = [], label }) => (items.length ? (
     <ul className={styles.rows} aria-label={label}>

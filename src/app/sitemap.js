@@ -176,10 +176,13 @@ export default async function sitemap() {
     fetchEvents(),
   ]);
 
+  // A ported page that koott.in marks noindex, or whose canonical is another address, is not for Google.
+  const listedPages = Object.values(KOOTT_STATIC_PAGES).filter((p) => !p.seo.noindex && !p.seo.canonical).map((p) => p.slug);
+
   const dynamicRoutes = [
     // Condition pages and the ported Wix landing/location pages live at /<slug>
     // (app/[conditionSlug]). /counselling/<slug> only 301s here, so it is not listed.
-    ...[...new Set([...CONDITION_SLUGS, ...Object.keys(KOOTT_STATIC_PAGES || {})])].map((slug) => ({
+    ...[...new Set([...CONDITION_SLUGS, ...listedPages])].map((slug) => ({
       url: `${baseUrl}/${slug}`,
       changeFrequency: "monthly",
       priority: 0.8,

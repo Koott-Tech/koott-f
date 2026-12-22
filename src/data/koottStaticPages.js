@@ -7,9 +7,13 @@
  * route, which checks the CMS for a condition page first and falls back here.
  *
  * Generated from the live site — regenerate rather than hand-editing the copy.
+ *
+ * The pages of story 8.2 hold ServicePage's own blocks, in live's order, and may say `eyebrow`,
+ * `lines`, `actions`, `seo.canonical` and `seo.noindex` (lib/servicePage/adapters simplePageOf).
+ * On live their WhatsApp buttons open koott.in's WhatsApp; here whatsappUrl(), as everywhere.
  */
 
-import { SUPPORT_PHONE } from '@/lib/contact';
+import { SUPPORT_PHONE, whatsappUrl } from '@/lib/contact';
 
 export const KOOTT_STATIC_PAGES = {
   "selfhelp": {
