@@ -1,4 +1,5 @@
 import { PHASE_TEST } from 'next/constants.js';
+import { platformWarnings, platforms } from './src/analytics/platforms/index.ts';
 import { assertApiConfig, imagesRewriteDestination } from './src/lib/api/config.ts';
 import { cspHeaders } from './src/lib/security/csp.ts';
 
@@ -85,6 +86,8 @@ const nextConfig = {
         supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
         remotePatterns,
         dev: process.env.NODE_ENV === 'development',
+        // Google's and Meta's hosts, only for the platforms that are on (story 6.1).
+        platforms: platforms(),
       }),
     ];
     return [
@@ -367,6 +370,10 @@ const nextConfig = {
 // stop here with a message naming it. Jest (PHASE_TEST) loads this file too and
 // sets its own value per test.
 export default function config(phase) {
-  if (phase !== PHASE_TEST) assertApiConfig();
+  if (phase !== PHASE_TEST) {
+    assertApiConfig();
+    // A platform switched on without its id stays off: say so in the build's log.
+    platformWarnings().forEach((line) => console.warn(`[analytics] ${line}`));
+  }
   return nextConfig;
 }

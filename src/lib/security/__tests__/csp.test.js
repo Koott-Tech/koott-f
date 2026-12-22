@@ -11,19 +11,20 @@ const INPUT = {
   supabaseUrl: 'https://project.supabase.co',
   remotePatterns: [{ protocol: 'https', hostname: 'static.wixstatic.com' }, { protocol: 'http', hostname: 'localhost' }],
 };
+const ON = { googleAnalytics: { id: 'G-TEST000000' } }; // which platforms are on: analytics/platforms (story 6.1)
 const directive = (name, input = INPUT) => new Map(cspDirectives(input)).get(name);
 
 describe('lib/security/csp', () => {
-  it('script-src: self, unsafe-inline (Next inline scripts), no nonce, no unsafe-eval outside dev; GTM, GA, Razorpay, PostHog', () => {
-    const s = directive('script-src');
+  it('script-src: self, unsafe-inline (Next inline scripts), no nonce, no unsafe-eval outside dev; the Google tag when it is on, Razorpay, PostHog', () => {
+    const s = directive('script-src', { ...INPUT, platforms: ON });
     expect(s.slice(0, 2)).toEqual(["'self'", "'unsafe-inline'"]);
     expect(s.join(' ')).not.toMatch(/nonce|strict-dynamic|unsafe-eval/);
     expect(s).toEqual(expect.arrayContaining(['https://www.googletagmanager.com', 'https://checkout.razorpay.com', 'https://us-assets.i.posthog.com']));
     expect(directive('script-src', { ...INPUT, dev: true })).toContain("'unsafe-eval'");
   });
 
-  it('connect-src: the API origin (and its socket), Supabase sign-in, GA, Razorpay, PostHog', () => {
-    expect(directive('connect-src')).toEqual(expect.arrayContaining([
+  it('connect-src: the API origin (and its socket), Supabase sign-in, GA when it is on, Razorpay, PostHog', () => {
+    expect(directive('connect-src', { ...INPUT, platforms: ON })).toEqual(expect.arrayContaining([
       "'self'", 'https://api.koott.test', 'wss://api.koott.test', 'https://project.supabase.co',
       'https://*.google-analytics.com', 'https://api.razorpay.com', 'https://us.i.posthog.com',
     ]));

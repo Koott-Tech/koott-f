@@ -11,7 +11,8 @@
  * can be sent, and the session cookie is httpOnly (AD-12).
  *
  * Adding a vendor: put its hosts in HOSTS under the directives it needs, then run
- * the journeys (they fail on any report). Image hosts come from
+ * the journeys (they fail on any report). Google and Meta are in the policy only
+ * when their switch and ids are set (SWITCHED, story 6.1). Image hosts come from
  * images.remotePatterns in next.config.mjs, so a new image host is added there.
  *
  * next.config.mjs imports this file, so it is plain, erasable TypeScript with no
@@ -25,15 +26,26 @@ export const CSP_REPORT_GROUP = 'csp-endpoint';
 
 /** Third-party hosts each directive allows, by vendor. */
 export const HOSTS = {
-  // Google Tag Manager and Google Analytics 4 (components/analytics/ThirdPartyAnalytics).
+  // Google Analytics 4 (analytics/google.js), no advertising features. Google's list:
+  // developers.google.com/tag-platform/security/guides/csp
   googleAnalytics: {
-    script: ['https://www.googletagmanager.com', 'https://*.googletagmanager.com', 'https://www.google-analytics.com'],
-    connect: ['https://www.googletagmanager.com', 'https://*.googletagmanager.com', 'https://www.google-analytics.com',
-      'https://*.google-analytics.com', 'https://*.analytics.google.com'],
-    img: ['https://www.googletagmanager.com', 'https://www.google-analytics.com', 'https://*.google-analytics.com'],
+    script: ['https://www.googletagmanager.com'],
+    connect: ['https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.google.com'],
+    img: ['https://www.googletagmanager.com', 'https://*.google-analytics.com'],
     frame: ['https://www.googletagmanager.com'],
   },
-  // Meta Pixel (analytics/meta.js), when it is switched on.
+  // Google Ads conversions (analytics/google.js), the same list. Google also asks for each
+  // country's own google domain; only India's is here, others would show as reports.
+  googleAds: {
+    script: ['https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://www.google.com'],
+    connect: ['https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://www.google.com',
+      'https://googleads.g.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.co.in',
+      'https://ad.doubleclick.net'],
+    img: ['https://www.googletagmanager.com', 'https://www.googleadservices.com', 'https://www.google.com',
+      'https://googleads.g.doubleclick.net', 'https://pagead2.googlesyndication.com', 'https://www.google.co.in'],
+    frame: ['https://www.googletagmanager.com'],
+  },
+  // Meta Pixel (analytics/meta.js).
   metaPixel: {
     script: ['https://connect.facebook.net'],
     connect: ['https://www.facebook.com', 'https://connect.facebook.net'],
@@ -65,8 +77,17 @@ export const HOSTS = {
 
 type Directive = 'script' | 'connect' | 'img' | 'frame' | 'media' | 'style' | 'font';
 
-const hostsFor = (directive: Directive): string[] =>
-  Object.values(HOSTS).flatMap((vendor) => ((vendor as Record<string, readonly string[]>)[directive] ?? []) as string[]);
+/**
+ * The vendors allowed only when this build has them switched on (story 6.1). The caller
+ * passes analytics/platforms' answer; a vendor that is missing or null is left out.
+ */
+export const SWITCHED = ['googleAnalytics', 'googleAds', 'metaPixel'] as const;
+export type PlatformsOn = Partial<Record<(typeof SWITCHED)[number], unknown>>;
+
+const hostsFor = (directive: Directive, on: PlatformsOn): string[] =>
+  Object.entries(HOSTS)
+    .filter(([vendor]) => !(SWITCHED as readonly string[]).includes(vendor) || Boolean(on[vendor as keyof PlatformsOn]))
+    .flatMap(([, hosts]) => ((hosts as Record<string, readonly string[]>)[directive] ?? []) as string[]);
 
 /** An origin (scheme://host[:port]) from a URL, or null. */
 export function originOf(url: string | null | undefined): string | null {
@@ -106,27 +127,30 @@ export interface CspInput {
   remotePatterns?: readonly RemotePattern[];
   /** `next dev`: React's dev tools need eval, and the dev server's own socket. */
   dev?: boolean;
+  /** The advertising and analytics platforms that are on (analytics/platforms). None by default. */
+  platforms?: PlatformsOn;
 }
 
 const unique = (list: (string | null | undefined)[]): string[] => [...new Set(list.filter(Boolean) as string[])];
 
 /** The directives, in order: [name, sources]. */
-export function cspDirectives({ apiUrl, supabaseUrl, remotePatterns = [], dev = false }: CspInput = {}): [string, string[]][] {
+export function cspDirectives({ apiUrl, supabaseUrl, remotePatterns = [], dev = false, platforms = {} }: CspInput = {}): [string, string[]][] {
+  const hosts = (directive: Directive) => hostsFor(directive, platforms);
   const api = originOf(apiUrl);
   const supabase = originOf(supabaseUrl);
   const images = imageSources(remotePatterns);
   return [
     ['default-src', ["'self'"]],
-    ['script-src', unique(["'self'", "'unsafe-inline'", dev ? "'unsafe-eval'" : null, ...hostsFor('script')])],
-    ['style-src', unique(["'self'", "'unsafe-inline'", ...hostsFor('style')])],
-    ['img-src', unique(["'self'", 'data:', 'blob:', api, supabase, ...images, ...hostsFor('img')])],
-    ['font-src', unique(["'self'", 'data:', ...hostsFor('font')])],
+    ['script-src', unique(["'self'", "'unsafe-inline'", dev ? "'unsafe-eval'" : null, ...hosts('script')])],
+    ['style-src', unique(["'self'", "'unsafe-inline'", ...hosts('style')])],
+    ['img-src', unique(["'self'", 'data:', 'blob:', api, supabase, ...images, ...hosts('img')])],
+    ['font-src', unique(["'self'", 'data:', ...hosts('font')])],
     ['connect-src', unique([
       "'self'", api, api ? socketOrigin(api) : null, supabase, supabase ? socketOrigin(supabase) : null,
-      ...hostsFor('connect'), dev ? 'ws:' : null,
+      ...hosts('connect'), dev ? 'ws:' : null,
     ])],
-    ['media-src', unique(["'self'", 'blob:', 'data:', api, supabase, ...images, ...hostsFor('media')])],
-    ['frame-src', unique(["'self'", 'blob:', ...hostsFor('frame')])],
+    ['media-src', unique(["'self'", 'blob:', 'data:', api, supabase, ...images, ...hosts('media')])],
+    ['frame-src', unique(["'self'", 'blob:', ...hosts('frame')])],
     ['worker-src', ["'self'", 'blob:']],
     ['manifest-src', ["'self'"]],
     ['object-src', ["'none'"]],
