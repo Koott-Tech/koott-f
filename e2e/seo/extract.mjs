@@ -1,6 +1,6 @@
 // Reads the SEO fields out of a page's server HTML: title, meta description,
 // canonical, robots, the h1 count and texts, and the structured-data @types.
-// Used by the live baseline capture (capture-baseline.mjs) and the check
+// Used by the reading of the live site (live-site.mjs) and the check
 // (check.mjs), so both sides are read the same way.
 //
 // Plain string scanning, no HTML parser: the fields live in well-formed tags
@@ -30,7 +30,7 @@ export function decodeEntities(s) {
 /** Collapses whitespace the way a browser shows a title. */
 export const tidy = (s) => (s == null ? null : decodeEntities(String(s)).replace(/\s+/g, ' ').trim());
 
-const attr = (tag, name) => {
+export const attr = (tag, name) => {
   const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
   return m ? (m[2] ?? m[3] ?? m[4] ?? '') : null;
 };
