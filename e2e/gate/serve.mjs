@@ -45,6 +45,10 @@ const reuse = process.env.E2E_REUSE_BUILD === '1' && fs.existsSync(path.join(roo
 
 let code = 0;
 if (!reuse) {
+  // `next build` keeps the answers of the last run in <dist>/cache/fetch-cache, and pages
+  // fetch with `revalidate`: a page whose record is gone from the mock would still answer 200
+  // once, and a changed one show its old words. A fresh build asks the mock afresh.
+  fs.rmSync(path.join(root, distDir, 'cache', 'fetch-cache'), { recursive: true, force: true });
   // next/font/google reads a plain-object mock whose stylesheets point at this
   // server for the build (e2e/support/mock/fontServer.mjs), so the next/font
   // faces are the real @fontsource ones, not Arial fallbacks.

@@ -144,10 +144,6 @@ export async function startServers({ reuse, backend }) {
   const mockOrigin = `http://127.0.0.1:${MOCK_PORT}`;
   // Something already on the port would be checked instead of this build.
   if (await answers(`http://localhost:${PORT}`)) throw new Error(`port ${PORT} is already in use; stop what runs there first`);
-  // `next build` keeps <dist>/cache/fetch-cache from the last run, and pages
-  // fetch with `revalidate`: a page would first show the mock's answers of the
-  // last run (stale-while-revalidate). A fresh build reads the mock afresh.
-  if (!reuse) fs.rmSync(path.join(root, dist, 'cache', 'fetch-cache'), { recursive: true, force: true });
   const mock = await startMockServer({ port: MOCK_PORT, mode: no0041 ? 'seo-no-0041' : 'seo', log: false });
   const appOrigin = `http://localhost:${PORT}`;
   const env = {
