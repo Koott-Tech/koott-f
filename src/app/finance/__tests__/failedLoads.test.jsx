@@ -1,0 +1,199 @@
+/** @jest-environment jsdom */
+// Story 5.5, criterion 3: a finance read that fails is seen as an error with a way to try again,
+// never as ₹0, an empty list, a lower total or the figures of the last period.
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const mockApi = {};
+const mockOther = {};
+const mockProxy = (store) => new Proxy({}, { get: (_t, name) => (...a) => (store[name] ? store[name](...a) : Promise.resolve({ success: true, data: {} })) });
+const mockStable = { showError: jest.fn(), showSuccess: jest.fn() };
+const mockAuth = { user: { id: 'u' }, isAuthenticated: () => true, hasRole: () => true, isLoading: false };
+const mockRouter = { push: jest.fn(), back: jest.fn() };
+const mockSearch = new URLSearchParams();
+jest.mock('../../../lib/api/staff', () => ({
+  financeApi: mockProxy(mockApi),
+  peopleApi: mockProxy(mockOther),
+  adminApi: mockProxy(mockOther),
+  sessionsApi: mockProxy(mockOther),
+  cachedRequest: (_key, fn) => Promise.resolve().then(fn),
+}));
+jest.mock('../../../contexts/NotificationContext', () => ({ useNotification: () => mockStable }));
+jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));
+jest.mock('next/navigation', () => ({ useRouter: () => mockRouter, useParams: () => ({ psychologistId: 'p1' }), useSearchParams: () => mockSearch, usePathname: () => '/finance' }));
+jest.mock('next/dynamic', () => () => () => null);
+const mockExported = {};
+jest.mock('../../../lib/financeExcelExport', () => ({ exportFinanceSessionsToExcel: async (rows) => { mockExported.rows = rows.length; global.URL.createObjectURL('x'); } }));
+// The receipt form and the certificate are not under test; the page hands the form its data.
+const mockReceipt = {};
+jest.mock('../../../components/finance/receipts/PayoutReceiptForm', () => ({ __esModule: true, default: (props) => { mockReceipt.props = props; return null; } }));
+jest.mock('../../../components/staff/AdminEditSessionModal', () => ({ __esModule: true, default: () => null }));
+
+beforeAll(() => {
+  global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  Element.prototype.scrollIntoView = () => {};
+  Element.prototype.hasPointerCapture = () => false;
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  jest.spyOn(console, 'log').mockImplementation(() => {});
+});
+beforeEach(() => {
+  Object.keys(mockApi).forEach((k) => delete mockApi[k]);
+  Object.keys(mockOther).forEach((k) => delete mockOther[k]);
+  jest.clearAllMocks();
+});
+
+const down = () => Promise.reject(Object.assign(new Error('Internal server error'), { status: 500 }));
+const ok = (data) => Promise.resolve({ success: true, data });
+const page = (path) => require(`../${path}`).default;
+
+test.each([
+  ['income', 'income/page', 'getIncome'],
+  ['expenses', 'expenses/page', 'getExpenses'],
+  ['assets', 'assets/page', 'getFixedAssets'],
+  ['balance sheet', 'balance-sheet/page', 'getBalanceSheet'],
+  ['profit and loss', 'profit-loss/page', 'getProfitLoss'],
+  ['TDS', 'tds/page', 'getTds'],
+  ['targets', 'targets/page', 'getForecast'],
+  ['therapist earnings', 'doctors/page', 'getCommissions'],
+  ['a therapist’s profile', 'doctors/[psychologistId]/page', 'getDoctorFinanceProfile'],
+  ['the sessions list', 'sessions/page', 'getSessions'],
+  ['salaries', 'salaries/page', 'list'],
+  ['users', 'users/page', 'getUsers'],
+])('%s: the failure is shown, no figure or empty list is, and Try again asks again', async (_name, path, call) => {
+  const read = jest.fn(down);
+  (['list', 'getUsers'].includes(call) ? mockOther : mockApi)[call] = read;
+  const Page = page(path);
+  render(<Page />);
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Internal server error|Failed to load/));
+  const main = screen.getByRole('alert').closest('main, div[class*="max-w"]') || document.body;
+  if (path !== 'sessions/page' && path !== 'expenses/page') expect(main.textContent).not.toMatch(/₹\s?0|No .*(entries|found|data)/);
+  expect(document.body.textContent).not.toMatch(/No sessions found|No income entries|No expenses|No users found|No data\./);
+  const before = read.mock.calls.length;
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
+  expect(read.mock.calls.length).toBeGreaterThan(before);
+});
+
+test('the figures of the last period go when the new period cannot be read', async () => {
+  mockApi.getForecast = jest.fn(() => ok({ from: '2026-11', to: '2026-11', months: [{ month: '2026-11', status: 'future', target: 100 }], days: [], target: 123456, actual: 654321, forecast: 1, targets_ready: true, method: 'finished' }));
+  const Page = page('targets/page');
+  render(<Page />);
+  await waitFor(() => expect(document.body.textContent).toContain('6,54,321'));
+  mockApi.getForecast = jest.fn(down);
+  await act(async () => { fireEvent.click(screen.getByRole('tab', { name: 'Year' })); });
+  await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  expect(document.body.textContent).not.toContain('6,54,321');
+});
+
+test('1,400 sessions are 1,400, page after page', async () => {
+  mockApi.getSessions = jest.fn(({ page: p, limit }) => ok({
+    sessions: Array.from({ length: Math.min(limit, 1400 - (p - 1) * limit) }, (_, i) => ({ id: `s-${(p - 1) * limit + i}`, client: { first_name: 'Made', last_name: 'Up' }, status: 'completed', price: 1000 })),
+    pagination: { page: p, limit, total: 1400, totalPages: Math.ceil(1400 / limit) },
+  }));
+  const Page = page('sessions/page');
+  render(<Page />);
+  await waitFor(() => expect(document.body.textContent).toMatch(/1,?400/));
+  expect(mockApi.getSessions.mock.calls[0][0]).toMatchObject({ dateBasis: 'booked', includeUnpaid: 'true' });
+});
+
+test('one failed page of the sessions list shows no shorter list', async () => {
+  mockApi.getSessions = jest.fn(({ page: p, limit }) => (p === 2 ? down() : ok({ sessions: [{ id: 'first', client: { first_name: 'Halfway' } }], pagination: { page: 1, limit, total: 600, totalPages: 2 } })));
+  const Page = page('sessions/page');
+  render(<Page />);
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/));
+  expect(document.body.textContent).not.toContain('Halfway');
+});
+
+test('today’s cards show no ₹0 when today could not be read', async () => {
+  mockApi.getDashboard = jest.fn(down);
+  mockApi.getSessions = jest.fn(() => ok({ sessions: [] }));
+  const Page = page('sessions/page');
+  render(<Page />);
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Today's figures/));
+  expect(document.body.textContent).not.toMatch(/₹0/);
+});
+
+test('an old Wix couple package reads as a couple package', async () => {
+  mockApi.getSessions = jest.fn(() => ok({ sessions: [{ id: 'c1', session_type: 'package', is_couple: true, package_id: 'pk', client: { first_name: 'Made' }, price: 0, status: 'completed' }] }));
+  const Page = page('sessions/page');
+  render(<Page />);
+  await waitFor(() => expect(document.body.textContent).toMatch(/Couple/));
+  expect(document.body.textContent).not.toMatch(/Free/);
+});
+
+const THERAPIST = { type: 'doctor', psychologistId: 'p1', name: 'Gauri Rao', email: 'gauri@therapist.example.test' };
+test('receipts: a failed auto-fill says so, leaves no example amounts, and tries again', async () => {
+  mockApi.getDoctorFinanceProfile = jest.fn(down);
+  const Page = page('receipts/page');
+  render(<Page />);
+  fireEvent.click(await screen.findByRole('button', { name: /Payout Receipt - 2026/ }));
+  await waitFor(() => expect(mockReceipt.props).toBeTruthy());
+  await act(async () => { await mockReceipt.props.onSelectRecipient(THERAPIST); });
+  expect(screen.getByRole('alert').textContent).toMatch(/sessions could not be loaded/);
+  expect(mockReceipt.props.data.rows.map((r) => r.amount).join('')).toBe('');
+  mockApi.getDoctorFinanceProfile = jest.fn(() => ok({ sessions: [] }));
+  jest.spyOn(window, 'alert').mockImplementation(() => {});
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
+  expect(mockApi.getDoctorFinanceProfile).toHaveBeenCalled();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+describe('the dashboard', () => {
+  const summary = { summary: { total_sessions: 3, total_revenue: 3000 }, recent_sessions: [], top_doctors: [] };
+
+  test('charts that fail are an error with a way to try again', async () => {
+    mockApi.getDashboard = jest.fn(({ includeCharts }) => (includeCharts ? down() : ok(summary)));
+    const Page = page('page');
+    render(<Page />);
+    const show = await screen.findByRole('button', { name: 'Show Graphs' });
+    await act(async () => { fireEvent.click(show); });
+    expect(screen.getByRole('alert').textContent).toMatch(/graphs could not be loaded/);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  test('an export of 2,001 sessions holds them all, page after page', async () => {
+    mockApi.getDashboard = jest.fn(() => ok(summary));
+    mockApi.getSessions = jest.fn(({ page: p, limit }) => ok({ sessions: Array.from({ length: p < 3 ? 1000 : 1 }, (_, i) => ({ id: `${p}-${i}` })), pagination: { page: p, limit, total: 2001, totalPages: 3 } }));
+    const Page = page('page');
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yearly Export' })); });
+    await waitFor(() => expect(mockExported.rows).toBe(2001));
+  });
+
+  test('an export with a page that fails makes no file', async () => {
+    mockApi.getDashboard = jest.fn(() => ok(summary));
+    mockApi.getSessions = jest.fn(({ page: p, limit }) => (p === 2 ? down() : ok({ sessions: [{ id: 'a' }], pagination: { page: 1, limit, total: 2001, totalPages: 3 } })));
+    const made = jest.fn(() => 'blob:x');
+    URL.createObjectURL = made;
+    const told = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    const Page = page('page');
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yearly Export' })); });
+    await waitFor(() => expect(told).toHaveBeenCalledWith(expect.stringMatching(/Failed to export data/)));
+    expect(made).not.toHaveBeenCalled();
+    expect(mockApi.getSessions).toHaveBeenCalledTimes(2);
+  });
+});
+
+test('fixed assets: an expense list that fails in the picker is not "No expenses found."', async () => {
+  mockApi.getFixedAssets = jest.fn(() => ok({ ready: true, assets: [], categories: {} }));
+  mockApi.getExpenses = jest.fn(({ expenseType }) => (expenseType === 'subscription' ? down() : ok({ expenses: [{ id: 'e1', description: 'Halfway', date: '2026-12-01', amount: 10 }] })));
+  const Page = page('assets/page');
+  render(<Page />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Move from Expenses' }));
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Internal server error/));
+  expect(document.body.textContent).not.toMatch(/No expenses found|Halfway/);
+});
+
+test('a therapist’s profile: no-shows are named as due, and a couple package as couple', async () => {
+  mockApi.getDoctorFinanceProfile = jest.fn(() => ok({
+    doctor: { name: 'Gauri Rao' },
+    summary: { total_sessions: 4, completed_sessions: 2, no_show_sessions: 1, upcoming_sessions: 1, payout_pending: 1800, payout_not_due: 600 },
+    sessions: [{ session_id: 's1', status: 'no_show', payout_status: 'pending', package_label: 'Package 1/3', is_couple: true, doctor_amount: 600 }],
+  }));
+  const Page = page('doctors/[psychologistId]/page');
+  render(<Page />);
+  await waitFor(() => expect(document.body.textContent).toMatch(/Completed and no-shows, awaiting payout/));
+  expect(document.body.textContent).toMatch(/Couple Package 1\/3/);
+  expect(document.body.textContent).toMatch(/1 no-show beside these/);
+});
