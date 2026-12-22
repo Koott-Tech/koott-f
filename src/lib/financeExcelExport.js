@@ -1,4 +1,5 @@
 import writeXlsxFile from 'write-excel-file/browser';
+import { sessionTypeText } from '@/lib/sessionTypeText';
 
 /*
  * The finance Excel exports, written with write-excel-file (story 13.7; it
@@ -123,7 +124,7 @@ export function exportFinanceRowsToExcel({
       Time: row.session_time || '',
       Client: row.client_name || '',
       'Client Email': row.client_email || '',
-      Type: row.package_label || row.session_type_label || String(row.session_type || '').replace(/_/g, ' '),
+      Type: sessionTypeText(row),
       'First / Follow-up': row.session_sequence_label || (row.is_first_session || row.is_package_first_for_client ? 'First' : 'Follow-up'),
       Source: source?.label || row.source || '',
       'Payment Proof': row.payment_proof_url || '',

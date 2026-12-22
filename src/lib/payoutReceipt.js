@@ -150,13 +150,69 @@ export function classifySessionForReceipt(row) {
   };
 }
 
+const RECEIPT_ROW_ORDER = [
+  'Individual First Session',
+  'Individual Follow Up',
+  'Couple First Session',
+  'Couple Follow Up',
+  'Package First Session',
+  'Package Follow Up',
+];
+
+/** Sessions grouped by type and rate, in the receipt's order. */
+function groupReceiptSessions(sessions, { labelOf, priceOf }) {
+  const grouped = new Map();
+  sessions.forEach(row => {
+    const label = labelOf(classifySessionForReceipt(row));
+    const unitPrice = priceOf(row);
+    const key = `${label}:${unitPrice}`;
+    const current = grouped.get(key) || { label, count: 0, unitPrice, amount: 0 };
+    current.count += 1;
+    current.amount += unitPrice;
+    grouped.set(key, current);
+  });
+  return [...grouped.values()].sort((a, b) =>
+    RECEIPT_ROW_ORDER.indexOf(a.label) - RECEIPT_ROW_ORDER.indexOf(b.label) || b.unitPrice - a.unitPrice);
+}
+
+/**
+ * The letterhead has room for six rows. More than that become one row a type (six
+ * types at most), with no single rate, so no session drops out of the total.
+ */
+function fitReceiptRows(rows) {
+  if (rows.length <= 6) return rows;
+  const byType = new Map();
+  rows.forEach(row => {
+    const current = byType.get(row.label);
+    if (!current) byType.set(row.label, { ...row });
+    else Object.assign(current, { count: current.count + row.count, amount: current.amount + row.amount, unitPrice: '' });
+  });
+  return [...byType.values()];
+}
+
+/** The receipt's rows for exactly these payout sessions (the ones Mark as paid sends). */
+export function buildReceiptRowsFromSessions(sessions) {
+  const rows = groupReceiptSessions(sessions || [], {
+    labelOf: (type) => type.payoutType,
+    priceOf: (row) => parseFloat(row?.doctor_wallet ?? row?.doctor_amount ?? 0) || 0,
+  }).filter(row => row.amount > 0);
+  return fitReceiptRows(rows).map(row => ({
+    type: row.label,
+    number: String(row.count),
+    unitPrice: String(row.unitPrice),
+    amount: String(Math.round(row.amount * 100) / 100),
+  }));
+}
+
 export function buildReceiptRowsFromProfile(profile, template) {
   const payoutPendingTotal = Math.round(parseFloat(profile?.summary?.payout_pending || 0) || 0);
   const completed = (profile?.sessions || []).filter(row => {
     const status = String(row?.status || '').toLowerCase();
     const payoutStatus = String(row?.payout_status || '').toLowerCase();
     const doctorAmount = parseFloat(row?.doctor_amount || 0) || 0;
-    return status === 'completed' && payoutStatus === 'pending' && doctorAmount > 0;
+    // A no-show is paid too (story 5.5): the API says it is due with payout_status.
+    const paysOut = status === 'completed' || (template === 'payoutReceipt' && ['no_show', 'noshow'].includes(status));
+    return paysOut && payoutStatus === 'pending' && doctorAmount > 0;
   });
   const completedSubtotal = completed.reduce((sum, row) => sum + Math.round(parseFloat(row?.doctor_amount || 0) || 0), 0);
   let receiptSessions = completed;
@@ -180,34 +236,13 @@ export function buildReceiptRowsFromProfile(profile, template) {
     }
   }
 
-  const grouped = new Map();
-  receiptSessions.forEach(row => {
-    const type = classifySessionForReceipt(row);
-    const unitPrice = Math.round(parseFloat(row?.doctor_amount || 0) || 0);
-    const label = template === 'payoutReceipt' ? type.payoutType : type.salaryType;
-    const key = `${label}:${unitPrice}`;
-    const current = grouped.get(key) || { label, count: 0, unitPrice, amount: 0 };
-    current.count += 1;
-    current.amount += unitPrice;
-    grouped.set(key, current);
+  const rows = groupReceiptSessions(receiptSessions, {
+    labelOf: (type) => (template === 'payoutReceipt' ? type.payoutType : type.salaryType),
+    priceOf: (row) => Math.round(parseFloat(row?.doctor_amount || 0) || 0),
   });
 
-  const rows = [...grouped.values()]
-    .sort((a, b) => {
-      const order = [
-        'Individual First Session',
-        'Individual Follow Up',
-        'Couple First Session',
-        'Couple Follow Up',
-        'Package First Session',
-        'Package Follow Up',
-      ];
-      return order.indexOf(a.label) - order.indexOf(b.label) || b.unitPrice - a.unitPrice;
-    });
-
   if (template === 'payoutReceipt') {
-    const limitedRows = rows.slice(0, 6);
-    return limitedRows.map(row => ({
+    return fitReceiptRows(rows).map(row => ({
       type: row.label,
       number: String(row.count),
       unitPrice: String(row.unitPrice),
@@ -372,35 +407,26 @@ export function payoutReceiptTotals(data) {
 }
 
 /**
- * Receipt for one therapist's payout — the Receipts page's doctor auto-fill, for a given payout
- * month: their completed, unpaid sessions grouped by type and rate, capped at the payout amount.
- * financeApi is passed in so this file has no app imports.
+ * Receipt for one therapist's payout: the sessions being marked as paid, grouped
+ * by type and rate. They are the same sessions the page sends, so the receipt's
+ * subtotal is the amount in the dialog (story 5.5). financeApi is passed in so
+ * this file has no app imports.
  */
-export async function buildPayoutReceiptForDoctor({ financeApi, psychologistId, month, year, payoutAmount, doctor }) {
-  const pad = (n) => String(n).padStart(2, '0');
-  const dateFrom = `${year}-${pad(month)}-01`;
-  const dateTo = `${year}-${pad(month)}-${pad(new Date(Date.UTC(year, month, 0)).getUTCDate())}`;
-  const [profileRes, doctorsRes] = await Promise.all([
-    financeApi.getDoctorFinanceProfile(psychologistId, { dateFrom, dateTo, dateBasis: 'scheduled' }),
-    doctor?.email ? null : financeApi.getPsychologists().catch(() => null),
-  ]);
-  const profile = profileRes?.data || profileRes;
+export async function buildPayoutReceipt({ financeApi, psychologistId, sessions, doctor, receiptNo }) {
+  // Only fills in the address; without it finance types one before sending.
+  const doctorsRes = doctor?.email ? null : await financeApi.getPsychologists().catch(() => null);
   const list = doctorsRes?.data?.psychologists || doctorsRes?.data || [];
   const found = Array.isArray(list) ? list.find((d) => d.id === psychologistId) : null;
   const recipient = normalizeDoctorRecipient({ ...(found || {}), ...(doctor || {}), id: psychologistId });
-  const cap = payoutAmount ?? profile?.summary?.payout_pending ?? '';
-  const rows = capPayoutReceiptRows(buildReceiptRowsFromProfile(profile, 'payoutReceipt'), cap);
-  const base = createDefaultPayoutReceiptData();
-  const data = {
-    ...base,
+  const rows = buildReceiptRowsFromSessions(sessions);
+  return {
+    ...createDefaultPayoutReceiptData(),
     name: recipient.name,
     email: recipient.email,
     recipientEmail: recipient.email,
     designation: recipient.designation,
     location: recipient.location,
-    payoutPendingCap: cap,
     rows,
+    receiptNo: receiptNo || generateReceiptNo('payoutReceipt'),
   };
-  data.receiptNo = generateReceiptNo('payoutReceipt', data);
-  return { data, period: { dateFrom, dateTo }, sessionsCounted: (profile?.sessions || []).length };
 }

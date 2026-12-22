@@ -2,15 +2,15 @@
 
 /**
  * Payouts → Mark as Paid → "Preview receipt & send".
- * Builds the therapist's payout receipt exactly like Finance → Receipts (same rows, same
- * letterhead PDF), shows the numbers and the PDF, and on confirm emails it and marks the
- * payout as paid (with the receipt's TDS). Nothing is sent or saved before the confirm button.
+ * Builds the therapist's payout receipt from exactly the sessions being paid, on the same
+ * letterhead PDF as Finance → Receipts, shows the numbers and the PDF, and on confirm emails
+ * it and marks the payout as paid. Nothing is sent or saved before the confirm button.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiAlertLine, RiPrinterLine, RiRefreshLine, RiSendPlaneLine } from '@remixicon/react';
 import { financeApi } from '@/lib/api/staff';
 import {
-  buildPayoutReceiptForDoctor,
+  buildPayoutReceipt,
   payoutReceiptTotals,
   generatePayoutReceiptPDF,
   pdfBytesToBase64,
@@ -26,14 +26,16 @@ import { cx } from '@/lib/board/cx';
 const inr = (n) => `₹${fmtReceipt(n, { decimals: false })}`;
 const fmtDay = (ymd) => new Date(`${ymd}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-export default function PayoutReceiptPreview({ payout, month, year, payoutAmount, onBack, onClose, onConfirm }) {
+export default function PayoutReceiptPreview({ payout, sessions, period, payoutAmount, emailed, onBack, onClose, onConfirm }) {
   const [data, setData] = useState(null);
-  const [period, setPeriod] = useState(null);
   const [error, setError] = useState('');
   const [pdfUrl, setPdfUrl] = useState('');
   const [rendering, setRendering] = useState(false);
   const [busy, setBusy] = useState('');
   const urlRef = useRef('');
+  // The receipt that has already gone out: another try marks as paid without a second e-mail.
+  const [emailedNo, setEmailedNo] = useState(emailed?.receiptNo || '');
+  const sendingRef = useRef(false);
 
   const render = useCallback(async (d) => {
     setRendering(true);
@@ -54,23 +56,23 @@ export default function PayoutReceiptPreview({ payout, month, year, payoutAmount
     let live = true;
     (async () => {
       try {
-        const r = await buildPayoutReceiptForDoctor({
+        const built = await buildPayoutReceipt({
           financeApi,
           psychologistId: payout.psychologist_id,
-          month, year,
-          payoutAmount,
+          sessions,
+          receiptNo: emailed?.receiptNo,
           doctor: payout.psychologist ? { first_name: payout.psychologist.first_name, last_name: payout.psychologist.last_name, ...(payout.psychologist.email ? { email: payout.psychologist.email } : {}) } : undefined,
         });
         if (!live) return;
-        const fixed = { ...r.data, tdsPercent: '10' }; // TDS on therapist payouts is fixed at 10%
-        setData(fixed); setPeriod(r.period);
+        const fixed = { ...built, ...(emailed ? { recipientEmail: emailed.to } : {}), tdsPercent: '10' }; // TDS on therapist payouts is fixed at 10%
+        setData(fixed);
         render(fixed);
       } catch (e) {
         if (live) setError(e?.message || 'Could not build the receipt');
       }
     })();
     return () => { live = false; if (urlRef.current) URL.revokeObjectURL(urlRef.current); };
-  }, [payout, month, year, payoutAmount, render]);
+  }, [payout, sessions, emailed, render]);
 
   const t = data ? payoutReceiptTotals(data) : null;
   const mismatch = t && payoutAmount != null && Math.abs(t.subtotal - Number(payoutAmount)) >= 1;
@@ -85,25 +87,32 @@ export default function PayoutReceiptPreview({ payout, month, year, payoutAmount
   };
 
   const confirm = async () => {
-    if (!data || !emailOk || busy) return;
+    if (!data || !emailOk || sendingRef.current) return;
+    sendingRef.current = true;
     setError('');
+    let sent = emailedNo;
     try {
-      setBusy('Sending receipt…');
-      const bytes = await generatePayoutReceiptPDF(data);
-      await financeApi.sendReceiptEmail({
-        to: String(data.recipientEmail).trim(),
-        recipientName: data.name,
-        template: 'payoutReceipt',
-        receiptNo: data.receiptNo,
-        fileName,
-        pdfBase64: pdfBytesToBase64(bytes),
-      });
+      if (!sent) {
+        setBusy('Sending receipt…');
+        const bytes = await generatePayoutReceiptPDF(data);
+        await financeApi.sendReceiptEmail({
+          to: String(data.recipientEmail).trim(),
+          recipientName: data.name,
+          template: 'payoutReceipt',
+          receiptNo: data.receiptNo,
+          fileName,
+          pdfBase64: pdfBytesToBase64(bytes),
+        });
+        sent = data.receiptNo;
+        setEmailedNo(sent);
+      }
       setBusy('Marking as paid…');
-      const ok = await onConfirm({ receipt_no: data.receiptNo });
-      if (!ok) setError(`The receipt was emailed to ${data.recipientEmail}, but marking as paid failed. Use Mark as Paid again (the receipt doesn't need to be re-sent).`);
+      const { ok, message } = await onConfirm({ receiptNo: sent, emailedTo: data.recipientEmail });
+      if (!ok) setError(`The receipt was emailed to ${data.recipientEmail}, but marking as paid failed: ${message} Try again here; the receipt is not sent twice.`);
     } catch (e) {
       setError(`Receipt not sent, nothing marked as paid: ${e?.message || 'email failed'}`);
     } finally {
+      sendingRef.current = false;
       setBusy('');
     }
   };
@@ -133,7 +142,7 @@ export default function PayoutReceiptPreview({ payout, month, year, payoutAmount
               <div className="flex flex-col gap-1.5 rounded-lg border border-separator-border p-3">
                 <div className={row}><span className={key}>To</span><span className="text-right font-medium">{data.name}<span className="block text-caption-1-regular text-text-secondary">{data.designation} · {data.location}</span></span></div>
                 <label className={cx(row, 'items-center')}><span className={cx(key, 'shrink-0')}>Email to</span>
-                  <input type="email" value={data.recipientEmail} onChange={(e) => setData({ ...data, recipientEmail: e.target.value, email: e.target.value })} aria-invalid={!emailOk || undefined} className={cx(FIELD_SM, 'w-full min-w-0 max-w-[16rem]', !emailOk && 'ring-status-rose-text')} />
+                  <input type="email" value={data.recipientEmail} disabled={!!emailedNo} onChange={(e) => setData({ ...data, recipientEmail: e.target.value, email: e.target.value })} aria-invalid={!emailOk || undefined} className={cx(FIELD_SM, 'w-full min-w-0 max-w-[16rem]', !emailOk && 'ring-status-rose-text')} />
                 </label>
                 <div className={row}><span className={key}>Receipt no.</span><span className="font-mono">{data.receiptNo}</span></div>
                 <div className={row}><span className={key}>Date</span><span>{data.date}</span></div>
@@ -143,9 +152,9 @@ export default function PayoutReceiptPreview({ payout, month, year, payoutAmount
               <table className="w-full text-body-regular">
                 <thead><tr className="border-b border-separator-border text-caption-1-medium text-text-secondary"><th className="py-1.5 text-left font-medium">Session type</th><th className="py-1.5 text-right font-medium">No.</th><th className="py-1.5 text-right font-medium">Rate</th><th className="py-1.5 text-right font-medium">Amount</th></tr></thead>
                 <tbody>
-                  {t.rows.length === 0 && <tr><td colSpan={4} className="py-4 text-center text-text-secondary">No completed unpaid sessions found for this month.</td></tr>}
+                  {t.rows.length === 0 && <tr><td colSpan={4} className="py-4 text-center text-text-secondary">No unpaid sessions found for this period.</td></tr>}
                   {t.rows.map((r, i) => (
-                    <tr key={`${r.type}-${i}`} className="border-b border-separator-border"><td className="py-1.5">{r.type}</td><td className="py-1.5 text-right">{r.number}</td><td className="py-1.5 text-right">{inr(r.unitPrice)}</td><td className="py-1.5 text-right">{inr(r.amount)}</td></tr>
+                    <tr key={`${r.type}-${i}`} className="border-b border-separator-border"><td className="py-1.5">{r.type}</td><td className="py-1.5 text-right">{r.number}</td><td className="py-1.5 text-right">{r.unitPrice === '' ? '' : inr(r.unitPrice)}</td><td className="py-1.5 text-right">{inr(r.amount)}</td></tr>
                   ))}
                   <tr><td colSpan={3} className="pt-2 text-text-secondary">Subtotal</td><td className="pt-2 text-right tabular-nums">{inr(t.subtotal)}</td></tr>
                   <tr>
@@ -185,7 +194,7 @@ export default function PayoutReceiptPreview({ payout, month, year, payoutAmount
         <Button variant="secondary" onClick={onBack} disabled={!!busy}>Back</Button>
         <Button variant="secondary" leadingIcon={RiPrinterLine} onClick={print} disabled={!pdfUrl || !!busy}>Print</Button>
         <Button leadingIcon={busy ? Spinner : RiSendPlaneLine} onClick={confirm} disabled={!data || !emailOk || !!busy || !t?.rows.length}>
-          {busy || <>Send receipt &amp; mark as paid</>}
+          {busy || (emailedNo ? 'Mark as paid' : <>Send receipt &amp; mark as paid</>)}
         </Button>
       </ModalFooter>
     </Modal>

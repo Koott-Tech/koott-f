@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { RiCloseLine, RiDeleteBinLine, RiDownloadLine, RiFileTextLine, RiLoader4Line, RiMore2Fill, RiPencilLine, RiSave3Line, RiSearchLine, RiWallet3Line } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
@@ -9,8 +9,10 @@ import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
-import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
-import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
+import { istCalendarMonthBounds } from '@/lib/istCalendarDates';
+import { canMarkPaid, markPaidBody, markPaidRefusal, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, therapistAmount } from '@/lib/payouts';
+import { sessionTypeText } from '@/lib/sessionTypeText';
+import LoadError from '@/components/finance/LoadError';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,16 +24,11 @@ import { CARD, FIELD, FIELD_SM, FinancePage, PageSpinner, TABLE, TableScroll } f
 import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
 import { EmptyState, StatCard } from '@/components/admin/kit';
 
-/** Pending-payout month in Asia/Kolkata (same calendar as the finance range). */
-function pendingPayoutIstMonthYear(from) {
-  const ymd = formatIstCalendarYmd(from);
-  if (!ymd) return { month: undefined, year: undefined };
-  const [yStr, mStr] = ymd.split('-');
-  return { year: parseInt(yStr, 10), month: parseInt(mStr, 10) };
-}
-
 const inr = (n) =>
   `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** An amount in a card or a row; a dash when it is not known, never ₹0. */
+const rupees = (n) => (n == null ? '—' : `₹${Number(n).toLocaleString('en-IN')}`);
 
 const fmtDate = (d) => {
   if (!d) return '—';
@@ -147,41 +144,50 @@ function FinanceToast({ message, onClose }) {
   );
 }
 
+const NOT_LOADED = { rows: null, loading: true, error: '' };
+const LIST_NAME = { pending: 'Pending payouts', completed: 'Completed payouts' };
+/** A therapist who is no longer in the open tab's list. */
+const NOTHING_LEFT = {
+  session_details: [], total_sessions: 0, profile_total_sessions: 0, completed_sessions: 0, pending_payout_amount: 0, total_doctor_wallet: 0,
+  total_company_commission: 0, profile_company_earnings: 0, profile_payout_not_due: 0,
+};
+
 export default function FinancePayouts() {
   const { user, isAuthenticated, hasRole, isLoading: authLoading } = useAuth();
   const router = useRouter();
-  const [doctorPayouts, setDoctorPayouts] = useState([]);
   const everLoaded = useRef(false);
-  const [pendingPayoutRows, setPendingPayoutRows] = useState([]);
-  const [completedPayoutRows, setCompletedPayoutRows] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // Each tab's list: rows null = not loaded, and then no figure of it is shown.
+  const [lists, setLists] = useState({ pending: NOT_LOADED, completed: NOT_LOADED });
+  const listSeq = useRef({ pending: 0, completed: 0 });
   const [selectedPayout, setSelectedPayout] = useState(null);
-  const [selectedPayoutProfile, setSelectedPayoutProfile] = useState(null);
-  const [selectedPayoutProfileLoading, setSelectedPayoutProfileLoading] = useState(false);
-  const [selectedPayoutProfileError, setSelectedPayoutProfileError] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const detailSeq = useRef(0);
   const [activeTab, setActiveTab] = useState('pending');
-  const [markingAsPaid, setMarkingAsPaid] = useState(null);
+  // Mark as paid: the therapist, then their sessions as just read, which alone
+  // decide the count, the amount and the ids that are sent.
+  const [payoutToMark, setPayoutToMark] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showReceiptPreview, setShowReceiptPreview] = useState(false); // receipt step of Mark as Paid
-  const [payoutToMark, setPayoutToMark] = useState(null);
-  // True while the confirm dialog is fetching this doctor's real totals (Pending tab loads a
-  // listOnly payload whose amounts are null).
-  const [markDetailsLoading, setMarkDetailsLoading] = useState(false);
-  const [pendingTabCount, setPendingTabCount] = useState(0);
-  const [completedTabCount, setCompletedTabCount] = useState(0);
-  const [pendingTabAmount, setPendingTabAmount] = useState(0);
-  const [completedTabAmount, setCompletedTabAmount] = useState(0);
+  const [markDetail, setMarkDetail] = useState(null);
+  const [markReadError, setMarkReadError] = useState('');
+  const [markError, setMarkError] = useState('');
+  const [marking, setMarking] = useState(false);
+  const markingRef = useRef(false);
+  const markSeq = useRef(0);
+  const [emailedReceipt, setEmailedReceipt] = useState(null); // { ids, receiptNo, to }: sent, but not marked as paid yet
+  const [notice, setNotice] = useState('');
   const [editingDetailRowId, setEditingDetailRowId] = useState(null);
   const [detailEditValues, setDetailEditValues] = useState({ session_amount: '', doctor_amount: '', company_amount: '', status: '', payout_status: '', session_sequence: '' });
   const [savingDetailRowId, setSavingDetailRowId] = useState(null);
   const [deletingDetailRowId, setDeletingDetailRowId] = useState(null);
-  const [loadedTabs, setLoadedTabs] = useState({ pending: false, completed: false });
   const [doctorSearch, setDoctorSearch] = useState('');
   const [detailClientSearch, setDetailClientSearch] = useState('');
   const [financeToast, setFinanceToast] = useState('');
-  
+
   const [dateRange, setDateRange] = useState(() => istCalendarMonthBounds(new Date()));
+  const period = useMemo(() => payoutPeriod(dateRange), [dateRange]);
+  const toPay = useMemo(() => sessionsToPay(markDetail), [markDetail]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -198,26 +204,14 @@ export default function FinancePayouts() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, isAuthenticated, hasRole, router]);
 
-  // Reload data when date range changes
+  // Reload both lists when the date range changes. The last range's figures go first.
   useEffect(() => {
     if (!authLoading && (hasRole('finance') || hasRole('admin') || hasRole('superadmin')) && dateRange) {
-      setPendingPayoutRows([]);
-      setCompletedPayoutRows([]);
-      setDoctorPayouts([]);
-      setPendingTabCount(0);
-      setCompletedTabCount(0);
-      setPendingTabAmount(0);
-      setCompletedTabAmount(0);
-      setLoadedTabs({ pending: false, completed: false });
-      loadPayoutPageData();
+      setNotice('');
+      loadLists();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateRange, authLoading]);
-
-  useEffect(() => {
-    setDoctorPayouts(activeTab === 'pending' ? pendingPayoutRows : completedPayoutRows);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, pendingPayoutRows, completedPayoutRows]);
 
   useEffect(() => {
     if (!financeToast) return undefined;
@@ -225,141 +219,65 @@ export default function FinancePayouts() {
     return () => clearTimeout(timeout);
   }, [financeToast]);
 
-  const getDateParams = () => {
-    let dateFrom = null;
-    let dateTo = null;
-    if (hasDateRangeBounds(dateRange)) {
-      dateFrom = formatIstCalendarYmd(dateRange.from) || null;
-      dateTo = formatIstCalendarYmd(dateRange.to) || null;
-    }
-    return { dateFrom, dateTo };
+  const readPayouts = async (tab, psychologistId) => {
+    const query = payoutQuery(tab, period, psychologistId);
+    // `fresh`: never an answer that was asked for before a payout was saved.
+    const res = tab === 'completed'
+      ? await financeApi.getDoctorPayouts(query, { fresh: true })
+      : await financeApi.getPendingPayouts(query, { fresh: true });
+    return res.data?.payouts || [];
   };
 
-  /**
-   * Fetch one tab's rows and update its state. `isActive` also swaps the visible table.
-   * Returns the rows so callers can await a specific tab.
-   */
-  const fetchTabRows = async (tab, { isActive = false } = {}) => {
-    const { dateFrom, dateTo } = getDateParams();
-    const pendingMy = pendingPayoutIstMonthYear(dateRange?.from);
-
-    if (tab === 'completed') {
-      const completedRes = await financeApi.getDoctorPayouts({ dateFrom, dateTo, status: 'completed' });
-      const completedPayouts = completedRes?.data?.payouts || [];
-      setCompletedPayoutRows(completedPayouts);
-      if (isActive) setDoctorPayouts(completedPayouts);
-      setCompletedTabCount(completedPayouts.length);
-      setCompletedTabAmount(completedPayouts.reduce((sum, p) => sum + getPayoutDisplayAmount(p, 'completed'), 0));
-      setLoadedTabs(prev => ({ ...prev, completed: true }));
-      return completedPayouts;
-    }
-
-    const pendingRes = await financeApi.getPendingPayouts({
-      month: pendingMy.month,
-      year: pendingMy.year,
-      includeDetails: 'false',
-      listOnly: 'true',
-    });
-    const pendingPayouts = pendingRes?.data?.payouts || [];
-    setPendingPayoutRows(pendingPayouts);
-    if (isActive) setDoctorPayouts(pendingPayouts);
-    setPendingTabCount(pendingPayouts.length);
-    setPendingTabAmount(pendingPayouts.reduce((sum, p) => sum + getPayoutDisplayAmount(p, 'pending'), 0));
-    setLoadedTabs(prev => ({ ...prev, pending: true }));
-    return pendingPayouts;
-  };
-
-  const loadPayoutPageData = async (displayTab = activeTab, { silent = false } = {}) => {
+  /** Read one tab's list. `keep`: leave the rows on screen meanwhile. Only the newest answer counts. */
+  const loadList = async (tab, { keep = false } = {}) => {
+    listSeq.current[tab] += 1;
+    const seq = listSeq.current[tab];
+    setLists((prev) => ({ ...prev, [tab]: { rows: keep ? prev[tab].rows : null, loading: true, error: '' } }));
+    let next;
     try {
-      if (!silent) setIsLoading(true);
-      setError(null);
+      next = { rows: await readPayouts(tab), loading: false, error: '' };
+    } catch {
+      next = { rows: null, loading: false, error: `${LIST_NAME[tab]} could not be loaded. Please try again.` };
+    }
+    if (listSeq.current[tab] === seq) setLists((prev) => ({ ...prev, [tab]: next }));
+  };
 
-      await fetchTabRows(displayTab, { isActive: true });
+  const loadLists = (options) => Promise.all([loadList('pending', options), loadList('completed', options)]);
 
-      // Prefetch the OTHER tab in the background so its "(n)" badge is correct straight away.
-      // Previously only the active tab was fetched, so the inactive tab's count sat at 0 until
-      // you clicked it (the date-change effect resets both counts to 0 first). Fire-and-forget:
-      // it must never block the visible tab or surface an error over it.
-      const otherTab = displayTab === 'completed' ? 'pending' : 'completed';
-      fetchTabRows(otherTab).catch((err) => {
-        console.error(`Background load of "${otherTab}" payouts failed:`, err);
-      });
+  /** One therapist with their sessions, or null when the tab no longer has them. */
+  const readTherapist = async (tab, psychologistId) =>
+    (await readPayouts(tab, psychologistId)).find((p) => p.psychologist_id === psychologistId) || null;
+
+  /** The open therapist's sessions, from the same address as the list, so the two agree. */
+  const loadDetail = async (payout, { keep = false } = {}) => {
+    detailSeq.current += 1;
+    const seq = detailSeq.current;
+    setDetailError('');
+    setDetailLoading(!keep);
+    if (!keep) setSelectedPayout({ ...payout, session_details: [] });
+    try {
+      const full = await readTherapist(activeTab, payout.psychologist_id);
+      if (detailSeq.current !== seq) return;
+      setSelectedPayout((prev) => (prev ? { ...prev, ...(full || NOTHING_LEFT) } : prev));
     } catch (err) {
-      console.error('Failed to load payout page data:', err);
-      setError('Failed to load payout data. Please try again.');
+      if (detailSeq.current !== seq) return;
+      setSelectedPayout((prev) => (prev ? { ...prev, session_details: [] } : prev));
+      setDetailError(`The sessions could not be loaded: ${err?.message || 'please try again.'}`);
     } finally {
-      if (!silent) setIsLoading(false);
+      if (detailSeq.current === seq) setDetailLoading(false);
     }
   };
 
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    setDoctorPayouts(tab === 'pending' ? pendingPayoutRows : completedPayoutRows);
-    if (!loadedTabs[tab]) {
-      loadPayoutPageData(tab);
-    }
-  };
-
-  const handleViewDetails = async (payout) => {
-    setSelectedPayout(payout);
-    setSelectedPayoutProfile(null);
-    setSelectedPayoutProfileError(null);
+  const handleViewDetails = (payout) => {
     setDetailClientSearch('');
-
-    if (!payout?.psychologist_id) return;
-
-    // Drive this popup from the SAME payout endpoint that feeds the table and the
-    // Mark-as-Paid dialog. It used to load getDoctorFinanceProfile on a `scheduled` date
-    // basis, while payouts are computed on COMPLETION date — so the two screens answered
-    // different questions and disagreed for most doctors (e.g. Prijitha ₹99,600 vs ₹105,600).
-    // Using the payout's own session_details makes them agree by construction.
-    if ((payout.session_details || []).length) return;
-
-    try {
-      setSelectedPayoutProfileLoading(true);
-      const pendingMy = pendingPayoutIstMonthYear(dateRange?.from);
-      const { dateFrom, dateTo } = getDateParams();
-
-      const response = activeTab === 'pending'
-        ? await financeApi.getPendingPayouts({ month: pendingMy.month, year: pendingMy.year, psychologistId: payout.psychologist_id })
-        : await financeApi.getDoctorPayouts({ dateFrom, dateTo, status: 'completed' });
-
-      if (!response?.success) {
-        throw new Error(response?.message || 'Failed to load full session breakdown');
-      }
-      const full = (response.data?.payouts || []).find((p) => p.psychologist_id === payout.psychologist_id);
-      if (full) {
-        setSelectedPayout((prev) => (prev && prev.psychologist_id === payout.psychologist_id ? { ...prev, ...full } : prev));
-      }
-    } catch (err) {
-      console.error('Failed to load payout session breakdown:', err);
-      setSelectedPayoutProfileError(err?.message || 'Failed to load full session breakdown');
-    } finally {
-      setSelectedPayoutProfileLoading(false);
-    }
+    if (payout?.psychologist_id) loadDetail(payout);
   };
 
-  /**
-   * Refresh the open breakdown from the SAME payout endpoint that produced it.
-   * This used to reload getDoctorFinanceProfile (a scheduled-date view), which silently
-   * swapped the popup onto a different dataset after every save — so the table, the header
-   * and the Excel export could each show different doctor amounts.
-   */
-  const reloadSelectedPayoutProfile = async () => {
-    if (!selectedPayout?.psychologist_id) return;
-    const pendingMy = pendingPayoutIstMonthYear(dateRange?.from);
-    const { dateFrom, dateTo } = getDateParams();
-    const response = activeTab === 'pending'
-      ? await financeApi.getPendingPayouts({ month: pendingMy.month, year: pendingMy.year, psychologistId: selectedPayout.psychologist_id })
-      : await financeApi.getDoctorPayouts({ dateFrom, dateTo, status: 'completed' });
-    if (!response?.success) {
-      throw new Error(response?.message || 'Failed to reload payout details');
-    }
-    const full = (response.data?.payouts || []).find((p) => p.psychologist_id === selectedPayout.psychologist_id);
-    if (full) {
-      setSelectedPayoutProfile(null);           // never mix profile rows into this popup
-      setSelectedPayout((prev) => (prev && prev.psychologist_id === full.psychologist_id ? { ...prev, ...full } : prev));
-    }
+  const closeDetail = () => {
+    detailSeq.current += 1;
+    setSelectedPayout(null);
+    setDetailError('');
+    setDetailClientSearch('');
   };
 
   const startEditDetailRow = (row) => {
@@ -431,117 +349,26 @@ export default function FinancePayouts() {
       const nextCompanyAmount = Number(updated.commission_amount ?? companyAmount) || 0;
       const nextDoctorAmount = Number(updated.doctor_wallet ?? (nextSessionAmount - nextCompanyAmount)) || 0;
 
-      const patchSessionRows = (rows) => (rows || []).map((session) => {
-        const currentRowId = session.session_id || session.id;
-        if (currentRowId !== rowId) return session;
-        return {
+      // The saved values at once; the totals come with the read below.
+      setSelectedPayout((prev) => (prev ? {
+        ...prev,
+        session_details: (prev.session_details || []).map((session) => ((session.session_id || session.id) !== rowId ? session : {
           ...session,
           session_amount: nextSessionAmount,
-          doctor_amount: nextDoctorAmount,
           doctor_wallet: nextDoctorAmount,
-          company_amount: nextCompanyAmount,
           company_commission: nextCompanyAmount,
           status: detailEditValues.status || session.status,
-        };
-      });
-
-      const patchPayoutRows = (rows) => (rows || []).map((payout) => {
-        if (payout.psychologist_id !== selectedPayout?.psychologist_id) return payout;
-        let doctorDelta = 0;
-        let companyDelta = 0;
-        let touched = false;
-        const sessionDetails = (payout.session_details || []).map((session) => {
-          const currentRowId = session.session_id || session.id;
-          if (currentRowId !== rowId) return session;
-          const oldDoctor = Number(session.doctor_wallet ?? session.doctor_amount ?? 0) || 0;
-          const oldCompany = Number(session.company_commission ?? session.company_amount ?? 0) || 0;
-          doctorDelta = nextDoctorAmount - oldDoctor;
-          companyDelta = nextCompanyAmount - oldCompany;
-          touched = true;
-          return {
-            ...session,
-            session_amount: nextSessionAmount,
-            doctor_wallet: nextDoctorAmount,
-            doctor_amount: nextDoctorAmount,
-            company_commission: nextCompanyAmount,
-            company_amount: nextCompanyAmount,
-            status: detailEditValues.status || session.status,
-          };
-        });
-        if (!touched) return payout;
-        const totalDoctorWallet = Math.round(((Number(payout.total_doctor_wallet ?? payout.pending_payout_amount ?? 0) || 0) + doctorDelta) * 100) / 100;
-        const totalCompanyCommission = Math.round(((Number(payout.total_company_commission ?? 0) || 0) + companyDelta) * 100) / 100;
-        return {
-          ...payout,
-          session_details: sessionDetails,
-          total_doctor_wallet: totalDoctorWallet,
-          pending_payout_amount: activeTab === 'pending' ? totalDoctorWallet : payout.pending_payout_amount,
-          net_payout: totalDoctorWallet,
-          total_company_commission: totalCompanyCommission,
-          total_commission: totalCompanyCommission,
-          profile_company_earnings: totalCompanyCommission,
-          profile_doctor_earnings: totalDoctorWallet,
-          profile_gross_revenue: totalDoctorWallet + totalCompanyCommission,
-        };
-      });
-
-      setSelectedPayoutProfile(prev => {
-        if (!prev) return prev;
-        const oldRow = (prev.sessions || []).find((session) => (session.session_id || session.id) === rowId);
-        const oldDoctor = Number(oldRow?.doctor_amount ?? oldRow?.doctor_wallet ?? 0) || 0;
-        const oldCompany = Number(oldRow?.company_amount ?? oldRow?.company_commission ?? 0) || 0;
-        const doctorDelta = nextDoctorAmount - oldDoctor;
-        const companyDelta = nextCompanyAmount - oldCompany;
-        return {
-          ...prev,
-          sessions: patchSessionRows(prev.sessions),
-          summary: prev.summary ? {
-            ...prev.summary,
-            doctor_earnings: Math.round(((Number(prev.summary.doctor_earnings || 0) || 0) + doctorDelta) * 100) / 100,
-            company_earnings: Math.round(((Number(prev.summary.company_earnings || 0) || 0) + companyDelta) * 100) / 100,
-            payout_pending: Math.round(((Number(prev.summary.payout_pending || 0) || 0) + doctorDelta) * 100) / 100,
-          } : prev.summary,
-        };
-      });
-      setSelectedPayout(prev => {
-        if (!prev) return prev;
-        return patchPayoutRows([prev])[0];
-      });
-      setPendingPayoutRows(prev => {
-        const next = patchPayoutRows(prev);
-        setPendingTabAmount(next.reduce((sum, p) => sum + getPayoutDisplayAmount(p, 'pending'), 0));
-        return next;
-      });
-      setCompletedPayoutRows(prev => {
-        const next = patchPayoutRows(prev);
-        setCompletedTabAmount(next.reduce((sum, p) => sum + getPayoutDisplayAmount(p, 'completed'), 0));
-        return next;
-      });
-      setDoctorPayouts(prev => patchPayoutRows(prev));
+        })),
+      } : prev));
       cancelEditDetailRow();
-
-      if (payoutStatusChanged) {
-        // The session has moved between Pending and Completed. Local patching can only edit a
-        // row in place, so re-fetch both tabs (and this doctor's breakdown) from the server —
-        // otherwise the row lingers in the tab it just left.
+      if (!payoutStatusChanged) setFinanceToast('Session finance values updated');
+      else {
         setFinanceToast(nextPayoutStatus === 'paid'
           ? 'Session marked as paid — moved to Completed'
           : 'Session moved back to Pending');
-        setSelectedPayout(prev => (prev ? { ...prev, session_details: [] } : prev));
-        await Promise.all([
-          fetchTabRows('pending', { isActive: activeTab === 'pending' }),
-          fetchTabRows('completed', { isActive: activeTab === 'completed' }),
-        ]).catch((err) => console.error('Tab reload after payout-status change failed:', err));
-        if (selectedPayout?.psychologist_id) {
-          await handleViewDetails({ psychologist_id: selectedPayout.psychologist_id, psychologist: selectedPayout.psychologist })
-            .catch((err) => console.error('Breakdown reload failed:', err));
-        }
-        return;
       }
-
-      setFinanceToast('Session finance values updated');
-      reloadSelectedPayoutProfile().catch((err) => console.error('Background payout profile reload failed:', err));
-      loadPayoutPageData(activeTab, { silent: true }).catch((err) => console.error('Background payout list reload failed:', err));
+      loadDetail(selectedPayout, { keep: true });
+      loadLists({ keep: true });
     } catch (error) {
       console.error('Failed to update payout detail row:', error);
       alert(error?.message || 'Failed to update session finance values');
@@ -560,32 +387,17 @@ export default function FinancePayouts() {
 
     try {
       setDeletingDetailRowId(rowId);
-      await financeApi.deleteSession(rowId);
+      const response = await financeApi.deleteSession(rowId);
+      if (response?.success === false) throw new Error(response.message || 'Failed to delete session');
 
-      const removeRow = (rows) => (rows || []).filter((session) => (session.session_id || session.id) !== rowId);
-      const removeFromPayoutRows = (rows) => (rows || []).map((payout) => {
-        if (payout.psychologist_id !== selectedPayout?.psychologist_id) return payout;
-        return {
-          ...payout,
-          session_details: removeRow(payout.session_details),
-          total_sessions: Math.max(0, Number(payout.total_sessions || 0) - 1),
-        };
-      });
-
-      setSelectedPayoutProfile(prev => prev ? { ...prev, sessions: removeRow(prev.sessions) } : prev);
-      setSelectedPayout(prev => prev ? {
-        ...prev,
-        session_details: removeRow(prev.session_details),
-        total_sessions: Math.max(0, Number(prev.total_sessions || 0) - 1),
-      } : prev);
-      setPendingPayoutRows(prev => removeFromPayoutRows(prev));
-      setCompletedPayoutRows(prev => removeFromPayoutRows(prev));
-      setDoctorPayouts(prev => removeFromPayoutRows(prev));
       if (editingDetailRowId === rowId) cancelEditDetailRow();
-
+      setSelectedPayout((prev) => (prev ? {
+        ...prev,
+        session_details: (prev.session_details || []).filter((session) => (session.session_id || session.id) !== rowId),
+      } : prev));
       setFinanceToast('Session deleted');
-      reloadSelectedPayoutProfile().catch((err) => console.error('Background payout profile reload failed:', err));
-      loadPayoutPageData(activeTab, { silent: true }).catch((err) => console.error('Background payout list reload failed:', err));
+      loadDetail(selectedPayout, { keep: true });
+      loadLists({ keep: true });
     } catch (error) {
       console.error('Failed to delete payout detail row:', error);
       alert(error?.message || 'Failed to delete session');
@@ -594,129 +406,99 @@ export default function FinancePayouts() {
     }
   };
 
-  const handleMarkAsPaidClick = async (payout) => {
+  /** Read the therapist's sessions for the dialog. Nothing can be confirmed until they are in. */
+  const readForMarking = async (payout) => {
+    markSeq.current += 1;
+    const seq = markSeq.current;
+    setMarkDetail(null);
+    setMarkReadError('');
+    try {
+      const full = await readTherapist('pending', payout.psychologist_id);
+      if (markSeq.current === seq) setMarkDetail(full || NOTHING_LEFT);
+    } catch (err) {
+      if (markSeq.current === seq) setMarkReadError(`The sessions to pay could not be loaded: ${err?.message || 'please try again.'}`);
+    }
+  };
+
+  const handleMarkAsPaidClick = (payout) => {
+    setNotice('');
+    setMarkError('');
     setPayoutToMark(payout);
     setShowConfirmModal(true);
-
-    // The Pending tab loads a lightweight list (listOnly=true), where the backend returns
-    // every amount as null for speed. The table hides those columns, but this dialog shows
-    // them — so they rendered as "0 sessions / ₹0". It also leaves session_details empty,
-    // which the confirm step needs. Pull the real figures for this one doctor on open.
-    const needsDetails = payout && (payout.total_sessions == null || !(payout.session_details || []).length);
-    if (activeTab !== 'pending' || !needsDetails) return;
-
-    try {
-      setMarkDetailsLoading(true);
-      const pendingMy = pendingPayoutIstMonthYear(dateRange?.from);
-      // psychologistId scopes the backend scan to this one therapist (~78% faster than
-      // computing the whole roster just to fill this dialog).
-      const res = await financeApi.getPendingPayouts({ month: pendingMy.month, year: pendingMy.year, psychologistId: payout.psychologist_id });
-      const full = (res?.data?.payouts || []).find((p) => p.psychologist_id === payout.psychologist_id);
-      if (full) setPayoutToMark((prev) => (prev && prev.psychologist_id === payout.psychologist_id ? { ...prev, ...full } : prev));
-    } catch (err) {
-      console.error('Failed to load payout details for confirmation:', err);
-    } finally {
-      setMarkDetailsLoading(false);
-    }
+    readForMarking(payout);
   };
 
-  const handleConfirmMarkAsPaid = async () => { await runMarkAsPaid(); };
-
-  // extra: { tds_percent, receipt_no } when a payout receipt was sent first.
-  const runMarkAsPaid = async (extra = {}) => {
-    if (!payoutToMark) return false;
-    let ok = false;
-
-    try {
-      setShowConfirmModal(false);
-      setMarkingAsPaid(payoutToMark.psychologist_id);
-      
-      // Format dates for API
-      let dateFrom = null;
-      let dateTo = null;
-      if (hasDateRangeBounds(dateRange)) {
-        dateFrom = formatIstCalendarYmd(dateRange.from) || null;
-        dateTo = formatIstCalendarYmd(dateRange.to) || null;
-      }
-
-      // month/year is sent as a fallback: the backend needs sessionIds OR dateFrom/dateTo OR
-      // month/year. On the Pending tab session_details can be empty (listOnly payload), and
-      // if no date range is picked dateFrom/dateTo are null too — without this the request
-      // failed with "Either sessionIds, month/year, or dateFrom/dateTo are required".
-      const pendingMy = pendingPayoutIstMonthYear(dateRange?.from);
-
-      const response = await financeApi.markPayoutAsPaid({
-        psychologist_id: payoutToMark.psychologist_id,
-        sessionIds: (payoutToMark.session_details || [])
-          .filter((session) => (session.payout_status || session.payment_status || 'pending') === 'pending')
-          .map((session) => session.session_id)
-          .filter(Boolean),
-        dateFrom,
-        dateTo,
-        month: pendingMy.month,
-        year: pendingMy.year,
-        ...extra,
-      });
-
-      if (response.success) {
-        ok = true;
-        setShowReceiptPreview(false);
-        // Switch first, then load completed payouts explicitly to avoid stale-tab fetches.
-        setActiveTab('completed');
-        await loadPayoutPageData('completed');
-      } else if (!extra.receipt_no) {
-        alert(response.message || 'Failed to mark payout as paid');
-      }
-    } catch (err) {
-      console.error('Failed to mark payout as paid:', err);
-      if (!extra.receipt_no) alert(err?.message || 'Failed to mark payout as paid. Please try again.');
-    } finally {
-      setMarkingAsPaid(null);
-      // Keep the receipt popup (and its payout) open on failure so it can say what happened.
-      if (ok || !extra.receipt_no) setPayoutToMark(null);
-    }
-    return ok;
-  };
-
-  const handleCancelMarkAsPaid = () => {
+  const closeMarking = () => {
+    markSeq.current += 1;
     setShowConfirmModal(false);
     setShowReceiptPreview(false);
     setPayoutToMark(null);
+    setMarkDetail(null);
+    setMarkReadError('');
+    setMarkError('');
   };
 
-  const getPayoutDisplayAmount = (payout, tab = activeTab) => {
-    if (!payout) return 0;
-    if (tab === 'pending') {
-      return parseFloat(
-        payout.pending_payout_amount ??
-        payout.total_doctor_wallet ??
-        payout.net_payout ??
-        0
-      ) || 0;
+  const handleCancelMarkAsPaid = () => { if (!markingRef.current) closeMarking(); };
+
+  /**
+   * Settle exactly the sessions the dialog shows. The page stays on Pending. A
+   * second tap while one is on its way sends nothing. `receipt` when a payout
+   * receipt was e-mailed first: { receiptNo, emailedTo }.
+   */
+  const runMarkAsPaid = async (receipt) => {
+    if (markingRef.current || !payoutToMark || !toPay.count) return { ok: false, message: '' };
+    markingRef.current = true;
+    setMarking(true);
+    setMarkError('');
+    const ids = toPay.sessionIds.join();
+    const receiptNo = receipt?.receiptNo || (emailedReceipt?.ids === ids ? emailedReceipt.receiptNo : undefined);
+    try {
+      const response = await financeApi.markPayoutAsPaid(markPaidBody({
+        psychologistId: payoutToMark.psychologist_id, toPay, period, receiptNo,
+      }));
+      if (response?.success !== true) {
+        throw Object.assign(new Error(response?.message || ''), { status: response ? 200 : 0, code: response?.code });
+      }
+      setEmailedReceipt(null);
+      const paid = response.data || {};
+      const count = paid.session_count ?? toPay.count;
+      setFinanceToast(`Marked as paid: ${rupees(paid.total_doctor_wallet ?? toPay.amount)} for ${count} ${count === 1 ? 'session' : 'sessions'}`);
+      closeMarking();
+      await loadLists({ keep: true });
+      return { ok: true };
+    } catch (err) {
+      const refusal = markPaidRefusal(err);
+      if (receipt) setEmailedReceipt({ ids, receiptNo: receipt.receiptNo, to: receipt.emailedTo });
+      const message = receipt && refusal.dialog !== 'keep' ? `The receipt was emailed to ${receipt.emailedTo}, but marking as paid failed. ${refusal.message}` : refusal.message;
+      if (refusal.dialog === 'close') {
+        closeMarking();
+        setNotice(message);
+      } else {
+        setMarkError(message);
+      }
+      if (refusal.dialog === 'reread') {
+        setShowReceiptPreview(false);
+        setShowConfirmModal(true);
+        readForMarking(payoutToMark);
+      }
+      if (refusal.reload) await loadLists();
+      return { ok: false, message };
+    } finally {
+      markingRef.current = false;
+      setMarking(false);
     }
-    return parseFloat(
-      payout.total_doctor_wallet ??
-      payout.net_payout ??
-      payout.pending_payout_amount ??
-      0
-    ) || 0;
   };
 
   const getPayoutState = (payout, tab = activeTab) => {
     if (tab === 'completed') return 'paid';
     const explicitState = String(payout?.payout_state || payout?.payment_status || '').toLowerCase();
-    if (explicitState) return explicitState;
-    return getPayoutDisplayAmount(payout, tab) > 0 ? 'pending' : 'not_due';
+    return explicitState || (canMarkPaid(payout) ? 'pending' : 'not_due');
   };
 
-  const canMarkPayoutAsPaid = (payout) =>
-    activeTab === 'pending' &&
-    getPayoutState(payout, 'pending') === 'pending' &&
-    (payout?.can_mark_paid === true || getPayoutDisplayAmount(payout, 'pending') > 0);
-
   // Full-page spinner only for the first load; filter / tab changes keep the page on screen.
-  if (!isLoading) everLoaded.current = true;
-  if (authLoading || (isLoading && !everLoaded.current)) {
+  const { rows: listRows, loading: listLoading, error } = lists[activeTab];
+  if (!listLoading) everLoaded.current = true;
+  if (authLoading || (listLoading && !everLoaded.current)) {
     return (
       <FinancePage title="Payouts & Payments">
         <PageSpinner />
@@ -724,13 +506,10 @@ export default function FinancePayouts() {
     );
   }
 
-  const pendingTotal = pendingTabAmount;
-  const completedTotal = completedTabAmount;
-  const pendingSessions = pendingPayoutRows.reduce((sum, payout) => sum + (Number(payout.total_sessions) || 0), 0);
-  const completedSessions = completedPayoutRows.reduce((sum, payout) => sum + (Number(payout.total_sessions) || 0), 0);
-  const totalSessions = activeTab === 'pending' 
-    ? pendingSessions
-    : completedSessions;
+  const doctorPayouts = listRows || [];
+  const pendingTotals = payoutTotals(lists.pending.rows, 'pending');
+  const completedTotals = payoutTotals(lists.completed.rows, 'completed');
+  const otherTab = activeTab === 'pending' ? 'completed' : 'pending';
   const isPendingFastList = activeTab === 'pending';
   const doctorSearchTerm = doctorSearch.trim().toLowerCase();
   const visibleDoctorPayouts = doctorSearchTerm
@@ -743,24 +522,12 @@ export default function FinancePayouts() {
       return doctorName.includes(doctorSearchTerm) || doctorEmail.includes(doctorSearchTerm);
     })
     : doctorPayouts;
-  const selectedProfileSessions = selectedPayoutProfile?.sessions || null;
-  const selectedProfileSummary = selectedPayoutProfile?.summary || null;
-  const selectedDetailRowsAll = selectedProfileSessions || selectedPayout?.session_details || [];
-  // Each tab's breakdown must show only ITS OWN rows. The profile endpoint returns every
-  // session in the range — paid, unpaid and 'void' (cancelled/refunded) alike — so without
-  // this both popups showed the same full list:
-  //   • Pending tab   → only what is STILL OWED  ('pending' / 'not_due')
-  //   • Completed tab → only what was ACTUALLY PAID ('paid')
-  // 'void' rows are excluded from both: a cancelled session is owed to nobody and was never
-  // paid, and including it made the list stop footing to the amount in the header.
-  const selectedDetailRows = selectedDetailRowsAll.filter((session) => {
-    const raw = session.payout_status ?? session.payment_status;
-    // Payout rows carry no status field — the endpoint already scoped them to this tab
-    // (pending returns only unpaid, completed only paid), so keep them as-is.
-    if (raw == null || raw === '') return true;
-    const st = String(raw).toLowerCase();
-    return activeTab === 'pending' ? (st === 'pending' || st === 'not_due') : st === 'paid';
-  });
+  // Every session of the open therapist belongs to this tab: the address answers the
+  // unpaid ones (due and not yet due) for Pending, the paid ones for Completed.
+  const selectedDetailRows = (selectedPayout?.session_details || []).map((session) => ({
+    ...session,
+    payout_status: String(session.payout_status || (activeTab === 'pending' ? 'pending' : 'paid')).toLowerCase(),
+  }));
   const detailClientSearchTerm = detailClientSearch.trim().toLowerCase();
   const visibleSelectedDetailRows = detailClientSearchTerm
     ? selectedDetailRows.filter((session) => {
@@ -768,7 +535,7 @@ export default function FinancePayouts() {
       const clientEmail = String(session.client_email || '').toLowerCase();
       return clientName.includes(detailClientSearchTerm) || clientEmail.includes(detailClientSearchTerm);
     })
-    : selectedDetailRows;
+    : [...selectedDetailRows];
   // Order the breakdown chronologically — the payout endpoints return rows grouped by the
   // query that produced them (completed, then not-due), which read as random dates on screen.
   visibleSelectedDetailRows.sort((a, b) => {
@@ -778,45 +545,39 @@ export default function FinancePayouts() {
     return String(a.scheduled_time || '').localeCompare(String(b.scheduled_time || ''));
   });
   const selectedDetailCount = visibleSelectedDetailRows.length;
-  const isUsingProfileRows = Array.isArray(selectedProfileSessions);
-  const selectedSummaryTotalSessions = selectedProfileSummary?.total_sessions ?? selectedPayout?.profile_total_sessions ?? selectedPayout?.total_sessions ?? 0;
-  const selectedSummaryCompletedSessions = selectedProfileSummary?.completed_sessions ?? selectedPayout?.completed_sessions ?? selectedPayout?.total_sessions ?? 0;
-  const selectedSummaryCompanyEarnings = selectedProfileSummary?.company_earnings ?? selectedPayout?.profile_company_earnings ?? selectedPayout?.total_company_commission ?? 0;
-  const selectedSummaryPendingPayout = selectedProfileSummary?.payout_pending ?? getPayoutDisplayAmount(selectedPayout, activeTab);
-  const selectedSummaryNotDue = selectedProfileSummary?.payout_not_due ?? selectedPayout?.profile_payout_not_due ?? 0;
+  const detailReady = !detailLoading && !detailError;
+  const selectedSummaryTotalSessions = selectedPayout?.profile_total_sessions ?? selectedPayout?.total_sessions ?? '—';
+  const selectedSummaryCompanyEarnings = selectedPayout?.profile_company_earnings ?? selectedPayout?.total_company_commission ?? null;
+  const selectedSummaryPayout = payoutAmount(selectedPayout, activeTab);
+  const selectedSummaryNotDue = selectedPayout?.profile_payout_not_due ?? null;
   /**
    * Completed / pending counts for the summary, derived from the SAME rows the table below
    * renders and via the SAME display rule it uses — so the header can never disagree with the
    * list underneath it. (A backend counter would be a second source of truth for the same
    * number, which is exactly how these screens drift apart.)
    */
-  const selectedStatusCounts = selectedDetailRowsAll.reduce((acc, session) => {
+  const selectedStatusCounts = selectedDetailRows.reduce((acc, session) => {
     const rawStatus = session.status || (activeTab === 'pending' ? 'completed' : 'paid');
     const shown = String(displaySessionStatus({ ...session, status: rawStatus }) || rawStatus).toLowerCase();
     if (shown === 'completed') acc.completed += 1;
     else if (shown === 'pending') acc.pending += 1;
+    else if (shown === 'no_show' || shown === 'noshow') acc.noShow += 1;
     return acc;
-  }, { completed: 0, pending: 0 });
-  // On the Completed tab the headline figure is what was PAID, not what is pending — showing
-  // "Pending Payout ₹6,750" above a list of ₹1,43,000 of settled sessions made no sense.
-  const selectedSummaryPaidPayout = selectedProfileSummary?.payout_paid
-    ?? selectedPayout?.profile_payout_paid
-    ?? getPayoutDisplayAmount(selectedPayout, 'completed');
+  }, { completed: 0, pending: 0, noShow: 0 });
   const selectedDetailTotals = visibleSelectedDetailRows.reduce((acc, session) => {
     acc.amount += Number(session.session_amount || 0);
-    acc.doctor += Number((isUsingProfileRows ? session.doctor_amount : session.doctor_wallet) || 0);
-    acc.company += Number((isUsingProfileRows ? session.company_amount : session.company_commission) || 0);
+    acc.doctor += therapistAmount(session);
+    acc.company += Number(session.company_commission ?? session.company_amount ?? 0);
     return acc;
   }, { amount: 0, doctor: 0, company: 0 });
   const selectedDoctorName = [
     selectedPayout?.psychologist?.first_name,
     selectedPayout?.psychologist?.last_name,
-  ].filter(Boolean).join(' ').trim() || selectedPayoutProfile?.doctor?.name || 'Therapist';
+  ].filter(Boolean).join(' ').trim() || 'Therapist';
 
   const handleDownloadPayoutExcel = async () => {
     if (!visibleSelectedDetailRows.length) return;
-    const dateFrom = hasDateRangeBounds(dateRange) ? formatIstCalendarYmd(dateRange.from) : null;
-    const dateTo = hasDateRangeBounds(dateRange) ? formatIstCalendarYmd(dateRange.to) : null;
+    const { dateFrom, dateTo } = period;
     // Loaded on the click, so write-excel-file is not in the page's first JavaScript.
     const { exportFinanceRowsToExcel } = await import('@/lib/financeExcelExport');
     exportFinanceRowsToExcel({
@@ -834,9 +595,11 @@ export default function FinancePayouts() {
         // Same derived counts the popup shows, so the export can't disagree with the screen.
         completed_sessions: selectedStatusCounts.completed,
         pending_sessions: selectedStatusCounts.pending,
+        ...(selectedStatusCounts.noShow ? { no_show_sessions: selectedStatusCounts.noShow } : {}),
         company_earnings: Number(selectedSummaryCompanyEarnings || 0),
-        pending_payout: Number(selectedSummaryPendingPayout || 0),
-        not_due_payout: Number(selectedSummaryNotDue || 0),
+        ...(activeTab === 'pending'
+          ? { pending_payout: Number(selectedSummaryPayout || 0), not_due_payout: Number(selectedSummaryNotDue || 0) }
+          : { paid_payout: Number(selectedSummaryPayout || 0) }),
       },
       totals: selectedDetailTotals,
     });
@@ -858,25 +621,32 @@ export default function FinancePayouts() {
         </div>
 
         {/* Tabs */}
-        <Tabs selectedKey={activeTab} onSelectionChange={(k) => handleTabChange(String(k))}>
+        <Tabs selectedKey={activeTab} onSelectionChange={(k) => setActiveTab(String(k))}>
           <TabList aria-label="Payouts" className="overflow-x-auto">
-            <Tab id="pending" count={pendingTabCount}>Pending payouts</Tab>
-            <Tab id="completed" count={completedTabCount}>Completed payouts</Tab>
+            <Tab id="pending" count={pendingTotals.count}>Pending payouts</Tab>
+            <Tab id="completed" count={completedTotals.count}>Completed payouts</Tab>
           </TabList>
         </Tabs>
 
         {/* Summary Cards */}
         {!isPendingFastList && <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Pending payout" value={`₹${pendingTotal.toLocaleString('en-IN')}`} valueClassName="text-status-orange-text" className={activeTab === 'pending' ? 'ring-2 ring-inset ring-status-orange-background' : ''} />
-          <StatCard label="Completed payout" value={`₹${completedTotal.toLocaleString('en-IN')}`} valueClassName="text-accent-700" className={activeTab === 'completed' ? 'ring-2 ring-inset ring-accent-200' : ''} />
-          <StatCard label="Pending sessions" value={pendingSessions} />
-          <StatCard label="Completed sessions" value={completedSessions} />
+          <StatCard label="Pending payout" value={rupees(pendingTotals.amount)} valueClassName="text-status-orange-text" className={activeTab === 'pending' ? 'ring-2 ring-inset ring-status-orange-background' : ''} />
+          <StatCard label="Completed payout" value={rupees(completedTotals.amount)} valueClassName="text-accent-700" className={activeTab === 'completed' ? 'ring-2 ring-inset ring-accent-200' : ''} />
+          <StatCard label="Pending sessions" value={pendingTotals.sessions ?? '—'} />
+          <StatCard label="Paid sessions" value={completedTotals.sessions ?? '—'} />
         </div>}
 
-        {error ? (
+        {notice && (
           <div role="alert" className="rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">
-            {error}
+            {notice}
           </div>
+        )}
+        {lists[otherTab].error && <LoadError message={lists[otherTab].error} onRetry={() => loadList(otherTab)} />}
+
+        {error ? (
+          <LoadError message={error} onRetry={() => loadList(activeTab)} />
+        ) : !listRows ? (
+          <PageSpinner />
         ) : (
           <div className="grid grid-cols-1 gap-6">
             {doctorPayouts.length > 0 ? (
@@ -941,10 +711,10 @@ export default function FinancePayouts() {
                                 {payout.total_sessions || 0}
                               </td>
                               <td className="whitespace-nowrap font-semibold text-text-primary">
-                                ₹{(payout.total_company_commission || 0).toLocaleString('en-IN')}
+                                {rupees(payout.total_company_commission)}
                               </td>
                               <td className="whitespace-nowrap font-semibold text-accent-700">
-                                ₹{getPayoutDisplayAmount(payout, activeTab).toLocaleString('en-IN')}
+                                {rupees(payoutAmount(payout, activeTab))}
                               </td>
                             </>
                           )}
@@ -963,25 +733,15 @@ export default function FinancePayouts() {
                                   <Eye className="h-4 w-4 mr-2" />
                                   View Details
                                 </DropdownMenuItem>
-                                {canMarkPayoutAsPaid(payout) && (
+                                {activeTab === 'pending' && getPayoutState(payout, 'pending') === 'pending' && canMarkPaid(payout) && (
                                   <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem 
                                       onClick={() => handleMarkAsPaidClick(payout)}
-                                      disabled={markingAsPaid === payout.psychologist_id}
                                       className="cursor-pointer text-accent-700"
                                     >
-                                      {markingAsPaid === payout.psychologist_id ? (
-                                        <>
-                                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                          Marking...
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Check className="h-4 w-4 mr-2" />
-                                          Mark as Paid
-                                        </>
-                                      )}
+                                      <Check className="h-4 w-4 mr-2" />
+                                      Mark as Paid
                                     </DropdownMenuItem>
                                   </>
                                 )}
@@ -1020,36 +780,40 @@ export default function FinancePayouts() {
                 <div className="bg-background-secondary-default rounded-lg p-4 mb-4">
                   <div className="grid grid-cols-2 gap-4 text-body-regular">
                     <div>
-                      <span className="text-text-secondary">{activeTab === 'pending' ? 'Completed Sessions:' : 'Paid Sessions:'}</span>
+                      <span className="text-text-secondary">Sessions to pay:</span>
                       <span className="ml-2 font-semibold text-text-primary">
-                        {markDetailsLoading ? '…' : (payoutToMark.total_sessions ?? 0)}
+                        {markDetail ? toPay.count : '…'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-text-secondary">{activeTab === 'pending' ? 'Pending Payout:' : 'Therapist wallet:'}</span>
+                      <span className="text-text-secondary">Pending Payout:</span>
                       <span className="ml-2 font-semibold text-accent-700">
-                        {markDetailsLoading ? '…' : `₹${getPayoutDisplayAmount(payoutToMark, activeTab).toLocaleString('en-IN')}`}
+                        {markDetail ? rupees(toPay.amount) : '…'}
                       </span>
                     </div>
                   </div>
                 </div>
+                {markError && (
+                  <div role="alert" className="mb-4 rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">
+                    {markError}
+                  </div>
+                )}
+                {markReadError && <LoadError className="mb-4" message={markReadError} onRetry={() => readForMarking(payoutToMark)} />}
                 <div className="flex flex-wrap gap-3 justify-end">
                   <Button variant="secondary"
-                    onClick={handleCancelMarkAsPaid}>
+                    onClick={handleCancelMarkAsPaid} disabled={marking}>
                     Cancel
                   </Button>
-                  {activeTab === 'pending' && (
-                    <Button variant="secondary" leadingIcon={RiFileTextLine}
-                      onClick={() => { setShowConfirmModal(false); setShowReceiptPreview(true); }}
-                      disabled={markDetailsLoading}>
-                      Preview receipt &amp; send
-                    </Button>
-                  )}
+                  <Button variant="secondary" leadingIcon={RiFileTextLine}
+                    onClick={() => { setShowConfirmModal(false); setShowReceiptPreview(true); }}
+                    disabled={!toPay.count || marking}>
+                    Preview receipt &amp; send
+                  </Button>
                   <Button
-                    onClick={handleConfirmMarkAsPaid}
-                    disabled={markDetailsLoading}>
-                    {markDetailsLoading
-                      ? <><Loader2 className="h-4 w-4 animate-spin" />Loading…</>
+                    onClick={() => runMarkAsPaid()}
+                    disabled={!toPay.count || marking}>
+                    {marking || (!markDetail && !markReadError)
+                      ? <><Loader2 className="h-4 w-4 animate-spin" />{marking ? 'Marking…' : 'Loading…'}</>
                       : <><Check className="h-4 w-4" />Mark as Paid</>}
                   </Button>
                 </div>
@@ -1059,20 +823,18 @@ export default function FinancePayouts() {
         )}
 
         {/* Mark as Paid → payout receipt: preview, then send + mark as paid */}
-        {showReceiptPreview && payoutToMark && (() => {
-          const my = pendingPayoutIstMonthYear(dateRange?.from);
-          return (
-            <PayoutReceiptPreview
-              payout={payoutToMark}
-              month={my.month}
-              year={my.year}
-              payoutAmount={getPayoutDisplayAmount(payoutToMark, 'pending')}
-              onBack={() => { setShowReceiptPreview(false); setShowConfirmModal(true); }}
-              onClose={handleCancelMarkAsPaid}
-              onConfirm={runMarkAsPaid}
-            />
-          );
-        })()}
+        {showReceiptPreview && payoutToMark && (
+          <PayoutReceiptPreview
+            payout={payoutToMark}
+            sessions={toPay.sessions}
+            period={period.dateFrom && period.dateTo ? period : null}
+            payoutAmount={toPay.amount}
+            emailed={emailedReceipt?.ids === toPay.sessionIds.join() ? emailedReceipt : null}
+            onBack={() => { setMarkError(''); setShowReceiptPreview(false); setShowConfirmModal(true); }}
+            onClose={handleCancelMarkAsPaid}
+            onConfirm={runMarkAsPaid}
+          />
+        )}
 
         {/* Payout Details Modal */}
         {selectedPayout && (
@@ -1084,16 +846,11 @@ export default function FinancePayouts() {
                   <div className="flex items-center gap-2">
                     <Button variant="secondary" leadingIcon={RiDownloadLine}
                       onClick={handleDownloadPayoutExcel}
-                      disabled={!visibleSelectedDetailRows.length || selectedPayoutProfileLoading}>
+                      disabled={!visibleSelectedDetailRows.length || !detailReady}>
                       Excel
                     </Button>
                     <Button variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Close"
-                      onClick={() => {
-                        setSelectedPayout(null);
-                        setSelectedPayoutProfile(null);
-                        setSelectedPayoutProfileError(null);
-                        setDetailClientSearch('');
-                      }} />
+                      onClick={closeDetail} />
                   </div>
                 </div>
               </div>
@@ -1120,15 +877,18 @@ export default function FinancePayouts() {
                     <label className="text-body-regular font-medium text-text-secondary">Total Sessions</label>
                     <p className="mt-1 text-title-3-regular font-semibold text-text-primary">{selectedSummaryTotalSessions}</p>
                     <p className="mt-0.5 text-caption-1-regular text-text-secondary">
-                      Completed: <span className="font-medium text-text-secondary">{selectedStatusCounts.completed}</span>
+                      Completed: <span className="font-medium text-text-secondary">{detailReady ? selectedStatusCounts.completed : '—'}</span>
                       {' · '}
-                      Pending: <span className="font-medium text-text-secondary">{selectedStatusCounts.pending}</span>
+                      Pending: <span className="font-medium text-text-secondary">{detailReady ? selectedStatusCounts.pending : '—'}</span>
+                      {detailReady && selectedStatusCounts.noShow > 0 && (
+                        <>{' · '}No-show: <span className="font-medium text-text-secondary">{selectedStatusCounts.noShow}</span></>
+                      )}
                     </p>
                   </div>
                   <div>
                     <label className="text-body-regular font-medium text-text-secondary">Company Earnings</label>
                     <p className="mt-1 text-title-3-regular font-semibold text-text-primary">
-                      ₹{Number(selectedSummaryCompanyEarnings || 0).toLocaleString('en-IN')}
+                      {rupees(selectedSummaryCompanyEarnings)}
                     </p>
                   </div>
                   <div>
@@ -1136,10 +896,10 @@ export default function FinancePayouts() {
                       {activeTab === 'pending' ? 'Pending Payout' : 'Paid Payout'}
                     </label>
                     <p className="mt-1 text-title-3-regular font-semibold text-accent-700">
-                      ₹{Number((activeTab === 'pending' ? selectedSummaryPendingPayout : selectedSummaryPaidPayout) || 0).toLocaleString('en-IN')}
+                      {rupees(selectedSummaryPayout)}
                     </p>
                     {activeTab === 'pending' && (
-                      <p className="mt-0.5 text-caption-1-regular text-text-secondary">Not yet due: ₹{Number(selectedSummaryNotDue || 0).toLocaleString('en-IN')}</p>
+                      <p className="mt-0.5 text-caption-1-regular text-text-secondary">Not yet due: {rupees(selectedSummaryNotDue)}</p>
                     )}
                   </div>
                   <div>
@@ -1157,15 +917,13 @@ export default function FinancePayouts() {
                 </div>
 
                 {/* Session Details */}
-                {selectedPayoutProfileLoading ? (
+                {detailLoading ? (
                   <div className="py-10 text-center text-text-secondary">
                     <Loader2 className="h-5 w-5 animate-spin inline mr-2" />
                     Loading full session breakdown...
                   </div>
-                ) : selectedPayoutProfileError ? (
-                  <div className="rounded-lg border border-status-yellow-background bg-status-yellow-background px-4 py-3 text-body-regular text-status-yellow-text">
-                    {selectedPayoutProfileError}. Showing payout-only rows.
-                  </div>
+                ) : detailError ? (
+                  <LoadError message={detailError} onRetry={() => loadDetail(selectedPayout)} />
                 ) : null}
 
                 {selectedDetailRows.length > 0 && (
@@ -1212,18 +970,14 @@ export default function FinancePayouts() {
                               </td>
                             </tr>
                           ) : visibleSelectedDetailRows.map((session, idx) => {
-                            const isProfileRow = isUsingProfileRows;
                             const rawStatus = session.status || (activeTab === 'pending' ? 'completed' : 'paid');
                             // Show past-due "booked" as "pending", matching the admin dashboard.
                             const status = displaySessionStatus({ ...session, status: rawStatus }) || rawStatus;
                             const statusKey = String(status || '').toLowerCase();
-                            const payoutStatus = isProfileRow
-                              ? session.payout_status
-                              : (activeTab === 'pending' ? 'pending' : 'paid');
-                            const payoutStyle = PAYOUT_STYLES[payoutStatus] || PAYOUT_STYLES.not_due;
+                            const payoutStyle = PAYOUT_STYLES[session.payout_status] || PAYOUT_STYLES.not_due;
                             // Same resolution as the Excel export, so the two can never disagree.
                             const companyAmount = Number(session.company_commission ?? session.company_amount ?? 0);
-                            const doctorAmount = Number(session.doctor_wallet ?? session.doctor_amount ?? 0);
+                            const doctorAmount = therapistAmount(session);
                             const source = sourceStyleFor(session.source);
                             const rowId = session.session_id || session.id || idx;
                             const isEditing = editingDetailRowId === rowId;
@@ -1244,7 +998,7 @@ export default function FinancePayouts() {
                                   </div>
                                 </td>
                                 <td className="text-text-secondary capitalize">
-                                  {session.package_label || session.session_type_label || session.session_type?.replace(/_/g, ' ') || '-'}
+                                  {sessionTypeText(session) || '-'}
                                 </td>
                                 <td className="text-text-secondary whitespace-nowrap">
                                   {isEditing ? (
@@ -1368,12 +1122,6 @@ export default function FinancePayouts() {
                         )}
                       </table>
                     </TableScroll>
-                    {isUsingProfileRows && (
-                      <p className="border-t border-separator-border px-4 py-2.5 text-caption-1-regular text-text-tertiary">
-                        A package is paid on its first session while the therapist&apos;s commission is split across all
-                        its sessions, so follow-ups can show ₹0 received while still showing the per-session therapist share.
-                      </p>
-                    )}
                   </div>
                 )}
               </div>
