@@ -67,6 +67,17 @@ describe('sitemap', () => {
     expect(urls.some((u) => /MyKoott-summer-workshops/i.test(u))).toBe(false);
   });
 
+  // Story 5.1: a CMS row with the name of a public assessment has no page of its own (the
+  // fixed folder wins), and that page is noindex.
+  it('leaves the three public assessments out, whatever the CMS has', async () => {
+    withIndexing();
+    const others = global.fetch;
+    const rows = ['adhd-assessment', 'big-five', 'dass-21', 'kalyana-raman'].map((slug) => ({ slug, status: 'published' }));
+    global.fetch = jest.fn((url) => (String(url).includes('/api/assessments') ? answer({ data: { assessments: rows } }) : others(url)));
+    const urls = (await sitemap()).map((e) => e.url).filter((u) => u.includes('/assessments/'));
+    expect(urls).toEqual([`${SITE}/assessments/adhd-assessment`]);
+  });
+
   it('lists each URL once', async () => {
     withIndexing();
     const urls = (await sitemap()).map((e) => e.url);

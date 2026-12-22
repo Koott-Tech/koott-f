@@ -11,6 +11,7 @@
  * on the screen, tells which answer was chosen. No click event leaves those pages, and no
  * heatmap points taken on them, even when they are sent later from another page.
  */
+import { isPublicAssessment } from '@/lib/publicAssessments';
 import { redactPath, redactUrl } from './redact';
 
 const CLICKS = ['$autocapture', '$rageclick', '$dead_click', '$copy_autocapture'];
@@ -18,7 +19,8 @@ const CLICKS = ['$autocapture', '$rageclick', '$dead_click', '$copy_autocapture'
 /** A URL or path of one of the three assessments with answers on it. */
 export function isAnswerPage(address) {
   try {
-    return /^\/assessments\/(big-five|dass-21|kalyana-raman)\/?$/i.test(new URL(address, 'http://x').pathname);
+    const [, section, slug, ...rest] = new URL(address, 'http://x').pathname.split('/');
+    return section.toLowerCase() === 'assessments' && isPublicAssessment(slug) && !rest.join('');
   } catch { return false; }
 }
 

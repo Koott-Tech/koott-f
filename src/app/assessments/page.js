@@ -8,6 +8,7 @@
 import { ServicePage } from '@/components/templates/ServicePage';
 import { SERVICE_INDEXES } from '@/data/serviceIndexes';
 import { publicApi } from '@/lib/api/public';
+import { isPublicAssessment } from '@/lib/publicAssessments';
 import { publishedRows, serviceIndexOf } from '@/lib/servicePage/cmsAdapter';
 
 export const revalidate = 300;
@@ -20,6 +21,6 @@ export const metadata = {
 
 export default async function AssessmentsIndex() {
   const json = await publicApi.cms.assessments({ revalidate, timeout: 5000 }).catch(() => null);
-  const rows = json ? publishedRows(json) : null;
+  const rows = json ? publishedRows(json).filter((r) => !isPublicAssessment(r.slug)) : null;
   return <ServicePage sections={serviceIndexOf(SERVICE_INDEXES['assessments'], rows).sections} />;
 }

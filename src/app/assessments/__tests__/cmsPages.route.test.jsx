@@ -121,3 +121,12 @@ describe.each([
     expect(screen.queryByRole('heading', { name: listLabel })).toBeNull();
   });
 });
+
+// Story 5.1: those addresses are the public assessments' own, which nothing on the site links to.
+test('/assessments does not list a CMS page named like one of the three public assessments', async () => {
+  const rows = ['big-five', 'dass-21', 'kalyana-raman', 'adhd-assessment'].map((slug) => ({ id: slug, slug, status: 'published', hero_title: `Page ${slug}` }));
+  global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ success: true, data: { assessments: rows } }) }));
+  render(await AssessmentsIndex());
+  const links = [...screen.getByRole('list', { name: 'Available assessments' }).querySelectorAll('a')];
+  expect(links.map((a) => a.getAttribute('href'))).toEqual(['/assessments/adhd-assessment']);
+});

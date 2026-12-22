@@ -4,6 +4,7 @@ import { SERVICE_PAGES } from '@/data/services';
 import { APPROACHES } from '@/data/approaches';
 import { KOOTT_STATIC_PAGES } from '@/data/koottStaticPages';
 import { publicApi } from '@/lib/api/public';
+import { isPublicAssessment } from '@/lib/publicAssessments';
 import { postHref } from '@/lib/blog/postHref';
 import { authorProfilePath } from '@/lib/seo';
 import { slugForTherapist } from '@/lib/therapistLookup';
@@ -183,7 +184,7 @@ export default async function sitemap() {
       changeFrequency: "monthly",
       priority: 0.8,
     })),
-    ...assessmentSlugs.map(({ slug, lastModified }) => ({
+    ...assessmentSlugs.filter(({ slug }) => !isPublicAssessment(slug)).map(({ slug, lastModified }) => ({
       url: `${baseUrl}/assessments/${slug}`,
       changeFrequency: "weekly",
       priority: 0.8,
