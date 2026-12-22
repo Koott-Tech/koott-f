@@ -123,24 +123,25 @@
   padding: var(--spacing-k-16);
 }
 
-/* ── fullHeight (D4.1, B2): phones only; the sheet fills what is visible, the body
-   scrolls, the footer is pinned at the foot (above the keyboard while it is up).
-   The close button moves inside, as in the centred dialog. ── */
+/* ── fillOverKeyboard (D4.1, B2): phones only, and only while the on-screen keyboard
+   is up (lib/useKeyboardInset): the sheet fills what is visible, the body scrolls and
+   the footer is pinned at the foot, just above the keyboard. The close button moves
+   inside, as in the centred dialog. With the keyboard down nothing here applies. ── */
 @media (max-width: 599px) {
-  .sheet.full {
+  :global(:root[data-k-keyboard-up]) .sheet.fill {
     display: flex;
     flex-direction: column;
     height: 100%;
     max-height: none;
     padding-top: max(var(--spacing-k-8), env(safe-area-inset-top));
   }
-  .sheet.full .dialog {
+  :global(:root[data-k-keyboard-up]) .sheet.fill .dialog {
     flex: 1;
     min-height: 0;
     max-height: none;
   }
-  .sheet.full .body { flex: 1; }
-  .sheet.full .close {
+  :global(:root[data-k-keyboard-up]) .sheet.fill .body { flex: 1; }
+  :global(:root[data-k-keyboard-up]) .sheet.fill .close {
     top: max(var(--spacing-k-12), env(safe-area-inset-top));
     background: var(--color-k-action-quiet);
     color: var(--color-k-icon-default);

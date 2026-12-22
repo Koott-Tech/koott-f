@@ -445,10 +445,11 @@ export default function PhoneOtpFlow({
         hideTitle
         className={styles.sheet}
         /* D4.1 (B1, B2): the buttons stay pinned under the scrolling fields (above the
-           keyboard), and "A little about you" takes the full height. */
+           keyboard), and "A little about you" takes the whole space left while the
+           keyboard is up; with it down the sheet is as tall as its content. */
         footer={foot}
         footerClassName={styles.sheetFoot}
-        fullHeight={step === 'about'}
+        fillOverKeyboard={step === 'about'}
       >
         <div className={styles.flow} data-login-flow="" data-login-step={step}>
           {mark}

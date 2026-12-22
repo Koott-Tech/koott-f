@@ -2,9 +2,12 @@
 import { act, render } from '@testing-library/react';
 import {
   KB_INSET_VAR,
+  KB_FILL_ATTR,
   KB_OPEN_ATTR,
+  KB_UP_ATTR,
   VV_TOP_VAR,
   keyboardInset,
+  keyboardUp,
   opensKeyboard,
   revealDelta,
   useKeyboardInset,
@@ -36,6 +39,24 @@ describe('keyboardInset', () => {
     expect(keyboardInset({ innerHeight: 844, height: 300, offsetTop: 0, scale: 2 })).toBe(0);
     expect(keyboardInset({ innerHeight: 0, height: 0 })).toBe(0);
     expect(keyboardInset({})).toBe(0);
+  });
+});
+
+describe('keyboardUp', () => {
+  it('iOS: the visual viewport is much shorter than the page, however far it has scrolled', () => {
+    expect(keyboardUp({ innerHeight: 844, height: 508 })).toBe(true);
+    expect(keyboardUp({ innerHeight: 844, height: 844 })).toBe(false);
+    expect(keyboardUp({ innerHeight: 844, height: 790 })).toBe(false); // a browser bar
+  });
+  it('Android: the page is much shorter than it was, with a field in focus', () => {
+    const page = { innerHeight: 508, height: 508, tallest: 844 };
+    expect(keyboardUp({ ...page, fieldFocused: true })).toBe(true);
+    expect(keyboardUp({ ...page, fieldFocused: false })).toBe(false);
+    expect(keyboardUp({ ...page, tallest: 564, fieldFocused: true })).toBe(false); // a browser bar
+  });
+  it('not while pinch-zoomed or with no sizes', () => {
+    expect(keyboardUp({ innerHeight: 844, height: 300, scale: 2 })).toBe(false);
+    expect(keyboardUp({})).toBe(false);
   });
 });
 
@@ -127,6 +148,48 @@ describe('watchKeyboard / useKeyboardInset', () => {
     expect(v.count()).toBe(0);
     expect(root.style.getPropertyValue(KB_INSET_VAR)).toBe('');
     expect(root.hasAttribute(KB_OPEN_ATTR)).toBe(false);
+  });
+
+  it('Android: says the keyboard is up while the page is shrunk under a focused field', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    const input = document.body.appendChild(document.createElement('input'));
+    const v = fakeViewport({ height: 844, offsetTop: 0 });
+    const stop = watchKeyboard();
+    const resize = (h) => { window.innerHeight = h; v.height = h; v.fire('resize'); };
+    input.focus();
+    expect(root.hasAttribute(KB_UP_ATTR)).toBe(false); // focus alone is not the keyboard
+    resize(508);
+    expect(root.hasAttribute(KB_UP_ATTR)).toBe(true);
+    expect(root.hasAttribute(KB_OPEN_ATTR)).toBe(false); // nothing is covered: the inset stays 0
+    resize(844);
+    expect(root.hasAttribute(KB_UP_ATTR)).toBe(false);
+    // Turned round: a new width starts from its own height.
+    window.innerWidth = 844;
+    resize(390);
+    expect(root.hasAttribute(KB_UP_ATTR)).toBe(false);
+    window.innerWidth = 390;
+    resize(844); resize(508);
+    stop();
+    expect(root.hasAttribute(KB_UP_ATTR)).toBe(false);
+    input.remove();
+  });
+
+  it('scrolls a filling sheet so the focused field is in sight as the keyboard comes', () => {
+    const body = document.body.appendChild(document.createElement('div'));
+    body.setAttribute(KB_FILL_ATTR, '');
+    body.innerHTML = '<input>';
+    const input = body.firstChild;
+    body.getBoundingClientRect = () => ({ top: 60, bottom: 400 });
+    input.getBoundingClientRect = () => ({ top: 500, bottom: 556 });
+    const v = fakeViewport({ height: 844, offsetTop: 0 });
+    const stop = watchKeyboard();
+    input.focus();
+    v.height = 508; v.fire('resize');
+    expect(body.scrollTop).toBe(156); // 556 − 400
+    v.offsetTop = 20; v.fire('scroll'); // the visitor scrolls: left alone
+    expect(body.scrollTop).toBe(156);
+    stop();
+    body.remove();
   });
 
   it('one listener for every user; the last to leave removes it', () => {

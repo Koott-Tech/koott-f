@@ -11,6 +11,7 @@ import {
   OverlayTriggerStateContext,
 } from 'react-aria-components';
 import { useOverlayHold } from '@/lib/openOverlays';
+import { KB_FILL_ATTR } from '@/lib/useKeyboardInset';
 import { IconButton } from '../IconButton';
 import { sheetManager } from './sheetManager';
 import styles from './Sheet.module.css';
@@ -33,8 +34,10 @@ export const SHEET_VARIANTS = ['sheet', 'menu'];
  * `headStart` (the logo) and the close button. While open, every surface holds
  * a place in lib/openOverlays, so the WhatsApp button steps aside.
  *
- * `fullHeight` (D4.1, B2; phones only): the sheet reaches the top of what is
- * visible, its body scrolls and `footer` stays pinned at its foot. The veil of
+ * `fillOverKeyboard` (D4.1, B2; phones only): while the on-screen keyboard is up
+ * the sheet reaches the top of what is visible, its body scrolls and `footer` stays
+ * pinned at its foot; with the keyboard down it is as tall as its content, like
+ * every other sheet (the user's answer of 22 Dec 2026). The veil of
  * every sheet covers only the visible part of the page (lib/useKeyboardInset's
  * --k-vv-top / --k-kb-inset), so on iOS the foot sits just above the keyboard.
  */
@@ -54,7 +57,7 @@ export function SheetSurface({
   headEnd,
   footer,
   footerClassName,
-  fullHeight = false,
+  fillOverKeyboard = false,
 }) {
   const panel = useRef(null);
   const drag = useRef(null);
@@ -97,10 +100,9 @@ export function SheetSurface({
     >
       <Modal
         ref={panel}
-        className={clsx(isMenu ? styles.menu : styles.sheet, !isMenu && fullHeight && styles.full, className)}
+        className={clsx(isMenu ? styles.menu : styles.sheet, !isMenu && fillOverKeyboard && styles.fill, className)}
         data-k-sheet=""
         data-variant={variant}
-        {...(!isMenu && fullHeight ? { 'data-full': '' } : {})}
       >
         <Dialog className={clsx(styles.dialog, isMenu && styles.menuDialog)} {...dialogProps}>
           {isMenu ? (
@@ -138,7 +140,9 @@ export function SheetSurface({
               {description ? <p className={styles.description}>{description}</p> : null}
             </div>
           )}
-          <div className={clsx(styles.body, bodyClassName)}>{children}</div>
+          <div className={clsx(styles.body, bodyClassName)} {...(!isMenu && fillOverKeyboard ? { [KB_FILL_ATTR]: '' } : {})}>
+            {children}
+          </div>
           {footer ? <div className={clsx(styles.foot, footerClassName)}>{footer}</div> : null}
         </Dialog>
       </Modal>
@@ -174,8 +178,8 @@ export function SheetSurface({
  * title row, e.g. FilterSheet's "Clear All") and `footer` (a row under the
  * scrolling body that stays put, e.g. FilterSheet's "Apply Filter"); story
  * 3.15. Without them the sheet draws exactly as before. `footerClassName`
- * styles that row; `fullHeight` (D4.1) makes the phone sheet full height, for
- * steps with fields ("A little about you").
+ * styles that row; `fillOverKeyboard` (D4.1) lets the phone sheet fill what is
+ * visible while the keyboard is up, for steps with fields ("A little about you").
  */
 export function Sheet({
   isOpen: isOpenProp,
@@ -192,7 +196,7 @@ export function Sheet({
   headEnd,
   footer,
   footerClassName,
-  fullHeight,
+  fillOverKeyboard,
 }) {
   const trigger = useContext(OverlayTriggerStateContext);
   const isOpen = isOpenProp ?? trigger?.isOpen ?? false;
@@ -229,7 +233,7 @@ export function Sheet({
       headEnd={headEnd}
       footer={footer}
       footerClassName={footerClassName}
-      fullHeight={fullHeight}
+      fillOverKeyboard={fillOverKeyboard}
     >
       {typeof children === 'function' ? children({ close }) : children}
     </SheetSurface>
