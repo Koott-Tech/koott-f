@@ -111,13 +111,7 @@ export function resizeRows(rows, n, blank) {
  * /admin/bookings/manual, so a repeat creates nothing twice. koott-b takes 8–128
  * of A–Z a–z 0–9 . _ : - ; a UUID fits.
  */
-export function newRequestKey() {
-  const c = globalThis.crypto;
-  if (typeof c?.randomUUID === 'function') return c.randomUUID();
-  const bytes = new Uint8Array(16);
-  c.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
+export { newRequestKey } from '@/lib/requestKey';
 
 /** The single-booking body for POST /admin/bookings/manual: today's, plus the form's key. */
 export function manualBookingBody(v, clientId, requestKey) {
