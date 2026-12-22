@@ -2,7 +2,7 @@
 //
 //   node scripts/ci/summary.mjs <check> <outcome>
 //
-// <check>    lint | style-guard | typecheck | jest | build | journeys | gate | urls
+// <check>    lint | style-guard | typecheck | jest | build | journeys | conversions | gate | urls
 // <outcome>  the step's outcome (`${{ steps.<id>.outcome }}`: success, failure,
 //            cancelled, skipped)
 //
@@ -16,6 +16,7 @@
 //              run by `npm run lint`): the raw-colour count (OKR-5)
 //   jest       test-results/jest/results.json (jest --json)
 //   journeys   test-results/journeys/results.json (Playwright json reporter)
+//   conversions test-results/conversions.json      (Playwright json reporter)
 //   gate       test-results/gate/results.json      (Playwright json reporter)
 //   urls       test-results/old-addresses.json     (Playwright json reporter)
 //
@@ -77,12 +78,14 @@ export function line(check, outcome) {
       return `${tag} · production build (next build)`;
     case 'journeys':
       return `${tag} · client journeys: ${playwrightLine(readJson('test-results/journeys/results.json'))}`;
+    case 'conversions':
+      return `${tag} · ad conversions, consent and health privacy: ${playwrightLine(readJson('test-results/conversions.json'))}`;
     case 'gate':
       return `${tag} · screenshot gate (EX-1, 0 px): ${playwrightLine(readJson('test-results/gate/results.json'))}`;
     case 'urls':
       return `${tag} · old addresses (urls:guard): ${playwrightLine(readJson('test-results/old-addresses.json'))}`;
     default:
-      throw new Error(`unknown check "${check}" (lint, style-guard, typecheck, jest, build, journeys, gate, urls)`);
+      throw new Error(`unknown check "${check}" (lint, style-guard, typecheck, jest, build, journeys, conversions, gate, urls)`);
   }
 }
 

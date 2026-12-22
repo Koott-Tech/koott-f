@@ -181,6 +181,47 @@ jobs:
           echo "### Client journeys and axe" >> "$GITHUB_STEP_SUMMARY"
           node scripts/ci/summary.mjs journeys "$JOURNEYS"
 
+  conversions:
+    name: Ad conversions, consent and health privacy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      # Story 6.1: one paid booking is one conversion, nothing is sent without
+      # consent, and nothing about health leaves. Made-up ids and stand-ins for
+      # Google's and Meta's scripts; the browser can resolve only localhost.
+      - name: Ad conversions (mock backend, production build on :3700)
+        id: conversions
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/conversions.json # for the step summary
+        run: npm run conversions -- --reporter=list,json
+
+      - name: Upload conversions traces
+        if: ${{ failure() && steps.conversions.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: conversions-traces
+          path: test-results/conversions
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Step summary
+        if: ${{ always() }}
+        env:
+          CONVERSIONS: ${{ steps.conversions.outcome }}
+        run: |
+          echo "### Ad conversions" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/summary.mjs conversions "$CONVERSIONS"
+
   gate:
     name: Screenshot gate (EX-1)
     runs-on: ubuntu-latest
