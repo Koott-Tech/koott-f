@@ -8,7 +8,7 @@
 // Adding an endpoint: write its data as a function in fixtures/<noun>.mjs, then add
 // one line to ROUTES below: [METHOD, '/path/with/:params', (ctx) => data]. The
 // handler's return value is sent as { success: true, data }; return
-// ctx.raw(status, body[, headers]) for anything else (e.g. a login's Set-Cookie). Paths are matched without the /api prefix.
+// ctx.raw(status, body[, headers]) for anything else (e.g. a login's Set-Cookie; status 0 = the connection is lost). Paths are matched without the /api prefix.
 
 import { blogList, siteConfig } from './fixtures/site.mjs';
 import { curatedReviews } from './fixtures/reviews.mjs';
@@ -41,6 +41,7 @@ import {
 import { bookingStatus, createOrder, paymentFailure, paymentSuccess, taxSetting } from './fixtures/payments.mjs';
 import { validateCoupon } from './fixtures/coupons.mjs';
 import { adminPlans, adminTags, createPlan, publicPlans, retirePlan, updatePlan } from './fixtures/plans.mjs';
+import { submitAssessment } from './fixtures/assessmentReports.mjs';
 import { inboundLead, newsletterSubscribe, workshopRegister } from './fixtures/publicForms.mjs';
 import { eventPageBySlug, eventPageList, eventRegistration } from './fixtures/events.mjs';
 import { SEO_THERAPISTS, SEO_THERAPISTS_NO_0041, seoTherapistBySlug } from './fixtures/seoTherapists.mjs';
@@ -129,6 +130,8 @@ export const ROUTES = [
     const row = cmsPageBySlug('better-parenting', ctx.params.slug);
     return row ? ctx.raw(200, { success: true, message: 'Page retrieved', data: row }) : notFound(ctx, 'Page not found');
   }],
+  // The three public assessments (story 5.1; health data, so made-up people only).
+  ['POST', '/assessment-reports/:slug', submitAssessment],
   // Story 6.3: jobs with koott-b 6.4's team (fixtures/careers.mjs); a job it does not
   // have is looked up in koott.in's recorded ones, so the E6 parity journey reads every
   // live /jobs/<slug>. Both applications (the job's and 6.4's general one).
