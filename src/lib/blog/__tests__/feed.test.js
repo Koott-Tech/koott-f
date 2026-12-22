@@ -32,9 +32,18 @@ test('the same feed as koott.in, word for word, once koott-b gives each post its
   expect(head(ours)).toBe(head(LIVE));
 });
 
-test('a post with no Wix id has no guid: no other value stands in for it', () => {
-  const [post] = [...CONTENT.posts].sort(newestFirst);
-  expect(feedXml([post], { site: 'https://www.koott.in' })).not.toContain('<guid');
+test('a post\'s guid: its Wix id; its own address when it was written after the move; none when an old post\'s id is not known', () => {
+  const guid = (more) => feedXml([{ slug: 'a-b', title: 'A', published_at: '2026-12-17T11:30:03Z', ...more }], { site: 'https://www.koott.in' }).match(/<guid.*<\/guid>/)?.[0];
+  expect(guid({ wix_post_id: '6942a1' })).toBe('<guid isPermaLink="false">6942a1</guid>');
+  expect(guid({ wix_post_id: null, published_at: '2027-01-04T09:00:00Z' })).toBe('<guid isPermaLink="true">https://www.koott.in/post/a-b</guid>');
+  expect(guid({ published_at: '2027-01-04T09:00:00Z' })).toBeUndefined(); // koott-b does not say
+  expect(guid({ wix_post_id: null })).toBeUndefined(); // koott.in had this one: its id was not loaded
+});
+
+test('a database whose Wix ids were never loaded sends no old post out with a new id', () => {
+  const posts = CONTENT.posts.map((p) => ({ ...p, wix_post_id: null })).sort(newestFirst);
+  expect(items(feedXml(posts, { site: 'https://www.koott.in' }))).toHaveLength(20);
+  expect(feedXml(posts, { site: 'https://www.koott.in' })).not.toContain('<guid');
 });
 
 test('a post\'s own words cannot break the feed, and a cover that is not on Wix keeps its address', () => {
