@@ -1,0 +1,404 @@
+/** @jest-environment jsdom */
+/**
+ * Story 5.7: a psychiatrist's 15 and 30 minute consultations on the old therapist
+ * page are sold from the therapist's own packages. Each test drives the real page and
+ * looks at what it asks koott-b for: the times, the slot request and the order.
+ *
+ * Everyone here is made up. The rates on a record differ from the packages on purpose,
+ * to show which price is used.
+ */
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { ApiError } from '@/lib/api/errors';
+import TherapistProfilePage from '../page';
+
+const mockAuth = { user: null, value: null };
+const signedInAs = (user) => {
+  mockAuth.user = user;
+  mockAuth.value = { user, isAuthenticated: () => Boolean(user), hasRole: (r) => user?.role === r };
+};
+const mockNotify = { showError: jest.fn(), showWarning: jest.fn(), showSuccess: jest.fn() };
+
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+jest.mock('../../../../contexts/AuthContext', () => ({
+  // One object per user, as the real context keeps it between renders.
+  useAuth: () => mockAuth.value,
+}));
+jest.mock('../../../../contexts/NotificationContext', () => ({ useNotification: () => mockNotify }));
+jest.mock('../../../../lib/api/session', () => ({
+  ...jest.requireActual('../../../../lib/api/session'),
+  loadAuthData: () => (mockAuth.user ? { user: mockAuth.user } : null),
+}));
+jest.mock('../../../../components/features/login/AuthModal', () => function AuthModal({ onAuthSuccess, onClose }) {
+  // As the real one: it closes itself once the page has taken the saved booking.
+  return <button type="button" onClick={async () => { await onAuthSuccess(); onClose(); }}>Sign in now</button>;
+});
+jest.mock('../../../../lib/api/public', () => ({
+  publicApi: { therapists: { all: jest.fn(), detailsOf: jest.fn(), packagesOf: jest.fn() } },
+}));
+jest.mock('../../../../lib/api/client', () => ({
+  availabilityApi: { getPsychologistAvailabilityRange: jest.fn() },
+  bookingApi: { getGoogleCalendarBusyTimes: jest.fn() },
+  checkoutApi: { confirm: jest.fn(), reportFailure: jest.fn() },
+  clientApi: { getProfile: jest.fn(), getClientPackages: jest.fn(), reserveSlot: jest.fn(), bookRemainingSession: jest.fn() },
+  paymentApi: { createPaymentOrder: jest.fn() },
+  slotsApi: { answer: jest.fn() },
+}));
+
+const { publicApi } = require('../../../../lib/api/public');
+const { availabilityApi, bookingApi, clientApi, paymentApi, slotsApi } = require('../../../../lib/api/client');
+
+const CANNOT_BOOK = "This session can't be booked online right now. Chat with us to book.";
+const TODAY = '2026-12-08';
+const CLIENT = { id: 'u-1', role: 'client', email: 'client@example.invalid' };
+
+const MEERA = {
+  id: 't-meera', name: 'Dr Meera', designation: 'Psychiatrist', price: 1500, psychiatrist_15min_price: 850, psychiatrist_30min_price: 1500,
+};
+const M15 = { id: 'pkg-m15', name: '15-min consultation', package_type: 'psychiatry_15', session_count: 1, price: 900, is_active: true };
+const M30 = { id: 'pkg-m30', name: '30-min consultation', package_type: 'psychiatry_30', session_count: 1, price: 1600, is_active: true };
+const NIKHIL = {
+  id: 't-nikhil', name: 'Dr Nikhil', designation: 'Psychiatrist', price: 1300, psychiatrist_15min_price: 700, psychiatrist_30min_price: 1300,
+};
+const N15_OFF = { id: 'pkg-n15', name: '15-min consultation', package_type: 'psychiatry_15', session_count: 1, price: 700, is_active: false };
+const ASHA = { id: 't-asha', name: 'Asha', designation: 'Psychologist', price: 1200 };
+const A3 = { id: 'pkg-a3', name: 'Three sessions', package_type: 'package_3', session_count: 3, price: 3300, is_active: true };
+/** A child specialist whose title also says psychiatrist: she sells her own packages, not consultations. */
+const LEELA = { id: 't-leela', name: 'Leela', designation: 'Neuropsychiatrist', price: 2000, specialist_category: 'child_specialist' };
+const L_INIT = { id: 'pkg-l1', name: 'Initial session — Parent only', package_type: 'cs_init_parent', session_count: 1, price: 2500, is_active: true };
+
+/** The starts koott-b cuts per kind: each length plus the 10-minute break. */
+const CUT = { psychiatry_15: ['10:00 AM', '10:25 AM'], psychiatry_30: ['10:00 AM', '10:40 AM'], individual: ['10:00 AM', '11:00 AM'] };
+const HOURLY = ['10:00 AM', '11:00 AM', '12:00 PM'];
+
+const deferred = () => { let settle; const promise = new Promise((resolve, reject) => { settle = { resolve, reject }; }); return { promise, ...settle }; };
+const answer = (packages) => ({ success: true, data: { packages } });
+
+/** What koott-b's reserve-slot answers: the price from the package row, else from the record. */
+let rowOf;
+let opened;
+
+async function open(therapist, packages, { user = CLIENT, search = '' } = {}) {
+  signedInAs(user);
+  window.history.replaceState(null, '', `/online-child-psychologist/x${search}`);
+  publicApi.therapists.all.mockResolvedValue({ success: true, data: { psychologists: [therapist] } });
+  publicApi.therapists.detailsOf.mockResolvedValue({ success: true, data: { psychologist: therapist } });
+  if (typeof packages === 'function') publicApi.therapists.packagesOf.mockImplementation(packages);
+  else publicApi.therapists.packagesOf.mockResolvedValue(answer(packages));
+  rowOf = (id) => (Array.isArray(packages) ? packages : [M15, M30]).find((p) => p.id === id) || null;
+  const params = Promise.resolve({ slug: therapist.name.toLowerCase().replace(/ /g, '-') });
+  await act(async () => { render(<TherapistProfilePage params={params} />); });
+  await screen.findByRole('button', { name: '10:00 AM' });
+}
+
+const option = (minutes) => screen.getByRole('button', { name: new RegExp(`^Individual Session \\(${minutes} min\\)`) });
+const bookButton = () => screen.getByRole('button', { name: /^(Book |Booking)/ });
+const click = (el) => act(async () => { fireEvent.click(el); });
+const pickTime = async (time) => click(await screen.findByRole('button', { name: time }));
+
+const reserved = () => clientApi.reserveSlot.mock.calls.map(([body]) => body);
+const ordered = () => paymentApi.createPaymentOrder.mock.calls.map(([body]) => body);
+const nothingAsked = () => { expect(reserved()).toEqual([]); expect(ordered()).toEqual([]); expect(opened).toEqual([]); };
+const kindsAsked = () => slotsApi.answer.mock.calls.map(([, q]) => q.type);
+
+beforeEach(() => {
+  jest.useFakeTimers({
+    now: new Date(2026, 11, 8, 8, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+  });
+  jest.clearAllMocks();
+  localStorage.clear();
+  jest.spyOn(console, 'log').mockImplementation(() => {});
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  window.scrollTo = jest.fn();
+  opened = [];
+  window.Razorpay = function Razorpay(options) { return { on: jest.fn(), open: () => opened.push(options) }; };
+  availabilityApi.getPsychologistAvailabilityRange.mockResolvedValue({
+    success: true, data: { data: [{ date: TODAY, timeSlots: HOURLY.map((time) => ({ time, displayTime: time, available: true })), availableSlots: HOURLY.length }] },
+  });
+  slotsApi.answer.mockImplementation(async (id, { type }) => ({
+    ok: true, json: async () => ({ data: { days: [{ date: TODAY, slots: CUT[type].map((displayTime) => ({ displayTime })) }] } }),
+  }));
+  bookingApi.getGoogleCalendarBusyTimes.mockResolvedValue({ success: true, data: [] });
+  clientApi.getProfile.mockResolvedValue({ data: { first_name: 'Test', last_name: 'Client', phone_number: '+12025550101' } });
+  clientApi.reserveSlot.mockImplementation(async ({ package_id: id }) => {
+    const row = rowOf(id);
+    return { success: true, data: { clientId: 'c-1', price: row ? row.price : 1200, package: row } };
+  });
+  paymentApi.createPaymentOrder.mockImplementation(async (body) => ({
+    success: true, data: { keyId: 'rzp_test_x', orderId: 'order_1', amountInPaise: body.amount * 100 },
+  }));
+});
+afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
+
+describe("criterion 1 and 2: Dr Meera's consultations", () => {
+  test.each([
+    [15, M15, '10:25 AM', '10:25:00'],
+    [30, M30, '10:40 AM', '10:40:00'],
+  ])('%i minutes: her own package, at the price shown, at a time cut for that length', async (minutes, pack, time, sent) => {
+    await open(MEERA, [M15, M30]);
+    expect(option(15).textContent).toContain('₹900');
+    expect(option(30).textContent).toContain('₹1600');
+    await click(option(minutes));
+    await pickTime(time);
+    expect(kindsAsked()).toEqual([pack.package_type]);
+    expect(bookButton().textContent).toContain(`Book Individual Session (${minutes} min)`);
+    await click(bookButton());
+
+    await waitFor(() => expect(opened).toHaveLength(1));
+    expect(reserved()).toEqual([{ psychologist_id: MEERA.id, scheduled_date: TODAY, scheduled_time: sent, package_id: pack.id }]);
+    expect(ordered()).toEqual([expect.objectContaining({
+      psychologistId: MEERA.id, scheduledDate: TODAY, scheduledTime: sent, packageId: pack.id, amount: pack.price, sessionType: 'Individual Session',
+    })]);
+    expect(opened[0].amount).toBe(pack.price * 100);
+  });
+
+  test('the price changed since the page was opened: the price shown is what is sent, and koott-b refuses it', async () => {
+    await open(MEERA, [M15, M30]);
+    rowOf = () => ({ ...M15, price: 950 });
+    const message = 'Payment amount does not match selected package/session price. Please refresh and try again.';
+    paymentApi.createPaymentOrder.mockRejectedValue(new ApiError(message, { status: 400, code: 'PRICE_MISMATCH' }));
+    await click(option(15));
+    await pickTime('10:25 AM');
+    await click(bookButton());
+    await waitFor(() => expect(mockNotify.showError).toHaveBeenCalledWith(message, 'Booking Error'));
+    expect(ordered()).toEqual([expect.objectContaining({ packageId: M15.id, amount: 900 })]);
+    expect(opened).toEqual([]);
+  });
+
+  test('a time that this length does not start at is asked for again, not sent', async () => {
+    await open(MEERA, [M15, M30]);
+    await pickTime('11:00 AM'); // offered before a length was chosen
+    await click(option(15));
+    await screen.findByRole('button', { name: '10:25 AM' });
+    await click(bookButton());
+    expect(screen.getByText('Please select: Time')).toBeTruthy();
+    nothingAsked();
+  });
+
+  test('an hourly answer that comes late does not replace the times cut for the consultation', async () => {
+    const late = deferred();
+    const hourly = availabilityApi.getPsychologistAvailabilityRange.getMockImplementation();
+    await open(MEERA, [M15, M30]);
+    availabilityApi.getPsychologistAvailabilityRange.mockReturnValueOnce(late.promise);
+    // Next month and back: the last hourly answer is still on its way when the length is chosen.
+    const [, back, next] = [null, ...within(document.getElementById('calendar-section')).getAllByRole('button')];
+    await click(next);
+    availabilityApi.getPsychologistAvailabilityRange.mockReturnValueOnce(late.promise);
+    await click(back);
+    await click(option(15));
+    await click(await screen.findByText('8'));
+    await screen.findByRole('button', { name: '10:25 AM' });
+    await act(async () => { late.resolve(await hourly()); });
+    expect(screen.getByRole('button', { name: '10:25 AM' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '12:00 PM' })).toBeNull();
+  });
+});
+
+describe('criterion 3: a consultation that cannot be sold', () => {
+  const refused = () => {
+    expect(mockNotify.showError).toHaveBeenCalledTimes(1);
+    const [message, title, options] = mockNotify.showError.mock.calls[0];
+    expect([message, title]).toEqual([CANNOT_BOOK, 'Booking Error']);
+    render(options.actions);
+    expect(screen.getByRole('link', { name: /Chat with us/ }).getAttribute('href')).toContain('wa.me');
+    nothingAsked();
+  };
+
+  test.each([15, 30])('Dr Nikhil, %i minutes (one switched off, one missing): the message and chat, nothing asked', async (minutes) => {
+    await open(NIKHIL, [N15_OFF]);
+    expect(option(15).textContent).toContain('₹700');
+    expect(option(30).textContent).toContain('₹1300');
+    await click(option(minutes));
+    await pickTime('11:00 AM');
+    await click(bookButton());
+    refused();
+  });
+
+  test('he is refused before a date and time are asked for', async () => {
+    await open(NIKHIL, [N15_OFF]);
+    await click(option(15));
+    await click(bookButton());
+    refused();
+    expect(screen.queryByText(/Please select/)).toBeNull();
+  });
+
+  test('signed out: refused before an account is asked for', async () => {
+    await open(NIKHIL, [N15_OFF], { user: null });
+    await click(option(30));
+    await pickTime('11:00 AM');
+    await click(bookButton());
+    refused();
+    expect(screen.queryByRole('button', { name: 'Sign in now' })).toBeNull();
+    expect(localStorage.getItem('pendingBookingDetails')).toBeNull();
+  });
+
+  test.each([
+    ['the request failed', () => Promise.reject(new Error('offline'))],
+    ['koott-b answered an error', () => Promise.resolve({ success: false })],
+  ])('packages could not be read (%s): the prices of today, then the message', async (_, packagesOf) => {
+    await open(MEERA, packagesOf);
+    expect(option(15).textContent).toContain('₹850');
+    expect(option(30).textContent).toContain('₹1500');
+    await click(option(15));
+    await pickTime('11:00 AM');
+    await click(bookButton());
+    refused();
+  });
+
+  test('switched off since the page was opened: the slot check says so, and no order is made', async () => {
+    await open(MEERA, [M15, M30]);
+    rowOf = () => ({ ...M15, is_active: false });
+    await click(option(15));
+    await pickTime('10:25 AM');
+    await click(bookButton());
+    await waitFor(() => expect(mockNotify.showError).toHaveBeenCalledTimes(1));
+    expect(mockNotify.showError.mock.calls[0][0]).toBe(CANNOT_BOOK);
+    expect(ordered()).toEqual([]);
+  });
+});
+
+describe('packages still loading', () => {
+  test('chosen while loading: sold as the package once it has come', async () => {
+    const packages = deferred();
+    await open(MEERA, () => packages.promise);
+    await click(option(15));
+    await act(async () => { packages.resolve(answer([M15, M30])); });
+    expect(option(15).textContent).toContain('₹900');
+    await pickTime('10:25 AM');
+    await click(bookButton());
+    await waitFor(() => expect(ordered()).toHaveLength(1));
+    expect(ordered()[0]).toMatchObject({ packageId: M15.id, amount: 900 });
+  });
+
+  test('Book pressed while loading waits, then books at the price that was shown', async () => {
+    const packages = deferred();
+    await open(MEERA, () => packages.promise);
+    await click(option(15));
+    await pickTime('10:00 AM');
+    await click(bookButton());
+    nothingAsked();
+    expect(mockNotify.showError).not.toHaveBeenCalled();
+    await act(async () => { packages.resolve(answer([{ ...M15, price: 850 }, M30])); });
+    await waitFor(() => expect(ordered()).toHaveLength(1));
+    expect(ordered()[0]).toMatchObject({ packageId: M15.id, amount: 850 });
+  });
+
+  test('Book pressed while another price was shown: no order until the client has chosen at the real one', async () => {
+    const packages = deferred();
+    await open(MEERA, () => packages.promise);
+    expect(option(15).textContent).toContain('₹850');
+    await click(option(15));
+    await pickTime('10:00 AM');
+    await click(bookButton());
+    await act(async () => { packages.resolve(answer([M15, M30])); });
+    expect(await screen.findByText('Please select: Package')).toBeTruthy();
+    expect(option(15).textContent).toContain('₹900');
+    expect(mockNotify.showError).not.toHaveBeenCalled();
+    nothingAsked();
+    await click(option(15));
+    await pickTime('10:25 AM');
+    await click(bookButton());
+    await waitFor(() => expect(ordered()).toHaveLength(1));
+    expect(ordered()[0]).toMatchObject({ packageId: M15.id, amount: 900 });
+  });
+});
+
+describe('criterion 4: signing in', () => {
+  const signIn = async () => {
+    signedInAs(CLIENT);
+    await click(screen.getByRole('button', { name: 'Sign in now' }));
+  };
+  const chooseSignedOut = async () => {
+    await open(MEERA, [M15, M30], { user: null });
+    await click(option(30));
+    await pickTime('10:40 AM');
+    await click(bookButton());
+    nothingAsked();
+    return JSON.parse(localStorage.getItem('pendingBookingDetails'));
+  };
+  const bought30 = async () => {
+    await waitFor(() => expect(opened).toHaveLength(1), { timeout: 3000 });
+    expect(reserved()).toEqual([{ psychologist_id: MEERA.id, scheduled_date: TODAY, scheduled_time: '10:40:00', package_id: M30.id }]);
+    expect(ordered()).toEqual([expect.objectContaining({ packageId: M30.id, amount: 1600, scheduledTime: '10:40:00' })]);
+    expect(option(30).className).toContain('bg-[#f2fff1]');
+  };
+
+  test('the same consultation, time and price go on to payment', async () => {
+    const saved = await chooseSignedOut();
+    expect(saved).toMatchObject({ time: '10:40 AM', package: { id: M30.id, price: 1600, package_type: 'psychiatry_30' } });
+    await signIn();
+    await bought30();
+  });
+
+  test.each([
+    ['the old id and price', { id: 'individual-30', name: 'Individual Session (30 min)', price: 1500, session_count: 1, package_type: 'individual_30' }],
+    ['a package id that is gone', { ...M30, id: 'pkg-gone', price: 1400 }],
+  ])("saved with %s: matched to today's package", async (_, pack) => {
+    const saved = await chooseSignedOut();
+    localStorage.setItem('pendingBookingDetails', JSON.stringify({ ...saved, package: pack }));
+    await signIn();
+    await bought30();
+  });
+
+  test('a saved choice that matches nothing she offers must be made again', async () => {
+    const saved = await chooseSignedOut();
+    localStorage.setItem('pendingBookingDetails', JSON.stringify({ ...saved, package: { id: 'individual-45', price: 1, session_count: 1, package_type: 'individual_45' } }));
+    await signIn();
+    expect(await screen.findByText('Please select: Package', undefined, { timeout: 3000 })).toBeTruthy();
+    nothingAsked();
+  });
+});
+
+describe('criterion 5: everyone else as before', () => {
+  test("Asha's single session keeps its own id, and the server's price", async () => {
+    await open(ASHA, [A3]);
+    await click(screen.getByRole('button', { name: /^Individual Session\s*₹1200$/ }));
+    await pickTime('10:00 AM');
+    await click(bookButton());
+    await waitFor(() => expect(ordered()).toHaveLength(1));
+    expect(kindsAsked()).toEqual(['individual']);
+    expect(reserved()[0].package_id).toBe('individual');
+    expect(ordered()[0]).toMatchObject({ packageId: 'individual', amount: 1200, sessionType: 'Individual Session' });
+  });
+
+  test("Asha's three sessions", async () => {
+    await open(ASHA, [A3]);
+    await click(screen.getByRole('button', { name: /^Three sessions/ }));
+    await pickTime('10:00 AM');
+    await click(bookButton());
+    await waitFor(() => expect(ordered()).toHaveLength(1));
+    expect(reserved()[0].package_id).toBe(A3.id);
+    expect(ordered()[0]).toMatchObject({ packageId: A3.id, amount: 3300, sessionType: 'Package Session' });
+  });
+
+  test('a child specialist whose title says psychiatrist sells her own packages', async () => {
+    await open(LEELA, [L_INIT]);
+    expect(screen.queryByRole('button', { name: /15 min|30 min/ })).toBeNull();
+    await click(screen.getByRole('button', { name: /^Parent only/ }));
+    await pickTime('11:00 AM');
+    await click(bookButton());
+    await waitFor(() => expect(ordered()).toHaveLength(1));
+    expect(kindsAsked()).toEqual([]); // the hourly times, as before
+    expect(ordered()[0]).toMatchObject({ packageId: L_INIT.id, amount: 2500 });
+  });
+
+  test('a remaining session of a package already bought', async () => {
+    clientApi.getClientPackages.mockResolvedValue({ success: true, data: { clientPackages: [{ id: 'cp-1', package_type: 'psychiatry_15_package_3', total_sessions: 3, remaining_sessions: 2, purchased_at: '2026-12-01' }] } });
+    clientApi.bookRemainingSession.mockResolvedValue({ success: true });
+    await open(NIKHIL, [N15_OFF], { search: '?package_id=cp-1' });
+    await screen.findByText('Your Package');
+    await pickTime('10:25 AM');
+    await click(bookButton());
+    await waitFor(() => expect(clientApi.bookRemainingSession).toHaveBeenCalledWith({ psychologist_id: NIKHIL.id, scheduled_date: TODAY, scheduled_time: '10:25:00', package_id: 'cp-1' }));
+    nothingAsked();
+  });
+
+  test('the order of the options, and their words', async () => {
+    const pack = { id: 'pkg-m3', name: 'Three consultations', package_type: 'psychiatry_15_package_3', session_count: 3, price: 2400, is_active: true };
+    await open(MEERA, [M15, M30, pack]);
+    const words = within(document.getElementById('calendar-section')).getAllByRole('button').map((b) => b.textContent).filter((t) => t.includes('₹') || t.startsWith('Book'));
+    expect(words).toEqual(['Individual Session (15 min)₹900', 'Individual Session (30 min)₹1600', 'Three consultations (3 × 15 min)₹2400', 'Book Session']);
+  });
+});

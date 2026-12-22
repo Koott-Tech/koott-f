@@ -12,7 +12,7 @@
  * - Consider splitting into smaller components for better code splitting in future
  */
 
-import React, { useState, useEffect, Suspense, useMemo, useCallback, use } from 'react';
+import React, { useState, useEffect, useRef, Suspense, useMemo, useCallback, use } from 'react';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -38,6 +38,8 @@ import {
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
 import { chatToBookText, orderRefusal } from '@/lib/orderRefusal';
+import { consultationChoice, consultationPackage, consultationTypeOf } from '@/lib/consultations';
+import { ymd } from '@/lib/sessionSlots';
 import { Button } from '@/components/primitives/Button';
 // import QuickContactModal from '@/components/features/child-psychologist/QuickContactModal'; // Removed - contact details collected during signup
 
@@ -225,6 +227,18 @@ const createSlug = (name) => {
     .replace(/^-+|-+$/g, '');
 };
 
+const getDoctorDesignation = (doctor) => {
+  if (!doctor) return '';
+  return (
+    doctor.designation ||
+    doctor.speaciality ||
+    doctor.specialty ||
+    doctor.title ||
+    doctor.role ||
+    ''
+  );
+};
+
 // Separate component that uses route params
 const TherapistProfileContent = ({ slug, packageId }) => {
   const router = useRouter();
@@ -258,7 +272,10 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   
   // Package state
   const [packages, setPackages] = useState([]);
-  const [selectedPackage, setSelectedPackage] = useState(null);
+  const [chosenPackage, setSelectedPackage] = useState(null);
+  // The packages request made last: `rows` is null until it has answered ([] when it failed).
+  // A ref, so a booking that goes on after sign-in reads the packages of now.
+  const packagesRead = useRef({ rows: [], promise: null });
   const [loadingPackages, setLoadingPackages] = useState(false);
   const [detailsFetched, setDetailsFetched] = useState({});
   const [childSpecFuTiers, setChildSpecFuTiers] = useState({
@@ -271,6 +288,15 @@ const TherapistProfileContent = ({ slug, packageId }) => {
     selectedDoctor?.specialist_category === 'child_specialist' ||
     (!!selectedDoctor?.child_specialist_pricing?.initial &&
       selectedDoctor?.specialist_category !== 'better_parent');
+  // A psychiatrist's 15 and 30 minute options are the therapist's own packages
+  // (lib/consultations): the state only says which was chosen, and its id and price follow
+  // the packages.
+  const sellsConsultations = !isChildSpecialistDoctor
+    && getDoctorDesignation(selectedDoctor).toLowerCase().includes('psychiatrist');
+  const chosenConsultation = sellsConsultations ? consultationTypeOf(chosenPackage) : null;
+  const selectedPackage = chosenConsultation
+    ? consultationChoice(selectedDoctor, packages, chosenConsultation)
+    : chosenPackage;
   const childSpecInitPackages = useMemo(() => {
     const init = packages.filter((p) => p.package_type?.startsWith('cs_init_'));
     const rank = (pkg) => {
@@ -362,19 +388,28 @@ const TherapistProfileContent = ({ slug, packageId }) => {
 
   // Fetch psychologist packages
   const fetchPsychologistPackages = async (psychologistId) => {
+    const read = { rows: null };
+    read.promise = new Promise((resolve) => { read.settle = resolve; });
+    packagesRead.current = read;
+    const keep = (rows) => {
+      read.rows = rows;
+      read.settle();
+      // An older request that answers after a newer one changes nothing.
+      if (packagesRead.current === read || !packagesRead.current.rows) setPackages(rows);
+    };
     try {
       setLoadingPackages(true);
       const response = await publicApi.therapists.packagesOf(psychologistId);
       if (response.success) {
-        setPackages(response.data.packages || []);
+        keep(response.data.packages || []);
         console.log('📦 Packages loaded:', response.data.packages);
       } else {
         console.error('Failed to fetch packages:', response);
-        setPackages([]);
+        keep([]);
       }
     } catch (error) {
       console.error('Error fetching packages:', error);
-      setPackages([]);
+      keep([]);
     } finally {
       setLoadingPackages(false);
     }
@@ -386,7 +421,9 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   const slotPackageType = isBookingRemaining ? clientPackage?.package_type : selectedPackage?.package_type;
 
   // Recut the calendar when that package — and so the session length — changes.
+  const slotTypeNow = useRef(slotPackageType);
   useEffect(() => {
+    slotTypeNow.current = slotPackageType;
     if (selectedDoctor) fetchPsychologistAvailability(selectedDoctor.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slotPackageType]);
@@ -395,6 +432,10 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   // When called from therapist profile, we pass withSync=true so backend
   // runs a Google Calendar sync for this psychologist before computing availability.
   const fetchPsychologistAvailability = async (psychologistId, baseDate = null) => {
+    // The hourly times can take seconds (a calendar sync). Once a consultation is chosen, an
+    // answer asked for before that must not replace the times cut for its length.
+    const isOutdated = () => slotTypeNow.current !== slotPackageType
+      && /^psychiatry_(15|30)$/.test(slotTypeNow.current || '');
     try {
       setLoadingAvailability(true);
 
@@ -436,6 +477,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         const res = await slotsApi.answer(psychologistId, { startDate, endDate, type: kind });
         if (!res.ok) throw new Error(`Slots request failed (${res.status})`);
         const json = await res.json();
+        if (isOutdated()) return;
         const availabilityObject = {};
         ((json?.data ?? json)?.days || []).forEach((day) => {
           const timeSlots = (day.slots || []).map((s) => ({ time: s.displayTime, displayTime: s.displayTime, available: true }));
@@ -458,6 +500,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         endDate,
         true // withSync
       );
+      if (isOutdated()) return;
       
       // Log for debugging
       console.log('📅 Fetched availability for', psychologistId, 'from', startDate, 'to', endDate);
@@ -491,9 +534,9 @@ const TherapistProfileContent = ({ slug, packageId }) => {
     } catch (error) {
       console.error('Error fetching psychologist availability:', error);
       // Set default availability if API fails
-      setPsychologistAvailability({});
+      if (!isOutdated()) setPsychologistAvailability({});
     } finally {
-      setLoadingAvailability(false);
+      if (!isOutdated()) setLoadingAvailability(false);
     }
   };
 
@@ -833,18 +876,6 @@ const TherapistProfileContent = ({ slug, packageId }) => {
     );
   };
 
-  const getDoctorDesignation = (doctor) => {
-    if (!doctor) return '';
-    return (
-      doctor.designation ||
-      doctor.speaciality ||
-      doctor.specialty ||
-      doctor.title ||
-      doctor.role ||
-      ''
-    );
-  };
-
   // Primary personality trait chip text (from admin dashboard)
   const getPrimaryTrait = (doctor) => {
     if (!doctor) return null;
@@ -1042,7 +1073,32 @@ const TherapistProfileContent = ({ slug, packageId }) => {
     return cleaned || 'Session';
   };
 
-  const handleBookSession = async () => {
+  /** The "can't be booked online" message, with a way to chat. */
+  const showCannotBookOnline = (message) => showError(message, 'Booking Error', {
+    duration: 0,
+    actions: (
+      <Button kind="quiet" iconStart="message-circle-01" href={whatsappUrl(chatToBookText())} target="_blank" rel="noopener noreferrer">
+        Chat with us
+      </Button>
+    ),
+  });
+
+  /** Does the calendar on screen offer this time? */
+  const isTimeOffered = (date, time) => (psychologistAvailability[ymd(date)]?.timeSlots || [])
+    .some((slot) => slot.available && formatSlotDisplayTime(slot) === time);
+
+  /** The package that sells this consultation, from the packages read last; null when none does. */
+  const packageForConsultation = async (consultation) => {
+    if (!packagesRead.current.rows) {
+      setIsBooking(true);
+      while (!packagesRead.current.rows) await packagesRead.current.promise;
+      setIsBooking(false);
+    }
+    return consultationPackage(packagesRead.current.rows, consultation);
+  };
+
+  /** `restored`: a psychiatrist's choice saved before signing in, { consultation } or { lost: true }. */
+  const handleBookSession = async (restored = null) => {
     // Prevent duplicate calls while booking is in progress
     if (isBooking) {
       console.log('⚠️ Booking already in progress, ignoring duplicate call');
@@ -1059,11 +1115,33 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       isBookingRemaining
     });
     
+    // A consultation is sold as the therapist's own package. With none, it is stopped here,
+    // before a time, an account, a slot or an order is asked for.
+    const consultation = isBookingRemaining || !sellsConsultations || restored?.lost
+      ? null
+      : restored?.consultation || chosenConsultation;
+    const toBook = consultation ? await packageForConsultation(consultation) : selectedPackage;
+    if (consultation && !toBook) {
+      setMissingFields([]);
+      setPendingBookingAfterAuth(false);
+      showCannotBookOnline(orderRefusal({ code: 'PRICE_NOT_SET' }).message);
+      return;
+    }
+
     // Check for missing fields FIRST (regardless of authentication)
     const missing = [];
     if (!selectedDate) missing.push('Date');
-    if (!selectedTime) missing.push('Time');
-    if (!isBookingRemaining && !selectedPackage) missing.push('Package');
+    // A time picked before the calendar was cut for the consultation's length may no longer be
+    // on screen: it is asked for again.
+    const timeGone = consultation && selectedDate && selectedTime && !isTimeOffered(selectedDate, selectedTime);
+    if (timeGone) setSelectedTime(null);
+    if (!selectedTime || timeGone) missing.push('Time');
+    // Book pressed while the packages were loading, and they have another price than the one on
+    // screen then: the client chooses again, at the price now shown.
+    const priceMoved = consultation
+      && Number(toBook.price) !== Number(consultationChoice(selectedDoctor, packages, consultation).price);
+    if (priceMoved || restored?.lost) setSelectedPackage(null);
+    if (!isBookingRemaining && (!selectedPackage || priceMoved || restored?.lost)) missing.push('Package');
     
     // If ANY fields are missing, show message above button and return (don't show popup)
     if (missing.length > 0) {
@@ -1099,11 +1177,11 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         } : null,
         time: selectedTime,
         package: selectedPackage ? {
-          id: selectedPackage.id,
+          id: toBook.id,
           name: selectedPackage.name,
-          price: selectedPackage.price,
-          session_count: selectedPackage.session_count,
-          package_type: selectedPackage.package_type
+          price: toBook.price,
+          session_count: toBook.session_count,
+          package_type: toBook.package_type
         } : null,
         doctorId: selectedDoctor?.id,
         isBookingRemaining: isBookingRemaining,
@@ -1281,7 +1359,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
           psychologist_id: selectedDoctor.id,
           scheduled_date: scheduledDate,
           scheduled_time: scheduledTime,
-          package_id: selectedPackage.id
+          package_id: toBook.id
         };
 
         // Run slot reservation and calendar check in parallel
@@ -1346,10 +1424,19 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         return;
       }
 
+      // The slot answer has the package as it is now: switched off since this page read it.
+      if (consultation && slotReservation.data.package?.is_active === false) {
+        setPendingBookingAfterAuth(false);
+        showCannotBookOnline(orderRefusal({ code: 'PRICE_NOT_SET' }).message);
+        return;
+      }
+
       // Create payment order for new package booking
       const clientId = slotReservation.data.clientId;
-      const amount = slotReservation.data.price;
-      const sessionType = selectedPackage.session_count > 1 ? 'Package Session' : 'Individual Session';
+      // A consultation is ordered at the price this page showed, as /book does: koott-b refuses
+      // it (PRICE_MISMATCH, below) when the package costs something else by now.
+      const amount = consultation ? Number(toBook.price) : slotReservation.data.price;
+      const sessionType = toBook.session_count > 1 ? 'Package Session' : 'Individual Session';
 
       // Debug logging
       console.log('🔍 Payment Debug Info:', {
@@ -1358,7 +1445,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         psychologistId: selectedDoctor.id,
         clientId: clientId,
         amount,
-        packageId: selectedPackage.id,
+        packageId: toBook.id,
         sessionType,
         clientName: `${clientProfile?.first_name || ''} ${clientProfile?.last_name || ''}`,
         clientEmail: user?.email,
@@ -1374,7 +1461,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         psychologistId: selectedDoctor.id,
         clientId: clientId,
         amount: amount,
-        packageId: selectedPackage.id,
+        packageId: toBook.id,
         sessionType: sessionType,
         clientName: `${clientProfile?.first_name || ''} ${clientProfile?.last_name || ''}`,
         clientEmail: user?.email || clientProfile?.email || `${clientId}@placeholder.koott.in`,
@@ -1525,14 +1612,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       const refusal = orderRefusal(error);
       if (refusal) {
         if (refusal.action === 'chat') {
-          showError(refusal.message, 'Booking Error', {
-            duration: 0,
-            actions: (
-              <Button kind="quiet" iconStart="message-circle-01" href={whatsappUrl(chatToBookText())} target="_blank" rel="noopener noreferrer">
-                Chat with us
-              </Button>
-            ),
-          });
+          showCannotBookOnline(refusal.message);
         } else if (refusal.action === 'pickTime') {
           showWarning(refusal.message, 'Slot Unavailable');
           if (selectedDoctor) fetchPsychologistAvailability(selectedDoctor.id);
@@ -2691,21 +2771,12 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                       <>
                         <button
                           onClick={() => {
-                            const price15 = selectedDoctor.psychiatrist_15min_price || selectedDoctor.price;
-                            setSelectedPackage({
-                              id: 'individual-15',
-                              name: 'Individual Session (15 min)',
-                              description: 'One 15-minute psychiatrist session',
-                              session_count: 1,
-                              price: price15,
-                              package_type: 'individual_15',
-                              discount_percentage: 0
-                            });
-                            setSelectedPrice(price15);
+                            setSelectedPackage({ consultation: 'psychiatry_15' });
+                            setSelectedPrice(consultationChoice(selectedDoctor, packages, 'psychiatry_15').price);
                             setMissingFields(prev => prev.filter(f => f !== 'Package'));
                           }}
                           className={`p-2 rounded-lg border text-sm transition duration-200 w-full text-left ${
-                            selectedPackage?.id === 'individual-15'
+                            chosenConsultation === 'psychiatry_15'
                               ? 'border-[#025545] bg-[#f2fff1] text-[#025545] shadow-md' 
                               : 'border-gray-300 hover:border-[#025545] text-gray-700 hover:shadow-sm'
                           }`}
@@ -2715,28 +2786,19 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                               <span className="font-semibold text-sm">Individual Session (15 min)</span>
                             </div>
                             <span className="font-bold text-base">
-                              ₹{selectedDoctor.psychiatrist_15min_price || selectedDoctor.price}
+                              ₹{consultationChoice(selectedDoctor, packages, 'psychiatry_15').price}
                             </span>
                           </div>
                         </button>
 
                         <button
                           onClick={() => {
-                            const price30 = selectedDoctor.psychiatrist_30min_price || selectedDoctor.price;
-                            setSelectedPackage({
-                              id: 'individual-30',
-                              name: 'Individual Session (30 min)',
-                              description: 'One 30-minute psychiatrist session',
-                              session_count: 1,
-                              price: price30,
-                              package_type: 'individual_30',
-                              discount_percentage: 0
-                            });
-                            setSelectedPrice(price30);
+                            setSelectedPackage({ consultation: 'psychiatry_30' });
+                            setSelectedPrice(consultationChoice(selectedDoctor, packages, 'psychiatry_30').price);
                             setMissingFields(prev => prev.filter(f => f !== 'Package'));
                           }}
                           className={`mt-1 p-2 rounded-lg border text-sm transition duration-200 w-full text-left ${
-                            selectedPackage?.id === 'individual-30'
+                            chosenConsultation === 'psychiatry_30'
                               ? 'border-[#025545] bg-[#f2fff1] text-[#025545] shadow-md' 
                               : 'border-gray-300 hover:border-[#025545] text-gray-700 hover:shadow-sm'
                           }`}
@@ -2746,7 +2808,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                               <span className="font-semibold text-sm">Individual Session (30 min)</span>
                             </div>
                             <span className="font-bold text-base">
-                              ₹{selectedDoctor.psychiatrist_30min_price || selectedDoctor.price}
+                              ₹{consultationChoice(selectedDoctor, packages, 'psychiatry_30').price}
                             </span>
                           </div>
                         </button>
@@ -2858,7 +2920,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
 
               {/* Book Button */}
               <button 
-                onClick={handleBookSession}
+                onClick={() => handleBookSession()}
                 disabled={isBooking}
                 className={`w-full mt-4 py-2 px-4 rounded-lg font-semibold transition-colors duration-200 text-sm ${
                   isBooking
@@ -3000,8 +3062,19 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                   if (bookingDetails.time) {
                     setSelectedTime(bookingDetails.time);
                   }
-                  // Restore package
-                  if (bookingDetails.package) {
+                  // Restore package. A psychiatrist's consultation is matched by its type to the
+                  // packages of today, never sold by the id or price that was saved; a saved
+                  // choice this page does not offer has to be made again.
+                  let restored = null;
+                  if (bookingDetails.package && sellsConsultations && !bookingDetails.isBookingRemaining) {
+                    const consultation = consultationTypeOf(bookingDetails.package);
+                    const { rows } = packagesRead.current;
+                    if (consultation) restored = { consultation };
+                    else if (rows && !rows.some((p) => p.id === bookingDetails.package.id)) restored = { lost: true };
+                  }
+                  if (restored) {
+                    setSelectedPackage(restored.lost ? null : restored);
+                  } else if (bookingDetails.package) {
                     setSelectedPackage(bookingDetails.package);
                     setSelectedPrice(bookingDetails.package.price);
                   }
@@ -3110,7 +3183,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                         // Temporarily bypass auth checks since we know auth is in localStorage
                         // The API calls will work because lib/api/session reads from localStorage
                         console.log('🚀 Proceeding with booking - auth is in localStorage');
-                        handleBookSession();
+                        handleBookSession(restored);
             }, 300);
                     } else if (contextAuthReady) {
                       // Context is ready, proceed immediately
@@ -3121,7 +3194,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
                       // Modal already closed, proceed with booking
                       setTimeout(() => {
                         console.log('🚀 Calling handleBookSession...');
-                        handleBookSession();
+                        handleBookSession(restored);
                       }, 200);
                     } else if (attempts >= maxAttempts) {
                       clearInterval(checkAuth);
