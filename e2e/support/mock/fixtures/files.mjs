@@ -8,7 +8,8 @@
 //   proxyToFiles()    GET /images/<session-attachments|manual-bookings>/:key → 308 to
 //                     /api/files/<bucket>/<key> (relative), no file, private, no-store:
 //                     how a link stored before 11.2 still opens.
-// Public buckets stay unmocked on /images, as before.
+//   e2ePicture()      GET /images/static-files/e2e.png → that PNG, the one public picture here
+//                     (npm run check:image, story 1.3). Others stay unmocked, as before.
 
 import { sessionUserOf } from '../session.mjs';
 
@@ -51,3 +52,7 @@ export function openFile(ctx) {
 /** GET /images/session-attachments/:key and /images/manual-bookings/:key */
 export const proxyToFiles = (bucket) => (ctx) =>
   ctx.raw(308, null, { Location: `/api/files/${bucket}/${encodeURIComponent(ctx.params.key)}`, ...NO_STORE });
+
+/** GET /images/static-files/e2e.png */
+export const e2ePicture = (ctx) =>
+  ctx.raw(200, SIGNED_FILE_PNG, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });

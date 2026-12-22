@@ -47,6 +47,8 @@ export interface RequestOptions {
   /** Default `'include'` in the browser (the session cookie goes along, lib/api/session). */
   credentials?: RequestCredentials;
   keepalive?: boolean;
+  /** 'manual': a redirect is the answer and is not followed (lib/api/images). */
+  redirect?: RequestRedirect;
   signal?: AbortSignal;
   /** ms before the call is given up; 'auto' = the per-endpoint table ('app' default). */
   timeout?: number | 'auto' | null;
@@ -297,6 +299,7 @@ function prepare(path: string, o: RequestOptions, profile: Profile): Prepared {
   const credentials = o.credentials ?? requestCredentials();
   if (credentials) init.credentials = credentials;
   if (o.keepalive) init.keepalive = o.keepalive;
+  if (o.redirect) init.redirect = o.redirect;
   if (o.next) init.next = o.next;
   return { url, init };
 }

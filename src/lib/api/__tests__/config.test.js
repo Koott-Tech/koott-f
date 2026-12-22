@@ -1,7 +1,7 @@
 // lib/api/config is the one reader of NEXT_PUBLIC_API_URL / API_INTERNAL_URL
 // (AD-7, story 1.2): no fallback, a message naming the setting when it is missing.
 import {
-  MISSING_API_URL, apiBase, apiOrigin, assertApiConfig, imagesRewriteDestination, internalApiBase, publicApiBase,
+  MISSING_API_URL, apiBase, apiOrigin, assertApiConfig, internalApiBase, publicApiBase,
 } from '@/lib/api/config';
 
 const ENV = { ...process.env };
@@ -19,7 +19,7 @@ describe('lib/api/config', () => {
   it('has no fallback address', () => {
     delete process.env.NEXT_PUBLIC_API_URL;
     expect(() => apiOrigin()).toThrow();
-    expect(() => imagesRewriteDestination()).toThrow();
+    expect(() => apiBase()).toThrow();
   });
 
   it('gives the base without a trailing slash, and the host without /api', () => {
@@ -36,13 +36,6 @@ describe('lib/api/config', () => {
     expect(apiBase()).toBe('http://127.0.0.1:5001/api');
     process.env.NEXT_PHASE = 'phase-production-build';
     expect(apiBase()).toBe('https://api.koott.test/api');
-  });
-
-  it('points the /api/images rewrite at the internal base when set, else the public one', () => {
-    process.env.NEXT_PUBLIC_API_URL = 'https://api.koott.test/api';
-    expect(imagesRewriteDestination()).toBe('https://api.koott.test/api/images/:path*');
-    process.env.API_INTERNAL_URL = 'http://127.0.0.1:5001/api';
-    expect(imagesRewriteDestination()).toBe('http://127.0.0.1:5001/api/images/:path*');
   });
 });
 
@@ -62,11 +55,21 @@ describe('next.config.mjs', () => {
     }
   });
 
-  it('takes the /api/images target from lib/api/config', () => {
-    const out = run(
-      { NEXT_PUBLIC_API_URL: 'https://api.koott.test/api' },
-      "const m = await import('./next.config.mjs'); const r = await m.default('phase-production-build').rewrites(); console.log(JSON.stringify(r[0]));",
-    );
-    expect(JSON.parse(out)).toEqual({ source: '/api/images/:path*', destination: 'https://api.koott.test/api/images/:path*' });
+  const configOf = (env) => JSON.parse(run(
+    { NEXT_PUBLIC_API_URL: 'https://api.koott.test/api', API_INTERNAL_URL: 'http://api.internal.test:5001/api', ...env },
+    `const m = await import('./next.config.mjs'); const c = m.default('phase-production-build');
+     console.log(JSON.stringify({ rewrites: await c.rewrites(), output: c.output, cacheHandler: c.cacheHandler, memory: c.cacheMaxMemorySize, flush: c.experimental?.isrFlushToDisk, distDir: c.distDir, images: c.images.remotePatterns }));`,
+  ));
+
+  // Story 1.3: a rewrite's target is written into the build, so an image would keep calling
+  // the API of the place it was built in. /api/images is a route (lib/api/images) instead.
+  it('no rewrite points at koott-b', () => {
+    const { rewrites } = configOf({});
+    expect(rewrites.map((r) => r.source)).toEqual(['/posthog/:path*']);
+    expect(JSON.stringify(rewrites)).not.toMatch(/koott\.test|internal\.test/);
+  });
+
+  it('next/image fetches from no Supabase project', () => {
+    expect(configOf({}).images.map((p) => p.hostname).filter((h) => /supabase/.test(h))).toEqual([]);
   });
 });

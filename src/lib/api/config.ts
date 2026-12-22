@@ -8,9 +8,11 @@
  *                        (next.config.mjs calls assertApiConfig()).
  *   API_INTERNAL_URL     optional, server only. The same base as seen from the
  *                        Next server (e.g. http://127.0.0.1:5001/api), used for
- *                        server-side calls and the /api/images rewrite. Never
- *                        during `next build`: the prerendered pages must hold the
- *                        data of the API the browser will call.
+ *                        server-side calls, the pictures under /api/images
+ *                        included (lib/api/images). Read when the server runs, so
+ *                        one container image works beside any API. Never during
+ *                        `next build`: the prerendered pages must hold the data of
+ *                        the API the browser will call.
  *
  * Nothing else may read these (lint rule koott/one-api-client). This file is
  * imported by next.config.mjs as well, so it uses plain, erasable TypeScript and
@@ -22,7 +24,7 @@ export const INTERNAL_URL_NAME = 'API_INTERNAL_URL';
 
 export const MISSING_API_URL =
   `${API_URL_NAME} is not set. It is the koott-b API base including /api ` +
-  '(for example https://api.koott.in/api, or http://localhost:5001/api on a laptop). ' +
+  '(for example https://api.example.com/api). ' +
   'There is no fallback: set it in the environment or .env.local.';
 
 const trimSlash = (value: string): string => value.trim().replace(/\/+$/, '');
@@ -51,13 +53,6 @@ export function apiBase(): string {
 /** The API host without `/api` (for dns-prefetch / preconnect). */
 export function apiOrigin(): string {
   return publicApiBase().replace(/\/api$/, '');
-}
-
-/** Destination of the /api/images/:path* rewrite in next.config.mjs. */
-export function imagesRewriteDestination(): string {
-  const value = process.env.API_INTERNAL_URL;
-  const base = value && value.trim() ? trimSlash(value) : publicApiBase();
-  return `${base}/images/:path*`;
 }
 
 /**

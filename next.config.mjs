@@ -1,6 +1,6 @@
 import { PHASE_TEST } from 'next/constants.js';
 import { platformWarnings, platforms } from './src/analytics/platforms/index.ts';
-import { assertApiConfig, imagesRewriteDestination } from './src/lib/api/config.ts';
+import { assertApiConfig } from './src/lib/api/config.ts';
 import { cspHeaders } from './src/lib/security/csp.ts';
 
 // Search engines are kept out until launch. Set NEXT_PUBLIC_ALLOW_INDEXING=true on the
@@ -344,13 +344,9 @@ const nextConfig = {
   // Rewrite analytics requests to bypass ad blockers
   // These proxies make analytics requests appear as first-party requests (bypasses ad blockers)
   async rewrites() {
-    // Proxy /api/images to Express so next/image and relative /api/images/* URLs work in
-    // dev/prod. The target comes from lib/api/config (API_INTERNAL_URL, else NEXT_PUBLIC_API_URL).
+    // /api/images is not here: a rewrite's target is fixed by the build, and the server that
+    // runs must reach the API beside it (src/app/api/images, story 1.3).
     return [
-      {
-        source: '/api/images/:path*',
-        destination: imagesRewriteDestination(),
-      },
       {
         source: '/posthog/:path*',
         destination: 'https://us.i.posthog.com/:path*',
