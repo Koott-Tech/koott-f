@@ -3,8 +3,12 @@
 /**
  * Payouts → Mark as Paid → "Preview receipt & send".
  * Builds the therapist's payout receipt from exactly the sessions being paid, on the same
- * letterhead PDF as Finance → Receipts, shows the numbers and the PDF, and on confirm emails
- * it and marks the payout as paid. Nothing is sent or saved before the confirm button.
+ * letterhead PDF as Finance → Receipts, shows the numbers and the PDF, and on confirm marks
+ * the payout as paid and then emails it. Nothing is sent or saved before the confirm button.
+ *
+ * The order matters: a therapist must never hold a receipt for a payout that was refused.
+ * Once it is marked (`paid`), this step can only send: it never marks again. The receipt goes
+ * out only when its figures are the ones koott-b saved.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiAlertLine, RiPrinterLine, RiRefreshLine, RiSendPlaneLine } from '@remixicon/react';
@@ -21,20 +25,27 @@ import { FIELD_SM } from '@/components/admin/kit/pageUi';
 import { Button } from '@/components/board/base/buttons/button';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/board/base/modal/modal';
 import { Spinner } from '@/components/board/base/spinner/spinner';
+import { receiptFigures, receiptMatches } from '@/lib/payouts';
 import { cx } from '@/lib/board/cx';
 
 const inr = (n) => `₹${fmtReceipt(n, { decimals: false })}`;
 const fmtDay = (ymd) => new Date(`${ymd}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-export default function PayoutReceiptPreview({ payout, sessions, period, payoutAmount, emailed, onBack, onClose, onConfirm }) {
+const figure = (n) => (n == null || n === '' ? 'not given' : `₹${fmtReceipt(n)}`);
+const inWords = (f) => `${f?.session_count ?? 'no number of'} ${f?.session_count === 1 ? 'session' : 'sessions'}, ${figure(f?.total_doctor_wallet)} before TDS, TDS ${figure(f?.tds_amount)}, paid ${figure(f?.net_payout)}`;
+
+/**
+ * onMark() → { ok, paid (koott-b's answer), message }. onSent(paid): all done. onUnsent(message):
+ * marked as paid, the receipt not sent, this step over.
+ */
+export default function PayoutReceiptPreview({ payout, sessions, period, payoutAmount, receiptNo, onBack, onClose, onMark, onSent, onUnsent }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [pdfUrl, setPdfUrl] = useState('');
   const [rendering, setRendering] = useState(false);
   const [busy, setBusy] = useState('');
   const urlRef = useRef('');
-  // The receipt that has already gone out: another try marks as paid without a second e-mail.
-  const [emailedNo, setEmailedNo] = useState(emailed?.receiptNo || '');
+  const [paid, setPaid] = useState(null); // koott-b's answer once the payout is marked as paid
   const sendingRef = useRef(false);
 
   const render = useCallback(async (d) => {
@@ -60,11 +71,11 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
           financeApi,
           psychologistId: payout.psychologist_id,
           sessions,
-          receiptNo: emailed?.receiptNo,
+          receiptNo,
           doctor: payout.psychologist ? { first_name: payout.psychologist.first_name, last_name: payout.psychologist.last_name, ...(payout.psychologist.email ? { email: payout.psychologist.email } : {}) } : undefined,
         });
         if (!live) return;
-        const fixed = { ...built, ...(emailed ? { recipientEmail: emailed.to } : {}), tdsPercent: '10' }; // TDS on therapist payouts is fixed at 10%
+        const fixed = { ...built, tdsPercent: '10' }; // TDS on therapist payouts is fixed at 10%
         setData(fixed);
         render(fixed);
       } catch (e) {
@@ -72,7 +83,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
       }
     })();
     return () => { live = false; if (urlRef.current) URL.revokeObjectURL(urlRef.current); };
-  }, [payout, sessions, emailed, render]);
+  }, [payout, sessions, receiptNo, render]);
 
   const t = data ? payoutReceiptTotals(data) : null;
   const mismatch = t && payoutAmount != null && Math.abs(t.subtotal - Number(payoutAmount)) >= 1;
@@ -90,31 +101,46 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
     if (!data || !emailOk || sendingRef.current) return;
     sendingRef.current = true;
     setError('');
-    let sent = emailedNo;
+    let settled = paid;
     try {
-      if (!sent) {
+      // Drawn first: a receipt that can't be made must not leave a payout marked without one.
+      setBusy(settled ? 'Sending receipt…' : 'Marking as paid…');
+      const bytes = await generatePayoutReceiptPDF(data);
+      if (!settled) {
+        const marked = await onMark();
+        if (!marked.ok) { setError(marked.message); return; }
+        settled = marked.paid;
+        const stated = receiptFigures({ count: sessions.length, subtotal: t.subtotal, tdsPercent: t.tdsPercent });
+        if (!receiptMatches(stated, settled)) {
+          onUnsent(`The payout is marked as paid; do not mark it again. The receipt was not sent, because its amounts differ from what was saved. On the receipt: ${inWords(stated)}. Saved: ${inWords(settled)}.`);
+          return;
+        }
+        setPaid(settled);
         setBusy('Sending receipt…');
-        const bytes = await generatePayoutReceiptPDF(data);
-        await financeApi.sendReceiptEmail({
-          to: String(data.recipientEmail).trim(),
-          recipientName: data.name,
-          template: 'payoutReceipt',
-          receiptNo: data.receiptNo,
-          fileName,
-          pdfBase64: pdfBytesToBase64(bytes),
-        });
-        sent = data.receiptNo;
-        setEmailedNo(sent);
       }
-      setBusy('Marking as paid…');
-      const { ok, message } = await onConfirm({ receiptNo: sent, emailedTo: data.recipientEmail });
-      if (!ok) setError(`The receipt was emailed to ${data.recipientEmail}, but marking as paid failed: ${message} Try again here; the receipt is not sent twice.`);
+      const mail = await financeApi.sendReceiptEmail({
+        to: String(data.recipientEmail).trim(),
+        recipientName: data.name,
+        template: 'payoutReceipt',
+        receiptNo: data.receiptNo,
+        fileName,
+        pdfBase64: pdfBytesToBase64(bytes),
+      });
+      if (mail?.success === false) throw new Error(mail.message || 'email failed');
+      onSent(settled);
     } catch (e) {
-      setError(`Receipt not sent, nothing marked as paid: ${e?.message || 'email failed'}`);
+      if (!settled) setError(`Receipt not sent, nothing marked as paid: ${e?.message || 'the receipt could not be made'}`);
+      else if (e?.status === 0) setError('The payout is marked as paid. No answer came back for the receipt, so it may or may not have been sent. You can send it again here.');
+      else setError(`The payout is marked as paid, but the receipt was not sent: ${e?.message || 'email failed'}. You can send it again here.`);
     } finally {
       sendingRef.current = false;
       setBusy('');
     }
+  };
+
+  const close = () => {
+    if (!paid) onClose();
+    else onUnsent(`The payout is marked as paid, but its receipt was not sent from here. You can still send it from Finance → Receipts: use receipt no. ${data.receiptNo} and enter its rows by hand (${inr(t.subtotal)} before TDS), because sessions already paid are not filled in there.`);
   };
 
   const row = 'flex justify-between gap-3';
@@ -123,13 +149,13 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
   return (
     <Modal
       isOpen
-      onOpenChange={(open) => { if (!open && !busy) onClose(); }}
+      onOpenChange={(open) => { if (!open && !busy) close(); }}
       isDismissable={!busy}
       size="xl"
       aria-label="Payout receipt preview"
       className="max-h-[94vh]"
     >
-      <ModalHeader title="Payout receipt" description="Check the numbers. Nothing is sent or marked as paid until you confirm." />
+      <ModalHeader title="Payout receipt" description={paid ? 'The payout is marked as paid. Only the receipt is still to be sent.' : 'Check the numbers. Nothing is sent or marked as paid until you confirm.'} />
       <ModalBody>
         <div className="grid grid-cols-1 gap-5 py-2 lg:grid-cols-2 [&>*]:min-w-0">
           {!data && !error && (
@@ -142,7 +168,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
               <div className="flex flex-col gap-1.5 rounded-lg border border-separator-border p-3">
                 <div className={row}><span className={key}>To</span><span className="text-right font-medium">{data.name}<span className="block text-caption-1-regular text-text-secondary">{data.designation} · {data.location}</span></span></div>
                 <label className={cx(row, 'items-center')}><span className={cx(key, 'shrink-0')}>Email to</span>
-                  <input type="email" value={data.recipientEmail} disabled={!!emailedNo} onChange={(e) => setData({ ...data, recipientEmail: e.target.value, email: e.target.value })} aria-invalid={!emailOk || undefined} className={cx(FIELD_SM, 'w-full min-w-0 max-w-[16rem]', !emailOk && 'ring-status-rose-text')} />
+                  <input type="email" value={data.recipientEmail} onChange={(e) => setData({ ...data, recipientEmail: e.target.value, email: e.target.value })} aria-invalid={!emailOk || undefined} className={cx(FIELD_SM, 'w-full min-w-0 max-w-[16rem]', !emailOk && 'ring-status-rose-text')} />
                 </label>
                 <div className={row}><span className={key}>Receipt no.</span><span className="font-mono">{data.receiptNo}</span></div>
                 <div className={row}><span className={key}>Date</span><span>{data.date}</span></div>
@@ -191,10 +217,10 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
         </div>
       </ModalBody>
       <ModalFooter>
-        <Button variant="secondary" onClick={onBack} disabled={!!busy}>Back</Button>
+        <Button variant="secondary" onClick={paid ? close : onBack} disabled={!!busy}>{paid ? 'Close' : 'Back'}</Button>
         <Button variant="secondary" leadingIcon={RiPrinterLine} onClick={print} disabled={!pdfUrl || !!busy}>Print</Button>
         <Button leadingIcon={busy ? Spinner : RiSendPlaneLine} onClick={confirm} disabled={!data || !emailOk || !!busy || !t?.rows.length}>
-          {busy || (emailedNo ? 'Mark as paid' : <>Send receipt &amp; mark as paid</>)}
+          {busy || (paid ? 'Send receipt' : <>Send receipt &amp; mark as paid</>)}
         </Button>
       </ModalFooter>
     </Modal>

@@ -131,3 +131,22 @@ export function markPaidRefusal(error) {
   // ALREADY_PAID, NOTHING_TO_PAY, a 500, and anything unknown.
   return { message, dialog: 'close', reload: true };
 }
+
+const inPaise = (n) => { const v = num(n); return v == null ? null : Math.round(v * 100); };
+
+/** The figures a receipt states: how many sessions it is for, and its three amounts as koott-b works them out. */
+export function receiptFigures({ count, subtotal, tdsPercent = 10 }) {
+  const before = paise(subtotal);
+  return {
+    session_count: count,
+    total_doctor_wallet: before,
+    tds_amount: Math.round(before * tdsPercent) / 100,
+    net_payout: Math.round(before * (100 - tdsPercent)) / 100,
+  };
+}
+
+/** Does Mark as paid's answer say what the receipt says? In whole paise; a figure that is missing is a difference. */
+export function receiptMatches(figures, saved) {
+  return num(saved?.session_count) === figures.session_count
+    && ['total_doctor_wallet', 'tds_amount', 'net_payout'].every((key) => inPaise(saved?.[key]) != null && inPaise(saved[key]) === inPaise(figures[key]));
+}

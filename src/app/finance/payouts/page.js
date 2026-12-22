@@ -6,6 +6,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { Eye, Check, User, Loader2, CheckCircle } from 'lucide-react';
 import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
+import { generateReceiptNo } from '@/lib/payoutReceipt';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
@@ -175,7 +176,8 @@ export default function FinancePayouts() {
   const [marking, setMarking] = useState(false);
   const markingRef = useRef(false);
   const markSeq = useRef(0);
-  const [emailedReceipt, setEmailedReceipt] = useState(null); // { ids, receiptNo, to }: sent, but not marked as paid yet
+  const receiptNos = useRef({}); // one receipt number per payout (its therapist and sessions), however often it is tried
+  const [receiptNo, setReceiptNo] = useState('');
   const [notice, setNotice] = useState('');
   const [editingDetailRowId, setEditingDetailRowId] = useState(null);
   const [detailEditValues, setDetailEditValues] = useState({ session_amount: '', doctor_amount: '', company_amount: '', status: '', payout_status: '', session_sequence: '' });
@@ -440,36 +442,46 @@ export default function FinancePayouts() {
 
   const handleCancelMarkAsPaid = () => { if (!markingRef.current) closeMarking(); };
 
+  const openReceiptPreview = () => {
+    const key = [payoutToMark.psychologist_id, ...toPay.sessionIds].join();
+    receiptNos.current[key] = receiptNos.current[key] || generateReceiptNo('payoutReceipt');
+    setReceiptNo(receiptNos.current[key]);
+    setMarkError('');
+    setShowConfirmModal(false);
+    setShowReceiptPreview(true);
+  };
+
+  const markedAsPaid = (paid) => {
+    const count = paid.session_count ?? toPay.count;
+    setFinanceToast(`Marked as paid: ${rupees(paid.total_doctor_wallet ?? toPay.amount)} for ${count} ${count === 1 ? 'session' : 'sessions'}`);
+    closeMarking();
+  };
+
   /**
    * Settle exactly the sessions the dialog shows. The page stays on Pending. A
-   * second tap while one is on its way sends nothing. `receipt` when a payout
-   * receipt was e-mailed first: { receiptNo, emailedTo }.
+   * second tap while one is on its way sends nothing. With `forReceipt` the
+   * receipt step is open: it is e-mailed only after this has worked, so on
+   * success the step stays, and every failure says that nothing was e-mailed.
    */
-  const runMarkAsPaid = async (receipt) => {
+  const runMarkAsPaid = async (forReceipt) => {
     if (markingRef.current || !payoutToMark || !toPay.count) return { ok: false, message: '' };
     markingRef.current = true;
     setMarking(true);
     setMarkError('');
-    const ids = toPay.sessionIds.join();
-    const receiptNo = receipt?.receiptNo || (emailedReceipt?.ids === ids ? emailedReceipt.receiptNo : undefined);
     try {
       const response = await financeApi.markPayoutAsPaid(markPaidBody({
-        psychologistId: payoutToMark.psychologist_id, toPay, period, receiptNo,
+        psychologistId: payoutToMark.psychologist_id, toPay, period, receiptNo: forReceipt ? receiptNo : undefined,
       }));
       if (response?.success !== true) {
         throw Object.assign(new Error(response?.message || ''), { status: response ? 200 : 0, code: response?.code });
       }
-      setEmailedReceipt(null);
       const paid = response.data || {};
-      const count = paid.session_count ?? toPay.count;
-      setFinanceToast(`Marked as paid: ${rupees(paid.total_doctor_wallet ?? toPay.amount)} for ${count} ${count === 1 ? 'session' : 'sessions'}`);
-      closeMarking();
-      await loadLists({ keep: true });
-      return { ok: true };
+      if (!forReceipt) markedAsPaid(paid);
+      loadLists({ keep: true });
+      return { ok: true, paid };
     } catch (err) {
       const refusal = markPaidRefusal(err);
-      if (receipt) setEmailedReceipt({ ids, receiptNo: receipt.receiptNo, to: receipt.emailedTo });
-      const message = receipt && refusal.dialog !== 'keep' ? `The receipt was emailed to ${receipt.emailedTo}, but marking as paid failed. ${refusal.message}` : refusal.message;
+      const message = forReceipt ? `${refusal.message} No receipt was emailed.` : refusal.message;
       if (refusal.dialog === 'close') {
         closeMarking();
         setNotice(message);
@@ -487,6 +499,12 @@ export default function FinancePayouts() {
       markingRef.current = false;
       setMarking(false);
     }
+  };
+
+  /** Marked as paid, but its receipt is not sent and this step cannot (or need not) send it. */
+  const endWithoutReceipt = (message) => {
+    closeMarking();
+    setNotice(message);
   };
 
   const getPayoutState = (payout, tab = activeTab) => {
@@ -805,7 +823,7 @@ export default function FinancePayouts() {
                     Cancel
                   </Button>
                   <Button variant="secondary" leadingIcon={RiFileTextLine}
-                    onClick={() => { setShowConfirmModal(false); setShowReceiptPreview(true); }}
+                    onClick={openReceiptPreview}
                     disabled={!toPay.count || marking}>
                     Preview receipt &amp; send
                   </Button>
@@ -822,17 +840,19 @@ export default function FinancePayouts() {
           </div>
         )}
 
-        {/* Mark as Paid → payout receipt: preview, then send + mark as paid */}
+        {/* Mark as Paid → payout receipt: preview, then mark as paid + send */}
         {showReceiptPreview && payoutToMark && (
           <PayoutReceiptPreview
             payout={payoutToMark}
             sessions={toPay.sessions}
             period={period.dateFrom && period.dateTo ? period : null}
             payoutAmount={toPay.amount}
-            emailed={emailedReceipt?.ids === toPay.sessionIds.join() ? emailedReceipt : null}
+            receiptNo={receiptNo}
             onBack={() => { setMarkError(''); setShowReceiptPreview(false); setShowConfirmModal(true); }}
             onClose={handleCancelMarkAsPaid}
-            onConfirm={runMarkAsPaid}
+            onMark={() => runMarkAsPaid(true)}
+            onSent={markedAsPaid}
+            onUnsent={endWithoutReceipt}
           />
         )}
 

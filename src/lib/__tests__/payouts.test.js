@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay } from '@/lib/payouts';
+import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches } from '@/lib/payouts';
 
 const range = (from, to) => ({ from: new Date(`${from}T00:00:00+05:30`), to: new Date(`${to}T23:59:59+05:30`) });
 const NOW = new Date('2026-12-20T06:00:00Z');
@@ -57,4 +57,16 @@ test('no answer: both lists are read again and it says the payout may have been 
   for (const error of [{ status: 0, code: 'network' }, { status: 0, code: 'timeout' }, { status: 200, code: 'invalid_json' }]) {
     expect(markPaidRefusal(error)).toMatchObject({ dialog: 'close', reload: true, message: expect.stringContaining('may or may not') });
   }
+});
+
+test('a receipt matches what was saved in whole paise, never as floating-point numbers', () => {
+  const stated = receiptFigures({ count: 3, subtotal: 0.1 + 0.2 });
+  expect(stated).toEqual({ session_count: 3, total_doctor_wallet: 0.3, tds_amount: 0.03, net_payout: 0.27 });
+  expect(receiptMatches(stated, { session_count: 3, total_doctor_wallet: '0.30', tds_amount: 0.030000000000000002, net_payout: '0.27' })).toBe(true);
+  expect(receiptMatches(stated, { ...stated, net_payout: 0.26 })).toBe(false);
+  expect(receiptMatches(stated, { ...stated, session_count: 2 })).toBe(false);
+  ['session_count', 'total_doctor_wallet', 'tds_amount', 'net_payout'].forEach((key) => {
+    expect(receiptMatches(stated, { ...stated, [key]: null })).toBe(false);
+  });
+  expect(receiptMatches(stated, undefined)).toBe(false);
 });

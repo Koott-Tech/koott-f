@@ -69,7 +69,8 @@ beforeEach(() => {
   mark = async (body) => {
     db.paid[body.psychologist_id] = [db.pending[body.psychologist_id][0], body.sessionIds.length];
     delete db.pending[body.psychologist_id];
-    return { success: true, data: { session_count: body.sessionIds.length, total_doctor_wallet: body.sessionIds.length * 600 } };
+    const gross = body.sessionIds.length * 600;
+    return { success: true, data: { session_count: body.sessionIds.length, total_doctor_wallet: gross, tds_amount: gross * 0.1, tds_percentage: 10, net_payout: gross * 0.9 } };
   };
   jest.spyOn(financeApi, 'markPayoutAsPaid').mockImplementation((body) => mark(body));
 });
@@ -307,19 +308,123 @@ describe('with a receipt', () => {
     await waitFor(() => expect(screen.queryByText('Gauri Test')).not.toBeInTheDocument());
   });
 
-  test('refused as busy: a second try marks as paid without a second e-mail', async () => {
-    const pay = mark;
-    refuse(fail(409, 'PAYOUT_BUSY', 'Someone else is changing these sessions'));
+  const send = () => screen.getByRole('button', { name: /Send receipt & mark as paid/ });
+  const order = () => {
+    const at = (fn) => fn.mock.invocationCallOrder[0];
+    return at(financeApi.markPayoutAsPaid) < at(financeApi.sendReceiptEmail);
+  };
+  const marks = () => financeApi.markPayoutAsPaid.mock.calls.map(([b]) => b);
+  const mails = () => financeApi.sendReceiptEmail.mock.calls.map(([b]) => b);
+  const gone = () => expect(screen.queryByText('Payout receipt')).not.toBeInTheDocument();
+
+  test('marked first, then emailed, once each on a double tap', async () => {
     const u = await open(user());
     await openReceipt(u);
-    await u.click(screen.getByRole('button', { name: /Send receipt & mark as paid/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/was emailed.*Someone else/);
+    const button = send();
+    button.click();
+    button.click();
+    await waitFor(gone);
+    expect(marks()).toHaveLength(1);
+    expect(mails()).toHaveLength(1);
+    expect(order()).toBe(true);
+  });
+
+  test('refused as busy: nothing emailed, and it says so; the next try has the same receipt number', async () => {
+    const pay = mark;
+    refuse(fail(409, 'PAYOUT_BUSY', 'Someone else is changing these sessions.'));
+    const u = await open(user());
+    await openReceipt(u);
+    await u.click(send());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Someone else is changing these sessions. No receipt was emailed.');
+    expect(mails()).toEqual([]);
     mark = pay;
-    const again = await screen.findByRole('button', { name: 'Mark as paid' });
-    await waitFor(() => expect(again).toBeEnabled());
-    await u.click(again);
-    await waitFor(() => expect(financeApi.markPayoutAsPaid).toHaveBeenCalledTimes(2));
-    expect(financeApi.sendReceiptEmail).toHaveBeenCalledTimes(1);
-    expect(financeApi.markPayoutAsPaid.mock.calls[1][0].receipt_no).toBe(financeApi.sendReceiptEmail.mock.calls[0][0].receiptNo);
+    await waitFor(() => expect(send()).toBeEnabled());
+    await u.click(send());
+    await waitFor(gone);
+    expect(marks()[1].receipt_no).toBe(marks()[0].receipt_no);
+    expect(mails().map((m) => m.receiptNo)).toEqual([marks()[0].receipt_no]);
+  });
+
+  test.each([
+    ['ALREADY_PAID', fail(409, 'ALREADY_PAID', 'Already marked, nothing new to pay.'), 'Already marked, nothing new to pay. No receipt was emailed.'],
+    ['no answer', fail(0, 'network', 'Network error'), /may or may not have been saved.*Completed tab before you try again\. No receipt was emailed\./],
+  ])('%s: nothing emailed, both lists read again, and a later try keeps the receipt number', async (_, error, words) => {
+    refuse(error);
+    const u = await open(user());
+    await openReceipt(u);
+    calls.length = 0;
+    await u.click(send());
+    expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    gone();
+    await waitFor(twoLists);
+    expect(mails()).toEqual([]);
+    await openReceipt(u);
+    await u.click(send());
+    await waitFor(() => expect(marks()).toHaveLength(2));
+    expect(marks()[1].receipt_no).toBe(marks()[0].receipt_no);
+    expect(mails()).toEqual([]);
+  });
+
+  test('PAYOUT_CHANGED: nothing emailed, back to the dialog with the new sessions', async () => {
+    mark = async () => {
+      db.pending.p1 = ['Gauri', GAURI.slice(1)];
+      throw fail(409, 'PAYOUT_CHANGED', 'These sessions have changed.');
+    };
+    const u = await open(user());
+    await openReceipt(u);
+    await u.click(send());
+    expect(await screen.findByRole('alert')).toHaveTextContent('These sessions have changed. No receipt was emailed.');
+    await waitFor(() => expect(screen.getByText(/Are you sure/).parentElement).toHaveTextContent('₹1,200'));
+    expect(mails()).toEqual([]);
+  });
+
+  test('marked, but the email fails: the dialog stays and the button sends only the receipt', async () => {
+    financeApi.sendReceiptEmail.mockRejectedValueOnce(fail(500, 'INTERNAL_ERROR', 'mail server down'));
+    const u = await open(user());
+    await openReceipt(u);
+    calls.length = 0;
+    await u.click(send());
+    expect(await screen.findByRole('alert')).toHaveTextContent('The payout is marked as paid, but the receipt was not sent: mail server down.');
+    await waitFor(twoLists);
+    expect(screen.queryByRole('button', { name: /mark as paid/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Send receipt' }));
+    await waitFor(gone);
+    expect(marks()).toHaveLength(1);
+    expect(mails().map((m) => m.receiptNo)).toEqual([marks()[0].receipt_no, marks()[0].receipt_no]);
+  });
+
+  test('marked, the email fails and the dialog is closed: the page says where the receipt can still be sent', async () => {
+    financeApi.sendReceiptEmail.mockRejectedValue(fail(500, 'INTERNAL_ERROR', 'mail server down'));
+    const u = await open(user());
+    await openReceipt(u);
+    await u.click(send());
+    await screen.findByRole('button', { name: 'Send receipt' });
+    await u.click(screen.getAllByRole('button', { name: 'Close' }).at(-1));
+    await waitFor(gone);
+    expect(screen.queryByText(/Are you sure/)).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/marked as paid, but its receipt was not sent.*Finance → Receipts/);
+    expect(screen.getByRole('alert')).toHaveTextContent(marks()[0].receipt_no);
+  });
+
+  test.each([
+    ['the amount', { net_payout: 1619.99 }, /On the receipt: 3 sessions, ₹1,800\.00 before TDS, TDS ₹180\.00, paid ₹1,620\.00\. Saved: .*paid ₹1,619\.99/],
+    ['the count', { session_count: 2 }, /On the receipt: 3 sessions.*Saved: 2 sessions/],
+    ['a missing field', { tds_amount: undefined }, /Saved: 3 sessions, ₹1,800\.00 before TDS, TDS not given/],
+  ])('the saved figures differ in %s: marked, not emailed, both sets shown, both lists read again', async (_, over, words) => {
+    const pay = mark;
+    mark = async (body) => { const res = await pay(body); return { ...res, data: { ...res.data, ...over } }; };
+    const u = await open(user());
+    await openReceipt(u);
+    calls.length = 0;
+    await u.click(send());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/is marked as paid; do not mark it again\. The receipt was not sent, because its amounts differ/);
+    expect(alert).toHaveTextContent(words);
+    gone();
+    await waitFor(twoLists);
+    expect(mails()).toEqual([]);
+    expect(marks()).toHaveLength(1);
+    expect(screen.queryByText('Gauri Test')).not.toBeInTheDocument();
   });
 });
