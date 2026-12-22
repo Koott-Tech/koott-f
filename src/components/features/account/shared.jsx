@@ -67,8 +67,29 @@ export function startOf(session) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** A couple's session runs 80 minutes, everything else 50. */
-export const minutesOf = (s) => (/couple|marital|relationship/i.test(s?.session_type || '') ? 80 : 50);
+/* A child specialist's lengths, by what the package is and who the session is with. */
+const CHILD_MINUTES = {
+  init: { parent: 60, child: 90, family: 120 },
+  fu: { parent: 60, child: 60, family: 90 },
+};
+
+/**
+ * The length a package sells, or null when its type names none (`individual`, `package_3`).
+ * The same table as koott-b's utils/sessionMeetDuration, which sets the length of the
+ * meeting and of the receipt.
+ */
+function packageMinutes(packageType) {
+  const type = String(packageType || '').trim();
+  const psychiatry = /^psychiatry_(15|30)(?:_package_\d+)?$/.exec(type);
+  if (psychiatry) return Number(psychiatry[1]);
+  if (type.startsWith('couple')) return 80;
+  const child = /^cs_(?:(init)|(fu)_[^_]+)_(parent|child|family)$/.exec(type);
+  return child ? CHILD_MINUTES[child[1] || child[2]][child[3]] : null;
+}
+
+/** A session's length: its package's, else 80 for a couple's session and 50 for the rest. */
+export const minutesOf = (s) => packageMinutes(s?.package?.package_type)
+  ?? (/couple|marital|relationship/i.test(s?.session_type || '') ? 80 : 50);
 
 /** "Video call · 50 min", or "In-person · 50 min" — the line under the therapist's name. */
 export const kindOf = (s) => `${s?.session_place === 'in_person' ? 'In-person' : 'Video call'} · ${minutesOf(s)} min`;

@@ -146,6 +146,11 @@ describe('rating', () => {
 describe('an upcoming session', () => {
   const booked = { ...fromPack, status: 'booked', scheduled_date: '2026-12-10', scheduled_time: '18:00:00', rating: null, google_meet_link: 'https://meet.google.com/abc-defg-hij' };
 
+  test('the sentence says the length of the consultation booked, not 50 minutes', async () => {
+    await open({ ...booked, package: { id: 'pk1', package_type: 'psychiatry_15', session_count: 1 } });
+    expect(screen.getByText(/minutes with/)).toHaveTextContent('15 minutes with Meera Nair on');
+  });
+
   test('✕ closes to My sessions; no rate block; Reschedule or cancel opens the change sheet here (story 5.2)', async () => {
     await open(booked, { packs: [PACK] });
     expect(screen.getByRole('heading', { level: 1, name: 'Session Booked' })).toBeInTheDocument();
