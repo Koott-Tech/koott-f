@@ -2,7 +2,7 @@
 //
 //   node scripts/ci/summary.mjs <check> <outcome>
 //
-// <check>    lint | style-guard | typecheck | jest | build | journeys | gate
+// <check>    lint | style-guard | typecheck | jest | build | journeys | gate | urls
 // <outcome>  the step's outcome (`${{ steps.<id>.outcome }}`: success, failure,
 //            cancelled, skipped)
 //
@@ -17,6 +17,7 @@
 //   jest       test-results/jest/results.json (jest --json)
 //   journeys   test-results/journeys/results.json (Playwright json reporter)
 //   gate       test-results/gate/results.json      (Playwright json reporter)
+//   urls       test-results/old-addresses.json     (Playwright json reporter)
 //
 // The axe counts are added by `npm run axe:check`, the SEO lines by `npm run seo:check`.
 
@@ -78,8 +79,10 @@ export function line(check, outcome) {
       return `${tag} · client journeys: ${playwrightLine(readJson('test-results/journeys/results.json'))}`;
     case 'gate':
       return `${tag} · screenshot gate (EX-1, 0 px): ${playwrightLine(readJson('test-results/gate/results.json'))}`;
+    case 'urls':
+      return `${tag} · old addresses (urls:guard): ${playwrightLine(readJson('test-results/old-addresses.json'))}`;
     default:
-      throw new Error(`unknown check "${check}" (lint, style-guard, typecheck, jest, build, journeys, gate)`);
+      throw new Error(`unknown check "${check}" (lint, style-guard, typecheck, jest, build, journeys, gate, urls)`);
   }
 }
 

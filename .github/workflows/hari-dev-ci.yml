@@ -262,3 +262,33 @@ jobs:
       - name: Step summary on failure
         if: ${{ failure() && steps.seo.outcome == 'failure' }}
         run: echo "- FAIL · seo:check exited non-zero; the failing URLs and fields are in the job log" >> "$GITHUB_STEP_SUMMARY"
+
+  urls:
+    name: Old addresses still answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      # Plain HTTP (Playwright's request client), no browser, so no container:
+      # builds into .next-old-addresses, serves on :3600 with the mock backend in
+      # SEO mode on :5999, and asks for every address in
+      # e2e/old-addresses/addresses.json: 200, or one 308 to its recorded target.
+      - name: urls:guard
+        id: urls
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/old-addresses.json # for the step summary
+        run: npm run urls:guard -- --reporter=list,json
+
+      - name: Step summary
+        if: ${{ always() }}
+        env:
+          URLS: ${{ steps.urls.outcome }}
+        run: |
+          echo "### Old addresses" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/summary.mjs urls "$URLS"
