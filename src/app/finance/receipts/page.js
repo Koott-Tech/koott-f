@@ -8,7 +8,7 @@
  * (src/lib/__tests__/receiptPdfParity.test.js), calls, bodies and words
  * (e2e/finance-daily-calls.spec.mjs).
  */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   RiArrowLeftSLine, RiArrowRightSLine, RiBriefcaseLine, RiCheckboxCircleLine, RiDownloadLine, RiFileTextLine, RiPrinterLine, RiSaveLine, RiSendPlaneLine,
@@ -42,6 +42,7 @@ import {
 } from '@/lib/salaryCertificate';
 import { generateSalaryCertificatePDF } from '@/lib/salaryCertificatePdf';
 
+import LoadError from '@/components/finance/LoadError';
 import PayoutReceiptForm from '@/components/finance/receipts/PayoutReceiptForm';
 import SalaryCertificateForm from '@/components/finance/receipts/SalaryCertificateForm';
 import { KitPage, PageSpinner } from '@/components/admin/kit/pageUi';
@@ -56,6 +57,9 @@ const readSessionTypes = () => JSON.parse(localStorage.getItem('koott_payout_rec
 const saveSessionTypes = (updated) => {
   localStorage.setItem('koott_payout_receipt_session_types', JSON.stringify(updated));
 };
+
+/** Empty rows to fill in by hand. */
+const noReceiptRows = () => Array.from({ length: 4 }, () => ({ type: '', number: '', unitPrice: '', amount: '' }));
 
 export default function ReceiptsPage() {
   const { isAuthenticated, hasRole, isLoading: authLoading } = useAuth();
@@ -72,6 +76,11 @@ export default function ReceiptsPage() {
   const [emailSent, setEmailSent] = useState(false);
   const [doctors, setDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(false);
+  const [doctorsError, setDoctorsError] = useState('');
+  const [doctorsTry, setDoctorsTry] = useState(0);
+  // The therapist whose sessions could not be read, for "Try again".
+  const [autofillFailed, setAutofillFailed] = useState(null);
+  const autofillSeq = useRef(0);
   const [savedRecipients, setSavedRecipients] = useState([]);
   const [savedEmployees, setSavedEmployees] = useState(() => mergeSalaryEmployees());
   const [autofillingSessions, setAutofillingSessions] = useState(false);
@@ -129,19 +138,20 @@ export default function ReceiptsPage() {
     let cancelled = false;
     const loadDoctors = async () => {
       setLoadingDoctors(true);
+      setDoctorsError('');
       try {
         const response = await financeApi.getPsychologists();
         const list = response?.data?.psychologists || response?.psychologists || [];
         if (!cancelled) setDoctors(Array.isArray(list) ? list : []);
       } catch (e) {
-        console.error('Error loading doctor emails for receipts', e);
+        if (!cancelled) setDoctorsError(`The therapist list could not be loaded: ${e?.message || 'please try again.'}`);
       } finally {
         if (!cancelled) setLoadingDoctors(false);
       }
     };
     loadDoctors();
     return () => { cancelled = true; };
-  }, [authLoading, isAuthenticated, hasRole]);
+  }, [authLoading, isAuthenticated, hasRole, doctorsTry]);
 
   useEffect(() => {
     if (authLoading || !isAuthenticated() || (!hasRole('finance') && !hasRole('admin') && !hasRole('superadmin'))) return;
@@ -273,6 +283,10 @@ export default function ReceiptsPage() {
     const currentDateRaw = payoutReceiptData.dateRaw;
     let autoRows;
     let payoutPendingCap = '';
+    autofillSeq.current += 1;
+    const seq = autofillSeq.current;
+    setAutofillFailed(null);
+    setAutofillingSessions(false);
 
     if (recipient.type === 'doctor' && recipient.psychologistId) {
       setAutofillingSessions(true);
@@ -284,7 +298,7 @@ export default function ReceiptsPage() {
         designation: recipient.designation || prev.designation,
         location: recipient.location || prev.location,
         payoutPendingCap: '',
-        rows: createDefaultPayoutReceiptData().rows,
+        rows: noReceiptRows(), // the example rows are not this therapist's sessions
       }));
       try {
         const range = monthRangeFromDateRaw(currentDateRaw);
@@ -296,6 +310,7 @@ export default function ReceiptsPage() {
           }),
           financeApi.getPendingPayouts(payoutMonth),
         ]);
+        if (autofillSeq.current !== seq) return; // another recipient was chosen meanwhile
         const profile = response?.data || response;
         const pendingPayouts = pendingResponse?.data?.payouts || [];
         const matchingPendingPayout = pendingPayouts.find(payout => payout.psychologist_id === recipient.psychologistId);
@@ -306,26 +321,14 @@ export default function ReceiptsPage() {
           '';
         autoRows = buildReceiptRowsFromProfile(profile, 'payoutReceipt');
         autoRows = capPayoutReceiptRows(autoRows, payoutPendingCap);
-        console.info('[receipt-auto-fill]', {
-          doctor: recipient.email,
-          dateRange: range,
-          payoutMonth,
-          payoutPendingCap,
-          pendingPayoutRow: matchingPendingPayout || null,
-          eligibleRowsTotal: (profile?.sessions || [])
-            .filter(row => String(row?.status || '').toLowerCase() === 'completed' && String(row?.payout_status || '').toLowerCase() === 'pending')
-            .reduce((sum, row) => sum + (Number(row?.doctor_amount) || 0), 0),
-          receiptRowsTotal: autoRows.reduce((sum, row) => sum + (Number(row?.amount) || 0), 0),
-          receiptRows: autoRows,
-        });
         if (autoRows.length === 0) {
-          alert('No completed unpaid sessions found for this doctor in the selected receipt month.');
+          alert('No unpaid sessions found for this doctor in the selected receipt month.');
         }
       } catch (e) {
-        console.error('Error auto-filling receipt sessions', e);
-        alert('Therapist selected, but session auto-fill failed. You can still enter/edit the rows manually.');
+        if (autofillSeq.current !== seq) return;
+        setAutofillFailed({ recipient, message: `The sessions could not be loaded: ${e?.message || 'please try again.'} You can also enter the rows by hand.` });
       } finally {
-        setAutofillingSessions(false);
+        if (autofillSeq.current === seq) setAutofillingSessions(false);
       }
     }
 
@@ -338,7 +341,7 @@ export default function ReceiptsPage() {
         designation: recipient.designation || prev.designation,
         location: recipient.location || prev.location,
         ...(Array.isArray(autoRows) ? {
-          rows: autoRows.length ? autoRows : createDefaultPayoutReceiptData().rows,
+          rows: autoRows.length ? autoRows : noReceiptRows(),
           payoutPendingCap,
         } : {}),
       };
@@ -563,6 +566,9 @@ export default function ReceiptsPage() {
           onGenerateReceiptNo={generateReceiptNoForCurrentTemplate}
         />
       ) : (
+        <>
+        {doctorsError && <LoadError message={doctorsError} onRetry={() => setDoctorsTry((n) => n + 1)} />}
+        {autofillFailed && <LoadError message={autofillFailed.message} onRetry={() => applyRecipientToCurrentTemplate(autofillFailed.recipient)} />}
         <PayoutReceiptForm
           data={payoutReceiptData}
           onChange={setPayoutReceiptData}
@@ -578,6 +584,7 @@ export default function ReceiptsPage() {
           readSessionTypes={readSessionTypes}
           saveSessionTypes={saveSessionTypes}
         />
+        </>
       )}
 
       {/* Confirm */}
