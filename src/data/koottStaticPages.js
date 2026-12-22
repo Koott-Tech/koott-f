@@ -92,6 +92,262 @@ export const KOOTT_STATIC_PAGES = {
       }
     ]
   },
+  "psychotherapy": {
+    "slug": "psychotherapy",
+    "group": "MISSING",
+    "title": "You can be better.",
+    "intro": "The situation is a little unfair, but it can be okay with a little more care.",
+    "seo": {
+      "title": "PSYCHOTHERAPY | Koott",
+      "description": "Get expert Psychotherapy with a Malayali Psychologist who understands your culture. Improve your mental well-being and find the support you need today!",
+      "canonical": "/therapysession",
+      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+    },
+    "sections": [
+      {
+        "heading": "Why do you need to improve ?",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Your inner self troubles you to be weird and expert care only can make balancing to normal life"
+          }
+        ]
+      },
+      {
+        "heading": "How 'koott' helps in improving",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Psychotherapy and behavioral therapy improves your mental health and balance out your troubles."
+          }
+        ]
+      },
+      {
+        "heading": "Choose the right one for you.",
+        "blocks": [
+          {
+            "kind": "darkList",
+            "title": "SELF",
+            "intro": "Manage yourself to grow better",
+            "items": [
+              {
+                "body": "Anger management"
+              },
+              {
+                "body": "Inferiority complex"
+              },
+              {
+                "body": "Phobias"
+              },
+              {
+                "body": "Mood disorders"
+              },
+              {
+                "body": "Eating disorder"
+              },
+              {
+                "body": "Personality disorders"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Book",
+            "href": "/",
+            "tone": "dark"
+          },
+          {
+            "kind": "darkList",
+            "title": "GRIEF AND LOSS",
+            "intro": "Learn to let it go",
+            "items": [
+              {
+                "body": "Loss of loved one"
+              },
+              {
+                "body": "Guilt"
+              },
+              {
+                "body": "Depression"
+              },
+              {
+                "body": "Breakup"
+              },
+              {
+                "body": "Postpartum depression"
+              },
+              {
+                "body": "Suicidal tendencies"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Button",
+            "href": "/",
+            "tone": "dark"
+          },
+          {
+            "kind": "darkList",
+            "title": "CHILDREN",
+            "intro": "Help your little one to be better",
+            "items": [
+              {
+                "body": "No friends with peers"
+              },
+              {
+                "body": "Learning disability"
+              },
+              {
+                "body": "Destructive behavior"
+              },
+              {
+                "body": "Hyperactivity (ADHD)"
+              },
+              {
+                "body": "Aggressiveness of child"
+              },
+              {
+                "body": "Obedience"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Button",
+            "href": "/",
+            "tone": "dark"
+          },
+          {
+            "kind": "darkList",
+            "title": "FAMILY",
+            "intro": "Build your home with love, warmth",
+            "items": [
+              {
+                "body": "Suspicious partner"
+              },
+              {
+                "body": "Abusive partner"
+              },
+              {
+                "body": "Domestic violence"
+              },
+              {
+                "body": "Adjustment problems"
+              },
+              {
+                "body": "Paranoia"
+              },
+              {
+                "body": "Abusive parenting"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Book",
+            "href": "/",
+            "tone": "dark"
+          },
+          {
+            "kind": "darkList",
+            "title": "SEXUAL PROBLEMS",
+            "intro": "Realize - Identify - Take care",
+            "items": [
+              {
+                "body": "Identity crisis"
+              },
+              {
+                "body": "Pornography"
+              },
+              {
+                "body": "Sexual dissatisfaction"
+              },
+              {
+                "body": "Sexual tiredness"
+              },
+              {
+                "body": "Aversion towards partner"
+              },
+              {
+                "body": "LGBTQ"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Button",
+            "href": "/",
+            "tone": "dark"
+          },
+          {
+            "kind": "darkList",
+            "title": "STRESS AND ANXIETY",
+            "intro": "Cultivate healthy and peaceful life",
+            "items": [
+              {
+                "body": "Disturbed sleep"
+              },
+              {
+                "body": "Financial stress"
+              },
+              {
+                "body": "Exam fear"
+              },
+              {
+                "body": "Social anxiety"
+              },
+              {
+                "body": "Stage fear"
+              },
+              {
+                "body": "Panic attacks"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Button",
+            "href": "/",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "How does it work ?",
+        "blocks": [
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "title": "Register or Contact us.",
+                "body": "Fill the form, You could also use a nick-name"
+              },
+              {
+                "title": "We will contact you.",
+                "body": "Let it be a WhatsApp, Phone call, or Email."
+              },
+              {
+                "title": "Start Therapy.",
+                "body": "At your comfortable schedule and space"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Book Now",
+            "href": "/",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        // A client's story stands here on koott.in; waiting for the user's answer, w5-8.2-client-stories.
+        // To put it back: replace null with { "heading": "…", "blocks": [{ "kind": "picture", "src": "…", "alt": "" }, { "kind": "p", "text": "…" }] }.
+        "story": null
+      }
+    ]
+  },
   "partnership-clinic": {
     "slug": "partnership-clinic",
     "group": "MISSING",

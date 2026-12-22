@@ -58,6 +58,7 @@ export const CONDITION_PAGE_SLUGS = [
 export const STATIC_PAGE_SLUGS = [
   'selfhelp',
   'business',
+  'psychotherapy',
   'partnership-clinic',
   'psychology-internships',
   'sex-education',
