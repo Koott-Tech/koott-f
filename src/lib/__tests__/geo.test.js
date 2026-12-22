@@ -26,6 +26,8 @@ describe('lib/geo visitorPlace', () => {
   it('reads a percent-encoded city, and drops what is not a place name', () => {
     expect(place({ 'cloudfront-viewer-country': 'de', 'cloudfront-viewer-city': 'M%C3%BCnchen' })).toEqual({ country: 'DE', city: 'München' });
     expect(place({ 'x-vercel-ip-city': 'S%C3%A3o%20Paulo' }).city).toBe('São Paulo');
+    // Malayalam writes vowels as marks on the letter before them.
+    expect(place({ 'cloudfront-viewer-city': encodeURIComponent('കൊച്ചി') }).city).toBe('കൊച്ചി');
     expect(place({ 'x-vercel-ip-city': '<script>' }).city).toBeNull();
     expect(place({ 'x-vercel-ip-city': 'a'.repeat(61) }).city).toBeNull();
     expect(place({ 'x-vercel-ip-city': '100%' }).city).toBeNull();

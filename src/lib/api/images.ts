@@ -16,13 +16,14 @@ import { request } from './request';
 
 /** What koott-b needs of the visitor's request: a cached copy's stamp, and who to rate-limit. */
 const SENT = ['accept', 'if-none-match', 'if-modified-since', 'range', 'referer', 'user-agent', 'x-forwarded-for'];
-/** What the visitor gets of koott-b's answer. */
+/** What the visitor gets of koott-b's answer. Its policy is what stops a script inside an SVG. */
 const RETURNED = [
-  'accept-ranges', 'cache-control', 'content-disposition', 'content-range', 'content-type',
+  'accept-ranges', 'cache-control', 'content-disposition', 'content-range', 'content-security-policy',
+  'content-type',
   'etag', 'last-modified', 'location', 'x-request-id',
 ];
 const NO_BODY = new Set([204, 304]);
-/** As long as the rewrite waited for koott-b. */
+/** As long as the rewrite waited for koott-b to start answering. A large file may take longer to arrive. */
 const TIMEOUT_MS = 30000;
 
 const pick = (from: Headers, names: string[]): Record<string, string> =>
@@ -34,19 +35,25 @@ export async function imageAnswer(req: Request): Promise<Response> {
   // URL resolves an encoded `..` that Next's router leaves in place: /api/images/%2e%2e/auth
   // reaches this route and would ask koott-b for /api/auth.
   if (!/^\/api\/images(\/|$)/.test(pathname)) return new Response(null, { status: 404 });
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(), TIMEOUT_MS);
   let res: Response;
   try {
     res = await request<Response>(`${pathname.slice('/api'.length)}${search}`, {
       profile: 'response',
       method: req.method,
-      // Plain bytes: fetch would unpack a compressed answer and leave its length wrong.
-      headers: { ...pick(req.headers, SENT), 'accept-encoding': 'identity' },
+      // Plain bytes: fetch would unpack a compressed answer and leave its length wrong. And
+      // max-age=0, because fetch adds `no-cache` where there is no cache-control, and Express
+      // then sends the whole file to a visitor who already has it.
+      headers: { ...pick(req.headers, SENT), 'accept-encoding': 'identity', 'cache-control': 'max-age=0' },
       redirect: 'manual',
       cache: 'no-store',
-      signal: AbortSignal.any([req.signal, AbortSignal.timeout(TIMEOUT_MS)]),
+      signal: AbortSignal.any([req.signal, late.signal]),
     });
   } catch {
     return new Response(null, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  } finally {
+    clearTimeout(timer);
   }
   const headers = pick(res.headers, RETURNED);
   const length = res.headers.get('content-length');

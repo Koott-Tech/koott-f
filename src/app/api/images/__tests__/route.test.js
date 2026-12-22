@@ -63,15 +63,59 @@ it('hands on the picture\'s type, size and cache time, and no cookie or other he
   expect(await head.text()).toBe('');
 });
 
-it('sends the cached copy\'s stamp and the visitor\'s address, never a cookie or a login', async () => {
-  process.env.API_INTERNAL_URL = await koottB((_req, res) => { res.writeHead(304, { ETag: '"p1"' }); res.end(); });
-  const res = await ask('/api/images/blog-images/x.png', {
-    headers: { 'if-none-match': '"p1"', 'x-forwarded-for': '198.51.100.7', cookie: 'koott_session=s', authorization: 'Bearer t' },
+it('hands on koott-b\'s policy (a script inside an SVG), part of a file, and its download name', async () => {
+  const sent = {
+    'content-type': 'image/svg+xml', 'content-security-policy': "default-src 'none'", 'content-range': 'bytes 0-7/90',
+    'accept-ranges': 'bytes', 'content-disposition': 'attachment; filename="a.svg"',
+  };
+  process.env.API_INTERNAL_URL = await koottB((_req, res) => { res.writeHead(206, sent); res.end(PNG); });
+  const res = await ask('/api/images/blog-images/a.svg', { headers: { range: 'bytes=0-7' } });
+  expect(res.status).toBe(206);
+  expect(Object.fromEntries(res.headers)).toMatchObject(sent);
+  expect(seen[0].headers.range).toBe('bytes=0-7');
+});
+
+it('sends what koott-b counts visitors by, never a cookie or a login', async () => {
+  process.env.API_INTERNAL_URL = await koottB(png);
+  await ask('/api/images/blog-images/x.png', {
+    headers: { 'user-agent': 'a-browser', 'x-forwarded-for': '198.51.100.7', cookie: 'koott_session=s', authorization: 'Bearer t' },
   });
-  expect(res.status).toBe(304);
-  expect(seen[0].headers).toMatchObject({ 'if-none-match': '"p1"', 'x-forwarded-for': '198.51.100.7', 'accept-encoding': 'identity' });
+  expect(seen[0].headers).toMatchObject({ 'user-agent': 'a-browser', 'x-forwarded-for': '198.51.100.7', 'accept-encoding': 'identity' });
   expect(seen[0].headers).not.toHaveProperty('cookie');
   expect(seen[0].headers).not.toHaveProperty('authorization');
+});
+
+it('a visitor who already has the picture gets a 304', async () => {
+  // As Express decides it: a request that says no-cache always gets the whole file.
+  process.env.API_INTERNAL_URL = await koottB((req, res) => {
+    const has = req.headers['if-none-match'] === '"p1"' && !/no-cache/.test(req.headers['cache-control'] || '');
+    if (has) { res.writeHead(304, { ETag: '"p1"' }); res.end(); } else png(req, res);
+  });
+  expect((await ask('/api/images/blog-images/x.png', { headers: { 'if-none-match': '"p1"' } })).status).toBe(304);
+  expect((await ask('/api/images/blog-images/x.png', { headers: { 'if-none-match': '"old"' } })).status).toBe(200);
+});
+
+describe('koott-b is slow', () => {
+  beforeEach(() => { jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }); });
+  afterEach(() => { jest.useRealTimers(); });
+
+  it('no answer in 30 seconds: 502', async () => {
+    process.env.API_INTERNAL_URL = await koottB(() => { jest.advanceTimersByTime(30000); });
+    expect((await ask('/api/images/blog-images/x.png')).status).toBe(502);
+  });
+
+  it('an answer that takes longer to arrive is not cut off', async () => {
+    let finish;
+    process.env.API_INTERNAL_URL = await koottB((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/pdf' });
+      res.write('first ');
+      finish = () => res.end('last');
+    });
+    const res = await ask('/api/images/event-materials/x.pdf');
+    jest.advanceTimersByTime(120000);
+    finish();
+    expect(await res.text()).toBe('first last');
+  });
 });
 
 it('hands on koott-b\'s 308 for a private bucket and does not follow it', async () => {

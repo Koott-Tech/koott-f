@@ -365,14 +365,13 @@ const nextConfig = {
   // The container image only (the Dockerfile sets NEXT_OUTPUT, story 1.3): a server folder
   // with just the packages it uses. Not in every build, because `next start` (the gate, the
   // journeys, the SEO check, the demo) does not support a standalone build. The image runs on
-  // a read-only disk, so refreshed pages stay in memory (lib/pagesInMemory). All of them must
-  // fit: a page dropped for space would come back as it was built. The built pages are 94 MB;
-  // Next's own limit is 50.
+  // a read-only disk, so refreshed pages stay in memory (lib/pagesInMemory), within Next's own
+  // 50 MB. Not more: unknown addresses are kept as 404 pages too, and at 256 MB a run of them
+  // and a burst of pictures ended a 1 GB container. A page dropped for space is drawn again.
   ...(process.env.NEXT_OUTPUT === 'standalone'
     ? {
       output: 'standalone',
       cacheHandler: fileURLToPath(new URL('./src/lib/pagesInMemory.js', import.meta.url)),
-      cacheMaxMemorySize: 256 * 1024 * 1024,
     }
     : {}),
 };
