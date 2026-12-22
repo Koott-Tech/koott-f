@@ -3,6 +3,9 @@
 // robots meta tag).
 const allowIndexing = process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true";
 
+// The addresses no search engine has business in: staff, account, payment and test pages.
+const PRIVATE = ["/admin", "/superadmin", "/finance", "/psychologist", "/profile", "/event-organizer", "/dev", "/api", "/operations", "/hr", "/staff", "/marketing", "/tasks", "/payment", "/staff-login", "/lp"];
+
 export default function robots() {
   return {
     rules: allowIndexing
@@ -10,8 +13,12 @@ export default function robots() {
           {
             userAgent: "*",
             allow: "/",
-            disallow: ["/admin", "/superadmin", "/finance", "/psychologist", "/profile", "/event-organizer", "/dev", "/api", "/operations", "/hr", "/staff", "/marketing", "/tasks", "/payment", "/staff-login", "/lp"],
+            disallow: PRIVATE,
           },
+          // As koott.in has them (story 8.2). A bot with a block of its own reads no other, so
+          // the two that are only slowed down get the private addresses again.
+          { userAgent: "PetalBot", disallow: "/" },
+          { userAgent: ["dotbot", "AhrefsBot"], allow: "/", disallow: PRIVATE, crawlDelay: 10 },
         ]
       : [
           {
