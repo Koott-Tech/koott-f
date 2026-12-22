@@ -96,6 +96,23 @@ describe('each removed page answers one 308 to the page with the same intent (it
   });
 });
 
+// 23 Dec (story 8.2): the one file koott.in serves itself and links, from /depression-treatment.
+describe('the Depression Thought Journal, a PDF at koott.in\'s own address', () => {
+  const PDF = '/_files/ugd/624142_5f749d4f8b3c46f99c29c171abda6504.pdf';
+
+  test('is served, with no redirect; an address with no file under public/ is not', () => {
+    expect(answerOf(PDF)).toEqual({ hops: [], lands: PDF, route: { kind: 'page', file: `public${PDF}` } });
+    expect(answerOf('/_files/ugd/other.pdf').route.kind).toBe('missing');
+  });
+
+  test('says nothing of who made it: koott.in\'s own copy does', () => {
+    const pdf = fs.readFileSync(path.join(ROOT, 'public', PDF), 'latin1');
+    expect(pdf.startsWith('%PDF-')).toBe(true);
+    expect(pdf).toContain('/Title');
+    expect(pdf).not.toMatch(/\/(Author|Keywords)\b|dc:creator/);
+  });
+});
+
 // 22 Dec: koott.in's booking page for live Meta ads. It is noindex, so the sitemap
 // list missed it; the ad's own query (fbclid, utm_*) must survive the hop.
 describe('/booktherapist, the page live ads open', () => {

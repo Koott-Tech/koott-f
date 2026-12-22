@@ -124,6 +124,11 @@ const KIND = (seg) => {
   return 0; // static
 };
 
+/** Every file under public/, by the address Next serves it at. */
+const PUBLIC_FILES = new Set((fs.existsSync(path.join(ROOT, 'public')) ? fs.readdirSync(path.join(ROOT, 'public'), { recursive: true, withFileTypes: true }) : [])
+  .filter((e) => e.isFile())
+  .map((e) => path.relative(path.join(ROOT, 'public'), path.join(e.parentPath, e.name)).split(path.sep).join('/')));
+
 function matchRoute(route, parts) {
   const segs = route.segments;
   for (let i = 0; i < segs.length; i += 1) {
@@ -152,7 +157,7 @@ const SERVED_SLUGS = new Set(servedSlugs);
 
 /**
  * Where a path (no redirect) lands: { kind, file } with kind
- *   'page'     a static page or route file,
+ *   'page'     a static page or route file, or a file under public/,
  *   'data'     a dynamic page that answers when the backend has the record
  *              (proven at runtime by the guard),
  *   'missing'  no file, a portal's not-found catch-all, or a top-level slug
@@ -163,6 +168,7 @@ function routeOf(address) {
   const parts = pathname.split('/').filter(Boolean).map((s) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
+  if (PUBLIC_FILES.has(parts.join('/'))) return { kind: 'page', file: `public/${parts.join('/')}` };
   const hits = ROUTES.filter((r) => matchRoute(r, parts)).sort(before);
   const route = hits[0];
   if (!route) return { kind: 'missing', file: null };
