@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { RiCalendar2Line, RiCloseLine, RiMore2Fill, RiPencilLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { Calendar, Search, Filter, Eye, Edit, Clock, Loader2, CheckCircle, XCircle, Phone, Mail, Package, Check, Trash2 } from 'lucide-react';
@@ -14,6 +14,8 @@ import { financeApi } from '@/lib/api/staff';
 import { useNotification } from '@/contexts/NotificationContext';
 import { Pagination } from '@/components/board/base/pagination/pagination';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
+import LoadError from '@/components/finance/LoadError';
+import { loadAllPages } from '@/lib/loadAllPages';
 import AdminEditSessionModal from '@/components/staff/AdminEditSessionModal';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
@@ -54,34 +56,40 @@ export default function FinanceSessionsPage() {
   // Today's stats — fetched once on mount, independent of page filters
   const [todayStats, setTodayStats] = useState(null);
   const [todayStatsLoading, setTodayStatsLoading] = useState(true);
+  const [todayError, setTodayError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const loadSeq = useRef(0);
+  const [detailsFailed, setDetailsFailed] = useState(null); // the row whose details could not be read
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const today = formatIstCalendarYmd(new Date());
-        const res = await financeApi.getDashboard({
-          dateFrom: today,
-          dateTo: today,
-          includeCharts: false,
+  const loadToday = async () => {
+    setTodayStatsLoading(true);
+    setTodayError('');
+    try {
+      const today = formatIstCalendarYmd(new Date());
+      const res = await financeApi.getDashboard({
+        dateFrom: today,
+        dateTo: today,
+        includeCharts: false,
+      });
+      if (res?.success) {
+        const summary = res.data?.summary || {};
+        setTodayStats({
+          totalOrders: summary.total_sessions || 0,
+          totalAmount: summary.total_revenue || 0,
         });
-        if (res?.success) {
-          const summary = res.data?.summary || {};
-          setTodayStats({
-            totalOrders: summary.total_sessions || 0,
-            totalAmount: summary.total_revenue || 0,
-          });
-        }
-      } catch (e) {
-        console.error('Failed to load today stats:', e);
-      } finally {
-        setTodayStatsLoading(false);
       }
-    })();
-  }, []);
+    } catch (e) {
+      setTodayError("Today's figures could not be loaded. Please try again.");
+    } finally {
+      setTodayStatsLoading(false);
+    }
+  };
+
+  useEffect(() => { loadToday(); }, []);
 
   useEffect(() => {
     loadSessions();
-  }, [currentPage, filterStatus, sessionFilterType, dateRange]);
+  }, [filterStatus, dateRange]);
 
   useEffect(() => {
     if (currentPage !== 1) {
@@ -90,11 +98,13 @@ export default function FinanceSessionsPage() {
   }, [filterStatus, sessionFilterType, searchTerm, dateRange]);
 
   const loadSessions = async () => {
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
     try {
       setIsLoading(true);
-      
+      setLoadError('');
+
       const params = {
-        limit: 500,
         dateBasis: 'booked',
         includeUnpaid: 'true',
       };
@@ -108,44 +118,32 @@ export default function FinanceSessionsPage() {
         params.dateTo = formatIstCalendarYmd(dateRange.to);
       }
 
-      const response = await financeApi.getSessions(params);
-      
-      if (response && response.success) {
-        const sessionsData = (response.data?.sessions || []).filter((s) => {
-          const src = String(s.source || '').toLowerCase();
-          return true;
-        });
-        setSessions(sessionsData);
-      } else {
-        setSessions([]);
-      }
+      // Every page, so the count below is every booking in the range, not the first 500.
+      const rows = await loadAllPages((page, limit) => financeApi.getSessions({ ...params, page, limit }), { rowsOf: (data) => data.sessions || [] });
+      if (loadSeq.current === seq) setSessions(rows);
     } catch (error) {
-      console.error('Failed to load finance sessions:', error);
-      showError('Failed to load sessions', 'Load Error');
+      if (loadSeq.current !== seq) return;
+      setLoadError(`The sessions could not be loaded: ${error?.message || 'please try again.'}`);
       setSessions([]);
     } finally {
-      setIsLoading(false);
+      if (loadSeq.current === seq) setIsLoading(false);
     }
   };
 
   const handleViewSession = async (session) => {
     if (!session?.id) return;
     setSelectedSession(null);
+    setDetailsFailed(null);
     setIsSessionDetailsOpen(true);
     setSessionDetailsLoading(true);
     setIsEditingCommission(false);
     setCommissionEditValue('');
     try {
       const response = await financeApi.getSessionDetails(session.id);
-      if (!response?.success) {
-        setSelectedSession(session);
-        return;
-      }
       const sessionData = response.data?.session ?? (response.data && typeof response.data === 'object' && response.data.id ? response.data : null);
       setSelectedSession(sessionData || session);
     } catch (err) {
-      console.error('Failed to load session details:', err);
-      setSelectedSession(session);
+      setDetailsFailed({ session, message: `The session could not be loaded: ${err?.message || 'please try again.'}` });
     } finally {
       setSessionDetailsLoading(false);
     }
@@ -155,13 +153,13 @@ export default function FinanceSessionsPage() {
     if (!session?.id) return;
     try {
       const response = await financeApi.getSessionDetails(session.id);
-      const sessionData = response?.data?.session ?? session;
+      const sessionData = response.data?.session;
+      if (!sessionData) throw new Error('no session in the answer');
       setSelectedEditSession(sessionData);
       setIsEditSessionOpen(true);
     } catch (err) {
-      console.error('Failed to load session for editing:', err);
-      setSelectedEditSession(session);
-      setIsEditSessionOpen(true);
+      // Not opened from the list's row: it lacks fields (notes, payment) that saving would clear.
+      showError('The session could not be loaded, so it cannot be edited. Please try again.', 'Load Error');
     }
   };
 
@@ -288,7 +286,8 @@ export default function FinanceSessionsPage() {
 
   const deriveSessionType = (booking) => {
     const type = booking?.session_type || null;
-    const isCouple = type === 'couple';
+    // is_couple since story 5.5: an old Wix couple package is stored as 'package'.
+    const isCouple = booking?.is_couple === true || type === 'couple';
     const isChild = !!booking?.package_parent_booking_id && !!booking?.session_index;
     // session_type='package' with session_count=1 and no series evidence = single plan-credit booking → treat as individual
     const hasSeriesEvidence = (booking?.session_count ?? 0) > 1
@@ -325,7 +324,7 @@ export default function FinanceSessionsPage() {
     if (String(booking.source || '').toLowerCase() === 'admin_manual') return 'Admin';
     // Rs.0 package follow-ups aren't "Free": the whole package price sits on session #1 and
     // the follow-ups inherit its method.
-    if (deriveSessionTypeKey(booking) === 'package') return 'Razorpay';
+    if (deriveSessionType(booking).toLowerCase().includes('package')) return 'Razorpay';
     if (getPriceDisplayAmount(booking) === 0) return 'Free';
     return 'Razorpay';
   };
@@ -509,9 +508,10 @@ export default function FinanceSessionsPage() {
     <FinancePage maxWidth="max-w-7xl" title="Session revenue" description="Every booking in the range, with its price, payment and status.">
         {/* Today */}
         <section aria-label="Today" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Sales today" value={todayStatsLoading ? '…' : `₹${(todayStats?.totalAmount || 0).toLocaleString('en-IN')}`} />
-          <StatCard label="Orders today" value={todayStatsLoading ? '…' : (todayStats?.totalOrders || 0)} />
+          <StatCard label="Sales today" value={todayStatsLoading ? '…' : !todayStats ? '—' : `₹${(todayStats.totalAmount || 0).toLocaleString('en-IN')}`} />
+          <StatCard label="Orders today" value={todayStatsLoading ? '…' : !todayStats ? '—' : (todayStats.totalOrders || 0)} />
         </section>
+        {todayError && <LoadError message={todayError} onRetry={loadToday} />}
 
         {/* Date Range + Search row */}
         <div className={`${CARD} p-3`}>
@@ -555,7 +555,8 @@ export default function FinanceSessionsPage() {
         </Tabs>
 
         {/* Sessions Table */}
-        <TableScroll className={CARD}>
+        {loadError && <LoadError message={loadError} onRetry={loadSessions} />}
+        {!loadError && <TableScroll className={CARD}>
           <table className={TABLE}>
             <thead>
               <tr>
@@ -685,7 +686,7 @@ export default function FinanceSessionsPage() {
               )}
             </tbody>
           </table>
-        </TableScroll>
+        </TableScroll>}
 
         {/* Pagination */}
         {totalPages > 1 && (
@@ -720,7 +721,7 @@ export default function FinanceSessionsPage() {
         )}
 
         {/* Enhanced Session Details Modal (matches admin bookings) */}
-        {isSessionDetailsOpen && (selectedSession || sessionDetailsLoading) && (
+        {isSessionDetailsOpen && (selectedSession || sessionDetailsLoading || detailsFailed) && (
           <div className="fixed inset-0 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
             <div className="bg-background-full rounded-2xl shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col border border-separator-border/80">
               {/* Header */}
@@ -735,7 +736,7 @@ export default function FinanceSessionsPage() {
 
                     </div>
                     <p className="text-caption-1-regular text-text-secondary mt-0.5">
-                      {selectedSession ? `#${selectedSession.id?.slice(0, 8)}` : 'Loading...'}
+                      {selectedSession || detailsFailed ? `#${(selectedSession || detailsFailed.session).id?.slice(0, 8)}` : 'Loading...'}
                     </p>
                   </div>
                 </div>
@@ -749,6 +750,8 @@ export default function FinanceSessionsPage() {
                   <div className="flex items-center justify-center py-16">
                     <Loader2 className="h-10 w-10 animate-spin text-accent-700" />
                   </div>
+                ) : detailsFailed ? (
+                  <LoadError message={detailsFailed.message} onRetry={() => handleViewSession(detailsFailed.session)} />
                 ) : selectedSession ? (
                   <div className="space-y-5">
                     {/* Session Information */}
@@ -776,6 +779,7 @@ export default function FinanceSessionsPage() {
                             {selectedSession.package_id || selectedSession.package ? (
                               (() => {
                                 const pkg = selectedSession.package || {};
+                                const packageWord = deriveSessionType(selectedSession).startsWith('Couple') ? 'Couple Package' : 'Package';
                                 let totalSessions = pkg.total_sessions ?? pkg.session_count ?? 0;
                                 if (totalSessions === 0 && pkg.package_type) {
                                   const match = String(pkg.package_type).match(/\d+/);
@@ -783,13 +787,13 @@ export default function FinanceSessionsPage() {
                                 }
                                 const sessionNumber = pkg.session_number;
                                 if (totalSessions > 0 && sessionNumber !== undefined && sessionNumber !== null) {
-                                  return <>Package <span className="text-text-secondary">(Session {sessionNumber}/{totalSessions})</span></>;
+                                  return <>{packageWord} <span className="text-text-secondary">(Session {sessionNumber}/{totalSessions})</span></>;
                                 }
-                                if (totalSessions > 0) return <>Package <span className="text-text-secondary">({totalSessions} sessions)</span></>;
-                                return 'Package';
+                                if (totalSessions > 0) return <>{packageWord} <span className="text-text-secondary">({totalSessions} sessions)</span></>;
+                                return packageWord;
                               })()
                             ) : (
-                              'Individual'
+                              deriveSessionType(selectedSession).startsWith('Couple') ? 'Couple' : 'Individual'
                             )}
                           </div>
                         </div>
