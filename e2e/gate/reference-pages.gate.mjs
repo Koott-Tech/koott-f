@@ -433,7 +433,19 @@ const PROFILE_STATES = [
     name: 'Therapist profile · all concerns',
     act: async (p) => {
       await p.getByRole('button', { name: 'Show all concerns' }).click();
-      await advance(p);
+      // The click scrolled the page down, so the site header slides away and, from 768,
+      // the pinned bar goes up with it. The scroll event comes in real time and the
+      // header reads it on a frame of the held clock: run the clock until it has, then
+      // let the slide (real time) end, or the bar is caught at either place.
+      await expect(async () => {
+        await advance(p);
+        if (await p.locator('header[data-site-header]').count()) {
+          await expect(p.locator('html')).toHaveAttribute('data-k-header-hidden', { timeout: 100 });
+        }
+      }).toPass({ timeout: 10_000 });
+      await p.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+        .map((a) => a.finished.catch(() => {}))));
     },
     capture: (p) => p.locator('[data-concern-lines]'),
   },
