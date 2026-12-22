@@ -20,7 +20,7 @@
  */
 
 import { CANCEL_WINDOW_HOURS } from '@/lib/policy';
-import { dateLabel, timeLabel } from '@/lib/sessionSlots';
+import { dateLabel, packageKind, timeLabel } from '@/lib/sessionSlots';
 import { nameOf, startOf } from '../shared';
 
 const IST = 'Asia/Kolkata';
@@ -117,10 +117,20 @@ export const rescheduleBody = (session, slot, reason) => ({
 export const switchBody = (therapist, slot) => ({ psychologist_id: therapist.id, new_date: slot.date, new_time: slot.time });
 
 /** Couple sessions (1 h 20 min) and individual ones (50 min) have different free starts. */
-export const slotKindOf = (s) => (
+export const switchKindOf = (s) => (
   String(s?.package?.package_type || s?.package_type || s?.session_type || '').toLowerCase().includes('couple')
     ? 'couple' : 'individual'
 );
+
+/**
+ * The free starts to move a session with the same therapist: a psychiatrist's consultation
+ * has its own, for its 15 or 30 minutes. A change of therapist keeps switchKindOf, which is
+ * all koott-b checks there (story 5.8).
+ */
+export const slotKindOf = (s) => {
+  const { kind } = packageKind(s?.package || s);
+  return kind.startsWith('psychiatry_') ? kind : switchKindOf(s);
+};
 
 /* ── today's words ───────────────────────────────────────────────────────── */
 

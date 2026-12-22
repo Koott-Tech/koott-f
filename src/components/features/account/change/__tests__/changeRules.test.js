@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api/errors';
 import {
   TEAM_CODES, approvalReason, attendText, cancelLabel, firstStep, hoursToStart, isAssessment, isPackageSession,
   isSlotTaken, kindOfMenuKey, lateCopy, lateFor, movedToast, needsApproval, opsText, requestLabel, rescheduleBody,
-  sessionLine, slotKindOf, switchBody, teamCode, withinChangeWindow,
+  sessionLine, slotKindOf, switchBody, switchKindOf, teamCode, withinChangeWindow,
 } from '../changeRules';
 
 const HOUR = 3_600_000;
@@ -206,6 +206,20 @@ describe('what is sent (byte for byte what /dashboard sent)', () => {
     expect(slotKindOf(session())).toBe('individual');
     expect(slotKindOf(session({ session_type: 'couple' }))).toBe('couple');
     expect(slotKindOf(session({ package: { package_type: 'couple_package_3' } }))).toBe('couple');
+  });
+
+  test('a psychiatrist\'s consultation moves to the free starts of its own length', () => {
+    const booked = (package_type) => session({ package: { package_type } });
+    expect(slotKindOf(booked('psychiatry_15'))).toBe('psychiatry_15');
+    expect(slotKindOf(booked('psychiatry_15_package_3'))).toBe('psychiatry_15');
+    expect(slotKindOf(booked('psychiatry_30'))).toBe('psychiatry_30');
+    expect(slotKindOf(booked('package_3'))).toBe('individual');
+    expect(slotKindOf(booked('cs_init_child'))).toBe('individual');
+  });
+
+  test('a change of therapist asks only for couple or individual starts', () => {
+    expect(switchKindOf(session({ package: { package_type: 'psychiatry_15' } }))).toBe('individual');
+    expect(switchKindOf(session({ package: { package_type: 'couple' } }))).toBe('couple');
   });
 });
 

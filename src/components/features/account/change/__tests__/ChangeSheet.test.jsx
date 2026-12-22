@@ -230,6 +230,12 @@ describe('change date & time', () => {
     expect(mockToast).toHaveBeenCalledWith('Moved to Fri 11 Dec, 8:30 PM');
   });
 
+  test('a psychiatrist\'s 15 minutes ask for the 15-minute free times', async () => {
+    await open({ ...base, package: { package_type: 'psychiatry_15' } }, 'reschedule');
+    expect(mockSlots).toHaveBeenCalled();
+    mockSlots.mock.calls.forEach((call) => expect(call[3]).toBe('psychiatry_15'));
+  });
+
   test('a 500 or no answer: the message here, the time kept, never the late step', async () => {
     api.rescheduleSession.mockRejectedValueOnce(apiError({ status: 500, message: 'Something went wrong on our side.' }));
     await open(base, 'reschedule');
@@ -270,6 +276,13 @@ describe('change therapist', () => {
     expect(api.switchTherapist).toHaveBeenCalledWith('s1', { psychologist_id: 'p6', new_date: '2026-12-11', new_time: '19:30:00' });
     expect(mockToast).toHaveBeenCalledWith('Your session is now with Joseph Kurian. The new link is on its way.');
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  test('with another therapist a consultation still asks for individual times', async () => {
+    mockTherapists.mockResolvedValue(others);
+    await open({ ...base, package: { package_type: 'psychiatry_15' } }, 'switch');
+    await press(/Joseph Kurian\s*Psychologist\s*Choose/);
+    expect(mockSlots.mock.calls.at(-1)[3]).toBe('individual');
   });
 
   test('koott-b says NEEDS_TEAM (they cost more than was paid): the late step with koott-b\'s words', async () => {

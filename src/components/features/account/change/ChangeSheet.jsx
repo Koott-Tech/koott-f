@@ -30,7 +30,7 @@ import { Sheet } from '@/components/primitives/Sheet';
 import { ToastRegion, showToast } from '@/components/primitives/Toast';
 import { clientTimeZone } from '@/lib/sessionSlots';
 import {
-  approvalReason, firstStep, kindOfMenuKey, lateCopy, movedToast, rescheduleBody, sessionLine, slotKindOf, switchBody,
+  approvalReason, firstStep, kindOfMenuKey, lateCopy, movedToast, rescheduleBody, sessionLine, slotKindOf, switchKindOf, switchBody,
 } from './changeRules';
 import { CancelStep, ChoicesStep, LateStep, NoteStep, SwitchList } from './ChangeSteps';
 import { TimeStep } from './TimeStep';
@@ -123,7 +123,7 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
       body = (
         <TimeStep
           psychologistId={view.therapist.id}
-          kind={slotKindOf(session)}
+          kind={switchKindOf(session)}
           tz={tz}
           submitLabel="Switch therapist"
           fallbackError="Failed to reschedule session"
