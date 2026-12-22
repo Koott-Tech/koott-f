@@ -20,7 +20,7 @@
 .city .heading{gap:20px;color:var(--k-forest);}
 .city .title{font-weight:700;line-height:41px;}
 .city .subtitle{color:var(--k-forest);}
-.city .actions{justify-content:center;}
+.city .actions{justify-content:center;flex-wrap:wrap;}
 .city .curve{bottom:-44px;z-index:0;}
 .city .media{padding-top:8px;}
 

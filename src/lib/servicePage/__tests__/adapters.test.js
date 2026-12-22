@@ -286,6 +286,11 @@ describe('a ported page with its own blocks (story 8.2)', () => {
     expect(sections[3].props).toEqual({ title: 'Asked', items: PAGE.sections[3].faq });
   });
 
+  test('a section with no heading is named by its own label, else by the page', () => {
+    const { sections } = simplePageOf({ ...PAGE, sections: [{ heading: '', label: 'Three ways', blocks: [] }, { heading: '', blocks: [] }] });
+    expect(sections.filter((s) => s.kind === 'text').map((s) => s.props['aria-label'])).toEqual(['Three ways', 'T']);
+  });
+
   test('therapists that did not load take their heading with them', () => {
     expect(textOf(simplePageOf(PAGE).sections)).not.toContain('Our therapists');
   });

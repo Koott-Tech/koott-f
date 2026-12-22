@@ -28,7 +28,8 @@
 /* A text section's own blocks (TextSection draws the column). */
 .para{font-size:16px;line-height:24px;color:var(--color-k-text-body);overflow-wrap:break-word;}
 .sub{padding-top:8px;font-size:18px;line-height:26px;font-weight:600;color:var(--color-k-text-primary);}
-.link{align-self:flex-start;}
+/* A long label takes a second line; it never runs off a phone. */
+.root .link{align-self:flex-start;max-width:100%;white-space:normal;text-align:center;}
 .subSection{padding-top:56px;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.24px;color:var(--color-k-text-primary);}
 /* A list of row links (story 7.2: the CMS indexes' pages). */
 .rows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}

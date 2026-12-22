@@ -331,7 +331,7 @@ const cityClosing = () => sec('band', {
  *
  * The pages added in story 8.2 say more of what koott.in draws: `eyebrow`, `lines`
  * (under the intro) and `actions` for the hero, and sections of three more kinds:
- * { heading, id?, blocks }, { heading, faq: [{ q, a }] } and { heading, therapists: true }.
+ * { heading, id?, blocks } (no heading: `label` names it for a screen reader), { heading, faq: [{ q, a }] } and { heading, therapists: true }.
  */
 export function simplePageOf(page, { therapists = null } = {}) {
   if (!page) return { sections: [] };
@@ -340,7 +340,7 @@ export function simplePageOf(page, { therapists = null } = {}) {
     id: s.id,
     title: s.heading || undefined,
     tone: i % 2 ? 'warm' : undefined,
-    'aria-label': s.heading ? undefined : page.title,
+    'aria-label': s.heading ? undefined : s.label || page.title,
     blocks: s.blocks || [...paraBlocks(s.paras), ...s.cards.flatMap(cardBlocks)],
   });
   // A therapists section goes when the read failed, its heading with it.
