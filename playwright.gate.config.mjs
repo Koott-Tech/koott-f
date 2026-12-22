@@ -54,6 +54,11 @@ export default defineConfig({
     reducedMotion: 'reduce',
     deviceScaleFactor: 1,
     trace: 'retain-on-failure',
+    // Chromium normally redraws only the changed part of a raster tile over what the tile
+    // held before. The soft edges of a drop-shadow (the therapist card's play and View
+    // Profile buttons) then land 1 or 2 levels apart by which parts were redrawn, and
+    // when: 5 of 21 card captures varied in five repeats. Whole tiles only: 0 of 21.
+    launchOptions: { args: ['--disable-partial-raster'] },
   },
   webServer: mockedProductionServers({ port: PORT, distDir: '.next-gate' }),
 });
