@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { RiDownloadLine, RiLineChartLine } from '@remixicon/react';
 import { StatCard } from '@/components/admin/kit';
 import { CARD, FinancePage, PageSpinner, Section, TABLE, TableScroll } from '@/components/finance/financeUi';
@@ -16,6 +16,9 @@ import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
+import LoadError from '@/components/finance/LoadError';
+import { loadAllPages } from '@/lib/loadAllPages';
+import { sessionTypeText } from '@/lib/sessionTypeText';
 import ForecastTargetCard from '@/components/finance/ForecastTargetCard';
 import {
   formatIstCalendarYmd,
@@ -50,6 +53,9 @@ export default function FinanceDashboard() {
   const [error, setError] = useState(null);
   const [showCharts, setShowCharts] = useState(false);
   const [isLoadingCharts, setIsLoadingCharts] = useState(false);
+  const [chartsError, setChartsError] = useState('');
+  // The newest dashboard read, and with it the range on screen: an answer for an older range is dropped.
+  const loadSeq = useRef(0);
   const [dateRange, setDateRange] = useState(() => istCalendarMonthBounds(new Date()));
   // Months the date filter covers, for the target & forecast card ("All time" → this month).
   const forecastMonths = useMemo(() => {
@@ -79,8 +85,8 @@ export default function FinanceDashboard() {
   useEffect(() => {
     if (!authLoading && (hasRole('finance') || hasRole('admin') || hasRole('superadmin'))) {
       // Start the cards' requests now, alongside the dashboard's own (they reuse these answers).
-      cachedRequest(`forecast:${forecastMonths.from}:${forecastMonths.to}`, () => financeApi.getForecast(forecastMonths));
-      cachedRequest('razorpay-summary', () => financeApi.getRazorpaySettlementSummary());
+      cachedRequest(`forecast:${forecastMonths.from}:${forecastMonths.to}`, () => financeApi.getForecast(forecastMonths)).catch(() => {}); // the card shows it
+      cachedRequest('razorpay-summary', () => financeApi.getRazorpaySettlementSummary()).catch(() => {});
       // Always load - loadDashboardData has fallback for dates
       loadDashboardData(false); // Don't include charts on initial load
       setShowCharts(false); // Reset charts visibility when date range changes
@@ -89,6 +95,10 @@ export default function FinanceDashboard() {
   }, [dateRange, authLoading]);
 
   const loadDashboardData = async (includeCharts = false) => {
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
+    setIsLoadingCharts(false);
+    setChartsError('');
     try {
       setIsLoading(true);
       setError(null);
@@ -135,21 +145,20 @@ export default function FinanceDashboard() {
           : { dateFrom, dateTo, includeCharts }
       );
       
-      console.log('Finance dashboard API response:', response);
-      
+      if (loadSeq.current !== seq) return;
       if (response && response.success) {
-        console.log('Finance dashboard data received:', response.data);
         setDashboardData(response.data);
       } else {
         console.error('Finance dashboard API error:', response);
         setError(response?.message || 'Failed to load dashboard data');
       }
     } catch (err) {
+      if (loadSeq.current !== seq) return;
       console.error('Failed to load dashboard data:', err);
       console.error('Error details:', err.response || err.message);
       setError(`Failed to load dashboard data: ${err.message || 'Please try again.'}`);
     } finally {
-      setIsLoading(false);
+      if (loadSeq.current === seq) setIsLoading(false);
     }
   };
 
@@ -160,8 +169,10 @@ export default function FinanceDashboard() {
       return;
     }
 
+    const seq = loadSeq.current;
     try {
       setIsLoadingCharts(true);
+      setChartsError('');
       
       const boundaryCharts = (d) => formatIstCalendarYmd(d) || financeApiFallbackDateStrings().from;
 
@@ -198,18 +209,18 @@ export default function FinanceDashboard() {
           : { dateFrom, dateTo, includeCharts: true }
       );
       
-      if (response.success && response.data?.charts) {
-        // Merge charts data into existing dashboard data
-        setDashboardData(prev => ({
-          ...prev,
-          charts: response.data.charts
-        }));
-        setShowCharts(true);
-      }
-    } catch (err) {
-      console.error('Failed to load charts data:', err);
+      if (loadSeq.current !== seq) return;
+      if (!response.data?.charts) throw new Error('no charts in the answer');
+      // Merge charts data into existing dashboard data
+      setDashboardData(prev => ({
+        ...prev,
+        charts: response.data.charts
+      }));
+      setShowCharts(true);
+    } catch {
+      if (loadSeq.current === seq) setChartsError('The graphs could not be loaded. Please try again.');
     } finally {
-      setIsLoadingCharts(false);
+      if (loadSeq.current === seq) setIsLoadingCharts(false);
     }
   };
 
@@ -309,37 +320,11 @@ export default function FinanceDashboard() {
         }
       }
 
-      // Fetch all sessions for the period (no pagination limit)
-      let allSessions = [];
-      let page = 1;
-      const limit = 1000; // Fetch in batches
-      let hasMore = true;
-
-      while (hasMore) {
-        try {
-          const sessionParams = { page, limit };
-          if (dateFrom && dateTo) {
-            sessionParams.dateFrom = dateFrom;
-            sessionParams.dateTo = dateTo;
-          }
-          const response = await financeApi.getSessions(sessionParams);
-
-          if (response.success && response.data?.sessions) {
-            // Validate and clean session data
-            const validSessions = response.data.sessions.filter(s => s && s.id);
-            allSessions = [...allSessions, ...validSessions];
-            const total = response.data.pagination?.total || 0;
-            hasMore = allSessions.length < total && validSessions.length > 0;
-            page++;
-          } else {
-            console.warn('API response issue:', response);
-            hasMore = false;
-          }
-        } catch (error) {
-          console.error('Error fetching sessions for export:', error);
-          hasMore = false;
-        }
-      }
+      // Every session of the period. A page that fails stops the export: no file with rows missing.
+      const allSessions = (await loadAllPages(
+        (page, limit) => financeApi.getSessions({ page, limit, ...(dateFrom && dateTo ? { dateFrom, dateTo } : {}) }),
+        { rowsOf: (data) => data.sessions || [], limit: 1000 },
+      )).filter((s) => s && s.id);
 
       // Log summary of fetched data
       console.log(`Fetched ${allSessions.length} sessions for export`);
@@ -613,7 +598,7 @@ export default function FinanceDashboard() {
         const sessionTime = convertTo12Hour(session.scheduled_time || '');
         
         // Get session type
-        const sessionType = session.session_type || 'Individual';
+        const sessionType = session.is_couple === true ? sessionTypeText(session) : (session.session_type || 'Individual');
         
         // Get status
         const status = session.status || '';
@@ -710,7 +695,7 @@ export default function FinanceDashboard() {
       await exportFinanceSessionsToExcel(excelData, filename);
     } catch (error) {
       console.error('Error exporting to Excel:', error);
-      alert('Failed to export data. Please try again.');
+      alert('Failed to export data, so no file was made. Please try again.');
     }
   };
 
@@ -860,10 +845,11 @@ export default function FinanceDashboard() {
               </div>
               <Button variant="secondary" size="small" leadingIcon={RiLineChartLine}
                 onClick={loadChartsData}
-                disabled={isLoadingCharts}>
+                disabled={isLoadingCharts || isLoading}>
                 {isLoadingCharts ? 'Loading...' : 'Show Graphs'}
               </Button>
             </div>
+            {chartsError && <LoadError className="mt-3" message={chartsError} onRetry={loadChartsData} />}
           </div>
         )}
 
@@ -998,11 +984,11 @@ export default function FinanceDashboard() {
                             <div className="mt-1">
                               {session.package_session_number ? (
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-caption-2-regular font-medium bg-accent-100 text-accent-700">
-                                  {session.package_session_number} of {session.session_count || '?'}
+                                  {session.is_couple === true && 'Couple '}{session.package_session_number} of {session.session_count || '?'}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-caption-2-regular font-medium bg-background-tertiary-default text-text-primary uppercase">
-                                  {session.session_type || 'Individual'}
+                                  {session.is_couple === true ? sessionTypeText(session) : (session.session_type || 'Individual')}
                                 </span>
                               )}
                             </div>

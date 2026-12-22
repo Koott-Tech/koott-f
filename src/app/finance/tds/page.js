@@ -15,6 +15,8 @@ import { StatCard } from '@/components/admin/kit';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, fyOf, Notice } from '@/components/finance/statementUi';
+import LoadError from '@/components/finance/LoadError';
+import { useFinanceLoad } from '@/components/finance/useFinanceLoad';
 import { CARD, FIELD, FinancePage, LABEL, PILL, TABLE, TableScroll } from '@/components/finance/financeUi';
 
 const monthName = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
@@ -32,7 +34,6 @@ export default function FinanceTdsPage() {
   const router = useRouter();
   const curFy = fyOf(todayIST()).start;
   const [fy, setFy] = useState(curFy);
-  const [d, setD] = useState(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState(null);
   const [openQ, setOpenQ] = useState({});
@@ -42,14 +43,9 @@ export default function FinanceTdsPage() {
     if (!isAuthenticated() || !(hasRole('finance') || hasRole('admin') || hasRole('superadmin'))) router.push('/');
   }, [authLoading, isAuthenticated, hasRole, router]);
 
-  const load = useCallback(async () => {
-    setError('');
-    try {
-      const r = await financeApi.getTds(fy);
-      if (r?.success) setD(r.data); else setError(r?.message || 'Could not load');
-    } catch (e) { setError(e?.message || 'Could not load'); }
-  }, [fy]);
-  useEffect(() => { if (!authLoading) load(); }, [authLoading, load]);
+  const read = useCallback(() => financeApi.getTds(fy), [fy]);
+  const { data: d, error: loadError, loading, reload } = useFinanceLoad(read, { ready: !authLoading });
+  const load = () => { setError(''); reload(); };
 
   const remove = async (dep) => {
     if (!window.confirm(`Remove the ${inr(dep.amount)} payment of ${fmtDate(dep.deposit_date)}?`)) return;
@@ -79,6 +75,7 @@ export default function FinanceTdsPage() {
       }
     >
         {error && <Notice tone="red">{error}</Notice>}
+        {loadError && <LoadError message={loadError} onRetry={load} retrying={loading} />}
         {d && !d.deposits_ready && <Notice>Recording TDS payments needs the database update first (RUN_PENDING_0030.sql). Deducted amounts show already.</Notice>}
         {d && (
           <>

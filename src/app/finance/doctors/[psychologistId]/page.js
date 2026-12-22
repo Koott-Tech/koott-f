@@ -6,7 +6,7 @@
  * commission edit. On BoardUI kit parts since story 16.2: same calls, bodies,
  * amounts, dates and words (e2e/finance-daily-calls.spec.mjs).
  */
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { RiArrowLeftLine, RiCloseLine, RiDownloadLine, RiPencilLine, RiSaveLine, RiSearchLine } from '@remixicon/react';
 import { financeApi } from '@/lib/api/staff';
@@ -18,6 +18,8 @@ import { Button } from '@/components/board/base/buttons/button';
 import { Chip } from '@/components/board/base/badges/chip';
 import { Spinner } from '@/components/board/base/spinner/spinner';
 import { toast } from '@/components/board/base/toast/toast';
+import LoadError from '@/components/finance/LoadError';
+import { sessionTypeText } from '@/lib/sessionTypeText';
 import { cx } from '@/lib/board/cx';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
@@ -125,6 +127,8 @@ export default function DoctorFinanceProfilePage() {
 
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const loadSeq = useRef(0);
   const [dateRange, setDateRange] = useState(initialDateRange);
   const [dateBasis, setDateBasis] = useState(initialDateBasis);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -136,7 +140,10 @@ export default function DoctorFinanceProfilePage() {
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!psychologistId) return;
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
     if (!silent) setLoading(true);
+    setLoadError('');
     try {
       const params = { dateBasis };
       if (hasDateRangeBounds(dateRange)) {
@@ -144,15 +151,15 @@ export default function DoctorFinanceProfilePage() {
         params.dateTo = formatIstCalendarYmd(dateRange.to);
       }
       const res = await financeApi.getDoctorFinanceProfile(psychologistId, params);
-      if (!res?.success) throw new Error(res?.message || 'Failed to load profile');
-      setData(res.data);
+      if (loadSeq.current === seq) setData(res.data);
     } catch (e) {
-      showError(e?.message || 'Failed to load therapist profile');
+      if (loadSeq.current !== seq) return;
+      setLoadError(`Failed to load therapist profile: ${e?.message || 'please try again.'}`);
       setData(null);
     } finally {
-      if (!silent) setLoading(false);
+      if (loadSeq.current === seq) setLoading(false);
     }
-  }, [psychologistId, dateRange, dateBasis, showError]);
+  }, [psychologistId, dateRange, dateBasis]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -230,7 +237,7 @@ export default function DoctorFinanceProfilePage() {
   const exportCsv = () => {
     const head = ['Date', 'Time', 'Client', 'Type', 'First / Follow-up', 'Source', 'Payment Proof', 'Status', 'Session Amount', 'Doctor Commission', 'Company Commission', 'Booked At', 'Payout', 'Order'];
     const lines = filtered.map((r) => [
-      r.session_date, r.session_time, r.client_name, r.package_label, r.session_sequence_label || (r.is_first_session || r.is_package_first_for_client ? 'First' : 'Follow-up'), sourceStyleFor(r.source).label, r.payment_proof_url || '', r.status,
+      r.session_date, r.session_time, r.client_name, sessionTypeText(r, r.package_label ?? ''), r.session_sequence_label || (r.is_first_session || r.is_package_first_for_client ? 'First' : 'Follow-up'), sourceStyleFor(r.source).label, r.payment_proof_url || '', r.status,
       r.session_amount, r.doctor_amount, r.company_amount, fmtBookedDate(r.booked_at), r.payout_status, r.order_id || '',
     ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
     const csv = [head.join(','), ...lines].join('\n');
@@ -299,13 +306,15 @@ export default function DoctorFinanceProfilePage() {
       </header>
       {loading ? (
         <PageSpinner label="Loading…" />
+      ) : loadError ? (
+        <LoadError message={loadError} onRetry={() => load()} />
       ) : !data ? (
         <div className="py-20 text-center text-body-regular text-text-secondary">No data.</div>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Total sessions" value={s.total_sessions} hint="All profile rows" />
-            <StatCard label="Completed" value={s.completed_sessions} hint="Finished sessions" />
+            <StatCard label="Completed" value={s.completed_sessions} hint={s.no_show_sessions > 0 ? `Finished sessions · ${s.no_show_sessions} no-show${s.no_show_sessions === 1 ? '' : 's'} beside these` : 'Finished sessions'} />
             <StatCard label="Upcoming" value={s.upcoming_sessions} hint="Not completed yet" />
             <StatCard label="Void / cancelled" value={s.cancelled_sessions || 0} hint="No payout counted" />
           </div>
@@ -318,7 +327,7 @@ export default function DoctorFinanceProfilePage() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <StatCard label="Payout paid" value={inr(s.payout_paid)} hint="Already settled" />
-            <StatCard label="Payout pending" value={inr(s.payout_pending)} hint="Completed, awaiting payout" />
+            <StatCard label="Payout pending" value={inr(s.payout_pending)} hint={s.no_show_sessions == null ? 'Completed, awaiting payout' : 'Completed and no-shows, awaiting payout'} />
             <StatCard label="Not yet due" value={inr(s.payout_not_due)} hint="Upcoming sessions" />
           </div>
 
@@ -384,7 +393,7 @@ export default function DoctorFinanceProfilePage() {
                           <div className="truncate text-text-primary">{r.client_name || '—'}</div>
                           <div className="mt-0.5 truncate text-caption-1-regular text-text-tertiary">{r.client_email || '—'}</div>
                         </td>
-                        <td className="capitalize text-text-secondary">{r.package_label}</td>
+                        <td className="capitalize text-text-secondary">{sessionTypeText(r, r.package_label ?? '')}</td>
                         <td className="whitespace-nowrap text-caption-1-regular text-text-secondary">
                           {r.session_sequence_label || (r.is_first_session || r.is_package_first_for_client ? 'First' : 'Follow-up')}
                         </td>

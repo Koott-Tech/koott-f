@@ -17,6 +17,8 @@ import { StatCard } from '@/components/admin/kit';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, presetRange, Row, SectionTitle, Notice } from '@/components/finance/statementUi';
+import LoadError from '@/components/finance/LoadError';
+import { useFinanceLoad } from '@/components/finance/useFinanceLoad';
 import { CARD, FIELD, FIELD_SM, FinancePage, PageSpinner, TableScroll } from '@/components/finance/financeUi';
 
 const PRESETS = [['this_month', 'This month'], ['last_month', 'Last month'], ['this_quarter', 'This quarter'], ['this_fy', 'This financial year'], ['last_fy', 'Last financial year'], ['custom', 'Custom']];
@@ -27,9 +29,6 @@ export default function ProfitLossPage() {
   const [preset, setPreset] = useState('this_month');
   const [range, setRange] = useState(() => presetRange('this_month'));
   const [compare, setCompare] = useState(false);
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [open, setOpen] = useState({});
 
   useEffect(() => {
@@ -37,14 +36,8 @@ export default function ProfitLossPage() {
     if (!isAuthenticated() || !(hasRole('finance') || hasRole('admin') || hasRole('superadmin'))) router.push('/');
   }, [authLoading, isAuthenticated, hasRole, router]);
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
-    try {
-      const r = await financeApi.getProfitLoss({ ...range, compare });
-      if (r?.success) setData(r.data); else setError(r?.message || 'Could not load');
-    } catch (e) { setError(e?.message || 'Could not load'); } finally { setLoading(false); }
-  }, [range, compare]);
-  useEffect(() => { if (!authLoading) load(); }, [authLoading, load]);
+  const read = useCallback(() => financeApi.getProfitLoss({ ...range, compare }), [range, compare]);
+  const { data, error, loading, reload: load } = useFinanceLoad(read, { ready: !authLoading });
 
   const pickPreset = (k) => { setPreset(k); if (k !== 'custom') setRange(presetRange(k)); };
   const P = data?.previous || null;
@@ -72,7 +65,7 @@ export default function ProfitLossPage() {
         </>
       }
     >
-        {error && <Notice tone="red">{error}</Notice>}
+        {error && <LoadError message={error} onRetry={load} retrying={loading} />}
         {loading && !data ? (
           <PageSpinner />
         ) : data && (
@@ -158,14 +151,11 @@ export default function ProfitLossPage() {
 }
 
 function ExpenseHeadings({ onChanged }) {
-  const [d, setD] = useState(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
-  const load = useCallback(async () => {
-    const r = await financeApi.getExpenseGroups().catch(() => null);
-    if (r?.success) setD(r.data);
-  }, []);
-  useEffect(() => { load(); }, [load]);
+  const read = useCallback(() => financeApi.getExpenseGroups(), []);
+  const { data: d, error, loading, reload: load } = useFinanceLoad(read);
+  if (error) return <LoadError className="print:hidden" message={`The expense headings could not be loaded: ${error}`} onRetry={load} retrying={loading} />;
   if (!d) return null;
   const change = async (name, g) => {
     setBusy(name); setMsg('');

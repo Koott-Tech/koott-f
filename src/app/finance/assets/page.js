@@ -15,6 +15,9 @@ import { StatCard } from '@/components/admin/kit';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, Notice } from '@/components/finance/statementUi';
+import LoadError from '@/components/finance/LoadError';
+import { useFinanceLoad } from '@/components/finance/useFinanceLoad';
+import { loadAllPages } from '@/lib/loadAllPages';
 import { CARD, FIELD, FinancePage, LABEL, TABLE, TableScroll } from '@/components/finance/financeUi';
 
 const yrs = (m) => (m % 12 === 0 ? `${m / 12} yr${m === 12 ? '' : 's'}` : `${m} months`);
@@ -22,7 +25,6 @@ const yrs = (m) => (m % 12 === 0 ? `${m / 12} yr${m === 12 ? '' : 's'}` : `${m} 
 export default function FixedAssetsPage() {
   const { isAuthenticated, hasRole, isLoading: authLoading } = useAuth();
   const router = useRouter();
-  const [d, setD] = useState(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState(null); // { mode: 'new'|'edit'|'dispose'|'from_expense', ... }
   const [picking, setPicking] = useState(false);
@@ -32,14 +34,9 @@ export default function FixedAssetsPage() {
     if (!isAuthenticated() || !(hasRole('finance') || hasRole('admin') || hasRole('superadmin'))) router.push('/');
   }, [authLoading, isAuthenticated, hasRole, router]);
 
-  const load = useCallback(async () => {
-    setError('');
-    try {
-      const r = await financeApi.getFixedAssets();
-      if (r?.success) setD(r.data); else setError(r?.message || 'Could not load');
-    } catch (e) { setError(e?.message || 'Could not load'); }
-  }, []);
-  useEffect(() => { if (!authLoading) load(); }, [authLoading, load]);
+  const read = useCallback(() => financeApi.getFixedAssets(), []);
+  const { data: d, error: loadError, loading, reload } = useFinanceLoad(read, { ready: !authLoading });
+  const load = () => { setError(''); reload(); };
 
   const totals = useMemo(() => {
     const live = (d?.assets || []).filter((a) => !a.disposed_date);
@@ -71,6 +68,7 @@ export default function FixedAssetsPage() {
       ) : null}
     >
         {error && <Notice tone="red">{error}</Notice>}
+        {loadError && <LoadError message={loadError} onRetry={load} retrying={loading} />}
         {d && !d.ready && <Notice>Fixed assets need the database update first (RUN_PENDING_0029.sql).</Notice>}
         {d?.ready && (
           <>
@@ -190,18 +188,16 @@ function AssetForm({ form, categories, onClose, onSaved }) {
 }
 
 function ExpensePicker({ onClose, onPick }) {
-  const [list, setList] = useState(null);
   const [q, setQ] = useState('');
-  useEffect(() => {
-    (async () => {
-      const [a, b] = await Promise.all([
-        financeApi.getExpenses({ expenseType: 'additional' }).catch(() => null),
-        financeApi.getExpenses({ expenseType: 'subscription' }).catch(() => null),
-      ]);
-      const all = [...(a?.data?.expenses || []), ...(b?.data?.expenses || [])];
-      setList(all.sort((x, y) => String(y.date).localeCompare(String(x.date))));
-    })();
+  // Both kinds, every page: a purchase missing here would be entered a second time.
+  const read = useCallback(async () => {
+    const [a, b] = await Promise.all(['additional', 'subscription'].map((expenseType) => loadAllPages(
+      (page, limit) => financeApi.getExpenses({ expenseType, page, limit }),
+      { rowsOf: (data) => data.expenses || [], limit: 1000 },
+    )));
+    return { data: [...a, ...b].sort((x, y) => String(y.date).localeCompare(String(x.date))) };
   }, []);
+  const { data: list, error, loading, reload } = useFinanceLoad(read);
   const shown = (list || []).filter((e) => !q || `${e.description} ${e.category} ${e.custom_category} ${e.vendor_supplier}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="km-scrim fixed inset-0 bg-neutral-950/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-label="Pick an expense">
@@ -212,7 +208,7 @@ function ExpensePicker({ onClose, onPick }) {
         </div>
         <div className="p-3 border-b border-separator-border"><input value={q} aria-label="Search expenses" onChange={(e) => setQ(e.target.value)} placeholder="Search description, category, vendor" className={`${FIELD} w-full`} /></div>
         <div className="overflow-y-auto">
-          {!list ? <p className="p-6 text-body-regular text-text-secondary">Loading…</p> : shown.length === 0 ? <p className="p-6 text-body-regular text-text-secondary">No expenses found.</p> : (
+          {error ? <LoadError className="m-3" message={error} onRetry={reload} retrying={loading} /> : !list ? <p className="p-6 text-body-regular text-text-secondary">Loading…</p> : shown.length === 0 ? <p className="p-6 text-body-regular text-text-secondary">No expenses found.</p> : (
             <table className={TABLE}>
               <tbody>
                 {shown.map((e) => (

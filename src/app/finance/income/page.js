@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { RiAddLine, RiMoneyRupeeCircleLine, RiCloseLine, RiMore2Fill } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { Plus, Edit, Trash2, Loader2, AlertTriangle } from 'lucide-react';
 import { financeApi } from '@/lib/api/staff';
+import LoadError from '@/components/finance/LoadError';
+import { loadAllPages } from '@/lib/loadAllPages';
 import { useNotification } from '@/contexts/NotificationContext';
 import { PeriodFilter, periodValue, periodLabel } from '@/components/finance/statementUi';
 import {
@@ -23,6 +25,9 @@ export default function FinanceIncome() {
   // Old months stay in the database; pick an earlier period to see them.
   const [period, setPeriod] = useState(() => periodValue('this_month'));
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [sourcesError, setSourcesError] = useState('');
+  const loadSeq = useRef(0);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingIncome, setEditingIncome] = useState(null);
@@ -58,30 +63,31 @@ export default function FinanceIncome() {
   }, [period]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadIncome = async () => {
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
     try {
       setIsLoading(true);
-      const response = await financeApi.getIncome({ ...(period.from ? { dateFrom: period.from, dateTo: period.to } : {}), limit: 2000 });
-      if (response.success) {
-        setIncome(response.data.income || []);
-      } else {
-        showError(response.message || 'Failed to load income', 'Load Error');
-      }
+      setLoadError('');
+      const range = period.from ? { dateFrom: period.from, dateTo: period.to } : {};
+      // Every page: the total below is added up from these rows.
+      const rows = await loadAllPages((page, limit) => financeApi.getIncome({ ...range, page, limit }), { rowsOf: (data) => data.income || [], limit: 1000 });
+      if (loadSeq.current === seq) setIncome(rows);
     } catch (err) {
-      console.error('Failed to load income:', err);
-      showError('Failed to load income', 'Load Error');
+      if (loadSeq.current !== seq) return;
+      setIncome([]);
+      setLoadError(`Failed to load income: ${err?.message || 'please try again.'}`);
     } finally {
-      setIsLoading(false);
+      if (loadSeq.current === seq) setIsLoading(false);
     }
   };
 
   const loadSources = async () => {
     try {
+      setSourcesError('');
       const response = await financeApi.getIncomeSources();
-      if (response.success) {
-        setSources(response.data.sources || []);
-      }
-    } catch (err) {
-      console.error('Failed to load sources:', err);
+      setSources(response.data?.sources || []);
+    } catch {
+      setSourcesError('The income sources could not be loaded, so an entry cannot be added yet.');
     }
   };
 
@@ -187,8 +193,11 @@ export default function FinanceIncome() {
         </>
       }
     >
+        {sourcesError && <LoadError message={sourcesError} onRetry={loadSources} />}
+        {loadError ? <LoadError message={loadError} onRetry={loadIncome} /> : (
+        <>
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Total income" value={`₹${totalIncome.toLocaleString('en-IN')}`} hint={`${periodLabel(period)} · ${income.length} entr${income.length === 1 ? 'y' : 'ies'}`} />
+          <StatCard label="Total income" value={isLoading ? '…' : `₹${totalIncome.toLocaleString('en-IN')}`} hint={isLoading ? periodLabel(period) : `${periodLabel(period)} · ${income.length} entr${income.length === 1 ? 'y' : 'ies'}`} />
         </div>
 
         {/* Table */}
@@ -264,6 +273,8 @@ export default function FinanceIncome() {
             </table>
           </TableScroll>
         </div>
+        </>
+        )}
 
         {/* Add Income Modal */}
         {showAddModal && (

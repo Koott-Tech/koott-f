@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RiAddLine, RiBankLine, RiCloseLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { financeApi, cachedRequest } from '@/lib/api/staff';
+import LoadError from './LoadError';
 import { CARD, FIELD, LABEL, TABLE, TEXTAREA, TableScroll } from './financeUi';
 import { StatCard } from '@/components/admin/kit';
 import { inrRounded as inr } from '@/lib/format';
@@ -29,8 +30,11 @@ export default function RazorpaySettlementPanel({ compact = false, onSaved, refr
   const load = useCallback(async (force = false) => {
     try {
       const r = await cachedRequest('razorpay-summary', () => financeApi.getRazorpaySettlementSummary(), { force });
-      if (r?.success) { setSummary(r.data); setLoadError(''); } else setLoadError(r?.message || 'Could not load');
+      if (!r?.data) throw new Error(r?.message || 'Could not load');
+      setSummary(r.data);
+      setLoadError('');
     } catch (e) {
+      setSummary(null); // the figures of an earlier read must not stay up beside the error
       setLoadError(e?.message || 'Could not load');
     }
   }, []);
@@ -61,7 +65,7 @@ export default function RazorpaySettlementPanel({ compact = false, onSaved, refr
         )}
       </div>
       {loadError ? (
-        <p className="text-caption-1-regular text-text-destructive">{loadError}</p>
+        <LoadError message={loadError} onRetry={() => load(true)} />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
           {tiles.map(([label, value, hint]) => (

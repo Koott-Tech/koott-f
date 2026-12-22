@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { RiCloseLine, RiMore2Fill, RiSave3Line, RiSearchLine, RiUserStarLine } from '@remixicon/react';
 import { EmptyState } from '@/components/admin/kit';
 import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { Edit, Calendar, Eye, User } from 'lucide-react';
 import { financeApi } from '@/lib/api/staff';
-import { useNotification } from '@/contexts/NotificationContext';
+import LoadError from '@/components/finance/LoadError';
+import { loadAllPages } from '@/lib/loadAllPages';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
@@ -76,7 +77,6 @@ const COUPLE_PACKAGE_GROUPS = [
 ];
 
 export default function FinanceDoctors() {
-  const { showError } = useNotification();
   const router = useRouter();
   const [doctors, setDoctors] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -88,6 +88,9 @@ export default function FinanceDoctors() {
   const [isBookingsModalOpen, setIsBookingsModalOpen] = useState(false);
   const [bookingRows, setBookingRows] = useState([]);
   const [bookingsDoctor, setBookingsDoctor] = useState(null);
+  const [bookingsError, setBookingsError] = useState('');
+  const loadSeq = useRef(0);
+  const bookingsSeq = useRef(0);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [expandedCards, setExpandedCards] = useState(new Set());
   const [dateRange, setDateRange] = useState(() => istCalendarMonthBounds(new Date()));
@@ -98,6 +101,8 @@ export default function FinanceDoctors() {
   }, [dateRange]);
 
   const loadDoctors = async () => {
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
     try {
       setIsLoading(true);
       setError(null);
@@ -114,16 +119,13 @@ export default function FinanceDoctors() {
 
       const response = await financeApi.getCommissions(params);
       
-      if (response.success) {
-        setDoctors(response.data.commissions || []);
-      } else {
-        setError(response.message || 'Failed to load doctors');
-      }
+      if (loadSeq.current === seq) setDoctors(response.data?.commissions || []);
     } catch (err) {
-      console.error('Failed to load doctors:', err);
-      setError('Failed to load doctors. Please try again.');
+      if (loadSeq.current !== seq) return;
+      setDoctors([]);
+      setError(`Failed to load doctors: ${err?.message || 'please try again.'}`);
     } finally {
-      setIsLoading(false);
+      if (loadSeq.current === seq) setIsLoading(false);
     }
   };
 
@@ -387,29 +389,31 @@ export default function FinanceDoctors() {
   };
 
   const handleViewBookings = async (doctor) => {
+    bookingsSeq.current += 1;
+    const seq = bookingsSeq.current;
     try {
+      setBookingsError('');
       setBookingsDoctor(doctor);
       setIsBookingsModalOpen(true);
       setBookingsLoading(true);
       const params = {
-        limit: 100,
-        page: 1,
         dateBasis: 'scheduled',
       };
       if (hasDateRangeBounds(dateRange)) {
         params.dateFrom = formatIstCalendarYmd(dateRange.from);
         params.dateTo = formatIstCalendarYmd(dateRange.to);
       }
-      const response = await financeApi.getDoctorBookings(doctor.psychologist_id, params);
-      if (!response?.success) {
-        throw new Error(response?.message || 'Failed to load bookings');
-      }
-      setBookingRows(response?.data?.bookings || []);
+      const rows = await loadAllPages(
+        (page, limit) => financeApi.getDoctorBookings(doctor.psychologist_id, { ...params, page, limit }),
+        { rowsOf: (data) => data.bookings || [], limit: 300 }, // the most the API gives at once
+      );
+      if (bookingsSeq.current === seq) setBookingRows(rows);
     } catch (err) {
-      showError(err?.message || 'Failed to load booking rows');
+      if (bookingsSeq.current !== seq) return;
       setBookingRows([]);
+      setBookingsError(`Failed to load bookings: ${err?.message || 'please try again.'}`);
     } finally {
-      setBookingsLoading(false);
+      if (bookingsSeq.current === seq) setBookingsLoading(false);
     }
   };
 
@@ -473,9 +477,7 @@ export default function FinanceDoctors() {
         </div>
 
         {error ? (
-          <div role="alert" className="rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">
-            {error}
-          </div>
+          <LoadError message={error} onRetry={loadDoctors} retrying={isLoading} />
         ) : (
           <div className="flex flex-col gap-4">
             {doctors.length > 0 ? (
@@ -1033,6 +1035,8 @@ export default function FinanceDoctors() {
               <div className="p-4 overflow-auto">
                 {bookingsLoading ? (
                   <PageSpinner label="Loading bookings" className="py-10" />
+                ) : bookingsError ? (
+                  <LoadError message={bookingsError} onRetry={() => handleViewBookings(bookingsDoctor)} />
                 ) : bookingRows.length === 0 ? (
                   <div className="py-10 text-center text-body-regular text-text-secondary">No bookings found for this therapist.</div>
                 ) : (

@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   RiArrowRightSLine, RiCalendarLine, RiCheckLine, RiFileCopyLine, RiEyeLine, RiMore2Fill, RiBox3Line, RiUserLine,
 } from '@remixicon/react';
+import LoadError from '@/components/finance/LoadError';
 import DetailDrawer from '@/components/admin/kit/DetailDrawer';
 import { PageSpinner } from '@/components/admin/kit/pageUi';
 import {
@@ -301,6 +302,7 @@ function SessionBlock({ s, packageId, onViewDetails }) {
 export default function ClientBookingsHistory({ isOpen, onClose, clientId, displayName }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [sessions, setSessions] = useState([]);
   const [sessionDetailPayload, setSessionDetailPayload] = useState(null);
 
@@ -345,7 +347,7 @@ export default function ClientBookingsHistory({ isOpen, onClose, clientId, displ
     return () => {
       cancelled = true;
     };
-  }, [isOpen, clientId]);
+  }, [isOpen, clientId, attempt]);
 
   const { packageGroups, individuals } = useMemo(() => {
     const byPackage = new Map();
@@ -408,7 +410,7 @@ export default function ClientBookingsHistory({ isOpen, onClose, clientId, displ
 
           {clientId && loading && <PageSpinner label="Loading…" className="py-14" />}
 
-          {clientId && !loading && error && <p className="text-caption-1-regular text-text-destructive">{error}</p>}
+          {clientId && !loading && error && <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} />}
 
           {clientId && !loading && !error && sessions.length === 0 && (
             <p className="py-10 text-center text-caption-1-regular text-text-secondary">No bookings for this client.</p>

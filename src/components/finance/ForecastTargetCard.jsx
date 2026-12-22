@@ -4,12 +4,14 @@
  * Dashboard card: target, sales so far, forecast and what's left to reach the target, for the
  * months the dashboard filter covers (default: this month). Same numbers as Targets & Forecast.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { RiArrowRightLine, RiFocus3Line } from '@remixicon/react';
 import { Skeleton } from '@/components/board/base/skeleton/skeleton';
 import { StatCard } from '@/components/admin/kit';
 import { CARD } from './financeUi';
+import LoadError from './LoadError';
+import { useFinanceLoad } from './useFinanceLoad';
 import { financeApi, cachedRequest } from '@/lib/api/staff';
 
 const inr = (n) => (n == null ? '—' : `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`);
@@ -18,18 +20,11 @@ const monthName = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-I
 export default function ForecastTargetCard({ from, to }) {
   // One Finance portal for every role that may open it (story 16.1, K1).
   const href = '/finance/targets';
-  const [d, setD] = useState(null);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    let live = true;
-    setErr('');
-    cachedRequest(`forecast:${from}:${to}`, () => financeApi.getForecast({ from, to }))
-      .then((r) => { if (!live) return; if (r?.success) setD(r.data); else setErr(r?.message || 'Could not load the forecast'); })
-      .catch((e) => live && setErr(e?.message || 'Could not load the forecast'));
-    return () => { live = false; };
-  }, [from, to]);
+  const retry = useRef(false);
+  const read = useCallback(() => cachedRequest(`forecast:${from}:${to}`, () => financeApi.getForecast({ from, to }), { force: retry.current }), [from, to]);
+  const { data: d, error, loading, reload } = useFinanceLoad(read, { fallback: 'Could not load the forecast' });
 
-  if (err) return <div role="alert" className={`${CARD} p-4 text-body-regular text-text-destructive`}>{err}</div>;
+  if (error) return <LoadError message={error} onRetry={() => { retry.current = true; reload(); }} retrying={loading} />;
   if (!d) return <div role="status" aria-label="Loading forecast"><Skeleton className="h-36 rounded-xl" /></div>;
 
   const label = d.from === d.to ? monthName(d.from) : `${monthName(d.from)} – ${monthName(d.to)}`;

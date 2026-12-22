@@ -29,6 +29,7 @@ import { Chip } from '@/components/board/base/badges/chip';
 import { AlertDialog, Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/board/base/modal/modal';
 import { Pagination } from '@/components/board/base/pagination/pagination';
 import { Spinner } from '@/components/board/base/spinner/spinner';
+import LoadError from '@/components/finance/LoadError';
 import { cx } from '@/lib/board/cx';
 
 /** A read-only field in the details modal. */
@@ -75,6 +76,8 @@ export default function FinanceUsersPage() {
   const [bookingsHistoryOpen, setBookingsHistoryOpen] = useState(false);
   const [bookingsHistoryUser, setBookingsHistoryUser] = useState(null);
   const hasLoadedOnceRef = useRef(false);
+  const [loadError, setLoadError] = useState('');
+  const loadSeq = useRef(0);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -108,7 +111,10 @@ export default function FinanceUsersPage() {
   }, [debouncedSearchTerm]);
 
   const loadUsers = async () => {
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
     try {
+      setLoadError('');
       if (hasLoadedOnceRef.current) {
         setIsFetching(true);
       } else {
@@ -121,27 +127,24 @@ export default function FinanceUsersPage() {
         search: debouncedSearchTerm.trim() || undefined
       });
 
-      if (response && response.success && response.data) {
-        const usersData = response.data.users || [];
-        const pagination = response.data.pagination || {};
-        setUsers(usersData);
-        setTotalUsers(pagination.total || 0);
-        setTotalPages(Math.max(1, Math.ceil((pagination.total || 0) / 10)));
-        hasLoadedOnceRef.current = true;
-      } else {
-        setUsers([]);
-        setTotalUsers(0);
-        setTotalPages(1);
-      }
-    } catch (error) {
-      console.error('Failed to load users:', error);
-      showError('Failed to load users', 'Load Error');
+      if (loadSeq.current !== seq) return;
+      if (!response?.success || !response.data) throw new Error(response?.message);
+      const total = response.data.pagination?.total || 0;
+      setUsers(response.data.users || []);
+      setTotalUsers(total);
+      setTotalPages(Math.max(1, Math.ceil(total / 10)));
+      hasLoadedOnceRef.current = true;
+    } catch {
+      if (loadSeq.current !== seq) return;
+      setLoadError('Failed to load users. Please try again.');
       setUsers([]);
       setTotalUsers(0);
       setTotalPages(1);
     } finally {
-      setIsLoading(false);
-      setIsFetching(false);
+      if (loadSeq.current === seq) {
+        setIsLoading(false);
+        setIsFetching(false);
+      }
     }
   };
 
@@ -258,7 +261,7 @@ export default function FinanceUsersPage() {
       </div>
 
       {/* Table */}
-      <div className={cx(CARD, 'overflow-hidden')}>
+      {loadError ? <LoadError message={loadError} onRetry={loadUsers} retrying={isFetching} /> : <div className={cx(CARD, 'overflow-hidden')}>
         <TableScroll>
           <table className={cx(TABLE, 'min-w-full')}>
             <thead>
@@ -322,7 +325,7 @@ export default function FinanceUsersPage() {
             </tbody>
           </table>
         </TableScroll>
-      </div>
+      </div>}
 
       {/* Pagination */}
       {totalPages > 1 && (
@@ -332,7 +335,7 @@ export default function FinanceUsersPage() {
       )}
 
       {/* Empty state */}
-      {filteredUsers.length === 0 && (
+      {!loadError && filteredUsers.length === 0 && (
         <EmptyState
           icon={RiGroupLine}
           message={(

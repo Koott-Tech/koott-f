@@ -16,6 +16,8 @@ import { Button } from '@/components/board/base/buttons/button';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, fyOf, Row, SectionTitle, Notice } from '@/components/finance/statementUi';
+import LoadError from '@/components/finance/LoadError';
+import { useFinanceLoad } from '@/components/finance/useFinanceLoad';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
 
 const SECTION_LABEL = {
@@ -31,9 +33,6 @@ export default function BalanceSheetPage() {
   const { isAuthenticated, hasRole, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const [asOf, setAsOf] = useState(todayIST());
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null); // item being added/edited
 
   useEffect(() => {
@@ -41,14 +40,8 @@ export default function BalanceSheetPage() {
     if (!isAuthenticated() || !(hasRole('finance') || hasRole('admin') || hasRole('superadmin'))) router.push('/');
   }, [authLoading, isAuthenticated, hasRole, router]);
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
-    try {
-      const r = await financeApi.getBalanceSheet(asOf);
-      if (r?.success) setData(r.data); else setError(r?.message || 'Could not load');
-    } catch (e) { setError(e?.message || 'Could not load'); } finally { setLoading(false); }
-  }, [asOf]);
-  useEffect(() => { if (!authLoading) load(); }, [authLoading, load]);
+  const read = useCallback(() => financeApi.getBalanceSheet(asOf), [asOf]);
+  const { data, error, loading, reload: load } = useFinanceLoad(read, { ready: !authLoading });
 
   const fyEnd = fyOf(todayIST()).start;
   const t = data?.totals;
@@ -73,7 +66,7 @@ export default function BalanceSheetPage() {
         </>
       }
     >
-        {error && <Notice tone="red">{error}</Notice>}
+        {error && <LoadError message={error} onRetry={load} retrying={loading} />}
         {loading && !data ? (
           <PageSpinner />
         ) : data && (
@@ -146,13 +139,10 @@ export default function BalanceSheetPage() {
 }
 
 function ManualItems({ asOf, onChanged, editing, setEditing }) {
-  const [d, setD] = useState(null);
   const [msg, setMsg] = useState('');
-  const load = useCallback(async () => {
-    const r = await financeApi.getBalanceItems().catch(() => null);
-    if (r?.success) setD(r.data);
-  }, []);
-  useEffect(() => { load(); }, [load]);
+  const read = useCallback(() => financeApi.getBalanceItems(), []);
+  const { data: d, error, loading, reload: load } = useFinanceLoad(read);
+  if (error) return <LoadError className="print:hidden" message={`The entered balances could not be loaded: ${error}`} onRetry={load} retrying={loading} />;
   if (!d) return null;
   const remove = async (it) => {
     if (!window.confirm(`Remove "${it.name}" (${fmtDate(it.as_of)})?`)) return;

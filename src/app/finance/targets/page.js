@@ -18,6 +18,8 @@ import dynamic from 'next/dynamic';
 import { ChartSkeleton } from '@/components/staff/ChartSkeleton';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
+import LoadError from '@/components/finance/LoadError';
+import { useFinanceLoad } from '@/components/finance/useFinanceLoad';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
 
 // The two charts load with recharts when the page shows them (story 14.2,
@@ -53,9 +55,6 @@ export default function FinanceTargetsPage() {
   const cur = thisMonth();
   const [kind, setKind] = useState('month'); // month | range | year
   const [sel, setSel] = useState({ month: cur, from: addMonths(cur, -5), to: cur, year: cur.slice(0, 4) });
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const range = useMemo(() => rangeFor(kind, sel), [kind, sel]);
 
   useEffect(() => {
@@ -63,18 +62,8 @@ export default function FinanceTargetsPage() {
     if (!isAuthenticated() || !(hasRole('finance') || hasRole('admin') || hasRole('superadmin'))) router.push('/');
   }, [authLoading, isAuthenticated, hasRole, router]);
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
-    try {
-      const r = await financeApi.getForecast(range);
-      if (r?.success) setData(r.data); else setError(r?.message || 'Could not load the forecast');
-    } catch (e) {
-      setError(e?.message || 'Could not load the forecast');
-    } finally {
-      setLoading(false);
-    }
-  }, [range]);
-  useEffect(() => { if (!authLoading) load(); }, [authLoading, load]);
+  const read = useCallback(() => financeApi.getForecast(range), [range]);
+  const { data, error, loading, reload: load } = useFinanceLoad(read, { ready: !authLoading, fallback: 'Could not load the forecast' });
 
   const years = useMemo(() => { const y = Number(cur.slice(0, 4)); return [y - 2, y - 1, y, y + 1]; }, [cur]);
   const single = data && data.months?.length === 1;
@@ -116,7 +105,7 @@ export default function FinanceTargetsPage() {
         </>
       }
     >
-        {error && <div role="alert" className="rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">{error}</div>}
+        {error && <LoadError message={error} onRetry={load} retrying={loading} />}
         {loading && !data ? (
           <PageSpinner />
         ) : data && (

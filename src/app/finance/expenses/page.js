@@ -6,6 +6,8 @@ import { Button } from '@/components/board/base/buttons/button';
 import { useRouter } from 'next/navigation';
 import { Check, Edit, Trash2, Eye } from 'lucide-react';
 import { financeApi } from '@/lib/api/staff';
+import LoadError from '@/components/finance/LoadError';
+import { loadAllPages } from '@/lib/loadAllPages';
 import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
 import { PeriodFilter, periodValue, periodLabel } from '@/components/finance/statementUi';
 import { useAuth } from '@/contexts/AuthContext';
@@ -27,6 +29,8 @@ export default function FinanceExpenses() {
   const everLoaded = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [categoriesError, setCategoriesError] = useState('');
+  const loadSeq = useRef(0);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
@@ -70,22 +74,22 @@ export default function FinanceExpenses() {
   }, [authLoading, isAuthenticated, hasRole, router]);
 
   const loadExpenses = async () => {
+    loadSeq.current += 1;
+    const seq = loadSeq.current;
     try {
       setIsLoading(true);
       setError(null);
 
-      const response = await financeApi.getExpenses({ expenseType: activeTab, ...(period.from ? { dateFrom: period.from, dateTo: period.to } : {}), limit: 2000 });
-      
-      if (response.success) {
-        setExpenses(response.data.expenses || []);
-      } else {
-        setError(response.message || 'Failed to load expenses');
-      }
+      const range = period.from ? { dateFrom: period.from, dateTo: period.to } : {};
+      // Every page: the total beside the period is added up from these rows.
+      const rows = await loadAllPages((page, limit) => financeApi.getExpenses({ expenseType: activeTab, ...range, page, limit }), { rowsOf: (data) => data.expenses || [], limit: 1000 });
+      if (loadSeq.current === seq) setExpenses(rows);
     } catch (err) {
-      console.error('Failed to load expenses:', err);
-      setError('Failed to load expenses. Please try again.');
+      if (loadSeq.current !== seq) return;
+      setExpenses([]);
+      setError(`Failed to load expenses: ${err?.message || 'please try again.'}`);
     } finally {
-      setIsLoading(false);
+      if (loadSeq.current === seq) setIsLoading(false);
     }
   };
 
@@ -97,12 +101,11 @@ export default function FinanceExpenses() {
 
   const loadCategories = async () => {
     try {
+      setCategoriesError('');
       const response = await financeApi.getExpenseCategories();
-      if (response.success) {
-        setCategories(response.data.categories || []);
-      }
-    } catch (err) {
-      console.error('Failed to load categories:', err);
+      setCategories(response.data?.categories || []);
+    } catch {
+      setCategoriesError('The expense categories could not be loaded.');
     }
   };
 
@@ -266,17 +269,16 @@ export default function FinanceExpenses() {
         {/* Razorpay payouts: collected − received = Razorpay fee, saved as an expense */}
         <RazorpaySettlementPanel onSaved={() => { if (activeTab === 'additional') loadExpenses(); else setActiveTab('additional'); }} />
 
+        {categoriesError && <LoadError message={categoriesError} onRetry={loadCategories} />}
         {error ? (
-          <div role="alert" className="rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">
-            {error}
-          </div>
+          <LoadError message={error} onRetry={loadExpenses} />
         ) : (
           <>
             {/* Period: earlier months are kept, pick one to see them */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <PeriodFilter value={period} onChange={setPeriod} />
               <p className="text-body-regular text-text-secondary">
-                {periodLabel(period)} · {expenses.length} {activeTab === 'subscription' ? 'subscription' : 'additional'} expense{expenses.length === 1 ? '' : 's'} · ₹{Math.round(expenses.reduce((s, e) => s + (parseFloat(e.total_amount || e.amount) || 0), 0)).toLocaleString('en-IN')}
+                {periodLabel(period)} · {isLoading ? '…' : <>{expenses.length} {activeTab === 'subscription' ? 'subscription' : 'additional'} expense{expenses.length === 1 ? '' : 's'} · ₹{Math.round(expenses.reduce((s, e) => s + (parseFloat(e.total_amount || e.amount) || 0), 0)).toLocaleString('en-IN')}</>}
               </p>
             </div>
 

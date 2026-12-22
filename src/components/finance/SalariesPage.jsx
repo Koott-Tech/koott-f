@@ -5,8 +5,10 @@
  * their email), the monthly salary Finance records for each, and the totals.
  * On BoardUI kit parts since story 16.2 (same calls, totals, CSV and words).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { peopleApi } from '@/lib/api/staff';
+import LoadError from '@/components/finance/LoadError';
+import { useFinanceLoad } from '@/components/finance/useFinanceLoad';
 import { inr } from '@/lib/format';
 import { Button } from '@/components/board/base/buttons/button';
 import { PillTab, PillTabList } from '@/components/board/base/tabs/pill-tab';
@@ -14,12 +16,12 @@ import { CARD, FIELD, KitPage } from '@/components/admin/kit/pageUi';
 import { cx } from '@/lib/board/cx';
 
 export default function SalariesPage() {
-  const [data, setData] = useState(null);
+  const read = useCallback(async () => ({ data: await peopleApi.list() }), []);
+  const { data, setData, error: loadError, loading, reload } = useFinanceLoad(read);
   const [err, setErr] = useState('');
   const [kind, setKind] = useState('all');
   const [drafts, setDrafts] = useState({});
   const [saved, setSaved] = useState({});
-  useEffect(() => { peopleApi.list().then(setData).catch((e) => setErr(e.message)); }, []);
 
   const people = useMemo(() => (data?.people || []).filter((p) => p.active && p.role !== 'superadmin')
     .filter((p) => kind === 'all' || (kind === 'therapists' ? p.type === 'psychologist' : p.type === 'user'))
@@ -49,8 +51,8 @@ export default function SalariesPage() {
     <KitPage
       title="Salaries"
       maxWidth="max-w-6xl"
-      description={<>Monthly total: <strong className="text-text-primary">{inr(total)}</strong></>}
-      actions={<Button variant="secondary" onClick={exportCsv}>Download CSV</Button>}
+      description={<>Monthly total: <strong className="text-text-primary">{data ? inr(total) : '—'}</strong></>}
+      actions={<Button variant="secondary" onClick={exportCsv} disabled={!data}>Download CSV</Button>}
     >
       <PillTabList aria-label="Who" className="w-max max-w-full flex-wrap">
         {[['all', 'Everyone'], ['therapists', 'Therapists'], ['staff', 'Other staff']].map(([v, l]) => (
@@ -58,7 +60,7 @@ export default function SalariesPage() {
         ))}
       </PillTabList>
       {err && <div role="alert" className="rounded-lg bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground">{err}</div>}
-      {!data ? <div className="text-body-regular text-text-secondary">Loading…</div> : (
+      {loadError ? <LoadError message={loadError} onRetry={reload} retrying={loading} /> : !data ? <div className="text-body-regular text-text-secondary">Loading…</div> : (
         <div className={cx(CARD, 'divide-y divide-separator-border')}>
           {people.map((p) => (
             <div key={p.key} className="flex flex-wrap items-center gap-3 px-4 py-3">
