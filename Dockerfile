@@ -6,10 +6,8 @@
 #
 # Fixed at build: every NEXT_PUBLIC_* below, because Next writes them into the browser's files.
 # So each environment has its own image. All of them are public. Without NEXT_PUBLIC_API_URL the
-# build stops. `next build` also asks that API for the pages it draws in advance. Every new container
-# starts with those copies, and the first visitor to each page is sent one: as old as the image, and
-# without therapists or prices when the API did not answer the build. So build where the API answers,
-# and refresh all tags after every start (POST /api/revalidate).
+# build stops. The build does not need the API to answer: a page that shows its data is drawn when
+# it is first asked for, never served as built (src/lib/pagesInMemory.js).
 #
 # Read when it starts, never in the image: API_INTERNAL_URL (koott-b as this container reaches it,
 # with /api), REVALIDATE_SECRET, CONTACT_RELAY_SECRET, CONTACT_TO, RESEND_API_KEY, RESEND_FROM,

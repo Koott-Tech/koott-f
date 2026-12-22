@@ -13,9 +13,11 @@
  *               Next itself; and in what this repository built, no address outside
  *               addresses.json and --given
  *   running     read-only disk, no extra rights, 1 GB: healthy with koott-b down; the main pages
- *               answer 200; a therapist edited in koott-b shows after POST /api/revalidate; the
- *               pages are the same for a signed-in visitor; pictures come from the API this
- *               container was given and not the one it was built with; SIGTERM ends it
+ *               answer 200; the built copy of a page with koott-b's data is never shown, not at the
+ *               start, not once the page is dropped from memory, not after a restart; a therapist
+ *               edited in koott-b shows after POST /api/revalidate; the pages are the same for a
+ *               signed-in visitor; pictures come from the API this container was given and not the
+ *               one it was built with; an address that cannot be decoded is a 400; SIGTERM ends it
  *
  * koott-b is the mock of e2e/support/mock, started here on a free port. The containers and the
  * network are named koott-f-image-check*, publish on 127.0.0.1 only, and are removed at the end,
@@ -147,7 +149,8 @@ async function running(revision) {
     '--read-only', '--tmpfs', '/app/.next/cache:uid=1000,gid=1000,mode=0755,size=128m', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
     '--pids-limit', '200', '--memory', '1g', '--memory-swap', '1g', '-p', '127.0.0.1::3000',
     '-e', `API_INTERNAL_URL=${internal}/api`, '-e', `REVALIDATE_SECRET=${SECRET}`, IMAGE);
-  const base = `http://${(await must('port', NAME, '3000/tcp')).split('\n')[0]}`;
+  const address = async () => `http://${(await must('port', NAME, '3000/tcp')).split('\n')[0]}`;
+  let base = await address();
   const get = (p, init) => fetch(`${base}${p}`, { redirect: 'manual', ...init });
   const text = async (p, init) => (await get(p, init)).text();
   try {
@@ -164,6 +167,13 @@ async function running(revision) {
     check('a picture while koott-b is down is a 502', (await get('/api/images/static-files/e2e.png')).status === 502);
 
     mock = await startMockServer({ port, host, log: false });
+    const t = THERAPISTS.find((x) => x.first_name === 'Joseph');
+    const LISTING = '/book-malayali-psychologists';
+    const shown = (rupees) => rupees.toLocaleString('en-IN');
+    // Nobody has refreshed it yet, and the build could not reach koott-b.
+    const first = await text(LISTING);
+    check('the first visitor after a start gets koott-b\'s data, not the page as built', first.includes(t.name) && first.includes(shown(t.price)));
+
     const refresh = (tags, secret = SECRET) => get('/api/revalidate', {
       method: 'POST', headers: { 'x-revalidate-secret': secret, 'content-type': 'application/json' }, body: JSON.stringify({ tags }),
     });
@@ -173,7 +183,6 @@ async function running(revision) {
     for (const p of PAGES) { const r = await get(p); if (r.status !== 200) wrong.push(`${p} ${r.status}`); await r.arrayBuffer(); }
     check(`${PAGES.length} main pages answer 200`, !wrong.length, few(wrong));
 
-    const t = THERAPISTS.find((x) => x.first_name === 'Joseph');
     const intro = 'https://media.invalid/edited-intro.mp3';
     const before = await text('/');
     const lists = before.includes(t.name) && !before.includes(intro);
@@ -185,6 +194,35 @@ async function running(revision) {
     const shows = await until('the edit on the home page', async () => (await text('/')).includes(intro), 15000).catch(() => false);
     check('an edited therapist shows after the refresh, with no build', put.status === 200 && lists && kept && shows,
       `listed ${lists}, unchanged before the refresh ${kept}, changed after it ${shows}`);
+
+    // A new price: refreshed, then its page dropped from memory by other pages, then a restart.
+    const [was, now, later] = [t.price, 1777, 1888];
+    const has = async (rupees) => { const page = await text(LISTING); return page.includes(shown(rupees)) && page.includes(t.name); };
+    t.price = now;
+    await refresh(['therapists']);
+    const fresh = await has(now);
+    const inMemory = (await get(LISTING)).headers.get('x-nextjs-cache');
+    for (let i = 0; i < 1000; i += 10) {
+      await Promise.all(Array.from({ length: 10 }, (_, k) => text(`/service-page/nobody-${i + k}`)));
+    }
+    const again = await get(LISTING);
+    const dropped = again.headers.get('x-nextjs-cache');
+    const right = (await again.text()).includes(shown(now));
+    check('a refreshed price is still right once its page was dropped from memory', fresh && inMemory === 'HIT' && dropped === 'MISS' && right,
+      `after the refresh ${fresh}, then ${inMemory}, after 1,000 other pages ${dropped}, right ${right}`);
+    t.price = later;
+    await must('restart', NAME);
+    base = await address();
+    await until('the site after a restart', async () => (await get('/health').catch(() => null))?.ok);
+    check('after a restart, with no refresh, the first visitor gets today\'s price', await has(later));
+    t.price = was;
+
+    const broken = [];
+    for (const p of ['/a%', '/service-page/%FF', '/api/images/static-files/a%.png']) {
+      const s = await must('exec', NAME, 'node', '-e', `require('http').get({ port: 3000, path: '${p}' }, (r) => console.log(r.statusCode))`);
+      if (s !== '400') broken.push(`${p} ${s}`);
+    }
+    check('an address that cannot be decoded is a 400', !broken.length, few(broken));
 
     const cookie = `${SESSION_COOKIE}=${sessionToken(USERS.client)}`;
     const differ = [];

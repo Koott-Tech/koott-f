@@ -3,8 +3,10 @@
  * (was middleware), Node runtime; it runs before a route is rendered or a static
  * page is served.
  *
- * It runs only for the staff portals (the matcher below; every public page is left
- * alone, so none of them becomes dynamic or slower). For those it reads the
+ * It runs for the staff portals (the matcher below; every public page is left alone,
+ * so none of them becomes dynamic or slower), and for an address with a `%` in it:
+ * one that cannot be decoded (/a%, /%FF) is a 400. Next means to answer that itself, but
+ * fails while drawing its 400 page, and anyone could cause that 500. For the portals it reads the
  * `koott_session` cookie (lib/api/session) and, when there is one, asks koott-b once
  * who it belongs to (lib/api/staffSession: GET /auth/profile with that cookie only,
  * at API_INTERNAL_URL, else NEXT_PUBLIC_API_URL). The role comes from koott-b, never
@@ -24,8 +26,15 @@ import { staffPortalOf } from '@/lib/staffRoles';
 
 const NO_STORE = 'private, no-store';
 
+function decodes(pathname) {
+  try { decodeURIComponent(pathname); return true; } catch { return false; }
+}
+
 export async function proxy(request) {
   const { pathname, search, origin } = request.nextUrl;
+  if (!decodes(pathname)) {
+    return new NextResponse('Bad Request', { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
   // An open page under a portal prefix (/marketing/login): nothing to check, koott-b not asked.
   if (!staffPortalOf(pathname)) return NextResponse.next();
   const session = requestSession(request.cookies);
@@ -44,8 +53,8 @@ export async function proxy(request) {
   });
 }
 
-// The staff portals (lib/staffRoles PORTAL_ROLES) and their sub-pages, and nothing
-// else. Constants only: Next reads them at build time. /staff-login is not matched
+// The staff portals (lib/staffRoles PORTAL_ROLES) and their sub-pages, an address with a
+// `%` (not Next's own files, which have them in their names), and nothing else. Constants only: Next reads them at build time. /staff-login is not matched
 // ('/staff/:path*' needs a '/' after "staff"); /marketing/login passes in staffGate.
 export const config = {
   matcher: [
@@ -58,5 +67,6 @@ export const config = {
     '/psychologist/:path*',
     '/staff/:path*',
     '/tasks/:path*',
+    '/((?!_next/).*%.*)',
   ],
 };

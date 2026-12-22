@@ -367,7 +367,8 @@ const nextConfig = {
   // journeys, the SEO check, the demo) does not support a standalone build. The image runs on
   // a read-only disk, so refreshed pages stay in memory (lib/pagesInMemory), within Next's own
   // 50 MB. Not more: unknown addresses are kept as 404 pages too, and at 256 MB a run of them
-  // and a burst of pictures ended a 1 GB container. A page dropped for space is drawn again.
+  // and a burst of pictures ended a 1 GB container. A page dropped for space is drawn again,
+  // because pagesInMemory never serves a built copy of a page with koott-b's data.
   ...(process.env.NEXT_OUTPUT === 'standalone'
     ? {
       output: 'standalone',

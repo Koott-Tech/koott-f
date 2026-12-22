@@ -65,8 +65,27 @@ describe('the matcher: staff portals only', () => {
     expect(matches(url)).toBe(false);
   });
 
+  it('runs on an address with a % in it, but not on Next\'s own files', () => {
+    for (const url of ['/a%', '/service-page/%FF', '/api/images/blog-images/a%.png', '/blog/%E0%B4%95']) expect(matches(url)).toBe(true);
+    expect(matches('/_next/static/chunks/app/%5Bslug%5D/page.js')).toBe(false);
+  });
+
   it('covers every portal in PORTAL_ROLES', () => {
     for (const portal of Object.keys(PORTAL_ROLES)) expect(matches(`${portal}/x`)).toBe(true);
+  });
+});
+
+describe('an address that cannot be decoded', () => {
+  it.each(['/a%', '/service-page/%FF', '/api/images/blog-images/a%.png', '/admin/%zz'])('%s: 400, and koott-b is not asked', async (path) => {
+    koottB(signedInAs('admin'));
+    const res = await proxy(get(path, { cookie: 'koott_session=x' }));
+    expect(res.status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
+  it.each(['/blog/%E0%B4%95', '/service-page/a%20b', '/api/images/blog-images/100%25.png'])('%s is left alone', async (path) => {
+    const res = await proxy(get(path));
+    expect(res.headers.get('x-middleware-next')).toBe('1');
   });
 });
 
