@@ -195,5 +195,5 @@ test('a therapist’s profile: no-shows are named as due, and a couple package a
   render(<Page />);
   await waitFor(() => expect(document.body.textContent).toMatch(/Completed and no-shows, awaiting payout/));
   expect(document.body.textContent).toMatch(/Couple Package 1\/3/);
-  expect(document.body.textContent).toMatch(/1 no-show beside these/);
+  expect(document.body.textContent).toMatch(/Finished sessions · 1 no-show/);
 });

@@ -314,7 +314,7 @@ export default function DoctorFinanceProfilePage() {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Total sessions" value={s.total_sessions} hint="All profile rows" />
-            <StatCard label="Completed" value={s.completed_sessions} hint={s.no_show_sessions > 0 ? `Finished sessions · ${s.no_show_sessions} no-show${s.no_show_sessions === 1 ? '' : 's'} beside these` : 'Finished sessions'} />
+            <StatCard label="Completed" value={s.completed_sessions} hint={s.no_show_sessions > 0 ? `Finished sessions · ${s.no_show_sessions} no-show${s.no_show_sessions === 1 ? '' : 's'}` : 'Finished sessions'} />
             <StatCard label="Upcoming" value={s.upcoming_sessions} hint="Not completed yet" />
             <StatCard label="Void / cancelled" value={s.cancelled_sessions || 0} hint="No payout counted" />
           </div>
