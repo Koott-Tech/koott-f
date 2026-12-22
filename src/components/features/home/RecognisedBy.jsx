@@ -100,7 +100,8 @@ export default function RecognisedBy({ logos = RECOGNISED_LOGOS }) {
     <section className={s.section} aria-labelledby="home-recognised">
       <h2 className={s.heading} id="home-recognised">Recognised by</h2>
       <div className={s.slider}>
-        <ul className={s.row} ref={rowRef} data-recognised-strip="">
+        {/* Focusable while it scrolls, so the arrow keys move it (a scrollable region needs keyboard access). */}
+        <ul className={s.row} ref={rowRef} tabIndex={scrolls ? 0 : undefined} aria-labelledby="home-recognised" data-recognised-strip="">
           {shown.map((l) => <LogoCard key={l.id} logo={l} />)}
         </ul>
         {scrolls && (

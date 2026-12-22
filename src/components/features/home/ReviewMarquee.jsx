@@ -13,18 +13,25 @@
  * focus is inside it. Keyboard and screen-reader users get a Pause/Play toggle
  * that is hidden until it has focus (WCAG 2.2.2). Reduced motion: the loop
  * stands still (motion.css), the copy is not drawn and the one set scrolls
- * sideways by hand.
+ * sideways by hand, or with the arrow keys once it has focus.
  *
  * Props: `reviews` ([{ id, quote, name, meta, rating }], reviews.js mergeReviews).
  */
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import clsx from 'clsx';
 import s from './ReviewMarquee.module.css';
 
 /** Figma's photo crop is the same for every card; each card shifts it a little so no two avatars match. */
 const AVATAR_SHIFT = [[0, 0], [-4, 2], [3, -3], [-2, -4], [4, 3], [-3, 4], [2, 1], [-4, -2]];
+
+const REDUCED = '(prefers-reduced-motion: reduce)';
+const watchMotion = (cb) => {
+  const mq = window.matchMedia?.(REDUCED);
+  mq?.addEventListener?.('change', cb);
+  return () => mq?.removeEventListener?.('change', cb);
+};
 
 function Review({ review, index, hidden = false }) {
   const [dx, dy] = AVATAR_SHIFT[index % AVATAR_SHIFT.length];
@@ -58,6 +65,8 @@ function Review({ review, index, hidden = false }) {
 export default function ReviewMarquee({ reviews = [] }) {
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
+  // Reduced motion: the row stands still and scrolls, so it takes the keyboard's focus.
+  const scrolls = useSyncExternalStore(watchMotion, () => Boolean(window.matchMedia?.(REDUCED)?.matches), () => false);
   if (!reviews.length) return null;
   const hold = () => setHeld(true);
   const release = () => setHeld(false);
@@ -65,6 +74,7 @@ export default function ReviewMarquee({ reviews = [] }) {
     <div className={clsx(s.marquee, (paused || held) && s.isPaused)} data-home-reviews="">
       <div
         className={s.viewport}
+        {...(scrolls ? { role: 'region', 'aria-label': 'Reviews', tabIndex: 0 } : {})}
         onPointerDown={hold}
         onPointerUp={release}
         onPointerCancel={release}

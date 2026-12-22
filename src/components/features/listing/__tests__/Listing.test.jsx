@@ -178,7 +178,7 @@ test('D9.3: the search pill opens the overlay; Enter searches, into the URL (q) 
   window.history.replaceState(null, '', '/book-malayali-psychologists');
   render(<Listing initial={initial(THREE)} />);
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Search for a therapist or a concern' }));
+  await user.click(screen.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }));
   const overlay = screen.getByRole('dialog', { name: 'Search therapists' });
   const field = within(overlay).getByRole('searchbox', { name: 'Search for a therapist or a concern' });
   expect(field).toHaveFocus();

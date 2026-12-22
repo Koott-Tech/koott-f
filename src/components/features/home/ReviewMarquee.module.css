@@ -61,6 +61,7 @@
     -webkit-mask-image:none;mask-image:none;
   }
   .viewport::-webkit-scrollbar{display:none;}
+  .viewport:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:-2px;}
   .card{scroll-snap-align:start;}
   .track [aria-hidden="true"]{display:none;}
   .toggle{display:none;}

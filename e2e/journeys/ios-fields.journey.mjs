@@ -77,7 +77,7 @@ const SCREENS = [
     go: async (page) => {
       await page.goto('/');
       await expect(page.getByText('Meera Nair', { exact: true }).first()).toBeVisible();
-      await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+      await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
       await expect(page.getByRole('searchbox', { name: 'Search for a therapist or a concern' })).toBeVisible();
     },
   },

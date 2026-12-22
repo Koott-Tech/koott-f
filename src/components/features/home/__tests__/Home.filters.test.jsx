@@ -131,7 +131,7 @@ test('D2.3: the chips in F3 order, the search hint; D5.1: Expertise opens its Ro
   expect(within(chips()).getAllByRole('button').map((b) => b.textContent))
     .toEqual(['Filters', 'Concerns', 'Expertise', 'Language', 'Availability']);
   // D11.5: "Search for" and a turning word (RotatingHint); it starts on "therapists".
-  expect(screen.getByRole('button', { name: 'Search for a therapist or a concern' })).toHaveTextContent('Search for therapists');
+  expect(screen.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' })).toHaveTextContent('Search for therapists');
   await userEvent.click(within(chips()).getByRole('button', { name: 'Expertise' }));
   let sheet = await screen.findByRole('dialog', { name: 'Filters' });
   // D2.6: the listing's seven panes.
@@ -179,7 +179,7 @@ test('no curated reviews: the row still shows the written ones (D11.6)', () => {
 
 test('D9.3: the search pill opens the overlay; a concern narrows the cards, Esc closes it', async () => {
   render(<Home initial={INITIAL} />);
-  const pill = screen.getByRole('button', { name: 'Search for a therapist or a concern' });
+  const pill = screen.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' });
   await userEvent.click(pill);
   let overlay = screen.getByRole('dialog', { name: 'Search therapists' });
   const field = within(overlay).getByRole('searchbox');

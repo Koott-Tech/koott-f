@@ -44,7 +44,7 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
         await expect(chips.getByRole('button', { name: 'Filters' })).not.toHaveAttribute('data-active', '');
         // D9.3: the search is a pill (a button) that opens the search overlay.
-        await expect(page.getByRole('button', { name: 'Search for a therapist or a concern' })).toHaveText('Search for therapists');
+        await expect(page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' })).toHaveText('Search for therapists');
         await scanScreen(page, `Listing @${width}`);
       });
 
@@ -113,7 +113,7 @@ for (const width of [390, 1280]) {
       await test.step('the search overlay (D9.3): a concern writes ?expertise=, typed text and Enter writes ?q=', async () => {
         const overlay = page.getByRole('dialog', { name: 'Search therapists' });
         const box = overlay.getByRole('searchbox', { name: 'Search for a therapist or a concern' });
-        await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+        await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
         await expect(overlay).toBeVisible();
         await expect(box).toBeFocused();
         await expect(box).toHaveAttribute('placeholder', 'Search a concern, expert or name');
@@ -126,14 +126,14 @@ for (const width of [390, 1280]) {
         await expect(chips.getByRole('button', { name: 'Concerns · 1' })).toHaveAttribute('data-active', '');
 
         // "All therapists" clears every filter.
-        await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+        await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
         await expect(overlay.getByRole('heading', { name: 'Recent' })).toBeVisible();
         await overlay.getByRole('button', { name: 'All therapists' }).click();
         await expect(overlay).toBeHidden();
         await expect.poll(() => search(page)).toBe('');
         await expect.poll(() => names(page)).toEqual(ALL);
 
-        await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+        await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
         await box.fill('Meera');
         await scanScreen(page, `Listing · search overlay @${width}`, { include: '[data-search-overlay]' });
         await box.press('Enter');

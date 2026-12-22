@@ -57,6 +57,8 @@ import {
 import s from './TherapistSearch.module.css';
 
 export const FIELD_HINT = 'Search a concern, expert or name';
+/** The pill's name: it opens with the words drawn on it (RotatingHint), so voice control finds it by them. */
+export const PILL_NAME = 'Search for therapists, concerns, conditions, feelings or experts';
 const ICON = '/design/search';
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -471,7 +473,7 @@ export function TherapistSearch({
         className={triggerClassName}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={query ? `Search: ${query}` : 'Search for a therapist or a concern'}
+        aria-label={query ? `Search: ${query}` : PILL_NAME}
         onClick={openSearch}
         data-search-trigger=""
       >

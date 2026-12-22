@@ -79,7 +79,7 @@ for (const width of [390, 1280]) {
       await test.step('the search overlay: typing finds a concern; picking it narrows the cards in place', async () => {
         const overlay = page.getByRole('dialog', { name: 'Search therapists' });
         const box = overlay.getByRole('searchbox', { name: 'Search for a therapist or a concern' });
-        await page.getByRole('button', { name: 'Search for a therapist or a concern' }).click();
+        await page.getByRole('button', { name: 'Search for therapists, concerns, conditions, feelings or experts' }).click();
         await expect(overlay).toBeVisible();
         await expect(box).toBeFocused();
         await box.fill('anxiety');
