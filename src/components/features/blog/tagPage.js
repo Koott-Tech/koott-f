@@ -2,7 +2,8 @@
  * Blog tag pages, koott.in/blog/tags/<slug> and /blog/tags/<slug>/page/N
  * (decision U2, story D6.2): the posts that carry a tag, 3 a page newest first
  * as koott.in has them. Tag pages are noindex, follow (as live), with a self
- * canonical; the title is live's form, "<label> | Koott". The page draws
+ * canonical; the title is live's form, "<label> | Koott", or live's own words for
+ * the 11 tags that have some (data/blogTagSeo.js, story 8.2). The page draws
  * components/features/blog/BlogListPage.
  *
  * Which posts carry a tag is lib/blog/tags (koott-b's tag labels, and the posts
@@ -17,6 +18,7 @@ import { LIST_PER_PAGE, pageOf } from '@/lib/blog/page';
 import { postsWithTag, resolveTag } from '@/lib/blog/tags';
 import { decodeSlug } from '@/lib/decodeSlug';
 import { buildMetadata } from '@/lib/seo';
+import { BLOG_TAG_SEO } from '@/data/blogTagSeo';
 
 const TTL = 300;
 const MAX_PAGES = 20;
@@ -53,11 +55,12 @@ export const loadTagPage = cache(async (rawSlug, page) => {
   return list ? { tag, list } : { outOfRange: true };
 });
 
-/** Live's form: "<label> | Koott", noindex but followed (followed only once indexing is on). */
+/** Live's own words, else its form: "<label> | Koott"; noindex but followed (followed only once indexing is on). */
 export function tagMetadata(tag, canonical) {
+  const live = BLOG_TAG_SEO[tag.slug];
   const meta = buildMetadata({
-    title: `${tag.label} | Koott`,
-    description: `Articles tagged ${tag.label} from Koott — mental health writing in Malayalam and English.`,
+    title: live?.title || `${tag.label} | Koott`,
+    description: live?.description || `Articles tagged ${tag.label} from Koott — mental health writing in Malayalam and English.`,
     canonical,
   });
   const follow = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';

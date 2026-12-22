@@ -13,7 +13,7 @@ import { generateMetadata as hubMeta } from '@/app/blog/page';
 import { generateMetadata as hubPageMeta } from '@/app/blog/page/[n]/page';
 import { generateMetadata as categoryMeta } from '@/app/blog/categories/[slug]/page';
 import { generateMetadata as categoryPageMeta } from '@/app/blog/categories/[slug]/page/[n]/page';
-import { generateMetadata as tagMeta } from '@/app/blog/tags/[slug]/page';
+import BlogTagPage, { generateMetadata as tagMeta } from '@/app/blog/tags/[slug]/page';
 import { generateMetadata as tagPageMeta } from '@/app/blog/tags/[slug]/page/[n]/page';
 import { LIST_PER_PAGE, pageCount } from '@/lib/blog/page';
 import { createMockApi } from '../../../../e2e/support/mock/api.mjs';
@@ -96,8 +96,14 @@ describe('/blog/tags/<t>', () => {
     expect(m.robots).toMatchObject({ index: false });
   });
 
-  test('a tag Wix slugs unlike its label, and the "-1" twin', async () => {
-    expect((await tagMeta(params({ slug: 'familylife-with-koott' }))).title).toEqual({ absolute: 'Family Life | Koott' });
+  test('a tag koott.in has its own search words for shows them; its heading stays the label (story 8.2)', async () => {
+    const m = await tagMeta(params({ slug: 'familylife-with-koott' }));
+    expect(m.title).toEqual({ absolute: 'Exploring Family Life: Tips and Insights | Koott' });
+    expect(m.description).toMatch(/^Discover helpful tips and insights on family life/);
+    expect((await BlogTagPage(params({ slug: 'familylife-with-koott' }))).props.label).toBe('Family Life');
+  });
+
+  test('the "-1" twin of a tag', async () => {
     expect((await tagMeta(params({ slug: 'stress-management-1' }))).title).toEqual({ absolute: 'stress management | Koott' });
   });
 
