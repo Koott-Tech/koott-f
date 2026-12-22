@@ -202,7 +202,11 @@ test('SavedViews: dragging a view (keyboard) sends one PATCH with its new positi
   const handle = screen.getByRole('button', { name: 'Drag Mine A' });
   act(() => handle.focus());
   await user.keyboard('{Enter}');
-  const target = await screen.findByRole('button', { name: /Insert after Mine C/i });
+  // The drop places are drawn at once, but React Aria starts taking keys one animation frame
+  // later and then focuses the first place: wait for that, or it takes the focus back from
+  // the place chosen below (the test used to fail that way on a busy machine).
+  await waitFor(() => expect(screen.getByRole('button', { name: /Insert between Mine A and Mine B/i })).toHaveFocus());
+  const target = screen.getByRole('button', { name: /Insert after Mine C/i });
   act(() => target.focus());
   await user.keyboard('{Enter}');
 
