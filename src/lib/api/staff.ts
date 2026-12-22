@@ -1468,17 +1468,34 @@ export const sessionsApi = {
   },
 };
 
+type FinanceReadOptions = {
+  /** Ask again even while the same request is on its way: its answer may be from before a payout was saved. */
+  fresh?: boolean;
+};
+
+/**
+ * One finance read. Throws unless the answer says `success: true`, so a page can
+ * never take a failed read for ₹0 or an empty list (story 5.5, criterion 3).
+ */
+async function financeRead(path: string, { fresh = false }: FinanceReadOptions = {}): Promise<any> {
+  const res = await request<any>(path, { profile: 'app', dedupe: !fresh });
+  if (res?.success !== true) {
+    throw new ApiError(res?.message || 'The figures could not be loaded. Please try again.', { status: 200, code: 'not_loaded', body: res });
+  }
+  return res;
+}
+
 // Finance API
 export const financeApi = {
   // Therapist groups (internal) — read-only; admins manage them via adminApi
   async getTherapistGroups() {
-    return apiRequest('/therapist-groups');
+    return financeRead('/therapist-groups');
   },
 
   async getTherapistGroupsReport(params: any = {}) {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => { if (v) q.append(k, v as string); });
-    return apiRequest(`/therapist-groups/report?${q}`);
+    return financeRead(`/therapist-groups/report?${q}`);
   },
 
   // Dashboard
@@ -1510,18 +1527,18 @@ export const financeApi = {
       willSendDateFrom: params.dateFrom !== undefined && params.dateFrom !== null,
       willSendDateTo: params.dateTo !== undefined && params.dateTo !== null
     });
-    return apiRequest(url);
+    return financeRead(url);
   },
 
   // Sessions
   async getSessions(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/sessions${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/sessions${queryString ? `?${queryString}` : ''}`);
   },
 
   async getDoctorBookings(psychologistId, params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(
+    return financeRead(
       `/finance/doctors/${psychologistId}/bookings${queryString ? `?${queryString}` : ''}`
     );
   },
@@ -1532,7 +1549,7 @@ export const financeApi = {
       Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
     );
     const queryString = new URLSearchParams(clean as Record<string, string>).toString();
-    return apiRequest(
+    return financeRead(
       `/finance/doctors/${psychologistId}/profile${queryString ? `?${queryString}` : ''}`
     );
   },
@@ -1551,11 +1568,11 @@ export const financeApi = {
       queryParams.append(key, value as string);
     });
 
-    return apiRequest(`/finance/sessions/all?${queryParams}`);
+    return financeRead(`/finance/sessions/all?${queryParams}`);
   },
 
   async getSessionDetails(sessionId) {
-    return apiRequest(`/finance/sessions/${sessionId}`);
+    return financeRead(`/finance/sessions/${sessionId}`);
   },
 
   async updateSession(sessionId, sessionData) {
@@ -1580,7 +1597,7 @@ export const financeApi = {
   },
 
   async getPsychologists() {
-    return apiRequest('/finance/psychologists');
+    return financeRead('/finance/psychologists');
   },
 
   async sendReceiptEmail(payload) {
@@ -1591,7 +1608,7 @@ export const financeApi = {
   },
 
   async getSalaryEmployees() {
-    return apiRequest('/finance/settings/salary-employees');
+    return financeRead('/finance/settings/salary-employees');
   },
 
   async saveSalaryEmployee(employee) {
@@ -1601,20 +1618,25 @@ export const financeApi = {
     });
   },
 
-  async getClients() {
-    return apiRequest('/finance/clients');
+  /**
+   * { search }: at most 50 clients whose name or email holds every word; '' gives
+   * the first 50 by name. Without it, every client. The API before story 5.5
+   * ignores `search` and answers every client.
+   */
+  async getClients({ search }: { search?: string } = {}) {
+    return financeRead(`/finance/clients${search === undefined ? '' : `?${new URLSearchParams({ search })}`}`);
   },
 
   // Revenue
   async getRevenue(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/revenue${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/revenue${queryString ? `?${queryString}` : ''}`);
   },
 
   // Commissions
   async getCommissions(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/commissions${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/commissions${queryString ? `?${queryString}` : ''}`);
   },
 
   async updateCommissionRate(psychologistId, data) {
@@ -1627,7 +1649,7 @@ export const financeApi = {
   // Expenses
   async getExpenses(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/expenses${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/expenses${queryString ? `?${queryString}` : ''}`);
   },
 
   async createExpense(data) {
@@ -1648,7 +1670,7 @@ export const financeApi = {
 
   // Collected via Razorpay, settled so far, fees recorded, still with Razorpay.
   async getRazorpaySettlementSummary() {
-    return apiRequest('/finance/razorpay-settlements/summary');
+    return financeRead('/finance/razorpay-settlements/summary');
   },
 
   // Sales forecast + target for months from..to ('YYYY-MM'); default the current month.
@@ -1656,12 +1678,12 @@ export const financeApi = {
     const q = new URLSearchParams();
     if (from) q.set('from', from);
     if (to) q.set('to', to);
-    return apiRequest(`/finance/forecast${q.toString() ? `?${q}` : ''}`);
+    return financeRead(`/finance/forecast${q.toString() ? `?${q}` : ''}`);
   },
 
   async getTargets({ from, to }: any = {}) {
     const q = new URLSearchParams({ from, to: to || from });
-    return apiRequest(`/finance/targets?${q}`);
+    return financeRead(`/finance/targets?${q}`);
   },
 
   // { from, to, amount, mode: 'each' | 'split', notes } — amount '' clears those months.
@@ -1675,13 +1697,13 @@ export const financeApi = {
     if (from) q.set('from', from);
     if (to) q.set('to', to);
     if (compare) q.set('compare', 'previous');
-    return apiRequest(`/finance/reports/profit-loss?${q}`);
+    return financeRead(`/finance/reports/profit-loss?${q}`);
   },
   async getBalanceSheet(asOf) {
-    return apiRequest(`/finance/reports/balance-sheet${asOf ? `?as_of=${asOf}` : ''}`);
+    return financeRead(`/finance/reports/balance-sheet${asOf ? `?as_of=${asOf}` : ''}`);
   },
   async getFixedAssets(asOf) {
-    return apiRequest(`/finance/assets${asOf ? `?as_of=${asOf}` : ''}`);
+    return financeRead(`/finance/assets${asOf ? `?as_of=${asOf}` : ''}`);
   },
   async createFixedAsset(data) {
     return apiRequest('/finance/assets', { method: 'POST', body: JSON.stringify(data) });
@@ -1696,7 +1718,7 @@ export const financeApi = {
     return apiRequest(`/finance/assets/from-expense/${expenseId}`, { method: 'POST', body: JSON.stringify(data) });
   },
   async getBalanceItems(asOf) {
-    return apiRequest(`/finance/balance-items${asOf ? `?as_of=${asOf}` : ''}`);
+    return financeRead(`/finance/balance-items${asOf ? `?as_of=${asOf}` : ''}`);
   },
   async saveBalanceItem(data, id) {
     return apiRequest(id ? `/finance/balance-items/${id}` : '/finance/balance-items', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) });
@@ -1705,11 +1727,11 @@ export const financeApi = {
     return apiRequest(`/finance/balance-items/${id}`, { method: 'DELETE' });
   },
   async getExpenseGroups() {
-    return apiRequest('/finance/expense-groups');
+    return financeRead('/finance/expense-groups');
   },
   // TDS on therapist payouts (fixed 10%): months, quarters, per-therapist totals, deposits.
   async getTds(fy) {
-    return apiRequest(`/finance/tds${fy ? `?fy=${fy}` : ''}`);
+    return financeRead(`/finance/tds${fy ? `?fy=${fy}` : ''}`);
   },
   async addTdsDeposit(data) {
     return apiRequest('/finance/tds/deposits', { method: 'POST', body: JSON.stringify(data) });
@@ -1743,7 +1765,7 @@ export const financeApi = {
   // Income
   async getIncome(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/income${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/income${queryString ? `?${queryString}` : ''}`);
   },
 
   async createIncome(data) {
@@ -1768,7 +1790,7 @@ export const financeApi = {
 
   // Settings
   async getExpenseCategories() {
-    return apiRequest('/finance/settings/categories');
+    return financeRead('/finance/settings/categories');
   },
 
   async createExpenseCategory(data) {
@@ -1779,7 +1801,7 @@ export const financeApi = {
   },
 
   async getIncomeSources() {
-    return apiRequest('/finance/settings/income-sources');
+    return financeRead('/finance/settings/income-sources');
   },
 
   async createIncomeSource(data) {
@@ -1792,21 +1814,21 @@ export const financeApi = {
   // Payouts
   async getPayouts(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/payouts${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/payouts${queryString ? `?${queryString}` : ''}`);
   },
 
-  async getPendingPayouts(params: any = {}) {
+  async getPendingPayouts(params: any = {}, options: FinanceReadOptions = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/payouts/pending${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/payouts/pending${queryString ? `?${queryString}` : ''}`, options);
   },
 
-  async getDoctorPayouts(params: any = {}) {
+  async getDoctorPayouts(params: any = {}, options: FinanceReadOptions = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/payouts/doctors${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/payouts/doctors${queryString ? `?${queryString}` : ''}`, options);
   },
 
   async getPayoutDetails(payoutId) {
-    return apiRequest(`/finance/payouts/${payoutId}`);
+    return financeRead(`/finance/payouts/${payoutId}`);
   },
 
   async processPayout(data) {
@@ -1826,7 +1848,7 @@ export const financeApi = {
   // Free Assessments
   async getFreeAssessments(params: any = {}) {
     const queryString = new URLSearchParams(params).toString();
-    return apiRequest(`/finance/free-assessments${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/free-assessments${queryString ? `?${queryString}` : ''}`);
   },
 
   /** Finance: verify manual session payment (finance-accessible route, no admin role needed). */
