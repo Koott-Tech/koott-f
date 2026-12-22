@@ -81,6 +81,24 @@ describe('/booktherapist, the page live ads open', () => {
   });
 });
 
+// Story 6.1: koott.in's Wix thank-you page, where a booking used to end and be counted.
+describe('/thank-you-page, where a booking used to end', () => {
+  test.each([
+    ['/thank-you-page', '/profile/sessions'],
+    ['/thank-you-page?orderId=o1&utm_source=google', '/profile/sessions?orderId=o1&utm_source=google'],
+    ['/thank-you-page/booking-1?x=1', '/profile/sessions?x=1'],
+  ])('%s → %s, one 308', (from, to) => {
+    const { hops, route } = answerOf(from);
+    expect(hops.map(({ status, location }) => ({ status, location }))).toEqual([{ status: 308, location: to }]);
+    expect(route.kind).not.toBe('missing');
+  });
+
+  test('with a slash at the end: Next takes the slash off first, then the same 308 (two hops, accepted)', () => {
+    expect(answerOf('/thank-you-page/?x=1').hops.map((h) => [h.status, h.location]))
+      .toEqual([[308, '/thank-you-page?x=1'], [308, '/profile/sessions?x=1']]);
+  });
+});
+
 describe('/counselling/<slug> (item 6)', () => {
   test.each([
     ['/counselling/anxiety-sadness', '/anxiety-treatment'],

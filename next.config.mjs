@@ -224,6 +224,10 @@ const nextConfig = {
       // The payment return stub showed "Payment Successful!" to anyone: the client's
       // sessions are where a booking shows, so no false success (item 1).
       { source: '/payment/complete', destination: '/profile/sessions', permanent: true },
+      // koott.in's Wix thank-you page, and anything under it, where a booking used to end
+      // (story 6.1). A paid booking is counted from koott-b's answer now, never from this
+      // address. The query rides along; with a slash at the end Next adds its own hop first.
+      { source: '/thank-you-page/:path*', destination: '/profile/sessions', permanent: true },
       // /profile/contact only moved the browser to /profile/profile after loading;
       // the server answers the move now (item 7). Its page file stays.
       { source: '/profile/contact', destination: '/profile/profile', permanent: true },
