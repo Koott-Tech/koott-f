@@ -2962,6 +2962,149 @@ export const KOOTT_STATIC_PAGES = {
         ]
       }
     ]
+  },
+  "psychiatry": {
+    "slug": "psychiatry",
+    "group": "MISSING",
+    "title": "You can be fine.",
+    "intro": "It might not leave you, but you can handle it well with our help and leave it gradually!",
+    "seo": {
+      "title": "Best Online Malayali Psychiatry | Koott",
+      "description": "Find caring support with a Malayali Psychologist. Get help for chronic illness with Psychiatry and start your journey to better mental health today!",
+      "canonical": "/therapysession",
+      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+    },
+    "sections": [
+      {
+        "heading": "Why do you need to improve ?",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Your inner self troubles you to be weird and expert care only can make balancing to normal life"
+          }
+        ]
+      },
+      {
+        "heading": "How 'koott' helps in improving",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Psychotherapy and behavioral therapy improves your mental health and balance out your troubles."
+          }
+        ]
+      },
+      {
+        "heading": "Choose the right one for you.",
+        "blocks": [
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "body": "Schizophrenia"
+              },
+              {
+                "body": "Obsessive-compulsive disorder"
+              },
+              {
+                "body": "Bipolar disorder"
+              },
+              {
+                "body": "Multiple personality disorder"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Book",
+            "href": "/",
+            "tone": "dark"
+          },
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "body": "Post-traumatic stress disorder"
+              },
+              {
+                "body": "Amnesia"
+              },
+              {
+                "body": "Alzheimer's disorder"
+              },
+              {
+                "body": "Bipolar disorder"
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Book",
+            "href": "/",
+            "tone": "dark"
+          },
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "body": "Body Dysmorphic Disorder"
+              },
+              {
+                "body": "Dementia"
+              },
+              {
+                "body": "Impulse Control Disorder"
+              },
+              {
+                "body": "& More."
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Book",
+            "href": "/",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "How does it work ?",
+        "blocks": [
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "title": "Register or Contact us.",
+                "body": "Fill the form, You could also use a nick-name"
+              },
+              {
+                "title": "We will contact you.",
+                "body": "Let it be a WhatsApp, Phone call, or Email."
+              },
+              {
+                "title": "Start Therapy.",
+                "body": "At your comfortable schedule and space"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "SOS",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "We are not a medical service or suicide prevention helpline. If you are feeling suicidal, we would suggest you immediately call up a suicide prevention helpline"
+          },
+          {
+            "kind": "link",
+            "label": "Help Line Numbers",
+            "href": "/support-kit",
+            "tone": "dark"
+          }
+        ]
+      }
+    ]
   }
 };
 

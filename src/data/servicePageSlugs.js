@@ -77,6 +77,7 @@ export const STATIC_PAGE_SLUGS = [
   'malayali-psychologist-in-us',
   'best-psychologist-in-thiruvananthapuram',
   'malayali-psychologist-in-toronto',
+  'psychiatry',
 ];
 
 export const SERVICE_PAGE_SLUGS = [...CONDITION_PAGE_SLUGS, ...STATIC_PAGE_SLUGS];
