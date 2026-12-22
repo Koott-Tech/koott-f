@@ -44,6 +44,20 @@ describe('a ported page\'s metadata is koott.in\'s', () => {
   });
 });
 
+describe('the last pages that came from koott.in say to Google what koott.in says', () => {
+  // As koott.in had them on 23 December 2026. The two sent to /therapysession are on no list the
+  // SEO check reads, because that address is not their own: this test is what holds them.
+  test.each([
+    ['psychiatry', 'Best Online Malayali Psychiatry | Koott', 'Find caring support with a Malayali Psychologist. Get help for chronic illness with Psychiatry and start your journey to better mental health today!', '/therapysession', undefined],
+    ['psychotherapy', 'PSYCHOTHERAPY | Koott', 'Get expert Psychotherapy with a Malayali Psychologist who understands your culture. Improve your mental well-being and find the support you need today!', '/therapysession', undefined],
+    ['general-issues', 'Online Counselling Kerala | Koott | No. 1 Malayali Counselling', "Don't struggle alone in Kerala. Get online therapy in Malayalam with Koott's #1 Malayali therapists. Start feeling better today!", '/general-issues', 'noindex'],
+    ['test', 'Koottukaari | Koott', '', '/test', 'noindex'],
+  ])('/%s', async (slug, title, description, canonical, robots) => {
+    const meta = await metaOf(slug);
+    expect([meta.title.absolute, meta.description, meta.alternates.canonical, meta.robots]).toEqual([title, description, SITE + canonical, robots]);
+  });
+});
+
 describe('every button and link of a ported page', () => {
   const ROOT = path.resolve(__dirname, '../../..');
   const { answerOf } = createResolver({ root: ROOT, redirects: loadRedirects(ROOT), servedSlugs: SERVICE_PAGE_SLUGS });

@@ -1,6 +1,6 @@
 {
   "source": "koott.in sitemap as published on 2026-12-08 (epic-seo-parity C1), plus /ad-malayalipsychologist (not in the sitemap; added by story 3.10, decision W1, 2026-12-13)",
-  "count": 593,
+  "count": 595,
   "accepted": "2026-12-23",
   "sitemapParts": {
     "/blog-categories-sitemap.xml": 87,
@@ -303,6 +303,7 @@
     {"url":"/family-counselling","kind":"page"},
     {"url":"/feedback","kind":"page"},
     {"url":"/female-sexual-concerns","kind":"page"},
+    {"url":"/general-issues","kind":"page"},
     {"url":"/get-in-touch","kind":"page"},
     {"url":"/grief-counselling","kind":"page"},
     {"url":"/improve-communication-in-relationship","kind":"page"},
@@ -604,6 +605,7 @@
     {"url":"/student-counselling-discount","kind":"page"},
     {"url":"/teens-feelings","kind":"page"},
     {"url":"/terms-and-conditions","kind":"page"},
+    {"url":"/test","kind":"page"},
     {"url":"/vaginismus","kind":"page"},
     {"url":"/womens-mental-health","kind":"page"},
     {"url":"/workshops","kind":"page"}

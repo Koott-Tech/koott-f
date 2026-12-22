@@ -1101,5 +1101,8 @@
   {"path":"/member-profiles_p_first-chunk-sitemap.xml","from":["koott.in, found by the live-site check (file)"],"expect":308,"to":"/sitemap.xml"},
   {"path":"/pages-sitemap.xml","from":["koott.in, found by the live-site check (file)"],"expect":308,"to":"/sitemap.xml"},
   {"path":"/pricing-plans-sitemap.xml","from":["koott.in, found by the live-site check (file)"],"expect":308,"to":"/sitemap.xml"},
-  {"path":"/sitemap.xml","from":["koott.in, found by the live-site check (file)"],"expect":200}
+  {"path":"/sitemap.xml","from":["koott.in, found by the live-site check (file)"],"expect":200},
+  {"path":"/general-issues","from":["koott.in, found by the live-site check (page)"],"expect":200},
+  {"path":"/psychotherapy","from":["koott.in, found by the live-site check (page)"],"expect":200},
+  {"path":"/test","from":["koott.in, found by the live-site check (page)"],"expect":200}
 ]

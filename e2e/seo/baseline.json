@@ -1,7 +1,7 @@
 {
   "source": "https://www.koott.in (published pages; GET only)",
   "captured": "2026-12-08",
-  "count": 593,
+  "count": 595,
   "sitemapDiff": {
     "added": [],
     "removed": [
@@ -166,6 +166,7 @@
       "/event-details/marital-conflict-workshop",
       "/event-details/positive-parenting-workshop",
       "/event-details/pre-marital-workshop",
+      "/general-issues",
       "/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/profile",
       "/members-area/aryasree-karichery/profile",
       "/members-area/asmaambadi/profile",
@@ -175,7 +176,8 @@
       "/members-area/koottformarketing/profile",
       "/plans-pricing",
       "/pricing-plans/list",
-      "/service-page/shuhaima-hanna-katti"
+      "/service-page/shuhaima-hanna-katti",
+      "/test"
     ]
   },
   "accepted": "2026-12-23",
@@ -469,6 +471,7 @@
     {"url":"/family-counselling","kind":"page","status":200,"chain":[],"title":"Best Malayali Psychologist for Family Counselling Online | Koott","description":"Get help from a Malayali Psychologist for Family Counselling. They provide support that understands your culture. Start feeling better today!","canonical":"https://www.koott.in/family-counselling","robots":null,"h1Count":1,"h1":["Best Malayali Psychologist for Family Counselling Online"],"ldTypes":[]},
     {"url":"/feedback","kind":"page","status":200,"chain":[],"title":"Therapy Feedback | Koott | Best Malayali Counsellor","description":"Discover the best psychologists in Kerala with Koott! Affordable Malayali therapy from certified professionals for your mental health and wellness needs.","canonical":"https://www.koott.in/feedback","robots":null,"h1Count":1,"h1":["Thank you for taking a session with us!"],"ldTypes":[]},
     {"url":"/female-sexual-concerns","kind":"page","status":200,"chain":[],"title":"Female Sexual Concerns Counselling in Kerala | Improve Comfort & Confidence","description":"Struggling with female sexual concerns? Get expert counselling in Kerala to improve comfort, confidence, and intimacy. Book your session today.","canonical":"https://www.koott.in/female-sexual-concerns","robots":null,"h1Count":1,"h1":["Best Online Counseling for Female Sexual Concerns in Malayalam"],"ldTypes":[]},
+    {"url":"/general-issues","kind":"page","status":200,"chain":[],"title":"Online Counselling Kerala | Koott | No. 1 Malayali Counselling","description":"Don't struggle alone in Kerala. Get online therapy in Malayalam with Koott's #1 Malayali therapists. Start feeling better today!","canonical":"https://www.koott.in/general-issues","robots":"noindex","h1Count":1,"h1":["Best Online Counselling platform in Kerala, Find your Malayalee Counsellor."],"ldTypes":[]},
     {"url":"/get-in-touch","kind":"page","status":200,"chain":[],"title":"Talk to Koott | No. 1 platform for Malayalee mental health care | Jobs | Partnerships","description":"Talk to Koott, the #1 platform for Malayalee mental health. Get confidential support in Malayalam from psychologists & counsellors or for Jobs, Partnerships.","canonical":"https://www.koott.in/get-in-touch","robots":null,"h1Count":0,"h1":[],"ldTypes":[]},
     {"url":"/grief-counselling","kind":"page","status":200,"chain":[],"title":"Malayali Psychologist for Grief Counselling Kerala | Koott","description":"Get help for Counselling for Loss & Grief Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!","canonical":"https://www.koott.in/grief-counselling","robots":null,"h1Count":1,"h1":["Best online counselling for Loss & Grief in Malayalam"],"ldTypes":[]},
     {"url":"/improve-communication-in-relationship","kind":"page","status":200,"chain":[],"title":"Psychologist for Improving Communication in Relationships | Koott","description":"Struggling to connect? Talk to a Malayali psychologist! Koott offers therapy to improve communication in relationships. Feel heard, feel understood.","canonical":"https://www.koott.in/improve-communication-in-relationship","robots":null,"h1Count":1,"h1":["Best online counselling for Improving Communication in Relationships in Malayalam"],"ldTypes":[]},
@@ -770,6 +773,7 @@
     {"url":"/student-counselling-discount","kind":"page","status":200,"chain":[],"title":"Student Counselling in Malayalam | Special Student Discount | Koott","description":"Affordable online counselling for students. Get support for exam stress, anxiety, academic pressure, career confusion, and student life challenges. Special student discount available at Koott.","canonical":"https://www.koott.in/student-counselling-discount","robots":null,"h1Count":1,"h1":["Student Counselling with Special Student Discount"],"ldTypes":[]},
     {"url":"/teens-feelings","kind":"page","status":200,"chain":[],"title":"Connect a Malayali Therapist for Teens | Koott Wellness","description":"Is your teen struggling? Find a qualified Malayali therapist who understands them. Koott offers confidential teen therapy in Malayalam.","canonical":"https://www.koott.in/teens-feelings","robots":null,"h1Count":1,"h1":["Connect a Malayali Therapist for Teens"],"ldTypes":[]},
     {"url":"/terms-and-conditions","kind":"page","status":200,"chain":[],"title":"Terms & Conditions | Koott Wellness PVT. LTD.","description":"Koott Wellness PVT. LTD.'s Terms & Conditions outline expectations for users of their platform, including confidentiality, appointment scheduling, and limitations of liability.","canonical":"https://www.koott.in/terms-and-conditions","robots":null,"h1Count":0,"h1":[],"ldTypes":[]},
+    {"url":"/test","kind":"page","status":200,"chain":[],"title":"Koottukaari | Koott","description":null,"canonical":"https://www.koott.in/test","robots":"noindex","h1Count":1,"h1":["You don't have to carry everything alone."],"ldTypes":[]},
     {"url":"/vaginismus","kind":"page","status":200,"chain":[],"title":"Vaginismus Treatment Online in Kerala | Safe & Confidential Therapy","description":"Struggling with vaginismus? Get safe, confidential online therapy in Kerala. Reduce pain, ease anxiety, and feel comfortable with intimacy again.","canonical":"https://www.koott.in/vaginismus","robots":null,"h1Count":1,"h1":["Best Online Counseling for Vaginismus Treatment in Malayalam"],"ldTypes":[]},
     {"url":"/womens-mental-health","kind":"page","status":200,"chain":[],"title":"Best Malayali Psychologist for Trauma Counselling | Koott","description":"Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!","canonical":"https://www.koott.in/womens-mental-health","robots":null,"h1Count":2,"h1":["Personalized Mental Health Care for Women through Online Counseling","Best Malayali Psychologist for Women's Mental Health"],"ldTypes":[]},
     {"url":"/workshops","kind":"page","status":200,"chain":[],"title":"Workshops | Koott","description":null,"canonical":"https://www.koott.in/workshops","robots":null,"h1Count":0,"h1":[],"ldTypes":[]}
