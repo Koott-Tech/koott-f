@@ -17,6 +17,7 @@ import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import LoadError from '@/components/finance/LoadError';
 import { loadAllPages } from '@/lib/loadAllPages';
 import AdminEditSessionModal from '@/components/staff/AdminEditSessionModal';
+import { personName } from '@/components/admin/bookings/forms/formUtils';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
@@ -179,23 +180,23 @@ export default function FinanceSessionsPage() {
       setCommissionSaving(true);
       const resp = await financeApi.updateSessionCommission(selectedSession.id, val);
       if (!resp?.success) throw new Error(resp?.message || 'Failed to save');
-      // Optimistically update the displayed session data
-      const updated = {
-        ...selectedSession,
-        commission: {
-          ...(selectedSession.commission || {}),
-          commission_amount: val,
-          session_amount: sessionAmount,
-        },
-        commission_split: {
-          sessionAmount,
-          companyCommission: val,
-          doctorWallet: Math.max(0, sessionAmount - val),
-          paymentStatus: selectedSession.commission_split?.paymentStatus || selectedSession.commission?.payment_status || null,
-          source: 'commission_history',
-        },
-      };
-      setSelectedSession(updated);
+      // What koott-b saved, not what was typed: a package session has its own part of the price.
+      const { session_amount, commission_amount, doctor_wallet } = resp.data || {};
+      if ([session_amount, commission_amount, doctor_wallet].some((v) => v == null)) {
+        await handleViewSession(selectedSession);
+      } else {
+        setSelectedSession({
+          ...selectedSession,
+          commission: { ...(selectedSession.commission || {}), session_amount, commission_amount },
+          commission_split: {
+            ...(selectedSession.commission_split || { commission_payment_status: selectedSession.commission?.payment_status || null }),
+            session_amount,
+            company_commission: commission_amount,
+            doctor_wallet,
+            source: 'commission_history',
+          },
+        });
+      }
       setIsEditingCommission(false);
       showSuccess('Commission updated successfully');
     } catch (err) {
@@ -348,6 +349,7 @@ export default function FinanceSessionsPage() {
         companyCommission: split.company_commission == null ? null : Number(split.company_commission || 0),
         doctorWallet: split.doctor_wallet == null ? null : Number(split.doctor_wallet || 0),
         paymentStatus: split.commission_payment_status || split.payment_status || null,
+        paidTo: split.paid_to || null,
       };
     }
 
@@ -1139,6 +1141,8 @@ export default function FinanceSessionsPage() {
                               <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular text-text-primary capitalize">
                                 {(() => {
                                   const ps = split.paymentStatus;
+                                  // Paid to someone else than the therapist it is under now (older data).
+                                  if (ps === 'paid' && split.paidTo) return <span className="normal-case">Paid to {personName(split.paidTo)}</span>;
                                   if (ps && ps !== 'null') return ps;
                                   const src = selectedSession?.commission_split?.source;
                                   if (src === 'none') return '—'; // no commission settings at all

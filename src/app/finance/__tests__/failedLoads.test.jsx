@@ -22,7 +22,7 @@ jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('next/navigation', () => ({ useRouter: () => mockRouter, useParams: () => ({ psychologistId: 'p1' }), useSearchParams: () => mockSearch, usePathname: () => '/finance' }));
 jest.mock('next/dynamic', () => () => () => null);
 const mockExported = {};
-jest.mock('../../../lib/financeExcelExport', () => ({ exportFinanceSessionsToExcel: async (rows) => { mockExported.rows = rows.length; global.URL.createObjectURL('x'); } }));
+jest.mock('../../../lib/financeExcelExport', () => ({ exportFinanceSessionsToExcel: async (rows) => { mockExported.rows = rows.length; mockExported.first = rows[0]; global.URL.createObjectURL('x'); } }));
 // The receipt form and the certificate are not under test; the page hands the form its data.
 const mockReceipt = {};
 jest.mock('../../../components/finance/receipts/PayoutReceiptForm', () => ({ __esModule: true, default: (props) => { mockReceipt.props = props; return null; } }));
@@ -32,6 +32,7 @@ beforeAll(() => {
   global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   Element.prototype.scrollIntoView = () => {};
   Element.prototype.hasPointerCapture = () => false;
+  global.CSS = global.CSS || { escape: (s) => s };
   jest.spyOn(console, 'error').mockImplementation(() => {});
   jest.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -159,6 +160,18 @@ describe('the dashboard', () => {
     await waitFor(() => expect(mockExported.rows).toBe(2001));
   });
 
+  test('an export names who was paid, when the session is under another therapist now', async () => {
+    mockApi.getDashboard = jest.fn(() => ok(summary));
+    const row = { price: 1000, commission_payment_status: 'paid', psychologist: { first_name: 'Hema', last_name: 'Example' } };
+    mockApi.getSessions = jest.fn(() => ok({ sessions: [{ ...row, id: 'moved', paid_to: { id: 't1', first_name: 'Gauri', last_name: 'Noshow' } }], pagination: { page: 1, total: 1, totalPages: 1 } }));
+    const Page = page('page');
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yearly Export' })); });
+    await waitFor(() => expect(mockExported.first?.['Session ID']).toBe('moved'));
+    expect(mockExported.first.Psychologist).toBe('Dr. Hema Example (paid to Gauri Noshow)');
+  });
+
   test('an export says nobody’s name or session data in the console', async () => {
     mockApi.getDashboard = jest.fn(() => ok(summary));
     // The second has no therapist, date or amount: rows like it were printed whole.
@@ -219,4 +232,41 @@ test('a therapist’s profile: no-shows are named as due, and a couple package a
   await waitFor(() => expect(document.body.textContent).toMatch(/Completed and no-shows, awaiting payout/));
   expect(document.body.textContent).toMatch(/Couple Package 1\/3/);
   expect(document.body.textContent).toMatch(/Finished sessions · 1 no-show/);
+});
+
+describe('a session’s details', () => {
+  const split = { session_amount: 1500, company_commission: 600, doctor_wallet: 900, commission_payment_status: null, paid_to: null, source: 'calculated' };
+  const session = (over) => ({ id: 'aaaa1111', status: 'completed', session_type: 'package', price: 4500, scheduled_date: '2026-12-08', scheduled_time: '10:00:00', client: { first_name: 'Made', last_name: 'Up' }, psychologist: { first_name: 'Hema', last_name: 'Example' }, commission_split: { ...split, ...over } });
+  const open = async (over) => {
+    mockApi.getSessions = jest.fn(() => ok({ sessions: [session(over)], pagination: { page: 1, total: 1, totalPages: 1 } }));
+    mockApi.getSessionDetails = jest.fn(() => ok({ session: session(over) }));
+    const Page = page('sessions/page');
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /View/ }));
+    await screen.findByText('Commission Split');
+  };
+  const cell = (label) => screen.getByText(label).nextSibling.textContent;
+
+  test('a commission edit shows the three amounts koott-b answers', async () => {
+    await open();
+    // The story’s example: ₹500 on one session of a ₹4,500 package of three.
+    mockApi.updateSessionCommission = jest.fn(() => ok({ session_id: 'aaaa1111', session_amount: 1500, commission_amount: 500, doctor_wallet: 1000 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Commission' }));
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '450' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+    await waitFor(() => expect(screen.queryByRole('spinbutton')).toBeNull());
+    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('aaaa1111', 450);
+    expect([cell('Session Amount'), cell('Company Commission'), cell('Therapist wallet')]).toEqual(['₹1,500', '₹500', '₹1,000']);
+  });
+
+  test('paid to the therapist it was moved from: the payout status names them', async () => {
+    await open({ commission_payment_status: 'paid', paid_to: { id: 't1', first_name: 'Gauri', last_name: 'Noshow' } });
+    expect(cell('Payout Status')).toBe('Paid to Gauri Noshow');
+  });
+
+  test('paid to the therapist it is under: as before', async () => {
+    await open({ commission_payment_status: 'paid' });
+    expect(cell('Payout Status')).toBe('paid');
+  });
 });

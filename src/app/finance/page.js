@@ -19,6 +19,7 @@ import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
 import LoadError from '@/components/finance/LoadError';
 import { loadAllPages } from '@/lib/loadAllPages';
 import { sessionTypeText } from '@/lib/sessionTypeText';
+import { personName } from '@/components/admin/bookings/forms/formUtils';
 import ForecastTargetCard from '@/components/finance/ForecastTargetCard';
 import {
   formatIstCalendarYmd,
@@ -444,6 +445,8 @@ export default function FinanceDashboard() {
             psychologistName = fullName;
           }
         }
+        // Paid out before it was moved to this therapist (older data): the payout in this row is the other one's.
+        if (session.paid_to) psychologistName += ` (paid to ${personName(session.paid_to)})`;
 
         // Get session date
         const sessionDate = session.session_date || session.scheduled_date || '';
