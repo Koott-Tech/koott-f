@@ -24,7 +24,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
       tab.setApi(api);
       await page.goto('/finance/payouts');
       await expect(main.getByText('Gauri Noshow')).toBeVisible();
-      await expect(pendingTab).toContainText('2');
+      await expect(pendingTab).toContainText('3');
       await expect(completedTab).toContainText('1');
       expect(calls.every(([, q]) => q.listOnly === 'true'), 'the lists come without sessions').toBe(true);
       expect(calls.find(([what]) => what === 'pending')[1]).toMatchObject({ dateFrom: '2026-12-01', dateTo: '2026-12-31', month: '12', year: '2026' });
@@ -32,7 +32,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
 
       // Both amounts are on the Completed tab, as today.
       await completedTab.click();
-      await expect(main.getByText('₹2,400', { exact: true })).toBeVisible();
+      await expect(main.getByText('₹3,000', { exact: true })).toBeVisible();
       await expect(main.getByText('₹1,200', { exact: true }).first()).toBeVisible();
       await pendingTab.click();
 
@@ -57,24 +57,49 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
       await expect(completedTab).toContainText('2');
       await expect(main.getByText('Gauri Noshow')).toBeVisible(); // still listed, for the session to be held
 
-      // Hema has nothing more to come: once paid she leaves the list.
-      await menuOf(/Hema Example/, 'Mark as Paid');
-      await expect(pay).toBeEnabled();
-      await pay.click();
+      // Hema, with a receipt: marked as paid first. Its e-mail fails, so the step stays and sends only the receipt.
+      const of = (what) => calls.filter(([w]) => w === what).map(([, body]) => body);
+      const receiptOf = async (name) => {
+        await menuOf(name, 'Mark as Paid');
+        await expect(pay).toBeEnabled();
+        await page.getByRole('button', { name: 'Preview receipt & send' }).click();
+        await page.getByRole('button', { name: 'Send receipt & mark as paid' }).click();
+      };
+      state.failEmail = true;
+      await receiptOf(/Hema Example/);
+      await expect(page.getByRole('alert').filter({ hasText: 'marked as paid, but the receipt was not sent' })).toBeVisible();
+      state.failEmail = false;
+      await page.getByRole('button', { name: 'Send receipt', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Payout receipt preview' })).toHaveCount(0);
+      expect(of('mark').filter((b) => b.psychologist_id === 't2'), 'marked once').toHaveLength(1);
+      expect(of('email').map((m) => m.receiptNo)).toEqual([of('mark').at(-1).receipt_no, of('mark').at(-1).receipt_no]);
+
+      // She has nothing more to come: once paid she leaves the list.
       await expect(main.getByText('Hema Example')).toHaveCount(0);
       await expect(pendingTab).toHaveAttribute('aria-selected', 'true');
-      await expect(pendingTab).toContainText('1');
+      await expect(pendingTab).toContainText('2');
       await expect(completedTab).toContainText('3');
+
+      // Jaya's saved amounts are not the receipt's: paid, nothing e-mailed, both sets of figures shown.
+      await receiptOf(/Jaya Differs/);
+      await expect(main.getByRole('alert')).toContainText('do not mark it again');
+      await expect(main.getByRole('alert')).toContainText('₹600.00 before TDS');
+      await expect(main.getByRole('alert')).toContainText('₹500.00 before TDS');
+      expect(of('email')).toHaveLength(2);
+      await expect(main.getByText('Jaya Differs')).toHaveCount(0);
+      await expect(pendingTab).toContainText('1');
+      await expect(completedTab).toContainText('4');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll').toBe(true);
       expect(calls.filter(([what, q]) => what === 'completed' && q.listOnly !== 'true'), 'nobody’s paid sessions were loaded').toEqual([]);
 
       // The paid therapist's own sessions, on opening them.
       await completedTab.click();
       await expect(main.getByText('₹0', { exact: true })).toBeVisible();
-      await expect(main.getByText('₹3,600', { exact: true })).toBeVisible();
+      await expect(main.getByText('₹4,200', { exact: true })).toBeVisible();
       await menuOf(/Gauri Noshow/, 'View Details');
       await expect(page.getByText('Made Up Three').first()).toBeVisible();
       expect(calls.at(-1)).toEqual(['completed', expect.objectContaining({ psychologistId: 't1' })]);
-      expect(tab.errors, 'no uncaught or unexpected console errors').toEqual(tab.errors.filter((e) => /409/.test(String(e))));
+      expect(tab.errors, 'no uncaught or unexpected console errors').toEqual(tab.errors.filter((e) => /409|502/.test(String(e))));
 
       // A list that can't be read is an error with a way to try again.
       state.failPending = true;

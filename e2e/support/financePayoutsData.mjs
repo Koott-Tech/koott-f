@@ -1,8 +1,9 @@
 // Made-up payouts for the finance journey (story 5.5, criteria 3, 4 and 8), as
 // koott-b's contract sends them: Gauri has two completed sessions and one
-// no-show due (₹1,800) and one still to be held (₹600), Hema one due, and Indu
-// was paid earlier. Marking as paid moves the rows. `state` can make a read or
-// the next Mark as paid fail; `calls` keeps what the page asked.
+// no-show due (₹1,800) and one still to be held (₹600), Hema and Jaya one due
+// each, and Indu was paid earlier. Marking as paid moves the rows; for Jaya the
+// answer's amounts are not those of her sessions. `state` can make a read, the
+// next Mark as paid or the receipt's e-mail fail; `calls` keeps what the page asked.
 
 const RATE = { session_amount: 1000, doctor_wallet: 600, company_commission: 400 };
 const session = (id, client_name, date, status, payout_status) => ({
@@ -13,10 +14,10 @@ const session = (id, client_name, date, status, payout_status) => ({
 const person = (id, first_name, last_name) => ({ id, first_name, last_name, email: `${first_name.toLowerCase()}@therapist.example.test`, phone: null, cover_image_url: null });
 
 export function payoutsMock() {
-  const state = { failPending: false, failCompleted: false, refuse: null };
+  const state = { failPending: false, failCompleted: false, failEmail: false, refuse: null };
   const calls = [];
   const people = {
-    t1: person('t1', 'Gauri', 'Noshow'), t2: person('t2', 'Hema', 'Example'), t3: person('t3', 'Indu', 'Sample'),
+    t1: person('t1', 'Gauri', 'Noshow'), t2: person('t2', 'Hema', 'Example'), t3: person('t3', 'Indu', 'Sample'), t4: person('t4', 'Jaya', 'Differs'),
   };
   const sessions = {
     t1: [
@@ -25,6 +26,7 @@ export function payoutsMock() {
     ],
     t2: [session('s5', 'Made Up Five', '2026-12-03', 'completed', 'pending')],
     t3: [session('s6', 'Made Up Six', '2026-12-01', 'completed', 'paid'), session('s7', 'Made Up Seven', '2026-12-02', 'completed', 'paid')],
+    t4: [session('s8', 'Made Up Eight', '2026-12-06', 'completed', 'pending')],
   };
   const sum = (rows, key) => rows.reduce((t, s) => t + s[key], 0);
   const failed = (what) => ({ success: false, message: `Internal server error while fetching ${what} payouts`, error: null, statusCode: 400, code: 'INTERNAL_ERROR' });
@@ -68,8 +70,12 @@ export function payoutsMock() {
       if (state.refuse) return raw(state.refuse.status, { success: false, message: state.refuse.message, code: state.refuse.code });
       const paid = sessions[body.psychologist_id].filter((s) => body.sessionIds.includes(s.session_id) && s.payout_status === 'pending');
       paid.forEach((s) => { s.payout_status = 'paid'; });
-      const gross = sum(paid, 'doctor_wallet');
+      const gross = sum(paid, 'doctor_wallet') - (body.psychologist_id === 't4' ? 100 : 0);
       return { id: 'payout-1', psychologist_id: body.psychologist_id, tds_amount: gross / 10, tds_percentage: 10, net_payout: gross * 0.9, status: 'paid', session_count: paid.length, total_doctor_wallet: gross };
+    },
+    'POST /finance/receipts/send-email': ({ body, raw }) => {
+      calls.push(['email', { to: body.to, receiptNo: body.receiptNo }]);
+      return state.failEmail ? raw(502, { success: false, message: 'The mail server did not take it', code: 'EMAIL_FAILED' }) : {};
     },
   };
   return { api, state, calls };
