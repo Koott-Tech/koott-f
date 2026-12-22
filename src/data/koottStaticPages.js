@@ -608,6 +608,277 @@ export const KOOTT_STATIC_PAGES = {
       }
     ]
   },
+  "general-issues": {
+    "slug": "general-issues",
+    "group": "MISSING",
+    "title": "Best Online Counselling platform in Kerala, Find your Malayalee Counsellor.",
+    "intro": "Koott offers online counselling in Malayalam with friendly, licensed therapists dedicated to your mental and emotional well-being.",
+    "lines": [
+      "⚡ 1000+ People Treated",
+      "🤍 99% Satisfaction",
+      "Get a free consultation from Clinical Psychologist"
+    ],
+    "actions": [
+      {
+        "label": "WhatsApp Now",
+        "href": whatsappUrl(),
+        "tone": "dark",
+        "external": true
+      }
+    ],
+    "seo": {
+      "title": "Online Counselling Kerala | Koott | No. 1 Malayali Counselling",
+      "description": "Don't struggle alone in Kerala. Get online therapy in Malayalam with Koott's #1 Malayali therapists. Start feeling better today!",
+      "noindex": true,
+      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png"
+    },
+    "sections": [
+      {
+        "heading": "",
+        "label": "What Koott offers",
+        "blocks": [
+          {
+            "kind": "rows",
+            "label": "What Koott offers",
+            "items": [
+              {
+                "href": "/selfhelp",
+                "label": "Better You",
+                "shape": "ring",
+                "colour": "lime"
+              },
+              {
+                "href": "/psychotherapy",
+                "label": "Therapy",
+                "shape": "half",
+                "colour": "blue"
+              },
+              {
+                "href": "/psychiatry",
+                "label": "Psychiatry",
+                "shape": "star",
+                "colour": "orange"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Why Koott is the No. 1 Malayali Counselling Platform",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Koott is a passion project of Malayali counsellors, Psychologists and Psychiatrists to bring powerful transformation to individuals in a world where 13% of us need psychological help, and 7/10 individuals' productivity is reduced due to a lack of mental health support. Our mission is to help individuals to pursue their lives with greater clarity, purpose, and passion. We ensure world-class coaching, counselling, therapy, and psychiatry with the experts in the industry, and with our proven effectiveness embedded with the latest technology, we make sure to create hyper-personalized experiences that motivate and inspire individuals."
+          }
+        ]
+      },
+      {
+        "heading": "Malayali needs a Malayali Counsellor and therapist, But WHY?",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "As Malayalees, we need our therapist to sense what a Malayali can feel as well as what about a Malayali can worry. Hence, we are unique and we designed a special one for Keralite."
+          },
+          {
+            "kind": "link",
+            "label": "LEARN MORE",
+            "href": "/post/malayalee-theapist",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "Our promises to you.",
+        "blocks": [
+          {
+            "kind": "numbered",
+            "items": [
+              {
+                "title": "Confidentiality",
+                "body": "Your stories are sealed here like the universe holds secrets."
+              },
+              {
+                "title": "Keen Analysis",
+                "body": "Your worries are cross-examined to bring out solutions for you."
+              },
+              {
+                "title": "Excellence",
+                "body": "Find the best in the city in koott with top-notch services"
+              },
+              {
+                "title": "Convenience",
+                "body": "When, what, and how you need is a command to us."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "What we help with and more.",
+        "blocks": [
+          {
+            "kind": "h3",
+            "text": "Relationships"
+          },
+          {
+            "kind": "p",
+            "text": "Negative social interactions and relationships leads to depression, anxiety and suicidal ideation"
+          },
+          {
+            "kind": "p",
+            "text": "The whole of life can be navigated with the quality of relationship you have with everyone and anyone, especially the important people in your life."
+          },
+          {
+            "kind": "p",
+            "text": "Why do we always wait the worse incident to happen to take action?"
+          },
+          {
+            "kind": "link",
+            "label": "Book Now",
+            "href": "/book-malayali-psychologists",
+            "tone": "dark"
+          },
+          {
+            "kind": "h3",
+            "text": "Your child, Our future"
+          },
+          {
+            "kind": "p",
+            "text": "1 in 7 children in Kerala suffer from psychological, emotional and behavioral conditions"
+          },
+          {
+            "kind": "p",
+            "text": "What they are going through is equally important as what adults face, and even more scarier than how we see it. It’s high time to KNOW YOUR CHILD before they loose their best."
+          },
+          {
+            "kind": "link",
+            "label": "Book Now",
+            "href": "/book-malayali-psychologists",
+            "tone": "dark"
+          },
+          {
+            "kind": "h3",
+            "text": "Addictions & Drug Abuse"
+          },
+          {
+            "kind": "p",
+            "text": "5.3% of Malayalees have alcohol dependency and the drug abuse, you know better than us!"
+          },
+          {
+            "kind": "p",
+            "text": "It's fun but when do we know we have to stop. Sometimes we cant just stop by ourselves. Let that be porn, drugs or anything you will feel addicted. Get help!"
+          },
+          {
+            "kind": "link",
+            "label": "Book Now",
+            "href": "/book-malayali-psychologists",
+            "tone": "dark"
+          },
+          {
+            "kind": "h3",
+            "text": "Anxiety and Depression"
+          },
+          {
+            "kind": "p",
+            "text": "Kerala is in top 10 states of anxiety and depressive disorders"
+          },
+          {
+            "kind": "p",
+            "text": "Anxiety puts you in extreme worry due to anticipation of probelm and Depression on the other end put you in numbness and extreme darkness. You will not realize when its becomes a disorder to affect all your life."
+          },
+          {
+            "kind": "link",
+            "label": "Book Now",
+            "href": "/book-malayali-psychologists",
+            "tone": "dark"
+          },
+          {
+            "kind": "h3",
+            "text": "Self Improvements & Growth"
+          },
+          {
+            "kind": "p",
+            "text": "Know yourself better to know the world around you."
+          },
+          {
+            "kind": "p",
+            "text": "Can you improve yourself by knowing you in depth?"
+          },
+          {
+            "kind": "p",
+            "text": "Yes, You can! Its like machine you know better you get better results or simply being more productive."
+          },
+          {
+            "kind": "link",
+            "label": "Book Now",
+            "href": "/book-malayali-psychologists",
+            "tone": "dark"
+          },
+          {
+            "kind": "h3",
+            "text": "Stress & Sleep"
+          },
+          {
+            "kind": "p",
+            "text": "The prevalence of psychological distress is more than 35% in Kerala"
+          },
+          {
+            "kind": "p",
+            "text": "Being stressed about having stress, isn't it very frightening? Daily hazards can be overwhelming and affect your ability to deal with events which seems to be easy to others or to you as well. Neglecting what you are going through can lead to major stress disorders"
+          },
+          {
+            "kind": "link",
+            "label": "Book Now",
+            "href": "/book-malayali-psychologists",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "Kerala's best counsellors are your koott now.",
+        "subtitle": "We pick the best of the best by looking at their experience and qualification to help and understand you better.",
+        "therapists": true
+      },
+      {
+        "heading": "How easy it is ?",
+        "blocks": [
+          {
+            "kind": "numbered",
+            "items": [
+              {
+                "title": "Register with us.",
+                "body": "Fill the form, You could also use a nick-name"
+              },
+              {
+                "title": "We will contact you.",
+                "body": "Let it be a WhatsApp, Phone call, or Email."
+              },
+              {
+                "title": "Start Therapy",
+                "body": "At your comfortable schedule and space"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        // A client's story stands here on koott.in; waiting for the user's answer, w5-8.2-client-stories.
+        // To put it back: replace null with { "heading": "…", "blocks": [{ "kind": "picture", "src": "…", "alt": "" }, { "kind": "p", "text": "…" }] }.
+        "story": null
+      },
+      {
+        "heading": "Get help. Get Better. Book your Therapist today.",
+        "blocks": [
+          {
+            "kind": "link",
+            "label": "Book Now",
+            "href": "/book-malayali-psychologists",
+            "tone": "dark"
+          }
+        ]
+      }
+    ]
+  },
   "student-counselling-discount": {
     "slug": "student-counselling-discount",
     "group": "MISSING",

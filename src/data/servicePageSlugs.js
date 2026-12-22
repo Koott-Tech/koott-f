@@ -62,6 +62,7 @@ export const STATIC_PAGE_SLUGS = [
   'partnership-clinic',
   'psychology-internships',
   'sex-education',
+  'general-issues',
   'student-counselling-discount',
   'womens-mental-health',
   'brampton',
