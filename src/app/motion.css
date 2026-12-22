@@ -152,13 +152,10 @@ html[data-k-nav-pending] .km-nav-hint {
 
 /* ── Overlays ───────────────────────────────────────────────────────────────
    Enter on mount. To animate the exit, set data-closing on the element and
-   unmount after --km-dur-exit (useMotionPresence in src/lib/motion.js does it).
-   Entrances here and under Content fill `backwards`, not `both`: a `both` entrance
-   never lets go of its layer, so text inside stays in grey smoothing on Windows and
-   Linux screens after it has arrived. Exits keep `both`: they hold until unmount. */
+   unmount after --km-dur-exit (useMotionPresence in src/lib/motion.js does it). */
 
 .km-scrim {
-  animation: km-fade-in var(--km-dur-modal) var(--km-ease-out) backwards;
+  animation: km-fade-in var(--km-dur-modal) var(--km-ease-out) both;
 }
 .km-scrim[data-closing] {
   animation: km-fade-out var(--km-dur-exit) var(--km-ease-out) both;
@@ -166,7 +163,7 @@ html[data-k-nav-pending] .km-nav-hint {
 
 /* Centred dialog. Modals keep transform-origin: center. */
 .km-modal {
-  animation: km-modal-in var(--km-dur-modal) var(--km-ease-out) backwards;
+  animation: km-modal-in var(--km-dur-modal) var(--km-ease-out) both;
 }
 .km-modal[data-closing] {
   animation: km-modal-out var(--km-dur-exit) var(--km-ease-out) both;
@@ -180,7 +177,7 @@ html[data-k-nav-pending] .km-nav-hint {
     --radix-popover-content-transform-origin,
     var(--radix-dropdown-menu-content-transform-origin, var(--km-origin, top center))
   );
-  animation: km-pop-in var(--km-dur-popover) var(--km-ease-out) backwards;
+  animation: km-pop-in var(--km-dur-popover) var(--km-ease-out) both;
 }
 .km-popover[data-side="top"],
 .km-popover[data-placement="top"] {
@@ -194,12 +191,12 @@ html[data-k-nav-pending] .km-nav-hint {
 /* Tooltip: same as a popover, quicker. */
 .km-tooltip {
   transform-origin: var(--km-origin, bottom center);
-  animation: km-pop-in var(--km-dur-tooltip) var(--km-ease-out) backwards;
+  animation: km-pop-in var(--km-dur-tooltip) var(--km-ease-out) both;
 }
 
 /* Bottom sheet (mobile dialogs). */
 .km-sheet {
-  animation: km-sheet-in var(--km-dur-sheet) var(--km-ease-drawer) backwards;
+  animation: km-sheet-in var(--km-dur-sheet) var(--km-ease-drawer) both;
 }
 .km-sheet[data-closing] {
   animation: km-sheet-out 200ms var(--km-ease-out) both;
@@ -207,21 +204,21 @@ html[data-k-nav-pending] .km-nav-hint {
 
 /* Dialog that is a bottom sheet on phones and a centred modal from 640px up. */
 .km-sheet-modal {
-  animation: km-sheet-in var(--km-dur-sheet) var(--km-ease-drawer) backwards;
+  animation: km-sheet-in var(--km-dur-sheet) var(--km-ease-drawer) both;
 }
 @media (min-width: 640px) {
   .km-sheet-modal {
-    animation: km-modal-in var(--km-dur-modal) var(--km-ease-out) backwards;
+    animation: km-modal-in var(--km-dur-modal) var(--km-ease-out) both;
   }
 }
 
 /* Panels that mount already open and slide in from an edge (detail drawers,
    mobile menus). For a panel that stays mounted and toggles, use .km-drawer. */
 .km-slide-right {
-  animation: km-slide-right-in var(--km-dur-sheet) var(--km-ease-drawer) backwards;
+  animation: km-slide-right-in var(--km-dur-sheet) var(--km-ease-drawer) both;
 }
 .km-slide-left {
-  animation: km-slide-left-in var(--km-dur-sheet) var(--km-ease-drawer) backwards;
+  animation: km-slide-left-in var(--km-dur-sheet) var(--km-ease-drawer) both;
 }
 
 /* Side drawer from the right (mobile nav, admin sidebar). Transition-driven, so
@@ -266,25 +263,25 @@ html[data-k-nav-pending] .km-nav-hint {
 
 /* Content that arrives: data loaded, a step appears, a result shows. */
 .km-rise {
-  animation: km-rise-in var(--km-dur-enter) var(--km-ease-out) backwards;
+  animation: km-rise-in var(--km-dur-enter) var(--km-ease-out) both;
 }
 
 /* Plain fade, for things whose position must not move. */
 .km-fade {
-  animation: km-fade-in var(--km-dur-swap) var(--km-ease-out) backwards;
+  animation: km-fade-in var(--km-dur-swap) var(--km-ease-out) both;
 }
 
 /* Content replacing content in the same spot (tab panels, step bodies, price
    after a coupon). Put a changing `key` on it so it remounts. The slight blur
    hides the moment both states overlap. */
 .km-swap {
-  animation: km-swap-in var(--km-dur-swap) var(--km-ease-out) backwards;
+  animation: km-swap-in var(--km-dur-swap) var(--km-ease-out) both;
 }
 
 /* A group of siblings arriving together: one entrance per container, short
    uneven steps, never blocks interaction. Items past the 8th arrive with the 8th. */
 .km-stagger > * {
-  animation: km-rise-in var(--km-dur-enter) var(--km-ease-out) backwards;
+  animation: km-rise-in var(--km-dur-enter) var(--km-ease-out) both;
 }
 .km-stagger > :nth-child(2) { animation-delay: calc(var(--km-stagger) * 1); }
 .km-stagger > :nth-child(3) { animation-delay: calc(var(--km-stagger) * 1.8); }
