@@ -197,22 +197,27 @@
 }
 .rule{display:block;height:1px;background:var(--k-ref-white-smoke);}
 .rule.isLow{background:var(--k-neutral-150);}
-.stats{display:flex;gap:6px;}
-.stat{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:8px;corner-shape:var(--k-corner);background:var(--k-neutral-25);}
+/* Three equal tiles while every value fits. On a narrower card the one that needs more
+   ("Malayalam +1") keeps its words' width and the others give, down to their own words;
+   under 264 px (a 320 screen) the sides and the gaps ease in too, by the row's own width. */
+.stats{container-type:inline-size;--stat-side:clamp(4.5px,calc(8px + (100cqi - 264px) * .16),8px);display:flex;gap:clamp(4px,calc(6px + (100% - 264px) * .1),6px);}
+.stat{flex:1;min-width:max-content;display:flex;flex-direction:column;gap:2px;padding:8px var(--stat-side);border-radius:8px;corner-shape:var(--k-corner);background:var(--k-neutral-25);}
 .statL{font-size:12px;font-weight:500;line-height:16px;color:var(--k-neutral-500);}
 .statV{display:flex;align-items:center;gap:2px;font-size:14px;font-weight:600;line-height:18px;color:var(--color-k-text-primary);white-space:nowrap;}
 .statFirst{min-width:0;overflow:hidden;text-overflow:ellipsis;}
 /* "+1" (Figma 10647:11485): the value's own size, in neutral-400. */
 .statV small{flex:none;font-size:14px;font-weight:600;line-height:18px;color:var(--k-neutral-400);}
 /* D11.13: "Next available … Book now" stays one row: below Figma's 402 the side
-   padding (12 → 8), the gap (12 → 6) and the button's padding (20 → 14) ease down. */
+   padding (12 → 8), the gap (12 → 6) and the button's padding (20 → 14) ease down.
+   Where the time still has no room (a 324 px card in Home's row at 1100) the button's
+   sides give first, down to 78 px, and the time ends in an ellipsis only after that. */
 .avail{
   display:flex;align-items:center;justify-content:space-between;
   gap:clamp(6px, calc(6px + 6 * (100vw - 320px) / 82), 12px);
   padding:0 clamp(8px, calc(8px + 4 * (100vw - 320px) / 82), 12px) 12px;
 }
 .book{
-  position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 clamp(14px, calc(14px + 6 * (100vw - 320px) / 82), 20px);
+  position:relative;overflow:hidden;flex:0 100000 auto;min-width:78px;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 clamp(14px, calc(14px + 6 * (100vw - 320px) / 82), 20px);
   border-radius:9999px;color:var(--k-lime-ink);white-space:nowrap;font-size:14px;font-weight:600;line-height:20px;border:1px solid var(--k-white-40);
   background:linear-gradient(180deg,var(--k-lime-200) 0%,var(--k-lime-300) 100%) border-box;box-shadow:inset 0 7px 12.6px rgba(255,255,255,var(--k-ref-alpha-25));
 }
@@ -229,11 +234,11 @@
 
 /* The Language tile with more than one language (story 3.15, Figma 10255:22017):
    a button that looks like the other tiles, and its tooltip above it. */
-.langWrap{position:relative;flex:1;min-width:0;display:flex;}
+.langWrap{position:relative;flex:1;min-width:max-content;display:flex;}
 .langTile{flex:1;margin:0;text-align:left;cursor:pointer;}
 /* Two classes: /lp resets every button in a card ([data-therapist-card] button,
    one attribute and one element), so the tile keeps the other tiles' fill there too. */
-.card .langTile{padding:8px;background:var(--k-neutral-25);}
+.card .langTile{padding:8px var(--stat-side);background:var(--k-neutral-25);}
 .langTile:focus-visible{outline:var(--k-stroke-focus) solid var(--color-k-focus-outline);outline-offset:2px;}
 .langTip{
   position:absolute;z-index:3;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);
