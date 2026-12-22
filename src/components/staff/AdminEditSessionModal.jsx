@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import AdminFreeTimes, { kindForPackageType } from '@/components/admin/AdminFreeTimes';
 import { X, Loader2, DollarSign, CreditCard, Save, User, UserCheck, Calendar, Clock, Tag, CheckCircle, AlertCircle, Search, RefreshCw } from 'lucide-react';
 import { adminApi } from '@/lib/api/staff';
+import { clientOption, clientOptions } from '@/lib/clientOptions';
 import { useNotification } from '@/contexts/NotificationContext';
 
 export default function AdminEditSessionModal({ 
@@ -18,6 +19,10 @@ export default function AdminEditSessionModal({
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [error, setError] = useState(null);
   const idsSetRef = useRef(false);
+  // The client box: what is typed now, the pause before asking, and the newest question sent.
+  const typedClientRef = useRef('');
+  const clientTimerRef = useRef(null);
+  const clientSeqRef = useRef(0);
   
   // Session fields state
   const [psychologistId, setPsychologistId] = useState('');
@@ -48,6 +53,9 @@ export default function AdminEditSessionModal({
   // Dropdown data
   const [psychologists, setPsychologists] = useState([]);
   const [clients, setClients] = useState([]);
+  const [pickedClient, setPickedClient] = useState(null);
+  const [clientsError, setClientsError] = useState('');
+  const [psychologistsError, setPsychologistsError] = useState('');
   const [searchPsychologist, setSearchPsychologist] = useState('');
   const [searchClient, setSearchClient] = useState('');
   const [showDoctorDropdown, setShowDoctorDropdown] = useState(false);
@@ -66,17 +74,25 @@ export default function AdminEditSessionModal({
 
   // Load initial data
   useEffect(() => {
+    // Another session opened meanwhile must not get this one's fields.
+    let live = true;
+    let timer = null;
     if (isOpen && session) {
       idsSetRef.current = false; // Reset flag when opening new session
       // Reset IDs first
       setPsychologistId('');
       setClientId('');
-      
+      setClients([]);
+      setPickedClient(null);
+      typedClientRef.current = '';
+      setSearchClient('');
+
       // Load dropdowns first, then set session data to ensure options are available
       const loadData = async () => {
         await Promise.all([loadPsychologists(), loadClients()]);
         // Wait a bit longer to ensure state is updated
-        setTimeout(() => {
+        if (!live) return;
+        timer = setTimeout(() => {
           loadSessionData();
         }, 200);
       };
@@ -90,6 +106,12 @@ export default function AdminEditSessionModal({
       setShowDoctorDropdown(false);
       idsSetRef.current = false;
     }
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      clearTimeout(clientTimerRef.current);
+      clientSeqRef.current += 1;
+    };
   }, [isOpen, session]);
 
   // Handle auto-zero pricing for cancellations and refunds
@@ -99,48 +121,16 @@ export default function AdminEditSessionModal({
     }
   }, [status]);
 
-  // Ensure IDs are set correctly after psychologists/clients load
+  // The specialist is set again once the list with that specialist is there. The client needs no
+  // list: the session's own client is always among the options.
   useEffect(() => {
-    if (isOpen && session && psychologists.length > 0 && clients.length > 0 && !idsSetRef.current) {
-      // Get expected IDs from session
-      const expectedPsychId = session.psychologist_id || session.psychologist?.id || '';
-      const expectedCliId = session.client_id || session.client?.id || '';
-      
-      let psychSet = false;
-      let clientSet = false;
-      
-      // Verify and set psychologist ID if it exists in list
-      if (expectedPsychId) {
-        const psychExists = psychologists.some(p => p.id === expectedPsychId);
-        if (psychExists) {
-          console.log('useEffect: Setting psychologist ID:', expectedPsychId);
-          setPsychologistId(expectedPsychId);
-          psychSet = true;
-        } else {
-          console.warn('Psychologist ID not found in list:', expectedPsychId, 'Available:', psychologists.map(p => p.id));
-        }
-      }
-      
-      // Verify and set client ID if it exists in list
-      if (expectedCliId) {
-        const clientExists = clients.some(c => {
-          const cId = c.id || c.client_id || c.profile?.id;
-          return cId === expectedCliId;
-        });
-        if (clientExists) {
-          console.log('useEffect: Setting client ID:', expectedCliId);
-          setClientId(expectedCliId);
-          clientSet = true;
-        } else {
-          console.warn('Client ID not found in list:', expectedCliId, 'Available:', clients.map(c => c.id || c.client_id || c.profile?.id));
-        }
-      }
-      
-      if (psychSet && clientSet) {
-        idsSetRef.current = true; // Mark as set if both IDs were processed
-      }
+    if (!isOpen || !session || idsSetRef.current) return;
+    const expectedPsychId = session.psychologist_id || session.psychologist?.id || '';
+    if (expectedPsychId && psychologists.some(p => p.id === expectedPsychId)) {
+      setPsychologistId(expectedPsychId);
+      idsSetRef.current = true;
     }
-  }, [isOpen, psychologists.length, clients.length, session?.id]); // Don't include IDs in deps to avoid loops
+  }, [isOpen, psychologists.length, session?.id]);
 
   const loadSessionData = () => {
     if (!session) return;
@@ -148,14 +138,12 @@ export default function AdminEditSessionModal({
     // Set psychologist ID - handle both direct ID and nested object
     const psychId = session.psychologist_id || session.psychologist?.id || '';
     if (psychId) {
-      console.log('loadSessionData: Setting psychologist ID to', psychId);
       setPsychologistId(psychId);
     }
     
     // Set client ID - handle both direct ID and nested object
     const cliId = session.client_id || session.client?.id || '';
     if (cliId) {
-      console.log('loadSessionData: Setting client ID to', cliId);
       setClientId(cliId);
     }
     
@@ -231,6 +219,7 @@ export default function AdminEditSessionModal({
   const loadPsychologists = async () => {
     try {
       setIsLoadingData(true);
+      setPsychologistsError('');
       const response = await (apiClient.getPsychologists
         ? apiClient.getPsychologists({ limit: 1000 })
         : adminApi.getPsychologists({ limit: 1000 }));
@@ -240,45 +229,43 @@ export default function AdminEditSessionModal({
           : response.data?.psychologists || response.data?.users || [];
         setPsychologists(list);
       } else {
-        console.warn('Failed to load psychologists:', response);
+        setPsychologistsError('The specialists could not be loaded.');
       }
     } catch (err) {
-      console.error('Error loading psychologists:', err);
+      setPsychologistsError('The specialists could not be loaded.');
     } finally {
       setIsLoadingData(false);
     }
   };
 
-  const loadClients = async () => {
+  // Finance has a search over all clients (50 answers at most); the admin list has none and is
+  // loaded once, then filtered here.
+  const searchesClients = Boolean(apiClient.getClients);
+
+  const loadClients = async (search = '') => {
+    clientSeqRef.current += 1;
+    const seq = clientSeqRef.current;
+    // Only the newest question, and only while its text is still what is typed.
+    const wanted = () => clientSeqRef.current === seq && (!searchesClients || typedClientRef.current.trim() === search);
     try {
-      setIsLoadingData(true);
-      const response = await (apiClient.getClients
-        ? apiClient.getClients({ limit: 1000 })
+      setClientsError('');
+      const response = await (searchesClients
+        ? apiClient.getClients({ search })
         : adminApi.getUsers({ role: 'client', limit: 1000 }));
-      if (response.success) {
-        const rawClients = response.data?.clients || response.data?.users || [];
-        const clientsWithIds = rawClients.map(user => {
-          const clientId = user.profile?.id || user.client_id || user.id;
-          const firstName = user.profile?.first_name || user.first_name || '';
-          const lastName = user.profile?.last_name || user.last_name || '';
-          const email = user.email || user.profile?.email || user.user?.email || '';
-          return {
-            ...user,
-            id: clientId,
-            client_id: clientId,
-            email,
-            display_name: firstName && lastName
-              ? `${firstName} ${lastName}`
-              : email || 'Unknown'
-          };
-        });
-        setClients(clientsWithIds);
-      }
-    } catch (err) {
-      console.error('Error loading clients:', err);
-    } finally {
-      setIsLoadingData(false);
+      if (!response?.success) throw new Error(response?.message || 'no clients in the answer');
+      if (!wanted()) return;
+      setClients((response.data?.clients || response.data?.users || []).map(clientOption).filter(Boolean));
+    } catch {
+      if (wanted()) setClientsError('The clients could not be searched. The chosen client stays as it is.');
     }
+  };
+
+  const handleClientSearch = (value) => {
+    setSearchClient(value);
+    typedClientRef.current = value;
+    if (!searchesClients) return;
+    clearTimeout(clientTimerRef.current);
+    clientTimerRef.current = setTimeout(() => loadClients(value.trim()), 300);
   };
 
   const handleSubmit = async (e) => {
@@ -354,18 +341,13 @@ export default function AdminEditSessionModal({
     }
   };
 
-  // Filter psychologists and clients based on search
+  // Filter psychologists based on search
   const filteredPsychologists = psychologists.filter(psych =>
     `${psych.first_name || ''} ${psych.last_name || ''} ${psych.email || ''}`.toLowerCase().includes(searchPsychologist.toLowerCase())
   );
 
-  const filteredClients = clients.filter(client => {
-    const searchLower = searchClient.toLowerCase();
-    return (client.display_name || '').toLowerCase().includes(searchLower) ||
-           (client.email || '').toLowerCase().includes(searchLower) ||
-           (client.profile?.first_name || '').toLowerCase().includes(searchLower) ||
-           (client.profile?.last_name || '').toLowerCase().includes(searchLower);
-  });
+  const ownClient = clientOption(session ? { ...session.client, id: session.client_id || session.client?.id, client_id: null } : null);
+  const filteredClients = clientOptions(clients, searchClient, [pickedClient, ownClient]);
 
   if (!isOpen || !session) return null;
 
@@ -466,6 +448,12 @@ export default function AdminEditSessionModal({
                         className="w-full pl-10 pr-3 py-2.5 border border-slate-100 rounded-xl bg-slate-50 focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition text-sm outline-none"
                       />
                     </div>
+                    {psychologistsError && (
+                      <div role="alert" className="p-3 bg-rose-50 border border-rose-100 rounded-xl text-rose-800 text-xs font-semibold flex items-center justify-between gap-3">
+                        {psychologistsError}
+                        <button type="button" className="underline shrink-0" onClick={() => loadPsychologists()}>Try again</button>
+                      </div>
+                    )}
                     <select
                       value={psychologistId}
                       onChange={(e) => {
@@ -503,12 +491,7 @@ export default function AdminEditSessionModal({
                   <div className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm group-hover:border-[#025545]/30 transition">
                     <div className="text-sm font-bold text-slate-900">
                       {(() => {
-                        if (clientId && clients.length > 0) {
-                          const selectedClient = clients.find(c => (c.id || c.client_id || c.profile?.id) === clientId);
-                          if (selectedClient) {
-                            return selectedClient.display_name || `${selectedClient.first_name || ''} ${selectedClient.last_name || ''}`.trim() || selectedClient.email || 'Unknown';
-                          }
-                        }
+                        if (pickedClient && pickedClient.id === clientId) return pickedClient.display_name;
                         if (session.client) {
                           const clientName = `${session.client.first_name || ''} ${session.client.last_name || ''}`.trim();
                           return clientName || session.client.email || 'Client';
@@ -543,14 +526,21 @@ export default function AdminEditSessionModal({
                         type="text"
                         placeholder="Filter by name..."
                         value={searchClient}
-                        onChange={(e) => setSearchClient(e.target.value)}
+                        onChange={(e) => handleClientSearch(e.target.value)}
                         className="w-full pl-10 pr-3 py-2.5 border border-slate-100 rounded-xl bg-slate-50 focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition text-sm outline-none"
                       />
                     </div>
+                    {clientsError && (
+                      <div role="alert" className="p-3 bg-rose-50 border border-rose-100 rounded-xl text-rose-800 text-xs font-semibold flex items-center justify-between gap-3">
+                        {clientsError}
+                        <button type="button" className="underline shrink-0" onClick={() => loadClients(searchClient.trim())}>Try again</button>
+                      </div>
+                    )}
                     <select
                       value={clientId}
                       onChange={(e) => {
                         setClientId(e.target.value);
+                        setPickedClient(filteredClients.find(c => c.id === e.target.value) || null);
                         if (e.target.value) {
                           setShowClientDropdown(false);
                         }
