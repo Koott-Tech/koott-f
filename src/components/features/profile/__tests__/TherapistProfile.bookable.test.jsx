@@ -34,6 +34,14 @@ const RECORD = {
   description: 'Calm sessions.', slug: 'neeraja-s-mahesh',
 };
 
+// 10:00 IST, so "two hours away" is always today at 12, whatever the time of day the test
+// runs at. Only Date is faked: the waits below use real timers.
+const NOW = Date.parse('2026-12-08T10:00:00+05:30');
+beforeEach(() => {
+  jest.useFakeTimers({ now: NOW, doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'queueMicrotask', 'nextTick', 'performance', 'hrtime'] });
+});
+afterEach(() => { jest.useRealTimers(); });
+
 beforeAll(() => {
   window.scrollTo = jest.fn();
   if (!window.matchMedia) window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
@@ -46,7 +54,7 @@ describe('TherapistProfile and bookable', () => {
     expect(screen.getByRole('button', { name: 'Book a session' })).toBeInTheDocument();
     // The Book bar carries the next free time (the order's, two hours away), as the card's line writes it.
     const next = container.querySelector('[data-next-free]');
-    await waitFor(() => expect(next).toHaveTextContent(/^Next available(Today|[A-Z]{3}) \d/));
+    await waitFor(() => expect(next).toHaveTextContent(/^Next availableToday, 12 PM$/));
     // No Availability tab or section any more (P3).
     expect(screen.queryByRole('button', { name: 'Availability' })).toBeNull();
     expect(container.querySelector('[data-sec="availability"]')).toBeNull();
