@@ -2981,6 +2981,517 @@ export const KOOTT_STATIC_PAGES = {
       }
     ]
   },
+  "test": {
+    "slug": "test",
+    "group": "MISSING",
+    "eyebrow": "Limited seats available — 100% confidential",
+    "title": "You don't have to carry everything alone.",
+    "intro": "Overwhelmed by work, family, and life? Koottukaari gives you a safe daily space to share, reflect, and grow — led by Dr. Aswathi Usha Raman, Consultant Psychologist.",
+    "lines": [
+      "A 30-day guided emotional support program for Malayalee women.",
+      "Limited seats per batch — only 12 women per cohort.",
+      "100% confidential. Women-only. Secure payment."
+    ],
+    "actions": [
+      {
+        "label": "Start Your 30-Days Support",
+        "href": "#journey",
+        "tone": "dark"
+      },
+      {
+        "label": "Talk to Us First",
+        "href": whatsappUrl(),
+        "tone": "light",
+        "external": true
+      }
+    ],
+    "seo": {
+      "title": "Koottukaari | Koott",
+      "description": "",
+      "noindex": true,
+      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+    },
+    "sections": [
+      {
+        "heading": "If this sounds like you... 🫂",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "You wake up already tired. Somewhere between office emails, caring for family, and keeping a \"normal\" face in front of everyone — your own feelings have gone quiet."
+          },
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "body": "You hold space for everyone else’s problems, but have no safe space to put your own."
+              },
+              {
+                "body": "You feel guilty for feeling low — because “others have it worse.”"
+              },
+              {
+                "body": "You cry in the bathroom or on the way to work, then wipe your eyes and carry on."
+              },
+              {
+                "body": "You want to set boundaries, but “what will they think?” stops you."
+              },
+              {
+                "body": "You’ve thought about therapy, but it feels scary, expensive, or too intense right now."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "",
+        "label": "What Koottukaari gives",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Koottukaari was created for women exactly like you — women who are not \"broken\" but are tired of carrying everything alone."
+          },
+          {
+            "kind": "numbered",
+            "items": [
+              {
+                "title": "Women-only community",
+                "body": "A private, safe space only for women."
+              },
+              {
+                "title": "Daily WhatsApp check-ins",
+                "body": "Guided support every single day."
+              },
+              {
+                "title": "Expert-led therapy",
+                "body": "Real sessions with Dr. Aswathi."
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "See how the 1-month journey works",
+            "href": "#journey",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "What is Koottukaari?",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Koottukaari is a carefully designed women’s wellness program, rooted in Scopus-approved research and genuine care. With gentle, consistent monitoring of your physical health to support your emotional wellbeing, Koottukaari offers a safe space and a team that truly wants to help you heal, grow, and feel lighter. Come, walk with us — let’s make life more peaceful, balanced, and beautifully yours."
+          },
+          {
+            "kind": "link",
+            "label": "See the reserach behind it on SCOPUS",
+            "href": "https://www.emerald.com/mhsi/article/doi/10.1108/MHSI-11-2025-0292/1325160/KOOTTKARI-a-digital-initiative-for-women-s-mental",
+            "tone": "dark",
+            "external": true
+          }
+        ]
+      },
+      {
+        "heading": "",
+        "label": "What the program holds",
+        "blocks": [
+          {
+            "kind": "numbered",
+            "items": [
+              {
+                "title": "4 Therapy Sessions",
+                "body": "4 live sessions with Dr. Aswathi — an intake, mid-program review, and final wrap-up session."
+              },
+              {
+                "title": "Daily WhatsApp Check-ins",
+                "body": "Morning mood check, evening reflection, and micro-tasks — about 10–15 minutes per day."
+              },
+              {
+                "title": "Assessments & Insights",
+                "body": "Big-5 personality profile and DASS assessment to understand your emotional baseline."
+              },
+              {
+                "title": "Women-Only Safe Space",
+                "body": "A confidential, moderated group for Malayalee women — with an optional community sharing space."
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "See how the 1-month journey works",
+            "href": "#journey",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "How Koottukaari works",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Benifits of Koottukari"
+          },
+          {
+            "kind": "p",
+            "text": "A seamless blend of therapy and daily support"
+          },
+          {
+            "kind": "numbered",
+            "items": [
+              {
+                "title": "Intake Session",
+                "body": "60 minutes. A personal 60-minute session with Dr. Aswathi. Share your story, complete your Big-5 & DASS assessments, and set your intentions for the 30 days."
+              },
+              {
+                "title": "Daily Check-ins via WhatsApp",
+                "body": "10–15 min/day. Morning mood check-in, evening reflection, and daily micro-tasks. Text, voice, or emoji — your comfort, your pace."
+              },
+              {
+                "title": "Weekly Review Sessions",
+                "body": "Mid-program session at Week 2 to review progress and adjust your plan. Plus a final 60-minute wrap-up at Week 4."
+              },
+              {
+                "title": "Graduation & Next Steps",
+                "body": "Celebrate your journey. Receive a personalised next-steps plan — whether that’s continued therapy, self-care, or simply living better."
+              }
+            ]
+          },
+          {
+            "kind": "p",
+            "text": "“You can catch up anytime. There's no penalty for missing a day — guided check-ins are always there for you.”"
+          },
+          {
+            "kind": "link",
+            "label": "Get Started — Apply Now →",
+            "href": whatsappUrl(),
+            "tone": "dark",
+            "external": true
+          }
+        ]
+      },
+      {
+        "heading": "How the 30-day journey works",
+        "id": "journey",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Four intentional weeks: Awareness, Expression, Regulation, Strength. Each building gently on the last."
+          },
+          {
+            "kind": "darkList",
+            "title": "Week 1. Awareness",
+            "intro": "Identify emotions & stress patterns",
+            "items": [
+              {
+                "body": "Day 1 — Emotional check-in + 1-line journal reflection."
+              },
+              {
+                "body": "Day 2 — 3-minute body scan + reflection via emoji."
+              },
+              {
+                "body": "Daily prompts to name your feelings without judgment."
+              }
+            ]
+          },
+          {
+            "kind": "darkList",
+            "title": "Week 2. Expression",
+            "intro": "Safely express your feelings",
+            "items": [
+              {
+                "body": "Day 8 — Letter-writing exercise."
+              },
+              {
+                "body": "Day 9 — Share with Junior Psychologist."
+              },
+              {
+                "body": "Exploring patterns in how you communicate — or hold back."
+              }
+            ]
+          },
+          {
+            "kind": "darkList",
+            "title": "Week 3. Regulation",
+            "intro": "Learn coping techniques",
+            "items": [
+              {
+                "body": "Day 15 — Breathing & meditation exercise."
+              },
+              {
+                "body": "Day 17 — Cognitive reframe prompt."
+              },
+              {
+                "body": "Practical tools to manage difficult emotions in real time."
+              }
+            ]
+          },
+          {
+            "kind": "darkList",
+            "title": "Week 4. Strength",
+            "intro": "Build resilience & plan ahead",
+            "items": [
+              {
+                "body": "Day 22 — Gratitude & values exercise."
+              },
+              {
+                "body": "Day 28 — Personal self-care plan for post-program."
+              },
+              {
+                "body": "A closing session to honour how far you’ve come."
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "Ready to begin? Join the next batch →",
+            "href": "#pricing",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "Is Koottukaari right for you?",
+        "blocks": [
+          {
+            "kind": "darkList",
+            "title": "This is for you if...",
+            "items": [
+              {
+                "body": "You’re a Malayalee woman who feels emotionally overwhelmed, stuck, or quietly struggling."
+              },
+              {
+                "body": "You want real support — not just content to scroll through."
+              },
+              {
+                "body": "You’re open to therapy but want a gentler, more accessible starting point."
+              },
+              {
+                "body": "You can commit 5–10 minutes a day on WhatsApp for 30 days."
+              },
+              {
+                "body": "You value being understood by women who share your cultural context."
+              }
+            ]
+          },
+          {
+            "kind": "darkList",
+            "title": "This may not be the right fit if...",
+            "items": [
+              {
+                "body": "You are in immediate crisis, have active suicidal thoughts, or need emergency psychiatric support."
+              },
+              {
+                "body": "You need intensive individual therapy or medication management right now."
+              },
+              {
+                "body": "You prefer only video-based or in-person formats."
+              }
+            ]
+          },
+          {
+            "kind": "p",
+            "text": "Please note: Koottukaari is a supportive, educational program — not a substitute for crisis services, psychiatric care, or medication. If you are in crisis, please contact local emergency services or a trusted helpline in your area."
+          },
+          {
+            "kind": "link",
+            "label": "Still unsure? Chat with our team first",
+            "href": whatsappUrl(),
+            "tone": "dark",
+            "external": true
+          }
+        ]
+      },
+      {
+        "heading": "Everything included in your 30 days",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "One program. Everything you need to feel supported, understood, and equipped to move for"
+          },
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "body": "4 live therapy sessions with Dr. Aswathi Usha Raman."
+              },
+              {
+                "body": "Big-5 personality & DASS mental health assessments."
+              },
+              {
+                "body": "Resource library — worksheets, guided exercises, mindfulness practices."
+              },
+              {
+                "body": "Daily WhatsApp check-ins — text, voice, or emoji support."
+              },
+              {
+                "body": "Personalised plan — tailored tasks and reflections for your needs."
+              },
+              {
+                "body": "Midway & final progress reports to track your growth."
+              }
+            ]
+          },
+          {
+            "kind": "link",
+            "label": "See Pricing & Join →",
+            "href": "#pricing",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "Meet the experts behind Koottukaari",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Dr. Aswathi Usha Raman is a Consultant Psychologist with 10+ years of experience and founder of Koott — a mental health platform for Malayalees. She has personally supported 500+ women through therapy, workshops, and digital programs."
+          },
+          {
+            "kind": "p",
+            "text": "She is especially passionate about:"
+          },
+          {
+            "kind": "darkList",
+            "title": "Dr. Aswathi focuses on:",
+            "items": [
+              {
+                "body": "Making mental health accessible, culturally rooted, and free of clinical intimidation."
+              },
+              {
+                "body": "Addressing the gendered emotional load Malayalee women carry across borders."
+              },
+              {
+                "body": "Creating spaces where women feel seen — not fixed, not judged."
+              }
+            ]
+          },
+          {
+            "kind": "h3",
+            "text": "Junior Psychologist Team"
+          },
+          {
+            "kind": "p",
+            "text": "Trained graduates provide daily WhatsApp support under Dr. Aswathi’s supervision — trained in compassionate communication and trauma-informed care."
+          }
+        ]
+      },
+      {
+        // A client's story stands here on koott.in; waiting for the user's answer, w5-8.2-client-stories.
+        // To put it back: replace null with { "heading": "…", "blocks": [{ "kind": "picture", "src": "…", "alt": "" }, { "kind": "p", "text": "…" }] }.
+        "story": null
+      },
+      {
+        "heading": "Simple, transparent pricing",
+        "id": "pricing",
+        "blocks": [
+          {
+            "kind": "darkList",
+            "title": "Complete 30-day program",
+            "intro": "₹9,999 · One-time payment · No hidden fees",
+            "items": [
+              {
+                "body": "4 live therapy sessions with Dr. Aswathi Usha Raman"
+              },
+              {
+                "body": "Personality & mental health assessments"
+              },
+              {
+                "body": "Daily WhatsApp check-ins & guided reflections"
+              },
+              {
+                "body": "Women-only, moderated safe space"
+              },
+              {
+                "body": "Workbook resources and audio practices"
+              },
+              {
+                "body": "Personalised next-steps plan at the end"
+              }
+            ]
+          },
+          {
+            "kind": "p",
+            "text": "We keep each batch to just 12 women so the space feels intimate and safe"
+          },
+          {
+            "kind": "link",
+            "label": "Reserve my spot now",
+            "href": whatsappUrl(),
+            "tone": "dark",
+            "external": true
+          },
+          {
+            "kind": "link",
+            "label": "Have questions? Chat with us first",
+            "href": whatsappUrl(),
+            "tone": "dark",
+            "external": true
+          }
+        ]
+      },
+      {
+        "heading": "FAQ's",
+        "faq": [
+          {
+            "q": "How common is depression in Kerala?",
+            "a": "Depression is a prevalent mental health condition in Keralites. As per the recent study, about 35 per cent of the population were affected by depression and the 20-35 age group, were mainly found suffering from depression."
+          },
+          {
+            "q": "Can depression be treated?",
+            "a": "Yes, depression is treatable. Treatment options may include psychotherapy, medication, lifestyle changes, and support from healthcare professionals."
+          },
+          {
+            "q": "How do I know if I have depression?",
+            "a": "If you consistently experience symptoms such as sadness, lack of interest, changes in sleep or appetite, and difficulty functioning, it's important to consult with a healthcare professional for an accurate diagnosis."
+          },
+          {
+            "q": "Can depression affect physical health?",
+            "a": "Yes, depression can impact physical health, leading to issues such as sleep disturbances, changes in appetite, fatigue, and a weakened immune system."
+          },
+          {
+            "q": "Can lifestyle changes help manage depression?",
+            "a": "Yes, adopting a healthy lifestyle can complement traditional treatments. Regular exercise, balanced nutrition, sufficient sleep, and social support can positively impact mood."
+          },
+          {
+            "q": "Is medication always necessary for treating depression?",
+            "a": "Not necessarily. The treatment approach varies. Some individuals may benefit from medication, while others may find relief through psychotherapy, lifestyle changes, or a combination of interventions."
+          },
+          {
+            "q": "Can online therapy be effective for treating depression?",
+            "a": "Yes, online therapy can be an effective option, providing accessibility and convenience for individuals seeking mental health support. However, the severity of depression may influence the choice of intervention."
+          }
+        ]
+      },
+      {
+        "heading": "Your safety is our first commitment",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Koottukaari is built on trust."
+          },
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "body": "Women-only community — moderated by Dr. Aswathi and her trained team."
+              },
+              {
+                "body": "100% confidential. All participants sign a confidentiality agreement before joining."
+              },
+              {
+                "body": "Your privacy is protected. We never share your information outside the program."
+              },
+              {
+                "body": "WhatsApp end-to-end encryption + our own privacy standards applied at all times."
+              },
+              {
+                "body": "Trauma-informed, gender-sensitive design — built around your safety and dignity."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "malayali-psychologist-in-chennai": {
     "slug": "malayali-psychologist-in-chennai",
     "group": "LOCATION",

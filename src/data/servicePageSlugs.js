@@ -75,6 +75,7 @@ export const STATIC_PAGE_SLUGS = [
   'online-counseling-in-kerala',
   'online-malayali-psychologist-bangalore',
   'best-psychologist-in-kochi',
+  'test',
   'malayali-psychologist-in-chennai',
   'malayali-psychologist-in-us',
   'best-psychologist-in-thiruvananthapuram',
