@@ -7,8 +7,9 @@
  *              starts a new session, as GA does
  *   koott_ft   localStorage — the visitor's first touch (kept 90 days)
  *   koott_st   localStorage — the current session's touch + landing page
- *   koott_geo  sessionStorage — country + city for this visit (/api/geo, from
- *              Vercel's edge headers; no IP address is ever read)
+ *   koott_geo  sessionStorage — country + city for this visit (/api/geo, from the
+ *              location headers of the network in front of the site, CloudFront's
+ *              or Vercel's; no IP address is ever read)
  *
  * Never derived from email or phone. Raw touch values are sent to the backend,
  * which decides the channel itself.
