@@ -172,6 +172,9 @@ describe('one command finds every live address', () => {
     ['429', refuse], ['403', () => ({ status: 403 })], ['503', () => ({ status: 503 })],
     ['a challenge', () => ({ status: 200, headers: { 'cf-mitigated': 'challenge' }, body: html() })],
     ['half a page', () => ({ status: 200, body: '<html><head><title>A' })],
+    ['an empty 200', () => ({ status: 200, body: '' })],
+    ['an empty 200 with no type', () => ({ status: 200, headers: {}, body: '' })],
+    ['words with no type', () => ({ status: 200, headers: {}, body: html() })],
     ['a page with no title', () => ({ status: 200, body: '<html><head></head><body><div id="root"></div></body></html>' })],
   ])('1 page in 100 that answers only %s is named; 2 in 100 stop the run', async (_, answer) => {
     const pages = { ...many(99), '/bad': answer };
@@ -211,6 +214,42 @@ describe('one command finds every live address', () => {
     const n = s.asked.length;
     expect(await read(s, {}, { rawDir })).toEqual(first);
     expect(s.asked).toHaveLength(n);
+  });
+
+  test('files a page links to, its feed and the sitemap\'s own parts are files that must keep working; what is left out is named', async () => {
+    const s = await site({
+      sitemap: ['/'],
+      pages: {
+        '/': () => ({ status: 200, body: html({ links: ['/_files/ugd/journal.pdf', '/cart-page'] }).replace('</head>', '<link rel="alternate" type="application/rss+xml" href="/blog-feed.xml"><link rel="stylesheet" href="/x.css"></head>') }),
+      },
+    });
+    const { files, sitemapParts, leftOut } = await read(s, { old: ['/api/a', '/old.pdf'] });
+    expect(files).toEqual(['/_files/ugd/journal.pdf', '/blog-feed.xml', '/pages-sitemap.xml', '/sitemap.xml']);
+    expect(sitemapParts).toEqual({ '/pages-sitemap.xml': 1 });
+    expect(leftOut['Wix and site services']).toEqual(['/api/a']);
+    expect(leftOut['files and pictures']).toEqual(['/_files/ugd/journal.pdf', '/blog-feed.xml', '/old.pdf']);
+  });
+
+  test('Wix\'s own page list, which every page carries, is a source: a page no link or list names is read', async () => {
+    const list = '<script>{"routes":{".\\/psychiatry":{"type":"Static","pageId":"a"},".\\/cart-page":{"type":"Static","pageId":"b"}},"pageRoles":{"b":{"title":"X","pageUriSEO":"psychotherapy"}}}</script>';
+    const s = await site({
+      sitemap: ['/'],
+      pages: { '/': () => ({ status: 200, body: html().replace('</body>', `${list}</body>`) }), '/psychiatry': {}, '/psychotherapy': {}, '/cart-page': {} },
+    });
+    const { pages, leftOut } = await read(s);
+    expect(pages.map((p) => [p.url, p.listed])).toEqual([['/', undefined], ['/psychiatry', true], ['/psychotherapy', true]]);
+    expect(leftOut['cart and checkout']).toEqual(['/cart-page']);
+  });
+
+  test('every numbered page koott.in serves is read: three posts to a page of a category or tag, twenty to a page of the blog', async () => {
+    const counts = '<style>:root{--pagination-category-pageSize: 3;}</style><script>"{\\"postCount\\":7,\\"url\\":{\\"base\\":\\"https:\\/\\/www.koott.in\\",\\"path\\":\\"\\/blog\\/categories\\/adhd\\"}},{\\"postCount\\":3,\\"url\\":{\\"base\\":\\"\\",\\"path\\":\\"\\/blog\\/tags\\/ocd\\"}}"</script>';
+    const posts = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`/post/p${i}`, {}]));
+    const s = await site({
+      sitemap: ['/blog', ...Object.keys(posts)],
+      pages: { ...posts, '/blog': () => ({ status: 200, body: html().replace('</body>', `${counts}</body>`) }) },
+    });
+    const { pages } = await read(s);
+    expect(pages.map((p) => p.url).filter((u) => /\/page\//.test(u))).toEqual(['/blog/categories/adhd/page/2', '/blog/categories/adhd/page/3', '/blog/page/2']);
   });
 
   test('a page that moves on, or whose canonical is another address, is no post or person of its own', async () => {
@@ -273,7 +312,7 @@ const under = (text, heading) => {
 describe('the report says what changed and what it means', () => {
   test('each change is under its own heading, with the new site\'s answer; the unchanged page is not listed', async () => {
     const t = await changedSite();
-    expect(await t.check()).toBe(0);
+    expect(await t.check()).toBe(4); // all of it is answered, and something changed
     const text = t.report();
     expect(under(text, 'New posts')).toMatch(/^ {2}\/post\/new-post {2}new site: 200\n.*"A new post"; not in the saved list or the old-address list; linked from \/$/);
     expect(under(text, 'New therapists')).toMatch(/^ {2}\/service-page\/new-person {2}new site: 200\n.*"A new person"/);
@@ -297,6 +336,80 @@ describe('the report says what changed and what it means', () => {
     if (page) t.newSite.pages[url] = page; else delete t.newSite.pages[url];
     expect(await t.check()).toBe(1);
     expect(under(t.report(), 'NO ANSWER on the new site')).toMatch(line);
+  });
+
+  test('exit codes: 0 nothing to do, 4 something changed, 3 not read whole, 1 no answer; the worst one wins', async () => {
+    const live = await site({ sitemap: ['/', '/post/a'], pages: { ...many(120), '/': { links: Object.keys(many(120)) }, '/post/a': { title: 'A' } } });
+    const newSite = await site({ pages: { ...live.pages } });
+    const files = await savedLists(live, Object.keys(live.pages));
+    const check = () => liveCheck(['--out', path.join(folder, 'out'), '--new-site', newSite.origin], { live: { origin: live.origin, ...FAST }, files, log: () => {} });
+    expect(await check()).toBe(0);
+    live.pages['/post/a'] = { title: 'A, edited' };
+    expect(await check()).toBe(4);
+    live.pages['/p3'] = refuse;
+    expect(await check()).toBe(3);
+    delete newSite.pages['/p4'];
+    expect(await check()).toBe(1);
+  });
+
+  test('"404 | Koott" with a 200 is no page: counted under its own heading, and gone when it is a saved one', async () => {
+    const t = await changedSite();
+    const gone = () => ({ status: 200, body: html({ title: '404 | Koott' }) });
+    t.live.pages['/about-us'] = gone;
+    t.live.pages['/fan-page'] = gone;
+    t.live.pages['/post/first'].links.push('/fan-page');
+    await t.check();
+    const text = t.report();
+    expect(under(text, 'Not a page: koott.in answers 200 with its own "404 | Koott"')).toBe('  /fan-page');
+    expect(under(text, 'Gone from the live site')).toMatch(/^ {2}\/about-us {2}live answers 200, "404 \| Koott" {2}new site: 200$/m);
+    expect(text).not.toContain('title after:  "404');
+    expect(text).toContain('Live addresses: 7 (3 page, 3 post, 1 therapist)');
+  });
+
+  test('a new page caught only by a rule that sends everything under a path to one page is shown for a decision', async () => {
+    const t = await changedSite();
+    const listing = { to: '/book-malayali-psychologists', status: 308 };
+    t.live.pages['/pricing-plans/diwali-plan'] = { title: 'Diwali offer' };
+    t.live.pages['/members-area/78c4b254/events'] = { title: 'Events' };
+    t.live.pages['/book-malayali-psychologists'] = { title: 'Our therapists' };
+    t.live.pages['/post/first'].links.push('/pricing-plans/diwali-plan', '/members-area/78c4b254/events', '/book-malayali-psychologists');
+    Object.assign(t.newSite.pages, { '/pricing-plans/diwali-plan': listing, '/members-area/78c4b254/events': { to: '/book-malayali-psychologists', status: 308 }, '/book-malayali-psychologists': { title: 'Our therapists' } });
+    expect(await t.check()).toBe(4);
+    const heading = 'New, and caught only by a rule for every address under a path';
+    expect(under(t.report(), heading)).toMatch(/^ {2}\/pricing-plans\/diwali-plan {2}new site: 308 to \/book-malayali-psychologists, then 200\n.*"Diwali offer"/);
+    expect(under(t.report(), heading)).not.toContain('/members-area'); // that rule keeps the author: the same thing
+
+    const said = [];
+    const accept = (argv = []) => liveAccept(['--capture', path.join(t.out, 'capture.json'), '--new-site', t.newSite.origin, ...argv], { files: t.files, today: '2026-12-23', log: (l) => said.push(l) });
+    expect(await accept()).toBe(1);
+    expect(said.join('\n')).toMatch(/Not added: .*\n(.*\n)* {2}\/pricing-plans\/diwali-plan {2}caught only by the rule \/pricing-plans\/:path\*/);
+    expect(readLists(t.files).old.map((r) => r.path)).not.toContain('/pricing-plans/diwali-plan');
+    await accept(['--also', '/pricing-plans/diwali-plan']);
+    expect(readLists(t.files).old.find((r) => r.path === '/pricing-plans/diwali-plan')).toMatchObject({ expect: 308, to: '/book-malayali-psychologists' });
+    await t.check();
+    expect(under(t.report(), heading)).toBe('');
+  });
+
+  test('a file koott.in links to must be answered too, and everything left out by rule is named', async () => {
+    const t = await changedSite();
+    t.live.pages['/post/first'].links.push('/_files/ugd/journal.pdf', '/cart-page');
+    expect(await t.check()).toBe(1);
+    expect(under(t.report(), 'NO ANSWER on the new site')).toBe('  /_files/ugd/journal.pdf  new site: 404');
+    expect(under(t.report(), 'Left out by rule')).toBe('  files and pictures: /_files/ugd/journal.pdf\n  cart and checkout: /cart-page');
+    t.newSite.pages['/_files/ugd/journal.pdf'] = () => ({ status: 200, headers: { 'content-type': 'application/pdf' }, body: '%PDF' });
+    expect(await t.check()).toBe(4);
+  });
+
+  test('a part of the sitemap that is gone, empty or much shorter than last time is a warning', async () => {
+    const t = await changedSite();
+    const saved = JSON.parse(fs.readFileSync(t.files.urls, 'utf8'));
+    const was = (parts) => fs.writeFileSync(t.files.urls, `${JSON.stringify({ ...saved, sitemapParts: parts })}\n`);
+    was({ '/pages-sitemap.xml': 6 });
+    expect(await t.check()).toBe(4);
+    expect(under(t.report(), 'Parts of the live sitemap')).toBe('');
+    was({ '/pages-sitemap.xml': 7, '/blog-posts-sitemap.xml': 170, '/first-chunk-sitemap.xml': 0 });
+    expect(await t.check()).toBe(3);
+    expect(under(t.report(), 'Parts of the live sitemap')).toBe('  /blog-posts-sitemap.xml  170 addresses last time, the part is gone now\n  /pages-sitemap.xml  7 addresses last time, 6 now');
   });
 
   test('new and changed content pages go to the backup refresh, in its own format', async () => {
@@ -353,6 +466,7 @@ describe('nothing changes by itself', () => {
       { path: '/offer', from: ['koott.in, found by the live-site check (page)'], expect: 308, to: '/plans-pricing' },
       { path: '/post/new-post', from: ['koott.in, found by the live-site check (post)'], expect: 200 },
       { path: '/service-page/new-person', from: ['koott.in, found by the live-site check (therapist)'], expect: 200 },
+      ...['/pages-sitemap.xml', '/sitemap.xml'].map((p) => ({ path: p, from: ['koott.in, found by the live-site check (file)'], expect: 200 })),
     ]);
     const title = (l, u) => l.baseline.find((r) => r.url === u).title;
     expect(title(now, '/post/new-post')).toBe('A new post');
@@ -365,6 +479,45 @@ describe('nothing changes by itself', () => {
     const settled = bytes(t.files);
     expect((await accept(t, [], { today: '2026-12-24' })).said).toContain('Nothing to accept: no file changed.');
     expect(bytes(t.files)).toEqual(settled);
+  });
+
+  test('a stored page that lost its title, description, canonical, h1 or structured data is held back until it is named', async () => {
+    const full = { url: '/post/a', kind: 'post', status: 200, chain: [], title: 'Five signs | Koott', description: 'Words.', canonical: 'https://www.koott.in/post/a', robots: 'index', h1Count: 1, h1: ['Five signs'], ldTypes: ['BlogPosting', 'ImageObject'] };
+    const lists = { urls: [{ url: '/post/a', kind: 'post' }], baseline: [full], old: [{ path: '/post/a', from: ['live-urls'], expect: 200 }] };
+    const plan = (now, also) => planAccept({ capture: { pages: [{ ...full, ...now }] }, lists, answer: async () => ({ ok: true, expect: 200 }), also });
+    for (const [now, lost] of [
+      [{ title: 'Koott' }, 'title'], [{ title: 'Koott Care™ ' }, 'title'], [{ title: null }, 'title'], [{ description: null }, 'description'], [{ canonical: null }, 'canonical'],
+      [{ h1Count: 0, h1: [] }, 'h1'], [{ ldTypes: ['ImageObject'] }, 'structured data'],
+    ]) {
+      const held = await plan({ ...now, robots: 'index, follow' });
+      expect([now, held.changed, held.lost.map((r) => [r.url, r.lost])]).toEqual([now, [], [['/post/a', [lost]]]]);
+      expect(held.lists.baseline).toEqual([full]);
+      expect((await plan(now, ['/post/a'])).changed.map((r) => r.url)).toEqual(['/post/a']);
+    }
+    expect((await plan({ title: 'Six signs', ldTypes: [...full.ldTypes, 'FAQPage'] })).changed).toHaveLength(1);
+
+    const t = await changedSite();
+    t.live.pages['/post/edited'].title = 'Koott';
+    await t.check();
+    expect(under(t.report(), 'Lost its own title')).toMatch(/^ {2}\/post\/edited {2}new site: 200 {2}lost: title\n {6}title before: "Edited, before"\n {6}title after: {2}"Koott"$/);
+    const { code, said } = await accept(t);
+    expect(code).toBe(1);
+    expect(said).toMatch(/Held back: .*\(1\)\n {2}\/post\/edited {2}lost: title/);
+    expect(readLists(t.files).baseline.find((r) => r.url === '/post/edited').title).toBe('Edited, before');
+  });
+
+  test('accept keeps the length of each sitemap part, and a large drop only when that part is named', async () => {
+    const t = await changedSite();
+    await t.check();
+    await accept(t);
+    expect(readLists(t.files).urlsMeta.sitemapParts).toEqual({ '/pages-sitemap.xml': 6 });
+    const file = path.join(t.out, 'capture.json');
+    const capture = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fs.writeFileSync(file, JSON.stringify({ ...capture, sitemapParts: { '/pages-sitemap.xml': 0 } }));
+    expect((await accept(t)).said).toContain('/pages-sitemap.xml  6 addresses last time, none now');
+    expect(readLists(t.files).urlsMeta.sitemapParts).toEqual({ '/pages-sitemap.xml': 6 });
+    await accept(t, ['--also', '/pages-sitemap.xml']);
+    expect(readLists(t.files).urlsMeta.sitemapParts).toEqual({ '/pages-sitemap.xml': 0 });
   });
 
   test('a page whose words are in the code is accepted only when it is named', async () => {
@@ -411,7 +564,7 @@ describe('nothing changes by itself', () => {
     const before = bytes(t.files);
     delete t.newSite.pages['/offer'];
     const dry = await accept(t, ['--dry-run']);
-    expect(dry.said).toMatch(/Not added: no answer on the new site \(1\)\n {2}\/offer/);
+    expect(dry.said).toMatch(/Not added: no answer of its own on the new site \(1\)\n {2}\/offer/);
     expect(bytes(t.files)).toEqual(before);
     await accept(t);
     const now = readLists(t.files);
@@ -429,7 +582,7 @@ describe('nothing changes by itself', () => {
     expect(now.old.map((r) => r.path)).toContain('/offer');
     expect(now.urls.map((r) => r.url)).not.toContain('/offer');
     // From then on the check lists it as answered and not held; --also accepts the live words.
-    expect(await t.check()).toBe(0);
+    expect(await t.check()).toBe(4);
     expect(under(t.report(), 'On one list only')).toMatch(/^ {2}\/offer {2}new site: 308/);
     await accept(t, ['--also', '/offer']);
     expect(readLists(t.files).baseline.find((r) => r.url === '/offer').title).toBe('An offer');
@@ -445,7 +598,7 @@ describe('nothing changes by itself', () => {
     const now = readLists(t.files);
     expect(now.old.find((r) => r.path === '/offer')).toMatchObject({ expect: 308, to: '/about-us' });
     expect(now.urls.map((r) => r.url)).not.toContain('/offer');
-    expect(await t.check()).toBe(0);
+    expect(await t.check()).toBe(4);
     expect(under(t.report(), 'Moved: one permanent redirect')).toBe('  /offer  new site: 308 to /about-us, then 200');
     expect(under(t.report(), 'On one list only')).toBe('');
   });
@@ -477,7 +630,7 @@ describe('nothing changes by itself', () => {
     const files = await savedLists(live, Object.keys(pages));
     live.pages['/p3'] = refuse;
     const out = path.join(folder, 'out');
-    expect(await liveCheck(['--out', out, '--new-site', newSite.origin], { live: { origin: live.origin, ...FAST }, files, log: () => {} })).toBe(0);
+    expect(await liveCheck(['--out', out, '--new-site', newSite.origin], { live: { origin: live.origin, ...FAST }, files, log: () => {} })).toBe(3);
     expect(under(fs.readFileSync(path.join(out, 'report.txt'), 'utf8'), 'Could not be read')).toBe('  /p3  HTTP 429  new site: 200');
     const before = readLists(files).baseline;
     await accept({ files, out, newSite });

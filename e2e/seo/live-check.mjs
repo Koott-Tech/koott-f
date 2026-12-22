@@ -17,8 +17,16 @@
 //   report.txt         what is printed
 //   refresh-list.txt   new and changed content pages, for koott-b's scripts/wix-backup/refresh.js
 //
-// Exit code: 0 the new site answers every live address; 1 it does not, the report names them;
-// 2 the live site could not be read whole, or a bad option: no file was written.
+// Exit code, the first that fits:
+//   2  the run stopped (the sitemap or more than 1 in 100 addresses cannot be read, or a bad
+//      option): no file was written
+//   1  the new site has no answer for a live address or file; the report names them
+//   3  not read whole: a page could not be read, or a part of the sitemap is gone, empty or lost
+//      more than 1 in 10 of its addresses since the last accept
+//   4  every address is answered, but koott.in changed: a new page, another title, description
+//      or search detail, or a page only a broad redirect catches. The report says which; run
+//      live:accept, or decide
+//   0  nothing to do
 
 import fs from 'node:fs';
 import path from 'node:path';

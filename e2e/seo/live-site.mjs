@@ -3,8 +3,11 @@
 // except the raw answers a run is asked to keep.
 //
 // Where addresses come from: the live sitemap, the saved list (live-urls.json), the
-// old-address list (../old-addresses/addresses.json), hidden-pages.json, and the links on
-// every page that is read. Some pages show a few therapists picked anew at each visit, so a
+// old-address list (../old-addresses/addresses.json), hidden-pages.json, the links on every
+// page that is read, Wix's own list of the site's pages (in the data of every page: it also
+// names pages nothing links to), and the numbered pages of the blog, its categories and tags,
+// worked out from the number of posts (koott.in's own list pages link to none of them).
+// Some pages show a few therapists picked anew at each visit, so a
 // therapist's booking page (/booking-calendar/<slug>) is asked for each therapist, linked that
 // time or not. An address is its path: percent-encoded and decoded forms, a slash
 // at the end, a query or a #part make no second one. Each is asked once.
@@ -67,20 +70,49 @@ export const NOT_PAGES = [
   ['cart and checkout', /^\/(cart|cart-page|checkout|ecom)(\/|$)/i],
   ['account pages', /^\/(account|login|signup)(\/|$)/i],
 ];
+const FILES = NOT_PAGES[0][0];
+/** Files kept on koott.in itself: a PDF under /_files, the feed. They must keep working too. */
+const isFile = (key) => NOT_PAGES[0][1].test(key) || key.startsWith('/_files/');
 const ruleFor = (key) => NOT_PAGES.find(([, re]) => re.test(key))?.[0] || null;
 
-/** The page links in a page's HTML, as URLs on this site (its bare domain counts as it). */
+/**
+ * Wix answers 200 with this page where a page was switched off: 67 of its own list on 23
+ * December. It says there is no page, so it is not one.
+ */
+export const isNotFoundPage = (page) => page.status === 200 && /^404\b/.test(page.title || '');
+
+/** The page links in a page's HTML, and its feed, as URLs on this site (its bare domain counts as it). */
 export function linksOf(html, at, origin = LIVE) {
   const here = new URL(origin);
   const hosts = new Set([here.host, here.host.replace(/^www\./, '')]);
   const body = String(html).replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '');
   const out = new Set();
-  for (const [tag] of body.matchAll(/<a(?:rea)?\s(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+  for (const [tag] of body.matchAll(/<(?:a|area|link)\s(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+    if (/^<link/i.test(tag) && !/^application\/(rss|atom)\+xml$/i.test(attr(tag, 'type') || '')) continue;
     const href = decodeEntities(attr(tag, 'href'));
     if (!href) continue;
     let u;
     try { u = new URL(href.trim(), at); } catch { continue; }
     if (/^https?:$/.test(u.protocol) && hosts.has(u.host)) out.add(u.pathname);
+  }
+  return [...out];
+}
+
+/** The pages Wix says the site has: its routes, and the address each page has for search engines. */
+export function wixPagesOf(html) {
+  const names = [...html.matchAll(/"\.\\?\/([^"\\/]+)":\{"type"/g), ...html.matchAll(/"pageUriSEO":"([^"\\/]+)"/g)].map((m) => m[1]);
+  return [...new Set(names)].map((n) => `/${n}`);
+}
+
+const POSTS_A_BLOG_PAGE = 20;
+/** Pages 2 and on of each category and tag a page's data names, with its number of posts. */
+export function numberedPagesOf(html) {
+  const size = Number(html.match(/--pagination-category-pageSize:\s*(\d+)/)?.[1]);
+  if (!size) return [];
+  const data = html.replace(/\\"/g, '"').replace(/\\\//g, '/');
+  const out = new Set();
+  for (const [, posts, at] of data.matchAll(/"postCount":(\d+),"url":\{"base":"[^"]*","path":"(\/blog\/(?:categories|tags)\/[^"/]+)"/g)) {
+    for (let n = 2; n <= Math.ceil(posts / size); n += 1) out.add(`${at}/page/${n}`);
   }
   return [...out];
 }
@@ -92,12 +124,15 @@ const refused = (status) => [401, 403, 408, 425, 429].includes(status) || status
 /**
  * Cloudflare answers bots with a challenge; a page cut short lacks its last tag; and Wix now and
  * then answers 200 with the page's shell, no title and no words (4 of 857 on 23 December, whole
- * again a minute later). None of them says what the page is.
+ * again a minute later). An empty answer, or one that does not say what it is, is no better.
+ * None of them says what the page is.
  */
 function whyUnreadable(res, body) {
   if (res.headers.get('cf-mitigated') === 'challenge') return `challenge ${res.status}`;
   if (refused(res.status)) return `HTTP ${res.status}`;
   const type = res.headers.get('content-type') || '';
+  if (res.status === 200 && !body.trim()) return 'an empty answer';
+  if (res.status === 200 && !type) return 'an answer of no named type';
   if (res.status === 200 && /html/.test(type) && !(/<\/html\s*>/i.test(body) && /<title[^>]*>[^<]/i.test(body))) return 'half a page';
   return null;
 }
@@ -169,6 +204,7 @@ export function createReader({ origin = LIVE, attempts = 5, waitMs = 2000, pause
         return {
           status: res.status, location: res.location, file: res.status === 200 && !html,
           seo: html ? extractSeo(res.body) : null, links: html ? linksOf(res.body, url, origin) : [],
+          listed: html ? wixPagesOf(res.body) : [], numbered: html ? numberedPagesOf(res.body) : [],
         };
       }));
     }
@@ -177,7 +213,11 @@ export function createReader({ origin = LIVE, attempts = 5, waitMs = 2000, pause
   return { origin, get, page, count };
 }
 
-/** Every address in the live sitemap. Any part of it that cannot be read is an error. */
+/**
+ * Every address in the live sitemap, and how many each part of it names: a part that empties
+ * is a fault nobody would see in the total. Any part that cannot be read is an error.
+ * @returns {Promise<{ urls: string[], parts: Record<string, number> }>}
+ */
 export async function readSitemap(reader) {
   const locs = async (url, tag) => {
     let res;
@@ -189,7 +229,7 @@ export async function readSitemap(reader) {
   if (!parts.length) throw new Error('the sitemap cannot be read: its index names no part');
   const all = await Promise.all(parts.map((u) => locs(u, 'urlset')));
   if (!all.flat().length) throw new Error('the sitemap cannot be read: it names no page');
-  return all.flat();
+  return { urls: all.flat(), parts: Object.fromEntries(parts.map((u, i) => [addressKey(u, reader.origin), all[i].length]).sort(([a], [b]) => (a < b ? -1 : 1))) };
 }
 
 /** One address: its redirects, followed by hand on this site only, and the page it ends on. */
@@ -211,6 +251,7 @@ async function readAddress(reader, address) {
         ldTypes: res.seo?.ldTypes ?? [],
         file: res.file,
         links: chain.length ? [] : res.links, // a moved address's target is read in its own right
+        listed: res.listed, numbered: res.numbered,
       };
     }
     const next = new URL(res.location, url);
@@ -226,16 +267,19 @@ async function readAddress(reader, address) {
  * The live site as it is now.
  * @param {ReturnType<typeof createReader>} reader
  * @param {{ saved: string[], old: string[], hidden: string[] }} starts
- * @returns {Promise<{ source: string, sitemap: number, leftOut: Record<string, string[]>, pages: object[] }>}
+ * @returns {Promise<{ source: string, sitemap: number, sitemapParts: Record<string, number>, files: string[], leftOut: Record<string, string[]>, pages: object[] }>}
+ *   files: what a live page links to on koott.in that is no page, and the sitemap's own parts
  */
 export async function readLiveSite(reader, { saved, old, hidden }, { log = () => {} } = {}) {
-  const sitemap = await readSitemap(reader);
+  const { urls: sitemap, parts: sitemapParts } = await readSitemap(reader);
+  const files = new Set(['/sitemap.xml', ...Object.keys(sitemapParts)]);
   const found = new Map(); // key → { url, kind, linkedFrom }
   const leftOut = new Map();
   let queue = [];
-  const add = (url, { always = false, keep = false, from = null } = {}) => {
+  const add = (url, { always = false, keep = false, from = null, listed = false } = {}) => {
     const key = addressKey(url, reader.origin);
     const rule = always ? null : ruleFor(key);
+    if (from && isFile(key)) files.add(key);
     if (rule && !found.has(key)) { leftOut.set(key, rule); return; }
     if (!found.has(key)) {
       found.set(key, { key, url: keep ? url : encoded(key), linkedFrom: new Set() });
@@ -243,12 +287,15 @@ export async function readLiveSite(reader, { saved, old, hidden }, { log = () =>
       queue.push(key);
     }
     if (from && from !== key) found.get(key).linkedFrom.add(from);
+    if (listed) found.get(key).listed = true;
   };
   saved.forEach((u) => add(u, { always: true, keep: true }));
   const inSitemap = new Set(sitemap.map((u) => addressKey(u, reader.origin)));
   sitemap.forEach((u) => add(u, { always: true }));
   hidden.forEach((u) => add(u, { always: true }));
   old.forEach((u) => add(u));
+  const posts = [...inSitemap].filter((k) => kindOf(k) === 'post').length;
+  for (let n = 2; n <= Math.ceil(posts / POSTS_A_BLOG_PAGE); n += 1) add(`/blog/page/${n}`);
   log(`  sitemap ${inSitemap.size}, saved list ${saved.length}, old-address list ${old.length}, hidden pages ${hidden.length}: ${found.size} addresses to start from`);
 
   const starts = new Set(found.keys());
@@ -266,7 +313,8 @@ export async function readLiveSite(reader, { saved, old, hidden }, { log = () =>
         const page = found.get(round[next]);
         next += 1;
         try {
-          Object.assign(page, await readAddress(reader, page.url));
+          const { listed: names, ...answer } = await readAddress(reader, page.url);
+          Object.assign(page, answer, { names });
         } catch (err) {
           Object.assign(page, { status: 0, chain: [], error: err.message, links: [] });
         }
@@ -281,6 +329,8 @@ export async function readLiveSite(reader, { saved, old, hidden }, { log = () =>
     for (const key of round) {
       const page = found.get(key);
       page.links.forEach((u) => add(u, { from: key }));
+      (page.names || []).forEach((u) => add(u, { listed: true }));
+      (page.numbered || []).forEach((u) => add(u));
       if (page.status === 200 && kindOf(key) === 'therapist') add(key.replace('/service-page/', '/booking-calendar/'));
       page.chain.filter((c) => /->\//.test(c)).forEach((c) => add(c.replace(/^\d+->/, '')));
     }
@@ -289,14 +339,14 @@ export async function readLiveSite(reader, { saved, old, hidden }, { log = () =>
   if (tooMany()) throw stop();
 
   // A link that answers with a file is a file, whatever its name.
-  for (const [key, page] of found) if (page.file) { found.delete(key); leftOut.set(key, NOT_PAGES[0][0]); }
+  for (const [key, page] of found) if (page.file) { found.delete(key); leftOut.set(key, FILES); files.add(key); }
   // A page that moves on, or says its own address is another one, is no post or person of its own.
   const isItself = (p) => !p.chain?.length && (!p.canonical || addressKey(p.canonical, reader.origin) === p.key);
   const byKey = (a, b) => (a < b ? -1 : 1);
-  const KEYS = ['url', 'kind', 'inSitemap', 'status', 'chain', 'title', 'description', 'canonical', 'robots', 'h1Count', 'h1', 'ldTypes', 'leaves', 'error', 'linkedFrom'];
+  const KEYS = ['url', 'kind', 'inSitemap', 'status', 'chain', 'title', 'description', 'canonical', 'robots', 'h1Count', 'h1', 'ldTypes', 'leaves', 'error', 'listed', 'linkedFrom'];
   const pages = [...found.values()].sort((a, b) => byKey(a.key, b.key)).map((p) => {
     const row = {
-      ...p, kind: isItself(p) ? kindOf(p.key) : 'page', inSitemap: inSitemap.has(p.key),
+      ...p, listed: starts.has(p.key) ? undefined : p.listed, kind: isItself(p) ? kindOf(p.key) : 'page', inSitemap: inSitemap.has(p.key),
       // Only where a link is how it was found: the links to a known page change with each visit.
       linkedFrom: starts.has(p.key) || /^\/booking-calendar\//.test(p.key) ? [] : [...p.linkedFrom].sort().slice(0, 3).map((k) => found.get(k).url),
     };
@@ -305,6 +355,8 @@ export async function readLiveSite(reader, { saved, old, hidden }, { log = () =>
   return {
     source: reader.origin,
     sitemap: inSitemap.size,
+    sitemapParts,
+    files: [...files].sort(),
     leftOut: Object.fromEntries(NOT_PAGES.map(([rule]) => [rule, [...leftOut].filter(([, r]) => r === rule).map(([k]) => k).sort()])),
     pages,
   };

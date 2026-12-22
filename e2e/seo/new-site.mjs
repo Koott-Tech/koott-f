@@ -23,6 +23,30 @@ import { addressKey, kindOf } from './live-site.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PERMANENT = [301, 308];
 
+/** next.config.mjs's redirects and the files in src/app, read once. */
+let resolver;
+async function resolverOf(root = ROOT) {
+  if (root === ROOT && resolver) return resolver;
+  const { SERVICE_PAGE_SLUGS } = await import('../../src/data/servicePageSlugs.js');
+  const made = createResolver({ root, redirects: loadRedirects(root), servedSlugs: SERVICE_PAGE_SLUGS });
+  if (root === ROOT) resolver = made;
+  return made;
+}
+/**
+ * The redirect rule that catches an address, when it is one that sends everything under a path
+ * to one page (/pricing-plans/:path* to the therapists) and so says nothing about this address.
+ * A rule that keeps the variable part (/members-area/:id/events to that author's profile) means
+ * the same thing there, and is none. Null when no such rule catches it.
+ */
+async function broadRule(address) {
+  const { OWN, redirectOf } = await resolverOf();
+  const rule = redirectOf(address)?.rule;
+  const target = rule && OWN.find((r) => r.source === rule)?.destination;
+  if (!target) return null;
+  const variables = [...rule.matchAll(/:([a-z]+)/gi)].map((m) => m[1]);
+  return variables.some((v) => !target.includes(`:${v}`)) ? rule : null;
+}
+
 /** One verdict from the hops an address takes and what stands at the end of them. */
 function verdict(hops, end) {
   const said = [...hops.map((h) => `${h.status} to ${h.to}`), end.text].join(', then ');
@@ -52,8 +76,7 @@ function recorded(address) {
 }
 
 export async function staticAnswers({ root = ROOT } = {}) {
-  const { SERVICE_PAGE_SLUGS } = await import('../../src/data/servicePageSlugs.js');
-  const { answerOf } = createResolver({ root, redirects: loadRedirects(root), servedSlugs: SERVICE_PAGE_SLUGS });
+  const { answerOf } = await resolverOf(root);
   return async (address) => {
     const { hops, lands, route } = answerOf(address);
     // An old name-slug link of a therapist: the page itself answers the 308 (the SEO check proves it).
@@ -81,13 +104,18 @@ export function runningAnswers(base) {
 }
 
 /**
- * Runs `use(answer, name)` with the new site a command names: `code` (worked out), `build` (a
+ * Runs `work(answer, name)` with the new site a command names: `code` (worked out), `build` (a
  * build made and served with the mock backend, as seo:check does, then stopped) or the address
  * of a server that is already running.
  */
-export async function withNewSite(target, use) {
-  if (target === 'code') return use(await staticAnswers(), 'the new site’s code');
-  if (target !== 'build') return use(runningAnswers(target), target);
+export async function withNewSite(target, work) {
+  const named = (answer) => async (address) => {
+    const got = await answer(address);
+    const rule = got.to ? await broadRule(address) : null;
+    return rule ? { ...got, broad: rule } : got;
+  };
+  if (target === 'code') return work(named(await staticAnswers()), 'the new site’s code');
+  if (target !== 'build') return work(named(runningAnswers(target)), target);
   const { base, stop } = await startServers({ reuse: false, backend: '0041' });
-  try { return await use(runningAnswers(base), 'a build of the new site'); } finally { await stop(); }
+  try { return await work(named(runningAnswers(base)), 'a build of the new site'); } finally { await stop(); }
 }
