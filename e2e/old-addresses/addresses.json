@@ -764,5 +764,6 @@
   {"path":"/post/ocd-self-test","from":["koott.in, found by the live-site check (post)"],"expect":200},
   {"path":"/pricing-plans/list","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/book-malayali-psychologists"},
   {"path":"/service-page/madhuri-anil-pawar","from":["koott.in, found by the live-site check (therapist)"],"expect":200},
-  {"path":"/service-page/shuhaima-hanna-katti","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/service-page/shuhaima-katti"}
+  {"path":"/service-page/shuhaima-hanna-katti","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/service-page/shuhaima-katti"},
+  {"path":"/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/profile","from":["koott.in, found by the live-site check (member)"],"expect":200}
 ]

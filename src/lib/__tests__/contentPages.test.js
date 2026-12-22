@@ -85,7 +85,8 @@ describe('the recorded content (e2e/seo/fixtures/content.json)', () => {
     // D8: rebuilt from the 170-post bundle (D0.3 recapture): 4 posts and 3 authors more than the
     // 10 Dec capture (166 / 31); the baseline's own 165 posts and 25 authors are all still here.
     // Story 8.2: the therapists of koott-b's backup too, the 34 of 8 December and Madhuri Anil Pawar.
-    expect(content.counts).toEqual({ posts: 170, categories: 86, authors: 34, events: 3, jobs: 9, therapists: 35 });
+    // The 35th author is linked from the blog's category pages and is not in the live sitemap.
+    expect(content.counts).toEqual({ posts: 170, categories: 86, authors: 35, events: 3, jobs: 9, therapists: 35 });
   });
 
   it('is served in the SEO modes; without a mode behind the blog, event and job fixtures (stories 6.2, 6.3)', () => {
