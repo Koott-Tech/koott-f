@@ -1,11 +1,12 @@
 {
   "source": "https://www.koott.in (published pages; GET only)",
   "captured": "2026-12-08",
-  "count": 592,
+  "count": 593,
   "sitemapDiff": {
     "added": [],
     "removed": [
       "/ad-malayalipsychologist",
+      "/blog/hashtags/MentalHealthMatters",
       "/blog/page/2",
       "/blog/page/3",
       "/blog/page/4",
@@ -279,6 +280,7 @@
     {"url":"/blog/categories/trauma-healing","kind":"category","status":200,"chain":[],"title":"Trauma Healing","description":null,"canonical":"https://www.koott.in/blog/categories/trauma-healing","robots":"index","h1Count":1,"h1":["കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala"],"ldTypes":[]},
     {"url":"/blog/categories/vitamin-d-deficiency","kind":"category","status":200,"chain":[],"title":"Vitamin D deficiency","description":null,"canonical":"https://www.koott.in/blog/categories/vitamin-d-deficiency","robots":"index","h1Count":1,"h1":["കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala"],"ldTypes":[]},
     {"url":"/blog/categories/women-s-mental-health","kind":"category","status":200,"chain":[],"title":"Women’s Mental Health","description":null,"canonical":"https://www.koott.in/blog/categories/women-s-mental-health","robots":"index","h1Count":1,"h1":["കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala"],"ldTypes":[]},
+    {"url":"/blog/hashtags/MentalHealthMatters","kind":"page","status":200,"chain":[],"title":"#MentalHealthMatters","description":null,"canonical":"https://www.koott.in/blog/hashtags/MentalHealthMatters","robots":"noindex","h1Count":1,"h1":["കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala"],"ldTypes":[]},
     {"url":"/blog/page/2","kind":"page","status":200,"chain":[],"title":"Blog | കൂട്ടക്ഷരങ്ങൾ | Mental Health Updates for Kerala | Koott","description":"Koott calls our blogs as 'കൂട്ടക്ഷരങ്ങൾ' our goal is to bring constant updates on Mental Health from Kerala for Kerala.","canonical":"https://www.koott.in/blog/page/2","robots":null,"h1Count":1,"h1":["കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala"],"ldTypes":[]},
     {"url":"/blog/page/3","kind":"page","status":200,"chain":[],"title":"Blog | കൂട്ടക്ഷരങ്ങൾ | Mental Health Updates for Kerala | Koott","description":"Koott calls our blogs as 'കൂട്ടക്ഷരങ്ങൾ' our goal is to bring constant updates on Mental Health from Kerala for Kerala.","canonical":"https://www.koott.in/blog/page/3","robots":null,"h1Count":1,"h1":["കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala"],"ldTypes":[]},
     {"url":"/blog/page/4","kind":"page","status":200,"chain":[],"title":"Blog | കൂട്ടക്ഷരങ്ങൾ | Mental Health Updates for Kerala | Koott","description":"Koott calls our blogs as 'കൂട്ടക്ഷരങ്ങൾ' our goal is to bring constant updates on Mental Health from Kerala for Kerala.","canonical":"https://www.koott.in/blog/page/4","robots":null,"h1Count":1,"h1":["കൂട്ടക്ഷരങ്ങൾ Mental Health Updates for Kerala"],"ldTypes":[]},

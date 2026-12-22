@@ -1,7 +1,18 @@
 {
   "source": "koott.in sitemap as published on 2026-12-08 (epic-seo-parity C1), plus /ad-malayalipsychologist (not in the sitemap; added by story 3.10, decision W1, 2026-12-13)",
-  "count": 592,
+  "count": 593,
   "accepted": "2026-12-23",
+  "sitemapParts": {
+    "/blog-categories-sitemap.xml": 87,
+    "/blog-posts-sitemap.xml": 170,
+    "/booking-services-sitemap.xml": 37,
+    "/dynamic-jobs_p_95db3e64_3fa4_4a71_9c25_f877bc63a43f_0_5000-sitemap.xml": 9,
+    "/event-pages-sitemap.xml": 3,
+    "/member-profiles_p_author-profile-chunk-sitemap.xml": 28,
+    "/member-profiles_p_first-chunk-sitemap.xml": 0,
+    "/pages-sitemap.xml": 88,
+    "/pricing-plans-sitemap.xml": 1
+  },
   "urls": [
     {"url":"/","kind":"page"},
     {"url":"/about-us","kind":"page"},
@@ -103,6 +114,7 @@
     {"url":"/blog/categories/trauma-healing","kind":"category"},
     {"url":"/blog/categories/vitamin-d-deficiency","kind":"category"},
     {"url":"/blog/categories/women-s-mental-health","kind":"category"},
+    {"url":"/blog/hashtags/MentalHealthMatters","kind":"page"},
     {"url":"/blog/page/2","kind":"page"},
     {"url":"/blog/page/3","kind":"page"},
     {"url":"/blog/page/4","kind":"page"},
