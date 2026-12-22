@@ -21,6 +21,14 @@ test('heatmap points taken on an assessment are dropped, also when they are sent
   expect(redactPostHogEvent(event('$$heatmap', { $heatmap_data: { [at('/assessments/dass-21')]: points } }))).toBeNull();
 });
 
+test('heatmap points name no condition page: the address is redacted, and pages that become one keep all their points', () => {
+  const point = (x) => ({ x, y: 2, type: 'click' });
+  const { properties } = redactPostHogEvent(event('$$heatmap', { $heatmap_data: {
+    [at('/anxiety-treatment?utm_term=panic')]: [point(1)], [at('/depression-treatment')]: [point(3)], [at('/jobs')]: [point(5)],
+  } }));
+  expect(properties.$heatmap_data).toEqual({ [at('/topic')]: [point(1), point(3)], [at('/jobs')]: [point(5)] });
+});
+
 test('a page view of an assessment goes out with a redacted address and no title', () => {
   const { properties } = redactPostHogEvent(event('$pageview', { $current_url: at('/assessments/dass-21'), $pathname: '/assessments/dass-21', title: 'DASS-21', $referrer: at('/x?y=1') }));
   expect(properties.$pathname).toBe('/assessments');

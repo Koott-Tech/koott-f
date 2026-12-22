@@ -24,8 +24,14 @@ export function redactPostHogEvent(event) {
   const p = event.properties;
   if (CLICKS.includes(event.event) && isAnswerPage(p.$current_url || p.$pathname || window.location.href)) return null;
   if (p.$heatmap_data) {
-    p.$heatmap_data = Object.fromEntries(Object.entries(p.$heatmap_data).filter(([url]) => !isAnswerPage(url)));
-    if (!Object.keys(p.$heatmap_data).length) return null;
+    // Keyed by page address: redacted like every other URL, so two condition pages become one key.
+    const points = {};
+    Object.entries(p.$heatmap_data).filter(([url]) => !isAnswerPage(url)).forEach(([url, list]) => {
+      const key = redactUrl(url);
+      points[key] = (points[key] || []).concat(list);
+    });
+    if (!Object.keys(points).length) return null;
+    p.$heatmap_data = points;
   }
   ['$current_url', '$initial_current_url', '$prev_pageview_url'].forEach((k) => { if (p[k]) p[k] = redactUrl(p[k]); });
   ['$pathname', '$initial_pathname', '$prev_pageview_pathname'].forEach((k) => { if (p[k]) p[k] = redactPath(p[k]); });
