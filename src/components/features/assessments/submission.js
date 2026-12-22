@@ -117,9 +117,12 @@ export function requestBody(page, form, requestKey) {
 }
 
 const KEPT = 'Your responses are still on this page.';
-/** No answer, or one that cannot be read: it may have been stored, and the same key makes a repeat safe. */
+/**
+ * No answer, or one that cannot be read: it may have been stored. The same key makes a repeat
+ * safe; a changed form gets a new key, and koott-b then keeps both, so the words say so.
+ */
 export const UNCLEAR = {
-  notice: `We could not tell whether your responses reached us. They are still on this page: please check your connection and try again in a minute. Trying again will not send them twice.`,
+  notice: `We could not tell whether your responses reached us. They are still on this page: please check your connection and try again in a minute. If you send them again as they are, we will not receive them twice. If you change something first, we may receive both versions.`,
 };
 const REFUSED = { notice: `Something on this page did not work, so your responses were not sent. They are still on this page: please try again, or write to ${SUPPORT_EMAIL}.` };
 

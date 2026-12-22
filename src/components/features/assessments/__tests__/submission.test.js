@@ -109,6 +109,11 @@ describe('what koott-b’s answer means', () => {
     expect(Boolean(outcome.newKey)).toBe(newKey);
     expect(outcome.done).toBeUndefined();
   });
+  // A changed form has a new request_key, so koott-b may keep the first one and the changed one.
+  test('no answer: a repeat is safe only while nothing is changed, and the words say both', () => {
+    expect(UNCLEAR.notice).toMatch(/again as they are, we will not receive them twice\. If you change something first, we may receive both versions\./);
+    expect(UNCLEAR.newKey).toBeUndefined();
+  });
   test('503 NOT_SAVED says so; any other 503, or one that is not JSON, does not claim it', () => {
     const said = 'We could not save your responses just now. They are still on this page: please try again in a minute.';
     expect(readOutcome(503, refusal('NOT_SAVED', said))).toEqual({ notice: said });

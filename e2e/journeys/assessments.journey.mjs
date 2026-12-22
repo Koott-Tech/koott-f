@@ -280,7 +280,8 @@ test('each refusal keeps the answers and says what happened; the same key until 
     await expect(page.getByText('Not answered')).toHaveCount(0);
     api.state.switches[name] = false;
   };
-  const unclear = 'We could not tell whether your responses reached us.';
+  // The same form again is one set of responses; a changed one has a new key and is another.
+  const unclear = 'If you send them again as they are, we will not receive them twice. If you change something first, we may receive both versions.';
   await submitWith('assessmentRateLimited', RATE_LIMITED);
   await submitWith('assessmentServerError', 'Something went wrong');
   await submitWith('assessmentNotSaved', NOT_SAVED);
