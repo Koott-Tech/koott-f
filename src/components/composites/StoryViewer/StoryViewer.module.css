@@ -200,13 +200,13 @@
   box-shadow: var(--shadow-k-brand);
 }
 
-/* ── the hint under the video viewer ── */
+/* ── the hint under the video viewer: Figma 10707:26293 ends 12 from the screen's foot, so the
+   stage's own 16 is all the room below it ── */
 .hint {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding-bottom: var(--spacing-k-8);
   font-size: var(--text-k-caption);
   font-weight: 400;
   line-height: 16px;
