@@ -3,7 +3,7 @@
  * Story 5.5: koott-b refuses (409) to move a session to another therapist once it was paid out.
  * Everywhere staff can move one from Bookings (/admin and /operations share these forms: Transfer,
  * Edit booking, and Undo of a move), its message is shown and the form keeps what was chosen.
- * The API client is the real one; only fetch answers, with a made-up message.
+ * The API client is the real one; only fetch answers, with the story's own example.
  */
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
@@ -26,9 +26,10 @@ const TransferForm = require('../forms/TransferForm').default;
 const EditBookingForm = require('../forms/EditBookingForm').default;
 const useBookingActions = require('../useBookingActions').default;
 
-const WORDS = 'Made-up refusal: this session was already paid out to its therapist.';
+const WORDS = "This session was already paid out to Gauri Noshow, so its therapist can't be changed.";
 const actions = { transferred: jest.fn(), editSaved: jest.fn() };
 let sent;
+let refusal;
 
 beforeAll(() => {
   global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -39,9 +40,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(console, 'error').mockImplementation(() => {});
   sent = [];
+  refusal = { success: false, message: WORDS, code: 'SESSION_PAID_OUT' };
   global.fetch = jest.fn(async (url, init) => {
     sent.push([init?.method, String(url), init?.body && JSON.parse(init.body)]);
-    const text = JSON.stringify({ success: false, message: WORDS, error: null, statusCode: 409, code: 'MADE_UP_CODE' });
+    const text = JSON.stringify(refusal);
     return { ok: false, status: 409, statusText: 'Conflict', headers: new Headers({ 'content-type': 'application/json' }), json: async () => JSON.parse(text), text: async () => text };
   });
 });
@@ -73,12 +75,16 @@ test('Edit booking', async () => {
   expect(actions.editSaved).not.toHaveBeenCalled();
 });
 
-test('Undo of a move, when the session was paid out meanwhile', async () => {
+test.each([
+  ['paid out meanwhile', { success: false, message: WORDS, code: 'SESSION_PAID_OUT' }],
+  ['an amount set by hand went with the move', { success: false, message: 'This change cannot be undone here.', code: 'not_undoable' }],
+])('Undo of a move: %s', async (_, answer) => {
+  refusal = answer;
   const { result } = renderHook(() => useBookingActions({ role: 'admin' }));
   await act(async () => { result.current.editSaved(mockBooking, { ...mockBooking, psychologist_id: 'p2' }); });
   await waitFor(() => expect(mockToast.success).toHaveBeenCalled());
   const [, options] = mockToast.success.mock.calls.at(-1);
   await act(async () => { await options.actions[0].onClick(); });
-  await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Couldn’t undo that.', { description: WORDS }));
+  await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Couldn’t undo that.', { description: answer.message }));
   expect(sent.at(-1)).toEqual(['POST', expect.stringMatching(/\/admin\/sessions\/session-1\/revert$/), { field: 'psychologist_id', to: 'p1' }]);
 });
