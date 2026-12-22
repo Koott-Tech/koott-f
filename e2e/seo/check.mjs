@@ -3,7 +3,7 @@
 //
 //   npm run seo:check                         build into .next-seo, serve it on :3500
 //                                             with the mock backend (SEO mode, :5998),
-//                                             check all 414 URLs, stop both
+//                                             check every baseline URL, stop both
 //   npm run seo:check -- --base-url <url>     check a server that is already running
 //                                             (e.g. the demo); nothing is started
 //   npm run seo:check -- --kinds page,therapist   only these kinds (add `route` for
@@ -19,9 +19,9 @@
 //                                             .next-seo-no0041 with indexing on, as
 //                                             production, and also checks the sitemap's
 //                                             therapist URLs are the live slugs and that
-//                                             it lists every content URL's canonical. Neeraja and
-//                                             Renima, who exist only with 0041's data, are
-//                                             reported "needs production data (0041)".
+//                                             it lists every content URL's canonical. Neeraja,
+//                                             Renima and any therapist newer on koott.in, who
+//                                             exist only with 0041's data, are reported "needs production data (0041)".
 //   npm run seo:check -- --allow-missing-data "missing data" and "needs production data
 //                                             (0041)" are still printed and counted but do
 //                                             not fail the run; any other failure still

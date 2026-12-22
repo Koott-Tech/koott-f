@@ -2,13 +2,14 @@
 // like koott-b after migration 0041 and its slug loader:
 //   - SEO_THERAPISTS, the list: the people of the local koott-b list
 //     (realTherapistNames.mjs). The 32 with a live koott.in page carry its
-//     `slug`, `seo_title` and `seo_description` (copied from the live page,
-//     e2e/seo/baseline.json); Rahul Nair and Vishnu Prasad have none (null).
+//     `slug`, `seo_title` and `seo_description` (from koott-b's backup of the live
+//     pages, e2e/seo/fixtures/content.json); Rahul Nair and Vishnu Prasad have none (null).
 //   - SEO_BY_SLUG, GET /public/psychologists/by-slug/:slug: those 32, plus the
-//     two live pages whose people are not listed (Neeraja S Mahesh, Renima K
-//     Prema; names from the published koott.in pages), `bookable: false`, as
-//     koott-b answers for an is_active=false therapist. Listed ones are
-//     `bookable: true`.
+//     live pages whose people are not listed: Neeraja S Mahesh, Renima K Prema and
+//     every therapist of the backup who is not named below (story 8.2: a page new on
+//     koott.in answers, and booking stays off until staff switch the person on;
+//     Madhuri Anil Pawar is the first). They are `bookable: false`, as koott-b
+//     answers for an is_active=false therapist. Listed ones are `bookable: true`.
 // Role and photo are placeholders; nothing else is real. (The two Koottukaari
 // URLs are plans, and redirect to /plans-pricing.)
 //
@@ -18,11 +19,11 @@
 import { readFileSync } from 'node:fs';
 import { REAL_THERAPIST_NAMES, recordFor } from './realTherapistNames.mjs';
 
-/** Live koott.in therapist pages whose person is not in the local list (not listed in koott-b). */
-export const LIVE_ONLY_NAMES = ['Neeraja S Mahesh', 'Renima K Prema'];
+/** The therapists of koott-b's backup: { slug, name, seo_title, seo_description }. */
+const BACKED_UP = JSON.parse(readFileSync(new URL('../../../seo/fixtures/content.json', import.meta.url), 'utf8')).therapists;
 
-/** Every live /service-page/<slug> → the koott-b record's name, as the 0041 slug loader sets it. */
-export const LIVE_SLUGS = {
+/** The live pages known when 0041 was built → the koott-b record's name, as its slug loader sets it. */
+const SLUGS_OF_0041 = {
   'adheeba-beevi-bk': 'Adheeba Beevi BK',
   'akash-mohan': 'Akash Mohan',
   'aswathy-sampath': 'Aswathy Sampath',
@@ -59,8 +60,15 @@ export const LIVE_SLUGS = {
   'zuhana-r-iqbal': 'Zuhana R Iqbal',
 };
 
-const BASELINE = JSON.parse(readFileSync(new URL('../../../seo/baseline.json', import.meta.url), 'utf8')).urls;
-const liveCopy = (slug) => BASELINE.find((u) => u.url === `/service-page/${slug}`) || {};
+const NEW_ON_LIVE = BACKED_UP.filter((t) => !Object.hasOwn(SLUGS_OF_0041, t.slug));
+
+/** Every live /service-page/<slug> → the koott-b record's name. */
+export const LIVE_SLUGS = { ...SLUGS_OF_0041, ...Object.fromEntries(NEW_ON_LIVE.map((t) => [t.slug, t.name])) };
+
+/** Live koott.in therapist pages whose person is not in the local list (not listed in koott-b). */
+export const LIVE_ONLY_NAMES = ['Neeraja S Mahesh', 'Renima K Prema', ...NEW_ON_LIVE.map((t) => t.name)];
+
+const liveCopy = (slug) => BACKED_UP.find((t) => t.slug === slug) || {};
 const slugOfName = Object.fromEntries(Object.entries(LIVE_SLUGS).map(([slug, name]) => [name, slug]));
 
 const AVATARS = ['ann-press', 'aspen-lubin', 'jaydon-aminoff', 'john-clarkson', 'kianna-vaccaro', 'livia-saris', 'maria-lubin', 'michael-ekstrom'];
@@ -91,8 +99,8 @@ function record(full, i) {
     session_modes: ['online'],
     languages: ['Malayalam', 'English'],
     slug,
-    seo_title: live.title || null,
-    seo_description: live.description || null,
+    seo_title: live.seo_title || null,
+    seo_description: live.seo_description || null,
   };
 }
 

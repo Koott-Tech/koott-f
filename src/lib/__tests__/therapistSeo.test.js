@@ -5,6 +5,7 @@ import { findTherapistBySlug, therapistSlugExists } from '@/lib/therapistLookup'
 import { therapistJsonLd, therapistMetadata, therapistSeo } from '@/lib/therapistSeo';
 import { THERAPIST_SEO } from '@/data/therapistSeo';
 
+import { createMockApi } from '../../../e2e/support/mock/api.mjs';
 import { REAL_THERAPIST_NAMES, recordFor } from '../../../e2e/support/mock/fixtures/realTherapistNames.mjs';
 import { LIVE_SLUGS, SEO_THERAPISTS, seoTherapistBySlug } from '../../../e2e/support/mock/fixtures/seoTherapists.mjs';
 
@@ -57,9 +58,28 @@ const EXPECTED = {
 const NOT_LISTED = { 'neeraja-s-mahesh': 'Neeraja S Mahesh', 'renima-k-prema-1': 'Renima K Prema' };
 const NON_LIVE = ['aswathy-balan', 'zzz-nobody-here', 'irene-cherian', 'fathima-someone', 'dr-unknown-person', 'renima-k-prema'];
 
-it('covers exactly the 34 live therapist URLs', () => {
+/** Live pages newer than the code's own copy (data/therapistSeo.js, 8 Dec): koott-b's backup alone has them. */
+const NEW_ON_LIVE = { 'madhuri-anil-pawar': 'Madhuri Anil Pawar' };
+
+it('covers exactly the 34 live therapist URLs of 8 December, and those new on the live site since', () => {
   expect(Object.keys(EXPECTED).sort()).toEqual(Object.keys(THERAPIST_SEO).sort());
-  expect(Object.keys(LIVE_SLUGS).sort()).toEqual(Object.keys(THERAPIST_SEO).sort());
+  expect(Object.keys(LIVE_SLUGS).sort()).toEqual([...Object.keys(THERAPIST_SEO), ...Object.keys(NEW_ON_LIVE)].sort());
+});
+
+describe('a therapist new on the live site (story 8.2): the page answers, booking is off', () => {
+  it.each(Object.entries(NEW_ON_LIVE))('/service-page/%s', (slug, person) => {
+    const row = seoTherapistBySlug(slug);
+    expect(row).toMatchObject({ name: person, bookable: false });
+    // The live page's own title and description, from koott-b's backup.
+    expect(therapistSeo(slug, row)).toMatchObject({ title: row.seo_title, description: row.seo_description, canonical: `/service-page/${slug}` });
+    expect(row.seo_title).toMatch(/Koott$/);
+    // Not in the therapist list, so no card, no sitemap entry and no booking link.
+    expect(SEO_THERAPISTS.map((x) => x.name)).not.toContain(person);
+    // Only the SEO check's mock knows them; the gate's and the journeys' does not.
+    const url = `/api/public/psychologists/by-slug/${slug}`;
+    expect(createMockApi({ mode: 'seo' }).handle({ url }).status).toBe(200);
+    expect(createMockApi().handle({ url }).status).toBe(404);
+  });
 });
 
 describe('findBySlug, list records carrying their stored slug (koott-b 0041)', () => {

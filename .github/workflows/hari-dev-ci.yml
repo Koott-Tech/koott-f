@@ -290,10 +290,10 @@ jobs:
       # with the mock backend in SEO mode on :5998, checks every baseline URL.
       # Blocking (story 15.2): the mock serves the recorded koott.in therapists
       # and content (posts, categories, authors, events, jobs:
-      # e2e/seo/fixtures/content.json), so every one of the 414 URLs must pass;
-      # any failure, "missing data" included, fails the job. Without 0041 the
-      # 2 people who need its data (Neeraja, Renima) are reported "needs
-      # production data (0041)", which does not fail the run.
+      # e2e/seo/fixtures/content.json), so every URL of e2e/seo/baseline.json must
+      # pass; any failure, "missing data" included, fails the job. Without 0041 the
+      # people who need its data (Neeraja, Renima and any therapist newer on koott.in)
+      # are reported "needs production data (0041)", which does not fail the run.
       - name: seo:check
         id: seo
         env:
