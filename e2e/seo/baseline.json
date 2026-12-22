@@ -1,7 +1,7 @@
 {
   "source": "https://www.koott.in (published pages; GET only)",
   "captured": "2026-12-08",
-  "count": 591,
+  "count": 592,
   "sitemapDiff": {
     "added": [],
     "removed": [
@@ -165,6 +165,7 @@
       "/event-details/marital-conflict-workshop",
       "/event-details/positive-parenting-workshop",
       "/event-details/pre-marital-workshop",
+      "/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/profile",
       "/members-area/aryasree-karichery/profile",
       "/members-area/asmaambadi/profile",
       "/members-area/asmatariq287/profile",
@@ -501,6 +502,7 @@
     {"url":"/members-area/612dbf00-4be8-4ced-a115-fbbcb248c048/profile","kind":"member","status":200,"chain":[],"title":"Member Page | Koott","description":null,"canonical":"https://www.koott.in/members-area/612dbf00-4be8-4ced-a115-fbbcb248c048/profile","robots":"index","h1Count":1,"h1":["Muhammed Anas"],"ldTypes":["ImageObject","ProfilePage"]},
     {"url":"/members-area/61dcbd41-c4d7-4cac-88b7-fafc72e0c25562125/profile","kind":"member","status":200,"chain":[],"title":"Member Page | Koott","description":null,"canonical":"https://www.koott.in/members-area/61dcbd41-c4d7-4cac-88b7-fafc72e0c25562125/profile","robots":"index","h1Count":1,"h1":["Adheeba Beevi BK"],"ldTypes":["ImageObject","ProfilePage"]},
     {"url":"/members-area/6e2eb32f-e3d3-4431-afbb-dbfd0e82f08c/profile","kind":"member","status":200,"chain":[],"title":"Member Page | Koott","description":null,"canonical":"https://www.koott.in/members-area/6e2eb32f-e3d3-4431-afbb-dbfd0e82f08c/profile","robots":"index","h1Count":1,"h1":["Nisha P Joy"],"ldTypes":["ImageObject","ProfilePage"]},
+    {"url":"/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/profile","kind":"member","status":200,"chain":[],"title":"Member Page | Koott","description":null,"canonical":"https://www.koott.in/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/profile","robots":"index","h1Count":1,"h1":["Shuhaima Hanna Katti"],"ldTypes":["ImageObject","ProfilePage"]},
     {"url":"/members-area/801f9d74-833f-4c8a-8689-a9ef623359b528773/profile","kind":"member","status":200,"chain":[],"title":"Member Page | Koott","description":null,"canonical":"https://www.koott.in/members-area/801f9d74-833f-4c8a-8689-a9ef623359b528773/profile","robots":"index","h1Count":1,"h1":["Sreerag Babu"],"ldTypes":["ImageObject","ProfilePage"]},
     {"url":"/members-area/85152a46-d2fc-4be4-a94b-44f5075ba5a9/profile","kind":"member","status":200,"chain":[],"title":"Member Page | Koott","description":null,"canonical":"https://www.koott.in/members-area/85152a46-d2fc-4be4-a94b-44f5075ba5a9/profile","robots":"index","h1Count":1,"h1":["Thresiamma Gilbert"],"ldTypes":["ImageObject","ProfilePage"]},
     {"url":"/members-area/94b55ec3-56f1-4c53-a930-78a64a362a08/profile","kind":"member","status":200,"chain":[],"title":"Member Page | Koott","description":null,"canonical":"https://www.koott.in/members-area/94b55ec3-56f1-4c53-a930-78a64a362a08/profile","robots":"index","h1Count":1,"h1":["Anel Ignus"],"ldTypes":["ImageObject","ProfilePage"]},
