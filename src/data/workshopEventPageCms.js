@@ -98,8 +98,7 @@ export function getWorkshopEventPageDefaults() {
           name: "Sreerag Babu",
           designation: "Workshop panelist",
           experience: "Workshop facilitation",
-          image:
-            "https://iylutfwntoqcnqnjdnnp.supabase.co/storage/v1/object/sign/static-files/Sreerag.webp?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9iMzNiMzNkZC0wYWM1LTRhN2UtYTE3NC04MDU2NTQ4MjE0YjQiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzdGF0aWMtZmlsZXMvU3JlZXJhZy53ZWJwIiwiaWF0IjoxNzc1NTgzMjg5LCJleHAiOjE3NTQzNTgzMjg5fQ.ztMDN_5ZweAxTcUArCOAYAyHhz8tJmzDEkkdfqg1h00",
+          image: "/api/images/static-files/Sreerag.webp",
           details:
             "Supports interactive parent–child sessions with clear structure, warm facilitation, and space for families to practice new skills together.",
           languages: "English, Malayalam",

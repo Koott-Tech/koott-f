@@ -41,10 +41,6 @@ const remotePatterns = [
     protocol: 'https',
     hostname: 'static.wixstatic.com',
   },
-  {
-    protocol: 'https',
-    hostname: 'iylutfwntoqcnqnjdnnp.supabase.co',
-  },
   // Development
   {
     protocol: 'http',
