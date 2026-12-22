@@ -17,7 +17,7 @@
  * - The first phrase is drawn as plain text (the server's HTML and the first
  *   paint); it is split into pieces only when it starts to fold out.
  * - It holds while `paused`, while the tab is hidden and while it is off screen.
- * - Reduced motion: no folding; the phrases swap as plain text.
+ * - Reduced motion: no rotation (decision H1b); the first phrase stays, as plain text.
  * - Dropped: the blinds style, hover refold and the scroll trigger (unused).
  * - A CSS module, not a global stylesheet.
  *
@@ -132,7 +132,8 @@ export default function FoldText({
 
   const onPhraseRef = useRef(onPhrase);
   useEffect(() => { onPhraseRef.current = onPhrase; }, [onPhrase]);
-  useEffect(() => { onPhraseRef.current?.(step.index); }, [step.index]);
+  const index = reduce ? 0 : step.index;
+  useEffect(() => { onPhraseRef.current?.(index); }, [index]);
 
   // Reduced motion, the tab's visibility, and whether the text is on screen.
   useEffect(() => {
@@ -156,14 +157,6 @@ export default function FoldText({
   }, []);
 
   const next = (i) => (i + 1) % list.length;
-  const cycle = duration + stagger * 12 + hold + duration * 0.75;
-
-  // Reduced motion: a plain swap every cycle, nothing moves.
-  useEffect(() => {
-    if (!reduce || !loop || !canRun) return undefined;
-    const id = setInterval(() => setStep(({ index }) => ({ index: next(index), mode: 'still' })), cycle * 1000);
-    return () => clearInterval(id);
-  }, [reduce, loop, canRun, cycle]); // eslint-disable-line react-hooks/exhaustive-deps -- next reads list.length only
 
   // The fold: one gsap timeline per step.
   useIsoLayoutEffect(() => {
@@ -221,7 +214,7 @@ export default function FoldText({
     if (canRun) tl.resume(); else tl.pause();
   }, [canRun, step]);
 
-  const shown = list[step.index] ?? '';
+  const shown = list[index] ?? '';
   const still = reduce || step.mode === 'still';
   return (
     <span

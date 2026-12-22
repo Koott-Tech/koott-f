@@ -54,15 +54,17 @@ describe('FoldText', () => {
     expect(container.querySelector('[aria-hidden="true"]')).toHaveAttribute('data-x', 'on');
   });
 
-  test('reduced motion: a plain swap to the next phrase, never split into pieces', () => {
+  test('reduced motion: no rotation (H1b), the first phrase stays as plain text', () => {
     jest.useFakeTimers();
     reduce = true;
     const onPhrase = jest.fn();
     const { container } = render(<FoldText phrases={PHRASES} hold={1} duration={0.5} stagger={0} onPhrase={onPhrase} visualProps={{ 'data-x': 'on' }} />);
-    act(() => { jest.advanceTimersByTime(2500); });
-    expect(container.querySelector('[data-x]').textContent).toBe('Sleep better');
-    expect(container.querySelectorAll('[data-fold-piece]')).toHaveLength(0);
-    expect(onPhrase).toHaveBeenLastCalledWith(1);
+    for (let s = 0; s < 30; s += 1) {
+      act(() => { jest.advanceTimersByTime(1000); });
+      expect(container.querySelector('[data-x]').textContent).toBe('Stress less');
+      expect(container.querySelectorAll('[data-fold-piece]')).toHaveLength(0);
+    }
+    expect(onPhrase.mock.calls).toEqual([[0]]);
   });
 
   test('sets --fold-chars for fitting the phrase to its cell', () => {
