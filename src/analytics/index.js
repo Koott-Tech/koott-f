@@ -151,6 +151,7 @@ if (browser()) {
 // from '@/analytics', never from a file inside it.
 export { CONSENT_VERSION, getConsent, onConsent, openConsentSettings, setConsent } from './consent';
 export { redactPath, redactUrl } from './redact';
+export { redactPostHogEvent } from './posthogEvents';
 export { googlePage } from './google';
 export { installAutotrack, newPage } from './autotrack';
 export { startVitals } from './vitals';
