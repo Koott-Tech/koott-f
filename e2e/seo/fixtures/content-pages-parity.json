@@ -15,7 +15,7 @@
         "description": "Meet Koott's Passionate Team! Discover the stories of our passion project and our mission for the Mental health of Kerala. Like to join us?",
         "url": "/about-us",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "About Us | Mental Health Kerala",
@@ -25,7 +25,7 @@
         "card": "summary_large_image",
         "title": "About Us | Mental Health Kerala",
         "description": "Meet Koott's Passionate Team! Discover the stories of our passion project and our mission for the Mental health of Kerala. Like to join us?",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -49,7 +49,7 @@
         "description": "Answers about Koott — booking a Malayali psychologist, session length, rescheduling, fees, packages, refunds and confidentiality.",
         "url": "/faq",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "FAQ | Online Counselling in Malayalam | Koott",
@@ -59,7 +59,7 @@
         "card": "summary_large_image",
         "title": "FAQ | Online Counselling in Malayalam | Koott",
         "description": "Answers about Koott — booking a Malayali psychologist, session length, rescheduling, fees, packages, refunds and confidentiality.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -83,7 +83,7 @@
         "description": "Talk to Koott, the #1 platform for Malayalee mental health. Get confidential support in Malayalam from psychologists & counsellors or for Jobs, Partnerships.",
         "url": "/get-in-touch",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Talk to Koott | No. 1 platform for Malayalee mental health care | Jobs | Partnerships",
@@ -93,7 +93,7 @@
         "card": "summary_large_image",
         "title": "Talk to Koott | No. 1 platform for Malayalee mental health care | Jobs | Partnerships",
         "description": "Talk to Koott, the #1 platform for Malayalee mental health. Get confidential support in Malayalam from psychologists & counsellors or for Jobs, Partnerships.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -117,7 +117,7 @@
         "description": "Confidentiality assured at Koott Wellness. Discover how your online therapy sessions stay private. Explore data practices for peace of mind.",
         "url": "/privacy-policy",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott logo",
@@ -127,7 +127,7 @@
         "card": "summary_large_image",
         "title": "Privacy Policy | Koott Wellness PVT. LTD.",
         "description": "Confidentiality assured at Koott Wellness. Discover how your online therapy sessions stay private. Explore data practices for peace of mind.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -151,7 +151,7 @@
         "description": "Koott Wellness PVT. LTD.'s Terms & Conditions outline expectations for users of their platform, including confidentiality, appointment scheduling, and limitations of liability.",
         "url": "/terms-and-conditions",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott logo",
@@ -161,7 +161,7 @@
         "card": "summary_large_image",
         "title": "Terms & Conditions | Koott Wellness PVT. LTD.",
         "description": "Koott Wellness PVT. LTD.'s Terms & Conditions outline expectations for users of their platform, including confidentiality, appointment scheduling, and limitations of liability.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -185,7 +185,7 @@
         "description": "Koott Wellness: Get clear on refund options for online therapy sessions. Know cancellation deadlines and exceptions.",
         "url": "/refundpolicy",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott logo",
@@ -195,7 +195,7 @@
         "card": "summary_large_image",
         "title": "Refund Policy | Koott Wellness PVT. LTD.",
         "description": "Koott Wellness: Get clear on refund options for online therapy sessions. Know cancellation deadlines and exceptions.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -219,7 +219,7 @@
         "description": "Understand our therapy agreement before booking your appointment with a Koott therapist. Learn about session fees, cancellation policies, and patient confidentiality",
         "url": "/agreement",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott logo",
@@ -229,7 +229,7 @@
         "card": "summary_large_image",
         "title": "Therapy Agreement | Koott Wellness PVT. LTD.",
         "description": "Understand our therapy agreement before booking your appointment with a Koott therapist. Learn about session fees, cancellation policies, and patient confidentiality",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -253,7 +253,7 @@
         "description": "Understand our therapy agreement before booking your appointment with a Koott therapist. Learn about session fees, cancellation policies, and patient confidentiality",
         "url": "/agreement",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott logo",
@@ -263,7 +263,7 @@
         "card": "summary_large_image",
         "title": "Therapy Agreement | Koott Wellness PVT. LTD.",
         "description": "Understand our therapy agreement before booking your appointment with a Koott therapist. Learn about session fees, cancellation policies, and patient confidentiality",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -287,7 +287,7 @@
         "description": "Koott Wellness: Get clear on refund options for online therapy sessions. Know cancellation deadlines and exceptions.",
         "url": "/refundpolicy",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott logo",
@@ -297,7 +297,7 @@
         "card": "summary_large_image",
         "title": "Refund Policy | Koott Wellness PVT. LTD.",
         "description": "Koott Wellness: Get clear on refund options for online therapy sessions. Know cancellation deadlines and exceptions.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -321,7 +321,7 @@
         "description": "Koott calls our blogs as 'കൂട്ടക്ഷരങ്ങൾ' our goal is to bring constant updates on Mental Health from Kerala for Kerala.",
         "url": "/blog",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Blog | കൂട്ടക്ഷരങ്ങൾ | Mental Health Updates for Kerala | Koott",
@@ -331,7 +331,7 @@
         "card": "summary_large_image",
         "title": "Blog | കൂട്ടക്ഷരങ്ങൾ | Mental Health Updates for Kerala | Koott",
         "description": "Koott calls our blogs as 'കൂട്ടക്ഷരങ്ങൾ' our goal is to bring constant updates on Mental Health from Kerala for Kerala.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -355,7 +355,7 @@
         "description": "Articles on ADHD from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/adhd",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "ADHD",
@@ -365,7 +365,7 @@
         "card": "summary_large_image",
         "title": "ADHD",
         "description": "Articles on ADHD from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -389,7 +389,7 @@
         "description": "Articles on Alter Ego from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/alter-ego",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Alter Ego",
@@ -399,7 +399,7 @@
         "card": "summary_large_image",
         "title": "Alter Ego",
         "description": "Articles on Alter Ego from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -423,7 +423,7 @@
         "description": "Articles on Alzheimer’s disease from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/alzheimer-s-disease",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Alzheimer’s disease",
@@ -433,7 +433,7 @@
         "card": "summary_large_image",
         "title": "Alzheimer’s disease",
         "description": "Articles on Alzheimer’s disease from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -457,7 +457,7 @@
         "description": "Articles on Anger Management from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/anger-management",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Anger Management",
@@ -467,7 +467,7 @@
         "card": "summary_large_image",
         "title": "Anger Management",
         "description": "Articles on Anger Management from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -491,7 +491,7 @@
         "description": "Explore the fascinating world of biological psychology and discover how it intersects with wellness. Dive into insightful articles, research, and more.",
         "url": "/blog/categories/biological-psychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Exploring the Basics of Biological Psychology | Koott.in",
@@ -501,7 +501,7 @@
         "card": "summary_large_image",
         "title": "Exploring the Basics of Biological Psychology | Koott.in",
         "description": "Explore the fascinating world of biological psychology and discover how it intersects with wellness. Dive into insightful articles, research, and more.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -525,7 +525,7 @@
         "description": "Articles on Boundary setting from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/boundary-setting",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Boundary setting",
@@ -535,7 +535,7 @@
         "card": "summary_large_image",
         "title": "Boundary setting",
         "description": "Articles on Boundary setting from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -559,7 +559,7 @@
         "description": "Articles on Brain from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/brain",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Brain",
@@ -569,7 +569,7 @@
         "card": "summary_large_image",
         "title": "Brain",
         "description": "Articles on Brain from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -593,7 +593,7 @@
         "description": "Articles on Breakup from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/breakup",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Breakup",
@@ -603,7 +603,7 @@
         "card": "summary_large_image",
         "title": "Breakup",
         "description": "Articles on Breakup from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -627,7 +627,7 @@
         "description": "Articles on Burnout from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/burnout",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Burnout",
@@ -637,7 +637,7 @@
         "card": "summary_large_image",
         "title": "Burnout",
         "description": "Articles on Burnout from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -661,7 +661,7 @@
         "description": "Articles on child mental health from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/child-mental-health",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "child mental health",
@@ -671,7 +671,7 @@
         "card": "summary_large_image",
         "title": "child mental health",
         "description": "Articles on child mental health from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -695,7 +695,7 @@
         "description": "Articles on Chronic stress from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/chronic-stress",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Chronic stress",
@@ -705,7 +705,7 @@
         "card": "summary_large_image",
         "title": "Chronic stress",
         "description": "Articles on Chronic stress from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -729,7 +729,7 @@
         "description": "Articles on Chronic Stress from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/chronic-stress-1",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Chronic Stress",
@@ -739,7 +739,7 @@
         "card": "summary_large_image",
         "title": "Chronic Stress",
         "description": "Articles on Chronic Stress from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -763,7 +763,7 @@
         "description": "Explore the fascinating world of clinical psychology in the wellness industry. Discover insights, trends, and valuable information for mental health professionals.",
         "url": "/blog/categories/clinical-psychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Expert Clinical Psychology Services | Koott.in",
@@ -773,7 +773,7 @@
         "card": "summary_large_image",
         "title": "Expert Clinical Psychology Services | Koott.in",
         "description": "Explore the fascinating world of clinical psychology in the wellness industry. Discover insights, trends, and valuable information for mental health professionals.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -797,7 +797,7 @@
         "description": "Articles on Cognitive Distortions from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/cognitive-distortions",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Cognitive Distortions",
@@ -807,7 +807,7 @@
         "card": "summary_large_image",
         "title": "Cognitive Distortions",
         "description": "Articles on Cognitive Distortions from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -831,7 +831,7 @@
         "description": "Explore the fascinating world of cognitive psychology in the context of wellness. Discover thought-provoking insights and practical tips for a healthier mind.",
         "url": "/blog/categories/cognitivepsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Explore Cognitive Psychology at Koott.in | Mental Health Services",
@@ -841,7 +841,7 @@
         "card": "summary_large_image",
         "title": "Explore Cognitive Psychology at Koott.in | Mental Health Services",
         "description": "Explore the fascinating world of cognitive psychology in the context of wellness. Discover thought-provoking insights and practical tips for a healthier mind.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -865,7 +865,7 @@
         "description": "Articles on Confidence & Self-Esteem from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/confidence-self-esteem",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Confidence & Self-Esteem",
@@ -875,7 +875,7 @@
         "card": "summary_large_image",
         "title": "Confidence & Self-Esteem",
         "description": "Articles on Confidence & Self-Esteem from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -899,7 +899,7 @@
         "description": "Explore a range of insightful articles on counseling psychology in the wellness industry. Enhance your understanding and discover valuable tips.",
         "url": "/blog/categories/counselingpsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Expert Counseling Psychology at Koott.in | Mental Health Services",
@@ -909,7 +909,7 @@
         "card": "summary_large_image",
         "title": "Expert Counseling Psychology at Koott.in | Mental Health Services",
         "description": "Explore a range of insightful articles on counseling psychology in the wellness industry. Enhance your understanding and discover valuable tips.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -933,7 +933,7 @@
         "description": "Articles on Couples from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/couples",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Couples",
@@ -943,7 +943,7 @@
         "card": "summary_large_image",
         "title": "Couples",
         "description": "Articles on Couples from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -967,7 +967,7 @@
         "description": "Articles on Couples Counseling from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/couples-counseling",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Couples Counseling",
@@ -977,7 +977,7 @@
         "card": "summary_large_image",
         "title": "Couples Counseling",
         "description": "Articles on Couples Counseling from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1001,7 +1001,7 @@
         "description": "Articles on dementia vs Alzheimer’s from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/dementia-vs-alzheimer-s",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "dementia vs Alzheimer’s",
@@ -1011,7 +1011,7 @@
         "card": "summary_large_image",
         "title": "dementia vs Alzheimer’s",
         "description": "Articles on dementia vs Alzheimer’s from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1035,7 +1035,7 @@
         "description": "Articles on Dependent Personality Disorder from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/dependent-personality-disorder",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Dependent Personality Disorder",
@@ -1045,7 +1045,7 @@
         "card": "summary_large_image",
         "title": "Dependent Personality Disorder",
         "description": "Articles on Dependent Personality Disorder from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1069,7 +1069,7 @@
         "description": "Articles on Depression from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/depression",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Depression",
@@ -1079,7 +1079,7 @@
         "card": "summary_large_image",
         "title": "Depression",
         "description": "Articles on Depression from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1103,7 +1103,7 @@
         "description": "Explore the fascinating world of developmental psychology in the wellness industry. Gain insights into human growth and behavior on our thought-provoking blog.",
         "url": "/blog/categories/developmentalpsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Exploring Developmental Psychology for Mental Wellness | Koott.in",
@@ -1113,7 +1113,7 @@
         "card": "summary_large_image",
         "title": "Exploring Developmental Psychology for Mental Wellness | Koott.in",
         "description": "Explore the fascinating world of developmental psychology in the wellness industry. Gain insights into human growth and behavior on our thought-provoking blog.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1137,7 +1137,7 @@
         "description": "Articles on Digital Detox from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/digital-detox",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Digital Detox",
@@ -1147,7 +1147,7 @@
         "card": "summary_large_image",
         "title": "Digital Detox",
         "description": "Articles on Digital Detox from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1171,7 +1171,7 @@
         "description": "Articles on Digital Well-being. from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/digital-well-being",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Digital Well-being.",
@@ -1181,7 +1181,7 @@
         "card": "summary_large_image",
         "title": "Digital Well-being.",
         "description": "Articles on Digital Well-being. from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1205,7 +1205,7 @@
         "description": "Articles on Eating Disorders from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/eating-disorders",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Eating Disorders",
@@ -1215,7 +1215,7 @@
         "card": "summary_large_image",
         "title": "Eating Disorders",
         "description": "Articles on Eating Disorders from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1239,7 +1239,7 @@
         "description": "Explore the intersection of psychology and education with insightful articles on educational psychology. Gain valuable knowledge for wellness businesses.",
         "url": "/blog/categories/educationalpsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Exploring Educational Psychology | Koott.in Wellness Blog",
@@ -1249,7 +1249,7 @@
         "card": "summary_large_image",
         "title": "Exploring Educational Psychology | Koott.in Wellness Blog",
         "description": "Explore the intersection of psychology and education with insightful articles on educational psychology. Gain valuable knowledge for wellness businesses.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1273,7 +1273,7 @@
         "description": "Articles on Emotional Abuse from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/emotional-abuse",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Emotional Abuse",
@@ -1283,7 +1283,7 @@
         "card": "summary_large_image",
         "title": "Emotional Abuse",
         "description": "Articles on Emotional Abuse from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1307,7 +1307,7 @@
         "description": "Articles on Emotional Eating from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/emotional-eating",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Emotional Eating",
@@ -1317,7 +1317,7 @@
         "card": "summary_large_image",
         "title": "Emotional Eating",
         "description": "Articles on Emotional Eating from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1341,7 +1341,7 @@
         "description": "Articles on Emotional Wellness from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/emotional-wellness",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Emotional Wellness",
@@ -1351,7 +1351,7 @@
         "card": "summary_large_image",
         "title": "Emotional Wellness",
         "description": "Articles on Emotional Wellness from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1375,7 +1375,7 @@
         "description": "Explore the intersection of human behavior and the environment with insights on Environmental Psychology. Discover how it influences wellness and more.",
         "url": "/blog/categories/environmentalpsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Exploring Environmental Psychology | Koott.in Wellness Blog",
@@ -1385,7 +1385,7 @@
         "card": "summary_large_image",
         "title": "Exploring Environmental Psychology | Koott.in Wellness Blog",
         "description": "Explore the intersection of human behavior and the environment with insights on Environmental Psychology. Discover how it influences wellness and more.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1409,7 +1409,7 @@
         "description": "Explore the fascinating world of forensic psychology in the wellness industry. Discover insights, trends, and expert advice on this captivating blog category.",
         "url": "/blog/categories/forensic-psychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Exploring Forensic Psychology: Insights on Mental Wellness",
@@ -1419,7 +1419,7 @@
         "card": "summary_large_image",
         "title": "Exploring Forensic Psychology: Insights on Mental Wellness",
         "description": "Explore the fascinating world of forensic psychology in the wellness industry. Discover insights, trends, and expert advice on this captivating blog category.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1443,7 +1443,7 @@
         "description": "Articles on Grief from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/grief",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Grief",
@@ -1453,7 +1453,7 @@
         "card": "summary_large_image",
         "title": "Grief",
         "description": "Articles on Grief from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1477,7 +1477,7 @@
         "description": "Articles on GUT HEALTH from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/gut-health",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "GUT HEALTH",
@@ -1487,7 +1487,7 @@
         "card": "summary_large_image",
         "title": "GUT HEALTH",
         "description": "Articles on GUT HEALTH from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1511,7 +1511,7 @@
         "description": "Explore the intersection of psychology and wellness with our Health Psychology blog category. Discover insights into mental and physical well-being.",
         "url": "/blog/categories/healthpsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Explore Health Psychology | Koott.in Wellness Services",
@@ -1521,7 +1521,7 @@
         "card": "summary_large_image",
         "title": "Explore Health Psychology | Koott.in Wellness Services",
         "description": "Explore the intersection of psychology and wellness with our Health Psychology blog category. Discover insights into mental and physical well-being.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1545,7 +1545,7 @@
         "description": "Articles on Hormonal & Sexual Health from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/hormonal-sexual-health",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Hormonal & Sexual Health",
@@ -1555,7 +1555,7 @@
         "card": "summary_large_image",
         "title": "Hormonal & Sexual Health",
         "description": "Articles on Hormonal & Sexual Health from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1579,7 +1579,7 @@
         "description": "Explore the intersection of Industrial-Organizational Psychology and business wellness. Discover expert insights, tips, and resources in this insightful blog category.",
         "url": "/blog/categories/industrial-organizationalpsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Explore Industrial-Organizational Psychology | Koott.in Wellness",
@@ -1589,7 +1589,7 @@
         "card": "summary_large_image",
         "title": "Explore Industrial-Organizational Psychology | Koott.in Wellness",
         "description": "Explore the intersection of Industrial-Organizational Psychology and business wellness. Discover expert insights, tips, and resources in this insightful blog category.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1613,7 +1613,7 @@
         "description": "Articles on Insomnia from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/insomnia",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Insomnia",
@@ -1623,7 +1623,7 @@
         "card": "summary_large_image",
         "title": "Insomnia",
         "description": "Articles on Insomnia from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1647,7 +1647,7 @@
         "description": "Explore the fascinating world of interpersonal psychology in the context of wellness. Understand the dynamics of human interaction and relationships.",
         "url": "/blog/categories/interpersonalpsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Mastering Interpersonal Psychology with Koott.in | Wellness Blog",
@@ -1657,7 +1657,7 @@
         "card": "summary_large_image",
         "title": "Mastering Interpersonal Psychology with Koott.in | Wellness Blog",
         "description": "Explore the fascinating world of interpersonal psychology in the context of wellness. Understand the dynamics of human interaction and relationships.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1681,7 +1681,7 @@
         "description": "Articles on Koott Insights from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/koott-insights",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott Insights",
@@ -1691,7 +1691,7 @@
         "card": "summary_large_image",
         "title": "Koott Insights",
         "description": "Articles on Koott Insights from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1715,7 +1715,7 @@
         "description": "Articles on Little Care from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/little-care",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Little Care",
@@ -1725,7 +1725,7 @@
         "card": "summary_large_image",
         "title": "Little Care",
         "description": "Articles on Little Care from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1749,7 +1749,7 @@
         "description": "Articles on Little Care Services from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/little-care-services",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Little Care Services",
@@ -1759,7 +1759,7 @@
         "card": "summary_large_image",
         "title": "Little Care Services",
         "description": "Articles on Little Care Services from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1783,7 +1783,7 @@
         "description": "Articles on Malayali Psychologist from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/malayali-psychologist",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Malayali Psychologist",
@@ -1793,7 +1793,7 @@
         "card": "summary_large_image",
         "title": "Malayali Psychologist",
         "description": "Articles on Malayali Psychologist from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1817,7 +1817,7 @@
         "description": "Articles on Marital Counselling from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/marital-counselling",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Marital Counselling",
@@ -1827,7 +1827,7 @@
         "card": "summary_large_image",
         "title": "Marital Counselling",
         "description": "Articles on Marital Counselling from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1851,7 +1851,7 @@
         "description": "Articles on Men’s Mental Health from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/men-s-mental-health",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Men’s Mental Health",
@@ -1861,7 +1861,7 @@
         "card": "summary_large_image",
         "title": "Men’s Mental Health",
         "description": "Articles on Men’s Mental Health from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1885,7 +1885,7 @@
         "description": "Articles on Mental Health from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/mental-health",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Mental Health",
@@ -1895,7 +1895,7 @@
         "card": "summary_large_image",
         "title": "Mental Health",
         "description": "Articles on Mental Health from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1919,7 +1919,7 @@
         "description": "Articles on Mental Health from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/mental-health-1",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Mental Health",
@@ -1929,7 +1929,7 @@
         "card": "summary_large_image",
         "title": "Mental Health",
         "description": "Articles on Mental Health from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1953,7 +1953,7 @@
         "description": "Articles on Mental Health Awareness from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/mental-health-awareness",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Mental Health Awareness",
@@ -1963,7 +1963,7 @@
         "card": "summary_large_image",
         "title": "Mental Health Awareness",
         "description": "Articles on Mental Health Awareness from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -1987,7 +1987,7 @@
         "description": "Articles on Mental Health Awareness from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/mental-health-awareness-1",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Mental Health Awareness",
@@ -1997,7 +1997,7 @@
         "card": "summary_large_image",
         "title": "Mental Health Awareness",
         "description": "Articles on Mental Health Awareness from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2021,7 +2021,7 @@
         "description": "Articles on Mental Health & Relationships from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/mental-health-relationships",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Mental Health & Relationships",
@@ -2031,7 +2031,7 @@
         "card": "summary_large_image",
         "title": "Mental Health & Relationships",
         "description": "Articles on Mental Health & Relationships from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2055,7 +2055,7 @@
         "description": "Articles on Mental Health & Relationships from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/mental-health-relationships-1",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Mental Health & Relationships",
@@ -2065,7 +2065,7 @@
         "card": "summary_large_image",
         "title": "Mental Health & Relationships",
         "description": "Articles on Mental Health & Relationships from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2089,7 +2089,7 @@
         "description": "Explore the fascinating world of neuropsychology and gain insights into the human brain, mental health, and wellness in this informative blog category.",
         "url": "/blog/categories/neuropsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Explore Neuropsychology at Koott.in | Mental Health Services",
@@ -2099,7 +2099,7 @@
         "card": "summary_large_image",
         "title": "Explore Neuropsychology at Koott.in | Mental Health Services",
         "description": "Explore the fascinating world of neuropsychology and gain insights into the human brain, mental health, and wellness in this informative blog category.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2123,7 +2123,7 @@
         "description": "Articles on Nutrition from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/nutrition",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Nutrition",
@@ -2133,7 +2133,7 @@
         "card": "summary_large_image",
         "title": "Nutrition",
         "description": "Articles on Nutrition from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2157,7 +2157,7 @@
         "description": "Articles on nxiety & Self-Doubt Management from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/nxiety-self-doubt-management",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "nxiety & Self-Doubt Management",
@@ -2167,7 +2167,7 @@
         "card": "summary_large_image",
         "title": "nxiety & Self-Doubt Management",
         "description": "Articles on nxiety & Self-Doubt Management from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2191,7 +2191,7 @@
         "description": "Articles on OCD from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/ocd",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "OCD",
@@ -2201,7 +2201,7 @@
         "card": "summary_large_image",
         "title": "OCD",
         "description": "Articles on OCD from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2225,7 +2225,7 @@
         "description": "Articles on OCD vs Perfectionism from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/ocd-vs-perfectionism",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "OCD vs Perfectionism",
@@ -2235,7 +2235,7 @@
         "card": "summary_large_image",
         "title": "OCD vs Perfectionism",
         "description": "Articles on OCD vs Perfectionism from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2259,7 +2259,7 @@
         "description": "Articles on Online Counseling from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/online-counseling",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Online Counseling",
@@ -2269,7 +2269,7 @@
         "card": "summary_large_image",
         "title": "Online Counseling",
         "description": "Articles on Online Counseling from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2293,7 +2293,7 @@
         "description": "Articles on overthinking treatment from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/overthinking-treatment",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "overthinking treatment",
@@ -2303,7 +2303,7 @@
         "card": "summary_large_image",
         "title": "overthinking treatment",
         "description": "Articles on overthinking treatment from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2327,7 +2327,7 @@
         "description": "Articles on Parenting from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/parenting",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Parenting",
@@ -2337,7 +2337,7 @@
         "card": "summary_large_image",
         "title": "Parenting",
         "description": "Articles on Parenting from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2361,7 +2361,7 @@
         "description": "Articles on Parenting Support from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/parenting-support",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Parenting Support",
@@ -2371,7 +2371,7 @@
         "card": "summary_large_image",
         "title": "Parenting Support",
         "description": "Articles on Parenting Support from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2395,7 +2395,7 @@
         "description": "Articles on Perfectionism from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/perfectionism",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Perfectionism",
@@ -2405,7 +2405,7 @@
         "card": "summary_large_image",
         "title": "Perfectionism",
         "description": "Articles on Perfectionism from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2429,7 +2429,7 @@
         "description": "Articles on Personality Development from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/personality-development",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Personality Development",
@@ -2439,7 +2439,7 @@
         "card": "summary_large_image",
         "title": "Personality Development",
         "description": "Articles on Personality Development from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2463,7 +2463,7 @@
         "description": "Explore the power of positive psychology in the wellness industry. Discover insights, tips, and strategies to cultivate happiness and well-being.",
         "url": "/blog/categories/positivepsychology",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Explore Positive Psychology | Koott.in Wellness Blog",
@@ -2473,7 +2473,7 @@
         "card": "summary_large_image",
         "title": "Explore Positive Psychology | Koott.in Wellness Blog",
         "description": "Explore the power of positive psychology in the wellness industry. Discover insights, tips, and strategies to cultivate happiness and well-being.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2497,7 +2497,7 @@
         "description": "Articles on Pre Marital Counseling from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/pre-marital-counseling",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Pre Marital Counseling",
@@ -2507,7 +2507,7 @@
         "card": "summary_large_image",
         "title": "Pre Marital Counseling",
         "description": "Articles on Pre Marital Counseling from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2531,7 +2531,7 @@
         "description": "Articles on Psychological Disorders from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/psychological-disorders",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Psychological Disorders",
@@ -2541,7 +2541,7 @@
         "card": "summary_large_image",
         "title": "Psychological Disorders",
         "description": "Articles on Psychological Disorders from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2565,7 +2565,7 @@
         "description": "Articles on Psychosomatic Disorders from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/psychosomatic-disorders",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Psychosomatic Disorders",
@@ -2575,7 +2575,7 @@
         "card": "summary_large_image",
         "title": "Psychosomatic Disorders",
         "description": "Articles on Psychosomatic Disorders from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2599,7 +2599,7 @@
         "description": "Articles on PTSD from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/ptsd",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "PTSD",
@@ -2609,7 +2609,7 @@
         "card": "summary_large_image",
         "title": "PTSD",
         "description": "Articles on PTSD from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2633,7 +2633,7 @@
         "description": "Articles on PTSD from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/ptsd-1",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "PTSD",
@@ -2643,7 +2643,7 @@
         "card": "summary_large_image",
         "title": "PTSD",
         "description": "Articles on PTSD from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2667,7 +2667,7 @@
         "description": "Articles on Relationships from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/relationships",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Relationships",
@@ -2677,7 +2677,7 @@
         "card": "summary_large_image",
         "title": "Relationships",
         "description": "Articles on Relationships from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2701,7 +2701,7 @@
         "description": "Articles on Seasonal Depression from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/seasonal-depression",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Seasonal Depression",
@@ -2711,7 +2711,7 @@
         "card": "summary_large_image",
         "title": "Seasonal Depression",
         "description": "Articles on Seasonal Depression from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2735,7 +2735,7 @@
         "description": "Articles on Self-Assessment from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/self-assessment",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Self-Assessment",
@@ -2745,7 +2745,7 @@
         "card": "summary_large_image",
         "title": "Self-Assessment",
         "description": "Articles on Self-Assessment from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2769,7 +2769,7 @@
         "description": "Articles on Self-Care from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/self-care",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Self-Care",
@@ -2779,7 +2779,7 @@
         "card": "summary_large_image",
         "title": "Self-Care",
         "description": "Articles on Self-Care from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2803,7 +2803,7 @@
         "description": "Articles on Self Confidence Tips from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/self-confidence-tips",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Self Confidence Tips",
@@ -2813,7 +2813,7 @@
         "card": "summary_large_image",
         "title": "Self Confidence Tips",
         "description": "Articles on Self Confidence Tips from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2837,7 +2837,7 @@
         "description": "Explore the latest insights on sex education in the wellness industry. Discover expert advice, resources, and tips for a more informed and empowered lifestyle.",
         "url": "/blog/categories/sexeducation-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Expert Sex Education Tips | Koott.in Wellness Services",
@@ -2847,7 +2847,7 @@
         "card": "summary_large_image",
         "title": "Expert Sex Education Tips | Koott.in Wellness Services",
         "description": "Explore the latest insights on sex education in the wellness industry. Discover expert advice, resources, and tips for a more informed and empowered lifestyle.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2871,7 +2871,7 @@
         "description": "Articles on Sleep Disorders from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/sleep-disorders",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Sleep Disorders",
@@ -2881,7 +2881,7 @@
         "card": "summary_large_image",
         "title": "Sleep Disorders",
         "description": "Articles on Sleep Disorders from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2905,7 +2905,7 @@
         "description": "Articles on Sleepmaxxing from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/sleepmaxxing",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Sleepmaxxing",
@@ -2915,7 +2915,7 @@
         "card": "summary_large_image",
         "title": "Sleepmaxxing",
         "description": "Articles on Sleepmaxxing from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2939,7 +2939,7 @@
         "description": "Explore the fascinating world of social psychology in the context of wellness. Discover insightful articles, resources, and tips to enhance your understanding.",
         "url": "/blog/categories/social-psychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Explore Social Psychology Insights | Koott.in Wellness Blog",
@@ -2949,7 +2949,7 @@
         "card": "summary_large_image",
         "title": "Explore Social Psychology Insights | Koott.in Wellness Blog",
         "description": "Explore the fascinating world of social psychology in the context of wellness. Discover insightful articles, resources, and tips to enhance your understanding.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -2973,7 +2973,7 @@
         "description": "Articles on Somatic Symptom disorder from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/somatic-symptom-disorder",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Somatic Symptom disorder",
@@ -2983,7 +2983,7 @@
         "card": "summary_large_image",
         "title": "Somatic Symptom disorder",
         "description": "Articles on Somatic Symptom disorder from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -3007,7 +3007,7 @@
         "description": "Explore the fascinating world of sports psychology and gain insights into mental strategies for peak performance in the field of wellness.",
         "url": "/blog/categories/sportspsychology-with-koott",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Unlocking Peak Performance: Sports Psychology Tips | Koott.in",
@@ -3017,7 +3017,7 @@
         "card": "summary_large_image",
         "title": "Unlocking Peak Performance: Sports Psychology Tips | Koott.in",
         "description": "Explore the fascinating world of sports psychology and gain insights into mental strategies for peak performance in the field of wellness.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -3041,7 +3041,7 @@
         "description": "Articles on Stress Management from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/stress-management",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Stress Management",
@@ -3051,7 +3051,7 @@
         "card": "summary_large_image",
         "title": "Stress Management",
         "description": "Articles on Stress Management from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -3075,7 +3075,7 @@
         "description": "Articles on Suicide Prevention from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/suicide-prevention",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Suicide Prevention",
@@ -3085,7 +3085,7 @@
         "card": "summary_large_image",
         "title": "Suicide Prevention",
         "description": "Articles on Suicide Prevention from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -3109,7 +3109,7 @@
         "description": "Articles on Teen Mental Health from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/teen-mental-health",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Teen Mental Health",
@@ -3119,7 +3119,7 @@
         "card": "summary_large_image",
         "title": "Teen Mental Health",
         "description": "Articles on Teen Mental Health from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -3143,7 +3143,7 @@
         "description": "Articles on Therapy & Counseling from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/therapy-counseling",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Therapy & Counseling",
@@ -3153,7 +3153,7 @@
         "card": "summary_large_image",
         "title": "Therapy & Counseling",
         "description": "Articles on Therapy & Counseling from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -3177,7 +3177,7 @@
         "description": "Articles on Trauma Healing from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/trauma-healing",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Trauma Healing",
@@ -3187,7 +3187,7 @@
         "card": "summary_large_image",
         "title": "Trauma Healing",
         "description": "Articles on Trauma Healing from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -3211,7 +3211,7 @@
         "description": "Articles on Vitamin D deficiency from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/vitamin-d-deficiency",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Vitamin D deficiency",
@@ -3221,7 +3221,7 @@
         "card": "summary_large_image",
         "title": "Vitamin D deficiency",
         "description": "Articles on Vitamin D deficiency from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -3245,7 +3245,7 @@
         "description": "Articles on Women’s Mental Health from Koott — mental health writing in Malayalam and English.",
         "url": "/blog/categories/women-s-mental-health",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Women’s Mental Health",
@@ -3255,7 +3255,7 @@
         "card": "summary_large_image",
         "title": "Women’s Mental Health",
         "description": "Articles on Women’s Mental Health from Koott — mental health writing in Malayalam and English.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -4749,7 +4749,7 @@
         "description": "Ammayi's kalyana advice? Bring it On! Why You Should Do Something You Despise (Daily)Ah, self-improvement. That never-ending quest to be a better, more productive version of ourselves. But let's face it, most advice feels like facing a plate of paavaykka – good for you, but enough to make you…",
         "url": "/post/do-something-you-hate-every-single-day",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Do something you hate, every single day",
@@ -4759,7 +4759,7 @@
         "card": "summary_large_image",
         "title": "Do something you hate, every single day",
         "description": "Ammayi's kalyana advice? Bring it On! Why You Should Do Something You Despise (Daily)Ah, self-improvement. That never-ending quest to be a better, more productive version of ourselves. But let's face it, most advice feels like facing a plate of paavaykka – good for you, but enough to make you…",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "BlogPosting",
@@ -8704,7 +8704,7 @@
         "description": "Crisis intervention in the movie `The impossible’Crisis intervention is a short-term management technique designed to reduce potential permanent damage to an individual affected by a crisis. A crisis is defined as an overwhelming event, which can include divorce, violence, the passing of a loved…",
         "url": "/post/what-is-crisis-intervention",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "What is crisis intervention?",
@@ -8714,7 +8714,7 @@
         "card": "summary_large_image",
         "title": "What is crisis intervention?",
         "description": "Crisis intervention in the movie `The impossible’Crisis intervention is a short-term management technique designed to reduce potential permanent damage to an individual affected by a crisis. A crisis is defined as an overwhelming event, which can include divorce, violence, the passing of a loved…",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "BlogPosting",
@@ -9461,7 +9461,7 @@
         "title": "Member Page | Koott",
         "url": "/members-area/alifaizalvp/profile",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Member Page | Koott",
@@ -9470,7 +9470,7 @@
       "twitter": {
         "card": "summary_large_image",
         "title": "Member Page | Koott",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "ImageObject",
@@ -9495,7 +9495,7 @@
         "title": "Member Page | Koott",
         "url": "/members-area/amnakanvl75790/profile",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Member Page | Koott",
@@ -9504,7 +9504,7 @@
       "twitter": {
         "card": "summary_large_image",
         "title": "Member Page | Koott",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness",
@@ -9765,7 +9765,7 @@
         "title": "Member Page | Koott",
         "url": "/members-area/kattishs/profile",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Member Page | Koott",
@@ -9774,7 +9774,7 @@
       "twitter": {
         "card": "summary_large_image",
         "title": "Member Page | Koott",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness",
@@ -9798,7 +9798,7 @@
         "title": "Member Page | Koott",
         "url": "/members-area/koott-meets74612/profile",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Member Page | Koott",
@@ -9807,7 +9807,7 @@
       "twitter": {
         "card": "summary_large_image",
         "title": "Member Page | Koott",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness",
@@ -9831,7 +9831,7 @@
         "title": "Member Page | Koott",
         "url": "/members-area/koottanu22782/profile",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Member Page | Koott",
@@ -9840,7 +9840,7 @@
       "twitter": {
         "card": "summary_large_image",
         "title": "Member Page | Koott",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness",
@@ -9864,7 +9864,7 @@
         "title": "Member Page | Koott",
         "url": "/members-area/simsar28010894777/profile",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Member Page | Koott",
@@ -9873,7 +9873,7 @@
       "twitter": {
         "card": "summary_large_image",
         "title": "Member Page | Koott",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness",
@@ -9898,7 +9898,7 @@
         "description": "Join Koott's Mental Health Team! We're hiring qualified psychologists & psychiatrists in Kerala. Consider our internship program too! Make a difference in Malayali mental health",
         "url": "/jobs",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Hiring Psychologists, Psychiatrists | Internship with Koott",
@@ -9908,7 +9908,7 @@
         "card": "summary_large_image",
         "title": "Hiring Psychologists, Psychiatrists | Internship with Koott",
         "description": "Join Koott's Mental Health Team! We're hiring qualified psychologists & psychiatrists in Kerala. Consider our internship program too! Make a difference in Malayali mental health",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -9932,7 +9932,7 @@
         "description": "We are looking for a Child Behavioural Therapist who can work closely with children experiencing behavioural, emotional, social, or developmental challenges. In this role, you will support children through structured behavioural interventions while also guiding parents and caregivers in understanding and responding to their child’s needs more effectively. This is a remote role with supervision, collaboration, and continuous learning support. Responsibilities: 1. Conduct behavioural therapy sessions for children and adolescents 2. Work on concerns such as emotional regulation, behavioural difficulties, attention-related concerns, social challenges, and routine-related issues 3. Develop structured behavioural intervention plans tailored to each child 4. Support parents with behaviour management strategies and emotional guidance 5. Track progress and maintain proper session documentation 6. Collaborate with psychologists and clinical supervisors when required 7. Use child-friendly, evidence-based therapeutic and behavioural approaches 8. Contribute to parent guidance programs or psychoeducation sessions when needed",
         "url": "/jobs/child-behavioural-therapist-%E2%80%93-remote",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Child Behavioural Therapist – Remote",
@@ -9942,7 +9942,7 @@
         "card": "summary_large_image",
         "title": "Child Behavioural Therapist – Remote",
         "description": "We are looking for a Child Behavioural Therapist who can work closely with children experiencing behavioural, emotional, social, or developmental challenges. In this role, you will support children through structured behavioural interventions while also guiding parents and caregivers in understanding and responding to their child’s needs more effectively. This is a remote role with supervision, collaboration, and continuous learning support. Responsibilities: 1. Conduct behavioural therapy sessions for children and adolescents 2. Work on concerns such as emotional regulation, behavioural difficulties, attention-related concerns, social challenges, and routine-related issues 3. Develop structured behavioural intervention plans tailored to each child 4. Support parents with behaviour management strategies and emotional guidance 5. Track progress and maintain proper session documentation 6. Collaborate with psychologists and clinical supervisors when required 7. Use child-friendly, evidence-based therapeutic and behavioural approaches 8. Contribute to parent guidance programs or psychoeducation sessions when needed",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -9967,7 +9967,7 @@
         "description": "We are looking for a Child Psychologist to join Koott in a part-time remote role. In this role, you will work with children and adolescents facing emotional, behavioural, developmental, and learning-related challenges. You will also guide parents to better understand their child’s needs and support healthy emotional development at home. This is a remote, shift-based role with structured onboarding and supervision. Responsibilities: 1. Conduct counselling sessions with children and adolescents 2. Support parents in understanding emotional and behavioural concerns in children 3. Work on concerns such as anxiety, behavioural issues, attention difficulties, emotional regulation, and school-related stress 4. Use age-appropriate therapeutic approaches such as play-based, behavioural, and supportive techniques 5. Help create simple, structured intervention plans for children 6. Maintain clinical notes and track progress over time 7. Participate in supervision and case discussions with senior psychologists 8. Contribute to parent guidance sessions and psychoeducation initiatives when needed",
         "url": "/jobs/child-psychologist-%E2%80%94-part-time",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Child Psychologist — Part-Time",
@@ -9977,7 +9977,7 @@
         "card": "summary_large_image",
         "title": "Child Psychologist — Part-Time",
         "description": "We are looking for a Child Psychologist to join Koott in a part-time remote role. In this role, you will work with children and adolescents facing emotional, behavioural, developmental, and learning-related challenges. You will also guide parents to better understand their child’s needs and support healthy emotional development at home. This is a remote, shift-based role with structured onboarding and supervision. Responsibilities: 1. Conduct counselling sessions with children and adolescents 2. Support parents in understanding emotional and behavioural concerns in children 3. Work on concerns such as anxiety, behavioural issues, attention difficulties, emotional regulation, and school-related stress 4. Use age-appropriate therapeutic approaches such as play-based, behavioural, and supportive techniques 5. Help create simple, structured intervention plans for children 6. Maintain clinical notes and track progress over time 7. Participate in supervision and case discussions with senior psychologists 8. Contribute to parent guidance sessions and psychoeducation initiatives when needed",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -10002,7 +10002,7 @@
         "description": "As a Client Care Executive, you will be one of the first points of contact for clients interacting with Koott. Your role is to ensure that sessions, communication, and overall client coordination happen smoothly and professionally. This role is ideal for someone who is organized, calm under pressure, communicates clearly, and genuinely enjoys helping people. This is a remote role involving operational coordination and client support. Responsibilities: 1. Coordinate therapy bookings, schedules, and session-related support 2. Assist clients with queries, follow-ups, and appointment coordination 3. Support psychologists and internal teams with operational tasks 4. Ensure smooth communication between clients and therapists 5. Handle rescheduling, reminders, and basic issue resolution 6. Maintain organized records and operational updates 7. Monitor day-to-day workflow to ensure quality client experience 8. Support internal coordination during workshops, webinars, or special programs when needed",
         "url": "/jobs/client-care-executive-%E2%80%94-full-time",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Client Care Executive — Full-time",
@@ -10012,7 +10012,7 @@
         "card": "summary_large_image",
         "title": "Client Care Executive — Full-time",
         "description": "As a Client Care Executive, you will be one of the first points of contact for clients interacting with Koott. Your role is to ensure that sessions, communication, and overall client coordination happen smoothly and professionally. This role is ideal for someone who is organized, calm under pressure, communicates clearly, and genuinely enjoys helping people. This is a remote role involving operational coordination and client support. Responsibilities: 1. Coordinate therapy bookings, schedules, and session-related support 2. Assist clients with queries, follow-ups, and appointment coordination 3. Support psychologists and internal teams with operational tasks 4. Ensure smooth communication between clients and therapists 5. Handle rescheduling, reminders, and basic issue resolution 6. Maintain organized records and operational updates 7. Monitor day-to-day workflow to ensure quality client experience 8. Support internal coordination during workshops, webinars, or special programs when needed",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -10037,7 +10037,7 @@
         "description": "We are looking for a Clinical Psychologist to join Koott in a part-time remote capacity. In this role, you will primarily focus on therapy sessions and clinical care, while being part of a structured, supportive team that values ethical practice, supervision, and continuous learning. This is a remote, shift-based role with initial onboarding and training. Responsibilities: 1. Conduct individual therapy sessions for clients with concerns such as anxiety, depression, stress, trauma, and emotional difficulties 2. Carry out psychological assessments and develop structured case understanding 3. Provide evidence-based therapeutic interventions tailored to client needs 4. Maintain clear and ethical clinical documentation 5. Participate in supervision, case discussions, and internal training sessions 6. Collaborate with senior psychologists to ensure quality and continuity of care 7. Contribute to improving overall therapeutic practices within Koott",
         "url": "/jobs/clinical-psychologist-%E2%80%94--part-time",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Clinical Psychologist — Part-Time",
@@ -10047,7 +10047,7 @@
         "card": "summary_large_image",
         "title": "Clinical Psychologist — Part-Time",
         "description": "We are looking for a Clinical Psychologist to join Koott in a part-time remote capacity. In this role, you will primarily focus on therapy sessions and clinical care, while being part of a structured, supportive team that values ethical practice, supervision, and continuous learning. This is a remote, shift-based role with initial onboarding and training. Responsibilities: 1. Conduct individual therapy sessions for clients with concerns such as anxiety, depression, stress, trauma, and emotional difficulties 2. Carry out psychological assessments and develop structured case understanding 3. Provide evidence-based therapeutic interventions tailored to client needs 4. Maintain clear and ethical clinical documentation 5. Participate in supervision, case discussions, and internal training sessions 6. Collaborate with senior psychologists to ensure quality and continuity of care 7. Contribute to improving overall therapeutic practices within Koott",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -10072,7 +10072,7 @@
         "description": "As a Consultant Psychologist at Koott, you will focus on delivering high-quality therapeutic consultations while contributing to the overall clinical experience of our clients. This role is ideal for someone who enjoys focused clinical work and wants to be part of a collaborative mental health team. This is a full-time remote role with structured training and shift-based scheduling. Responsibilities: 1. Conduct 1:1 therapy and consultation sessions with clients across concerns like stress, anxiety, depression, and emotional difficulties 2. Understand client concerns and offer structured, evidence-based psychological support 3. Support case understanding and contribute to basic treatment planning when needed 4. Maintain clear and professional session notes 5. Participate in supervision, case discussions, and internal learning sessions 6. Work closely with senior psychologists to ensure quality and continuity of care 7. Contribute to improving overall client experience and therapeutic processes",
         "url": "/jobs/consultant-psychologist-%E2%80%94-full-time",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Consultant Psychologist — Full-time",
@@ -10082,7 +10082,7 @@
         "card": "summary_large_image",
         "title": "Consultant Psychologist — Full-time",
         "description": "As a Consultant Psychologist at Koott, you will focus on delivering high-quality therapeutic consultations while contributing to the overall clinical experience of our clients. This role is ideal for someone who enjoys focused clinical work and wants to be part of a collaborative mental health team. This is a full-time remote role with structured training and shift-based scheduling. Responsibilities: 1. Conduct 1:1 therapy and consultation sessions with clients across concerns like stress, anxiety, depression, and emotional difficulties 2. Understand client concerns and offer structured, evidence-based psychological support 3. Support case understanding and contribute to basic treatment planning when needed 4. Maintain clear and professional session notes 5. Participate in supervision, case discussions, and internal learning sessions 6. Work closely with senior psychologists to ensure quality and continuity of care 7. Contribute to improving overall client experience and therapeutic processes",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -10107,7 +10107,7 @@
         "description": "This is a part-time Consultant Psychologist role designed for professionals who want flexibility while continuing meaningful clinical work. You will primarily focus on client consultations and therapy sessions, while also contributing to Koott’s broader mission of improving mental health care quality and accessibility. This role is remote and shift-based, with initial training provided. Responsibilities: 1. Conduct 1:1 therapy and consultation sessions with clients 2. Support clients dealing with stress, anxiety, depression, relationship concerns, and emotional challenges 3. Provide structured, evidence-based psychological support 4. Help in understanding cases and contributing to basic therapeutic direction when required 5. Maintain proper session notes and clinical documentation 6. Participate in supervision and internal case discussions 7. Collaborate with senior psychologists to maintain care quality and consistency",
         "url": "/jobs/consultant-psychologist-%E2%80%94-part-time",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Consultant Psychologist — Part-Time",
@@ -10117,7 +10117,7 @@
         "card": "summary_large_image",
         "title": "Consultant Psychologist — Part-Time",
         "description": "This is a part-time Consultant Psychologist role designed for professionals who want flexibility while continuing meaningful clinical work. You will primarily focus on client consultations and therapy sessions, while also contributing to Koott’s broader mission of improving mental health care quality and accessibility. This role is remote and shift-based, with initial training provided. Responsibilities: 1. Conduct 1:1 therapy and consultation sessions with clients 2. Support clients dealing with stress, anxiety, depression, relationship concerns, and emotional challenges 3. Provide structured, evidence-based psychological support 4. Help in understanding cases and contributing to basic therapeutic direction when required 5. Maintain proper session notes and clinical documentation 6. Participate in supervision and internal case discussions 7. Collaborate with senior psychologists to maintain care quality and consistency",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -10142,7 +10142,7 @@
         "description": "We are looking for a Psychiatrist to join Koott in a part-time remote capacity. In this role, you will focus on psychiatric evaluation, diagnosis, medication management, and clinical collaboration with psychologists. You will play a key role in supporting complex cases where medical and psychological care need to work together. This is a remote, part-time role with structured coordination and case-based collaboration. Responsibilities: 1. Conduct psychiatric evaluations and clinical assessments 2. Diagnose and manage mental health conditions requiring medical intervention 3. Prescribe and manage medications where clinically appropriate 4. Support treatment planning in collaboration with psychologists 5. Review complex cases and provide psychiatric insights to the care team 6. Participate in multidisciplinary discussions for integrated care 7. Ensure ethical, safe, and evidence-based psychiatric practice 8. Maintain proper clinical documentation and follow-up plans",
         "url": "/jobs/psychiatrist-%E2%80%94-part-time",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Psychiatrist — Part-time",
@@ -10152,7 +10152,7 @@
         "card": "summary_large_image",
         "title": "Psychiatrist — Part-time",
         "description": "We are looking for a Psychiatrist to join Koott in a part-time remote capacity. In this role, you will focus on psychiatric evaluation, diagnosis, medication management, and clinical collaboration with psychologists. You will play a key role in supporting complex cases where medical and psychological care need to work together. This is a remote, part-time role with structured coordination and case-based collaboration. Responsibilities: 1. Conduct psychiatric evaluations and clinical assessments 2. Diagnose and manage mental health conditions requiring medical intervention 3. Prescribe and manage medications where clinically appropriate 4. Support treatment planning in collaboration with psychologists 5. Review complex cases and provide psychiatric insights to the care team 6. Participate in multidisciplinary discussions for integrated care 7. Ensure ethical, safe, and evidence-based psychiatric practice 8. Maintain proper clinical documentation and follow-up plans",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -10177,7 +10177,7 @@
         "description": "We are looking for a Psychosexual Counsellor to support individuals and couples dealing with concerns related to sexual wellbeing, intimacy, relationships, and sexual health education. This is a part-time, remote role designed for professionals who can hold sensitive conversations with maturity, non-judgment, and clinical clarity. You will be part of a confidential and supportive care system where privacy, ethics, and emotional safety are central. Responsibilities: 1. Provide 1:1 psychosexual counselling sessions for individuals and couples 2. Support clients with concerns around intimacy, sexual wellbeing, desire, performance anxiety, sexual identity, and relationship challenges 3. Offer psychoeducation in a safe, non-judgmental, and culturally sensitive manner 4. Help clients understand emotional, psychological, and relational aspects of sexual concerns 5. Maintain strict confidentiality and professional boundaries at all times 6. Document sessions and maintain structured clinical notes 7. Participate in supervision and case discussions when needed 8. Collaborate with senior psychologists and clinical team for complex cases",
         "url": "/jobs/psychosexual-counsellor-%E2%80%94-part-time",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Psychosexual Counsellor — Part-Time",
@@ -10187,7 +10187,7 @@
         "card": "summary_large_image",
         "title": "Psychosexual Counsellor — Part-Time",
         "description": "We are looking for a Psychosexual Counsellor to support individuals and couples dealing with concerns related to sexual wellbeing, intimacy, relationships, and sexual health education. This is a part-time, remote role designed for professionals who can hold sensitive conversations with maturity, non-judgment, and clinical clarity. You will be part of a confidential and supportive care system where privacy, ethics, and emotional safety are central. Responsibilities: 1. Provide 1:1 psychosexual counselling sessions for individuals and couples 2. Support clients with concerns around intimacy, sexual wellbeing, desire, performance anxiety, sexual identity, and relationship challenges 3. Offer psychoeducation in a safe, non-judgmental, and culturally sensitive manner 4. Help clients understand emotional, psychological, and relational aspects of sexual concerns 5. Maintain strict confidentiality and professional boundaries at all times 6. Document sessions and maintain structured clinical notes 7. Participate in supervision and case discussions when needed 8. Collaborate with senior psychologists and clinical team for complex cases",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -10212,7 +10212,7 @@
         "description": "We are looking for an SEO Executive Intern who is eager to learn how organic growth works in the real world. This is not just a keyword-uploading role. You’ll work closely with content, marketing, and growth initiatives to help more people discover Koott through search engines. If you enjoy researching trends, understanding how people search online, and improving website visibility, this role is for you. This is a remote internship with mentorship and hands-on learning. Responsibilities: - Assist in keyword research and search trend analysis - Help optimize website pages, blogs, and content for search engines - Support content planning based on SEO opportunities - Conduct competitor and market research - Monitor website performance and basic SEO metrics - Help improve blog structure, metadata, and internal linking - Collaborate with the content and marketing team on organic growth strategies - Learn and apply SEO best practices across different digital platforms",
         "url": "/jobs/seo-executive-intern",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "SEO Executive Intern",
@@ -10222,7 +10222,7 @@
         "card": "summary_large_image",
         "title": "SEO Executive Intern",
         "description": "We are looking for an SEO Executive Intern who is eager to learn how organic growth works in the real world. This is not just a keyword-uploading role. You’ll work closely with content, marketing, and growth initiatives to help more people discover Koott through search engines. If you enjoy researching trends, understanding how people search online, and improving website visibility, this role is for you. This is a remote internship with mentorship and hands-on learning. Responsibilities: - Assist in keyword research and search trend analysis - Help optimize website pages, blogs, and content for search engines - Support content planning based on SEO opportunities - Conduct competitor and market research - Monitor website performance and basic SEO metrics - Help improve blog structure, metadata, and internal linking - Collaborate with the content and marketing team on organic growth strategies - Learn and apply SEO best practices across different digital platforms",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "JobPosting",
@@ -10247,7 +10247,7 @@
         "description": "Upcoming mental health workshops from Koott.",
         "url": "/event-list",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott",
@@ -10257,7 +10257,7 @@
         "card": "summary_large_image",
         "title": "Online Counselling in Malayalam | Koott",
         "description": "Struggling with stress, anxiety, relationship issues, or low mood? Talk to experienced Malayali psychologists at Koott. Private online counselling in Malayalam.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
@@ -10281,7 +10281,7 @@
         "description": "Upcoming mental health workshops from Koott.",
         "url": "/event-list",
         "site_name": "Koott",
-        "image": "/logo.png",
+        "image": "/og-image.jpg",
         "image:width": "1200",
         "image:height": "630",
         "image:alt": "Koott",
@@ -10291,7 +10291,7 @@
         "card": "summary_large_image",
         "title": "Online Counselling in Malayalam | Koott",
         "description": "Struggling with stress, anxiety, relationship issues, or low mood? Talk to experienced Malayali psychologists at Koott. Private online counselling in Malayalam.",
-        "image": "/logo.png"
+        "image": "/og-image.jpg"
       },
       "ldTypes": [
         "MedicalBusiness"
