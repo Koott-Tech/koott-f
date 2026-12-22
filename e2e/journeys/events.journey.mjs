@@ -84,7 +84,10 @@ test('signed out: Request to join → log in → registered with no second tap; 
   // The shared Button announces its busy state through react-aria's live region (an
   // empty role="img" node labelled by the button), which stays a few seconds after
   // the press; scan once react-aria has removed it (as login.journey does).
-  await expect(page.locator('[data-live-announcer] [role="img"]')).toHaveCount(0, { timeout: 10_000 });
+  // react-aria adds it 100 ms late: see it come before waiting for it to go (as in the login journey).
+  const busyNode = page.locator('[data-live-announcer] [role="img"]');
+  await expect(busyNode).toHaveCount(1);
+  await expect(busyNode).toHaveCount(0, { timeout: 10_000 });
   await scanScreen(page, 'Event · registered');
 
   await test.step('Add to calendar builds the file in the browser (no address carries it)', async () => {
