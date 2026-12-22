@@ -256,8 +256,12 @@ describe('koott.in\'s blog pages and tags are served, with no hop (D6.2)', () =>
 
 const ROWS = JSON.parse(fs.readFileSync(path.join(ROOT, 'e2e/old-addresses/addresses.json'), 'utf8'));
 const LIVE = JSON.parse(fs.readFileSync(path.join(ROOT, 'e2e/seo/live-urls.json'), 'utf8')).urls;
-/** 308s a route handler answers (not next.config): the row's own route file. */
-const HANDLER_308 = { '/therapist-profile': 'src/app/therapist-profile/route.js' };
+/** 308s a route handler or a page answers (not next.config): the row's own route file. */
+const HANDLER_308 = {
+  '/therapist-profile': 'src/app/therapist-profile/route.js',
+  // A therapist's old name link, which posts on koott.in still use: the page sends it to the stored slug.
+  '/service-page/shuhaima-hanna-katti': 'src/app/service-page/[slug]/page.js',
+};
 
 describe('every old address answers, as the guard will check it on the build', () => {
   test('the list holds every koott.in live URL and the audit’s missing rows, once each', () => {

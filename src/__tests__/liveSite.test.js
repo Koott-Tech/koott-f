@@ -464,4 +464,16 @@ describe('the saved lists', () => {
     const text = listTexts(lists);
     for (const k of ['urls', 'baseline', 'old']) expect(text[k] === fs.readFileSync(LIST_FILES[k], 'utf8')).toBe(true);
   });
+  test('hold the nine addresses found on 22 December, and the hidden pages keep answering', () => {
+    const has = (rows, u) => rows.some((r) => (r.url ?? r.path) === u);
+    const inBoth = (u) => [lists.urls, lists.baseline, lists.old].every((rows) => has(rows, u));
+    const nine = [
+      '/post/adhd-signs-5-everyday-behaviours-we-often-miss', '/post/adhd-symptoms-in-adults-5-everyday-signs-we-often-miss',
+      '/post/career-change-at-30-35-or-40-how-to-make-a-thoughtful-decision', '/post/career-clarity-quiz-for-students-india', '/post/ocd-self-test',
+      '/members-area/a6ce2f99-a3f9-4f94-8832-bd4223a5384124137/profile', '/members-area/finance2476/profile', '/members-area/harikrznan77440/profile',
+      '/service-page/madhuri-anil-pawar',
+    ];
+    expect(nine.filter((u) => !inBoth(u))).toEqual([]);
+    expect(lists.hidden.filter((u) => !has(lists.old, u))).toEqual([]);
+  });
 });
