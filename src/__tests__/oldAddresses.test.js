@@ -11,8 +11,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { BLOG_TAGS } from '@/data/blogTags';
 import { CONDITION_SLUGS } from '@/data/conditions';
 import { STATIC_PAGE_SLUGS } from '@/data/koottStaticPages';
+import { postsWithTag, resolveTag } from '@/lib/blog/tags';
 import { createResolver, loadRedirects } from '../../e2e/old-addresses/resolve.mjs';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -20,6 +22,32 @@ const SERVED_SLUGS = new Set([...CONDITION_SLUGS, ...STATIC_PAGE_SLUGS]);
 const { OWN, redirectOf, answerOf } = createResolver({
   root: ROOT, redirects: loadRedirects(ROOT), servedSlugs: SERVED_SLUGS,
 });
+
+const CONTENT = JSON.parse(fs.readFileSync(path.join(ROOT, 'e2e/seo/fixtures/content.json'), 'utf8'));
+/** The one post each koott.in hashtag page lists (read 23 Dec 2026). */
+const HASHTAG_POST = {
+  counselling: 'visiting-a-counselor-vs-psychotherapist',
+  EmotionalEating: 'emotional-eating-understanding-your-cravings-and-developing-healthy-habits',
+  feelingdepressed: 'celebritiesondepression',
+  Fivelovelanguages: 'five-love-languages',
+  KeralaMentalHealth: 'kerala-mental-health',
+  KeralaPsychiatrist: 'emotional-eating-understanding-your-cravings-and-developing-healthy-habits',
+  KeralaPsychologist: 'emotional-eating-understanding-your-cravings-and-developing-healthy-habits',
+  knowledgeisourright: 'needofsexeducationandimpactofnosexeducation',
+  LearnFromKoott: 'benefits-of-smiling',
+  MalayaliCounsellor: 'grief-and-loss-a-small-guide',
+  MalayaliPsychiatrist: 'five-love-languages',
+  MalayaliPsychologist: 'five-love-languages',
+  MalayaliTherapist: 'five-love-languages',
+  Mentalhealthhelp: 'grief-and-loss-a-small-guide',
+  psychology: 'visiting-a-counselor-vs-psychotherapist',
+  psychotherapy: 'visiting-a-counselor-vs-psychotherapist',
+  seekinghelpisbravery: 'visiting-a-counselor-vs-psychotherapist',
+  sexualeducation: 'sexeducationinkerala',
+  sexualhealthmatters: 'needofsexeducationandimpactofnosexeducation',
+  therapist: 'grief-and-loss-a-small-guide',
+  WakeUpKerala: 'kerala-mental-health',
+};
 
 // ---- the rules story U1 adds --------------------------------------------------
 
@@ -96,6 +124,50 @@ describe('/thank-you-page, where a booking used to end', () => {
   test('with a slash at the end: Next takes the slash off first, then the same 308 (two hops, accepted)', () => {
     expect(answerOf('/thank-you-page/?x=1').hops.map((h) => [h.status, h.location]))
       .toEqual([[308, '/thank-you-page?x=1'], [308, '/profile/sessions?x=1']]);
+  });
+});
+
+// Story 8.2: pages of koott.in outside its sitemap, each to the page that is the same thing.
+describe('the hidden koott.in pages (story 8.2)', () => {
+  test.each([
+    ['/bestmalayalipsychologists', '/book-malayali-psychologists'],
+    ['/bookpsychologist-online?gclid=x1', '/book-malayali-psychologists?gclid=x1'],
+    ['/couples-counselling', '/online-couples-therapy'],
+    ['/eatingdisordertreatment', '/eating-disorder-treatment'],
+    ['/online-counseling', '/online-counseling-in-kerala'],
+    ['/personality-disorder-treatment', '/personality-disorder-management'],
+    ['/s', '/'],
+    ['/submit-job-application', '/jobs'],
+    ['/service-page/aswathy-raman', '/service-page/dr-aswathi-usha-raman'],
+    ['/booking-calendar/aswathy-raman', '/service-page/dr-aswathi-usha-raman'],
+    ['/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/events', '/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/profile'],
+    ['/blog/hashtags/Fivelovelanguages', '/post/five-love-languages'],
+    // Next matches in any letter case, so a link typed in lower case arrives too.
+    ['/blog/hashtags/fivelovelanguages', '/post/five-love-languages'],
+  ])('%s → %s, one 308', (from, to) => {
+    const { hops, route } = answerOf(from);
+    expect(hops.map((h) => [h.status, h.location])).toEqual([[308, to]]);
+    expect(route.kind).not.toBe('missing');
+  });
+
+  test('every hashtag goes to a post koott.in lists under it, or to a tag that holds that post', () => {
+    const posts = new Map(CONTENT.posts.map((p) => [p.slug, p]));
+    const rules = OWN.filter((r) => r.source.startsWith('/blog/hashtags/'));
+    expect(rules).toHaveLength(21);
+    expect(new Set(rules.map((r) => r.source.toLowerCase())).size).toBe(21);
+    for (const { source, destination } of rules) {
+      const post = HASHTAG_POST[source.split('/')[3]];
+      expect([source, posts.has(post)]).toEqual([source, true]);
+      if (destination.startsWith('/post/')) expect([source, destination]).toEqual([source, `/post/${post}`]);
+      else expect([source, postsWithTag(CONTENT.posts, resolveTag(destination.split('/')[3], CONTENT.posts)).map((p) => p.slug)]).toEqual([source, expect.arrayContaining([post])]);
+    }
+  });
+
+  test('what waits for a decision has no redirect: three posts no one tag holds, and a landing page with no equal', () => {
+    for (const p of ['/blog/hashtags/MentalHealthMatters', '/blog/hashtags/mentalhealthmatters', '/malayali-therapists']) expect(redirectOf(p)).toBeNull();
+    const three = ['kerala-mental-health', 'needofsexeducationandimpactofnosexeducation', 'visiting-a-counselor-vs-psychotherapist'];
+    const holds = BLOG_TAGS.filter((t) => { const s = postsWithTag(CONTENT.posts, t).map((p) => p.slug); return three.every((x) => s.includes(x)); });
+    expect(holds).toEqual([]);
   });
 });
 
@@ -263,6 +335,9 @@ const HANDLER_308 = {
   '/service-page/shuhaima-hanna-katti': 'src/app/service-page/[slug]/page.js',
 };
 
+/** The one booking page at an old name slug: straight to the profile's own slug. */
+const HANDLER_BOOKING = { '/booking-calendar/shuhaima-hanna-katti': '/service-page/shuhaima-katti' };
+
 describe('every old address answers, as the guard will check it on the build', () => {
   test('the list holds every koott.in live URL and the audit’s missing rows, once each', () => {
     const paths = new Set(ROWS.map((r) => r.path));
@@ -289,6 +364,10 @@ describe('every old address answers, as the guard will check it on the build', (
     if (row.expect === 308 && HANDLER_308[address]) {
       expect(hops).toEqual([]);
       expect(route.file).toBe(HANDLER_308[address]);
+    } else if (row.expect === 308 && hops.length === 0 && /^\/booking-calendar\//.test(address)) {
+      // A therapist's booking page: its own route answers, to the same person's profile.
+      expect(route.file).toBe('src/app/booking-calendar/[slug]/page.js');
+      expect(row.to).toBe(HANDLER_BOOKING[address] || address.replace('/booking-calendar/', '/service-page/'));
     } else if (row.expect === 308 && /^\/career\/.*%E2%80%9[34]/i.test(address)) {
       // The dashed /career addresses: no config hop; the redirect-only route answers.
       expect(hops).toEqual([]);

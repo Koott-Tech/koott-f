@@ -29,6 +29,17 @@ const tidy = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v ?
 const same = (a, b) => JSON.stringify(tidy(a)) === JSON.stringify(tidy(b));
 const changesIn = (fields, before, after) => fields.filter((f) => !same(before[f], after[f])).map((field) => ({ field, before: before[field] ?? null, after: after[field] ?? null }));
 
+/**
+ * Has a page of koott.in simply moved on the new site? One permanent redirect, either to
+ * another live page (whose own title and description are held to the live ones already) or to
+ * where the old-address list says it goes (/thank-you-page to My sessions: a decision, story
+ * 6.1). The old-address list and its guard hold the redirect; there are no words to compare.
+ * A row the accept step wrote is not a decision: it only says what the new site did.
+ */
+const FOUND = 'koott.in, found by the live-site check';
+const hasMoved = (got, row, isLive) => Boolean(got.ok && got.to && (isLive(addressKey(got.to))
+  || (row?.expect === 308 && !row.from.some((f) => f.startsWith(FOUND)) && addressKey(row.to) === addressKey(got.to))));
+
 const byKey = (rows) => new Map(rows.map((r) => [addressKey(r.url ?? r.path), r]));
 
 /** The report's headings, in order. `unanswered` is the one that fails the run. */
@@ -37,6 +48,7 @@ export const HEADINGS = [
   ['newTherapists', 'New therapists'],
   ['newHidden', 'New hidden pages (not in the live sitemap)'],
   ['newOther', 'Other new pages'],
+  ['moved', 'Moved: one permanent redirect to the page that replaces it, held by the old-address guard'],
   ['notHeld', 'On one list only: answered, but not held to the live title and description'],
   ['storedWords', 'Changed title or description, stored content: the new site follows once accepted'],
   ['codeWords', 'Changed title or description, WRITTEN IN THE CODE (or the address now shows another page): nothing changes until someone decides'],
@@ -60,6 +72,8 @@ export async function compareWithLive({ capture, lists, answer }) {
   const wasLive = (key) => expected.get(key)?.status === 200 || (old.get(key)?.from || []).some((f) => /koott\.in|live-urls/.test(f) && !/old \/career address/.test(f));
   const report = Object.fromEntries(HEADINGS.map(([k]) => [k, []]));
   const counts = { live: {}, notLive: 0 };
+  const read = byKey(capture.pages);
+  const isLive = (key) => read.has(key) && works(read.get(key));
 
   for (const page of capture.pages) {
     const key = addressKey(page.url);
@@ -73,7 +87,9 @@ export async function compareWithLive({ capture, lists, answer }) {
     if (page.error) { report.unreadable.push({ ...row, reason: page.error }); continue; }
     if (!live) { report.gone.push({ ...row, status: page.status }); continue; }
 
-    if (saved.has(key) !== old.has(key)) {
+    if (!saved.has(key) && old.has(key) && hasMoved(got, old.get(key), isLive)) {
+      report.moved.push({ ...row, title: page.title ?? null });
+    } else if (saved.has(key) !== old.has(key)) {
       report.notHeld.push({ ...row, title: page.title ?? null, notIn: [saved.has(key) ? 'old-address list' : 'saved list'], linkedFrom: page.linkedFrom });
     } else if (!saved.has(key)) {
       const heading = { post: 'newPosts', therapist: 'newTherapists' }[page.kind]
@@ -139,7 +155,8 @@ export function refuseRemoval(what, before, after) {
  * addresses the new site answers; brings stored content's expected details up to the live
  * ones; leaves pages whose words are in the code alone unless `also` names them; never
  * removes or empties an entry. A new address whose page says something else on the new site
- * goes to the old-address list only: it must answer, and what it says needs a decision.
+ * goes to the old-address list only: it must answer, and what it says needs a decision. So
+ * does one that has moved (hasMoved), with nothing left to decide.
  * @param {(url: string) => Promise<object>} answer  a running server's (new-site.mjs)
  * @param {string[]} also  addresses whose code-written words were agreed to change
  */
@@ -158,6 +175,7 @@ export async function planAccept({ capture, lists, answer, also = [] }) {
     baseline: new Map([...capture.pages.filter(works), ...lists.baseline].map((r) => [addressKey(r.url), r])),
     allowedTitles: ALLOWED_TITLES, exceptions: EXCEPTIONS, landingAliases: LANDING_ALIASES,
   };
+  const isLive = (key) => pages.has(key) && works(pages.get(key));
   const done = { added: [], changed: [], waiting: [], kept: [], leftOut: [] };
 
   for (const page of capture.pages) {
@@ -172,13 +190,14 @@ export async function planAccept({ capture, lists, answer, also = [] }) {
       if (!got.ok) { done.leftOut.push({ url: page.url, why: `the new site has no answer for it (${got.text})` }); continue; }
       const to = [];
       if (!old.has(key)) {
-        newRows.push({ path: page.url, from: [`koott.in, found by the live-site check (${page.kind})`], expect: got.expect, ...(got.to ? { to: got.to } : {}) });
+        newRows.push({ path: page.url, from: [`${FOUND} (${page.kind})`], expect: got.expect, ...(got.to ? { to: got.to } : {}) });
         to.push('old-address list');
       }
-      const differs = saved.has(key) || page.leaves ? [] : compareUrl(page, got.page, rules).problems;
+      const settled = page.leaves || hasMoved(got, old.get(key), isLive);
+      const differs = saved.has(key) || settled ? [] : compareUrl(page, got.page, rules).problems;
       if (differs.length && !agreedTo) {
         done.waiting.push({ url: page.url, changes: differs.map((d) => ({ field: d.field, says: d.message })) });
-      } else if (!saved.has(key) && !page.leaves) { // a page of another site has no details to hold ours to
+      } else if (!saved.has(key) && !settled) { // a page elsewhere has no details to hold ours to
         saved.set(key, { url: page.url, kind: page.kind });
         expected.set(key, entryOf(page, page.url, page.kind));
         to.push('saved list');

@@ -171,6 +171,12 @@ const nextConfig = {
       { source: '/service-page/koottukaari', destination: '/plans-pricing', permanent: true },
       { source: '/service-page/koottukaari-1', destination: '/plans-pricing', permanent: true },
 
+      // koott.in shows Dr. Aswathi Usha Raman at an older slug too, and names
+      // dr-aswathi-usha-raman as that page's canonical (story 8.2). Every other
+      // /booking-calendar/<slug> is answered by app/booking-calendar/[slug].
+      { source: '/service-page/aswathy-raman', destination: '/service-page/dr-aswathi-usha-raman', permanent: true },
+      { source: '/booking-calendar/aswathy-raman', destination: '/service-page/dr-aswathi-usha-raman', permanent: true },
+
       // /service-page/:slug is served natively now (app/service-page/[slug]) with
       // the same layout koott.in uses, so it is no longer redirected away.
 
@@ -274,6 +280,52 @@ const nextConfig = {
       // koott.in's noindex "Book a Therapist" list, which live Meta ads open (found
       // 22 Dec; not in the sitemap). Same intent: the therapist listing.
       { source: '/booktherapist', destination: '/book-malayali-psychologists', permanent: true },
+
+      // ----- koott.in pages outside its sitemap, found by npm run live:check (story 8.2).
+      // Each goes to the page that is the same thing, never to a hub for want of better.
+      // koott.in names /book-malayali-psychologists as the first one's canonical, and
+      // sends the second one to the first.
+      { source: '/bestmalayalipsychologists', destination: '/book-malayali-psychologists', permanent: true },
+      { source: '/bookpsychologist-online', destination: '/book-malayali-psychologists', permanent: true },
+      // koott.in's own redirects, to the same pages.
+      { source: '/couples-counselling', destination: '/online-couples-therapy', permanent: true },
+      { source: '/eatingdisordertreatment', destination: '/eating-disorder-treatment', permanent: true },
+      { source: '/online-counseling', destination: '/online-counseling-in-kerala', permanent: true },
+      { source: '/personality-disorder-treatment', destination: '/personality-disorder-management', permanent: true },
+      // Home itself at a second address: the same page, with Home as its canonical.
+      { source: '/s', destination: '/', permanent: true },
+      // The form every live role's Apply button opens. Here each role has its own form, and
+      // the careers page holds the roles and the general application.
+      { source: '/submit-job-application', destination: '/jobs', permanent: true },
+      // An author's empty Events tab: the author's page.
+      { source: '/members-area/:id/events', destination: '/members-area/:id/profile', permanent: true },
+      // A hashtag page lists the posts that carry it. To the tag on the same subject when that
+      // tag holds the post; else to the post, when it is the only one. #MentalHealthMatters
+      // (and its lower-case twin) lists three posts no one tag holds: left for a decision.
+      // Next matches a source in any letter case, so twins could not go to different pages.
+      ...Object.entries({
+        Mentalhealthhelp: '/blog/tags/mental-health-with-koott',
+        psychotherapy: '/blog/tags/psychiatryandpsychotherapy-with-koott',
+        sexualhealthmatters: '/blog/tags/sexandsexuality-with-koott',
+        counselling: '/post/visiting-a-counselor-vs-psychotherapist',
+        psychology: '/post/visiting-a-counselor-vs-psychotherapist',
+        seekinghelpisbravery: '/post/visiting-a-counselor-vs-psychotherapist',
+        EmotionalEating: '/post/emotional-eating-understanding-your-cravings-and-developing-healthy-habits',
+        KeralaPsychiatrist: '/post/emotional-eating-understanding-your-cravings-and-developing-healthy-habits',
+        KeralaPsychologist: '/post/emotional-eating-understanding-your-cravings-and-developing-healthy-habits',
+        Fivelovelanguages: '/post/five-love-languages',
+        MalayaliPsychiatrist: '/post/five-love-languages',
+        MalayaliPsychologist: '/post/five-love-languages',
+        MalayaliTherapist: '/post/five-love-languages',
+        MalayaliCounsellor: '/post/grief-and-loss-a-small-guide',
+        therapist: '/post/grief-and-loss-a-small-guide',
+        KeralaMentalHealth: '/post/kerala-mental-health',
+        WakeUpKerala: '/post/kerala-mental-health',
+        feelingdepressed: '/post/celebritiesondepression',
+        knowledgeisourright: '/post/needofsexeducationandimpactofnosexeducation',
+        LearnFromKoott: '/post/benefits-of-smiling',
+        sexualeducation: '/post/sexeducationinkerala',
+      }).map(([tag, destination]) => ({ source: `/blog/hashtags/${tag}`, destination, permanent: true })),
 
       // Wix editor leftovers that are still in the sitemap.
       { source: '/copy-of-kerala', destination: '/online-counseling-in-kerala', permanent: true },

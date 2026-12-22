@@ -59,6 +59,13 @@ export async function staticAnswers({ root = ROOT } = {}) {
     // An old name-slug link of a therapist: the page itself answers the 308 (the SEO check proves it).
     const moved = REDIRECT_ROUTES[addressKey(lands)];
     if (moved) return verdict([...hops.map((h) => ({ status: h.status, to: h.location })), { status: 308, to: moved }], { ok: true, text: '200' });
+    // A therapist's booking page answers one 308 itself, to the profile (app/booking-calendar/[slug]).
+    if (route.file === 'src/app/booking-calendar/[slug]/page.js') {
+      const profile = `/service-page/${addressKey(lands).split('/')[2]}`;
+      const to = seoTherapistBySlug(profile.split('/')[2]) ? profile : REDIRECT_ROUTES[profile];
+      if (!to) return verdict([], { ok: false, text: '404, no such therapist' });
+      return verdict([...hops.map((h) => ({ status: h.status, to: h.location })), { status: 308, to }], { ok: true, text: '200' });
+    }
     let end = { ok: true, text: '200' };
     if (route.kind === 'missing') end = { ok: false, text: '404, no page there' };
     else if (route.kind === 'data' && recorded(lands) === false) end = { ok: false, text: `404 until its content is loaded (${route.file})` };

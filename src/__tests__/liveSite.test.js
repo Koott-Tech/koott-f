@@ -314,6 +314,10 @@ describe('the report says what changed and what it means', () => {
     expect(await answer('/service-page/madhuri-anil-pawar')).toMatchObject({ ok: true });
     expect(await answer('/post/not-loaded-yet')).toMatchObject({ ok: false, text: expect.stringMatching(/until its content is loaded/) });
     expect(await answer('/service-page/shuhaima-hanna-katti')).toMatchObject({ ok: true, expect: 308, to: '/service-page/shuhaima-katti' });
+    // A therapist's booking page: one 308 to the profile, an old name slug included; no one, no page.
+    expect(await answer('/booking-calendar/madhuri-anil-pawar')).toMatchObject({ ok: true, expect: 308, to: '/service-page/madhuri-anil-pawar' });
+    expect(await answer('/booking-calendar/shuhaima-hanna-katti')).toMatchObject({ ok: true, expect: 308, to: '/service-page/shuhaima-katti' });
+    expect(await answer('/booking-calendar/koottukaari')).toMatchObject({ ok: false, text: '404, no such therapist' });
     expect(await answer('/no-such-page')).toEqual({ ok: false, expect: 200, text: '404, no page there' });
     expect(await answer('/blog/no-such-post')).toMatchObject({ ok: false, text: expect.stringMatching(/^308 to \/post\/no-such-post, then 404/) });
   });
@@ -429,6 +433,31 @@ describe('nothing changes by itself', () => {
     expect(under(t.report(), 'On one list only')).toMatch(/^ {2}\/offer {2}new site: 308/);
     await accept(t, ['--also', '/offer']);
     expect(readLists(t.files).baseline.find((r) => r.url === '/offer').title).toBe('An offer');
+  });
+
+  test('a hidden page that moves to another live page is held by the old-address list alone, and is settled', async () => {
+    const t = await changedSite();
+    t.newSite.pages['/offer'] = { to: '/about-us', status: 308 };
+    await t.check();
+    const { said } = await accept(t);
+    expect(said).toMatch(/\/offer {2}page, to the old-address list\n/);
+    expect(said).not.toMatch(/\/offer\n {6}title/);
+    const now = readLists(t.files);
+    expect(now.old.find((r) => r.path === '/offer')).toMatchObject({ expect: 308, to: '/about-us' });
+    expect(now.urls.map((r) => r.url)).not.toContain('/offer');
+    expect(await t.check()).toBe(0);
+    expect(under(t.report(), 'Moved: one permanent redirect')).toBe('  /offer  new site: 308 to /about-us, then 200');
+    expect(under(t.report(), 'On one list only')).toBe('');
+  });
+
+  test('a move that was decided (a row the accept step did not write) is settled too; its own row is not a decision', async () => {
+    const t = await changedSite();
+    const row = { path: '/offer', from: ['a decision'], expect: 308, to: '/plans-pricing' };
+    t.newSite.pages['/plans-pricing'].title = 'Pricing | Koott';
+    fs.writeFileSync(t.files.old, fs.readFileSync(t.files.old, 'utf8').replace(/\n\]\n*$/, `,\n  ${JSON.stringify(row)}\n]\n`));
+    await t.check();
+    expect(under(t.report(), 'Moved: one permanent redirect')).toContain('/offer');
+    expect((await accept(t)).said).not.toContain('/offer');
   });
 
   test('a saved post that now moves to another page waits: the new site still has the post', async () => {
