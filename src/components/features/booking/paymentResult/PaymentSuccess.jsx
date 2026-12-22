@@ -14,11 +14,15 @@
  *
  * Nothing here says the payment went through unless the booking-status read
  * returned a confirmed session (no success without a confirmed order).
+ *
+ * Once that check has settled, the payment is counted for the ad platforms (story 6.1),
+ * so the two never ask koott-b together; it asks again itself, and draws nothing.
  */
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { UNSAFE_PortalProvider } from 'react-aria';
+import { reportPayment } from '@/analytics';
 import { ConfirmingState } from '../states/ConfirmingState';
 import { BookedState } from '../states/BookedState';
 import { BookedExit } from '../states/BookedExit';
@@ -27,11 +31,25 @@ import { PaymentNote } from './PaymentNote';
 import { usePaymentResult } from './usePaymentResult';
 import css from './PaymentResult.module.css';
 
+/** The order this page checked: the address's, else the copy an iPhone may need (usePaymentResult). */
+function checkedOrder(paymentData) {
+  if (paymentData?.orderId && paymentData.orderId !== 'N/A') return paymentData.orderId;
+  try {
+    return JSON.parse(sessionStorage.getItem('razorpay_payment') || 'null')?.razorpay_order_id || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 export function PaymentSuccess() {
   const rootRef = useRef(null);
   const router = useRouter();
   const r = usePaymentResult();
   const move = useBookedMoveOn({ booked: r.bookedSessionId, sessionId: r.bookedSessionId, router });
+
+  const settled = Boolean(r.bookedSessionId || r.error);
+  const orderId = settled ? checkedOrder(r.paymentData) : null;
+  useEffect(() => { if (orderId) reportPayment(orderId); }, [orderId]);
 
   let body = null;
   if (r.loading) {

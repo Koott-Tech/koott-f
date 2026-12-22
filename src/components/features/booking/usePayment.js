@@ -16,7 +16,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { analyticsContext, track } from '@/analytics';
+import { analyticsContext, reportPayment, track } from '@/analytics';
 import { checkoutApi, clientApi, paymentApi } from '@/lib/api/client';
 import { clearClientReads } from '@/lib/api/useApi';
 import { isPlanPurchase, planAsBookingPlan, planCoversTherapist, planState } from '@/lib/planPurchases';
@@ -224,6 +224,7 @@ export function usePayment({
           if (!done) return; // handed over to the success page
           setPaying(false); setPayStage(null);
           if (done.taken) { setPayErr(done.message); return; }
+          reportPayment(resp.razorpay_order_id); // the ad platforms' count (story 6.1); nothing waits for it
           setPaidDone({
             startsAt: slot.startsAt, sessionId: done.sessionId, orderId: resp.razorpay_order_id,
             amount: plan?.price, kind,

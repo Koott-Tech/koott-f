@@ -505,6 +505,18 @@ export const checkoutApi = {
     });
   },
 
+  /**
+   * GET /payment/booking-status/:orderId for the ad conversion count (story 6.1): the JSON
+   * body whatever the status, null when it is not JSON. Not paymentApi's call of the same
+   * address, which signs the client out on a 401/403 and retries: counting must never
+   * touch the booking. The answer is public, so no session cookie goes along.
+   */
+  paymentState(orderId: string) {
+    return request<any>(`/payment/booking-status/${encodeURIComponent(orderId)}`, {
+      profile: 'body', credentials: 'omit', timeout: 15000,
+    });
+  },
+
   /** POST /payment/failure { razorpay_order_id, error } (no token): the Response. */
   reportFailure(body: unknown) {
     return request<Response>('/payment/failure', {

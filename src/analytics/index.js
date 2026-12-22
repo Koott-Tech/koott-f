@@ -13,13 +13,15 @@
  * Never pass anything a person typed, a concern they described, or contact
  * details. Components never call gtag/fbq/posthog directly for tracking —
  * Meta gets its allowlisted events from here (./meta.js), and Google its page views
- * (./google.js).
+ * and conversions (./google.js, ./conversions.js). A paid booking is counted by
+ * reportPayment(orderId): Google from the browser, Meta's Purchase from koott-b only.
  */
 
 import { resolveIdentity, extendSession, vendorIds, visitGeo } from './identity';
 import { getConsent, onConsent, CONSENT_VERSION } from './consent';
 import { analyticsApi } from '@/lib/api/client';
 import { forwardToMeta } from './meta';
+import { countPayment } from './conversions';
 
 const UNTRACKED = /^\/(admin|superadmin|finance|psychologist|event-organizer|marketing|dev)(\/|$)/;
 const DEBUG = process.env.NODE_ENV === 'development';
@@ -92,6 +94,15 @@ export function track(name, props = {}, { psychologistId, value } = {}) {
   if (!c.analytics) return;
   queue.push(ev);
   if (queue.length >= 10) flush(); else schedule();
+}
+
+/**
+ * A checkout ended: count the payment for the ad platforms once koott-b says it is
+ * verified (./conversions.js). Returns at once and never throws; does nothing for a
+ * staff account, without advertising consent, or with no Google platform switched on.
+ */
+export function reportPayment(orderId) {
+  if (browser()) countPayment(orderId, () => enabled);
 }
 
 export const trackPopup = (popup, what) => {

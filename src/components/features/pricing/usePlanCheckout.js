@@ -21,7 +21,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { analyticsContext, track } from '@/analytics';
+import { analyticsContext, reportPayment, track } from '@/analytics';
 import { checkoutApi, paymentApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
 import { clearClientReads } from '@/lib/api/useApi';
@@ -139,6 +139,7 @@ export function usePlanCheckout({ user, onSignIn }) {
             razorpay_payment_id: resp.razorpay_payment_id,
             razorpay_signature: resp.razorpay_signature,
           });
+          reportPayment(resp.razorpay_order_id); // the ad platforms' count (story 6.1): koott-b says if it is paid
           // The account's reads are stale now (packages, sessions).
           clearClientReads().catch(() => {});
           if (current.current?.slug !== p.slug) return;

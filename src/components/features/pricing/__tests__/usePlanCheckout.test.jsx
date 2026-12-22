@@ -13,7 +13,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { ApiError } from '@/lib/api/errors';
 
-jest.mock('../../../../analytics', () => ({ analyticsContext: () => ({ sessionId: 's-1' }), track: jest.fn() }));
+jest.mock('../../../../analytics', () => ({ analyticsContext: () => ({ sessionId: 's-1' }), track: jest.fn(), reportPayment: jest.fn() }));
 jest.mock('../../../../lib/api/client', () => ({
   checkoutApi: { confirm: jest.fn(), reportFailure: jest.fn(() => Promise.resolve()) },
   paymentApi: { createPaymentOrder: jest.fn() },
@@ -22,7 +22,7 @@ jest.mock('../../../../lib/api/public', () => ({ publicApi: { tax: { setting: je
 jest.mock('../../../../lib/api/useApi', () => ({ clearClientReads: jest.fn(() => Promise.resolve()) }));
 jest.mock('../../booking/payment', () => ({ loadRazorpay: jest.fn(() => Promise.resolve()) }));
 
-const { track } = require('../../../../analytics');
+const { reportPayment, track } = require('../../../../analytics');
 const { checkoutApi, paymentApi } = require('../../../../lib/api/client');
 const { usePlanCheckout, NOT_A_CLIENT } = require('../usePlanCheckout');
 
@@ -94,6 +94,8 @@ test('paid: POST /payment/success with Razorpay\'s ids; its planPurchase is the 
   );
   expect(result.current.stage).toBe('ready');
   expect(result.current.purchase).toEqual(purchase);
+  // Story 6.1: the payment is counted for the ad platforms, by its order only.
+  expect(reportPayment.mock.calls).toEqual([['order_X1']]);
 });
 
 test('a confirm that names no purchase (bad signature) is "pending", never "ready"', async () => {
@@ -104,6 +106,7 @@ test('a confirm that names no purchase (bad signature) is "pending", never "read
   await act(async () => { await razorpay.options.handler({ razorpay_order_id: 'order_X1', razorpay_payment_id: 'pay_1', razorpay_signature: 'bad' }); });
   expect(checkoutApi.confirm).toHaveBeenCalledTimes(1);
   expect(result.current.stage).toBe('pending');
+  expect(reportPayment.mock.calls).toEqual([['order_X1']]); // koott-b is asked whether it is paid (story 6.1)
   expect(result.current.purchase).toBeNull();
 });
 
@@ -117,6 +120,7 @@ test('declined: the Failed state, the failure reported, nothing confirmed; Try a
   expect(checkoutApi.confirm).not.toHaveBeenCalled();
   await act(async () => { await result.current.pay(); });
   expect(paymentApi.createPaymentOrder).toHaveBeenCalledTimes(2);
+  expect(reportPayment).not.toHaveBeenCalled();
 });
 
 test('closed without paying: the Failed state', async () => {

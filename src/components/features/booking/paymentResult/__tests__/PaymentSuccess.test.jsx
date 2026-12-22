@@ -19,11 +19,13 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => params,
 }));
 jest.mock('../../../../../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+jest.mock('../../../../../analytics', () => ({ reportPayment: jest.fn() }));
 jest.mock('../../../../../lib/api/client', () => ({
   paymentApi: { getBookingStatusByOrderId: jest.fn() },
   clientApi: { getSession: jest.fn(), getClientPackages: jest.fn() },
 }));
 
+const { reportPayment } = require('../../../../../analytics');
 const { paymentApi } = require('../../../../../lib/api/client');
 const { PaymentSuccess: Success } = require('../PaymentSuccess');
 
@@ -46,6 +48,7 @@ beforeEach(() => {
   replace.mockReset();
   push.mockReset();
   paymentApi.getBookingStatusByOrderId.mockReset();
+  reportPayment.mockReset();
   query = `razorpay_order_id=${ORDER}&razorpay_payment_id=pay_1&razorpay_signature=sig`;
 });
 afterEach(() => {
@@ -62,9 +65,12 @@ test('a confirmed session: Confirming, then "Session booked", then on to the ses
   expect(container.querySelector('[data-booking-state="confirming"]')).not.toBeNull();
   expect(screen.queryByText('Session booked')).toBeNull();
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledWith(ORDER);
+  // Story 6.1: the payment is counted once the page's own check has settled, not beside it.
+  expect(reportPayment).not.toHaveBeenCalled();
 
   await act(async () => { resolve(answer({ status: 'COMPLETED', session: { id: 's-9' }, payment: { status: 'success' } })); });
   expect(screen.getByText('Session booked')).toBeInTheDocument();
+  expect(reportPayment.mock.calls).toEqual([[ORDER]]);
   expect(screen.queryByText(/Payment Successful/i)).toBeNull();
   expect(screen.queryByRole('button', { name: /View my booking/ })).toBeNull();
   expect(container.querySelector('[data-k-skin="dec12"]')).not.toBeNull();
@@ -125,6 +131,7 @@ test('a payment that is still confirming after the polls: "We\'re still confirmi
   for (let i = 0; i < 20; i += 1) await flush(600);
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(21);
   expect(screen.getByRole('heading', { name: "We're still confirming your booking" })).toBeInTheDocument();
+  expect(reportPayment.mock.calls).toEqual([[ORDER]]); // an assessment ends here, paid (story 6.1)
   expect(screen.queryByText('Session booked')).toBeNull();
 });
 
@@ -133,6 +140,7 @@ test('no order id anywhere: no read, no success', async () => {
   const { container } = (open(), render(<PaymentSuccess />));
   await flush(5000);
   expect(paymentApi.getBookingStatusByOrderId).not.toHaveBeenCalled();
+  expect(reportPayment).not.toHaveBeenCalled();
   expect(container.querySelector('[data-booking-state="confirming"]')).not.toBeNull();
   expect(screen.queryByText('Session booked')).toBeNull();
 });
@@ -145,6 +153,7 @@ test('the iPhone backup: the order id from sessionStorage', async () => {
   await flush();
   expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledWith(ORDER);
   expect(screen.getByText('Session booked')).toBeInTheDocument();
+  expect(reportPayment.mock.calls).toEqual([[ORDER]]);
 });
 
 test('a parent window (modal checkout) still hears the result', async () => {
