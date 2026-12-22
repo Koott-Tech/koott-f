@@ -137,6 +137,17 @@ describe('the hidden koott.in pages (story 8.2)', () => {
     ['/online-counseling', '/online-counseling-in-kerala'],
     ['/personality-disorder-treatment', '/personality-disorder-management'],
     ['/s', '/'],
+    // koott.in's own redirects out of Wix's page list, and its two other price-list addresses
+    ['/copy-of-anxiety', '/psychology-internships'],
+    ['/copy-of-depression', '/mood-disorder-treatment'],
+    ['/malayali-psychologist-list?utm_source=x', '/book-malayali-psychologists?utm_source=x'],
+    ['/pricing-plans', '/plans-pricing'],
+    ['/pricing-plans/list', '/plans-pricing'],
+    ['/event-details', '/event-details/positive-parenting-workshop-march'],
+    // the sitemap's parts, the empty one too
+    ['/blog-posts-sitemap.xml', '/sitemap.xml'],
+    ['/member-profiles_p_first-chunk-sitemap.xml', '/sitemap.xml'],
+    ['/dynamic-jobs_p_95db3e64_3fa4_4a71_9c25_f877bc63a43f_0_5000-sitemap.xml', '/sitemap.xml'],
     ['/submit-job-application', '/jobs'],
     ['/service-page/aswathy-raman', '/service-page/dr-aswathi-usha-raman'],
     ['/booking-calendar/aswathy-raman', '/service-page/dr-aswathi-usha-raman'],
@@ -163,8 +174,10 @@ describe('the hidden koott.in pages (story 8.2)', () => {
     }
   });
 
-  test('what waits for a decision has no redirect: three posts no one tag holds, and a landing page with no equal', () => {
-    for (const p of ['/blog/hashtags/MentalHealthMatters', '/blog/hashtags/mentalhealthmatters', '/malayali-therapists']) expect(redirectOf(p)).toBeNull();
+  test('a hashtag whose three posts no one tag holds keeps a page of its own, in both spellings', () => {
+    for (const p of ['/blog/hashtags/MentalHealthMatters', '/blog/hashtags/mentalhealthmatters']) {
+      expect(answerOf(p)).toMatchObject({ hops: [], route: { kind: 'data', file: 'src/app/blog/hashtags/[tag]/page.js' } });
+    }
     const three = ['kerala-mental-health', 'needofsexeducationandimpactofnosexeducation', 'visiting-a-counselor-vs-psychotherapist'];
     const holds = BLOG_TAGS.filter((t) => { const s = postsWithTag(CONTENT.posts, t).map((p) => p.slug); return three.every((x) => s.includes(x)); });
     expect(holds).toEqual([]);

@@ -195,8 +195,11 @@ const nextConfig = {
       { source: '/event-details/positive-parenting-workshop', destination: '/event-details/positive-parenting-workshop-march', permanent: true },
 
       // Wix pricing plans. The plans page itself (indexed on koott.in) lands on
-      // Pricing in one hop (story 8.2, requirement 8); it must stay before the
-      // wildcard, which sends every other /pricing-plans/* path to the listing.
+      // Pricing in one hop (story 8.2, requirement 8), and so do the same page's two other
+      // addresses (koott.in sends its own /plans-pricing to /pricing-plans/list). They must
+      // stay before the wildcard, which sends every other /pricing-plans/* path to the listing.
+      { source: '/pricing-plans', destination: '/plans-pricing', permanent: true },
+      { source: '/pricing-plans/list', destination: '/plans-pricing', permanent: true },
       { source: '/pricing-plans/plans-pricing', destination: '/plans-pricing', permanent: true },
       { source: '/pricing-plans/:path*', destination: '/book-malayali-psychologists', permanent: true },
 
@@ -292,6 +295,17 @@ const nextConfig = {
       { source: '/eatingdisordertreatment', destination: '/eating-disorder-treatment', permanent: true },
       { source: '/online-counseling', destination: '/online-counseling-in-kerala', permanent: true },
       { source: '/personality-disorder-treatment', destination: '/personality-disorder-management', permanent: true },
+      { source: '/copy-of-anxiety', destination: '/psychology-internships', permanent: true },
+      { source: '/copy-of-depression', destination: '/mood-disorder-treatment', permanent: true },
+      { source: '/malayali-psychologist-list', destination: '/book-malayali-psychologists', permanent: true },
+      // The bare address shows this workshop on koott.in, and names it as its canonical.
+      { source: '/event-details', destination: '/event-details/positive-parenting-workshop-march', permanent: true },
+      // The parts of koott.in's sitemap, which search engines keep asking for by name: this
+      // site has one sitemap. (The jobs part's name is Wix's own id for that list.)
+      ...[
+        'blog-posts', 'blog-categories', 'event-pages', 'member-profiles_p_first-chunk', 'member-profiles_p_author-profile-chunk',
+        'booking-services', 'dynamic-jobs_p_95db3e64_3fa4_4a71_9c25_f877bc63a43f_0_5000', 'pricing-plans', 'pages',
+      ].map((part) => ({ source: `/${part}-sitemap.xml`, destination: '/sitemap.xml', permanent: true })),
       // Home itself at a second address: the same page, with Home as its canonical.
       { source: '/s', destination: '/', permanent: true },
       // The form every live role's Apply button opens. Here each role has its own form, and

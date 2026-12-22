@@ -93,7 +93,10 @@ function redirectOf(address) {
 
 // ---- the app's routes ----------------------------------------------------------
 
-/** Every page.* and route.* under src/app, as segment lists (route groups dropped). */
+/** Next's own files at the top of src/app, and the address each one answers. */
+const METADATA_FILES = { 'sitemap.js': 'sitemap.xml', 'robots.js': 'robots.txt' };
+
+/** Every page.* and route.* under src/app, as segment lists (route groups dropped), and those. */
 const ROUTES = (() => {
   const out = [];
   const walk = (dir) => {
@@ -108,6 +111,9 @@ const ROUTES = (() => {
     }
   };
   walk(path.join(ROOT, 'src/app'));
+  for (const [name, address] of Object.entries(METADATA_FILES)) {
+    if (fs.existsSync(path.join(ROOT, 'src/app', name))) out.push({ file: `src/app/${name}`, segments: [address] });
+  }
   return out;
 })();
 

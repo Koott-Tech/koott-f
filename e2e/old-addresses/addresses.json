@@ -762,7 +762,7 @@
   {"path":"/post/career-change-at-30-35-or-40-how-to-make-a-thoughtful-decision","from":["koott.in, found by the live-site check (post)"],"expect":200},
   {"path":"/post/career-clarity-quiz-for-students-india","from":["koott.in, found by the live-site check (post)"],"expect":200},
   {"path":"/post/ocd-self-test","from":["koott.in, found by the live-site check (post)"],"expect":200},
-  {"path":"/pricing-plans/list","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/book-malayali-psychologists"},
+  {"path":"/pricing-plans/list","from":["koott.in's price list, where it sends its own /plans-pricing"],"expect":308,"to":"/plans-pricing","note":"story 8.2: was accepted by mistake as moved to the therapist list, by the rule for every /pricing-plans address"},
   {"path":"/service-page/madhuri-anil-pawar","from":["koott.in, found by the live-site check (therapist)"],"expect":200},
   {"path":"/service-page/shuhaima-hanna-katti","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/service-page/shuhaima-katti"},
   {"path":"/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/profile","from":["koott.in, found by the live-site check (member)"],"expect":200},
