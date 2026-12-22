@@ -267,6 +267,10 @@ const nextConfig = {
       { source: '/couple-feelings', destination: '/book-malayali-psychologists', permanent: true },
       { source: '/indvidual-feelings', destination: '/book-malayali-psychologists', permanent: true },
 
+      // koott.in's noindex "Book a Therapist" list, which live Meta ads open (found
+      // 22 Dec; not in the sitemap). Same intent: the therapist listing.
+      { source: '/booktherapist', destination: '/book-malayali-psychologists', permanent: true },
+
       // Wix editor leftovers that are still in the sitemap.
       { source: '/copy-of-kerala', destination: '/online-counseling-in-kerala', permanent: true },
       { source: '/copy-of-business', destination: '/business', permanent: true },

@@ -68,6 +68,19 @@ describe('each removed page answers one 308 to the page with the same intent (it
   });
 });
 
+// 22 Dec: koott.in's booking page for live Meta ads. It is noindex, so the sitemap
+// list missed it; the ad's own query (fbclid, utm_*) must survive the hop.
+describe('/booktherapist, the page live ads open', () => {
+  test.each([
+    ['/booktherapist', '/book-malayali-psychologists'],
+    ['/booktherapist?utm_source=meta&fbclid=x1', '/book-malayali-psychologists?utm_source=meta&fbclid=x1'],
+  ])('%s → %s', (from, to) => {
+    const { hops, route } = answerOf(from);
+    expect(hops.map(({ status, location }) => ({ status, location }))).toEqual([{ status: 308, location: to }]);
+    expect(route.kind).not.toBe('missing');
+  });
+});
+
 describe('/counselling/<slug> (item 6)', () => {
   test.each([
     ['/counselling/anxiety-sadness', '/anxiety-treatment'],

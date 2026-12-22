@@ -234,6 +234,7 @@
   {"path":"/blog/categories/vitamin-d-deficiency","from":["live-urls category"],"expect":200},
   {"path":"/blog/categories/women-s-mental-health","from":["live-urls category"],"expect":200},
   {"path":"/book-malayali-psychologists","from":["live-urls page"],"expect":200},
+  {"path":"/booktherapist","from":["koott.in noindex page, opened by live Meta ads (22 Dec)"],"expect":308,"to":"/book-malayali-psychologists"},
   {"path":"/boost-productivity-counselling","from":["live-urls page"],"expect":200},
   {"path":"/brampton","from":["live-urls page"],"expect":200},
   {"path":"/burnout-recovery","from":["live-urls page"],"expect":200},
