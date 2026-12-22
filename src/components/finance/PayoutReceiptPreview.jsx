@@ -32,7 +32,12 @@ const inr = (n) => `₹${fmtReceipt(n, { decimals: false })}`;
 const fmtDay = (ymd) => new Date(`${ymd}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
 const figure = (n) => (n == null || n === '' ? 'not given' : `₹${fmtReceipt(n)}`);
-const inWords = (f) => `${f?.session_count ?? 'no number of'} ${f?.session_count === 1 ? 'session' : 'sessions'}, ${figure(f?.total_doctor_wallet)} before TDS, TDS ${figure(f?.tds_amount)}, paid ${figure(f?.net_payout)}`;
+const inWords = (f) => [
+  f?.session_count != null && `${f.session_count} ${Number(f.session_count) === 1 ? 'session' : 'sessions'}`,
+  f?.total_doctor_wallet != null && `${figure(f.total_doctor_wallet)} before TDS`,
+  `TDS ${figure(f?.tds_amount)}`,
+  `paid ${figure(f?.net_payout)}`,
+].filter(Boolean).join(', ');
 
 /**
  * onMark() → { ok, paid (koott-b's answer), message }. onSent(paid): all done. onUnsent(message):
@@ -97,6 +102,9 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
     setTimeout(() => { w.focus(); w.print(); }, 700);
   };
 
+  // Neither Receipts nor the Completed tab can fill a receipt from sessions already paid.
+  const byHand = data ? `To send one, use Finance → Receipts with receipt no. ${data.receiptNo} and enter its rows by hand: sessions already paid are not filled in there, but the Completed tab lists them.` : '';
+
   const confirm = async () => {
     if (!data || !emailOk || sendingRef.current) return;
     sendingRef.current = true;
@@ -112,7 +120,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
         settled = marked.paid;
         const stated = receiptFigures({ count: sessions.length, subtotal: t.subtotal, tdsPercent: t.tdsPercent });
         if (!receiptMatches(stated, settled)) {
-          onUnsent(`The payout is marked as paid; do not mark it again. The receipt was not sent, because its amounts differ from what was saved. On the receipt: ${inWords(stated)}. Saved: ${inWords(settled)}.`);
+          onUnsent(`The payout is marked as paid; do not mark it again. The receipt was not sent, because its amounts differ from what was saved. On the receipt: ${inWords(stated)}. Saved: ${inWords(settled)}. ${byHand}`);
           return;
         }
         setPaid(settled);
@@ -140,7 +148,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
 
   const close = () => {
     if (!paid) onClose();
-    else onUnsent(`The payout is marked as paid, but its receipt was not sent from here. You can still send it from Finance → Receipts: use receipt no. ${data.receiptNo} and enter its rows by hand (${inr(t.subtotal)} before TDS), because sessions already paid are not filled in there.`);
+    else onUnsent(`The payout is marked as paid, but its receipt was not sent from here. ${byHand}`);
   };
 
   const row = 'flex justify-between gap-3';

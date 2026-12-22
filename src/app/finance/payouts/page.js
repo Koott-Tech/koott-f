@@ -346,19 +346,16 @@ export default function FinancePayouts() {
           throw new Error(statusRes.message || 'Commission saved, but the status change failed');
         }
       }
-      const updated = response?.data || {};
-      const nextSessionAmount = Number(updated.session_amount ?? sessionAmount) || 0;
-      const nextCompanyAmount = Number(updated.commission_amount ?? companyAmount) || 0;
-      const nextDoctorAmount = Number(updated.doctor_wallet ?? (nextSessionAmount - nextCompanyAmount)) || 0;
-
-      // The saved values at once; the totals come with the read below.
+      // The saved values at once, as koott-b answers them; the totals come with the read below.
+      const { session_amount, commission_amount, doctor_wallet } = response.data || {};
+      const saved = [session_amount, commission_amount, doctor_wallet].some((v) => v == null)
+        ? {}
+        : { session_amount: Number(session_amount), company_commission: Number(commission_amount), doctor_wallet: Number(doctor_wallet) };
       setSelectedPayout((prev) => (prev ? {
         ...prev,
         session_details: (prev.session_details || []).map((session) => ((session.session_id || session.id) !== rowId ? session : {
           ...session,
-          session_amount: nextSessionAmount,
-          doctor_wallet: nextDoctorAmount,
-          company_commission: nextCompanyAmount,
+          ...saved,
           status: detailEditValues.status || session.status,
         })),
       } : prev));

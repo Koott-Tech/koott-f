@@ -65,8 +65,16 @@ test('a receipt matches what was saved in whole paise, never as floating-point n
   expect(receiptMatches(stated, { session_count: 3, total_doctor_wallet: '0.30', tds_amount: 0.030000000000000002, net_payout: '0.27' })).toBe(true);
   expect(receiptMatches(stated, { ...stated, net_payout: 0.26 })).toBe(false);
   expect(receiptMatches(stated, { ...stated, session_count: 2 })).toBe(false);
-  ['session_count', 'total_doctor_wallet', 'tds_amount', 'net_payout'].forEach((key) => {
+  ['tds_amount', 'net_payout'].forEach((key) => {
     expect(receiptMatches(stated, { ...stated, [key]: null })).toBe(false);
   });
   expect(receiptMatches(stated, undefined)).toBe(false);
+});
+
+test('the API before 5.5 sends no count and no amount before TDS: the other two decide; when they are there they must match', () => {
+  const stated = receiptFigures({ count: 3, subtotal: 1800 });
+  expect(receiptMatches(stated, { tds_amount: 180, net_payout: 1620 })).toBe(true);
+  expect(receiptMatches(stated, { tds_amount: 120, net_payout: 1080 })).toBe(false);
+  expect(receiptMatches(stated, { session_count: 2, tds_amount: 180, net_payout: 1620 })).toBe(false);
+  expect(receiptMatches(stated, { total_doctor_wallet: 1799.99, tds_amount: 180, net_payout: 1620 })).toBe(false);
 });

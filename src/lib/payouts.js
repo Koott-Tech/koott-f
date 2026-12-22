@@ -145,8 +145,13 @@ export function receiptFigures({ count, subtotal, tdsPercent = 10 }) {
   };
 }
 
-/** Does Mark as paid's answer say what the receipt says? In whole paise; a figure that is missing is a difference. */
+/**
+ * Does Mark as paid's answer say what the receipt says? In whole paise. TDS and the amount paid must
+ * be there. The API before story 5.5 does not send the count and the amount before TDS: they count
+ * only when they are there.
+ */
 export function receiptMatches(figures, saved) {
-  return num(saved?.session_count) === figures.session_count
-    && ['total_doctor_wallet', 'tds_amount', 'net_payout'].every((key) => inPaise(saved?.[key]) != null && inPaise(saved[key]) === inPaise(figures[key]));
+  const same = (key) => inPaise(saved?.[key]) != null && inPaise(saved[key]) === inPaise(figures[key]);
+  return same('tds_amount') && same('net_payout')
+    && ['session_count', 'total_doctor_wallet'].every((key) => saved[key] == null || same(key));
 }

@@ -248,6 +248,26 @@ test('PAYOUT_CHANGED: shown, lists and the open therapist read again, and the ne
   expect(financeApi.markPayoutAsPaid.mock.calls[1][0].sessionIds).toEqual(['s2', 's3']);
 });
 
+test('a row’s saved amounts are koott-b’s, not the ones typed', async () => {
+  // Koott-b keeps ₹1,500 / ₹500 / ₹1,000 whatever was typed; the read after it is held back.
+  jest.spyOn(financeApi, 'updateSessionCommission').mockResolvedValue({ success: true, data: { session_id: 's1', session_amount: 1500, commission_amount: 500, doctor_wallet: 1000 } });
+  const u = await open(user());
+  await menu(u, 'Gauri Test', /View Details/);
+  const row = () => screen.getByRole('row', { name: /Client s1/ });
+  await screen.findByRole('row', { name: /Client s1/ });
+  await u.click(within(row()).getByRole('button', { name: /Edit/ }));
+  financeApi.getPendingPayouts.mockImplementation(() => new Promise(() => {}));
+  const typed = within(row()).getAllByRole('spinbutton');
+  await u.clear(typed[0]);
+  await u.type(typed[0], '4500');
+  await u.click(within(row()).getByRole('button', { name: /Save/ }));
+  await waitFor(() => expect(within(row()).queryAllByRole('spinbutton')).toHaveLength(0));
+  expect(row()).toHaveTextContent('₹1,500');
+  expect(row()).toHaveTextContent('₹1,000');
+  expect(row()).toHaveTextContent('₹500');
+  expect(row()).not.toHaveTextContent('4,500');
+});
+
 test('PAYOUT_CHANGED because some of the sessions are already settled: nothing marked, the rest is sent next', async () => {
   const u = await open(user());
   const pay = mark;
@@ -378,6 +398,20 @@ describe('with a receipt', () => {
     expect(mails()).toEqual([]);
   });
 
+  test('the old API answers without the count and the amount before TDS: the receipt still goes out', async () => {
+    const pay = mark;
+    mark = async (body) => {
+      const { data } = await pay(body);
+      return { success: true, message: 'Payout marked as paid successfully', data: { id: 'payout-1', psychologist_id: body.psychologist_id, total_commission: 1200, tds_amount: data.tds_amount, tds_percentage: 10, net_payout: data.net_payout, status: 'paid', notes: `Marked as paid for December 2026 · receipt ${body.receipt_no} sent` } };
+    };
+    const u = await open(user());
+    await openReceipt(u);
+    await u.click(send());
+    await waitFor(gone);
+    expect(mails().map((m) => m.receiptNo)).toEqual([marks()[0].receipt_no]);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   test('marked, but the email fails: the dialog stays and the button sends only the receipt', async () => {
     financeApi.sendReceiptEmail.mockRejectedValueOnce(fail(500, 'INTERNAL_ERROR', 'mail server down'));
     const u = await open(user());
@@ -410,7 +444,10 @@ describe('with a receipt', () => {
   test.each([
     ['the amount', { net_payout: 1619.99 }, /On the receipt: 3 sessions, ₹1,800\.00 before TDS, TDS ₹180\.00, paid ₹1,620\.00\. Saved: .*paid ₹1,619\.99/],
     ['the count', { session_count: 2 }, /On the receipt: 3 sessions.*Saved: 2 sessions/],
-    ['a missing field', { tds_amount: undefined }, /Saved: 3 sessions, ₹1,800\.00 before TDS, TDS not given/],
+    ['missing TDS', { tds_amount: undefined }, /Saved: 3 sessions, ₹1,800\.00 before TDS, TDS not given, paid ₹1,620\.00/],
+    ['a missing amount paid', { net_payout: undefined }, /Saved: .*paid not given/],
+    // The old API leaves out what someone else settled meanwhile, and says so only in the amounts.
+    ['the old API’s two amounts', { session_count: undefined, total_doctor_wallet: undefined, tds_amount: 120, net_payout: 1080 }, /Saved: TDS ₹120\.00, paid ₹1,080\.00\..*Finance → Receipts with receipt no\. KTP/],
   ])('the saved figures differ in %s: marked, not emailed, both sets shown, both lists read again', async (_, over, words) => {
     const pay = mark;
     mark = async (body) => { const res = await pay(body); return { ...res, data: { ...res.data, ...over } }; };
