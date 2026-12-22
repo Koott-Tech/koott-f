@@ -248,7 +248,7 @@ export async function routeApi(target, getApi) {
     const api = { ...SHARED_API, ...(getApi() || {}) };
     let answer = api[`${method} ${path}`];
     const raw = (status, body) => ({ __raw: true, status, body });
-    if (typeof answer === 'function') answer = answer({ url, path, method, query: url.searchParams, raw });
+    if (typeof answer === 'function') answer = answer({ url, path, method, query: url.searchParams, body, raw });
     if (answer && answer.__raw) {
       return route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body) });
     }
