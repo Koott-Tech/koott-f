@@ -100,11 +100,13 @@ function asChoice(field, value) {
 /**
  * The values the pre-fill can put in the form; never the summary, the messages or the
  * private notes, which are about this session. Throws on an answer without data (an old API,
- * a half answer), so that it counts as not loaded and not as "nothing stored".
+ * a half answer) or that names another session than `sessionId`, so that it counts as not
+ * loaded and not as "nothing stored". (previous.session_id is the earlier session.)
  */
-export function prefillAnswers(data, { couple = false } = {}) {
+export function prefillAnswers(data, { couple = false, sessionId } = {}) {
   if (!data || typeof data !== 'object' || !('client' in data) || !('previous' in data)) throw new Error('No pre-fill in the answer');
-  const { client, previous } = data;
+  const { client, previous, session_id: answeredFor } = data;
+  if (answeredFor && sessionId && String(answeredFor) !== String(sessionId)) throw new Error('The pre-fill is for another session');
   const answers = {};
   const put = (field, value) => { const v = asChoice(field, value); if (v) answers[field] = v; };
   // client_sex ← client.sex; partner_sex ← client.partner_sex

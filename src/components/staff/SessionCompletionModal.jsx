@@ -165,7 +165,7 @@ function CompletionWindow({
     psychologistApi.getCompletionPrefill(sessionId)
       .then((data) => {
         if (!open) return;
-        const answers = prefillAnswers(data, { couple });
+        const answers = prefillAnswers(data, { couple, sessionId });
         const kept = new Set(typed.current);
         const filled = Object.fromEntries(Object.entries(answers).filter(([field]) => !kept.has(field)));
         setFormData((prev) => ({ ...prev, ...filled }));

@@ -80,6 +80,11 @@ describe('the pre-fill', () => {
     expect(withStoredChoice(['Male', 'Female'], 'Prefer not to say')).toEqual(['Male', 'Female', 'Prefer not to say']);
     expect(withStoredChoice(['Male', 'Female'], 'Male')).toEqual(['Male', 'Female']);
   });
+  test('an answer that names another session is a failure; one that names this one, or none, is used', () => {
+    // previous.session_id ('s0') is the earlier session, never compared.
+    for (const session_id of ['s1', undefined, null]) expect(prefillAnswers({ ...FOLLOW_UP, session_id }, { sessionId: 's1' })).toEqual(prefillAnswers(FOLLOW_UP));
+    expect(() => prefillAnswers({ ...FOLLOW_UP, session_id: 's2' }, { sessionId: 's1' })).toThrow();
+  });
   test.each([[null], [undefined], [{}], [[]], ['']])('an answer without data (%j) is a failure, not "nothing stored"', (data) => {
     expect(() => prefillAnswers(data)).toThrow();
   });

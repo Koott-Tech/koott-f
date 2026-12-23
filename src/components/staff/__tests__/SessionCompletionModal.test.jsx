@@ -257,12 +257,15 @@ describe('the pre-fill', () => {
     ['an API without the route (404)', () => Promise.reject(Object.assign(new Error('Not found'), { status: 404 }))],
     ['a lost connection', () => Promise.reject(new Error('Couldn’t reach the server.'))],
     ['an answer without data', () => Promise.resolve(null)],
+    ['an answer for another session', () => Promise.resolve({ ...FOLLOW_UP, session_id: 's2' })],
   ])('%s: says nothing was filled in, keeps what was typed, and the session can be completed', async (_, answer) => {
     psychologistApi.getCompletionPrefill.mockImplementation(answer);
     const { onSubmit } = show();
     fill('Main Concern', 'Typed first');
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/We couldn’t load this client’s details and earlier answers, so nothing was filled in/));
     expect(field('Main Concern')).toHaveValue('Typed first');
+    expect(field('Location')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Follow up' })).toHaveAttribute('aria-pressed', 'false');
     fillAll();
     await act(async () => { fireEvent.click(complete()); });
     expect(onSubmit).toHaveBeenCalledTimes(1);

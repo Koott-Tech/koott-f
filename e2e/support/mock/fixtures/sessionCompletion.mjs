@@ -41,11 +41,12 @@ const NO_CLIENT = { sex: null, pronouns: null, age: null, age_group: null, locat
 /** GET /psychologists/sessions/:id/completion-prefill → data, by session */
 export const PREFILL = {
   [MEERA.id]: {
+    session_id: MEERA.id,
     client: { ...NO_CLIENT, sex: 'Female', age_group: '25-34', location: 'Kochi' },
     previous: { session_id: '5e551052-0000-4000-8000-000000000009', date: '2026-12-01T05:30:00.000Z', intake: MEERA_INTAKE },
   },
-  [DEVAN.id]: { client: NO_CLIENT, previous: null },
-  [ANU.id]: { client: { ...NO_CLIENT, location: 'Thrissur' }, previous: null },
+  [DEVAN.id]: { session_id: DEVAN.id, client: NO_CLIENT, previous: null },
+  [ANU.id]: { session_id: ANU.id, client: { ...NO_CLIENT, location: 'Thrissur' }, previous: null },
 };
 
 /** Overrides (exact paths) that answer each session's pre-fill. */
