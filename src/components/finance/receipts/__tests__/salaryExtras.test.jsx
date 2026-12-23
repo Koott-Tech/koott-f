@@ -45,6 +45,8 @@ test('three can be added, named and removed; a fourth cannot', async () => {
   expect(screen.getByText('The certificate has no room for another')).toBeInTheDocument();
   fireEvent.click(add());
   expect(screen.getAllByLabelText(/^Extra earning \d: name$/)).toHaveLength(3);
+  // As long as the certificate has room for beside an amount.
+  screen.getAllByLabelText(/^Extra earning \d: name$/).forEach((field) => expect(field).toHaveAttribute('maxlength', '28'));
   fill(1, 'Festival bonus', '500');
   fill(2, 'Night shift', '1000');
   fireEvent.click(screen.getByRole('button', { name: 'Remove extra earning 1' }));

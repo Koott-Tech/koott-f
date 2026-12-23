@@ -10,15 +10,27 @@ import { fmtReceipt, payoutReceiptDateStr } from '@/lib/payoutReceipt';
 // Coordinates below are y_bottom = page_height - yMax_from_top
 
 /**
- * How many earnings of its own a certificate can have (`{ label, amount, custom: true }`; story
- * 5.3, production e56d3f4). The template prints the eight usual names; these go, name and amount,
- * in the space between the last of them (570) and the head of "Total Earnings" (594), where three
- * can still be read. Production drew them 17 points further left, outside the table, and lower.
+ * How many earnings of its own a certificate can have (`{ label, amount, custom: true }`; story 5.3).
+ * The template prints the eight usual names, with no room under them. With an extra one the whole
+ * Earnings list is drawn again: its panel's own colour over the printed names, then the eight names
+ * and the extras, one size, evenly spaced, ending clear of the Total bar. Eleven rows
+ * are as many as stay readable there.
  */
 export const MAX_EXTRA_EARNINGS = 3;
-const EXTRA_TOP = 569.5;
-const EXTRA_BOTTOM = 591.7;
-const NAME_X = 74; // where the printed names start
+/** The longest name the form takes; one of wide letters that would reach the amount is cut. */
+export const EXTRA_NAME_MAX = 28;
+/** What the template prints, in its order (SALARY_EARNING_LABELS are the same). */
+const PRINTED_NAMES = [
+  'Basic Pay', 'House Rent Allowance', 'Special Allowance', 'Travel Allowance',
+  'Performance Incentive', 'Overtime Pay', 'Variable Pay', 'Statutory Bonus',
+];
+// Points from the top of the page as it is seen. The template's page box starts 7.83 above 0, so
+// what is put at a height is seen that much lower; the rest of this file has it in its numbers.
+const PAGE_SHIFT = 7.83;
+const LIST = { left: 68, right: 273, top: 442, bottom: 590.5 }; // inside the Earnings panel, above the Total bar (591.4)
+const LIST_FIRST = 453.5; // the first row's baseline
+const LIST_LAST = 583.5; // the lowest the last one's can be
+const LIST_GAP = 16; // about the printed rows' own spacing, which nine rows still have
 
 export async function generateSalaryCertificatePDF(data) {
   const { PDFDocument, rgb, StandardFonts } = await import('pdf-lib');
@@ -70,17 +82,28 @@ export async function generateSalaryCertificatePDF(data) {
   put(data.paymentMode, 391, 377, { size: 9.2, maxWidth: 115 });
 
   const rowYs = [451, 468, 485, 502, 519, 536, 553, 570];
-  earnings.filter((row) => !row.custom).slice(0, 8).forEach((row, idx) => {
-    put(row.amount === '' ? '' : fmtSalary(row.amount), 260, rowYs[idx], { size: 9.5, align: 'right' });
-  });
-  const extras = earnings.filter((row) => row.custom).slice(0, MAX_EXTRA_EARNINGS);
-  const gap = Math.min(11.2, (EXTRA_BOTTOM - EXTRA_TOP) / Math.max(1, extras.length));
-  extras.forEach((row, idx) => {
-    const y = EXTRA_TOP + gap * (idx + 1);
-    const size = Math.min(9, gap - 0.4);
-    put(row.label, NAME_X, y, { size, maxWidth: 140 });
-    put(row.amount === '' ? '' : fmtSalary(row.amount), 260, y, { size, align: 'right' });
-  });
+  const usual = earnings.filter((row) => !row.custom).slice(0, 8);
+  // One added in the form and left empty is no earning.
+  const extras = earnings
+    .filter((row) => row.custom && (String(row.label ?? '').trim() || parseFloat(row.amount)))
+    .slice(0, MAX_EXTRA_EARNINGS);
+  if (!extras.length) {
+    usual.forEach((row, idx) => {
+      put(row.amount === '' ? '' : fmtSalary(row.amount), 260, rowYs[idx], { size: 9.5, align: 'right' });
+    });
+  } else {
+    page.drawRectangle({
+      x: LIST.left, y: PAGE_H - (LIST.bottom - PAGE_SHIFT), width: LIST.right - LIST.left, height: LIST.bottom - LIST.top, color: rgb(0.902, 0.9922, 0.8588),
+    });
+    const rows = [...PRINTED_NAMES.map((label, idx) => ({ label, amount: usual[idx]?.amount ?? '' })), ...extras];
+    const gap = Math.min(LIST_GAP, (LIST_LAST - LIST_FIRST) / (rows.length - 1));
+    rows.forEach((row, idx) => {
+      const y = LIST_FIRST - PAGE_SHIFT + gap * idx;
+      const amount = row.amount === '' ? '' : fmtSalary(row.amount);
+      put(row.label, 74.2, y, { size: 9, maxWidth: 260 - 74.2 - font.widthOfTextAtSize(amount, 9) - 8 });
+      put(amount, 260, y, { size: 9, align: 'right' });
+    });
+  }
   deductions.slice(0, 7).forEach((row, idx) => {
     put(row.amount === '' ? '' : fmtSalary(row.amount), 491, rowYs[idx], { size: 9.5, align: 'right' });
   });

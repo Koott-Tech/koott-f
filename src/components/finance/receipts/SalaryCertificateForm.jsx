@@ -15,7 +15,7 @@ import LoadError from '@/components/finance/LoadError';
 import { CARD_P, CARD_TITLE, INPUT, LABEL_CLASS, SUMMARY } from './receiptUi';
 import { fmtReceipt, payoutReceiptDateStr } from '@/lib/payoutReceipt';
 import { salaryEmployeeKey } from '@/lib/salaryCertificate';
-import { MAX_EXTRA_EARNINGS } from '@/lib/salaryCertificatePdf';
+import { EXTRA_NAME_MAX, MAX_EXTRA_EARNINGS } from '@/lib/salaryCertificatePdf';
 
 export default function SalaryCertificateForm({
   data,
@@ -234,6 +234,7 @@ export default function SalaryCertificateForm({
                 <input
                   className={`${INPUT} col-span-3`}
                   placeholder="Name of the earning"
+                  maxLength={EXTRA_NAME_MAX}
                   aria-label={`Extra earning ${idx - usualEarnings + 1}: name`}
                   value={row.label}
                   onChange={e => updateRow('earnings', idx, { label: e.target.value })}
