@@ -10,7 +10,7 @@ const P = {
 describe('toCard (the old card, condition pages)', () => {
   test('keeps the shape BookMalayaliPsychologists gave', () => {
     expect(toCard(P)).toEqual({
-      id: 't1', slug: 'meera-nair', pageSlug: 'meera-nair', name: 'Meera Nair', role: 'Clinical Psychologist', years: 9, price: 1500,
+      id: 't1', slug: 'meera-nair', pageSlug: 'meera-nair', name: 'Meera Nair', role: 'Clinical Psychologist', years: 9, bookable: true, price: 1500,
       languages: ['Malayalam', 'English'], experience: '9+ years of experience', priceFrom: 'Starting from INR1500', bio: 'Calm sessions.',
       modes: ['audio', 'video'], photo: '/a.webp', specialist: null, concerns: ['anxiety', 'stress-burnout', 'adhd'],
     });
@@ -75,4 +75,10 @@ describe('concern tags and card tags (D11.5)', () => {
     const panes = [{ id: 'expertise', options: OPTIONS }];
     expect(withConcernTags(cards, panes).map((c) => c.tags)).toEqual([['Old'], ['Trauma']]);
   });
+});
+
+test('a therapist who takes no bookings: no price on the card (story 2.4)', () => {
+  expect(toCard({ ...P, bookable: false })).toMatchObject({ bookable: false, price: 0 });
+  expect(toListCard({ ...P, bookable: false }).price).toBe(0);
+  expect(toListCard({ ...P, bookable: true })).toMatchObject({ bookable: true, price: 1500 });
 });

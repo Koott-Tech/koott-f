@@ -42,10 +42,12 @@ export function ResumeCard({ draft, slotState = 'ok', suggestion = null, dismiss
       </div>
       <dl className={styles.tiles}>
         <div className={styles.tile}><dt>Session type</dt><dd>{r.kindText}</dd></div>
-        <div className={styles.tile}>
-          <dt>Price</dt>
-          <dd>{r.priceText}{r.planLabel ? <span className={styles.sub}>{r.planLabel}</span> : null}</dd>
-        </div>
+        {r.priceText ? (
+          <div className={styles.tile}>
+            <dt>Price</dt>
+            <dd>{r.priceText}{r.planLabel ? <span className={styles.sub}>{r.planLabel}</span> : null}</dd>
+          </div>
+        ) : null}
         <div className={styles.tile}>
           <dt>Date</dt>
           <dd className={r.dateMarked ? mark : undefined}>{r.dateText}{r.next ? <span className={styles.sub}>Next slot</span> : null}</dd>

@@ -182,3 +182,11 @@ describe('the tag line under the name (D11.5)', () => {
     expect(count()).toBeGreaterThan(before);
   });
 });
+
+test('shown but taking no bookings: the words, and no Book now, price or next time (story 2.4)', () => {
+  const { container } = render(card({ therapist: { ...MEERA, bookable: false }, nextAt: '2026-12-09T05:00:00.000Z', slotsOnDay: 3 }));
+  expect(screen.getByText('Not taking new bookings')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Book now/ })).toBeNull();
+  expect(screen.getByRole('link', { name: 'View Profile' })).toHaveAttribute('href', '/service-page/meera-nair');
+  expect(container.textContent).not.toMatch(/₹|Per session|Next available/);
+});

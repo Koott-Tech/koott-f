@@ -342,6 +342,15 @@ describe('change therapist', () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
+  test('someone taking no bookings is listed, not offered (story 2.4)', async () => {
+    mockTherapists.mockResolvedValue({ data: { psychologists: [MEERA, { id: 'p6', name: 'Joseph Kurian', designation: 'Psychologist', bookable: false }, { id: 'p7', name: 'Devi Pillai', designation: 'Psychiatrist', bookable: true }] } });
+    await open(base, 'switch');
+    expect(within(dialog()).getByText('Joseph Kurian')).toBeInTheDocument();
+    expect(within(dialog()).getByText('Not taking new bookings')).toBeInTheDocument();
+    expect(within(dialog()).queryByRole('button', { name: /Joseph Kurian/ })).toBeNull();
+    expect(within(dialog()).getByRole('button', { name: /Devi Pillai/ })).toBeInTheDocument();
+  });
+
   test('with another therapist a consultation still asks for individual times', async () => {
     mockTherapists.mockResolvedValue(others);
     await open({ ...base, package: { package_type: 'psychiatry_15' } }, 'switch');

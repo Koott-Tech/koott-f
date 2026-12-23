@@ -14,6 +14,7 @@
 import { introOf } from '@/components/TherapistCard';
 import { profileSlug, therapistSlug } from '@/lib/therapistSlug';
 import { isChildTeen } from '@/lib/filters/childTeen';
+import { isBookable } from '@/lib/notBookable';
 import { qualificationsOf } from '@/lib/filters/qualifications';
 
 /**
@@ -32,14 +33,15 @@ export function toCard(p) {
     role: p.designation || '',
     // Numbers, not sentences: the card sets its own tiles ("7 yrs", "₹1,499").
     years,
-    price: Number(p.price) || 0,
+    bookable: isBookable(p),
+    price: (isBookable(p) && Number(p.price)) || 0,
     // Real languages once the therapist has them; the old hardcoded pair is
     // kept only as the fallback for a row that predates migration 0020.
     languages: Array.isArray(p.languages) && p.languages.length
       ? p.languages
       : ['Malayalam', 'English'],
     experience: years > 0 ? `${years}+ years of experience` : '',
-    priceFrom: p.price ? `Starting from INR${p.price}` : '',
+    priceFrom: isBookable(p) && p.price ? `Starting from INR${p.price}` : '',
     bio: introOf(p),
     modes: ['audio', 'video'],
     photo: p.cover_image_url || null,
@@ -70,7 +72,9 @@ export function toListCard(p) {
     photo: p.cover_image_url || p.profile_picture_url || null,
     voice: p.voice_intro_url || null,
     years: Number(p.experience_years) || 0,
-    price: Number(p.individual_session_price || p.price) || 0,
+    // Shown but switched off (koott-b `bookable: false`): no price, time or booking (story 2.4).
+    bookable: isBookable(p),
+    price: (isBookable(p) && Number(p.individual_session_price || p.price)) || 0,
     languages: Array.isArray(p.languages) && p.languages.length ? p.languages : ['Malayalam', 'English'],
     tags: tags.map(titleCase),
     // D11.5: the Concerns-list values (most central first, koott-b 0056) the card's

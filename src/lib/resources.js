@@ -125,7 +125,7 @@ export function videoGroupsOf(rows, detailsById) {
     const clips = videosOfDetails(d ? { ...row, ...d } : null);
     if (!clips.length) return null;
     const card = toListCard(row);
-    return { id: String(row.id), name: card.name, photo: card.photo, profileHref: profileHref(card), bookHref: bookHref(card), clips };
+    return { id: String(row.id), name: card.name, photo: card.photo, profileHref: profileHref(card), bookHref: card.bookable ? bookHref(card) : null, clips };
   }).filter(Boolean);
 }
 

@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { isApiError } from '@/lib/api/errors';
 import { publicApi } from '@/lib/api/public';
 import { availabilityApi } from '@/lib/api/client';
+import { NOT_TAKING, isBookable } from '@/lib/notBookable';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import HowItWorks from '@/components/features/ads/HowItWorks';
 import VideosShowcase from '@/components/features/ads/VideosShowcase';
@@ -1658,7 +1659,7 @@ export default function AdsLandingPage() {
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}>
                           <div
                             className="guide-video-card"
-                            onClick={() => handlePsychologistClick(psych)}
+                            onClick={isBookable(psych) ? () => handlePsychologistClick(psych) : undefined}
                           >
                         <div style={{ 
                           position: "absolute",
@@ -1773,9 +1774,9 @@ export default function AdsLandingPage() {
                               ));
                             })()}
                             {/* Price chip */}
-                            <span style={{ background: 'rgba(255,255,255,0.22)', color: '#fff', borderRadius: 16, padding: '0.05em 0.5em', fontWeight: 400, fontSize: '0.9rem', boxShadow: '0 2px 8px rgba(0,0,0,0.10)', backdropFilter: 'blur(0.5px)', WebkitBackdropFilter: 'blur(0.5px)', border: '1.5px solid rgba(255,255,255,0.18)' }}>
+                            {isBookable(psych) && <span style={{ background: 'rgba(255,255,255,0.22)', color: '#fff', borderRadius: 16, padding: '0.05em 0.5em', fontWeight: 400, fontSize: '0.9rem', boxShadow: '0 2px 8px rgba(0,0,0,0.10)', backdropFilter: 'blur(0.5px)', WebkitBackdropFilter: 'blur(0.5px)', border: '1.5px solid rgba(255,255,255,0.18)' }}>
                               {psych.price ? `₹${psych.price}` : (psych.individual_session_price ? `₹${psych.individual_session_price}` : '₹—')}
-                            </span>
+                            </span>}
                             {/* Experience chip */}
                             <span style={{
                               background: 'rgba(255,255,255,0.22)',
@@ -1840,6 +1841,7 @@ export default function AdsLandingPage() {
                           minHeight: '7.5rem' // Reserve space so cards with 1–2 availability lines + button align
                         }}>
                           {(() => {
+                            if (!isBookable(psych)) return NOT_TAKING;
                             const isLoading = loadingAvailability.has(psych.id);
                             const availability = doctorAvailability[psych.id];
                             
@@ -1920,7 +1922,7 @@ export default function AdsLandingPage() {
                             return 'No availability';
                           })()}
                           {/* Book Now Button */}
-                          <button
+                          {isBookable(psych) && <button
                             onClick={(e) => {
                               e.stopPropagation();
                               handlePsychologistClick(psych);
@@ -1957,7 +1959,7 @@ export default function AdsLandingPage() {
                             }}
                           >
                             Book Now
-                          </button>
+                          </button>}
                         </div>
                       </div>
                         </div>

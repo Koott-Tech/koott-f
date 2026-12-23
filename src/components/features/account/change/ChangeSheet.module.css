@@ -153,6 +153,10 @@
   cursor: pointer;
 }
 .therapist:hover { border-color: var(--color-k-border-brand); }
+.isOff,
+.isOff:hover { border-color: var(--color-k-border-default); cursor: default; }
+/* The words where "Choose" stands: on two lines on a narrow phone, never cut or wider than the sheet. */
+.isOff > .rowSub { max-width: 40%; white-space: normal; text-align: end; }
 .therapist:focus-visible {
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
   outline-offset: 2px;
@@ -166,6 +170,7 @@
 }
 .therapists {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-k-8);
 }
 

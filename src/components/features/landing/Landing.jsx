@@ -40,6 +40,7 @@ import { useFrameSession } from '@/components/site/useFrameSession';
 
 import { publicApi } from '@/lib/api/public';
 import { fetchTherapistOrder, applyTherapistOrder } from '@/lib/therapistOrder';
+import { isBookable } from '@/lib/notBookable';
 import { profileSlug, therapistSlug } from '@/lib/therapistSlug';
 import { TherapistCard } from '@/components/composites/TherapistCard';
 import { PlanCard } from '@/components/composites/PlanCard';
@@ -133,6 +134,7 @@ export default function Landing({ page }) {
       tags: Array.isArray(p.area_of_expertise) ? p.area_of_expertise : [],
       years: p.experience_years ?? p.experience ?? null,
       languages: Array.isArray(p.languages) ? p.languages : [],
+      bookable: isBookable(p),
       price: p.session_price ?? p.price ?? null,
     }));
     return order ? applyTherapistOrder(mapped, order) : mapped;

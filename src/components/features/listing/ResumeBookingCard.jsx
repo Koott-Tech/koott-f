@@ -18,6 +18,9 @@
 
 import { useEffect, useState } from 'react';
 import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/bookingDraft';
+import { hasSession } from '@/lib/api/session';
+import { loadBookingTherapist } from '@/lib/bookingData';
+import { isBookable } from '@/lib/notBookable';
 import { clientTimeZone, dayKey, fetchSlots, fromYmd, ymd } from '@/lib/sessionSlots';
 import SlotUnavailablePopup from '@/components/features/booking/SlotUnavailablePopup';
 
@@ -52,6 +55,9 @@ const Icon = ({ name }) => (
 /**
  * This browser's unfinished booking, whether its time still stands, and — when it
  * doesn't — the nearest free time to offer instead.
+ * The therapist may have left the public site, or take no bookings now (story 2.4): then
+ * the card has no price (`draft.closed`), and a signed-out visitor is not shown it once
+ * the therapist is gone (Continue would be a 404).
  * @returns {{ draft: object|null, slotState: 'ok'|'passed'|'taken', suggestion: object|null,
  *             dismiss: () => void, takeSuggestion: () => void }}
  */
@@ -64,12 +70,19 @@ export function useBookingDraft() {
     const d = loadDraft();
     setDraft(d);
     if (!d) return undefined;
+    let off = false;
+    const stop = () => { off = true; };
+    loadBookingTherapist(d.slug)
+      .then((t) => {
+        if (off || (t && isBookable(t))) return;
+        setDraft(t || hasSession() ? { ...d, closed: true } : null);
+      })
+      .catch(() => { /* can't tell: the booking page does */ });
     if (d.slotPassed) setSlotState('passed');
-    if (!d.therapistId || (!d.slotPassed && !d.slot?.startsAt)) return undefined;
+    if (!d.therapistId || (!d.slotPassed && !d.slot?.startsAt)) return stop;
 
     // Still free? Someone else may have booked it since. Look a week ahead so there is
     // something to suggest when that day is full.
-    let off = false;
     const tz = clientTimeZone();
     const anchor = d.slotPassed ? new Date().toISOString() : d.slot.startsAt;
     const fromKey = d.slotPassed ? ymd(new Date()) : dayKey(d.slot.startsAt, tz);
@@ -84,7 +97,7 @@ export function useBookingDraft() {
         setSuggestion(nearestFreeSlot(map, anchor, tz));
       })
       .catch(() => { /* can't tell — leave it as saved; the booking flow re-checks */ });
-    return () => { off = true; };
+    return stop;
   }, []);
 
   const dismiss = () => { clearDraft(); setDraft(null); };
@@ -126,7 +139,8 @@ export function resumeLines({ draft, slotState = 'ok', suggestion = null }) {
   const lost = slotState === 'passed' ? draft.previousSlot : draft.slot; // the time that no longer stands
   let dateText = draft.slot ? dateOf(draft.slot.startsAt) : '—';
   let timeText = draft.slot ? timeOf(draft.slot.startsAt) : '—';
-  const warn = slotState === 'passed' || slotState === 'taken';
+  // Nothing to choose with someone who takes no bookings: Continue says so.
+  const warn = !draft.closed && (slotState === 'passed' || slotState === 'taken');
   /* The held time is gone (it passed, or someone else took it). Rather than a red
      "No longer available", the card offers the therapist's next free slot in green —
      the popup behind "Choose a new time" confirms it. */
@@ -144,7 +158,7 @@ export function resumeLines({ draft, slotState = 'ok', suggestion = null }) {
     therapist: t,
     initials,
     kindText: KIND_LABEL[draft.kind] || '—',
-    priceText: draft.price != null ? inr(draft.price) : '—',
+    priceText: draft.closed ? '' : draft.price != null ? inr(draft.price) : '—',
     planLabel: draft.planLabel || '',
     dateText,
     timeText,
@@ -192,16 +206,18 @@ export default function ResumeBookingCard({
             <dt>Session type</dt>
             <dd><Icon name="video" /><span>{KIND_LABEL[draft.kind] || '—'}</span></dd>
           </div>
-          <div>
-            <dt>Price</dt>
-            <dd>
-              <Icon name="price" />
-              <span>
-                {draft.price != null ? inr(draft.price) : '—'}
-                {draft.planLabel && <span className="krb-sub">{draft.planLabel}</span>}
-              </span>
-            </dd>
-          </div>
+          {r.priceText && (
+            <div>
+              <dt>Price</dt>
+              <dd>
+                <Icon name="price" />
+                <span>
+                  {r.priceText}
+                  {draft.planLabel && <span className="krb-sub">{draft.planLabel}</span>}
+                </span>
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Date</dt>
             <dd className={next || slotState === 'passed' ? tone : ''}>

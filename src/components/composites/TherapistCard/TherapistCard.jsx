@@ -54,6 +54,7 @@ import { preload } from 'react-dom';
 import clsx from 'clsx';
 import { VoiceRing, useIntroAudio } from '../VoiceRing';
 import { AvailabilityLine } from '../AvailabilityLine';
+import { NOT_TAKING, isBookable } from '@/lib/notBookable';
 import { marqueeSpeed } from '@/lib/motion';
 import { marqueeCanSleep, notifyScreen, onScreenChange } from './marquee';
 import styles from './TherapistCard.module.css';
@@ -445,6 +446,8 @@ export function TherapistCard({
   const voice = t.voice || VOICE_PLACEHOLDER;
   const intro = useIntroAudio(voice, () => setPlaying(false));
   const langs = t.languages || [];
+  // Shown but taking no bookings (story 2.4): no price, no next time, no Book now.
+  const bookable = isBookable(t);
 
   /* The hint shows once per browser and stays until the visitor plays a voice note or
      closes it with ✕. It waits for the preloader to lift (body.loaded, or
@@ -580,22 +583,28 @@ export function TherapistCard({
             <span className={styles.statV}>{t.years ? `${t.years}+ yrs` : '—'}</span>
           </div>
           <LanguageTile langs={langs} />
-          <div className={styles.stat}>
-            <span className={styles.statL}>Per session</span>
-            <span className={styles.statV}>{t.price ? `₹${t.price.toLocaleString('en-IN')}` : '—'}</span>
-          </div>
+          {bookable && (
+            <div className={styles.stat}>
+              <span className={styles.statL}>Per session</span>
+              <span className={styles.statV}>{t.price ? `₹${t.price.toLocaleString('en-IN')}` : '—'}</span>
+            </div>
+          )}
         </div>
       </div>
 
       <i className={clsx(styles.rule, styles.isLow)} aria-hidden="true" />
 
       <div className={styles.avail}>
-        <AvailabilityLine nextAt={nextAt} slotsOnDay={slotsOnDay} />
-        <Link className={styles.book} href={bookHref}>
-          Book now
-          {/* The band of light (1.6's .km-loop-sheen on --km-dur-sheen; still with reduced motion). */}
-          <span className={clsx(styles.sheen, 'km-loop-sheen')} aria-hidden="true" />
-        </Link>
+        {bookable ? (
+          <>
+            <AvailabilityLine nextAt={nextAt} slotsOnDay={slotsOnDay} />
+            <Link className={styles.book} href={bookHref}>
+              Book now
+              {/* The band of light (1.6's .km-loop-sheen on --km-dur-sheen; still with reduced motion). */}
+              <span className={clsx(styles.sheen, 'km-loop-sheen')} aria-hidden="true" />
+            </Link>
+          </>
+        ) : <span className={styles.notTaking}>{NOT_TAKING}</span>}
       </div>
     </article>
   );

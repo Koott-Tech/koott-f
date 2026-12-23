@@ -216,6 +216,8 @@
   gap:clamp(6px, calc(6px + 6 * (100vw - 320px) / 82), 12px);
   padding:0 clamp(8px, calc(8px + 4 * (100vw - 320px) / 82), 12px) 12px;
 }
+/* A therapist taking no bookings: the profile's Book bar wording and type, on the row Book now holds. */
+.notTaking{display:flex;align-items:center;min-height:40px;font-size:16px;font-weight:600;line-height:24px;color:var(--color-k-text-primary);}
 .book{
   position:relative;overflow:hidden;flex:0 100000 auto;min-width:78px;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 clamp(14px, calc(14px + 6 * (100vw - 320px) / 82), 20px);
   border-radius:9999px;color:var(--k-lime-ink);white-space:nowrap;font-size:14px;font-weight:600;line-height:20px;border:1px solid var(--k-white-40);

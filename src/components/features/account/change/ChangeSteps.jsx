@@ -24,6 +24,7 @@ import { Icon } from '@/components/primitives/Icon';
 import { StatusPill } from '@/components/primitives/StatusPill';
 import { TextArea } from '@/components/primitives/TextArea';
 import { operationsWhatsappUrl, whatsappUrl } from '@/lib/contact';
+import { NOT_TAKING, isBookable } from '@/lib/notBookable';
 import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, PACK_REFUND_RULE, REFUND_RULE } from '@/lib/policy';
 import { nameOf } from '../shared';
 import {
@@ -250,8 +251,8 @@ export function ApprovalStep({ reason, note, onNote, busy, error, onBack, onSend
 /* ── change therapist: who instead ───────────────────────────────────────── */
 
 /**
- * The other therapists (the public list, as SwitchSheet read it). Every one is
- * "Choose": koott-b alone decides whether the switch is the team's (a package, or a
+ * The other therapists (the public list, as SwitchSheet read it). Every one who takes
+ * bookings is "Choose": koott-b alone decides whether the switch is the team's (a package, or a
  * therapist who costs more than was paid: 409 NEEDS_TEAM → the late step with its
  * words). SwitchSheet's own price check read `individual_session_price`, which the
  * public list does not carry (it sends `price`), so it never fired; that is kept.
@@ -274,13 +275,22 @@ export function SwitchList({ session, onPick }) {
         <div className={styles.therapists}>
           {list.map((p) => {
             const name = p.name || [p.first_name, p.last_name].filter(Boolean).join(' ');
-            return (
-              <button key={p.id} type="button" className={styles.therapist} onClick={() => onPick({ ...p, name })}>
+            const inner = (
+              <>
                 <Avatar name={name || '?'} src={p.cover_image_url || p.profile_picture_url || undefined} size={44} decorative />
                 <span className={styles.rowText}>
                   <span className={styles.rowTitle}>{name}</span>
                   <span className={styles.rowSub}>{p.designation || 'Therapist'}</span>
                 </span>
+              </>
+            );
+            // Shown on the site but taking no bookings (story 2.4): listed, not offered.
+            if (!isBookable(p)) {
+              return <div key={p.id} className={`${styles.therapist} ${styles.isOff}`}>{inner}<span className={styles.rowSub}>{NOT_TAKING}</span></div>;
+            }
+            return (
+              <button key={p.id} type="button" className={styles.therapist} onClick={() => onPick({ ...p, name })}>
+                {inner}
                 <span className={styles.go}>Choose</span>
               </button>
             );
