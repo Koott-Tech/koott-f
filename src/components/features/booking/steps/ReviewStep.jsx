@@ -4,7 +4,7 @@ import { AGREEMENT_PATH, REFUND_PATH } from '@/lib/wixPaths';
 import { Bill, PriceRow } from '@/components/composites/Bill';
 import { Icon } from '@/components/primitives/Icon';
 import { inr } from '@/lib/format';
-import { CANCEL_REFUND_LINE, RESCHEDULE_LINE, packValidityLine } from '@/lib/policy';
+import { CANCEL_REFUND_LINE, PACK_CANCEL_LINE, RESCHEDULE_LINE, packValidityLine } from '@/lib/policy';
 import { SESSION_MINUTES, timeLabel } from '@/lib/sessionSlots';
 import { MODE_LABEL, PLACE_LABEL, TYPE_TITLE } from '../constants';
 import { MODE_ICON } from './ModeStep';
@@ -138,7 +138,7 @@ export function ReviewStep({
       <div className={s.gtk}>
         <p className={s.gtkHead}>Good to know</p>
         <p className={s.gtkLine}>{RESCHEDULE_LINE}</p>
-        <p className={s.gtkLine}>{CANCEL_REFUND_LINE}</p>
+        <p className={s.gtkLine}>{pkgMode || sessions > 1 ? PACK_CANCEL_LINE : CANCEL_REFUND_LINE}</p>
         {!pkgMode && sessions > 1 && validity > 0 && <p className={s.gtkLine}>{packValidityLine(validity)}</p>}
         <p className={s.terms}>
           By paying you agree to the <a href="/terms-and-conditions" target="_blank" rel="noreferrer">Terms</a>,

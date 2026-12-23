@@ -24,10 +24,10 @@ import { Icon } from '@/components/primitives/Icon';
 import { StatusPill } from '@/components/primitives/StatusPill';
 import { TextArea } from '@/components/primitives/TextArea';
 import { operationsWhatsappUrl, whatsappUrl } from '@/lib/contact';
-import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, REFUND_RULE } from '@/lib/policy';
+import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, PACK_REFUND_RULE, REFUND_RULE } from '@/lib/policy';
 import { nameOf } from '../shared';
 import {
-  attendText, cancelLabel, hoursToStart, isAssessment, lateCopy, opsText, requestLabel, whenLine, withinChangeWindow,
+  attendText, cancelLabel, hoursToStart, isAssessment, isPackageSession, lateCopy, opsText, requestLabel, whenLine, withinChangeWindow,
 } from './changeRules';
 import styles from './ChangeSheet.module.css';
 
@@ -139,8 +139,8 @@ export function LateStep({ session, kind, reason, onSent, onClose }) {
 /* ── cancel this session ─────────────────────────────────────────────────── */
 
 /**
- * 24 hours or more before: cancelled at once and refunded automatically (koott-b
- * decides both and words the answer). Crossing into the window while the sheet is
+ * 24 hours or more before: cancelled at once and refunded automatically; for a session of a
+ * package staff decide on the refund (koott-b does both and words the answer). Crossing into the window while the sheet is
  * open, koott-b answers WITHIN_24H and the late step takes over (onLate).
  */
 export function CancelStep({ session, onDone, onLate, onClose }) {
@@ -150,6 +150,7 @@ export function CancelStep({ session, onDone, onLate, onClose }) {
   const h = hoursToStart(session);
   const early = h !== null && h >= CANCEL_WINDOW_HOURS;
   const requested = Boolean(session.cancel_request);
+  const pack = isPackageSession(session);
 
   const cancel = async () => {
     if (step === 'busy') return;
@@ -188,7 +189,7 @@ export function CancelStep({ session, onDone, onLate, onClose }) {
       <p className={styles.note}>To move it to another time instead, use Change date &amp; time.</p>
       <p className={styles.box}>
         <strong>Cancelling</strong>
-        <span>{CANCELLATION_RULE} It is cancelled at once and refunded automatically.</span>
+        <span>{CANCELLATION_RULE} {pack ? `It is cancelled at once. ${PACK_REFUND_RULE}` : 'It is cancelled at once and refunded automatically.'}</span>
         <span>Less than {CANCEL_WINDOW_HOURS} hours before: not refunded. You can send a request to our team or talk to us on WhatsApp.</span>
       </p>
       {err ? <p className={styles.error} role="alert">{err}</p> : null}
@@ -199,7 +200,7 @@ export function CancelStep({ session, onDone, onLate, onClose }) {
       ) : (
         <>
           <p className={styles.note}>{early
-            ? `Cancel this session? It is cancelled now. ${REFUND_RULE}`
+            ? `Cancel this session? It is cancelled now. ${pack ? PACK_REFUND_RULE : REFUND_RULE}`
             : `Your session is in less than ${CANCEL_WINDOW_HOURS} hours. Send a cancellation request to our team?`}</p>
           <div className={styles.pair}>
             <Button kind="secondary" size="lg" fullWidth isDisabled={step === 'busy'} onPress={() => setStep('view')}>Back</Button>

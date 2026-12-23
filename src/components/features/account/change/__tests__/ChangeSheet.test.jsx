@@ -135,7 +135,11 @@ describe('cancel', () => {
   ])('one session of a package, %s: koott-b\'s words only', async (_l, message, refund) => {
     api.cancelSession.mockResolvedValue({ success: true, message, data: { outcome: 'cancelled', refund, sessionId: 's1' } });
     await open({ ...base, price: 0, package_id: 'k1', package_group_id: 'g1', package: { package_type: 'package_3' } }, 'cancel');
+    const rule = 'This session is part of a pack, so our team decides on the refund.'; // and no promise of one
+    expect(dialog()).toHaveTextContent(`Free cancellation up to 24 hours before. It is cancelled at once. ${rule}`);
     await press('Cancel this session');
+    expect(dialog()).toHaveTextContent(`Cancel this session? It is cancelled now. ${rule}`);
+    expect(dialog()).not.toHaveTextContent(/refunded automatically|it comes back/);
     await press('Yes, cancel');
     expect(within(dialog()).getByRole('status')).toHaveTextContent(message);
     expect(screen.getByRole('status').closest('[data-change-step]').textContent).toBe(`${message}Close`);

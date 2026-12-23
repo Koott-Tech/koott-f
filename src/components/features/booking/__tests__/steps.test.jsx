@@ -6,7 +6,7 @@ import { ReviewStep, reviewDate, reviewTimes } from '../steps/ReviewStep';
 import { BookingForStep } from '../steps/BookingForStep';
 import { zoneById } from '@/lib/bookingZones';
 import { bookingBill } from '@/lib/bookingPrice';
-import { CANCEL_REFUND_LINE, RESCHEDULE_LINE } from '@/lib/policy';
+import { CANCEL_REFUND_LINE, PACK_CANCEL_LINE, RESCHEDULE_LINE } from '@/lib/policy';
 
 // 3:00 PM IST on Tue 8 Dec 2026 (the gate's day).
 const AT = '2026-12-08T09:30:00.000Z';
@@ -97,10 +97,20 @@ describe('ReviewStep', () => {
     expect(screen.queryByText('Govt. Taxes')).toBeNull();
     expect(screen.getByText('You saved ₹500 on this booking')).toBeTruthy();
     expect(screen.getByText(RESCHEDULE_LINE)).toBeTruthy();
-    expect(screen.getByText(CANCEL_REFUND_LINE)).toBeTruthy();
+    expect(screen.getByText(PACK_CANCEL_LINE)).toBeTruthy();
+    expect(screen.queryByText(CANCEL_REFUND_LINE)).toBeNull();
     expect(screen.getByText('Unused sessions in your pack stay valid for 90 days.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(props.onRemoveCoupon).toHaveBeenCalled();
+  });
+
+  it('promises a full refund for a single session only; a pack, bought now or before, promises none', () => {
+    const one = bookingBill({ price: 1500, unit: 1500, sessions: 1, tax: { mode: 'off', ratePercent: 0 } });
+    const { rerender } = render(<ReviewStep {...props} plan={{ id: 'i', session_count: 1, price: 1500 }} planName="Individual" bill={one} />);
+    expect(screen.getByText(CANCEL_REFUND_LINE)).toBeTruthy();
+    rerender(<ReviewStep {...props} bill={one} pkgMode={{ id: 'g1' }} />);
+    expect(screen.getByText(PACK_CANCEL_LINE)).toBeTruthy();
+    expect(screen.queryByText(CANCEL_REFUND_LINE)).toBeNull();
   });
 
   it('shows Govt. Taxes only when koott-b charges GST', () => {

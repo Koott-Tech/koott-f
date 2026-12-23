@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  CANCELLATION_RULE, CANCEL_REFUND_LINE, CANCEL_WINDOW_HOURS, REFUND_RULE, RESCHEDULE_LINE, packValidityLine,
+  CANCELLATION_RULE, CANCEL_REFUND_LINE, CANCEL_WINDOW_HOURS, PACK_CANCEL_LINE, PACK_REFUND_RULE, REFUND_RULE, RESCHEDULE_LINE, packValidityLine,
 } from '@/lib/policy';
 import {
   OPERATIONS_WHATSAPP, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DIGITS, SUPPORT_PHONE_INTL, SUPPORT_TEL, SUPPORT_WHATSAPP,
@@ -67,6 +67,11 @@ describe('lib/policy', () => {
     const copies = FILES.filter(({ file, text }) => file !== 'lib/policy.ts'
       && (/Reschedule free up to \d+ hours/.test(text) || /hours before for a full refund/.test(text)));
     expect(copies.map((f) => f.file)).toEqual([]);
+  });
+
+  test('one session of a pack: staff decide on the refund, so neither line promises one (story 5.8)', () => {
+    expect(PACK_CANCEL_LINE).toBe('Cancel a session up to 24 hours before. Our team decides on refunds for sessions in a pack.');
+    expect(PACK_REFUND_RULE).toBe('This session is part of a pack, so our team decides on the refund.');
   });
 
   test('no other copy of either sentence in src/, and no "48 hours"', () => {
