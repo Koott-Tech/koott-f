@@ -178,6 +178,7 @@ test('a salary certificate with three extra earnings', async ({ browser }, testI
     await page.getByLabel(`Extra earning ${i + 1}: amount`).fill(amount);
   }
   await expect(add).toBeDisabled();
+  await page.getByLabel('Employee Name').fill('Asha Varma');
 
   await page.getByRole('button', { name: 'Download PDF' }).click();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Confirm & Download' }).click()]);

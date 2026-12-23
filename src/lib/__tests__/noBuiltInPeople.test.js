@@ -95,7 +95,7 @@ function files(dir) {
 }
 const WATCHED = [
   ...files('src').filter((f) => /salar|receipt|payslip/i.test(f) && f !== SELF),
-  'e2e/finance-daily-calls.spec.mjs', 'e2e/support/staffDailyData.mjs',
+  'e2e/finance-daily-calls.spec.mjs', 'e2e/admin-daily-tools.spec.mjs', 'e2e/support/staffDailyData.mjs',
 ];
 
 test('no salary or receipt file holds a person, or an address outside example.com and Koott\'s own', () => {
