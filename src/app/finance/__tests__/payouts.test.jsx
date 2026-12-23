@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 // Story 5.5, criteria 3, 4 and 8: the payouts page on made-up rows.
 import '@testing-library/jest-dom';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FinancePayouts from '@/app/finance/payouts/page';
 import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
@@ -179,6 +179,20 @@ test('the dialog cannot be confirmed when the sessions could not be read', async
   db.failDetail = false;
   await u.click(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(dialogPay()).toBeEnabled());
+});
+
+test('trying again in the dialog reads the dates it was opened with, also when the page’s have changed', async () => {
+  const u = await open(user());
+  db.failDetail = true;
+  await menu(u, 'Gauri Test', /Mark as Paid/);
+  await screen.findByRole('alert');
+  fireEvent.click(screen.getByText('Quarter')); // behind the dialog
+  db.failDetail = false;
+  await u.click(screen.getByRole('button', { name: 'Try again' }));
+  await waitFor(() => expect(dialogPay()).toBeEnabled());
+  const dates = calls.filter(([, q]) => q.psychologistId === 'p1').map(([, { dateFrom, dateTo }]) => ({ dateFrom, dateTo }));
+  expect(dates).toHaveLength(2);
+  expect(dates[1]).toEqual(dates[0]);
 });
 
 test('a second tap sends nothing', async () => {

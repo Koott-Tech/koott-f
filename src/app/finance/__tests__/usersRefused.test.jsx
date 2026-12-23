@@ -3,6 +3,7 @@
 // and nobody is signed out. A sign-in that is no longer valid still ends. Real request code, made-up fetch.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import FinanceUsersPage from '@/app/finance/users/page';
+import { adminApi } from '@/lib/api/staff';
 import { storeAuthData } from '@/lib/api/session';
 
 jest.mock('../../../contexts/NotificationContext', () => ({ useNotification: () => ({ showError: jest.fn(), showSuccess: jest.fn() }) }));
@@ -43,6 +44,12 @@ test('adding a user is refused: koott-b’s words in the form, still signed in',
   await waitFor(() => expect(global.fetch.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(true));
   expect(await screen.findByText('Insufficient permissions')).toBeTruthy();
   expect(screen.getByPlaceholderText('John').value).toBe('Made');
+  expect(signedIn()).toBe(true);
+});
+
+test('changing a user is refused: koott-b’s words, still signed in', async () => {
+  global.fetch = jest.fn(async () => reply(403, REFUSED));
+  await expect(adminApi.updateUser('u1', { first_name: 'Made' })).rejects.toMatchObject({ status: 403, message: 'Insufficient permissions' });
   expect(signedIn()).toBe(true);
 });
 

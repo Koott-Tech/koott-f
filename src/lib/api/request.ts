@@ -59,7 +59,7 @@ export interface RequestOptions {
   /** Console noise on failure ('app' only). */
   silent?: boolean;
   profile?: Profile;
-  /** 'app': a 403 here is an answer to show ("Cannot delete superadmin user"), not a lost session. koott-b's 403 "Invalid token" still is one. */
+  /** 'app': a 403 here is an answer to show ("Cannot delete superadmin user"), not a lost session. (koott-b answers a bad token with 401; its rare 403 "Invalid token" ends the session too.) */
   refusal403?: boolean;
   /** 'staff': resolve to the whole body instead of `data`. */
   whole?: boolean;

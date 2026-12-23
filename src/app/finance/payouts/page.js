@@ -836,7 +836,7 @@ export default function FinancePayouts() {
                     {markError}
                   </div>
                 )}
-                {markReadError && <LoadError className="mb-4" message={markReadError} onRetry={() => readForMarking(payoutToMark)} />}
+                {markReadError && <LoadError className="mb-4" message={markReadError} onRetry={() => readForMarking(payoutToMark, markPeriod)} />}
                 <div className="flex flex-wrap gap-3 justify-end">
                   <Button variant="secondary"
                     onClick={handleCancelMarkAsPaid} disabled={marking}>
