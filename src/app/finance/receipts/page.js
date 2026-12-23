@@ -58,6 +58,15 @@ const saveSessionTypes = (updated) => {
   localStorage.setItem('koott_payout_receipt_session_types', JSON.stringify(updated));
 };
 
+/** What a receipt says about its recipient: all of it theirs, never the last one's. */
+const recipientFields = (recipient) => ({
+  name: recipient.name || '',
+  email: recipient.email || '',
+  recipientEmail: recipient.email || '',
+  designation: recipient.designation || '',
+  location: recipient.location || 'Calicut, India',
+});
+
 /** Empty rows to fill in by hand. */
 const noReceiptRows = () => Array.from({ length: 4 }, () => ({ type: '', number: '', unitPrice: '', amount: '' }));
 
@@ -287,11 +296,12 @@ export default function ReceiptsPage() {
     setEmailSent(false);
     setSalaryCertificateData(prev => ({
       ...prev,
-      employeeName: selected.name || prev.employeeName,
-      employeeContact: selected.email || prev.employeeContact,
-      recipientEmail: selected.email || prev.recipientEmail,
+      // All of it is this person's: what they have none of is empty, never the last person's.
+      employeeName: selected.name || '',
+      employeeContact: selected.email || '',
+      recipientEmail: selected.email || '',
       employeeId: selected.employeeId || '',
-      employeeLocation: selected.location || '',
+      employeeLocation: selected.location || 'Calicut, India',
       designation: selected.designation || '',
     }));
   }, [savedEmployees]);
@@ -310,11 +320,7 @@ export default function ReceiptsPage() {
       setAutofillingSessions(true);
       setPayoutReceiptData(prev => ({
         ...prev,
-        name: recipient.name || prev.name,
-        email: recipient.email || prev.email,
-        recipientEmail: recipient.email || prev.recipientEmail,
-        designation: recipient.designation || prev.designation,
-        location: recipient.location || prev.location,
+        ...recipientFields(recipient),
         payoutPendingCap: '',
         rows: noReceiptRows(), // the example rows are not this therapist's sessions
       }));
@@ -353,11 +359,7 @@ export default function ReceiptsPage() {
     setPayoutReceiptData(prev => {
       const next = {
         ...prev,
-        name: recipient.name || prev.name,
-        email: recipient.email || prev.email,
-        recipientEmail: recipient.email || prev.recipientEmail,
-        designation: recipient.designation || prev.designation,
-        location: recipient.location || prev.location,
+        ...recipientFields(recipient),
         ...(Array.isArray(autoRows) ? {
           rows: autoRows.length ? autoRows : noReceiptRows(),
           payoutPendingCap,

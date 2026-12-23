@@ -138,3 +138,40 @@ test('a draft kept before this story still opens', async () => {
   expect(screen.getByLabelText('Employee Name')).toHaveValue('Biju Nair');
   expect(screen.getByLabelText('Basic Pay')).toHaveValue(21000);
 });
+
+test('choosing another person leaves nothing of the one before', async () => {
+  mockApi.getSalaryEmployees = answer([ASHA, { id: 'r2', employeeId: 'T-002', name: 'Biju Nair', email: null }]);
+  mockApi.sendReceiptEmail = jest.fn(async () => ({ success: true }));
+  await open();
+  const choose = (key) => fireEvent.change(screen.getByLabelText('Saved Employee'), { target: { value: key } });
+  choose('t-001');
+  expect(screen.getByLabelText('Email for sending')).toHaveValue('asha@example.com');
+  choose('t-002');
+  const shown = Object.fromEntries(['Employee Name', 'Employee ID', 'Employee Contact', 'Email for sending', 'Designation', 'Employee Location'].map((l) => [l, screen.getByLabelText(l).value]));
+  expect(shown).toEqual({
+    'Employee Name': 'Biju Nair', 'Employee ID': 'T-002', 'Employee Contact': '', 'Email for sending': '', Designation: '', 'Employee Location': 'Calicut, India',
+  });
+  await press('Email');
+  expect(window.alert).toHaveBeenCalledWith('Select or enter a valid recipient email first.');
+  expect(mockApi.sendReceiptEmail).not.toHaveBeenCalled();
+  await press('Download PDF');
+  await press('Confirm & Download');
+  expect(JSON.stringify(mockPdf.mock.calls[0][0])).not.toMatch(/asha|Kochi|Care manager/i);
+});
+
+test('the payout receipt: a saved recipient has nothing of the therapist chosen before', async () => {
+  mockApi.getPsychologists = async () => ({ success: true, data: { psychologists: [{ id: 'p1', first_name: 'Asha', last_name: 'Varma', email: 'asha@example.com', designation: 'Clinical psychologist', location: 'Kochi, India' }] } });
+  writeReceiptItem(RECEIPT_KEYS.receiptRecipients, [{ name: 'Biju Nair', email: 'biju@example.com' }]);
+  render(<ReceiptsPage />);
+  fireEvent.click(await screen.findByRole('button', { name: /Payout Receipt - 2026/ }));
+  await act(async () => {});
+  const choose = (email) => act(async () => { fireEvent.change(screen.getByLabelText('Therapist / saved email'), { target: { value: email } }); });
+  await choose('asha@example.com');
+  expect(screen.getByLabelText('Location')).toHaveValue('Kochi, India');
+  expect(screen.getByDisplayValue('Clinical psychologist')).toBeInTheDocument();
+  await choose('biju@example.com');
+  expect(screen.getByLabelText('Email')).toHaveValue('biju@example.com');
+  expect(screen.getByDisplayValue('Biju Nair')).toBeInTheDocument();
+  expect(screen.getByLabelText('Location')).toHaveValue('Calicut, India');
+  expect(screen.queryByDisplayValue('Clinical psychologist')).toBeNull();
+});
