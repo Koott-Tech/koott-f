@@ -165,6 +165,44 @@ describe('completing', () => {
   });
 });
 
+describe('a tap outside the window', () => {
+  const tapOutside = (container) => fireEvent.click(container.querySelector('[aria-hidden="true"].absolute.inset-0'));
+
+  test.each([
+    ['a text', () => fill('Main Concern', 'Typed')],
+    ['a choice', () => fireEvent.click(screen.getByRole('button', { name: 'New' }))],
+    ['a pre-filled answer changed', () => fill('Location', 'Thrissur')],
+    ['a pre-filled answer emptied', () => fill('Location', '')],
+    ['a file', () => fireEvent.change(screen.getByLabelText('Attach file'), { target: { files: [new File(['x'], 'a.pdf')] } })],
+  ])('is ignored after %s, and so is Escape; Go Back and the close button still close', async (_, change) => {
+    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    psychologistApi.uploadAttachment.mockResolvedValue({ success: true, url: '/x', filename: 'a.pdf' });
+    const { container, onClose } = show();
+    await waitFor(() => expect(field('Location')).toHaveValue('Kochi'));
+    await act(async () => { change(); });
+    tapOutside(container);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  test('closes a form that holds only pre-filled answers, and the assessments form as today', async () => {
+    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    const { container, onClose, unmount } = show();
+    await waitFor(() => expect(field('Location')).toHaveValue('Kochi'));
+    tapOutside(container);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+    const old = show({ askQuestions: false });
+    fireEvent.change(screen.getByLabelText(/^Message to operation/), { target: { value: 'x' } });
+    tapOutside(old.container);
+    expect(old.onClose).toHaveBeenCalledTimes(1);
+    await act(async () => {});
+  });
+});
+
 describe('the pre-fill', () => {
   test('a follow-up opens filled in; what is about this session stays empty; each can be changed', async () => {
     psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);

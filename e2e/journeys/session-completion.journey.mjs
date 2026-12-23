@@ -72,6 +72,8 @@ test('the therapist’s form: filled in for a follow-up, empty for a first sessi
   await test.step('a save that fails says so and keeps everything; the next one sends the answers', async () => {
     await text(/Main Concern/).fill('Sleep is better, work stress');
     await text(/To Operation/).fill('Please book the next one');
+    await page.mouse.click(5, 5); // beside the window: nothing typed is thrown away
+    await expect(text(/To Operation/)).toHaveValue('Please book the next one');
     overrides[`POST /psychologists/sessions/${MEERA.id}/complete`] = (ctx) => ctx.raw(500, { success: false, message: 'Please try again.' });
     await complete.click();
     await expect(form.getByRole('alert')).toContainText('Everything you typed is still here.');

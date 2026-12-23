@@ -65,6 +65,7 @@ function CompletionWindow({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    typed.current.add("attachments");
     setIsUploading(true);
     setUploadError("");
 
@@ -138,8 +139,13 @@ function CompletionWindow({
     el.focus({ preventScroll: true });
   }, [focusOn, idOf]);
 
-  // What the therapist answered, or emptied again: the pre-fill leaves these alone.
+  // What the therapist answered, or emptied again: the pre-fill leaves these alone, and a tap
+  // beside the window does not close it over them (the form is long, a stray tap is easy).
   const typed = useRef(new Set());
+  const handleTapOutside = () => {
+    if (isSubmitting || (askQuestions && typed.current.size > 0)) return;
+    onClose();
+  };
 
   const handleInputChange = (field, value) => {
     typed.current.add(field);
@@ -322,7 +328,7 @@ function CompletionWindow({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 transition duration-300">
-      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={isSubmitting ? undefined : onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={handleTapOutside} aria-hidden="true" />
       <div
         ref={windowRef}
         role="dialog"
