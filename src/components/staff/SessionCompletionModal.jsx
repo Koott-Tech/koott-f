@@ -1,27 +1,62 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { FocusScope } from "react-aria";
 import { X, FileText, Calendar, Loader2, User, AlertCircle, Lock, Unlock, Eye, EyeOff, Paperclip, Trash2 } from "lucide-react";
 import { psychologistApi } from "@/lib/api/staff";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
+import {
+  EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
+  completionAnswers, isCoupleSession, missingAnswers, prefillAnswers, prefillNote,
+} from "@/lib/sessionCompletionAnswers";
+import CompletionQuestions, { FieldError, FieldLabel, PrefillNote, TextBox } from "./CompletionQuestions";
 
-export default function SessionCompletionModal({
-  isOpen,
+/** The session's day as the date field takes it (the UTC day), or "". */
+function scheduledDay(session) {
+  const d = session?.scheduled_date ? new Date(session.scheduled_date) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toISOString().split("T")[0] : "";
+}
+
+/**
+ * The Complete Session window. Each opening, and each session, is a new form: nothing typed,
+ * filled in, uploaded or unlocked for one client can reach another client's form, however
+ * late its answer comes.
+ */
+export default function SessionCompletionModal({ isOpen, ...props }) {
+  if (!isOpen) return null;
+  return (
+    // Tab stays in the window, and focus goes back to the button that opened it.
+    <FocusScope contain restoreFocus>
+      <CompletionWindow key={props.session?.id ?? "none"} {...props} />
+    </FocusScope>
+  );
+}
+
+function CompletionWindow({
   onClose,
   session,
   onSubmit,
   wide = false,
   /** When true (e.g. admin), summary, report, and private notes are optional */
   fieldsOptional = false,
+  /**
+   * Ask the questions of story 5.2 and fill in what is known. onSubmit then also gets
+   * `answers`, ready to send. Off for assessment sessions, which have no place to keep them.
+   */
+  askQuestions = false,
 }) {
-  const [formData, setFormData] = useState({
+  const formId = useId();
+  const titleId = useId();
+  const idOf = useCallback((field) => `${formId}-${field}`, [formId]);
+  const couple = askQuestions && isCoupleSession(session);
+
+  const [formData, setFormData] = useState(() => ({
+    ...EMPTY_ANSWERS,
     summary: "",
     report: "",
     summary_notes: "",
-    completion_date: "",
-    message_to_operations: "",
-    client_opening_statement: "",
+    completion_date: scheduledDay(session),
     attachments: [],
-  });
+  }));
 
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -74,63 +109,84 @@ export default function SessionCompletionModal({
   const [unlockSubmitting, setUnlockSubmitting] = useState(false);
   const [showUnlockPasswordPlain, setShowUnlockPasswordPlain] = useState(false);
 
-  // Default completion_date when session changes
+  // Check if a password is set
   useEffect(() => {
-    if (session && session.scheduled_date) {
-      const scheduledDate = new Date(session.scheduled_date);
-      const formattedDate = scheduledDate.toISOString().split("T")[0];
-      setFormData((prev) => ({
-        ...prev,
-        completion_date: prev.completion_date || formattedDate,
-      }));
-    }
-  }, [session]);
+    if (fieldsOptional) return undefined;
+    let open = true;
+    psychologistApi.getPrivateNotePasswordStatus()
+      .then((r) => { if (open) setHasPassword(!!r?.data?.hasPassword); })
+      .catch(() => { if (open) setHasPassword(false); });
+    return () => { open = false; };
+  }, [fieldsOptional]);
 
-  // Reset lock state when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      setPrivateUnlocked(false);
-      setShowUnlockPrompt(false);
-      setUnlockPassword("");
-      setUnlockError("");
-    }
-  }, [isOpen]);
-
-  // Check if password is set when modal opens
-  useEffect(() => {
-    if (isOpen && !fieldsOptional) {
-      psychologistApi.getPrivateNotePasswordStatus()
-        .then((r) => setHasPassword(!!r?.data?.hasPassword))
-        .catch(() => setHasPassword(false));
-    }
-  }, [isOpen, fieldsOptional]);
+  // Keyboard and screen reader start in the window.
+  const windowRef = useRef(null);
+  useEffect(() => { windowRef.current?.focus({ preventScroll: true }); }, []);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
+  const [saveError, setSaveError] = useState("");
+  const sending = useRef(false);
+
+  // Focus goes to a field by its name once the page shows its new state: after Complete,
+  // to the first unanswered question, with its error beside it.
+  const [focusOn, setFocusOn] = useState(null);
+  useEffect(() => {
+    const el = focusOn && document.getElementById(idOf(focusOn.field));
+    if (!el) return;
+    el.scrollIntoView?.({ block: "center" });
+    el.focus({ preventScroll: true });
+  }, [focusOn, idOf]);
+
+  // What the therapist answered, or emptied again: the pre-fill leaves these alone.
+  const typed = useRef(new Set());
 
   const handleInputChange = (field, value) => {
+    typed.current.add(field);
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
 
+  // The client's details and, for a follow-up, this therapist's last answers. The form can be
+  // used, and sent, while this loads and when it fails.
+  const [note, setNote] = useState(askQuestions ? { tone: "loading", text: PREFILL_LOADING } : null);
+  const sessionId = session?.id;
+  useEffect(() => {
+    if (!askQuestions || !sessionId) return undefined;
+    let open = true;
+    psychologistApi.getCompletionPrefill(sessionId)
+      .then((data) => {
+        if (!open) return;
+        const answers = prefillAnswers(data, { couple });
+        const kept = new Set(typed.current);
+        const filled = Object.fromEntries(Object.entries(answers).filter(([field]) => !kept.has(field)));
+        setFormData((prev) => ({ ...prev, ...filled }));
+        setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !(field in filled))));
+        setNote(prefillNote({ data, answers, typed: kept, couple }));
+      })
+      .catch(() => { if (open) setNote({ tone: "failed", text: PREFILL_FAILED }); });
+    return () => { open = false; };
+  }, [askQuestions, sessionId, couple]);
+
   const validateForm = () => {
-    const newErrors = {};
-    if (fieldsOptional) {
-      setErrors(newErrors);
-      return true;
-    }
+    let missing = {};
+    if (askQuestions) missing = missingAnswers(formData, { couple });
     // "Message to operations" is required
-    if (!formData.message_to_operations.trim()) newErrors.message_to_operations = "Required";
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    else if (!fieldsOptional && !formData.message_to_operations.trim()) missing = { message_to_operations: "Required" };
+    setErrors(missing);
+    const [first] = Object.keys(missing);
+    if (first) setFocusOn({ field: first });
+    return !first;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (sending.current || !validateForm()) return;
+    sending.current = true;
     setIsSubmitting(true);
+    setSaveError("");
     try {
       // Build final formatted report text
       const finalReportText = [
@@ -144,43 +200,24 @@ export default function SessionCompletionModal({
 
       await onSubmit({
         ...formData,
+        ...(askQuestions && { answers: completionAnswers(formData, { couple }) }),
         // Private notes go only from an unlocked form (story 11.1); locked, none are sent
         // and koott-b keeps the ones it has.
         summary_notes: privateUnlocked || fieldsOptional ? formData.summary_notes : undefined,
         report: finalReportText
       });
-      setFormData({
-        summary: "",
-        report: "",
-        summary_notes: "",
-        completion_date: session?.scheduled_date ? new Date(session.scheduled_date).toISOString().split("T")[0] : "",
-        message_to_operations: "",
-        client_opening_statement: "",
-        attachments: [],
-      });
-      setPrivateUnlocked(false);
       onClose();
     } catch (error) {
-      console.error("Error submitting session completion:", error);
+      // Only the message is shown and nothing is logged: the error may carry what was typed.
+      setSaveError(error?.message || "Something went wrong.");
+      setFocusOn({ field: "complete" }); // the button, which lost focus while it was off
     } finally {
+      sending.current = false;
       setIsSubmitting(false);
     }
   };
 
-  const handleClose = () => {
-    setFormData({
-      summary: "",
-      report: "",
-      summary_notes: "",
-      completion_date: session?.scheduled_date ? new Date(session.scheduled_date).toISOString().split("T")[0] : "",
-      message_to_operations: "",
-      client_opening_statement: "",
-      attachments: [],
-    });
-    setErrors({});
-    setPrivateUnlocked(false);
-    onClose();
-  };
+  const form = { id: idOf, values: formData, errors, disabled: isSubmitting, onChange: handleInputChange };
 
   const handleUnlockSubmit = async (e) => {
     e?.preventDefault();
@@ -199,6 +236,7 @@ export default function SessionCompletionModal({
       } else {
         if (r.notes) setFormData((prev) => ({ ...prev, summary_notes: prev.summary_notes || r.notes }));
         setPrivateUnlocked(true);
+        setFocusOn({ field: "summary_notes" }); // the prompt that had focus is gone
         setShowUnlockPrompt(false);
         setUnlockPassword("");
       }
@@ -209,8 +247,6 @@ export default function SessionCompletionModal({
     }
   };
 
-  if (!isOpen) return null;
-
   const formatSessionTime = () => {
     if (!session?.scheduled_time) return "";
     const [hours, minutes] = session.scheduled_time.split(":");
@@ -220,10 +256,81 @@ export default function SessionCompletionModal({
     return `${displayHour}:${minutes || "00"} ${ampm}`;
   };
 
+  const summaryField = (
+    <div className="space-y-2">
+      <div className="flex flex-col gap-1">
+        <FieldLabel form={form} field="summary" optional={!fieldsOptional}>Visible to Client</FieldLabel>
+        <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-md self-start">Will be sent to client via WhatsApp</span>
+      </div>
+      <TextBox form={form} field="summary" placeholder="Warm summary the client will receive…" />
+    </div>
+  );
+
+  const reportField = (
+    <div className="space-y-2">
+      <div className="flex flex-col gap-1">
+        <FieldLabel form={form} field="report" optional>Message to other therapist</FieldLabel>
+        {/* Beside "Visible to Client": lines the two boxes up */}
+        {!askQuestions && <span className="text-[10px] px-2 py-0.5 border border-transparent self-start opacity-0 pointer-events-none select-none" aria-hidden="true">Spacer</span>}
+      </div>
+      <TextBox form={form} field="report" placeholder="Observations and clinical notes for other therapists..." />
+    </div>
+  );
+
+  const attachments = (
+    <div className="mt-2 space-y-2">
+      <div className="flex items-center gap-3">
+        <label className="relative flex focus-within:ring-2 focus-within:ring-(--window-green) items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors shadow-sm">
+          <Paperclip className="h-3.5 w-3.5 text-slate-500" />
+          Attach file
+          <input
+            type="file"
+            onChange={handleFileUpload}
+            disabled={isUploading || isSubmitting}
+            className="sr-only"
+          />
+        </label>
+        {isUploading && (
+          <span className="text-xs text-slate-500 flex items-center gap-1">
+            <Loader2 className="h-3 w-3 animate-spin text-[#025545]" />
+            Uploading...
+          </span>
+        )}
+      </div>
+      {uploadError && <p role="alert" className="text-xs text-rose-500">{uploadError}</p>}
+
+      {/* List of Attachments */}
+      {formData.attachments && formData.attachments.length > 0 && (
+        <div className="space-y-1 pt-1">
+          {formData.attachments.map((att, idx) => (
+            <div key={idx} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+              <span className="font-medium text-slate-700 truncate max-w-[200px]" title={att.filename}>{att.filename}</span>
+              <button
+                type="button"
+                onClick={() => handleRemoveAttachment(idx)}
+                aria-label={`Remove ${att.filename}`}
+                className="p-1 text-slate-400 hover:text-rose-500 rounded-md transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 transition duration-300">
-      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={isSubmitting ? undefined : handleClose} aria-hidden="true" />
-      <div className={`relative w-full max-h-[90vh] flex flex-col rounded-3xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-white/20 overflow-hidden ${wide ? "max-w-4xl" : "max-w-2xl"}`}>
+      <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={isSubmitting ? undefined : onClose} aria-hidden="true" />
+      <div
+        ref={windowRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={`relative w-full max-h-[90dvh] flex flex-col rounded-3xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-white/20 overflow-hidden outline-none [--window-green:#025545] ${wide ? "max-w-4xl" : "max-w-2xl"}`}
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-8 py-5 border-b border-slate-100 bg-gradient-to-r from-[#025545] to-[#189e4f] flex-shrink-0">
           <div className="flex items-center gap-4">
@@ -231,13 +338,13 @@ export default function SessionCompletionModal({
               <FileText className="h-6 w-6" />
             </div>
             <div>
-              <div className="text-lg font-bold text-white tracking-tight leading-tight" role="heading" aria-level={1}>Complete Session</div>
+              <div className="text-lg font-bold text-white tracking-tight leading-tight" id={titleId} role="heading" aria-level={1}>Complete Session</div>
               <p className="text-xs text-white/70 mt-1 font-medium">
                 {fieldsOptional ? "Review details and mark as finished." : "Submit session summary and findings"}
               </p>
             </div>
           </div>
-          <button type="button" onClick={handleClose} className="p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition" disabled={isSubmitting} aria-label="Close">
+          <button type="button" onClick={onClose} className="p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition" disabled={isSubmitting} aria-label="Close">
             <X className="h-6 w-6" />
           </button>
         </div>
@@ -260,129 +367,44 @@ export default function SessionCompletionModal({
             </div>
           )}
           <form id="session-completion-form" onSubmit={handleSubmit} className="px-8 py-6 space-y-6">
-            {/* Summary + Report side-by-side */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Public Summary */}
-              <div className="space-y-2">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.05em]">
-                    Visible to Client {!fieldsOptional && <span className="text-slate-400 ml-1 normal-case font-medium">(optional)</span>}
-                  </label>
-                  <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-md self-start">Will be sent to client via WhatsApp</span>
+            {askQuestions ? (
+              <>
+                <PrefillNote note={note} />
+                <CompletionQuestions form={form} couple={couple} />
+                {summaryField}
+                {reportField}
+                <div className="space-y-2">
+                  <FieldLabel form={form} field="message_to_operations" required>{OPERATIONS_LABEL}</FieldLabel>
+                  <TextBox form={form} field="message_to_operations" required placeholder={OPERATIONS_PLACEHOLDER} />
+                  <FieldError form={form} field="message_to_operations" />
+                  {attachments}
                 </div>
-                <textarea
-                  value={formData.summary}
-                  onChange={(e) => handleInputChange("summary", e.target.value)}
-                  placeholder="Warm summary the client will receive…"
-                  className={`w-full h-24 px-3 py-2.5 border rounded-xl resize-none text-sm transition duration-200 focus:outline-none shadow-sm ${
-                    errors.summary
-                      ? "border-rose-500 ring-4 ring-rose-500/10"
-                      : "border-slate-200 focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10"
-                  }`}
-                  disabled={isSubmitting}
-                />
-                {errors.summary && <p className="text-xs font-semibold text-rose-500 flex items-center gap-1.5"><AlertCircle className="h-3.5 w-3.5" />{errors.summary}</p>}
-              </div>
-
-              {/* Message to other therapist */}
-              <div className="space-y-2">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.05em]">
-                    Message to other therapist <span className="text-slate-400 ml-1 normal-case font-medium">(optional)</span>
-                  </label>
-                  <span className="text-[10px] px-2 py-0.5 border border-transparent self-start opacity-0 pointer-events-none select-none">Spacer</span>
+              </>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {summaryField}
+                  {reportField}
                 </div>
-                <textarea
-                  value={formData.report}
-                  onChange={(e) => handleInputChange("report", e.target.value)}
-                  placeholder="Observations and clinical notes for other therapists..."
-                  className="w-full h-24 px-3 py-2.5 border border-slate-200 rounded-xl resize-none text-sm focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10 transition duration-200 focus:outline-none shadow-sm"
-                  disabled={isSubmitting}
-                />
-              </div>
-            </div>
-
-            {/* Client Opening Statement + Message to Operation side-by-side */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Client Opening Statement */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.05em]">
-                  Client Opening Statement <span className="text-slate-400 ml-1 normal-case font-medium">(optional)</span>
-                </label>
-                <textarea
-                  value={formData.client_opening_statement}
-                  onChange={(e) => handleInputChange("client_opening_statement", e.target.value)}
-                  placeholder="Client's opening statement or description of issue..."
-                  className="w-full h-24 px-3 py-2.5 border border-slate-200 rounded-xl resize-none text-sm focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10 transition duration-200 focus:outline-none shadow-sm"
-                  disabled={isSubmitting}
-                />
-              </div>
-
-              {/* Message to operation */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.05em]">
-                  Message to operation {!fieldsOptional && <span className="text-rose-500 ml-1">*</span>}
-                </label>
-                <textarea
-                  value={formData.message_to_operations}
-                  onChange={(e) => handleInputChange("message_to_operations", e.target.value)}
-                  placeholder="Message regarding booking, payments, or scheduling issues..."
-                  className={`w-full h-24 px-3 py-2.5 border rounded-xl resize-none text-sm transition duration-200 focus:outline-none shadow-sm ${
-                    errors.message_to_operations
-                      ? "border-rose-500 ring-4 ring-rose-500/10"
-                      : "border-slate-200 focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10"
-                  }`}
-                  disabled={isSubmitting}
-                />
-                {errors.message_to_operations && <p className="text-xs font-semibold text-rose-500 flex items-center gap-1.5"><AlertCircle className="h-3.5 w-3.5" />{errors.message_to_operations}</p>}
-
-                {/* File Upload Attachment */}
-                <div className="mt-2 space-y-2">
-                  <div className="flex items-center gap-3">
-                    <label className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors shadow-sm">
-                      <Paperclip className="h-3.5 w-3.5 text-slate-500" />
-                      Attach file
-                      <input
-                        type="file"
-                        onChange={handleFileUpload}
-                        disabled={isUploading || isSubmitting}
-                        className="hidden"
-                      />
-                    </label>
-                    {isUploading && (
-                      <span className="text-xs text-slate-500 flex items-center gap-1">
-                        <Loader2 className="h-3 w-3 animate-spin text-[#025545]" />
-                        Uploading...
-                      </span>
-                    )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-2">
+                    <FieldLabel form={form} field="client_opening_statement" optional>Client Opening Statement</FieldLabel>
+                    <TextBox form={form} field="client_opening_statement" placeholder="Client's opening statement or description of issue..." />
                   </div>
-                  {uploadError && <p className="text-xs text-rose-500">{uploadError}</p>}
-
-                  {/* List of Attachments */}
-                  {formData.attachments && formData.attachments.length > 0 && (
-                    <div className="space-y-1 pt-1">
-                      {formData.attachments.map((att, idx) => (
-                        <div key={idx} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs">
-                          <span className="font-medium text-slate-700 truncate max-w-[200px]" title={att.filename}>{att.filename}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAttachment(idx)}
-                            className="p-1 text-slate-400 hover:text-rose-500 rounded-md transition-colors"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div className="space-y-2">
+                    <FieldLabel form={form} field="message_to_operations" required={!fieldsOptional}>Message to operation</FieldLabel>
+                    <TextBox form={form} field="message_to_operations" required={!fieldsOptional} placeholder="Message regarding booking, payments, or scheduling issues..." />
+                    <FieldError form={form} field="message_to_operations" />
+                    {attachments}
+                  </div>
                 </div>
-              </div>
-            </div>
+              </>
+            )}
 
             {/* Private Notes — full width below, password-locked */}
             <div className="space-y-2">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.05em] flex items-center gap-1.5">
+                <label htmlFor={idOf("summary_notes")} className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.05em] flex items-center gap-1.5">
                   Therapist Notes — Only Visible to You <span className="text-slate-400 ml-1 normal-case font-medium">(optional)</span>
                 </label>
                 {!fieldsOptional && hasPassword === false && (
@@ -432,6 +454,7 @@ export default function SessionCompletionModal({
                   </>
                 )}
                 <textarea
+                  id={idOf("summary_notes")}
                   value={formData.summary_notes}
                   onChange={(e) => handleInputChange("summary_notes", e.target.value)}
                   placeholder={privateUnlocked || fieldsOptional ? "Private clinical observations only you can read…" : ""}
@@ -450,12 +473,13 @@ export default function SessionCompletionModal({
             {/* Completion date */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.05em]">
+                <label htmlFor={idOf("completion_date")} className="text-[11px] font-bold text-slate-700 uppercase tracking-[0.05em]">
                   Actual Completion Date <span className="text-rose-500 ml-1">*</span>
                 </label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
                   <input
+                    id={idOf("completion_date")}
                     type="date"
                     value={formData.completion_date}
                     onChange={(e) => handleInputChange("completion_date", e.target.value)}
@@ -469,13 +493,20 @@ export default function SessionCompletionModal({
           </form>
         </div>
 
+        {saveError && (
+          <p role="alert" className="flex-shrink-0 border-t border-rose-100 bg-rose-50 px-8 py-3 text-xs font-semibold text-rose-700">
+            The session was not completed: {saveError} Everything you typed is still here.
+          </p>
+        )}
+
         {/* Footer */}
         <div className="flex items-center justify-end gap-4 px-8 py-5 border-t border-slate-100 bg-slate-50/50 flex-shrink-0">
-          <button type="button" onClick={handleClose} className="px-5 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition" disabled={isSubmitting}>
+          <button type="button" onClick={onClose} className="px-5 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition" disabled={isSubmitting}>
             Go Back
           </button>
           <button
             type="button"
+            id={idOf("complete")}
             onClick={handleSubmit}
             disabled={isSubmitting}
             className="px-6 py-2 text-sm font-bold text-white bg-gradient-to-r from-[#025545] to-[#189e4f] hover:shadow-lg rounded-xl transition disabled:opacity-50 flex items-center gap-2"
@@ -498,6 +529,7 @@ export default function SessionCompletionModal({
                     value={unlockPassword}
                     onChange={(e) => setUnlockPassword(e.target.value)}
                     placeholder="Password"
+                    aria-label="Password"
                     className="w-full px-3 py-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-[#025545] focus:ring-2 focus:ring-[#025545]/10"
                   />
                   <button type="button" onClick={() => setShowUnlockPasswordPlain((v) => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700" tabIndex={-1}>

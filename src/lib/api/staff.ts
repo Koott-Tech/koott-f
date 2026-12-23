@@ -54,7 +54,22 @@ export const psychologistApi = {
     });
   },
 
-  // Complete session with summary, report, and notes
+  /**
+   * What the completion form can fill in for this session: the client's details and this
+   * therapist's last answers about them (story 5.2). Resolves { client, previous }.
+   * The form works without it, so a failure must cost nothing: no sign-out on a 403
+   * (requestWithoutSignOut), given up after 15 s, and never kept in the browser's cache.
+   */
+  async getCompletionPrefill(sessionId) {
+    const body = await requestWithoutSignOut(
+      `/psychologists/sessions/${encodeURIComponent(sessionId)}/completion-prefill`,
+      { timeout: 15000, cache: 'no-store' },
+    );
+    return body?.data ?? null;
+  },
+
+  // Complete session with summary, report, and notes, and the answers of
+  // lib/sessionCompletionAnswers (story 5.2)
   async completeSession(sessionId, sessionData) {
     return apiRequest(`/psychologists/sessions/${sessionId}/complete`, {
       method: 'POST',
@@ -272,7 +287,9 @@ export const psychologistApi = {
  */
 async function requestWithoutSignOut(
   endpoint: string,
-  { method = 'GET', body, fallbackMessage }: { method?: string; body?: unknown; fallbackMessage?: (status: number) => string } = {},
+  { method = 'GET', body, fallbackMessage, timeout, cache }: {
+    method?: string; body?: unknown; fallbackMessage?: (status: number) => string; timeout?: number; cache?: RequestCache;
+  } = {},
 ): Promise<any> {
   let response: Response;
   try {
@@ -281,6 +298,8 @@ async function requestWithoutSignOut(
       method,
       headers: { Accept: 'application/json' },
       json: body !== undefined,
+      timeout,
+      cache,
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
   } catch {

@@ -1,0 +1,172 @@
+/**
+ * The questions a completed session is asked (story 5.2), in both completion forms: the
+ * therapist's window (components/staff/SessionCompletionModal) and the admin's drawer
+ * (components/admin/bookings/forms/CompleteSessionForm). Words, choices, order and which
+ * answers a therapist must give are production's (koott-frontend SessionCompletionModal).
+ * The answers go to the therapist's sheet, so a choice is sent exactly as it is written here.
+ *
+ *   isCoupleSession(session)        two people came, so the partner's details are asked too
+ *   missingAnswers(values, opts)    { field: message } for the therapist's required answers,
+ *                                   in the order of the form
+ *   completionAnswers(values, opts) what is sent: known fields only, trimmed, none empty
+ *   prefillAnswers(data, opts)      GET …/completion-prefill → the values it can fill in
+ *   prefillNote(...)                what the form says about it
+ *   withStoredChoice(options, v)    the choices, plus a stored value that is not one of them
+ */
+
+export const CLIENT_STATUSES = ['New', 'Follow up', 'Resumed after a pause'];
+export const CONCERN_DURATIONS = ['Less than 3 months', '3-6 months', '6-12 months', '1+ year'];
+export const AWARENESS_LEVELS = ['Very aware', 'Somewhat aware', 'Not much aware'];
+export const TRIED_BEFORE = ['Yes', 'No'];
+export const AGE_GROUPS = ['Under 18', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'];
+export const GENDERS = ['Male', 'Female'];
+
+/** The client's status: the one question no one has to answer. */
+export const STATUS_LABEL = 'Client';
+export const OPERATIONS_LABEL = 'To Operation';
+export const OPERATIONS_PLACEHOLDER = 'Anything the team should action — follow-up call, booking, payment…';
+
+/**
+ * The intake questions with the numbers of the therapists' own list. 4 (Session Type) is
+ * not asked: it is set at booking.
+ */
+export const INTAKE_QUESTIONS = [
+  { n: 5, field: 'condition', label: 'Main Concern' },
+  { n: 6, field: 'concern_duration', label: 'How long has the client been experiencing this concern?', options: CONCERN_DURATIONS },
+  { n: 7, field: 'therapy_trigger', label: 'What made them seek therapy at this point?' },
+  { n: 8, field: 'therapy_awareness', label: 'How aware were they about therapy before starting?', options: AWARENESS_LEVELS },
+  { n: 9, field: 'tried_therapy_before', label: 'Have they tried therapy before?', options: TRIED_BEFORE },
+  { n: 10, field: 'therapy_hesitation', label: 'What is one common thought, fear, or hesitation they had about seeking therapy?' },
+  { n: 11, field: 'client_opening_statement', label: 'Opening Statement' },
+];
+
+/** The details asked for a person; the field is `client_…` or `partner_…`. */
+export const PERSON_QUESTIONS = [
+  { name: 'age_group', label: 'Age Group', options: AGE_GROUPS, placeholder: 'Select age group' },
+  { name: 'sex', label: 'Gender', options: GENDERS, placeholder: 'Select gender' },
+  { name: 'location', label: 'Location', placeholder: 'City, state or country' },
+];
+
+/** The people whose details are asked: the client, and in a couple session the partner. */
+export const peopleAsked = (couple) => (couple
+  ? [{ prefix: 'client', heading: 'Person 1' }, { prefix: 'partner', heading: 'Person 2' }]
+  : [{ prefix: 'client', heading: null }]);
+
+const INTAKE_FIELDS = INTAKE_QUESTIONS.map((q) => q.field);
+const detailFields = (couple) => peopleAsked(couple).flatMap(({ prefix }) => PERSON_QUESTIONS.map((q) => `${prefix}_${q.name}`));
+
+/** Every answer, unanswered. */
+export const EMPTY_ANSWERS = Object.freeze(Object.fromEntries(
+  ['client_status', ...detailFields(true), ...INTAKE_FIELDS, 'message_to_operations'].map((f) => [f, '']),
+));
+
+const textOf = (v) => (v === null || v === undefined ? '' : String(v).trim());
+
+/** "couple", a couple package, or an old booking's "Cpl x 3". */
+export const isCoupleSession = (session) => [
+  session?.session_type, session?.type, session?.package?.package_type, session?.wix_payload?.bookingType,
+].some((t) => /couple|cpl/i.test(String(t || '')));
+
+export function missingAnswers(values, { couple = false } = {}) {
+  const missing = {};
+  const need = (field, message) => { if (!textOf(values?.[field])) missing[field] = message; };
+  for (const field of detailFields(couple)) need(field, 'Required');
+  for (const { field, options } of INTAKE_QUESTIONS) need(field, options ? 'Pick one' : 'Required');
+  need('message_to_operations', 'Required');
+  return missing;
+}
+
+/** An empty answer is left out: sent as '' it could blank one that is already stored. */
+export function completionAnswers(values, { couple = false } = {}) {
+  const out = {};
+  for (const field of ['client_status', ...detailFields(couple), ...INTAKE_FIELDS, 'message_to_operations']) {
+    const answer = textOf(values?.[field]);
+    if (answer) out[field] = answer;
+  }
+  return out;
+}
+
+const CHOICES = Object.fromEntries([
+  ...INTAKE_QUESTIONS.filter((q) => q.options).map((q) => [q.field, q.options]),
+  ...['client', 'partner'].flatMap((p) => PERSON_QUESTIONS.filter((q) => q.options).map((q) => [`${p}_${q.name}`, q.options])),
+]);
+
+/** A stored value as the form's own choice where only the case differs ("female"). */
+function asChoice(field, value) {
+  const text = textOf(value);
+  return CHOICES[field]?.find((o) => o.toLowerCase() === text.toLowerCase()) ?? text;
+}
+
+/**
+ * The values the pre-fill can put in the form; never the summary, the messages or the
+ * private notes, which are about this session. Throws on an answer without data (an old API,
+ * a half answer), so that it counts as not loaded and not as "nothing stored".
+ */
+export function prefillAnswers(data, { couple = false } = {}) {
+  if (!data || typeof data !== 'object' || !('client' in data) || !('previous' in data)) throw new Error('No pre-fill in the answer');
+  const { client, previous } = data;
+  const answers = {};
+  const put = (field, value) => { const v = asChoice(field, value); if (v) answers[field] = v; };
+  // client_sex ← client.sex; partner_sex ← client.partner_sex
+  for (const field of detailFields(couple)) put(field, client?.[field.replace(/^client_/, '')]);
+  if (previous) {
+    answers.client_status = 'Follow up';
+    for (const field of INTAKE_FIELDS) put(field, previous.intake?.[field]);
+  }
+  return answers;
+}
+
+/** "4 Jan 2027", the day in India (a completion's time is stored in UTC); '' when unreadable. */
+function dayInIndia(value) {
+  const d = value ? new Date(value) : null;
+  if (!d || Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+}
+
+export const PREFILL_LOADING = 'Fetching client details…';
+export const PREFILL_FAILED = 'We couldn’t load this client’s details and earlier answers, so nothing was filled in. Please fill them in yourself; anything you have typed is kept.';
+
+/**
+ * What the form says once the pre-fill is in: only what it really filled in.
+ *   data     the pre-fill's data
+ *   answers  prefillAnswers(data)
+ *   typed    fields the therapist had already answered, which are kept
+ * Returns { tone: 'filled' | 'empty', text }, or null when there is nothing to say.
+ */
+export function prefillNote({ data, answers, typed = new Set(), couple = false }) {
+  const { previous } = data;
+  const group = (fields) => {
+    const filled = fields.filter((f) => answers[f] && !typed.has(f));
+    return { any: filled.length > 0, all: fields.every((f) => answers[f] || typed.has(f)) };
+  };
+  const details = group(detailFields(couple));
+  const intake = group(INTAKE_FIELDS);
+  const intakeStored = INTAKE_FIELDS.some((f) => answers[f]);
+  const stored = intakeStored || detailFields(couple).some((f) => answers[f]);
+
+  if (!previous) {
+    if (!details.any) return null;
+    return { tone: 'filled', text: `${details.all ? 'Client' : 'Some client'} details are filled in from the client record. Check them, and fill in the rest.` };
+  }
+  if (!stored) {
+    return {
+      tone: 'empty',
+      text: 'Follow-up client — no details were saved in earlier sessions, so there is nothing to fill in yet. Please fill them in this time; they will be filled in automatically from the next session.',
+    };
+  }
+  if (!details.any && !intake.any) return { tone: 'filled', text: 'Follow-up session — what you had already typed is kept, and nothing else was filled in.' };
+
+  const what = [
+    details.any && `${details.all ? '' : 'some '}client details`,
+    intake.any && `${intake.all ? '' : 'some '}intake answers`,
+  ].filter(Boolean).join(' and ');
+  const day = dayInIndia(previous.date);
+  const from = intake.any ? `your last session${day ? ` on ${day}` : ''}` : 'the client record';
+  let rest = '';
+  if (!intakeStored) rest = ' The intake answers were not saved in earlier sessions, so please fill them in this time.';
+  else if (!details.all || !intake.all) rest = ' Please fill in the rest.';
+  return { tone: 'filled', text: `Follow-up session — ${what} are filled in from ${from}. Check them and edit anything that has changed.${rest}` };
+}
+
+/** A stored value the choices do not have ("Prefer not to say") stays visible and selected. */
+export const withStoredChoice = (options, value) => (!value || options.includes(value) ? options : [...options, value]);

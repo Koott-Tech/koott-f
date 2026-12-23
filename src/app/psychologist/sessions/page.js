@@ -74,6 +74,7 @@ const ACTIVE_SESSION_STATUSES = new Set([
   'reschedule_requested',
   'upcoming',
 ]);
+const isAssessmentSession = (s) => s?.session_type === 'assessment' || s?.type === 'assessment';
 const CLOSED_SESSION_STATUSES = new Set(['completed', 'cancelled', 'no_show', 'noshow']);
 
 function parseTherapistReport(text) {
@@ -304,15 +305,18 @@ export default function PsychologistSessions() {
     }
   };
 
+  // The Complete Session window shows a failure itself and stays open: setting this page's
+  // error would put the message in the page's place, and everything typed would be gone.
   const handleCompleteSession = async (sessionId, sessionData) => {
     try {
-      setError(null);
       setCompletingSessions(prev => new Set(prev).add(sessionId));
       
       // Map the form data from SessionCompletionModal to backend expected format
       const mappedData = {
         summary: sessionData.summary?.trim?.() || '',
         report: sessionData.report?.trim?.() || '',
+        // The answers to the form's questions, without the empty ones (story 5.2).
+        ...sessionData.answers,
       };
       // Private notes go only when the form had them unlocked (story 11.1): with none,
       // koott-b keeps what it has.
@@ -332,14 +336,12 @@ export default function PsychologistSessions() {
       showSuccess('Session completed successfully!');
       setTimeout(() => setSuccessMessage(null), 3000);
       
-      // Reload sessions to update the UI
-      await loadSessions();
+      // Reload sessions to update the UI. Not awaited: the window closes first, so it is
+      // not drawn again, empty, for the session that was just completed.
+      loadSessions();
     } catch (err) {
-      console.error('Error completing session:', err);
-      // Not setError: it takes the page's place, and with it the form and what was typed in it.
-      showError(`Failed to complete session: ${err.message}`, 'Completion Error');
-      readAgainIfChanged(err);
-      throw err; // Re-throw to let the modal handle the error
+      readAgainIfChanged(err); // the window shows the message itself
+      throw err;
     } finally {
       setCompletingSessions(prev => {
         const newSet = new Set(prev);
@@ -996,6 +998,8 @@ export default function PsychologistSessions() {
           setSelectedCompleteSession(null);
         }}
         onSubmit={(formData) => handleCompleteSession(selectedCompleteSession?.id, formData)}
+        // An assessment session (its own table) has no columns for the answers.
+        askQuestions={!isAssessmentSession(selectedCompleteSession)}
         wide
       />
 
