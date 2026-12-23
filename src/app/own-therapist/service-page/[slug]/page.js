@@ -16,7 +16,12 @@ import { therapistMetadata } from '@/lib/therapistSeo';
 export const dynamic = 'force-dynamic';
 
 /** Once per request (React's cache lives no longer), for the title and the page. */
-const readOwn = cache(async (slug) => ownTherapist(requestSession(await cookies()), decodeURIComponent(slug)));
+const readOwn = cache(async (slug) => {
+  const therapist = await ownTherapist(requestSession(await cookies()), decodeURIComponent(slug));
+  // koott-b answered the proxy a moment ago and cannot now: the site's error screen, not a 404.
+  if (therapist === undefined) throw new Error('koott-b could not say whose therapist this is');
+  return therapist;
+});
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;

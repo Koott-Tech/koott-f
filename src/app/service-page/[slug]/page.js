@@ -48,7 +48,7 @@ async function therapistOrRedirect(slug) {
   throw new Error(`Therapist data unavailable for /service-page/${slug}`);
 }
 
-const EXTRAS_CACHE = { revalidate: 60 };
+const EXTRAS_CACHE = { revalidate: 60, timeout: 5000 };
 
 /**
  * What the profile would otherwise fetch after it mounts: `details` (the

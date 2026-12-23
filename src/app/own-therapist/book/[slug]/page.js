@@ -19,6 +19,8 @@ export const metadata = { robots: { index: false, follow: false } };
 export default async function OwnTherapistBooking({ params, searchParams }) {
   const [{ slug }, query, jar] = await Promise.all([params, searchParams, cookies()]);
   const therapist = await ownTherapist(requestSession(jar), decodeURIComponent(slug));
+  // koott-b answered the proxy a moment ago and cannot now: the site's error screen, not a 404.
+  if (therapist === undefined) throw new Error('koott-b could not say whose therapist this is');
   if (!therapist) notFound();
   const held = typeof query.package === 'string' ? query.package : null;
   return <BookingFlow slug={slug} ownTherapist={therapist} ownPackage={held} />;

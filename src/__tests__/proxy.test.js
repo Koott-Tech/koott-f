@@ -6,7 +6,7 @@
 import { NextRequest } from 'next/server';
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
 import { config, proxy } from '@/proxy';
-import { forgetPublicSlugs } from '@/lib/ownTherapistRoute';
+import { LIST_FOR_MS, forgetPublicSlugs } from '@/lib/ownTherapistRoute';
 import { STAFF_LOGIN, UNAVAILABLE_TEXT, staffGate } from '@/lib/staffGate';
 import { PORTAL_ROLES, mayOpenPortal, staffDestination, staffPortalOf } from '@/lib/staffRoles';
 import { TIMEOUT_MS, sessionRole } from '@/lib/api/staffSession';
@@ -78,92 +78,143 @@ describe('the matcher: staff portals and a therapist\'s pages', () => {
 
 describe('a therapist\'s page (story 2.4)', () => {
   const COOKIE = 'koott_session=asha; ph_id=visitor';
-  const publicList = [200, { success: true, data: { psychologists: [{ id: 't1', first_name: 'Meera', last_name: 'Nair', slug: 'meera-nair' }] } }];
+  const publicList = [200, { success: true, data: { psychologists: [{ id: 't1', first_name: 'Meera', last_name: 'Nair', slug: 'meera-n' }] } }];
   const nobody = [404, { success: false, error: 'Psychologist not found' }];
-  const hers = [200, { success: true, data: { psychologist: { id: 't7', first_name: 'Devika', last_name: 'Raman', bookable: false, can_use_paid: true } } }];
-  /** koott-b answering the public list, /clients/therapists/:key with `own`, and by-slug. */
-  const answers = (list, own, bySlug = nobody) => {
+  const own = (shown) => [200, { success: true, data: { psychologist: { id: 't7', shown_on_site: shown, bookable: shown, can_use_paid: true } } }];
+  const NEVER = new Promise(() => {});
+  /** koott-b answering the public list, and /clients/therapists/:key with `mine`. */
+  const answers = (list, mine) => {
     global.fetch = jest.fn((url, init = {}) => {
       calls.push({ url: String(url), init });
-      const answer = String(url).includes('/clients/therapists/') ? own : String(url).includes('/by-slug/') ? bySlug : list;
+      const answer = String(url).includes('/clients/therapists/') ? mine : list;
+      if (answer === NEVER) return NEVER;
       if (answer instanceof Error) return Promise.reject(answer);
       return Promise.resolve(new Response(JSON.stringify(answer[1]), { status: answer[0], headers: { 'Content-Type': 'application/json' } }));
     });
   };
-  const askedOwn = () => calls.filter((c) => c.url.includes('/clients/therapists/'));
+  const settle = () => new Promise((r) => { setImmediate(r); });
+  /** This process has read the list. */
+  const withList = async (mine) => {
+    answers(publicList, mine);
+    await proxy(get('/book/someone', { cookie: COOKIE }));
+    await settle();
+    calls = [];
+  };
   const rewrite = (res) => res.headers.get('x-middleware-rewrite');
+  const isKeptPage = (res) => { expect(res.headers.get('x-middleware-next')).toBe('1'); expect(rewrite(res)).toBeNull(); };
   beforeEach(() => forgetPublicSlugs());
 
-  const NOT_FOUND = `${SITE}/own-therapist`; // no page: the site's own 404
+  it.each(['book', 'service-page'])('/%s, signed out: the public page for every name, and koott-b is asked nothing', async (page) => {
+    answers(NEVER, NEVER);
+    for (const slug of ['meera-nair', 'devika-raman', 'nobody-at-all']) {
+      expect(unstable_doesMiddlewareMatch({ config, url: `/${page}/${slug}` })).toBe(true);
+      const res = await proxy(get(`/${page}/${slug}`));
+      isKeptPage(res);
+      expect(res.headers.get('cache-control')).toBeNull();
+    }
+    expect(calls).toHaveLength(0);
+  });
 
-  it('someone on the public list: the public page for everybody, and koott-b is not asked whose they are', async () => {
-    answers(publicList, hers);
+  it('a query never reaches the kept page: the public page is drawn for that request', async () => {
+    await withList(nobody);
     for (const cookie of [undefined, COOKIE]) {
-      for (const path of ['/book/meera-nair', '/book/Meera-Nair?package=cp-1', '/service-page/meera-nair']) {
-        expect(unstable_doesMiddlewareMatch({ config, url: path })).toBe(true);
-        const res = await proxy(get(path, { cookie }));
-        expect(res.headers.get('x-middleware-next')).toBe('1');
-        expect(rewrite(res)).toBeNull();
+      for (const path of ['/book/meera-nair?package=cp-1', '/service-page/meera-n?utm_source=x', '/book/devika-raman?resume=1']) {
+        expect(rewrite(await proxy(get(path, { cookie })))).toBe(`${SITE}/therapist-with-query${path}`);
       }
     }
-    expect(calls).toHaveLength(1); // the list
+    // The router's own mark is not the visitor's.
+    isKeptPage(await proxy(get('/book/meera-nair?_rsc=abc12')));
+  });
+
+  it('that page has no address of its own', async () => {
+    expect(unstable_doesMiddlewareMatch({ config, url: '/therapist-with-query/book/meera-nair' })).toBe(true);
+    const res = await proxy(get('/therapist-with-query/book/meera-nair?type=couple'));
+    expect(res.status).toBe(308);
+    expect(res.headers.get('location')).toBe(`${SITE}/book/meera-nair?type=couple`);
+  });
+
+  it('signed in, a name on the list (stored address or name): the public page, and koott-b is not asked', async () => {
+    await withList(own(false));
+    for (const path of ['/book/meera-nair', '/book/Meera-Nair', '/service-page/meera-n']) {
+      const res = await proxy(get(path, { cookie: COOKIE }));
+      isKeptPage(res);
+      expect(res.headers.get('cache-control')).toBeNull();
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it('an old list is used as it is, and read again behind the request, once at a time; a failed read keeps it', async () => {
+    await withList(nobody);
+    const later = Date.now() + LIST_FOR_MS;
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+    try {
+      answers(new Error('down'), NEVER);
+      isKeptPage(await proxy(get('/book/meera-nair', { cookie: COOKIE })));
+      await settle();
+      answers(NEVER, NEVER);
+      calls = [];
+      isKeptPage(await proxy(get('/book/meera-nair', { cookie: COOKIE })));
+      isKeptPage(await proxy(get('/book/meera-nair', { cookie: COOKIE })));
+      expect(calls.map((c) => c.url)).toEqual([`${INTERNAL}/public/psychologists`]);
+      expect(new Headers(calls[0].init.headers).get('cookie')).toBeNull(); // read as anybody
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('no list yet: nobody waits for it, koott-b is asked about the name; someone the site shows has the public page', async () => {
+    answers(NEVER, own(true));
+    const res = await proxy(get('/book/meera-nair', { cookie: COOKIE }));
+    isKeptPage(res);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
   });
 
   it.each(['book', 'service-page'])('/%s: their own client gets the private page, kept nowhere; koott-b sees only the session cookie', async (page) => {
-    answers(publicList, hers);
+    await withList(own(false));
     const res = await proxy(get(`/${page}/devika-raman?package=cp-1`, { cookie: COOKIE }));
     expect(rewrite(res)).toBe(`${SITE}/own-therapist/${page}/devika-raman?package=cp-1`);
     expect(res.headers.get('cache-control')).toBe('private, no-store');
-    expect(askedOwn()).toHaveLength(1);
-    const { url, init } = askedOwn()[0];
+    expect(calls).toHaveLength(1);
+    const { url, init } = calls[0];
     expect(url).toBe(`${INTERNAL}/clients/therapists/devika-raman`);
     expect(new Headers(init.headers).get('cookie')).toBe('koott_session=asha');
     expect(init.cache).toBe('no-store');
-    // The list is read as anybody: no cookie goes with it.
-    expect(new Headers(calls[0].init.headers).get('cookie')).toBeNull();
   });
 
-  it.each(['book', 'service-page'])('/%s, signed out or another client: a hidden person and nobody at all are the site\'s one 404', async (page) => {
-    for (const cookie of [undefined, COOKIE]) {
+  it.each([404, 401, 403])('koott-b says %i: the public page (its own 404), and that answer is kept nowhere', async (status) => {
+    await withList([status, { success: false }]);
+    const res = await proxy(get('/book/devika-raman', { cookie: COOKIE }));
+    isKeptPage(res);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it.each([['an error', [500, {}]], ['a flood limit', [429, {}]], ['no connection', new Error('down')], ['an answer that is none', [200, {}]]])(
+    'koott-b cannot say (%s): 503 with the words and Try again, the same for every name, never a 404',
+    async (_, mine) => {
+      await withList(mine);
       const seen = [];
-      for (const slug of ['devika-raman', 'nobody-at-all']) {
-        calls = [];
-        forgetPublicSlugs();
-        answers(publicList, nobody);
-        const res = await proxy(get(`/${page}/${slug}`, { cookie }));
-        expect(rewrite(res)).toBe(NOT_FOUND);
-        seen.push(JSON.stringify([res.status, [...res.headers], calls.map((c) => c.url.replace(slug, 'NAME'))]));
+      for (const path of ['/book/devika-raman?package=cp-secret', '/service-page/nobody-at-all']) {
+        const res = await proxy(get(path, { cookie: COOKIE }));
+        expect(res.status).toBe(503);
+        expect(res.headers.get('cache-control')).toBe('private, no-store');
+        expect(res.headers.get('x-robots-tag')).toMatch(/noindex/);
+        seen.push(JSON.stringify([[...res.headers], await res.text()]));
       }
-      expect(seen[0]).toBe(seen[1]); // the same questions to koott-b too, so the same time
-    }
-  });
+      expect(seen[0]).toBe(seen[1]);
+      expect(seen[0]).toContain(UNAVAILABLE_TEXT);
+      expect(seen[0]).toContain('Try again');
+      // Still the page itself for a name on the list.
+      isKeptPage(await proxy(get('/book/meera-nair', { cookie: COOKIE })));
+    },
+  );
 
-  it('koott-b cannot say whose they are: nobody\'s', async () => {
-    for (const own of [[500, {}], new Error('down')]) {
-      answers(publicList, own);
-      expect(rewrite(await proxy(get('/book/devika-raman', { cookie: COOKIE })))).toBe(NOT_FOUND);
-    }
-  });
-
-  it('the list cannot be read: the public page, as before', async () => {
-    answers(new Error('down'), hers);
-    expect(rewrite(await proxy(get('/book/devika-raman', { cookie: COOKIE })))).toBeNull();
-    expect(askedOwn()).toHaveLength(0);
-  });
-
-  it('a profile the public by-slug address finds, or cannot tell about, keeps its page though the list lacks it', async () => {
-    for (const bySlug of [hers, [500, {}], new Error('down')]) {
-      answers(publicList, nobody, bySlug);
-      expect(rewrite(await proxy(get('/service-page/devika-raman')))).toBeNull();
-    }
-  });
-
-  it('the public list is read once a minute', async () => {
-    answers(publicList, nobody);
+  it('koott-b hangs: the question is given up after the time limit', async () => {
+    await withList(nobody);
+    const limit = jest.spyOn(AbortSignal, 'timeout');
     await proxy(get('/book/devika-raman', { cookie: COOKIE }));
-    await proxy(get('/service-page/devika-raman', { cookie: COOKIE }));
-    expect(calls.filter((c) => c.url.endsWith('/public/psychologists'))).toHaveLength(1);
-    expect(askedOwn()).toHaveLength(2);
+    expect(limit).toHaveBeenCalledWith(TIMEOUT_MS);
+    expect(calls[0].init.signal).toBe(limit.mock.results[0].value);
+    limit.mockRestore();
   });
 });
 

@@ -1,64 +1,61 @@
 /**
- * Who sees what at /book/<slug> and /service-page/<slug> (story 2.4), used by src/proxy.js.
+ * Which page answers at /book/<slug> and /service-page/<slug> (story 2.4), used by src/proxy.js.
  *
- *   therapistPagePath(pathname, session) → null                             the public page
- *                                        | '/own-therapist/book/<slug>'     their own client's page
- *                                        | NOBODY                           the site's 404
+ *   therapistPage(pathname, session) → { page, slug, show }
+ *     show: 'public'       the public page (its own 404 for a hidden or unknown name)
+ *           'asked'        the same page, but koott-b was asked with this visitor's session
+ *           'own'          their own, hidden therapist's private page (app/own-therapist)
+ *           'unavailable'  koott-b could not say: 503, never a 404 to a paying client
  *
- * The pages at those addresses are public, kept copies. A therapist hidden from the site is
- * nobody there, but for that therapist's own signed-in client, who is shown the private page
- * (app/own-therapist) under the same address. Someone on the public list is never asked
- * about: the public page is everybody's. For any other name koott-b is asked with the
- * visitor's own cookie, and answers the same (404) for a hidden person and for no one at all.
+ * Without a session koott-b is asked nothing and nobody waits. With one, a name on the
+ * public list goes straight to the public page; for any other name koott-b is asked with the
+ * visitor's own cookie, and answers the same for a hidden person and for no one at all.
  *
- * The 404 is the one page built with the site, not a page drawn for the name: Next would keep
- * that with the first visitor's query in it and say in a header that it was asked for before,
- * and `?package=…` left in a stranger's 404 says that somebody books with that person.
- *
- * The list is public data, kept here for a minute (a fetch in the proxy is never cached).
- * When it can't be read the public page answers, as it did before.
+ * The list is public data, kept in this process and read again behind the request once it is
+ * a minute old. An old list is used as it is: nobody waits for a newer one, and while there is
+ * none yet every name is asked about.
  */
 
 import { publicApi } from '@/lib/api/public';
-import { ownTherapist } from '@/lib/api/ownTherapist';
+import { TIMEOUT_MS, ownTherapist } from '@/lib/api/ownTherapist';
 import { profileSlug, therapistSlug } from '@/lib/therapistSlug';
 
 const PAGE = /^\/(book|service-page)\/([^/]+)\/?$/;
 export const LIST_FOR_MS = 60 * 1000;
 
-let kept = null; // { at, slugs: Promise<Set | null> }
+let kept = null; // { at, slugs: Set }
+let reading = false;
+
+async function readList() {
+  if (reading) return;
+  reading = true;
+  try {
+    const rows = (await publicApi.therapists.list({ timeout: TIMEOUT_MS }))?.data?.psychologists;
+    if (Array.isArray(rows)) kept = { at: Date.now(), slugs: new Set(rows.flatMap((t) => [therapistSlug(t), profileSlug(t)])) };
+  } catch {
+    // The old list stays; the next request reads again.
+  } finally {
+    reading = false;
+  }
+}
 
 function publicSlugs() {
-  if (!kept || Date.now() - kept.at >= LIST_FOR_MS) {
-    const slugs = publicApi.therapists.list({ timeout: 5000 })
-      .then((json) => {
-        const rows = json?.data?.psychologists;
-        return Array.isArray(rows) ? new Set(rows.flatMap((t) => [therapistSlug(t), profileSlug(t)])) : null;
-      })
-      .catch(() => null);
-    const entry = { at: Date.now(), slugs };
-    slugs.then((s) => { if (!s && kept === entry) kept = null; });
-    kept = entry;
-  }
-  return kept.slugs;
+  if (!kept || Date.now() - kept.at >= LIST_FOR_MS) readList(); // not awaited
+  return kept?.slugs;
 }
 
 /** For tests: forget the kept list. */
-export const forgetPublicSlugs = () => { kept = null; };
+export const forgetPublicSlugs = () => { kept = null; reading = false; };
 
 export const isTherapistPage = (pathname) => PAGE.test(pathname);
 
-/** No page has this address, so it is the site's own 404. */
-export const NOBODY = '/own-therapist';
-
-export async function therapistPagePath(pathname, session) {
-  const [, page, raw] = PAGE.exec(pathname) || [];
-  if (!page) return null;
+export async function therapistPage(pathname, session) {
+  const [, page, raw] = PAGE.exec(pathname);
   const slug = decodeURIComponent(raw).toLowerCase();
-  const listed = await publicSlugs();
-  if (!listed || listed.has(slug)) return null;
-  if (await ownTherapist(session, slug)) return `/own-therapist/${page}/${encodeURIComponent(slug)}`;
-  // A profile can be found by its stored address too (lib/therapistLookup): null is nobody, undefined not told.
-  if (page === 'service-page' && (await publicApi.therapists.bySlug(slug, { timeout: 5000 })) !== null) return null;
-  return NOBODY;
+  const answer = (show) => ({ page, slug, show });
+  if (!session || publicSlugs()?.has(slug)) return answer('public');
+  const own = await ownTherapist(session, slug);
+  if (own === undefined) return answer('unavailable');
+  // Someone the site shows has the public page, also for their own clients (no list yet).
+  return answer(own && own.shown_on_site !== true ? 'own' : 'asked');
 }

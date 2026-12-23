@@ -20,7 +20,9 @@
  *
  * And for /book/<slug> and /service-page/<slug> (story 2.4): a therapist hidden from the
  * site is a 404 there for everyone but their own clients, who get the private page under the
- * same address (lib/ownTherapistRoute). The public pages of everyone else are untouched.
+ * same address (lib/ownTherapistRoute). A signed-out visitor waits for nothing. An address
+ * with a query gets the public page drawn for that request (app/therapist-with-query), so
+ * that nobody's query is written into the copy Next keeps for everyone.
  *
  * koott-b still refuses every staff API to the wrong role (AD-14); this keeps the
  * pages themselves from reaching anyone it would refuse. The CSP stays static in
@@ -29,14 +31,34 @@
 import { NextResponse } from 'next/server';
 import { requestSession } from '@/lib/api/session';
 import { sessionRole } from '@/lib/api/staffSession';
-import { isTherapistPage, therapistPagePath } from '@/lib/ownTherapistRoute';
+import { isTherapistPage, therapistPage } from '@/lib/ownTherapistRoute';
 import { UNAVAILABLE_TEXT, staffGate } from '@/lib/staffGate';
 import { staffPortalOf } from '@/lib/staffRoles';
+import { UNAVAILABLE_PAGE } from '@/lib/unavailablePage';
 
 const NO_STORE = 'private, no-store';
+const WITH_QUERY = '/therapist-with-query';
 
 function decodes(pathname) {
   try { decodeURIComponent(pathname); return true; } catch { return false; }
+}
+
+/** A therapist's page (lib/ownTherapistRoute): nothing said with a session in hand may be kept. */
+async function answerTherapistPage(request) {
+  const { page, slug, show } = await therapistPage(request.nextUrl.pathname, requestSession(request.cookies));
+  if (show === 'unavailable') {
+    return new NextResponse(UNAVAILABLE_PAGE, {
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': NO_STORE, 'Retry-After': '10', 'X-Robots-Tag': 'noindex, nofollow' },
+    });
+  }
+  const url = request.nextUrl.clone();
+  url.searchParams.delete('_rsc'); // the router's own, not the visitor's
+  const folder = show === 'own' ? 'own-therapist' : url.search && 'therapist-with-query';
+  if (folder) url.pathname = `/${folder}/${page}/${encodeURIComponent(slug)}`;
+  const res = folder ? NextResponse.rewrite(url) : NextResponse.next();
+  if (show !== 'public') res.headers.set('Cache-Control', NO_STORE);
+  return res;
 }
 
 export async function proxy(request) {
@@ -50,14 +72,10 @@ export async function proxy(request) {
     headers.delete('cookie');
     return NextResponse.next({ request: { headers } });
   }
-  if (isTherapistPage(pathname)) {
-    const to = await therapistPagePath(pathname, requestSession(request.cookies));
-    if (!to) return NextResponse.next();
-    const url = request.nextUrl.clone();
-    url.pathname = to;
-    const res = NextResponse.rewrite(url);
-    res.headers.set('Cache-Control', NO_STORE);
-    return res;
+  if (isTherapistPage(pathname)) return answerTherapistPage(request);
+  // Opened by its own name, not through the rewrite above: the page's one address.
+  if (pathname.startsWith(WITH_QUERY)) {
+    return NextResponse.redirect(new URL(pathname.slice(WITH_QUERY.length) + search, request.url), 308);
   }
   // An open page under a portal prefix (/marketing/login): nothing to check, koott-b not asked.
   if (!staffPortalOf(pathname)) return NextResponse.next();
@@ -95,6 +113,7 @@ export const config = {
     // A therapist's pages (story 2.4).
     '/book/:slug',
     '/service-page/:slug',
+    '/therapist-with-query/:page/:slug',
     '/((?!_next/).*%.*)',
   ],
 };
