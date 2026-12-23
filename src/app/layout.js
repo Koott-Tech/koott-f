@@ -7,6 +7,7 @@ import "@/styles/squircle.css";
 import Script from "next/script";
 import ConditionalProviders from "@/components/site/ConditionalProviders";
 import SquircleCorners from "@/components/site/SquircleCorners";
+import LoaderRelease from "@/components/site/LoaderRelease";
 import NavPendingHint from "@/components/site/NavPendingHint";
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
@@ -600,6 +601,7 @@ export default async function RootLayout({ children }) {
             {children}
             <AnalyticsProvider />
             <SquircleCorners />
+            <LoaderRelease />
             {/* D11.14: the top bar a page move shows while the next page loads. */}
             <NavPendingHint />
           </ConditionalProviders>
