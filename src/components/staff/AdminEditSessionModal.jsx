@@ -7,10 +7,89 @@ import { adminApi } from '@/lib/api/staff';
 import { clientOption, clientOptions } from '@/lib/clientOptions';
 import { useNotification } from '@/contexts/NotificationContext';
 
-const MAY_BE_MISSING = [
-  'price', 'therapist_commission', 'session_type', 'session_count', 'package_session_number', 'package_group_id', 'package_id',
-  'notes', 'summary', 'session_notes', 'session_summary', 'report',
+const ymdOf = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+/** The form's values for a session, as loaded. */
+const valuesOf = (session) => {
+  const time = String(session.scheduled_time || '').split(':'); // "HH:MM" or "HH:MM:SS"
+  return {
+    psychologistId: session.psychologist_id || session.psychologist?.id || '',
+    clientId: session.client_id || session.client?.id || '',
+    scheduledDate: ymdOf(session.scheduled_date),
+    originalScheduledDate: ymdOf(session.original_scheduled_date || session.scheduled_date),
+    scheduledTime: time.length >= 2 ? `${time[0].padStart(2, '0')}:${time[1].padStart(2, '0')}` : '',
+    status: session.status || 'booked',
+    price: session.price ?? '',
+    therapistCommission: session.therapist_commission ?? '',
+    sessionType: session.session_type || '',
+    sessionCount: session.session_count || '',
+    packageSessionNumber: session.package_session_number || '',
+    packageGroupId: session.package_group_id || '',
+    packageId: session.package_id || '',
+    notes: session.notes || '',
+    summary: session.summary || '',
+    sessionNotes: session.session_notes || '',
+    sessionSummary: session.session_summary || '',
+    report: session.report || '',
+    paymentMethod: session.payment?.payment_method || 'cash',
+    transactionId: session.payment?.transaction_id || '',
+    razorpayOrderId: session.payment?.razorpay_order_id || '',
+    razorpayPaymentId: session.payment?.razorpay_payment_id || '',
+  };
+};
+
+const amount = (v) => (v === '' ? null : parseFloat(v));
+const whole = (v) => (v === '' || v === null ? null : parseInt(v, 10));
+const text = (v) => v.trim() || null;
+const fieldsOf = (v) => ({
+  psychologist_id: v.psychologistId,
+  client_id: v.clientId,
+  scheduled_date: v.scheduledDate,
+  scheduled_time: v.scheduledTime,
+  status: v.status,
+  price: amount(v.price),
+  therapist_commission: amount(v.therapistCommission),
+  payment_method: v.paymentMethod,
+  transaction_id: text(v.transactionId),
+  razorpay_order_id: text(v.razorpayOrderId),
+  razorpay_payment_id: text(v.razorpayPaymentId),
+  session_type: v.sessionType || null,
+  session_count: whole(v.sessionCount),
+  package_session_number: whole(v.packageSessionNumber),
+  package_group_id: text(v.packageGroupId),
+  package_id: text(v.packageId),
+  notes: text(v.notes),
+  summary: text(v.summary),
+  session_notes: text(v.sessionNotes),
+  session_summary: text(v.sessionSummary),
+  report: text(v.report),
+});
+// koott-b reads each of these groups as one.
+const TOGETHER = [
+  ['scheduled_date', 'scheduled_time'],
+  ['payment_method', 'transaction_id', 'razorpay_order_id', 'razorpay_payment_id'],
 ];
+
+/**
+ * What to save: only what was changed. Finance's session details leave fields out (the therapist's
+ * amount, notes, the package group), and koott-b would save an empty box over what it has.
+ */
+function changesOf(values, session) {
+  const [now, loaded] = [fieldsOf(values), fieldsOf(valuesOf(session))];
+  const changed = new Set(Object.keys(now).filter((key) => now[key] !== loaded[key]));
+  TOGETHER.forEach((group) => { if (group.some((key) => changed.has(key))) group.forEach((key) => changed.add(key)); });
+  const body = Object.fromEntries(Object.entries(now).filter(([key]) => changed.has(key)));
+  // A session that is moved for the first time keeps the date it had.
+  const firstMove = changed.has('scheduled_date') && !session.original_scheduled_date;
+  if (values.originalScheduledDate && (firstMove || values.originalScheduledDate !== ymdOf(session.original_scheduled_date || session.scheduled_date))) {
+    body.original_scheduled_date = values.originalScheduledDate;
+  }
+  return body;
+}
 
 export default function AdminEditSessionModal({ 
   isOpen, 
@@ -24,6 +103,9 @@ export default function AdminEditSessionModal({
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [error, setError] = useState(null);
   const idsSetRef = useRef(false);
+  // The Save button is at the foot of a long form: a refusal is brought into view, once, when it arrives.
+  const errorRef = useRef(null);
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [error]);
   // The client box: what is typed now, the pause before asking, and the newest question sent.
   const typedClientRef = useRef('');
   const clientTimerRef = useRef(null);
@@ -119,12 +201,11 @@ export default function AdminEditSessionModal({
     };
   }, [isOpen, session]);
 
-  // Handle auto-zero pricing for cancellations and refunds
-  useEffect(() => {
-    if (status === 'cancelled' || status === 'refund_request') {
-      setPrice('0');
-    }
-  }, [status]);
+  /** Picking a cancellation or a refund sets the price to 0; a session that was loaded as one keeps its price. */
+  const pickStatus = (value) => {
+    setStatus(value);
+    if (value === 'cancelled' || value === 'refund_request') setPrice('0');
+  };
 
   // The specialist is set again once the list with that specialist is there. The client needs no
   // list: the session's own client is always among the options.
@@ -140,84 +221,29 @@ export default function AdminEditSessionModal({
   const loadSessionData = () => {
     if (!session) return;
 
-    // Set psychologist ID - handle both direct ID and nested object
-    const psychId = session.psychologist_id || session.psychologist?.id || '';
-    if (psychId) {
-      setPsychologistId(psychId);
-    }
-    
-    // Set client ID - handle both direct ID and nested object
-    const cliId = session.client_id || session.client?.id || '';
-    if (cliId) {
-      setClientId(cliId);
-    }
-    
-    // Format date for input (YYYY-MM-DD)
-    let formattedDate = '';
-    if (session.scheduled_date) {
-      const date = new Date(session.scheduled_date);
-      if (!isNaN(date.getTime())) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        formattedDate = `${year}-${month}-${day}`;
-      }
-    }
-    setScheduledDate(formattedDate);
-    
-    // Format original scheduled date for input (YYYY-MM-DD)
-    let formattedOriginalDate = '';
-    if (session.original_scheduled_date) {
-      const origDate = new Date(session.original_scheduled_date);
-      if (!isNaN(origDate.getTime())) {
-        const year = origDate.getFullYear();
-        const month = String(origDate.getMonth() + 1).padStart(2, '0');
-        const day = String(origDate.getDate()).padStart(2, '0');
-        formattedOriginalDate = `${year}-${month}-${day}`;
-      }
-    } else if (session.scheduled_date) {
-      // If original_scheduled_date is not set, use scheduled_date as default
-      formattedOriginalDate = formattedDate;
-    }
-    setOriginalScheduledDate(formattedOriginalDate);
-    
-    // Format time for input (HH:MM)
-    let formattedTime = '';
-    if (session.scheduled_time) {
-      // Handle both "HH:MM" and "HH:MM:SS" formats
-      const timeParts = session.scheduled_time.split(':');
-      if (timeParts.length >= 2) {
-        formattedTime = `${timeParts[0].padStart(2, '0')}:${timeParts[1].padStart(2, '0')}`;
-      }
-    }
-    setScheduledTime(formattedTime);
-    
-    setStatus(session.status || 'booked');
-    setPrice(session.price ?? '');
-    setTherapistCommission(session.therapist_commission ?? '');
-    setSessionType(session.session_type || '');
-    setSessionCount(session.session_count || '');
-    setPackageSessionNumber(session.package_session_number || '');
-    setPackageGroupId(session.package_group_id || '');
-    setPackageId(session.package_id || '');
-    setNotes(session.notes || '');
-    setSummary(session.summary || '');
-    setSessionNotes(session.session_notes || '');
-    setSessionSummary(session.session_summary || '');
-    setReport(session.report || '');
-
-    // Payment details
-    if (session.payment) {
-      setPaymentMethod(session.payment.payment_method || 'cash');
-      setTransactionId(session.payment.transaction_id || '');
-      setRazorpayOrderId(session.payment.razorpay_order_id || '');
-      setRazorpayPaymentId(session.payment.razorpay_payment_id || '');
-    } else {
-      setPaymentMethod('cash');
-      setTransactionId('');
-      setRazorpayOrderId('');
-      setRazorpayPaymentId('');
-    }
+    const v = valuesOf(session);
+    if (v.psychologistId) setPsychologistId(v.psychologistId);
+    if (v.clientId) setClientId(v.clientId);
+    setScheduledDate(v.scheduledDate);
+    setOriginalScheduledDate(v.originalScheduledDate);
+    setScheduledTime(v.scheduledTime);
+    setStatus(v.status);
+    setPrice(v.price);
+    setTherapistCommission(v.therapistCommission);
+    setSessionType(v.sessionType);
+    setSessionCount(v.sessionCount);
+    setPackageSessionNumber(v.packageSessionNumber);
+    setPackageGroupId(v.packageGroupId);
+    setPackageId(v.packageId);
+    setNotes(v.notes);
+    setSummary(v.summary);
+    setSessionNotes(v.sessionNotes);
+    setSessionSummary(v.sessionSummary);
+    setReport(v.report);
+    setPaymentMethod(v.paymentMethod);
+    setTransactionId(v.transactionId);
+    setRazorpayOrderId(v.razorpayOrderId);
+    setRazorpayPaymentId(v.razorpayPaymentId);
     setError(null);
   };
 
@@ -290,43 +316,18 @@ export default function AdminEditSessionModal({
     setIsLoading(true);
 
     try {
-      const updateData = {
-        psychologist_id: psychologistId,
-        client_id: clientId,
-        scheduled_date: scheduledDate,
-        scheduled_time: scheduledTime,
-        status: status,
-        price: price === '' ? null : parseFloat(price),
-        therapist_commission: therapistCommission === '' ? null : parseFloat(therapistCommission),
-        payment_method: paymentMethod,
-        transaction_id: transactionId.trim() || null,
-        razorpay_order_id: razorpayOrderId.trim() || null,
-        razorpay_payment_id: razorpayPaymentId.trim() || null,
-        notify_doctor: doctorChanged, // Flag to send notification to new doctor
-        session_type: sessionType || null,
-        session_count: sessionCount !== '' && sessionCount !== null ? parseInt(sessionCount, 10) : null,
-        package_session_number: packageSessionNumber !== '' && packageSessionNumber !== null ? parseInt(packageSessionNumber, 10) : null,
-        package_group_id: packageGroupId.trim() || null,
-        package_id: packageId.trim() || null,
-        notes: notes.trim() || null,
-        summary: summary.trim() || null,
-        session_notes: sessionNotes.trim() || null,
-        session_summary: sessionSummary.trim() || null,
-        report: report.trim() || null
-      };
-      // Finance's session details leave some of these out. What was not loaded and not typed is not
-      // sent: koott-b would save the null over the therapist's amount, the notes or the package.
-      MAY_BE_MISSING.forEach((key) => {
-        if (updateData[key] === null && session[key] === undefined) delete updateData[key];
-      });
-
-      const existingOriginalDate = session.original_scheduled_date
-        ? String(session.original_scheduled_date).slice(0, 10)
-        : '';
-      if (originalScheduledDate && originalScheduledDate !== existingOriginalDate) {
-        updateData.original_scheduled_date = originalScheduledDate;
+      const updateData = changesOf({
+        psychologistId, clientId, scheduledDate, originalScheduledDate, scheduledTime, status,
+        price, therapistCommission, sessionType, sessionCount, packageSessionNumber, packageGroupId, packageId,
+        notes, summary, sessionNotes, sessionSummary, report,
+        paymentMethod, transactionId, razorpayOrderId, razorpayPaymentId,
+      }, session);
+      if (!Object.keys(updateData).length) {
+        onClose(); // nothing changed, nothing to save
+        return;
       }
-      
+      if (doctorChanged) updateData.notify_doctor = true; // the new doctor is told
+
       const response = await apiClient.updateSession(session.id, updateData);
 
       if (response.success) {
@@ -395,8 +396,7 @@ export default function AdminEditSessionModal({
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-8 bg-slate-50/20">
           {error && (
-            // The Save button is at the foot of a long form: bring the answer into view.
-            <div role="alert" ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })} className="mb-6 p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-800 text-sm font-semibold flex items-center gap-3 animate-pulse">
+            <div role="alert" ref={errorRef} className="mb-6 p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-800 text-sm font-semibold flex items-center gap-3 animate-pulse">
               <AlertCircle className="h-5 w-5 text-rose-500" />
               {error}
             </div>
@@ -732,7 +732,7 @@ export default function AdminEditSessionModal({
                 </div>
                 <select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value)}
+                  onChange={(e) => pickStatus(e.target.value)}
                   required
                   className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none cursor-pointer"
                   disabled={isLoading}

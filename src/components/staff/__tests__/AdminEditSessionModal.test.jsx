@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AdminEditSessionModal from '../AdminEditSessionModal';
 
 const mockShow = { showError: jest.fn(), showSuccess: jest.fn() };
@@ -148,28 +148,73 @@ test('moving a session already paid out is refused: koott-b’s message is broug
   delete Element.prototype.scrollIntoView;
 });
 
-describe('saving something else', () => {
-  const save = async (session) => {
-    const a = api(async () => answer(FIRST_FIFTY));
-    render(<AdminEditSessionModal isOpen onClose={jest.fn()} session={session} onUpdateSuccess={jest.fn()} apiClient={a} />);
+describe('only what was changed is sent', () => {
+  const LOSS = { ...SESSION, session_type: 'package', price: 666.67, therapist_commission: 900, notes: 'Kept', payment: { payment_method: 'upi', transaction_id: 'T1' } };
+  const open = async (session, over = {}) => {
+    const a = { ...api(async () => answer(FIRST_FIFTY)), ...over };
+    const onClose = jest.fn();
+    render(<AdminEditSessionModal isOpen onClose={onClose} session={session} onUpdateSuccess={jest.fn()} apiClient={a} />);
     await tick(300);
+    return { a, onClose };
+  };
+  const save = async () => {
     const form = document.querySelector('form');
     expect(form.checkValidity()).toBe(true); // the browser would not let an invalid one go
     await act(async () => { fireEvent.submit(form); });
-    return a.updateSession.mock.calls[0][1];
   };
+  const change = (from, to) => fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } });
 
-  test('a package session sold at a loss keeps its price and the therapist’s amount', async () => {
-    expect(await save({ ...SESSION, session_type: 'package', price: 666.67, therapist_commission: 900 })).toMatchObject({ price: 666.67, therapist_commission: 900 });
+  test('another status on a package session sold at a loss: neither its price nor the therapist’s amount', async () => {
+    const { a } = await open(LOSS);
+    change('Completed', 'no_show');
+    await save();
+    expect(a.updateSession.mock.calls).toEqual([['session-1', { status: 'no_show' }]]);
   });
 
-  test('₹0 stays ₹0, and what was loaded empty stays empty', async () => {
-    expect(await save({ ...SESSION, price: 0, therapist_commission: 0, notes: null })).toMatchObject({ price: 0, therapist_commission: 0, notes: null });
+  test('the price alone, and a payment field with the ones it belongs to', async () => {
+    const { a } = await open(LOSS);
+    change('666.67', '700');
+    change('T1', 'T2');
+    await save();
+    expect(a.updateSession.mock.calls[0][1]).toEqual({ price: 700, payment_method: 'upi', transaction_id: 'T2', razorpay_order_id: null, razorpay_payment_id: null });
   });
 
-  test('what finance’s details leave out is not sent, so it is not erased', async () => {
-    const sent = await save(SESSION); // no therapist's amount, notes or package group in it
-    ['therapist_commission', 'notes', 'summary', 'session_notes', 'session_summary', 'report', 'package_group_id'].forEach((key) => expect(sent).not.toHaveProperty(key));
-    expect(sent.price).toBe(1000);
+  test('a moved date goes with its time and, the first time, with the date it had', async () => {
+    const { a } = await open(SESSION);
+    fireEvent.change(screen.getAllByDisplayValue('2026-12-08')[0], { target: { value: '2026-12-09' } });
+    await save();
+    expect(a.updateSession.mock.calls[0][1]).toEqual({ scheduled_date: '2026-12-09', scheduled_time: '10:00', original_scheduled_date: '2026-12-08' });
+  });
+
+  test('a session loaded as cancelled keeps its price; picking a cancellation sets it to 0', async () => {
+    const first = await open({ ...LOSS, status: 'cancelled' });
+    change('Kept', 'Changed');
+    await save();
+    expect(first.a.updateSession.mock.calls[0][1]).toEqual({ notes: 'Changed' });
+    cleanup();
+    const second = await open(LOSS);
+    change('Completed', 'cancelled');
+    await save();
+    expect(second.a.updateSession.mock.calls[0][1]).toEqual({ status: 'cancelled', price: 0 });
+  });
+
+  test('nothing changed: nothing sent, the window closes', async () => {
+    const { a, onClose } = await open(LOSS);
+    await save();
+    expect(a.updateSession).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  test('a refusal is brought into view once, not on every key', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await open(LOSS, { updateSession: jest.fn(async () => { throw Object.assign(new Error('Made-up refusal'), { status: 400 }); }) });
+    const scrolled = jest.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    change('Completed', 'no_show');
+    await save();
+    expect(screen.getByRole('alert').textContent).toContain('Made-up refusal');
+    change('Kept', 'Kep');
+    change('Kep', 'Ke');
+    expect(scrolled).toHaveBeenCalledTimes(1);
   });
 });

@@ -102,8 +102,6 @@ export function editBody(v, session) {
     scheduled_date: v.scheduled_date,
     scheduled_time: v.scheduled_time,
     status: v.status,
-    price: v.price !== '' ? num(v.price) : null,
-    therapist_commission: v.therapist_commission !== '' ? num(v.therapist_commission) : null,
     payment_method: v.payment_method,
     transaction_id: textOrNull(v.transaction_id),
     razorpay_order_id: textOrNull(v.razorpay_order_id),
@@ -120,6 +118,8 @@ export function editBody(v, session) {
     session_summary: textOrNull(v.session_summary),
     report: textOrNull(v.report),
   };
+  // The money only when it was changed: koott-b saves what it gets over what it has.
+  ['price', 'therapist_commission'].forEach((key) => { if (v[key] !== str(session?.[key])) body[key] = num(v[key]); });
   const existingOriginal = session?.original_scheduled_date ? String(session.original_scheduled_date).slice(0, 10) : '';
   if (v.original_scheduled_date && v.original_scheduled_date !== existingOriginal) {
     body.original_scheduled_date = v.original_scheduled_date;
