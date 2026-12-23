@@ -4,6 +4,7 @@ import { X, Calendar, Clock, Plus, CheckCircle, ChevronLeft, ChevronRight } from
 import { useNotification } from "../../contexts/NotificationContext";
 import { hasSession } from "@/lib/api/session";
 import { availabilityEditorApi } from '@/lib/api/staff';
+import { hoursOf } from '@/lib/workingHours';
 
 export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }) {
   const { showError, showSuccess } = useNotification();
@@ -43,8 +44,8 @@ export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }
       }
 
       const data = await response.json();
-      const daySlots = data.data?.find(day => day.date === date);
-      setExistingSlots(daySlots?.time_slots || []);
+      const daySlots = data.data?.availability?.find(day => day.date === date);
+      setExistingSlots(hoursOf(daySlots?.time_slots));
       setSelectedSlots([]); // Reset selected slots when changing date
     } catch (error) {
       console.error('Error fetching existing availability:', error);
@@ -157,7 +158,7 @@ export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }
     try {
       const availabilityData = {
         date: selectedDate,
-        time_slots: [...existingSlots, ...selectedSlots] // Combine existing and new slots
+        add: selectedSlots // koott-b keeps the day's other hours
       };
 
       await onAddAvailability(availabilityData, existingSlots.length > 0);

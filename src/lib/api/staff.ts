@@ -170,20 +170,17 @@ export const psychologistApi = {
     return apiRequest(`/psychologists/availability?${queryParams}`);
   },
 
-  // Update availability
-  async updateAvailability(availabilityData) {
-    return apiRequest('/psychologists/availability', {
-      method: 'PUT',
-      body: JSON.stringify(availabilityData),
-    });
+  /**
+   * PUT /psychologists/availability { date, add, remove } (HH:MM): koott-b changes the stored hours of
+   * that day and keeps the others, also the booked and blocked ones that getAvailability leaves out.
+   */
+  async changeAvailability({ date, add = [], remove = [] }: { date: string; add?: string[]; remove?: string[] }) {
+    return apiRequest('/psychologists/availability', { method: 'PUT', body: JSON.stringify({ date, add, remove }) });
   },
 
-  // Add new availability
-  async addAvailability(availabilityData) {
-    return apiRequest('/psychologists/availability', {
-      method: 'POST',
-      body: JSON.stringify(availabilityData),
-    });
+  /** POST /psychologists/availability/clean-duplicates: hours stored twice are kept once. */
+  async cleanAvailability() {
+    return apiRequest('/psychologists/availability/clean-duplicates', { method: 'POST' });
   },
 
   // Delete availability

@@ -24,6 +24,7 @@ import { Button } from "@/components/board/base/buttons/button";
 import { Chip } from "@/components/board/base/badges/chip";
 import { EmptyState } from "@/components/admin/kit";
 import { FIELD, KitPage, LABEL, PageSpinner, Section } from "@/components/admin/kit/pageUi";
+import { hourChanges, hoursOf } from '@/lib/workingHours';
 
 export default function PsychologistAvailability() {
   const { user } = useAuth();
@@ -143,88 +144,11 @@ export default function PsychologistAvailability() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Helper function to convert time to 24-hour format (HH:MM)
-  const normalizeTimeTo24Hour = (timeStr) => {
-    if (!timeStr) return null;
-    
-    const time = String(timeStr).trim();
-    
-    // If already in 24-hour format (HH:MM), return as-is
-    const hhmmMatch = time.match(/^(\d{1,2}):(\d{2})$/);
-    if (hhmmMatch) {
-      const hours = hhmmMatch[1].padStart(2, '0');
-      const minutes = hhmmMatch[2];
-      return `${hours}:${minutes}`;
-    }
-    
-    // If in 12-hour format (e.g., "2:30 PM" or "2:30PM")
-    const ampmMatch = time.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-    if (ampmMatch) {
-      let hours = parseInt(ampmMatch[1], 10);
-      const minutes = ampmMatch[2];
-      const period = ampmMatch[3].toUpperCase();
-      
-      if (period === 'PM' && hours !== 12) {
-        hours += 12;
-      } else if (period === 'AM' && hours === 12) {
-        hours = 0;
-      }
-      
-      return `${String(hours).padStart(2, '0')}:${minutes}`;
-    }
-    
-    // Try to extract HH:MM from any string
-    const extractMatch = time.match(/(\d{1,2}):(\d{2})/);
-    if (extractMatch) {
-      const hours = extractMatch[1].padStart(2, '0');
-      const minutes = extractMatch[2];
-      return `${hours}:${minutes}`;
-    }
-    
-    return null;
-  };
-
-  // Function to clean up duplicates in the database
+  // koott-b cleans the stored hours itself: the list read here leaves booked and blocked ones out.
   const cleanupDuplicates = async () => {
     try {
-      // Fetch all availability (no pagination/date filter for cleanup)
-      const availabilityData = await psychologistApi.getAvailability({ limit: 1000 });
-      
-      // Handle both old format (array) and new format (object with availability and pagination)
-      let availabilityList = [];
-      if (Array.isArray(availabilityData.data)) {
-        availabilityList = availabilityData.data;
-      } else if (availabilityData.data?.availability) {
-        availabilityList = availabilityData.data.availability || [];
-      }
-      
-      // Clean and normalize time slots to 24-hour format
-      const cleanedData = availabilityList.map(day => {
-        const normalizedSlots = (day.time_slots || [])
-          .map(slot => normalizeTimeTo24Hour(slot))
-          .filter(slot => slot !== null); // Remove invalid slots
-        
-        return {
-        ...day,
-          time_slots: Array.from(new Set(normalizedSlots)).sort()
-        };
-      });
-      
-      // Update each availability entry to remove duplicates
-      for (const day of cleanedData) {
-        if (day.time_slots && day.time_slots.length > 0 && day.date) {
-          try {
-          await psychologistApi.updateAvailability({
-            date: day.date,
-            time_slots: day.time_slots
-          });
-          } catch (updateErr) {
-            console.error(`Error updating availability for ${day.date}:`, updateErr);
-            // Continue with next entry instead of failing completely
-          }
-        }
-      }
-      
+      await psychologistApi.cleanAvailability();
+
       // Reload the data
       await loadAvailability();
       showSuccess('Duplicates cleaned up successfully', 'Success');
@@ -236,14 +160,9 @@ export default function PsychologistAvailability() {
     }
   };
 
-  const handleAddAvailability = async (availabilityData, isUpdate = false) => {
+  const handleAddAvailability = async ({ date, add }, isUpdate = false) => {
     try {
-      let response;
-      if (isUpdate) {
-        response = await psychologistApi.updateAvailability(availabilityData);
-      } else {
-        response = await psychologistApi.addAvailability(availabilityData);
-      }
+      const response = await psychologistApi.changeAvailability({ date, add });
 
       // Check if any slots were blocked due to Google Calendar conflicts
       if (response.data?.blocked_count > 0) {
@@ -292,30 +211,10 @@ export default function PsychologistAvailability() {
         }
       })();
 
-      // Sanitize time slots to HH:MM and ensure uniqueness
-      const timeRegex = /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/;
-      const sanitizedSlots = Array.from(
-        new Set(
-          (updatedData.time_slots || [])
-            .map((t) => (typeof t === 'string' ? t.trim() : String(t)))
-            .filter((t) => timeRegex.test(t))
-        )
-      ).sort(); // Sort for consistent display
-
-      if (sanitizedSlots.length === 0) {
-        setError('Invalid time slots. Please pick valid HH:MM times.');
-        return;
-      }
-
-      // Extract only the required fields for the API
-      const availabilityData = {
-        date: normalizedDate,
-        time_slots: sanitizedSlots
-      };
-      // Debug payload
-      console.log('Updating availability with payload:', availabilityData);
-      
-      const response = await psychologistApi.updateAvailability(availabilityData);
+      // Only what was changed: the list shown leaves out booked and blocked hours, and saving
+      // it whole would take them away for good.
+      const shown = availability.find((day) => day.id === updatedData.id)?.time_slots;
+      const response = await psychologistApi.changeAvailability({ date: normalizedDate, ...hourChanges(shown, updatedData.time_slots) });
       
       // Check if any slots were blocked due to Google Calendar conflicts
       if (response.data?.blocked_count > 0) {
@@ -360,7 +259,7 @@ export default function PsychologistAvailability() {
   };
 
   const openEditMode = (availability) => {
-    setEditingAvailability(availability);
+    setEditingAvailability({ ...availability, time_slots: hoursOf(availability.time_slots) });
   };
 
   const closeEditMode = () => {
