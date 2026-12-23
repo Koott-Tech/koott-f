@@ -19,6 +19,7 @@ import {
 } from '@remixicon/react';
 import { toast } from '@/components/board/base/toast/toast';
 import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
+import { clearBookingCache } from './BookingDrawer';
 import { adminApi, sessionsApi } from '@/lib/api/staff';
 import { completionFailure, isAlreadyCompleted, isRefusal } from '@/lib/completionFailure';
 import { detailsKeptNote, isCoupleSession, staffCompletion } from '@/lib/sessionCompletionAnswers';
@@ -106,7 +107,11 @@ export default function useBookingActions(options = {}) {
   const [version, setVersion] = useState(0);
 
   const changed = useCallback((id) => {
-    if (id) clearHistoryCache(id);
+    if (id) {
+      clearHistoryCache(id);
+      // Edit opens on the kept details and saves every text: older ones would blank a newer text.
+      clearBookingCache(id);
+    }
     setVersion((v) => v + 1);
   }, []);
 
@@ -263,6 +268,7 @@ export default function useBookingActions(options = {}) {
       } catch (error) {
         const already = isAlreadyCompleted(error);
         refused(booking, error);
+        if (!isRefusal(error)) clearBookingCache(booking.id); // it may be saved all the same
         if (already) {
           // The list and the drawer behind the form are old; the form stays as it is.
           call('onReload');

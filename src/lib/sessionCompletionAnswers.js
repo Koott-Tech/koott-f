@@ -330,6 +330,9 @@ export function prefillNote({ data, answers, typed = new Set(), couple = false }
     if (group(OWN_FIELDS).any || savedFiles(data).length) {
       return { tone: 'filled', text: `This session was completed before — what was saved then is filled in. Check it and edit anything that has changed.${rest}` };
     }
+    if (OWN_FIELDS.some((f) => answers[f])) {
+      return { tone: 'filled', text: `This session was completed before. What you had already typed is kept; the text saved then is shown beside it.${rest}` };
+    }
     return { tone: 'empty', text: `This session was completed before, but no answers were saved then.${details.any ? ' Client details are filled in from the client record.' : ''}${rest}` };
   }
   if (!previous) {

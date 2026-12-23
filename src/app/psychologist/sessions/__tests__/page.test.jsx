@@ -56,6 +56,18 @@ beforeEach(() => {
   psychologistApi.completeSession.mockResolvedValue({ success: true, data: { details_kept: [] } });
 });
 
+test('a detail the client record kept is named where the therapist sees it, for longer', async () => {
+  psychologistApi.completeSession.mockResolvedValue({ success: true, data: { details_kept: ['client_location'] } });
+  render(<Page />);
+  await finish('Meera');
+  await waitFor(() => expect(box(/^Location/)).toHaveValue('Kochi'));
+  fireEvent.change(box(/^To Operation/), { target: { value: 'Book the next one' } });
+  await complete();
+  const [message, , options] = mockNotify.showSuccess.mock.calls.at(-1);
+  expect(message).toBe('Session completed successfully! The client record kept the Location it already had, not the one in the form.');
+  expect(options).toEqual({ duration: 10000 });
+});
+
 test('a completion sends the texts, the date and the answers, and no empty text', async () => {
   render(<Page />);
   await finish('Meera');
@@ -152,7 +164,7 @@ describe('an open form stays open, with everything typed', () => {
     psychologistApi.getSessions.mockResolvedValue(listed({ ...MEERA, status: 'completed' }, DEVAN));
     await complete();
     const said = within(form()).getByRole('alert');
-    expect(said).toHaveTextContent('This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.');
+    expect(said).toHaveTextContent('This session is completed now, probably by your earlier save. Before you close this form, compare what is saved with what you typed: anything missing there was not saved.');
     expect(said).toHaveClass('text-emerald-800');
     expect(box(/^To Operation/)).toHaveValue('Changed after it');
     expect(row('Meera')).toBeUndefined();

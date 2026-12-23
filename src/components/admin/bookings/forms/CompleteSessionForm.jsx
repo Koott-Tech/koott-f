@@ -7,7 +7,7 @@ import { FieldErrorText, FormDrawer } from '@/components/admin/kit';
 import { PageSpinner } from '@/components/admin/kit/pageUi';
 import {
   CLIENT_STATUSES, EMPTY_ANSWERS, INTAKE_QUESTIONS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PERSON_QUESTIONS,
-  STATUS_LABEL, isCoupleSession, peopleAsked, savedCompletion, savedHint, shownAs,
+  STATUS_LABEL, isCoupleSession, peopleAsked, savedCompletion, savedHint, shownAs, withStoredChoice,
 } from '@/lib/sessionCompletionAnswers';
 import { saveTries } from '@/lib/completionFailure';
 import { loadBooking } from '../BookingDrawer';
@@ -18,8 +18,10 @@ import { isoDay } from './formUtils';
 /** Every question here may stay unanswered, so a choice picked by mistake can be taken back. */
 const NO_ANSWER = 'no-answer';
 
-function ChoiceQuestion({ form, field, label, options, about, placeholder = 'Select one' }) {
+/** A stored value that is no choice here (the client's own sign-up has more) is shown and stays one: hidden, it would be replaced unseen. */
+function ChoiceQuestion({ form, field, label, options: choices, about, stored, placeholder = 'Select one' }) {
   const value = form.values[field];
+  const options = withStoredChoice(choices, stored);
   return (
     <div data-field={field}>
       <SelectField
@@ -46,10 +48,11 @@ function TextQuestion({ form, field, about, ...props }) {
 }
 
 /** The questions the therapist is asked (story 5.2), in the same words and order; here none is required. */
-function SessionQuestions({ form, couple, aboutSaved }) {
+function SessionQuestions({ form, couple, aboutSaved, filled }) {
+  const storedIn = (field) => (field in filled ? shownAs(field, filled[field]) : undefined);
   return (
     <>
-      <ChoiceQuestion form={form} field="client_status" label={STATUS_LABEL} options={CLIENT_STATUSES} about={aboutSaved('client_status')} />
+      <ChoiceQuestion form={form} field="client_status" label={STATUS_LABEL} options={CLIENT_STATUSES} about={aboutSaved('client_status')} stored={storedIn('client_status')} />
       <FormSection title={couple ? 'Both Clients' : 'Client Details'}>
         {peopleAsked(couple).map(({ prefix, heading }) => (
           <div key={prefix} role={heading ? 'group' : undefined} aria-label={heading ?? undefined} className="flex flex-col gap-3">
@@ -58,7 +61,7 @@ function SessionQuestions({ form, couple, aboutSaved }) {
               {PERSON_QUESTIONS.map(({ name, label, options, placeholder }) => {
                 const field = `${prefix}_${name}`;
                 return options ? (
-                  <ChoiceQuestion key={field} form={form} field={field} label={label} options={options} placeholder={placeholder} about={aboutSaved(field)} />
+                  <ChoiceQuestion key={field} form={form} field={field} label={label} options={options} placeholder={placeholder} about={aboutSaved(field)} stored={storedIn(field)} />
                 ) : (
                   <Input key={field} label={label} placeholder={placeholder} autoComplete="off" className="col-span-2" {...aboutSaved(field)} {...form.field(field)} />
                 );
@@ -69,8 +72,8 @@ function SessionQuestions({ form, couple, aboutSaved }) {
       </FormSection>
       <FormSection title="Intake">
         {INTAKE_QUESTIONS.map(({ n, field, label, options }) => {
-          const Question = options ? ChoiceQuestion : TextQuestion;
-          return <Question key={field} form={form} field={field} label={`${n}. ${label}`} options={options} about={aboutSaved(field)} />;
+          const asked = { form, field, label: `${n}. ${label}`, about: aboutSaved(field) };
+          return options ? <ChoiceQuestion key={field} {...asked} options={options} stored={storedIn(field)} /> : <TextQuestion key={field} {...asked} />;
         })}
       </FormSection>
     </>
@@ -100,7 +103,7 @@ export default function CompleteSessionForm(props) {
 }
 
 const NOTHING_SAVED = { filled: {}, files: [] };
-const NOT_LOADED = 'We couldn’t load this session’s saved texts, so none are shown. If it was completed before, close this form and open it again first: saving now could replace them.';
+const NOT_LOADED = 'We couldn’t load this session’s saved texts, so none are shown. If it was completed before, close this form and open it again first: saving now could replace or erase them.';
 const ANSWERS_MISSING = 'We couldn’t read this session’s earlier answers, so they are not filled in. What is saved stays if you leave a box empty.';
 const PRIVATE_NOTES_SAVED = 'Private notes are already saved for this session. What you write here is added below them.';
 
@@ -177,7 +180,7 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
           <>
             {summary}
             {failed || answersMissing ? <Notice>{failed ? NOT_LOADED : ANSWERS_MISSING}</Notice> : null}
-            <SessionQuestions form={form} couple={couple} aboutSaved={aboutSaved} />
+            <SessionQuestions form={form} couple={couple} aboutSaved={aboutSaved} filled={filled} />
             <Textarea
               label="Visible to client"
               hint={hintOf('summary') || 'Sent to the client on WhatsApp.'}

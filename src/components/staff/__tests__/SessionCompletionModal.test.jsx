@@ -513,10 +513,16 @@ describe('a session that was completed before and undone', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Unlock' })); });
     const notes = field('Therapist Notes — Only Visible to You (optional)');
     expect(notes).toHaveValue('Mine');
+    // Only read: sent back, they could undo a change made elsewhere since.
+    await act(async () => { fireEvent.click(complete()); });
+    expect(onSubmit.mock.calls[0][0].summary_notes).toBeUndefined();
     fireEvent.change(notes, { target: { value: '' } });
     expect(notes).toHaveAccessibleDescription('Left empty, the saved text stays.');
     await act(async () => { fireEvent.click(complete()); });
-    expect(onSubmit.mock.calls[0][0].summary_notes).toBeUndefined();
+    expect(onSubmit.mock.calls[1][0].summary_notes).toBeUndefined();
+    fireEvent.change(notes, { target: { value: 'Mine, and more' } });
+    await act(async () => { fireEvent.click(complete()); });
+    expect(onSubmit.mock.calls[2][0].summary_notes).toBe('Mine, and more');
   });
 });
 

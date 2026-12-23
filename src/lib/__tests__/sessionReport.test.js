@@ -41,6 +41,9 @@ describe('the client’s cut', () => {
     'a\n\n--- Message to Operations ---\nx', 'a\r\n--- Client Opening Statement ---\r\nx', 'a --- Operation Attachments --- x', 'a\n--- message to operations ---\nx',
     'a\n---Message to Operations---\nx', 'a\n---  Message  to  Operations  ---\nx', 'a\n--- Message to Operation ---\nx', 'a\n— Message to Operations —\nx',
     'a\n–– CLIENT OPENING STATEMENT ––\r\nx', 'a\n-- Operation attachment --\nx', 'a\n\u00a0--- Message to Operations: ---\nx',
+    // Dashes a phone or a word processor makes of typed ones, and spaces that are no plain space.
+    'a\n\u2014- Message to Operations -\u2014\nx', 'a\n\u2015 Message to Operations \u2015\nx', 'a\n\u2212\u2212 Message to Operations \u2212\u2212\nx',
+    'a\n\u2010\u2010\u2011 Client Opening Statement \u2010\u2010\nx', 'a\n---\u202fMessage\u2009to\u2002Operations\u200b---\nx', 'a\n\ufeff--- Operation\u3000Attachments ---\nx',
   ])('at %j', (text) => expect(clientReport(text)).toBe('a'));
 
   test.each([
@@ -53,6 +56,8 @@ describe('the client’s cut', () => {
   test('very long dashes and spaces take no noticeable time', () => {
     const start = Date.now();
     clientReport('-'.repeat(200000));
+    clientReport(`\n${'\u2014-'.repeat(100000)}`);
+    clientReport(`\n${'\u200b'.repeat(200000)}--`);
     clientReport(('--- message to' + ' '.repeat(50000)).repeat(3));
     clientReport('--- message to operations' + ' '.repeat(200000) + 'x');
     expect(Date.now() - start).toBeLessThan(1000);

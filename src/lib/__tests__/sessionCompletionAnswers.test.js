@@ -124,6 +124,11 @@ describe('a session that was completed before and undone', () => {
     expect(noteOf({ ...OWN, own: { ...OWN.own, intake: null } }).text).toMatch(/has changed\. Please fill in the rest\.$/);
     const nothing = noteOf({ ...OWN, own: { summary: null, message_to_therapists: '', message_to_operations: null, attachments: [], intake: null } });
     expect(nothing).toEqual({ tone: 'empty', text: 'This session was completed before, but no answers were saved then. Client details are filled in from the client record. Please fill in the rest.' });
+    // Everything stored had been typed over by the time it came: it does not say that nothing was saved.
+    const answers = filledBy(OWN);
+    expect(prefillNote({ data: { ...OWN, own: { ...OWN.own, attachments: [] } }, answers, typed: new Set(Object.keys(answers)) })).toEqual({
+      tone: 'filled', text: 'This session was completed before. What you had already typed is kept; the text saved then is shown beside it.',
+    });
   });
   test('beside a box: an emptied text stays stored; one that came after typing is shown', () => {
     const own = ownAnswers(OWN, filledBy(OWN));
@@ -181,6 +186,9 @@ describe('the admin’s form', () => {
   test('the API from before, which blanks the summary and the report it does not get: they go back as they were', () => {
     expect(sent(OLD)).toEqual({ summary: 'We spoke ', report: REPORT });
     expect(sent(OLD, { summary: '', report: '', message_to_operations: '' })).toEqual({ summary: 'We spoke ', report: REPORT });
+    // Letter for letter, also a line under Attachments that is not in the form's own format.
+    const typed = `${REPORT}\nScan follows by post`;
+    expect(sent({ ...OLD, report: typed })).toEqual({ summary: 'We spoke ', report: typed });
     expect(sent(OLD, { message_to_operations: 'Call' })).toEqual({
       summary: 'We spoke ', message_to_operations: 'Call', report: `Diary helps\n\n--- Message to Operations ---\nCall\n\n${FILES}`,
     });

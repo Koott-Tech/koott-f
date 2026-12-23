@@ -10,11 +10,11 @@ export const isAlreadyCompleted = (error) => isRefusal(error)
   && (error.code === 'ALREADY_COMPLETED' || /already completed/i.test(error.message));
 
 /**
- * After a try without a clear answer, "already completed" most likely means that try worked.
- * Not certain (someone else may have completed the session), and what was changed since is in
- * no case saved.
+ * After a try without a clear answer, "already completed" probably means that try worked. Not
+ * certainly: it may never have reached koott-b, and someone else completed the session. Then
+ * nothing typed here is saved, so the form asks for a look before it is closed.
  */
-export const SAVED_EARLIER = 'This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.';
+export const SAVED_EARLIER = 'This session is completed now, probably by your earlier save. Before you close this form, compare what is saved with what you typed: anything missing there was not saved.';
 
 /**
  * One form's tries to save, from its opening on. `read(error)` → { saved, text }: what the form

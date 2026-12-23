@@ -18,7 +18,7 @@ const mockAdmin = {
   revertSession: jest.fn(),
   getRecordHistory: jest.fn(),
 };
-const mockSessions = { deleteSession: jest.fn() };
+const mockSessions = { deleteSession: jest.fn(), getSessionDetails: jest.fn() };
 jest.mock('../../../../lib/api/staff', () => ({
   get adminApi() {
     return mockAdmin;
@@ -29,6 +29,7 @@ jest.mock('../../../../lib/api/staff', () => ({
 }));
 
 import useBookingActions from '@/components/admin/bookings/useBookingActions';
+import { clearBookingCache, loadBooking } from '@/components/admin/bookings/BookingDrawer';
 
 const booked = {
   id: 's1',
@@ -255,6 +256,22 @@ describe('mark complete', () => {
     });
     expect(result.current.modal?.kind).toBe('complete');
     expect(callbacks.onReload).not.toHaveBeenCalled();
+  });
+
+  // Edit opens on the details that Mark complete read a moment ago, and saves every text: from
+  // before the completion they would blank the ones just saved.
+  test.each([
+    ['a completion', () => mockAdmin.completeSession.mockResolvedValue({ success: true })],
+    ['a save without a clear answer', () => mockAdmin.completeSession.mockRejectedValue(Object.assign(new Error('Request timeout'), { status: 0 }))],
+  ])('after %s the kept details are forgotten: Edit reads the session anew', async (_, answers) => {
+    clearBookingCache();
+    const stored = (summary) => ({ success: true, data: { session: { ...booked, summary } } });
+    mockSessions.getSessionDetails.mockReset().mockResolvedValueOnce(stored(null)).mockResolvedValueOnce(stored('Saved just now'));
+    answers();
+    await loadBooking('s1', true); // Mark complete, on opening
+    const { result } = setup();
+    await act(async () => { await result.current.completeSession(booked, { summary: 'Saved just now' }).catch(() => {}); });
+    expect(await loadBooking('s1')).toMatchObject({ summary: 'Saved just now' }); // Edit, on opening
   });
 
   test('completed meanwhile: it says so, the form stays, and the list and the drawer behind it are read again', async () => {

@@ -18,7 +18,9 @@ const HEADINGS = {
  * agreed with koott-b, which cuts by the same one: change it in both or not at all.
  */
 const EXACT = '--- (?:Message to Operations|Client Opening Statement|Operation Attachments) ---';
-const DASH = '(?:-{2,}|[\\u2013\\u2014]+)', SP = '[ \\t\\u00a0]';
+// One hyphen alone is a list item, not a heading. A phone makes "\u2014-" of three typed hyphens,
+// and pasted text brings hyphens, minus signs and spaces of its own.
+const DASH = '(?:[-\\u2010-\\u2015\\u2212]{2,}|[\\u2012-\\u2015\\u2212])', SP = '[ \\t\\u00a0\\u1680\\u2000-\\u200d\\u202f\\u205f\\u2060\\u3000\\ufeff]';
 const LOOSE = `^${SP}*${DASH}${SP}*(?:message${SP}+to${SP}+operations?|client${SP}+opening${SP}+statement|operations?${SP}+attachments?)${SP}*(?::${SP}*)?${DASH}${SP}*$`;
 const TEAM_PART = new RegExp(`${EXACT}|${LOOSE}`, 'gim');
 

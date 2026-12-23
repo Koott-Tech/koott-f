@@ -33,7 +33,7 @@ describe('the tries of one form', () => {
     const tries = saveTries();
     expect(tries.read(failed(0)).saved).toBe(false);
     expect(tries.read(failed(400, 'Too long'))).toEqual({ saved: false, text: completionFailure(failed(400, 'Too long')) });
-    expect(tries.read(already)).toEqual({ saved: true, text: 'This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.' });
+    expect(tries.read(already)).toEqual({ saved: true, text: 'This session is completed now, probably by your earlier save. Before you close this form, compare what is saved with what you typed: anything missing there was not saved.' });
   });
   test('without one before it, also after a refusal or in another form: a refusal, as it was', () => {
     saveTries().read(failed(0)); // another form's

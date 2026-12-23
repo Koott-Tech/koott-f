@@ -148,7 +148,7 @@ describe('already completed', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('We got no clear answer.');
     fireEvent.change(text('To Operation'), { target: { value: 'Changed after it' } });
     await save();
-    expect(screen.getByRole('alert')).toHaveTextContent('This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.');
+    expect(screen.getByRole('alert')).toHaveTextContent('This session is completed now, probably by your earlier save. Before you close this form, compare what is saved with what you typed: anything missing there was not saved.');
     expect(screen.getByRole('alert')).toHaveClass('text-notification-success-foreground');
     expect(text('To Operation')).toHaveValue('Changed after it');
   });
@@ -208,6 +208,17 @@ describe('a session that was completed before and undone', () => {
     expect(text('Location')).toHaveAccessibleDescription('Left empty, the saved text stays.');
     await pick(/ Client$/, 'No answer');
     expect(screen.getAllByText('Left empty, the saved text stays.')).toHaveLength(2);
+  });
+
+  test('a stored choice that is not one of the form’s is shown, and can be picked again', async () => {
+    mockDetails.mockResolvedValue({ success: true, data: { session: record({ client: { sex: 'Prefer not to say' }, client_status: 'Paused' }) } });
+    const { actions } = await setup();
+    expect(choice(/Gender/)).toHaveTextContent('Prefer not to say');
+    expect(choice(/ Client$/)).toHaveTextContent('Paused');
+    await pick(/Gender/, 'Male');
+    await pick(/Gender/, 'Prefer not to say');
+    await save();
+    expect(actions.completeSession.mock.calls[0][1]).toMatchObject({ client_sex: 'Prefer not to say', client_status: 'Paused' });
   });
 
   test('a couple: the partner’s details too', async () => {
@@ -282,7 +293,7 @@ describe('a session that was completed before and undone', () => {
   test('when it can’t be read, it says that saved texts are not shown, and the session can be completed', async () => {
     mockDetails.mockRejectedValue(new Error('No connection'));
     const { actions } = await setup();
-    expect(screen.getByText('We couldn’t load this session’s saved texts, so none are shown. If it was completed before, close this form and open it again first: saving now could replace them.')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this session’s saved texts, so none are shown. If it was completed before, close this form and open it again first: saving now could replace or erase them.')).toBeInTheDocument();
     await save();
     expect(actions.completeSession).toHaveBeenCalledTimes(1);
   });

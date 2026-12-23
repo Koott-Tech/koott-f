@@ -218,6 +218,7 @@ function CompletionWindow({
   const handleSubmit = async () => {
     // A file still on its way would be left out.
     if (sending.current || isUploading || !validateForm()) return;
+    const sendNotes = (privateUnlocked || fieldsOptional) && formData.summary_notes !== stored.filled.summary_notes;
     sending.current = true;
     setIsSubmitting(true);
     setSaveNote(null);
@@ -230,12 +231,12 @@ function CompletionWindow({
             ...(prefilled.current && { prefilled: prefilled.current }),
           },
         }),
-        // Private notes go only from an unlocked form (story 11.1); locked, none are sent
-        // and koott-b keeps the ones it has.
+        // Private notes go only from an unlocked form (story 11.1), and only when they were
+        // changed in it; koott-b keeps the ones it has when none are sent.
         summary: "",
         report: "",
         summary_notes: undefined,
-        ...completionTexts(privateUnlocked || fieldsOptional ? formData : { ...formData, summary_notes: "" }, { filled: stored.filled }),
+        ...completionTexts(sendNotes ? formData : { ...formData, summary_notes: "" }, { filled: stored.filled }),
       });
       onClose();
     } catch (error) {

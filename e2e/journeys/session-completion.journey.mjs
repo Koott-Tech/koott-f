@@ -19,7 +19,7 @@ const WHATS_NEW_VERSION = fs.readFileSync(new URL('../../src/components/admin/to
   .match(/WHATS_NEW_VERSION = '([^']+)'/)[1];
 
 const KEPT = 'The client record kept the Age Group it already had, not the one in the form.';
-const SAVED_EARLIER = 'This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.';
+const SAVED_EARLIER = 'This session is completed now, probably by your earlier save. Before you close this form, compare what is saved with what you typed: anything missing there was not saved.';
 const completes = (api, s) => api.requests.filter((r) => r.method === 'POST' && r.path.endsWith(`/sessions/${s.id}/complete`));
 const inView = async (page, locator) => {
   const box = await locator.boundingBox();
