@@ -278,6 +278,71 @@ describe('the pre-fill', () => {
   });
 });
 
+describe('prefilled, sent along so that koott-b can replace a detail', () => {
+  const GIVEN = { client_sex: 'Female', client_age_group: '25-34', client_location: 'Kochi' };
+  const send = async (onSubmit) => {
+    fill('To Operation', 'None');
+    await act(async () => { fireEvent.click(complete()); });
+    return onSubmit.mock.calls.at(-1)?.[0].answers;
+  };
+  const filledIn = () => waitFor(() => expect(field('Gender')).toHaveValue('Female'));
+
+  test('an edited detail: the new one is sent, and what the pre-fill gave', async () => {
+    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    const { onSubmit } = show();
+    await filledIn();
+    fill('Location', 'Thrissur');
+    const sent = await send(onSubmit);
+    expect(sent).toMatchObject({ client_location: 'Thrissur' });
+    expect(sent.prefilled).toEqual(GIVEN); // and no intake answer
+  });
+
+  test('a detail emptied by hand must be answered first; prefilled still names the old one', async () => {
+    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    const { onSubmit } = show();
+    await filledIn();
+    fill('Location', '');
+    expect(await send(onSubmit)).toBeUndefined();
+    expect(field('Location')).toHaveFocus();
+    fill('Location', 'Thrissur');
+    expect((await send(onSubmit)).prefilled).toEqual(GIVEN);
+  });
+
+  test('a detail typed before the answer came: the typed one is sent, prefilled holds the answer’s', async () => {
+    const answer = later();
+    psychologistApi.getCompletionPrefill.mockReturnValue(answer.promise);
+    const { onSubmit } = show();
+    fill('Location', 'Thrissur');
+    await act(async () => { answer.resolve(FOLLOW_UP); });
+    const sent = await send(onSubmit);
+    expect(sent).toMatchObject({ client_location: 'Thrissur', prefilled: GIVEN });
+  });
+
+  test('a couple: the partner’s details too', async () => {
+    const partner = { partner_sex: 'Male', partner_age_group: '35-44', partner_location: 'Thrissur' };
+    psychologistApi.getCompletionPrefill.mockResolvedValue({ ...FOLLOW_UP, client: { ...FOLLOW_UP.client, ...partner } });
+    const { onSubmit } = show({ session: COUPLE });
+    const person2 = await screen.findByRole('group', { name: 'Person 2' });
+    await waitFor(() => expect(within(person2).getByLabelText(/^Location/)).toHaveValue('Thrissur'));
+    fireEvent.change(within(person2).getByLabelText(/^Location/), { target: { value: 'Kollam' } });
+    const sent = await send(onSubmit);
+    expect(sent).toMatchObject({ partner_location: 'Kollam', prefilled: { ...GIVEN, ...partner } });
+  });
+
+  test.each([
+    ['nothing is stored', () => Promise.resolve(FIRST)],
+    ['the pre-fill failed or is not there', () => Promise.reject(Object.assign(new Error('Not found'), { status: 404 }))],
+    ['it came from another session', () => Promise.resolve({ ...FOLLOW_UP, session_id: 's2' })],
+    ['it has not come yet', () => new Promise(() => {})],
+  ])('is not sent when %s', async (_, answer) => {
+    psychologistApi.getCompletionPrefill.mockImplementation(answer);
+    const { onSubmit } = show();
+    await act(async () => {});
+    fillAll();
+    expect(await send(onSubmit)).not.toHaveProperty('prefilled');
+  });
+});
+
 describe('one client’s answers never reach another’s form', () => {
   test('forms opened quickly one after another, the answers coming in the wrong order', async () => {
     const answers = { s1: later(), s2: later(), s3: later() };

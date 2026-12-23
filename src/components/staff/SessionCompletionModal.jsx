@@ -6,7 +6,7 @@ import { psychologistApi } from "@/lib/api/staff";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import {
   EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
-  completionAnswers, isCoupleSession, missingAnswers, prefillAnswers, prefillNote,
+  completionAnswers, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails,
 } from "@/lib/sessionCompletionAnswers";
 import CompletionQuestions, { FieldError, FieldLabel, PrefillNote, TextBox } from "./CompletionQuestions";
 
@@ -142,6 +142,8 @@ function CompletionWindow({
   // What the therapist answered, or emptied again: the pre-fill leaves these alone, and a tap
   // beside the window does not close it over them (the form is long, a stray tap is easy).
   const typed = useRef(new Set());
+  // The details as the pre-fill gave them, also where the typed ones stayed.
+  const prefilled = useRef(null);
   const handleTapOutside = () => {
     if (isSubmitting || (askQuestions && typed.current.size > 0)) return;
     onClose();
@@ -166,6 +168,8 @@ function CompletionWindow({
       .then((data) => {
         if (!open) return;
         const answers = prefillAnswers(data, { couple, sessionId });
+        const details = prefilledDetails(data);
+        if (Object.keys(details).length) prefilled.current = details;
         const kept = new Set(typed.current);
         const filled = Object.fromEntries(Object.entries(answers).filter(([field]) => !kept.has(field)));
         setFormData((prev) => ({ ...prev, ...filled }));
@@ -206,7 +210,12 @@ function CompletionWindow({
 
       await onSubmit({
         ...formData,
-        ...(askQuestions && { answers: completionAnswers(formData, { couple }) }),
+        ...(askQuestions && {
+          answers: {
+            ...completionAnswers(formData, { couple }),
+            ...(prefilled.current && { prefilled: prefilled.current }),
+          },
+        }),
         // Private notes go only from an unlocked form (story 11.1); locked, none are sent
         // and koott-b keeps the ones it has.
         summary_notes: privateUnlocked || fieldsOptional ? formData.summary_notes : undefined,

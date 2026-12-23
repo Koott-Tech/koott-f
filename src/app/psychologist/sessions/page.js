@@ -55,6 +55,7 @@ import ScheduleAssessmentSessionModal from "../../../components/staff/ScheduleAs
 import { Pagination } from "@/components/board/base/pagination/pagination";
 // Removed RescheduleRequestPopup import - reschedule requests are handled on rescheduling page
 import { useNotification } from "../../../contexts/NotificationContext";
+import { detailsKeptNote, isCoupleSession } from "@/lib/sessionCompletionAnswers";
 import DateRangePicker from "@/components/admin/kit/RangePresetPicker";
 import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
@@ -329,12 +330,16 @@ export default function PsychologistSessions() {
         throw new Error('Message to Team (report) is required.');
       }
       
-      await psychologistApi.completeSession(sessionId, mappedData);
+      const res = await psychologistApi.completeSession(sessionId, mappedData);
       
       // Show success feedback
-      setSuccessMessage('Session finished successfully with summary and notes!');
-      showSuccess('Session completed successfully!');
-      setTimeout(() => setSuccessMessage(null), 3000);
+      // A detail someone else changed meanwhile stays as they left it (story 5.2): said here,
+      // and for longer, as it asks for a look at the client's record.
+      const kept = detailsKeptNote(res?.data?.details_kept, { couple: isCoupleSession(selectedCompleteSession) });
+      const withKept = (message) => (kept ? `${message} ${kept}` : message);
+      setSuccessMessage(withKept('Session finished successfully with summary and notes!'));
+      showSuccess(withKept('Session completed successfully!'), undefined, kept ? { duration: 10000 } : undefined);
+      setTimeout(() => setSuccessMessage(null), kept ? 10000 : 3000);
       
       // Reload sessions to update the UI. Not awaited: the window closes first, so it is
       // not drawn again, empty, for the session that was just completed.

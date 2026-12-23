@@ -2,7 +2,7 @@
 // pre-fill puts in and says. People are made up.
 import {
   AGE_GROUPS, AWARENESS_LEVELS, CLIENT_STATUSES, CONCERN_DURATIONS, EMPTY_ANSWERS, INTAKE_QUESTIONS, TRIED_BEFORE,
-  completionAnswers, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, withStoredChoice,
+  completionAnswers, detailsKeptNote, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails, withStoredChoice,
 } from '@/lib/sessionCompletionAnswers';
 
 const INTAKE = {
@@ -118,5 +118,24 @@ describe('what the form says about it', () => {
   test('what was typed first does not count as filled in', () => {
     expect(noteOf(FOLLOW_UP, { typed: new Set(['client_age_group', 'client_sex', 'client_location']) }).text).toMatch(/^Follow-up session — intake answers are filled in/);
     expect(noteOf(FOLLOW_UP, { typed: new Set(Object.keys(EMPTY_ANSWERS)) }).text).toMatch(/nothing else was filled in/);
+  });
+});
+
+describe('details koott-b may replace', () => {
+  test('prefilled holds the details exactly as the answer gave them; no empty one, no intake', () => {
+    expect(prefilledDetails({ client: { ...CLIENT, sex: 'female', pronouns: 'she/her', age: 31, location: ' Kochi ', partner_sex: null, partner_location: '  ' }, previous: FOLLOW_UP.previous }))
+      .toEqual({ client_sex: 'female', client_pronouns: 'she/her', client_age: 31, client_age_group: '25-34', client_location: ' Kochi ', partner_age_group: '35-44' });
+    expect(prefilledDetails({ client: null, previous: null })).toEqual({});
+  });
+  test('a detail emptied by hand is left out of what is sent, and prefilled still names it', () => {
+    const values = { ...EMPTY_ANSWERS, ...prefillAnswers(FOLLOW_UP), client_location: '' };
+    expect(completionAnswers(values)).not.toHaveProperty('client_location');
+    expect(prefilledDetails(FOLLOW_UP)).toMatchObject({ client_location: 'Kochi' });
+  });
+  test('the sentence names the details that stayed by their labels', () => {
+    expect(detailsKeptNote(['client_location'])).toBe('The client record kept the Location it already had, not the one you entered.');
+    expect(detailsKeptNote(['client_location', 'client_age_group', 'client_sex'])).toBe('The client record kept the Age Group, Gender and Location it already had, not the ones you entered.');
+    expect(detailsKeptNote(['client_location', 'partner_location'], { couple: true })).toBe('The client record kept the Location (Person 1) and Location (Person 2) it already had, not the ones you entered.');
+    for (const none of [[], undefined, null, 'client_location', ['something_else']]) expect(detailsKeptNote(none)).toBe('');
   });
 });

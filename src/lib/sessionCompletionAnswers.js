@@ -11,6 +11,8 @@
  *   completionAnswers(values, opts) what is sent: known fields only, trimmed, none empty
  *   prefillAnswers(data, opts)      GET …/completion-prefill → the values it can fill in
  *   prefillNote(...)                what the form says about it
+ *   prefilledDetails(data)          the details as the pre-fill gave them, sent along as `prefilled`
+ *   detailsKeptNote(names, opts)    the sentence for the completion's `details_kept`
  *   withStoredChoice(options, v)    the choices, plus a stored value that is not one of them
  */
 
@@ -116,6 +118,34 @@ export function prefillAnswers(data, { couple = false, sessionId } = {}) {
     for (const field of INTAKE_FIELDS) put(field, previous.intake?.[field]);
   }
   return answers;
+}
+
+/**
+ * The client's and partner's details exactly as the pre-fill gave them, under the names a
+ * completion sends them by; none that is empty, never an intake answer. koott-b replaces a
+ * stored detail only while it still equals this one.
+ */
+export function prefilledDetails(data) {
+  const given = data?.client ?? {};
+  return Object.fromEntries(
+    ['sex', 'pronouns', 'age', 'age_group', 'location', 'partner_sex', 'partner_age_group', 'partner_location']
+      .filter((name) => textOf(given[name]))
+      .map((name) => [name.startsWith('partner_') ? name : `client_${name}`, given[name]]),
+  );
+}
+
+/**
+ * After a completion: the details (`details_kept`, names only) that were sent but not saved
+ * because the stored one stayed. One sentence with the form's own labels, or ''.
+ */
+export function detailsKeptNote(kept, { couple = false } = {}) {
+  if (!Array.isArray(kept)) return '';
+  const labels = peopleAsked(couple).flatMap(({ prefix, heading }) => PERSON_QUESTIONS
+    .filter((q) => kept.includes(`${prefix}_${q.name}`))
+    .map((q) => (heading ? `${q.label} (${heading})` : q.label)));
+  if (!labels.length) return '';
+  const named = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels[0];
+  return `The client record kept the ${named} it already had, not the ${labels.length > 1 ? 'ones' : 'one'} you entered.`;
 }
 
 /** "4 Jan 2027", the day in India (a completion's time is stored in UTC); '' when unreadable. */

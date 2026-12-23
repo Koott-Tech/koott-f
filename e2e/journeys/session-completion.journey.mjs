@@ -16,6 +16,7 @@ import { startJourney, unexpectedMisses } from './support/journey.mjs';
 const WHATS_NEW_VERSION = fs.readFileSync(new URL('../../src/components/admin/tour/tours.js', import.meta.url), 'utf8')
   .match(/WHATS_NEW_VERSION = '([^']+)'/)[1];
 
+const KEPT = 'The client record kept the Age Group it already had, not the one you entered.';
 const completes = (api, s) => api.requests.filter((r) => r.method === 'POST' && r.path.endsWith(`/sessions/${s.id}/complete`));
 const inView = async (page, locator) => {
   const box = await locator.boundingBox();
@@ -71,6 +72,8 @@ test('the therapist’s form: filled in for a follow-up, empty for a first sessi
 
   await test.step('a save that fails says so and keeps everything; the next one sends the answers', async () => {
     await text(/Main Concern/).fill('Sleep is better, work stress');
+    await text(/Location/).fill('Thrissur');
+    await form.getByRole('combobox', { name: /Age Group/ }).selectOption('35-44');
     await text(/To Operation/).fill('Please book the next one');
     await page.mouse.click(5, 5); // beside the window: nothing typed is thrown away
     await expect(text(/To Operation/)).toHaveValue('Please book the next one');
@@ -78,16 +81,23 @@ test('the therapist’s form: filled in for a follow-up, empty for a first sessi
     await complete.click();
     await expect(form.getByRole('alert')).toContainText('Everything you typed is still here.');
     await expect(text(/Main Concern/)).toHaveValue('Sleep is better, work stress');
-    overrides[`POST /psychologists/sessions/${MEERA.id}/complete`] = { session: { ...MEERA, status: 'completed' } };
+    overrides[`POST /psychologists/sessions/${MEERA.id}/complete`] = { session: { ...MEERA, status: 'completed' }, details_kept: ['client_age_group'] };
     await complete.dblclick();
     await expect(form).toBeHidden();
     expect(completes(api, MEERA)).toHaveLength(2); // the failed one and one more
     const { body } = completes(api, MEERA)[1];
     expect(body).toMatchObject({
       ...MEERA_INTAKE, condition: 'Sleep is better, work stress', client_status: 'Follow up',
-      client_sex: 'Female', client_age_group: '25-34', client_location: 'Kochi', message_to_operations: 'Please book the next one',
+      client_sex: 'Female', client_age_group: '35-44', client_location: 'Thrissur', message_to_operations: 'Please book the next one',
     });
+    expect(body.prefilled).toEqual({ client_sex: 'Female', client_age_group: '25-34', client_location: 'Kochi' });
     for (const absent of ['partner_sex', 'client_age', 'client_pronouns', 'summary_notes']) expect(body).not.toHaveProperty(absent);
+  });
+
+  await test.step('the page says that the session is completed, and which detail the record kept', async () => {
+    const said = page.getByRole('status').filter({ hasText: KEPT });
+    await expect(said).toContainText('Session finished successfully');
+    await expect(said).not.toContainText(/35-44|25-34|Thrissur/);
   });
 
   await test.step('the next client’s form has none of it, also when the last answer comes late', async () => {
@@ -126,10 +136,12 @@ test('the therapist’s form: filled in for a follow-up, empty for a first sessi
     const { body } = completes(api, DEVAN)[0];
     expect(body).toMatchObject({ client_age_group: '35-44', concern_duration: '1+ year' });
     expect(body).not.toHaveProperty('client_status');
+    expect(body).not.toHaveProperty('prefilled');
+    await expect(page.getByRole('status').filter({ hasText: 'Session finished successfully' })).not.toContainText('The client record');
   });
 
-  await expectNotKept(page, api, 'work stress');
-  expect(logs.join('\n')).not.toMatch(/work stress|Kochi|Trouble sleeping/);
+  for (const answer of ['work stress', 'Kochi', 'Thrissur']) await expectNotKept(page, api, answer);
+  expect(logs.join('\n')).not.toMatch(/work stress|Kochi|Thrissur|Trouble sleeping/);
   expect(unexpectedMisses(api)).toEqual([]);
 });
 
