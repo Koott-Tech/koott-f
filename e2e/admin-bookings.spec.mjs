@@ -114,7 +114,7 @@ test('book → reschedule → mark complete → Undo; no-show → Undo', async (
   await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: 'Mark complete' }).click();
   const complete = page.getByRole('dialog', { name: 'Mark complete' });
   await expect(complete).toBeVisible();
-  await complete.getByRole('textbox', { name: 'Message to Operations' }).fill('All good.');
+  await complete.getByRole('textbox', { name: 'To Operation' }).fill('All good.');
   await complete.getByRole('button', { name: 'Complete session' }).click();
   await expect(complete).toBeHidden();
 

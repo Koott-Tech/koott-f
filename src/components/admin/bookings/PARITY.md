@@ -153,6 +153,12 @@ Changes in the move:
   generated (14 characters, meets the policy).
 - **Uploads** (payment screenshots, completion attachments) use
   `adminApi.uploadImage`, with the old types and the 15 MB limit.
+- **Mark complete asks the therapist's questions** (story 5.2): the client
+  status, the client's details (both people for a couple), the intake questions
+  5 to 11 and To Operation (was "Message to Operations"), in the words, choices
+  and order of the therapist's window (`src/lib/sessionCompletionAnswers.js`).
+  None is required, and nothing is pre-filled: the pre-fill route is the
+  therapist's only. An unanswered question is left out of the request.
 - The drawer's "Loading booking…" title workaround is gone: `DetailDrawer`
   now always names its dialog (`aria-label` falls back to the title,
   `ariaLabel`, "Loading…" or "Details").

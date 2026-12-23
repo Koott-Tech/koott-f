@@ -20,6 +20,7 @@ import {
 import { toast } from '@/components/board/base/toast/toast';
 import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
 import { adminApi, sessionsApi } from '@/lib/api/staff';
+import { completionAnswers, isCoupleSession } from '@/lib/sessionCompletionAnswers';
 import { isAdminRole } from '@/lib/staffRoles';
 import { allowedActions, clientName, getMeetLink, isPastDue, statusChip } from './bookingFormat';
 
@@ -252,6 +253,8 @@ export default function useBookingActions(options = {}) {
         report: form.report?.trim?.() || '',
         summary_notes: form.summary_notes?.trim?.() || '',
         completion_date: form.completion_date || '',
+        // The form's questions (story 5.2), without the empty ones: '' could blank a stored answer.
+        ...completionAnswers(form, { couple: isCoupleSession(booking) }),
       }).catch((error) => { refused(booking, error); throw error; });
       ensureOk(res, 'Couldn’t complete the session.');
       changed(booking.id);

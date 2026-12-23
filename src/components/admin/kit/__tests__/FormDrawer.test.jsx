@@ -6,7 +6,7 @@ import BoardRoot from '@/components/admin/BoardRoot';
 import { FormDrawer, readSubmitError } from '@/components/admin/kit';
 import { Input } from '@/components/board/base/input/input';
 
-function Harness({ onSubmit = jest.fn(), onClose = jest.fn(), validate }) {
+function Harness({ onSubmit = jest.fn(), onClose = jest.fn(), validate, focusFirstError }) {
   const [open, setOpen] = useState(true);
   return (
     <BoardRoot>
@@ -20,6 +20,7 @@ function Harness({ onSubmit = jest.fn(), onClose = jest.fn(), validate }) {
         initialValues={{ name: '', email: '' }}
         validate={validate}
         onSubmit={onSubmit}
+        focusFirstError={focusFirstError}
       >
         {(form) => (
           <>
@@ -56,6 +57,22 @@ test('server field errors show by their fields and keep the drawer open', async 
   expect(await screen.findByText('That email is taken.')).toBeInTheDocument();
   expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
   expect(onClose).not.toHaveBeenCalled();
+});
+
+test('focusFirstError: a refused save focuses the first wrong field, each time; without it focus stays', async () => {
+  const validate = () => ({ email: 'Enter an email.', name: 'Enter a name.' });
+  const { unmount } = render(<Harness validate={validate} focusFirstError />);
+  for (let i = 0; i < 2; i += 1) {
+    act(() => screen.getByLabelText('Email').focus());
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus());
+  }
+  unmount();
+  render(<Harness validate={validate} />);
+  act(() => screen.getByLabelText('Email').focus());
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Enter a name.')).toBeInTheDocument();
+  expect(screen.getByLabelText('Email')).toHaveFocus();
 });
 
 test('closing with unsaved changes asks first; Keep editing stays, Discard closes', async () => {

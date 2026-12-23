@@ -124,6 +124,9 @@ function Pending({ className }) {
  *   backdrop) asks "Discard changes?" first. Closing is blocked while saving.
  * - isSubmitDisabled turns Save off (a file still uploading, say);
  *   submitDisabledLabel replaces its label meanwhile.
+ * - focusFirstError (a long form): when a save is refused with field errors, focus
+ *   goes to the first of those fields. A field is found by its name, or by a
+ *   data-field="name" around one that has none (a select, a DateField).
  * - It can open over a DetailDrawer (an action in the drawer opens a form):
  *   the two stack, and focus stays in the top one (useKeepDrawerFocus), so
  *   the detail drawer needn't close first. The form error is scrolled into
@@ -147,6 +150,7 @@ export default function FormDrawer({
   discardTitle = 'Discard changes?',
   discardDescription = 'Your changes haven’t been saved.',
   size = 'md',
+  focusFirstError = false,
   className,
   children,
 }) {
@@ -170,6 +174,17 @@ export default function FormDrawer({
   useEffect(() => {
     if (formError) formErrorRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [formError]);
+
+  // A new object on each refused save, so the same field can get focus again.
+  const formRef = useRef(null);
+  const [refused, setRefused] = useState(null);
+  useEffect(() => {
+    if (focusFirstError && refused) firstFieldOf(formRef.current, refused.fields)?.focus();
+  }, [focusFirstError, refused]);
+  const refuse = (fieldErrors) => {
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length) setRefused({ fields: Object.keys(fieldErrors) });
+  };
 
   // Derived state: reset on open; adopt new initial values while untouched.
   if (seen.open !== Boolean(isOpen) || seen.key !== initKey) {
@@ -260,7 +275,7 @@ export default function FormDrawer({
     const current = values;
     const clientErrors = cleanErrors(validate?.(current));
     if (Object.keys(clientErrors).length) {
-      setErrors(clientErrors);
+      refuse(clientErrors);
       setFormError(null);
     setSubmitError(null);
       return;
@@ -275,7 +290,7 @@ export default function FormDrawer({
     } catch (thrown) {
       const { fieldErrors, formError: message } = readSubmitError(thrown);
       setSubmitError(thrown);
-      setErrors(fieldErrors);
+      refuse(fieldErrors);
       setFormError(message);
       setSubmitting(false);
       return;
@@ -284,7 +299,7 @@ export default function FormDrawer({
     if (result && typeof result === 'object' && result.errors && typeof result.errors === 'object') {
       const fieldErrors = cleanErrors(result.errors);
       if (Object.keys(fieldErrors).length) {
-        setErrors(fieldErrors);
+        refuse(fieldErrors);
         return;
       }
     }
@@ -311,7 +326,7 @@ export default function FormDrawer({
         <span ref={focusAnchorRef} hidden />
         <DrawerHeader title={title} description={description || undefined} />
         <FormDrawerContext.Provider value={form}>
-          <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-2">
+          <form ref={formRef} noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-2">
             <DrawerBody className="pt-2">
               {formError ? (
                 <p
@@ -357,6 +372,18 @@ export default function FormDrawer({
 }
 
 const EMPTY = {};
+
+/** The first field, in the form's own order, with one of these names; in a data-field, what takes focus. */
+function firstFieldOf(form, names) {
+  for (const el of form?.querySelectorAll('[name], [data-field]') ?? []) {
+    if (!names.includes(el.dataset.field ?? el.name)) continue;
+    const target = el.dataset.field
+      ? [...el.querySelectorAll('button, input, textarea, [role="combobox"], [role="spinbutton"]')].find((c) => c.tabIndex >= 0 && !c.closest('[aria-hidden="true"]'))
+      : el;
+    if (target) return target;
+  }
+  return null;
+}
 
 function safeKey(value) {
   try {
