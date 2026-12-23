@@ -10,7 +10,6 @@ import { FormDrawer } from '@/components/admin/kit';
 import { PageSpinner } from '@/components/admin/kit/pageUi';
 import { adminApi } from '@/lib/api/staff';
 import { kindWhenEdited } from '@/lib/sessionLengths';
-import { paymentNote } from '@/lib/paymentNote';
 import { loadBooking } from '../BookingDrawer';
 import { clientEmail, clientName, therapistName } from '../bookingFormat';
 import FreeTimes, { clearFreeTimesCache } from './FreeTimes';
@@ -299,7 +298,6 @@ function EditForm({ isOpen, booking, onClose, actions }) {
             description: doctorChanged ? 'The new therapist has been notified.' : undefined,
           });
         }
-        if (paymentNote(data)) toast.info(paymentNote(data));
       }}
       submitLabel="Save changes"
       isSubmitDisabled={!loaded}

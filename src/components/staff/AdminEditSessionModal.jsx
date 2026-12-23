@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from 'react';
 import AdminFreeTimes from '@/components/admin/AdminFreeTimes';
 import { kindWhenEdited } from '@/lib/sessionLengths';
-import { paymentNote } from '@/lib/paymentNote';
 import { X, Loader2, DollarSign, CreditCard, Save, User, UserCheck, Calendar, Clock, Tag, CheckCircle, AlertCircle, Search, RefreshCw } from 'lucide-react';
 import { adminApi } from '@/lib/api/staff';
 import { clientOption, clientOptions } from '@/lib/clientOptions';
@@ -269,8 +268,7 @@ export default function AdminEditSessionModal({
       const response = await apiClient.updateSession(session.id, updateData);
 
       if (response.success) {
-        const unpaid = paymentNote(response);
-        const successMsg = unpaid ? `Session updated successfully.${doctorChanged ? ' Notification sent to the new doctor.' : ''} ${unpaid}` : doctorChanged
+        const successMsg = doctorChanged
           ? 'Session updated successfully. Notification sent to the new doctor.'
           : 'Session updated successfully';
         const note = therapistAmountNote(values, session, response.data);
