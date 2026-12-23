@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { confirmSession, endServerSession, signOutOfSupabase } from '@/lib/api/auth';
 import { clearAuthData, loadAuthData, storeAuthData } from '@/lib/api/session';
 import { clearClientReads } from '@/lib/api/useApi';
@@ -31,24 +31,20 @@ export function AuthProvider({ children }) {
   // koott-b has answered (or could not be reached).
   const [isConfirming, setIsConfirming] = useState(false);
 
-  useEffect(() => {
-    // The profile this browser kept (the old token keys are dropped on the way).
-    const storedAuth = loadAuthData();
-    if (!storedAuth?.user) {
-      setIsLoading(false);
-      return undefined;
-    }
-    setUser(storedAuth.user);
-    setIsRemembered(!!storedAuth.remember);
-    trackUser(storedAuth.user);
-    setIsConfirming(true);
-    setIsLoading(false);
+  // Each check, sign-in and log out takes a turn; the answer to a check that is no
+  // longer the latest is dropped, so a slow one never undoes what came after it.
+  const turn = useRef(0);
 
-    // Is the cookie still good? A 401 means it ended (expired, revoked, or an older
-    // build's token that never became a cookie): forget the profile quietly.
-    let live = true;
-    confirmSession().then((check) => {
-      if (!live) return;
+  /**
+   * Is the cookie still good? A 401 means it ended (expired, revoked, or an older
+   * build's token that never became a cookie): forget the profile quietly.
+   */
+  const confirmKept = useCallback((storedAuth) => {
+    turn.current += 1;
+    const mine = turn.current;
+    setIsConfirming(true);
+    return confirmSession().then((check) => {
+      if (turn.current !== mine) return;
       setIsConfirming(false);
       if (check.status === 'ended') {
         clearAuthData();
@@ -63,8 +59,28 @@ export function AuthProvider({ children }) {
         setUser(check.user);
       }
     });
-    return () => { live = false; };
   }, []);
+
+  /** Ask again, after something that may have ended this sign-in (a password reset, story 5.10). */
+  const recheckSession = useCallback(async () => {
+    const storedAuth = loadAuthData();
+    if (storedAuth?.user) await confirmKept(storedAuth);
+  }, [confirmKept]);
+
+  useEffect(() => {
+    // The profile this browser kept (the old token keys are dropped on the way).
+    const storedAuth = loadAuthData();
+    if (!storedAuth?.user) {
+      setIsLoading(false);
+      return undefined;
+    }
+    setUser(storedAuth.user);
+    setIsRemembered(!!storedAuth.remember);
+    trackUser(storedAuth.user);
+    confirmKept(storedAuth);
+    setIsLoading(false);
+    return () => { turn.current += 1; };
+  }, [confirmKept]);
 
   /**
    * After a sign-in answer (koott-b has set the session cookie): keep the user.
@@ -80,6 +96,7 @@ export function AuthProvider({ children }) {
       rememberPreference = true;
     }
 
+    turn.current += 1;
     setUser(userData);
     setIsRemembered(!!rememberPreference);
     setIsConfirming(false);
@@ -99,6 +116,7 @@ export function AuthProvider({ children }) {
    */
   const logout = useCallback(() => {
     const ended = endServerSession();
+    turn.current += 1;
     setUser(null);
     setIsRemembered(false);
     setIsConfirming(false);
@@ -139,6 +157,7 @@ export function AuthProvider({ children }) {
     isConfirming,
     login,
     logout,
+    recheckSession,
     isAuthenticated,
     hasRole,
     hasAnyRole,

@@ -158,3 +158,44 @@ describe('AuthContext with the cookie session', () => {
     expect(localStorage.getItem('userData')).toBeNull();
   });
 });
+
+// Story 5.10: a password reset ends the sign-ins of its account, perhaps this browser's.
+describe('recheckSession', () => {
+  const answers = (profile) => { global.fetch = fetchAnswering({ 'GET /auth/profile': profile }); };
+  const ok = [200, { success: true, data: { user: USER } }];
+
+  it('forgets a sign-in that has ended, quietly, and keeps one that has not', async () => {
+    remember();
+    answers(ok);
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(seen.current.isConfirming).toBe(false));
+    await act(async () => { await seen.current.recheckSession(); });
+    expect(screen.getByRole('button', { name: 'Signed in as u1' })).toBeInTheDocument();
+    answers([401, { success: false }]);
+    await act(async () => { await seen.current.recheckSession(); });
+    expect(screen.getByRole('button', { name: 'Signed out' })).toBeInTheDocument();
+    expect(localStorage.getItem('userData')).toBeNull();
+    expect(localStorage.getItem('auth_error')).toBeNull();
+  });
+
+  it('nobody signed in: no call', async () => {
+    answers(ok);
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await act(async () => { await seen.current.recheckSession(); });
+    expect(calls).toEqual([]);
+  });
+
+  it('a late 401 about the old sign-in does not undo a new one', async () => {
+    remember();
+    answers(ok);
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(seen.current.isConfirming).toBe(false));
+    let answer;
+    global.fetch = jest.fn(() => new Promise((r) => { answer = r; }));
+    let check;
+    act(() => { check = seen.current.recheckSession(); });
+    act(() => { seen.current.login({ ...USER, id: 'u2' }, { remember: true, method: 'email' }); });
+    await act(async () => { answer({ ok: false, status: 401, headers: { get: () => null }, json: async () => ({}) }); await check; });
+    expect(screen.getByRole('button', { name: 'Signed in as u2' })).toBeInTheDocument();
+  });
+});
