@@ -68,6 +68,12 @@ describe('minutesOf', () => {
     expect(minutesOf(null)).toBe(50);
   });
 
+  it('is the length koott-b sends, where it sends one (story 5.8)', () => {
+    expect(minutesOf({ session_minutes: 45, session_type: 'couple', package: { package_type: 'cs_init_child' } })).toBe(45);
+    expect(kindOf({ session_minutes: 100 })).toBe('Video call · 100 min');
+    expect(minutesOf({ session_minutes: null, package: { package_type: 'cs_init_child' } })).toBe(90);
+  });
+
   it('is the length on the session cards too', () => {
     expect(kindOf({ package: { package_type: 'psychiatry_15' } })).toBe('Video call · 15 min');
   });

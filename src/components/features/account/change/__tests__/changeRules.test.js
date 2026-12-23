@@ -244,6 +244,18 @@ describe('what is sent (byte for byte what /dashboard sent)', () => {
     expect(slotKindOf(session({ package: { package_type: null }, session_type: 'couple' }))).toBe('couple');
   });
 
+  test('a length staff typed is moved to the free starts of its package, the only ones koott-b takes', () => {
+    expect(slotKindOf(session({ package: { package_type: 'package_3' }, session_minutes: 80 }))).toBe('individual');
+    expect(slotKindOf(session({ package: { package_type: 'cs_init_child' }, session_minutes: 45 }))).toBe('cs_init_child');
+  });
+
+  test('an older couple package that names no length moves to couple starts', () => {
+    for (const package_type of ['package', 'grouped']) {
+      expect(slotKindOf(session({ package: { package_type }, session_type: 'couple' }))).toBe('couple');
+      expect(slotKindOf(session({ package: { package_type }, session_type: 'package' }))).toBe('individual');
+    }
+  });
+
   test('a change of therapist asks with the type of the session booked', () => {
     const psychologist = { id: 'p6', designation: 'Psychologist' };
     const booked = (package_type) => session({ package: { package_type } });

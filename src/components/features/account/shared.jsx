@@ -11,7 +11,7 @@
 
 import { useCallback, useState } from 'react';
 import { clientApi } from '@/lib/api/client';
-import { packageMinutes } from '@/lib/sessionLengths';
+import { sessionLength } from '@/lib/sessionLengths';
 
 /* ── icons (Untitled UI, at the Figma stroke weights) ─────────────────────── */
 
@@ -68,9 +68,8 @@ export function startOf(session) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** A session's length: its package's, else 80 for a couple's session and 50 for the rest. */
-export const minutesOf = (s) => packageMinutes(s?.package?.package_type)
-  ?? (/couple|marital|relationship/i.test(s?.session_type || '') ? 80 : 50);
+/** A session's length: the one koott-b sends, else its package's, else 80 for a couple's session and 50 for the rest. */
+export const minutesOf = (s) => sessionLength(s).minutes;
 
 /** "Video call · 50 min", or "In-person · 50 min" — the line under the therapist's name. */
 export const kindOf = (s) => `${s?.session_place === 'in_person' ? 'In-person' : 'Video call'} · ${minutesOf(s)} min`;

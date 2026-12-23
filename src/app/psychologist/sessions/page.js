@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { psychologistApi } from "@/lib/api/staff";
 import { formatSessionDate } from "../../../lib/sessionDate";
+import { sessionLength } from "../../../lib/sessionLengths";
 import {
   Calendar,
   FileText,
@@ -641,14 +642,14 @@ export default function PsychologistSessions() {
     return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}:${String(s || 0).padStart(2, '0')}`;
   };
 
-  // Session is ongoing if now is between session start and start + 50 min
+  // Session is ongoing if now is between session start and start + its own length
   const isSessionOngoing = (session) => {
     if (!session?.scheduled_date || !session?.scheduled_time) return false;
     if (session.status === 'completed' || session.status === 'no_show' || session.status === 'noshow') return false;
     const now = new Date();
     const timeOnly = String(session.scheduled_time).trim().split(' ')[0];
     const sessionStart = new Date(`${session.scheduled_date}T${timeOnly}+05:30`);
-    const endTime = addMinutesToTime(timeOnly, 50);
+    const endTime = addMinutesToTime(timeOnly, sessionLength(session).minutes);
     const sessionEnd = new Date(`${session.scheduled_date}T${endTime}+05:30`);
     return sessionStart <= now && now < sessionEnd;
   };
@@ -657,7 +658,7 @@ export default function PsychologistSessions() {
     const now = new Date();
     const timeStr = session.scheduled_time ? String(session.scheduled_time).trim().split(' ')[0] : '';
     const sessionStart = session.scheduled_date && timeStr ? new Date(`${session.scheduled_date}T${timeStr}+05:30`) : null;
-    const sessionEnd = sessionStart && timeStr ? new Date(`${session.scheduled_date}T${addMinutesToTime(timeStr, 50)}+05:30`) : null;
+    const sessionEnd = sessionStart && timeStr ? new Date(`${session.scheduled_date}T${addMinutesToTime(timeStr, sessionLength(session).minutes)}+05:30`) : null;
     const isOngoing = isSessionOngoing(session);
     const isTimePassed = sessionEnd ? now >= sessionEnd : (session.scheduled_date && session.scheduled_time && new Date(`${session.scheduled_date}T${session.scheduled_time}`) < now);
 

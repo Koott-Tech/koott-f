@@ -20,7 +20,7 @@
  */
 
 import { CANCEL_WINDOW_HOURS } from '@/lib/policy';
-import { freeTimesType } from '@/lib/sessionLengths';
+import { sessionLength } from '@/lib/sessionLengths';
 import { dateLabel, timeLabel } from '@/lib/sessionSlots';
 import { nameOf, startOf } from '../shared';
 
@@ -122,11 +122,11 @@ export const switchBody = (therapist, slot) => ({ psychologist_id: therapist.id,
 /**
  * The free starts to move a session with the same therapist: those cut for the length of
  * the session booked, by its package's stored type. An answer without one (no package, or
- * koott-b could not read it) says only whether the session is a couple's.
+ * koott-b could not read it) says only whether the session is a couple's. koott-b before
+ * story 5.8 answers a child specialist's type with 50-minute starts and takes a move to
+ * any of them, so they stay offered: they are all she could move to until then.
  */
-export const slotKindOf = (s) => freeTimesType(
-  s?.package?.package_type || s?.package_type || (String(s?.session_type || '').toLowerCase().includes('couple') ? 'couple' : ''),
-);
+export const slotKindOf = (s) => sessionLength(s).type;
 
 /**
  * The free starts with another therapist: the same. Only a consultation given to somebody
