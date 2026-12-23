@@ -111,6 +111,24 @@
   color: var(--color-text-primary);
 }
 
+/* Koott: staff pages only. The site makes body `position: relative`, which makes it the box that
+ * React Aria's lists, menus and calendars are placed against. React Aria takes that box to be as
+ * high as the window, but body is as high as the page: on a page taller than the window a list that
+ * opens upwards landed too low, over its own field, and the click that opened it also picked from
+ * it (e2e/admin-list-placement.spec.mjs). Static, both measure from the window. */
+body:has(.board-root) {
+  position: static;
+}
+/* What body did besides: cut off the hidden labels inside whatever scrolls sideways, which would
+ * otherwise make the whole page as wide as the table. Now the scrolling box does. Never a box that
+ * holds a BoardRoot (#admin-main can): React Aria squeezes a list placed against a positioned box
+ * on a scrolled page. */
+@layer base {
+  .board-root .overflow-x-auto {
+    position: relative;
+  }
+}
+
 /* Theme-aware monochrome BoardUI mark. Both images keep their intrinsic
  * dimensions while the root theme class decides which one participates in
  * layout, avoiding a light-logo flash during hydration. */
