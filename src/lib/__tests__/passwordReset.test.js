@@ -58,8 +58,20 @@ it('a save that failed is a refusal; a 200 that says it failed is too', async ()
   expect(await reset(200, { success: false })).toEqual({ outcome: 'refused', message: RESET_WORDS.failed, reasons: [] });
 });
 
-it.each([502, 503, 504])('%i: the password may be stored, whatever the body says', async (status) => {
-  expect(await reset(status, { success: false, message: 'Bad gateway' })).toEqual({ outcome: 'unsure', message: RESET_WORDS.unsure });
+describe.each([502, 503, 504])('%i', (status) => {
+  it.each([
+    ['nothing to read', undefined],
+    ['a message', { success: false, message: 'Bad gateway' }],
+    ['a message and a code, without koott-b’s `success`', { message: 'Bad gateway', code: 'UPSTREAM' }],
+    ['a code', { success: false, code: 'UPSTREAM', message: '' }],
+  ])('from a server in between, with %s: the password may be stored', async (_, body) => {
+    expect(await reset(status, body)).toEqual({ outcome: 'unsure', message: RESET_WORDS.unsure });
+  });
+
+  it('koott-b’s own: an answer, in its words', async () => {
+    const message = 'Many people are signing in right now. Please try again in a few seconds.';
+    expect(await reset(status, { success: false, message, code: 'PASSWORDS_BUSY' })).toEqual({ outcome: 'refused', message, reasons: [] });
+  });
 });
 
 it('no answer, or one that is not koott-b’s: the password may be stored', async () => {
