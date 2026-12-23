@@ -148,7 +148,7 @@ const PLACES = [
   }, reads('/psychologists/sessions')],
 ];
 
-const CODES = ['ALREADY_REFUNDED', 'REFUND_OPEN', 'NO_PLACE', 'SLOT_TAKEN', 'SESSION_CHANGED'];
+const CODES = ['ALREADY_REFUNDED', 'REFUND_OPEN', 'NO_PLACE', 'PACKAGE_REFUNDED', 'SLOT_TAKEN', 'SESSION_CHANGED'];
 
 describe.each(PLACES)('%s', (_place, press, timesRead) => {
   test.each(CODES)('%s: koott-b’s words, what was typed, and the list', async (code) => {

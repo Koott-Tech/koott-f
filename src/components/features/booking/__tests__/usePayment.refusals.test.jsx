@@ -126,3 +126,18 @@ describe.each(TAKEN)('a taken time, by %s', (_label, answer, taken) => {
     expect(result.current.payErr).toBe(taken ? '' : answer.message);
   });
 });
+
+// Whatever koott-b's words are, another time would not help: nobody is sent back to pick one.
+test.each(['PACKAGE_REFUNDED', 'NO_PLACE'])('a package that takes no more sessions (%s): koott-b’s words, and the time stays', async (code) => {
+  clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: [{ id: 'cp-1', psychologist_id: 't-1', total_sessions: 3, remaining_sessions_for_booking: 2, package: { ...PLAN, session_count: 3 } }] } });
+  const message = 'This package is no longer available.';
+  for (const reply of [() => Promise.reject(new ApiError(message, { status: 409, code })), () => Promise.resolve({ success: false, message, code })]) {
+    clientApi.bookRemainingSession.mockImplementation(reply);
+    const { result, props, unmount } = setup({ packageParam: 'cp-1' });
+    await act(async () => {});
+    await act(async () => { await result.current.confirmPackageSession(); });
+    expect(props.onSlotTaken).not.toHaveBeenCalled();
+    expect(result.current.payErr).toBe(message);
+    unmount?.();
+  }
+});

@@ -336,7 +336,9 @@ export function usePayment({
       if (isPlanPurchase(pkgMode)) clearClientReads().catch(() => {});
     } catch (e) {
       const msg = e?.message || 'We could not book this session. Please try again.';
-      if (isTakenAnswer(e) || /just booked|not available|no longer available/i.test(msg)) onSlotTaken(slot);
+      // About the package, not the time: another time would be refused too.
+      const aboutPackage = e?.code === 'PACKAGE_REFUNDED' || e?.code === 'NO_PLACE';
+      if (!aboutPackage && (isTakenAnswer(e) || /just booked|not available|no longer available/i.test(msg))) onSlotTaken(slot);
       else setPayErr(msg);
     } finally {
       setConfirming(false);
