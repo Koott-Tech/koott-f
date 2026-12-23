@@ -11,7 +11,7 @@ import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { istCalendarMonthBounds } from '@/lib/istCalendarDates';
-import { canMarkPaid, markPaidBody, markPaidRefusal, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, therapistAmount } from '@/lib/payouts';
+import { amountsProblem, canMarkPaid, markPaidBody, markPaidRefusal, paise, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, therapistAmount } from '@/lib/payouts';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import LoadError from '@/components/finance/LoadError';
 import {
@@ -284,8 +284,9 @@ export default function FinancePayouts() {
 
   const startEditDetailRow = (row) => {
     const rowId = row.session_id || row.id;
-    const doctorAmount = row.doctor_amount ?? row.doctor_wallet ?? 0;
-    const companyAmount = row.company_amount ?? row.company_commission ?? 0;
+    // The names the table shows first: only those are set after an edit.
+    const doctorAmount = row.doctor_wallet ?? row.doctor_amount ?? 0;
+    const companyAmount = row.company_commission ?? row.company_amount ?? 0;
     setEditingDetailRowId(rowId);
     setDetailEditValues({
       session_amount: String(Number(row.session_amount || 0)),
@@ -306,9 +307,9 @@ export default function FinancePayouts() {
     const next = { ...detailEditValues, [field]: value };
     const sessionAmount = Number(field === 'session_amount' ? value : next.session_amount) || 0;
     if (field === 'doctor_amount') {
-      next.company_amount = String(sessionAmount - (Number(value) || 0));
+      next.company_amount = String(paise(sessionAmount - (Number(value) || 0)));
     } else if (field === 'company_amount' || field === 'session_amount') {
-      next.doctor_amount = String(sessionAmount - (Number(next.company_amount) || 0));
+      next.doctor_amount = String(paise(sessionAmount - (Number(next.company_amount) || 0)));
     }
     setDetailEditValues(next);
   };
@@ -318,8 +319,10 @@ export default function FinancePayouts() {
     const sessionAmount = Number(detailEditValues.session_amount);
     const companyAmount = Number(detailEditValues.company_amount);
 
-    if (!rowId || !Number.isFinite(sessionAmount) || sessionAmount < 0 || !Number.isFinite(companyAmount)) {
-      alert('Enter valid amount values before saving');
+    if (!rowId) return;
+    const problem = amountsProblem(detailEditValues);
+    if (problem) {
+      alert(problem);
       return;
     }
 
@@ -580,9 +583,9 @@ export default function FinancePayouts() {
     return acc;
   }, { completed: 0, pending: 0, noShow: 0 });
   const selectedDetailTotals = visibleSelectedDetailRows.reduce((acc, session) => {
-    acc.amount += Number(session.session_amount || 0);
-    acc.doctor += therapistAmount(session);
-    acc.company += Number(session.company_commission ?? session.company_amount ?? 0);
+    acc.amount = paise(acc.amount + Number(session.session_amount || 0));
+    acc.doctor = paise(acc.doctor + therapistAmount(session));
+    acc.company = paise(acc.company + Number(session.company_commission ?? session.company_amount ?? 0));
     return acc;
   }, { amount: 0, doctor: 0, company: 0 });
   const selectedDoctorName = [

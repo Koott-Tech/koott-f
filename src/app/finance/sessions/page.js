@@ -167,7 +167,7 @@ export default function FinanceSessionsPage() {
   const handleSaveCommission = async () => {
     if (!selectedSession?.id) return;
     const val = parseFloat(commissionEditValue);
-    if (isNaN(val) || val < 0) {
+    if (isNaN(val)) {
       showError('Enter a valid commission amount');
       return;
     }
@@ -370,7 +370,7 @@ export default function FinanceSessionsPage() {
       const doctorWallet = Number(session.therapist_commission || 0);
       return {
         sessionAmount,
-        companyCommission: Math.max(0, sessionAmount - doctorWallet),
+        companyCommission: Math.round((sessionAmount - doctorWallet) * 100) / 100,
         doctorWallet,
         paymentStatus: null,
       };
@@ -1114,7 +1114,6 @@ export default function FinanceSessionsPage() {
                                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-body-regular">₹</span>
                                   <input
                                     type="number"
-                                    min="0"
                                     max={split.sessionAmount}
                                     step="1"
                                     value={commissionEditValue}

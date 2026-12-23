@@ -21,6 +21,7 @@ import { toast } from '@/components/board/base/toast/toast';
 import LoadError from '@/components/finance/LoadError';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import { cx } from '@/lib/board/cx';
+import { amountsProblem, paise } from '@/lib/payouts';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
 
@@ -182,9 +183,9 @@ export default function DoctorFinanceProfilePage() {
     const next = { ...editValues, [field]: value };
     const sessionAmount = Number(field === 'session_amount' ? value : next.session_amount) || 0;
     if (field === 'doctor_amount') {
-      next.company_amount = String(sessionAmount - (Number(value) || 0));
+      next.company_amount = String(paise(sessionAmount - (Number(value) || 0)));
     } else if (field === 'company_amount' || field === 'session_amount') {
-      next.doctor_amount = String(sessionAmount - (Number(next.company_amount) || 0));
+      next.doctor_amount = String(paise(sessionAmount - (Number(next.company_amount) || 0)));
     }
     setEditValues(next);
   };
@@ -193,8 +194,9 @@ export default function DoctorFinanceProfilePage() {
     const sessionAmount = Number(editValues.session_amount);
     const companyAmount = Number(editValues.company_amount);
 
-    if (!Number.isFinite(sessionAmount) || sessionAmount < 0 || !Number.isFinite(companyAmount)) {
-      showError('Enter valid amount values before saving');
+    const problem = amountsProblem(editValues);
+    if (problem) {
+      showError(problem);
       return;
     }
 
@@ -229,9 +231,9 @@ export default function DoctorFinanceProfilePage() {
 
   // Totals for exactly what's on screen, so the table foots to the filters applied.
   const shown = useMemo(() => filtered.reduce((t, r) => ({
-    amount: t.amount + (Number(r.session_amount) || 0),
-    doctor: t.doctor + (Number(r.doctor_amount) || 0),
-    company: t.company + (Number(r.company_amount) || 0),
+    amount: paise(t.amount + (Number(r.session_amount) || 0)),
+    doctor: paise(t.doctor + (Number(r.doctor_amount) || 0)),
+    company: paise(t.company + (Number(r.company_amount) || 0)),
   }), { amount: 0, doctor: 0, company: 0 }), [filtered]);
 
   const exportCsv = () => {

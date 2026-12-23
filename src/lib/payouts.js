@@ -46,7 +46,8 @@ export function payoutQuery(tab, period, psychologistId) {
 }
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-const paise = (n) => Math.round(n * 100) / 100;
+/** To the paisa, and never −0 (which would print as "-0.00"). */
+export const paise = (n) => Math.round(n * 100) / 100 || 0;
 
 /** What a row pays, or null when the answer has no amount (the old API's pending list): never ₹0 for "unknown". */
 export function payoutAmount(row, tab) {
@@ -154,4 +155,15 @@ export function receiptMatches(figures, saved) {
   const same = (key) => inPaise(saved?.[key]) != null && inPaise(saved[key]) === inPaise(figures[key]);
   return same('tds_amount') && same('net_payout')
     && ['session_count', 'total_doctor_wallet'].every((key) => saved[key] == null || same(key));
+}
+
+/**
+ * What is wrong with a row's three typed amounts, or '' when they can be saved. Koott's share may be
+ * below 0 (a package sold for less than its therapist's rate) but not above the session's amount:
+ * the therapist would be left below ₹0.
+ */
+export function amountsProblem({ session_amount, doctor_amount, company_amount }) {
+  const [amount, therapist, share] = [session_amount, doctor_amount, company_amount].map(num);
+  if (amount == null || amount < 0 || therapist == null || share == null) return 'Enter valid amount values before saving';
+  return share > amount ? `Commission cannot exceed session amount (₹${amount})` : '';
 }

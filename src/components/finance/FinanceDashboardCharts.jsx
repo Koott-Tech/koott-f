@@ -6,8 +6,8 @@
  * charts are shown (next/dynamic there, with a skeleton in each chart's box).
  */
 import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { signedRupees } from '@/lib/signedRupees';
 
-const rupees = (value) => `₹${value.toLocaleString('en-IN')}`;
 
 /** One of the three pies (Revenue by type, Commission breakdown, Expenses by category). */
 export function FinancePie({ data, dataKey = 'value', nameKey, labelKey = 'name', colors, tooltip }) {
@@ -29,7 +29,7 @@ export function FinancePie({ data, dataKey = 'value', nameKey, labelKey = 'name'
             <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
           ))}
         </Pie>
-        <Tooltip {...tooltip} formatter={rupees} />
+        <Tooltip {...tooltip} formatter={signedRupees} />
       </PieChart>
     </ResponsiveContainer>
   );
@@ -43,7 +43,7 @@ export function FinanceTrendLines({ data, tick, tooltip }) {
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={false} />
         <XAxis dataKey="month" tick={tick} tickLine={false} axisLine={false} />
         <YAxis tick={tick} tickLine={false} axisLine={false} />
-        <Tooltip {...tooltip} formatter={rupees} />
+        <Tooltip {...tooltip} formatter={signedRupees} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Line type="monotone" dataKey="revenue" stroke="var(--color-accent-700)" strokeWidth={2} name="Revenue" />
         <Line type="monotone" dataKey="expenses" stroke="var(--color-rose-500)" strokeWidth={2} name="Expenses" />
@@ -60,7 +60,7 @@ export function FinanceCommissionBars({ data, tick, tooltip }) {
         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-separator-border)" vertical={false} />
         <XAxis dataKey="month" tick={tick} tickLine={false} axisLine={false} />
         <YAxis tick={tick} tickLine={false} axisLine={false} />
-        <Tooltip {...tooltip} formatter={rupees} />
+        <Tooltip {...tooltip} formatter={signedRupees} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Bar dataKey="commission" fill="var(--color-accent-700)" radius={[3, 3, 0, 0]} name="Company Commission" />
         <Bar dataKey="doctorWallet" fill="var(--color-chart-1)" radius={[3, 3, 0, 0]} name="Therapist wallet" />

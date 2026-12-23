@@ -19,6 +19,7 @@ import RazorpaySettlementPanel from '@/components/finance/RazorpaySettlement';
 import LoadError from '@/components/finance/LoadError';
 import { loadAllPages } from '@/lib/loadAllPages';
 import { sessionTypeText } from '@/lib/sessionTypeText';
+import { signedRupees } from '@/lib/signedRupees';
 import { personName } from '@/components/admin/bookings/forms/formUtils';
 import ForecastTargetCard from '@/components/finance/ForecastTargetCard';
 import {
@@ -263,6 +264,8 @@ export default function FinanceDashboard() {
     { name: 'Company Commission', value: charts.commissionBreakdown.company || 0 },
     { name: 'Therapist wallet', value: charts.commissionBreakdown.doctor || 0 }
   ].filter(item => item.value > 0) : [];
+  // A pie has no slice for a minus, so a loss is written below it.
+  const commissionLoss = Math.min(0, charts?.commissionBreakdown?.company || 0);
   
   const expenseByCategoryData = charts?.expenseByCategory || [];
   
@@ -475,7 +478,7 @@ export default function FinanceDashboard() {
         const commissionAmount = parseFloat(session.commission_amount || 0);
         const paymentStatus = session.commission_payment_status || session.payment_status || null;
         
-        if (commissionAmount > 0) {
+        if (commissionAmount) {
           if (paymentStatus === 'paid') {
             payout = commissionAmount;
           } else {
@@ -705,8 +708,11 @@ export default function FinanceDashboard() {
             <div role="heading" aria-level="3" className="text-body-semibold text-text-primary mb-4">Commission Breakdown</div>
             {commissionBreakdownData.length > 0 ? (
               <FinancePie data={commissionBreakdownData} colors={COLORS} tooltip={TOOLTIP} />
-            ) : (
+            ) : !commissionLoss && (
               <p className="py-8 text-center text-body-regular text-text-secondary">No commission data</p>
+            )}
+            {commissionLoss < 0 && (
+              <p className="text-center text-caption-1-regular text-text-secondary">Company Commission: {signedRupees(commissionLoss)}</p>
             )}
           </div>
 
@@ -838,7 +844,7 @@ export default function FinanceDashboard() {
                           ₹{(session.amount || 0).toLocaleString('en-IN')}
                         </td>
                         <td className="whitespace-nowrap text-right text-text-secondary">
-                          ₹{(session.commission_amount || 0).toLocaleString('en-IN')}
+                          {signedRupees(session.commission_amount || 0)}
                         </td>
                         <td className="whitespace-nowrap text-center">
                           {session.status === 'completed' ? (

@@ -465,3 +465,96 @@ describe('with a receipt', () => {
     expect(screen.queryByText('Gauri Test')).not.toBeInTheDocument();
   });
 });
+
+describe('a package sold below the therapist’s rate', () => {
+  // Three sessions for ₹2,000, ₹2,700 for the therapist: koott-b's own split, paise and all.
+  const loss = [[666.67, -233.33], [666.67, -233.33], [666.66, -233.34]].map(([session_amount, company_commission], i) => ({
+    ...session(`l${i + 1}`, 'completed', 'pending'), session_type: 'package', session_amount, doctor_wallet: 900, company_commission,
+  }));
+  const profit = { ...session('ok1', 'completed', 'pending'), session_amount: 1000, doctor_wallet: 600, company_commission: 400 };
+  const show = async (rows, share) => {
+    db.pending = { p1: ['Gauri', rows] };
+    const lists = financeApi.getPendingPayouts.getMockImplementation();
+    financeApi.getPendingPayouts.mockImplementation(async (q) => {
+      const res = await lists(q);
+      return { ...res, data: { payouts: res.data.payouts.map((p) => ({ ...p, total_company_commission: share, profile_company_earnings: share })) } };
+    });
+    const u = await open(user());
+    await menu(u, 'Gauri Test', /View Details/);
+    await screen.findByRole('row', { name: /Client l1/ });
+    return u;
+  };
+  const row = (id) => screen.getByRole('row', { name: new RegExp(`Client ${id}`) });
+  const totals = () => screen.getByRole('row', { name: /Totals shown/ });
+  const edit = (u, id) => u.click(within(row(id)).getByRole('button', { name: /Edit/ }));
+  const save = (u, id) => u.click(within(row(id)).getByRole('button', { name: /Save/ }));
+  const put = async (u, i, value) => { const box = within(row('l1')).getAllByRole('spinbutton')[i]; await u.clear(box); if (value) await u.type(box, value); };
+  beforeEach(() => {
+    jest.spyOn(financeApi, 'updateSessionCommission').mockResolvedValue({ success: true, data: {} });
+    jest.spyOn(financeApi, 'updateSession').mockResolvedValue({ success: true });
+  });
+
+  test('the loss is shown per session, in the total and for the therapist', async () => {
+    await show(loss, -700);
+    expect(row('l1')).toHaveTextContent('₹-233.33');
+    expect(row('l3')).toHaveTextContent('₹-233.34');
+    expect(totals()).toHaveTextContent('₹2,000.00₹2,700.00₹-700.00');
+    expect(screen.getByText('Company Earnings', { selector: 'label' }).parentElement).toHaveTextContent('₹-700');
+  });
+
+  test('the Completed list shows a therapist’s loss', async () => {
+    const lists = financeApi.getDoctorPayouts.getMockImplementation();
+    financeApi.getDoctorPayouts.mockImplementation(async (q) => ({ success: true, data: { payouts: (await lists(q)).data.payouts.map((p) => ({ ...p, total_company_commission: -700 })) } }));
+    const u = await open(user());
+    await u.click(tab('Completed payouts'));
+    expect((await screen.findByText('Indu Test')).closest('tr')).toHaveTextContent('₹-700');
+  });
+
+  test('profit and loss together: the total takes the loss off', async () => {
+    await show([...loss, profit], -300);
+    expect(totals()).toHaveTextContent('₹3,000.00₹3,300.00₹-300.00');
+  });
+
+  test('changing only the status leaves the share as it came', async () => {
+    const u = await show(loss, -700);
+    await edit(u, 'l3');
+    await u.selectOptions(within(row('l3')).getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === 'no_show')), 'no_show');
+    await save(u, 'l3');
+    await waitFor(() => expect(financeApi.updateSession).toHaveBeenCalledWith('l3', { status: 'no_show' }));
+    expect(financeApi.updateSessionCommission.mock.calls[0]).toEqual(['l3', -233.34, 666.66, undefined, undefined]);
+  });
+
+  test('typing the therapist’s amount gives a share to the paisa', async () => {
+    const u = await show(loss, -700);
+    await edit(u, 'l1');
+    await put(u, 1, '900.1');
+    await save(u, 'l1');
+    await waitFor(() => expect(financeApi.updateSessionCommission).toHaveBeenCalled());
+    expect(financeApi.updateSessionCommission.mock.calls[0].slice(0, 2)).toEqual(['l1', -233.43]);
+  });
+
+  test('koott-b refuses the share: its message, and the typed amounts stay', async () => {
+    financeApi.updateSessionCommission.mockRejectedValue(fail(400, 'BAD_REQUEST', 'Made-up: that share is too large.'));
+    const u = await show(loss, -700);
+    await edit(u, 'l1');
+    await put(u, 2, '600');
+    await save(u, 'l1');
+    await waitFor(() => expect(window.alert).toHaveBeenLastCalledWith('Made-up: that share is too large.'));
+    expect(within(row('l1')).getAllByRole('spinbutton')[2]).toHaveValue(600);
+  });
+
+  test('a share equal to the session’s amount is saved; one paisa more, or an emptied box, sends nothing', async () => {
+    const u = await show(loss, -700);
+    await edit(u, 'l1');
+    await put(u, 2, '666.68');
+    await save(u, 'l1');
+    expect(window.alert).toHaveBeenLastCalledWith('Commission cannot exceed session amount (₹666.67)');
+    await put(u, 2, '');
+    await save(u, 'l1');
+    expect(window.alert).toHaveBeenLastCalledWith('Enter valid amount values before saving');
+    expect(financeApi.updateSessionCommission).not.toHaveBeenCalled();
+    await put(u, 2, '666.67');
+    await save(u, 'l1');
+    await waitFor(() => expect(financeApi.updateSessionCommission.mock.calls[0].slice(0, 2)).toEqual(['l1', 666.67]));
+  });
+});

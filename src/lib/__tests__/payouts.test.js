@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches } from '@/lib/payouts';
+import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise } from '@/lib/payouts';
 
 const range = (from, to) => ({ from: new Date(`${from}T00:00:00+05:30`), to: new Date(`${to}T23:59:59+05:30`) });
 const NOW = new Date('2026-12-20T06:00:00Z');
@@ -77,4 +77,22 @@ test('the API before 5.5 sends no count and no amount before TDS: the other two 
   expect(receiptMatches(stated, { tds_amount: 120, net_payout: 1080 })).toBe(false);
   expect(receiptMatches(stated, { session_count: 2, tds_amount: 180, net_payout: 1620 })).toBe(false);
   expect(receiptMatches(stated, { total_doctor_wallet: 1799.99, tds_amount: 180, net_payout: 1620 })).toBe(false);
+});
+
+test('Koott’s share: a loss may be saved, one paisa above the session’s amount may not, nor may an empty or worded amount', () => {
+  const row = (company_amount, doctor_amount = '900', session_amount = '666.67') => ({ session_amount, doctor_amount, company_amount });
+  expect(amountsProblem(row('-233.33'))).toBe('');
+  expect(amountsProblem(row('666.67', '0'))).toBe('');
+  expect(amountsProblem(row('666.68', '-0.01'))).toBe('Commission cannot exceed session amount (₹666.67)');
+  ['', 'abc', '-', null].forEach((v) => {
+    expect(amountsProblem(row(v))).toMatch(/valid amount/);
+    expect(amountsProblem(row('-233.33', v))).toMatch(/valid amount/);
+    expect(amountsProblem(row('-233.33', '900', v))).toMatch(/valid amount/);
+  });
+  expect(amountsProblem(row('-1100', '900', '-200'))).toMatch(/valid amount/);
+});
+
+test('a sum to the paisa, and never −0', () => {
+  expect([-233.33, -233.33, -233.34].reduce((t, v) => paise(t + v), 0)).toBe(-700);
+  expect(Object.is(paise(-1e-12), 0)).toBe(true);
 });
