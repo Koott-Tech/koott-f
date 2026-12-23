@@ -232,6 +232,7 @@
 /* ── sections: a white block, 8 px warm-light breaks between them ── */
 .overview { padding: 32px 0 56px; }
 .introBlock { display: flex; flex-direction: column; gap: 28px; }
+.waysOn { padding: 0 var(--pad); }
 .block {
   position: relative;
   display: flex;

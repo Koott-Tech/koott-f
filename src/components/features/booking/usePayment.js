@@ -21,6 +21,7 @@ import { checkoutApi, clientApi, paymentApi } from '@/lib/api/client';
 import { clearClientReads } from '@/lib/api/useApi';
 import { isPlanPurchase, planAsBookingPlan, planCoversTherapist, planState } from '@/lib/planPurchases';
 import { clearDraft } from '@/lib/bookingDraft';
+import { NO_LONGER_CODE } from '@/lib/notBookable';
 import { isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
 import { istBookingValues } from '@/lib/bookingZones';
 import { nextOfPackage } from '@/lib/sessionLengths';
@@ -41,7 +42,7 @@ export const PLAN_TEXT = {
 export function usePayment({
   therapist, name, unitPrice, slot, plan, kind, about, verified, accountPhone, sessionMode, sessionPlace, who, someone,
   packageParam, authLoading, signedIn, isAuthenticated, user, setKind, setPlan, setStep, setAuthFor, setAuthOpen,
-  slotUnchecked, forgetVerified, step, onSlotTaken,
+  slotUnchecked, forgetVerified, step, closed, onRefused, linkedSlot, onSlotTaken,
 }) {
   // The order says which zone the confirmation email and WhatsApp use: the browser's,
   // as before (the zone picker only changes what this page shows).
@@ -260,6 +261,7 @@ export function usePayment({
       // create-order's refusals, by code, with koott-b's message (story 12.1).
       const refusal = orderRefusal(e);
       if (refusal?.action === 'pickTime' && slot) { onSlotTaken(slot); return; }
+      if (refusal?.action === 'notBookable') { onRefused({ text: refusal.message, paid: false }); return; }
       if (refusal?.action === 'chat') {
         setPayErr(refusal.message);
         setPayBlocked(true);
@@ -279,7 +281,7 @@ export function usePayment({
 
   // Package mode: type and plan come from the client's package; nothing to pay.
   useEffect(() => {
-    if (!packageParam || authLoading || !therapist) return undefined;
+    if (!packageParam || closed || authLoading || !therapist) return undefined;
     if (!isAuthenticated()) {
       setPkgErr('Please log in to book a session from your package.');
       setAuthFor('package');
@@ -287,6 +289,7 @@ export function usePayment({
       return undefined;
     }
     let off = false;
+    const firstStep = () => (linkedSlot?.current ? 4 : 1);
     setPkgErr('');
     clientApi.getClientPackages()
       .then((res) => {
@@ -302,7 +305,7 @@ export function usePayment({
           setKind('individual');
           setPlan(planAsBookingPlan(row));
           setPkgMode(row);
-          setStep(1);
+          setStep(firstStep());
           return;
         }
         const withTherapist = row.psychologist?.id || row.psychologist_id;
@@ -313,7 +316,7 @@ export function usePayment({
         if (k && SESSION_LENGTH_LABEL[k]) setKind(k);
         setPlan(row.session_minutes ? { ...row.package, session_minutes: next.minutes } : row.package);
         setPkgMode(row);
-        setStep(1);
+        setStep(firstStep());
       })
       .catch(() => { if (!off) setPkgErr('We could not load your package just now. Please try again.'); });
     return () => { off = true; };
@@ -339,6 +342,7 @@ export function usePayment({
       setBooked({ startsAt: slot.startsAt, left: Math.max(pkgLeft - 1, 0) });
       if (isPlanPurchase(pkgMode)) clearClientReads().catch(() => {});
     } catch (e) {
+      if (e?.code === NO_LONGER_CODE && e.message) { onRefused({ text: e.message, paid: true }); return; }
       const msg = e?.message || 'We could not book this session. Please try again.';
       // About the package, not the time: another time would be refused too.
       const aboutPackage = e?.code === 'PACKAGE_REFUNDED' || e?.code === 'NO_PLACE';

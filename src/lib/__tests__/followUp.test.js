@@ -36,6 +36,12 @@ describe('followUpLink', () => {
     expect(followUpLink(therapist, undefined)).toBe('/book/irene-cherian');
   });
 
+  it('with a package id: that package\'s booking, with the time held (story 2.4)', () => {
+    expect(followUpLink(therapist, { date: '2026-11-30', time: '20:00:00' }, 'cp-1'))
+      .toBe('/book/irene-cherian?package=cp-1&date=2026-11-30&time=20%3A00%3A00');
+    expect(followUpLink(therapist, null, 'cp-1')).toBe('/book/irene-cherian?package=cp-1');
+  });
+
   it('slugs a name with extra spaces or diacritics the way therapistSlug does', () => {
     expect(followUpSlug({ name: '  Irene   Mariam  Cherian ' })).toBe('irene-mariam-cherian');
     expect(followUpSlug({ name: 'Renée Jöseph' })).toBe('ren-e-j-seph');
@@ -137,5 +143,15 @@ describe('session dismissal', () => {
     jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
     expect(() => dismissFollowUp()).not.toThrow();
     expect(isFollowUpDismissed()).toBe(false);
+  });
+});
+
+describe('a therapist who is not bookable (story 2.4)', () => {
+  const answer = (over) => ({ success: true, data: { suggest: true, therapist: { name: 'Irene Cherian', bookable: false }, slots: [], ...over } });
+
+  it('is suggested with sessions already paid for, and never without', () => {
+    expect(followUpToShow(answer({ package_id: 'cp-1' }))).toMatchObject({ package_id: 'cp-1' });
+    expect(followUpToShow(answer({ package_id: null }))).toBeNull();
+    expect(followUpToShow({ success: true, data: { suggest: false, reason: 'not_bookable' } })).toBeNull();
   });
 });

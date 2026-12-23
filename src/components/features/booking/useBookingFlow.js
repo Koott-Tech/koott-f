@@ -27,6 +27,7 @@ import {
 } from '@/lib/sessionSlots';
 import { lengthLabel, sessionLength } from '@/lib/sessionLengths';
 import { whatsappUrl } from '@/lib/contact';
+import { bookingRefusal, isBookable } from '@/lib/notBookable';
 import { goBack, therapistProfileHref } from '@/lib/clientJourney';
 import {
   VERIFIED_FOR_MS, VERIFIED_KEY, clearBookingHandoff, readBookingHandoff,
@@ -44,7 +45,11 @@ const without = (map, lostAt) => Object.fromEntries(
   Object.entries(map).map(([k, list]) => [k, list.filter((s) => new Date(s.startsAt).getTime() !== lostAt)]),
 );
 
-export function useBookingFlow(slug) {
+/**
+ * `own`: a client's own therapist, read on the server with their cookie (story 2.4: hidden
+ * from the public list, so not looked for there), and `ownPackage`, the ?package= of that page.
+ */
+export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
   const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading, login, logout } = useAuth();
   const signedIn = Boolean(user);
@@ -59,7 +64,7 @@ export function useBookingFlow(slug) {
   // visitor never saw type or plan, so Back from the slot leaves booking and Back from
   // the plan (asked after the time) returns to the slot (story 3.12: Back is the screen before).
   const [fromDateStep, setFromDateStep] = useState(false);
-  const [therapist, setTherapist] = useState(null);
+  const [therapist, setTherapist] = useState(own);
   const [packages, setPackages] = useState([]);
   const [packagesRead, setPackagesRead] = useState(false);
   const [loadErr, setLoadErr] = useState('');
@@ -105,7 +110,13 @@ export function useBookingFlow(slug) {
   const [couponOpen, setCouponOpen] = useState(false);
   const [zoneOpen, setZoneOpen] = useState(false);
 
-  const [packageParam, setPackageParam] = useState(null);
+  const [packageParam, setPackageParam] = useState(ownPackage);
+  /* No booking can be made here (story 2.4): the therapist takes none, or koott-b said so
+     when asked. { text, paid } or null; nothing is loaded, kept or paid for then. */
+  const [refused, setRefused] = useState(null);
+  const closed = refused || bookingRefusal(therapist, Boolean(packageParam));
+  // A time that came with ?package= (Home's Quick rebook): straight to Review with it.
+  const linkedSlot = useRef(false);
   const [verified, setVerified] = useState(null);
   const [welcome, setWelcome] = useState(null);
   const [aboutBusy, setAboutBusy] = useState(false);
@@ -208,12 +219,21 @@ export function useBookingFlow(slug) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const p = new URLSearchParams(window.location.search);
-    if (p.get('package')) { setPackageParam(p.get('package')); return; }
     const type = p.get('type');
     if (type && SESSION_LENGTH_LABEL[type]) setKind(type);
     const d = p.get('date');
     const t = toTimeOfDay(p.get('time'));
     const startsAt = d && t ? istToInstant(d, t) : null;
+    if (p.get('package')) {
+      setPackageParam(p.get('package'));
+      if (!startsAt || new Date(startsAt) < new Date()) return;
+      linkedSlot.current = true;
+      setSlot({ date: d, time: t, startsAt });
+      setDay(dayKey(startsAt, tz));
+      setMonth(monthOf(dayKey(startsAt, tz)));
+      setVerifyRestoredSlot(true);
+      return;
+    }
     // The profile's Book bar (18 Dec, P3): straight to the date step for its type.
     if (!startsAt && p.get('step') === 'date' && type && SESSION_LENGTH_LABEL[type]) { setFromDateStep(true); setStep(1); return; }
     if (!startsAt) {
@@ -256,18 +276,19 @@ export function useBookingFlow(slug) {
     let off = false;
     (async () => {
       try {
-        const found = await loadBookingTherapist(slug);
+        const found = own || await loadBookingTherapist(slug);
         if (off) return;
         if (!found) { setLoadErr('We could not find that therapist.'); return; }
         setTherapist(found);
-        const rows = await loadBookingPackages(found.id);
+        // Nothing new is sold here, so there are no plans to show (story 2.4).
+        const rows = isBookable(found) ? await loadBookingPackages(found.id) : [];
         if (!off) { setPackages(rows); setPackagesRead(true); }
       } catch (_) {
         if (!off) setLoadErr('We could not load this booking page just now.');
       }
     })();
     return () => { off = true; };
-  }, [slug]);
+  }, [slug, own]);
 
   // GST (koott-b 3.14): the line Review shows. Off when it cannot be read.
   useEffect(() => {
@@ -287,9 +308,10 @@ export function useBookingFlow(slug) {
   const { minutes, type } = sessionLength({ package_type: childPlan || kind, session_minutes: plan?.session_minutes });
   const slotKind = kind && type;
 
+  const noTimes = Boolean(closed);
   // Free starts for the visible month, keyed by the zone's day.
   useEffect(() => {
-    if (!therapist || !kind) return undefined;
+    if (!therapist || !kind || noTimes) return undefined;
     let off = false;
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
@@ -300,11 +322,11 @@ export function useBookingFlow(slug) {
       .catch(() => { if (!off) { setOpenDays({}); setDaysKind(`${slotKind}|${tz}`); setDaysErr(true); } })
       .finally(() => { if (!off) setDaysBusy(false); });
     return () => { off = true; };
-  }, [therapist, month, kind, slotKind, tz]);
+  }, [therapist, month, kind, slotKind, tz, noTimes]);
 
   // The strip: today and the 13 days after it, in the zone.
   useEffect(() => {
-    if (!therapist || !kind) return undefined;
+    if (!therapist || !kind || noTimes) return undefined;
     let off = false;
     setSoonBusy(true);
     setSoonErr(false);
@@ -313,7 +335,7 @@ export function useBookingFlow(slug) {
       .catch(() => { if (!off) { setSoonMap({}); setSoonKind(`${slotKind}|${tz}`); setSoonErr(true); } })
       .finally(() => { if (!off) setSoonBusy(false); });
     return () => { off = true; };
-  }, [therapist, kind, slotKind, tz, todayKey, soonReload]);
+  }, [therapist, kind, slotKind, tz, todayKey, soonReload, noTimes]);
 
   // Other people book too: the free times are re-read every 30 s and when the tab comes
   // back, quietly, so a time someone else just took disappears.
@@ -336,7 +358,7 @@ export function useBookingFlow(slug) {
     unitPrice: (packages.find((x) => readType(x).kind === kind && readType(x).sessions === 1)?.price) || therapist?.individual_session_price || therapist?.price || 0,
     slot, plan, kind, about, verified, accountPhone, sessionMode, sessionPlace, who, someone,
     packageParam, authLoading, signedIn, isAuthenticated, user, setKind, setPlan, setStep, setAuthFor, setAuthOpen,
-    slotUnchecked, forgetVerified, step, onSlotTaken: (s) => {
+    slotUnchecked, forgetVerified, step, closed: Boolean(closed), onRefused: setRefused, linkedSlot, onSlotTaken: (s) => {
       const lostAt = new Date(s.startsAt).getTime();
       setOpenDays((prev) => without(prev, lostAt));
       setSoonMap((prev) => without(prev, lostAt));
@@ -356,7 +378,7 @@ export function useBookingFlow(slug) {
   const wanted = useRef({});
   useEffect(() => { wanted.current = { daysFor, soonFor }; }, [daysFor, soonFor]);
   useEffect(() => {
-    if (!therapist || !kind || !liveTick || daysBusy || paying || confirming || booked) return undefined;
+    if (!therapist || !kind || noTimes || !liveTick || daysBusy || paying || confirming || booked) return undefined;
     let off = false;
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
@@ -366,7 +388,7 @@ export function useBookingFlow(slug) {
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!therapist || !kind || !liveTick || soonBusy || paying || confirming || booked) return undefined;
+    if (!therapist || !kind || noTimes || !liveTick || soonBusy || paying || confirming || booked) return undefined;
     let off = false;
     fetchSlots(therapist.id, todayKey, addDays(todayKey, 13), slotKind, tz)
       .then((map) => { if (!off && wanted.current.soonFor === soonFor) { setSoonMap(map); setSoonKind(`${slotKind}|${tz}`); setSoonErr(false); } })
@@ -527,7 +549,7 @@ export function useBookingFlow(slug) {
   // The unfinished booking, in this browser only (lib/bookingDraft): choices, the zone
   // and Myself / Someone else — nothing personal.
   useEffect(() => {
-    if (!therapist || step < 1 || pendingPlanId || packageParam || pkgMode) return;
+    if (!therapist || closed || step < 1 || pendingPlanId || packageParam || pkgMode) return;
     const sessions = plan ? (readType(plan).sessions || 1) : 0;
     saveDraft({
       slug,
@@ -550,7 +572,7 @@ export function useBookingFlow(slug) {
   /* "Leaving already?": a click on a link that leaves an unfinished booking asks once. */
   const [leaveAsk, setLeaveAsk] = useState(null);
   const [leaveAsked, setLeaveAsked] = useState(false);
-  const inBooking = !paidDone && !booked && !authLoading && !needsPhone && !pkgMode && (step >= 1 || !!slot);
+  const inBooking = !closed && !paidDone && !booked && !authLoading && !needsPhone && !pkgMode && (step >= 1 || !!slot);
   useEffect(() => {
     if (!inBooking || leaveAsked) return undefined;
     const onClick = (e) => {
@@ -623,6 +645,11 @@ export function useBookingFlow(slug) {
     if (slot) setModeOpen(true); else setStep(1);
   };
   /* A plan already bought (story 8.2): booked like a package, nothing to pay. */
+  /* "Book another session" from the same package: without the time this one had. */
+  const bookAnother = () => {
+    if (linkedSlot.current) window.location.assign(`${window.location.pathname}?package=${encodeURIComponent(packageParam)}`);
+    else window.location.reload();
+  };
   const pickOwnedPlan = (row) => {
     track('plan_selected', { item_kind: itemKindOf({ fromPlan: true }) }, { psychologistId: therapist?.id, value: 0 });
     payment.startPlanMode(row, Boolean(slot));
@@ -647,10 +674,10 @@ export function useBookingFlow(slug) {
 
   /* ----------------------------- analytics ------------------------------ */
   useEffect(() => {
-    if (therapist?.id && !handoff) track('booking_started', { mode: packageParam ? 'package' : 'new' }, { psychologistId: therapist.id });
+    if (therapist?.id && !closed && !handoff) track('booking_started', { mode: packageParam ? 'package' : 'new' }, { psychologistId: therapist.id });
   }, [therapist?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!therapist?.id) return;
+    if (!therapist?.id || closed) return;
     const ev = needsPhone ? 'phone' : STEP_EVENT[step];
     if (ev) track('booking_step_viewed', { step: ev }, { psychologistId: therapist.id });
     if (!needsPhone && step === 4 && plan) {
@@ -662,7 +689,7 @@ export function useBookingFlow(slug) {
   return {
     slug, router, leave, user, authLoading, isAuthenticated, logout, signedIn,
     zoneId, tz, todayKey, chooseZone, zoneOpen, setZoneOpen,
-    step, setStep, therapist, packages, loadErr, tax, name,
+    step, setStep, therapist, closed, bookAnother, packages, loadErr, tax, name,
     kind, minutes, typeChoices, chooseKind, isPsychiatrist,
     month, setMonth, openDays, daysBusy, daysErr, day, showDay, slot, slotUnchecked, readTimesAgain: () => setLiveTick((n) => n + 1),
     stripDays, stripBusy, soonErr, retrySoon: () => setSoonReload((n) => n + 1), freeOn,

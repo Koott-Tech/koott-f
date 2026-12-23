@@ -89,3 +89,20 @@ describe('TherapistProfile and bookable', () => {
     expect(asked.some((u) => /\/order|\/packages|\/slots/.test(u))).toBe(false);
   });
 });
+
+describe('their own client, after "Book a follow-up" (story 2.4)', () => {
+  const NOT_NOW = 'This therapist is not taking bookings right now. Please choose another therapist, or talk to our team.';
+
+  it('says why, with another therapist or the team; the public profile keeps its short words only', async () => {
+    global.fetch = fakeFetch();
+    const { unmount } = render(<TherapistProfile therapist={{ ...RECORD, bookable: false }} bookHref="/book/neeraja-s-mahesh" waysOn />);
+    expect(screen.getByText(NOT_NOW)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Choose another therapist' })).toHaveAttribute('href', '/book-malayali-psychologists');
+    expect(screen.getByRole('link', { name: 'Talk to our team' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    unmount();
+    render(<TherapistProfile therapist={{ ...RECORD, bookable: false }} bookHref="/book/neeraja-s-mahesh" />);
+    expect(screen.queryByText(NOT_NOW)).toBeNull();
+    await waitFor(() => expect(screen.getByText('Not taking new bookings')).toBeInTheDocument());
+  });
+});

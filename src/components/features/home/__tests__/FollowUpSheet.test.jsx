@@ -43,6 +43,13 @@ describe('FollowUpSheet', () => {
     expect(book()).toHaveAttribute('href', '/book/irene-cherian?type=individual&date=2026-12-05&time=10%3A30%3A00');
   });
 
+  it('sessions already paid for: the package\'s booking, with and without a time (story 2.4)', () => {
+    const { rerender } = render(<FollowUpSheet data={{ ...data, package_id: 'cp-1' }} tz={tz} now={now} onClose={() => {}} onBookAnother={() => {}} />);
+    expect(book()).toHaveAttribute('href', '/book/irene-cherian?package=cp-1&date=2026-11-30&time=20%3A00%3A00');
+    rerender(<FollowUpSheet data={{ ...data, package_id: 'cp-1', slots: [] }} tz={tz} now={now} onClose={() => {}} onBookAnother={() => {}} />);
+    expect(book()).toHaveAttribute('href', '/book/irene-cherian?package=cp-1');
+  });
+
   it('offers See available times when nothing is free', () => {
     render(<FollowUpSheet data={{ ...data, slots: [] }} tz={tz} now={now} onClose={() => {}} onBookAnother={() => {}} />);
     expect(screen.queryByRole('group')).not.toBeInTheDocument();

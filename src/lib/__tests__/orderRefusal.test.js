@@ -7,6 +7,7 @@ test('each create-order refusal code maps to what the screen does', () => {
     ASSESSMENT_NOT_RESERVED: 'pickTime',
     ASSESSMENT_NOT_FOUND: 'pickTime',
     PRICE_MISMATCH: 'refresh',
+    THERAPIST_NOT_BOOKABLE: 'notBookable',
   });
 });
 

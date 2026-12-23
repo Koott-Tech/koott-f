@@ -41,13 +41,16 @@ export const followUpSlug = (therapist) => therapistSlug({ first_name: String(th
 /**
  * /book/<slug>?type=individual&date=<IST date>&time=<IST time> — BookingFlow opens
  * on the plan step with that time held. Without a slot, just /book/<slug>.
+ * With `packageId` (story 2.4: sessions already paid for, with a therapist who takes no new
+ * ones) it is that package's booking, on Review with the time held.
  * null when the name gives no slug.
  */
-export function followUpLink(therapist, slot) {
+export function followUpLink(therapist, slot, packageId = null) {
   const slug = followUpSlug(therapist);
   if (!slug) return null;
-  if (!slot?.date || !slot?.time) return `/book/${slug}`;
-  const q = new URLSearchParams({ type: 'individual', date: slot.date, time: slot.time });
+  const what = packageId ? { package: packageId } : { type: 'individual' };
+  if (!slot?.date || !slot?.time) return packageId ? `/book/${slug}?${new URLSearchParams(what)}` : `/book/${slug}`;
+  const q = new URLSearchParams({ ...what, date: slot.date, time: slot.time });
   return `/book/${slug}?${q.toString()}`;
 }
 
@@ -96,12 +99,14 @@ export function upcomingSlots(slots, n = 3, now = new Date()) {
 /**
  * What GET /clients/follow-up answered, reduced to what the sheet shows: the data
  * when there is something to suggest and a therapist to name, otherwise null.
+ * A therapist who is not bookable needs a package to book from (story 2.4).
  * Takes the `{ success, data }` envelope or the bare data; null/undefined (a
  * failed request) gives null.
  */
 export function followUpToShow(res) {
   const data = res?.data ?? res;
-  return data?.suggest && data?.therapist?.name ? data : null;
+  if (!data?.suggest || !data?.therapist?.name) return null;
+  return data.therapist.bookable === false && !data.package_id ? null : data;
 }
 
 /** Ask the server at all? Only a signed-in client who has not closed it this browser session. */

@@ -345,7 +345,9 @@
 .done { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-k-16); padding: var(--spacing-k-48) 0; }
 .failIcon.doneIcon { background: var(--k-lime-50); color: var(--k-lime-olive); }
 .done .failH { color: inherit; letter-spacing: normal; white-space: normal; }
-.done .failP { color: var(--color-k-text-secondary); }
+.done .failP,
+.note .failP { color: var(--color-k-text-secondary); }
+.note { display: flex; flex-direction: column; gap: var(--spacing-k-16); }
 
 /* The veil while the order is made and Razorpay opens. */
 .veil {

@@ -27,6 +27,8 @@ test('retryHrefFor: the therapist named and listed, else the listing', () => {
   const named = (id) => ({ success: true, data: { slotDetails: { psychologistId: id } } });
   expect(retryHrefFor(named('p-1'), LIST)).toBe('/book/meera-nair');
   expect(retryHrefFor(named('p-404'), LIST)).toBe(LISTING_PATH);
+  const off = { data: { psychologists: [{ ...LIST.data.psychologists[0], bookable: false }] } };
+  expect(retryHrefFor(named('p-1'), off)).toBe(LISTING_PATH); // takes no bookings now (story 2.4)
   expect(retryHrefFor({ success: true, data: { slotDetails: null } }, LIST)).toBe(LISTING_PATH);
   expect(retryHrefFor(null, LIST)).toBe(LISTING_PATH);
   expect(LISTING_PATH).toBe('/book-malayali-psychologists');

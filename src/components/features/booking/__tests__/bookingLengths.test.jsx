@@ -80,7 +80,7 @@ test('the next session of a held package: picked, reviewed and booked at 90 minu
   expect(new Set(asked())).toEqual(new Set(['cs_init_child']));
   expect(screen.getByRole('button', { name: '10:40 AM' })).toBeInTheDocument();
   await press('10:40 AM');
-  expect(await screen.findByRole('heading', { name: 'Review and pay' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument(); // nothing to pay (story 2.4)
   expect(screen.getByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
   await press('Confirm booking');
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ scheduled_date: DAY, scheduled_time: '10:40:00' }));

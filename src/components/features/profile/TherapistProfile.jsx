@@ -38,7 +38,9 @@ import Image from 'next/image';
 
 import { StoryViewer } from '@/components/composites/StoryViewer';
 import { VOICE_PLACEHOLDER } from '@/components/composites/TherapistCard';
+import { NotBookableNote } from '@/components/features/booking/states/NotBookable';
 import { openBooking } from '@/components/features/booking/BookingGate';
+import { NOT_TAKING, isBookable } from '@/lib/notBookable';
 import { therapistSlug } from '@/lib/therapistSlug';
 import { goBack } from '@/lib/clientJourney';
 import { scrollToY } from '@/lib/smoothScroll';
@@ -137,7 +139,7 @@ const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLa
  * read (the /details record, the place in the demo-media order). With them the
  * blocks and tabs are in the first paint, and the profile does not ask again.
  */
-export default function TherapistProfile({ therapist, bookHref, initialDetails, initialDemoIndex }) {
+export default function TherapistProfile({ therapist, bookHref, initialDetails, initialDemoIndex, waysOn = false }) {
   const router = useRouter();
   const t = useMemo(() => therapist || {}, [therapist]);
   const rootRef = useRef(null);
@@ -176,7 +178,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
   const slug = t.slug || therapistSlug(t);
   /* A therapist koott.in still shows but who is not taking bookings (koott-b
      `bookable: false`): no times, price or Book button. Missing means bookable. */
-  const bookable = t.bookable !== false;
+  const bookable = isBookable(t);
   const psychiatrist = isPsychiatristRecord(d);
   const kind = psychiatrist ? 'psychiatry_30' : 'individual';
   const clock = useSyncExternalStore(noSubscribe, readClock, serverClock);
@@ -441,6 +443,8 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
             {/* ── Overview ── */}
             <div className={styles.overview} data-sec="overview" ref={(el) => { secs.current.overview = el; }}>
               <div className={styles.introBlock}>
+                {/* Their own client, sent here to book again (story 2.4): koott-b's words, with the ways on. */}
+                {waysOn && !bookable && <div className={styles.waysOn}><NotBookableNote name={name} /></div>}
                 <IntroPlayer src={voice} first={first} />
 
                 {(years > 0 || from > 0) && (
@@ -738,7 +742,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                   </button>
                 </>
               ) : (
-                <div className={styles.next}><span className={styles.nextSlot}>Not taking new bookings</span></div>
+                <div className={styles.next}><span className={styles.nextSlot}>{NOT_TAKING}</span></div>
               )}
             </div>
           </div>

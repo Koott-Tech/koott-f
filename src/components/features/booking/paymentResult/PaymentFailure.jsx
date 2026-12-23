@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { UNSAFE_PortalProvider } from 'react-aria';
 import { paymentApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
+import { isBookable } from '@/lib/notBookable';
 import { therapistSlug } from '@/lib/therapistSlug';
 import { FailedState } from '../states/FailedState';
 import css from './PaymentResult.module.css';
@@ -29,14 +30,14 @@ const rowsOf = (json) => {
 
 /**
  * Where "Try again" goes: /book/<the therapist's name slug> when the booking-status
- * answer names a therapist on the public list (BookingFlow matches the name slug),
+ * answer names a therapist on the public list who takes bookings (BookingFlow matches the name slug),
  * else the listing.
  */
 export function retryHrefFor(status, list) {
   const id = status?.data?.slotDetails?.psychologistId;
   if (!id) return LISTING_PATH;
   const t = rowsOf(list).find((x) => x && String(x.id) === String(id));
-  const slug = t ? therapistSlug(t) : '';
+  const slug = t && isBookable(t) ? therapistSlug(t) : '';
   return slug ? `/book/${slug}` : LISTING_PATH;
 }
 

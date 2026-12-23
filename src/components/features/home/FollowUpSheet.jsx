@@ -10,6 +10,7 @@
  *   bottom          "Book <day>, <time>" → the booking flow's plan step with that time
  *                   held; "Book another therapist" closes and goes to the list
  *
+ * With `package_id` (sessions already paid for, story 2.4) it opens that package's booking.
  * With no free slot it offers "See available times" → that therapist's booking page.
  * Presentational: Home fetches /clients/follow-up and decides when to show it.
  * Styled by FollowUpSheet.module.css (story 3.1; it was the `.fu-*` rules of home2.css.js).
@@ -39,7 +40,7 @@ export default function FollowUpSheet({
   useModalDialog(rootRef, { onClose, autoFocus: false });
 
   const slot = slots[picked] || null;
-  const href = followUpLink(therapist, slot) || '/book-malayali-psychologists';
+  const href = followUpLink(therapist, slot, data?.package_id) || '/book-malayali-psychologists';
   const seen = lastSeenLabel(data?.last_session?.date, todayIst(at));
   const first = firstName(therapist.name);
 

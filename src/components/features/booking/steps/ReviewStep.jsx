@@ -122,18 +122,21 @@ export function ReviewStep({
       {/* H89: a kept code that no longer holds for the plan now chosen, in koott-b's words. */}
       {!pkgMode && couponNote && <p className={s.couponNote} role="status" data-coupon-note="">{couponNote}</p>}
 
-      <Bill total={inr(bill.total)} saved={bill.saved > 0 ? `You saved ${inr(bill.saved)} on this booking` : null}>
-        <PriceRow
-          label="Plan Total"
-          detail={sessions > 1 ? `(${sessions} session x ${inr(bill.unit)})` : null}
-          value={inr(bill.planTotal)}
-          strong
-          rule={bill.packDiscount > 0 || bill.couponDiscount > 0 || bill.taxMode !== 'off' ? 'dashed' : undefined}
-        />
-        {bill.packDiscount > 0 && <PriceRow label="Pack discount" value={`− ${inr(bill.packDiscount)}`} tone="discount" tag />}
-        {bill.couponDiscount > 0 && <PriceRow label="Coupon" value={`− ${inr(bill.couponDiscount)}`} tone="discount" tag />}
-        {bill.taxMode !== 'off' && <PriceRow label="Govt. Taxes" value={inr(bill.taxAmount)} tone="muted" tag />}
-      </Bill>
+      {/* A session of a package already held has nothing to pay: no Bill (story 2.4). */}
+      {!pkgMode && (
+        <Bill total={inr(bill.total)} saved={bill.saved > 0 ? `You saved ${inr(bill.saved)} on this booking` : null}>
+          <PriceRow
+            label="Plan Total"
+            detail={sessions > 1 ? `(${sessions} session x ${inr(bill.unit)})` : null}
+            value={inr(bill.planTotal)}
+            strong
+            rule={bill.packDiscount > 0 || bill.couponDiscount > 0 || bill.taxMode !== 'off' ? 'dashed' : undefined}
+          />
+          {bill.packDiscount > 0 && <PriceRow label="Pack discount" value={`− ${inr(bill.packDiscount)}`} tone="discount" tag />}
+          {bill.couponDiscount > 0 && <PriceRow label="Coupon" value={`− ${inr(bill.couponDiscount)}`} tone="discount" tag />}
+          {bill.taxMode !== 'off' && <PriceRow label="Govt. Taxes" value={inr(bill.taxAmount)} tone="muted" tag />}
+        </Bill>
+      )}
 
       <div className={s.gtk}>
         <p className={s.gtkHead}>Good to know</p>

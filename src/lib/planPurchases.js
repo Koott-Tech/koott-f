@@ -77,7 +77,7 @@ export const planSessionsLine = (row) => `${planLeft(row)} of ${planTotal(row)} 
 export const planValidLine = (row) => (endOf(row) === null ? '' : `Valid until ${dayOf(row.expires_at, IST)}`);
 
 /**
- * Where "Book a session" goes for a plan: the bound therapist's Book with the
+ * Where "Book a session" goes for a plan, or a therapist package (bound from the start): the bound therapist's Book with the
  * plan already chosen (4.2's package path), else the therapist list.
  */
 export function planBookHref(row) {

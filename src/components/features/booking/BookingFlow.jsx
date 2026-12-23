@@ -51,6 +51,7 @@ import { BookedState } from './states/BookedState';
 import { BookedExit } from './states/BookedExit';
 import { FailedState } from './states/FailedState';
 import { useFailedWayBack } from './states/useFailedWayBack';
+import { NotBookable } from './states/NotBookable';
 import { PackageBooked } from './states/PackageBooked';
 import { PayingVeil } from './states/PayingVeil';
 import { EditSheet } from './sheets/EditSheet';
@@ -62,11 +63,12 @@ import b from './Booking.module.css';
 
 const shortWhen = (instant, tz) => `${dateLabel(instant, tz, { weekday: 'short', day: 'numeric', month: 'short' })} · ${timeLabel(instant, tz)}`;
 
-export default function BookingFlow({ slug }) {
+/** `ownTherapist`, `ownPackage`: a client's own, hidden therapist (story 2.4, app/own-therapist). */
+export default function BookingFlow({ slug, ownTherapist = null, ownPackage = null }) {
   const rootRef = useRef(null);
   const failedHeading = useRef(null);
   const reviewHeading = useRef(null);
-  const f = useBookingFlow(slug);
+  const f = useBookingFlow(slug, { own: ownTherapist, ownPackage });
   const { therapist, tz, slot, plan, kind, pkgMode, step } = f;
   const zone = zoneById(f.zoneId);
   // Story 4.3: Esc closes the Failed state onto Review; focus follows (3.11).
@@ -104,7 +106,7 @@ export default function BookingFlow({ slug }) {
     : !plan ? 'Not chosen yet'
       : sessions === 1 ? (f.isPsychiatrist ? 'Single consultation' : 'Single session') : `${sessions} session pack`;
   const clinicAddress = therapist.office_address || '';
-  const review = !f.payFailed && step === 4 && !f.paidDone && !f.booked && !f.authLoading;
+  const review = !f.closed && !f.payFailed && step === 4 && !f.paidDone && !f.booked && !f.authLoading;
   const stepMode = !f.payFailed && f.modeOpen;
 
   const slotStep = (inSheet) => (
@@ -142,7 +144,9 @@ export default function BookingFlow({ slug }) {
   const swap = `${b.content} km-swap`;
   let body;
   let bar = null;
-  if (f.authLoading) {
+  if (f.closed) {
+    body = <NotBookable name={name} text={f.closed.text} paid={f.closed.paid} />;
+  } else if (f.authLoading) {
     body = <p className={`${b.note} ${b.loading}`}>Loading…</p>;
   } else if (f.packageParam && !pkgMode) {
     body = (
@@ -160,7 +164,7 @@ export default function BookingFlow({ slug }) {
         zoneText={zoneLabel(tz)}
         left={f.booked.left}
         onSessions={() => f.router.push('/profile/sessions')}
-        onAnother={() => window.location.reload()}
+        onAnother={f.bookAnother}
       />
     );
   } else if (f.payFailed) {
@@ -264,7 +268,7 @@ export default function BookingFlow({ slug }) {
     const payReady = slot && !f.slotUnchecked && plan && kind && f.sessionPlace && (f.sessionPlace === 'in_person' || f.sessionMode) && f.aboutReady;
     body = (
       <div key="review" className={`${swap} ${b.isReview}`}>
-        <h1 ref={reviewHeading} tabIndex={-1} className={`${b.title} ${b.focusTarget}`}>Review and pay</h1>
+        <h1 ref={reviewHeading} tabIndex={-1} className={`${b.title} ${b.focusTarget}`}>{pkgMode ? 'Review' : 'Review and pay'}</h1>
         <ReviewStep
           name={name} photo={photo} role={role} initials={initials}
           onTherapist={() => f.router.push('/book-malayali-psychologists')}
@@ -310,7 +314,7 @@ export default function BookingFlow({ slug }) {
   }
 
   const showHeader = !f.paidDone && !f.booked && !f.authLoading;
-  const showAside = !f.payFailed && step < 4 && !f.modeOpen && !f.paidDone && !f.booked;
+  const showAside = !f.closed && !f.payFailed && step < 4 && !f.modeOpen && !f.paidDone && !f.booked;
   const editTitle = { type: 'Session type', slot: 'Date and time', plan: 'Session plan', mode: 'How would you like to talk?' }[f.editShown] || '';
 
   return root(
@@ -332,7 +336,7 @@ export default function BookingFlow({ slug }) {
         {showAside && (
           <BookingSummary
             name={name} photo={photo} role={role} kind={kind} minutes={f.minutes} slot={slot} tz={tz}
-            sessionMode={f.sessionMode} sessionPlace={f.sessionPlace} plan={plan}
+            sessionMode={f.sessionMode} sessionPlace={f.sessionPlace} plan={plan} paid={Boolean(pkgMode)}
           />
         )}
       </div>
@@ -376,7 +380,7 @@ export default function BookingFlow({ slug }) {
       {/* The number check, as a bottom sheet over the first step. Closing it leaves the
           booking: back through in-app history, else the therapist's profile (3.12). */}
       <PhoneOtpFlow
-        open={Boolean(therapist) && f.needsPhone && !f.authLoading && !f.paidDone && !f.booked && !f.packageParam}
+        open={Boolean(therapist) && !f.closed && f.needsPhone && !f.authLoading && !f.paidDone && !f.booked && !f.packageParam}
         title="Enter your WhatsApp number"
         onClose={f.leave}
         verifyExtras={{ psychologistId: therapist?.id, analytics: analyticsContext() }}

@@ -9,6 +9,8 @@
  *   ASSESSMENT_NOT_RESERVED  the assessment hold is gone (409), and
  *   ASSESSMENT_NOT_FOUND     the reservation is unknown or not the caller's (404):
  *                            send the client back to pick a time ('pickTime').
+ *   THERAPIST_NOT_BOOKABLE   the therapist takes no new bookings (404, story 2.4): show the
+ *                            message with the ways on ('notBookable').
  *   PRICE_MISMATCH           the amount sent is not the server's (400): show the
  *                            message, which asks for a refresh ('refresh').
  *
@@ -18,10 +20,13 @@
  * own handling for those).
  */
 
+import { NOT_BOOKABLE_CODE, NOT_BOOKABLE_TEXT } from '@/lib/notBookable';
+
 export const ORDER_REFUSAL_ACTION = {
   PRICE_NOT_SET: 'chat',
   ASSESSMENT_NOT_RESERVED: 'pickTime',
   ASSESSMENT_NOT_FOUND: 'pickTime',
+  [NOT_BOOKABLE_CODE]: 'notBookable',
   PRICE_MISMATCH: 'refresh',
 };
 
@@ -30,6 +35,7 @@ const FALLBACK_MESSAGE = {
   PRICE_NOT_SET: "This session can't be booked online right now. Chat with us to book.",
   ASSESSMENT_NOT_RESERVED: 'This assessment time is no longer held. Please pick a time again.',
   ASSESSMENT_NOT_FOUND: 'This assessment time is no longer held. Please pick a time again.',
+  [NOT_BOOKABLE_CODE]: NOT_BOOKABLE_TEXT,
   PRICE_MISMATCH: 'Payment amount does not match selected package/session price. Please refresh and try again.',
 };
 

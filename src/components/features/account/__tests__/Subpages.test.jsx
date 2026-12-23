@@ -154,6 +154,14 @@ describe('Packages rows', () => {
     expect(screen.getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', '/book/meera-nair?package=cp1');
   });
 
+  test('a therapist package with a session left to book: Book a session, with that package chosen (story 2.4)', async () => {
+    api.getClientPackages.mockResolvedValue({ data: { clientPackages: [pack({ remaining_sessions_for_booking: 2 }), pack({ id: 'k2', remaining_sessions_for_booking: 0 })] } });
+    await show(<Packages />);
+    const [a, b] = screen.getAllByRole('article');
+    expect(within(a).getByRole('link', { name: 'Book a session' })).toHaveAttribute('href', `/book/meera-nair?package=${pack().id}`);
+    expect(within(b).queryByRole('link', { name: 'Book a session' })).not.toBeInTheDocument();
+  });
+
   test('an ended plan says Expired, a used-up plan "All sessions used"; neither offers Book', async () => {
     api.getClientPackages.mockResolvedValue({ data: { clientPackages: [
       plan({ id: 'cp1', expires_at: '2020-01-01T00:00:00.000Z' }),

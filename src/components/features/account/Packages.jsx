@@ -10,7 +10,9 @@
  *   empty     "No packages purchased yet" with Browse Therapists, as today
  *   error     StateBlock's error: Try again re-runs this read only; Chat with us
  *   ready     a card per pack: therapist, package, Total Sessions, Remaining,
- *             Purchased (India's day), Total Amount, and how many are left
+ *             Purchased (India's day), Total Amount, and how many are left, with
+ *             "Book a session" while one is left to book (story 2.4: the paid sessions'
+ *             own booking, nothing to pay)
  *
  * A plan bought on Pricing (story 8.2, requirement 6) has its own card on the same
  * chassis: the plan's name (and its therapist once the first booking binds it),
@@ -43,6 +45,7 @@ function PackageCard({ pkg }) {
   const who = pkg.psychologist;
   const name = nameOf(who);
   const packageName = pkg.package?.name || pkg.plan_name;
+  const canBook = Boolean(who) && Number(pkg.remaining_sessions_for_booking) > 0;
   return (
     <article className={styles.card} data-package-card="">
       {who || packageName ? (
@@ -63,6 +66,7 @@ function PackageCard({ pkg }) {
       </div>
       <div className={styles.foot}>
         <StatusPill tone={pkg.remaining_sessions > 0 ? 'info' : 'quiet'}>{remainingLine(pkg.remaining_sessions)}</StatusPill>
+        {canBook && <Button kind="primary" size="sm" iconEnd="chevron-right" href={planBookHref(pkg)}>Book a session</Button>}
       </div>
     </article>
   );
