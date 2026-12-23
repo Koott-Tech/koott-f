@@ -74,8 +74,8 @@ const NO_ANSWER = 'No answer came. The old password may have stopped working alr
 const FAILED = 'Couldn’t make a new password.';
 
 /**
- * May `me` give this person a new password? Admins and superadmins to everybody, HR to
- * staff and therapists; a superadmin's only another superadmin. Not one's own: it would
+ * May `me` give this person a new password? The superadmin's only the superadmin, an
+ * admin's only Admin, a therapist's and other staff's HR too, a client's only Admin. Not one's own: it would
  * end the sign-in that shows it. koott-b decides; this only leaves out what it refuses.
  * @param {{ id?: string, role?: string } | null | undefined} me
  * @param {{ type: 'client' | 'user' | 'psychologist', id?: string, role?: string }} target
@@ -84,7 +84,7 @@ export function mayGiveNewPassword(me, { type, id, role }) {
   if (!id || !me?.role) return false;
   if (type !== 'psychologist' && String(me.id) === String(id)) return false;
   if (role === 'superadmin' && me.role !== 'superadmin') return false;
-  return isAdminRole(me.role) || (me.role === 'hr' && type !== 'client');
+  return isAdminRole(me.role) || (me.role === 'hr' && type !== 'client' && role !== 'admin');
 }
 
 /**

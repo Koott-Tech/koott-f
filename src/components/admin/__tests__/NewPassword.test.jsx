@@ -93,6 +93,7 @@ it.each([
 });
 
 it.each([
+  [403, 'HIGHER_ROLE', 'This person has a higher role.'],
   [403, 'SUPERADMIN_ONLY', 'Only a superadmin can do this.'],
   [404, 'NOT_FOUND', 'Nobody found.'],
   [409, 'NO_LOGIN_EMAIL', 'There is no email to sign in with.'],
@@ -124,6 +125,9 @@ it('who may, and for whom', () => {
   expect(table).toEqual([['superadmin', 'admin'], ['superadmin', 'admin', 'hr'], ['superadmin', 'admin', 'hr']]);
   expect(may('admin', { type: 'user', role: 'superadmin' })).toBe(false);
   expect(may('superadmin', { type: 'user', role: 'superadmin' })).toBe(true);
+  // An admin's login: Admin only, so HR is not offered what koott-b refuses.
+  expect(['superadmin', 'admin', 'hr'].filter((r) => may(r, { type: 'user', role: 'admin' }))).toEqual(['superadmin', 'admin']);
+  expect(['operations', 'hr', 'marketing', 'finance', 'staff'].filter((role) => !may('hr', { type: 'user', role }))).toEqual([]);
   expect(may('admin', { type: 'user', id: 'me' })).toBe(false);
   expect(mayGiveNewPassword(null, { type: 'user', id: 'x' })).toBe(false);
   render(<Page me={{ id: 'o1', role: 'operations' }} target={CLIENT} />);
