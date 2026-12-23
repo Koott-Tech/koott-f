@@ -12,6 +12,7 @@
  * visitor's cookies are not sent, because koott-b reads none for a public picture.
  */
 
+import { siteOfHost } from './config';
 import { request } from './request';
 
 /** What koott-b needs of the visitor's request: a cached copy's stamp, and who to rate-limit. */
@@ -46,6 +47,7 @@ export async function imageAnswer(req: Request): Promise<Response> {
       // max-age=0, because fetch adds `no-cache` where there is no cache-control, and Express
       // then sends the whole file to a visitor who already has it.
       headers: { ...pick(req.headers, SENT), 'accept-encoding': 'identity', 'cache-control': 'max-age=0' },
+      site: siteOfHost(req.headers.get('host')),
       redirect: 'manual',
       cache: 'no-store',
       signal: AbortSignal.any([req.signal, late.signal]),

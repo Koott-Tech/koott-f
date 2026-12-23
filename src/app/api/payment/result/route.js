@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { siteOfHost } from '@/lib/api/config';
 import { publicApi } from '@/lib/api/public';
 import { visitorOf } from '@/lib/relayHeaders';
 
@@ -50,6 +51,8 @@ export async function POST(req) {
 }
 
 export async function GET(req) {
+  // Back to the address the person paid on, when this build serves two (story 8.1).
+  const paidOn = siteOfHost(req.headers.get('host'))?.site;
   try {
     console.log('🔍 Razorpay redirect GET request received');
     
@@ -60,7 +63,7 @@ export async function GET(req) {
     if (!req.url) {
       console.error('❌ No URL provided in request');
       
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' 
+      const baseUrl = paidOn || process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' 
         ? 'http://localhost:3000' 
         : 'https://www.koott.in');
         
@@ -73,7 +76,7 @@ export async function GET(req) {
     } catch (urlError) {
       console.error('❌ Invalid URL in request:', req.url, urlError);
       
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' 
+      const baseUrl = paidOn || process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' 
         ? 'http://localhost:3000' 
         : 'https://www.koott.in');
         
@@ -86,7 +89,7 @@ export async function GET(req) {
     
     console.log('🔍 Razorpay GET Data:', { razorpay_order_id, razorpay_payment_id, status });
 
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' 
+      const baseUrl = paidOn || process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' 
         ? 'http://localhost:3000' 
         : 'https://www.koott.in');
 
@@ -101,7 +104,7 @@ export async function GET(req) {
   } catch (error) {
     console.error('❌ Error in GET handler:', error);
     
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' 
+    const baseUrl = paidOn || process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' 
       ? 'http://localhost:3000' 
       : 'https://www.koott.in');
       

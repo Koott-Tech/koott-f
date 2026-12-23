@@ -25,7 +25,7 @@
  *               reads); throws only when there was no answer.
  */
 
-import { apiBase, relayCallHeaders } from './config';
+import { apiBase, relayCallHeaders, siteCallHeaders, type BuiltSite } from './config';
 import { ApiError, apiErrorFrom, envelopeFields, requestIdOf } from './errors';
 import { clearAuthData, endSession, requestCredentials } from './session';
 
@@ -66,6 +66,8 @@ export interface RequestOptions {
   profile?: Profile;
   /** 'app': a 403 here is an answer to show ("Cannot delete superadmin user"), not a lost session. (koott-b answers a bad token with 401; its rare 403 "Invalid token" ends the session too.) */
   refusal403?: boolean;
+  /** Server only: the address the page was opened on (lib/api/config siteOfHost). Default the main one. */
+  site?: BuiltSite | null;
   /** 'staff': resolve to the whole body instead of `data`. */
   whole?: boolean;
   /** 'staff': the message when the answer had none. */
@@ -302,24 +304,25 @@ const mayBeKept = (o: RequestOptions): boolean =>
   Boolean(o.next) || o.cache === 'force-cache'
   || (/^(GET|HEAD)$/i.test(o.method || 'GET') && o.cache !== 'no-store');
 
-/** The caller's headers without those that only the relay may set. */
+/** The caller's headers without those that only this file may set. */
 const callersHeaders = (o: RequestOptions, visitorSet: boolean): Record<string, string> =>
   Object.fromEntries(Object.entries(o.headers || {}).filter(([name]) => {
     const n = name.toLowerCase();
-    return !n.startsWith('x-koott-relay') && !(visitorSet && n === 'x-forwarded-for');
+    return !/^x-koott-(relay|site)/.test(n) && !(visitorSet && n === 'x-forwarded-for');
   }));
 
 function prepare(path: string, o: RequestOptions, profile: Profile): Prepared {
-  const url = `${apiBase()}${path}${queryString(o.query)}`;
+  const url = `${apiBase(o.site)}${path}${queryString(o.query)}`;
   const hasBody = o.body !== undefined;
   const jsonBody = hasBody && !isRawBody(o.body);
   const json = o.json ?? (profile === 'app' || profile === 'staff' || jsonBody);
   const kept = mayBeKept(o);
   const relay = relayCallHeaders(kept ? null : o.forwardedFor);
+  const ours = { ...siteCallHeaders(o.site), ...relay };
   const headers: Record<string, string> = {
     ...(json ? { 'Content-Type': 'application/json' } : {}),
     ...callersHeaders(o, kept || 'X-Forwarded-For' in relay),
-    ...relay, // last: no caller's header stands in for these
+    ...ours, // last: no caller's header stands in for these
   };
   const init: Prepared['init'] = {};
   if (o.method) init.method = o.method;
@@ -331,8 +334,8 @@ function prepare(path: string, o: RequestOptions, profile: Profile): Prepared {
   if (credentials) init.credentials = credentials;
   if (o.keepalive) init.keepalive = o.keepalive;
   if (o.redirect) init.redirect = o.redirect;
-  // fetch would take the secret along to wherever a redirect points; koott-b answers none here.
-  else if (Object.keys(relay).length) init.redirect = 'error';
+  // fetch would take our secrets along to wherever a redirect points; koott-b answers none here.
+  else if (Object.keys(ours).length) init.redirect = 'error';
   if (o.next) init.next = o.next;
   return { url, init };
 }

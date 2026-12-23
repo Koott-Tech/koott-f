@@ -7,6 +7,7 @@
  * query (an ad's) rides along.
  */
 
+import { mainSite } from '@/lib/api/config';
 import { RETRY_AFTER_SECONDS, legacyTherapistTarget } from '@/lib/legacyTherapistRedirect';
 import { searchOf } from '@/lib/searchOf';
 
@@ -25,8 +26,9 @@ export async function GET(request) {
       },
     });
   }
-  // A relative Location: the browser resolves it against this host (RFC 9110).
-  return new Response(null, { status: 308, headers: { Location: `${target.location}${searchOf(searchParams, ['doctor', 'package_id'])}` } });
+  // A relative Location: the browser resolves it against this host (RFC 9110). When this build
+  // serves two addresses, the profile is on the main one: one hop from either (story 8.1).
+  return new Response(null, { status: 308, headers: { Location: `${mainSite()?.site ?? ''}${target.location}${searchOf(searchParams, ['doctor', 'package_id'])}` } });
 }
 
 export const HEAD = GET;

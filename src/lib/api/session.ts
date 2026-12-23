@@ -45,8 +45,15 @@ export const PER_LOGIN_KEYS = {
   receiptRecipients: 'koott_receipt_saved_recipients',
 } as const;
 
-/** The session cookie koott-b sets (httpOnly: named here for tests and docs; never read). */
+/** The session cookie koott-b sets (httpOnly: the browser's code never reads it). */
 export const SESSION_COOKIE = 'koott_session';
+
+/**
+ * Its name in this environment (story 8.1). A cookie for koott.in goes to every name under it,
+ * so staging gives its own another name: SESSION_COOKIE_NAME, the same in both apps, read by
+ * the server when it runs. Not set: koott_session.
+ */
+const sessionCookieName = (): string => (process.env.SESSION_COOKIE_NAME || '').trim() || SESSION_COOKIE;
 
 export const REMEMBER_ME_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
@@ -184,9 +191,9 @@ interface CookieJar {
   get(name: string): { value?: string } | undefined;
 }
 
-/** The session a request to the Next server carries (its `koott_session` cookie), or null. */
+/** The session a request to the Next server carries (its session cookie), or null. */
 export const requestSession = (cookies: CookieJar | null | undefined): string | null => {
-  const value = cookies?.get(SESSION_COOKIE)?.value;
+  const value = cookies?.get(sessionCookieName())?.value;
   return value ? value : null;
 };
 
@@ -194,7 +201,7 @@ export const requestSession = (cookies: CookieJar | null | undefined): string | 
  * The headers that carry that session on to koott-b from the Next server: the one
  * cookie, nothing else of the visitor's (no other cookie, no Authorization).
  */
-export const forwardSession = (value: string): Record<string, string> => ({ Cookie: `${SESSION_COOKIE}=${value}` });
+export const forwardSession = (value: string): Record<string, string> => ({ Cookie: `${sessionCookieName()}=${value}` });
 
 // ---- the session ended ------------------------------------------------------
 

@@ -19,6 +19,7 @@
  * Next server's address, which every visitor shares.
  */
 
+import type { BuiltSite } from './config';
 import { request } from './request';
 import { forwardSession } from './session';
 
@@ -30,7 +31,10 @@ export type SessionRole =
 /** How long a staff page waits for koott-b before it is refused as unavailable. */
 export const TIMEOUT_MS = 5000;
 
-export async function sessionRole(session: string, { forwardedFor }: { forwardedFor?: string | null } = {}): Promise<SessionRole> {
+/** `site`: the address the page was opened on; a session counts only there (story 8.1). */
+export async function sessionRole(
+  session: string, { forwardedFor, site = null }: { forwardedFor?: string | null; site?: BuiltSite | null } = {},
+): Promise<SessionRole> {
   let res: Response;
   try {
     res = await request<Response>('/auth/profile', {
@@ -39,6 +43,7 @@ export async function sessionRole(session: string, { forwardedFor }: { forwarded
       cache: 'no-store',
       forwardedFor,
       timeout: TIMEOUT_MS,
+      site,
     });
   } catch {
     return { status: 'unknown' };

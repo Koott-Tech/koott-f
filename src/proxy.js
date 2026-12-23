@@ -24,11 +24,16 @@
  * with a query gets the public page drawn for that request (app/therapist-with-query), so
  * that nobody's query is written into the copy Next keeps for everyone.
  *
+ * When a build serves two addresses (story 8.1), the request's own Host says which one was
+ * opened: koott-b is asked about the session on that address, and a redirect stays on it. A name
+ * that is not in the list is a 404 here too, because this runs before next.config.mjs's rule.
+ *
  * koott-b still refuses every staff API to the wrong role (AD-14); this keeps the
  * pages themselves from reaching anyone it would refuse. The CSP stays static in
  * next.config.mjs (AD-13): nothing here sets it.
  */
 import { NextResponse } from 'next/server';
+import { builtSites, siteOfHost } from '@/lib/api/config';
 import { requestSession } from '@/lib/api/session';
 import { sessionRole } from '@/lib/api/staffSession';
 import { isTherapistPage, therapistPage } from '@/lib/ownTherapistRoute';
@@ -64,7 +69,14 @@ async function answerTherapistPage(request) {
 }
 
 export async function proxy(request) {
-  const { pathname, search, origin } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  const host = request.headers.get('host');
+  const site = siteOfHost(host);
+  // No name at all is Next asking itself for a picture to resize; a staff page still needs one.
+  if (builtSites().length && !site && (host || staffPortalOf(pathname))) {
+    return new NextResponse('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': NO_STORE } });
+  }
+  const origin = site?.site ?? request.nextUrl.origin;
   if (!decodes(pathname)) {
     return new NextResponse('Bad Request', { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
@@ -85,12 +97,12 @@ export async function proxy(request) {
   // An open page under a portal prefix (/marketing/login): nothing to check, koott-b not asked.
   if (!staffPortalOf(pathname)) return NextResponse.next();
   const session = requestSession(request.cookies);
-  const check = session ? await sessionRole(session, visitorOf(request)) : { status: 'none' };
+  const check = session ? await sessionRole(session, { ...visitorOf(request), site }) : { status: 'none' };
   const decision = staffGate({ pathname, search, origin, check });
 
   if (decision.action === 'pass') return NextResponse.next();
   if (decision.action === 'redirect') {
-    const res = NextResponse.redirect(new URL(decision.to, request.url));
+    const res = NextResponse.redirect(new URL(decision.to, site?.site ?? request.url));
     res.headers.set('Cache-Control', NO_STORE);
     return res;
   }

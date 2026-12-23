@@ -14,6 +14,12 @@
  *                        `next build`: the prerendered pages must hold the data of
  *                        the API the browser will call.
  *
+ * One build can serve two addresses, each with its own API (story 8.1). next.config.mjs reads
+ * SITE_ADDRESSES (lib/sites/list), checks it, and writes the result into the build as
+ * KOOTT_BUILT_SITES. The browser then takes the API from the page's own address. What the
+ * server draws ahead of time holds no API address but the main one's data, so one file serves
+ * both. With no list every function here answers from NEXT_PUBLIC_API_URL, as always.
+ *
  * Nothing else may read these (lint rule koott/one-api-client). This file is
  * imported by next.config.mjs as well, so it uses plain, erasable TypeScript and
  * no imports (Node strips the types; src/lib/api/package.json makes it ESM).
@@ -29,8 +35,48 @@ export const MISSING_API_URL =
 
 const trimSlash = (value: string): string => value.trim().replace(/\/+$/, '');
 
-/** NEXT_PUBLIC_API_URL without a trailing slash. Throws when it is missing. */
+/** One address of this build, as next.config.mjs wrote it in: role, site and API. */
+export interface BuiltSite {
+  role: 'main' | 'portal';
+  site: string;
+  api: string;
+}
+
+let read: { from: string; sites: BuiltSite[] } = { from: '', sites: [] };
+
+/** The addresses this build serves, or [] when it serves one. */
+export function builtSites(): BuiltSite[] {
+  // Written out in full so Next inlines the value into browser code.
+  const from = process.env.KOOTT_BUILT_SITES || '';
+  if (from !== read.from) read = { from, sites: from ? JSON.parse(from) : [] };
+  return read.sites;
+}
+
+/**
+ * The entry a `Host` belongs to (its port does not count, as in Next's own rules), or null for
+ * a name that is not in the list. Give it the request's own `Host`, never X-Forwarded-Host:
+ * neither CloudFront nor the load balancer sets that one, so it is whatever the visitor sent.
+ */
+export function siteOfHost(host: string | null | undefined): BuiltSite | null {
+  const name = String(host || '').split(':', 1)[0].toLowerCase();
+  return (name && builtSites().find((s) => new URL(s.site).hostname === name)) || null;
+}
+
+/** The main address of a build that serves two, or null. */
+export const mainSite = (): BuiltSite | null => builtSites().find((s) => s.role === 'main') ?? null;
+
+/** The base for calls about this address: its own API, else (no list, no address) NEXT_PUBLIC_API_URL. */
+function baseOf(site: BuiltSite | null): string {
+  return site ? `${site.api}/api` : settingApiBase();
+}
+
+/** The API base the browser calls: the page's own address decides. On the server, the main one's. */
 export function publicApiBase(): string {
+  return baseOf(typeof window === 'undefined' ? null : siteOfHost(window.location.hostname));
+}
+
+/** NEXT_PUBLIC_API_URL without a trailing slash. Throws when it is missing. */
+function settingApiBase(): string {
   // Written out in full so Next inlines the value into browser code.
   const value = process.env.NEXT_PUBLIC_API_URL;
   if (!value || !value.trim()) throw new Error(MISSING_API_URL);
@@ -45,9 +91,31 @@ export function internalApiBase(): string | null {
   return value && value.trim() ? trimSlash(value) : null;
 }
 
-/** The base a call uses: the internal one on the server when set, else the public one. */
-export function apiBase(): string {
-  return internalApiBase() ?? publicApiBase();
+/** The base a call uses: the internal one on the server when set, else the public one (`site`'s, when the server names it). */
+export function apiBase(site: BuiltSite | null = null): string {
+  return internalApiBase() ?? (site ? baseOf(site) : publicApiBase());
+}
+
+/**
+ * How a call on the internal address says which public address it is for. koott-b takes the
+ * first header only with the right second one, so a visitor who writes it is not believed, and
+ * nothing a visitor sends is ever copied into either.
+ *   x-koott-site       https://mykoott.com, as in the list
+ *   x-koott-site-key   SITE_CALL_SECRET, the same value in both apps
+ */
+export const SITE_HEADER = 'x-koott-site';
+export const SITE_KEY_HEADER = 'x-koott-site-key';
+export const SITE_SECRET_NAME = 'SITE_CALL_SECRET';
+
+/** Those headers for a server call, or {} (one address, the browser, or the public API address). */
+export function siteCallHeaders(site: BuiltSite | null = null): Record<string, string> {
+  const about = site ?? mainSite();
+  if (!about || !internalApiBase()) return {};
+  const secret = (process.env.SITE_CALL_SECRET || '').trim();
+  if (secret.length < 32) {
+    throw new Error(`${SITE_SECRET_NAME} is not set, or shorter than 32 characters. With SITE_ADDRESSES and ${INTERNAL_URL_NAME} set, koott-b needs it to know which address a call is for.`);
+  }
+  return { [SITE_HEADER]: about.site, [SITE_KEY_HEADER]: secret };
 }
 
 /**
@@ -105,13 +173,24 @@ export function apiOrigin(): string {
  * koott-f's own /api/files route sends the browser there (a stored
  * /api/images/<private bucket>/… link reaches it through koott-b's 308). This is
  * koott-b's address, never a storage URL. Null for a bucket or key that can't be
- * one (empty, `.`/`..` parts, odd characters in the bucket name).
+ * one (empty, `.`/`..` parts, odd characters in the bucket name). `site`: the address
+ * it was asked on, whose cookie the browser holds.
  */
-export function fileEndpointUrl(bucket: string, key: string | string[]): string | null {
+export function fileEndpointUrl(bucket: string, key: string | string[], site: BuiltSite | null = null): string | null {
   const parts = (Array.isArray(key) ? key : [key]).map((p) => String(p ?? ''));
   if (!/^[a-z0-9][a-z0-9-]*$/.test(String(bucket ?? ''))) return null;
   if (!parts.length || parts.some((p) => !p || p === '.' || p === '..')) return null;
-  return `${publicApiBase()}/files/${encodeURIComponent(bucket)}/${parts.map(encodeURIComponent).join('/')}`;
+  return `${site ? baseOf(site) : publicApiBase()}/files/${encodeURIComponent(bucket)}/${parts.map(encodeURIComponent).join('/')}`;
+}
+
+/**
+ * The layout's inline script when a build serves two addresses: it opens the connection to
+ * the API of the address the page is on. The same file serves both, so a fixed <link> would
+ * name one of them on the other.
+ */
+export function apiHintScript(): string {
+  const apis = Object.fromEntries(builtSites().map((s) => [new URL(s.site).hostname, s.api]));
+  return `(function(){var a=${JSON.stringify(apis)}[location.hostname];if(!a)return;['dns-prefetch','preconnect'].forEach(function(r){var l=document.createElement('link');l.rel=r;l.href=a;if(r==='preconnect')l.crossOrigin='anonymous';document.head.appendChild(l);});})();`;
 }
 
 /** Throws (naming NEXT_PUBLIC_API_URL) when the setting is missing. */

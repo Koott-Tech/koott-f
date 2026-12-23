@@ -15,6 +15,7 @@
  * No page lives under /career: this route only redirects.
  */
 
+import { mainSite } from '@/lib/api/config';
 import { cleanJobSlug, loadJob } from '@/lib/careerSeo';
 import { decodeSlug } from '@/lib/decodeSlug';
 
@@ -46,8 +47,9 @@ export async function GET(request, { params }) {
     });
   }
   const { search } = new URL(request.url);
-  // A relative Location: the browser resolves it against this host (RFC 9110).
-  return new Response(null, { status: 308, headers: { Location: `/jobs/${encodeURIComponent(target)}${search}` } });
+  // A relative Location: the browser resolves it against this host (RFC 9110). When this build
+  // serves two addresses, the job page is on the main one: one hop from either (story 8.1).
+  return new Response(null, { status: 308, headers: { Location: `${mainSite()?.site ?? ''}/jobs/${encodeURIComponent(target)}${search}` } });
 }
 
 export const HEAD = GET;
