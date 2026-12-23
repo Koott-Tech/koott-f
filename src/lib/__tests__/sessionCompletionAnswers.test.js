@@ -2,7 +2,8 @@
 // pre-fill puts in and says. People are made up.
 import {
   AGE_GROUPS, AWARENESS_LEVELS, CLIENT_STATUSES, CONCERN_DURATIONS, EMPTY_ANSWERS, INTAKE_QUESTIONS, TRIED_BEFORE,
-  completionAnswers, detailsKeptNote, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails, shownAs, withStoredChoice,
+  PREFILL_FAILED, completionAnswers, completionTexts, detailsKeptNote, isCoupleSession, missingAnswers, ownAnswers, prefillAnswers, prefillNote,
+  prefilledDetails, savedFiles, savedHint, shownAs, withStoredChoice,
 } from '@/lib/sessionCompletionAnswers';
 
 const INTAKE = {
@@ -100,7 +101,54 @@ describe('the pre-fill', () => {
   });
 });
 
+describe('a session that was completed before and undone', () => {
+  const FILE = { filename: 'plan.pdf', url: '/files/plan.pdf' };
+  const OWN = { ...FOLLOW_UP, own: {
+    summary: 'We spoke about sleep', message_to_therapists: 'Sleep diary helps', message_to_operations: 'Book the next one',
+    attachments: [FILE], intake: { ...INTAKE, condition: 'Own concern' },
+  } };
+  test('its own answers and texts are filled in, and nothing of the previous session', () => {
+    expect(filledBy(OWN)).toEqual({
+      client_age_group: '25-34', client_sex: 'Female', client_location: 'Kochi', ...INTAKE, condition: 'Own concern',
+      summary: 'We spoke about sleep', report: 'Sleep diary helps', message_to_operations: 'Book the next one',
+    });
+    // A part that was not stored stays empty; the previous session's is not put in its place.
+    const half = filledBy({ ...OWN, own: { ...OWN.own, summary: null, intake: { condition: 'Own concern' } } });
+    for (const absent of ['summary', 'client_status', 'therapy_trigger']) expect(half).not.toHaveProperty(absent);
+    expect(savedFiles(OWN)).toEqual([FILE]);
+    for (const none of [FOLLOW_UP, { ...FOLLOW_UP, own: null }]) expect(savedFiles(none)).toEqual([]);
+  });
+  test('the form says so', () => {
+    expect(noteOf(OWN).text).toBe('This session was completed before — what was saved then is filled in. Check it and edit anything that has changed.');
+    expect(noteOf({ ...OWN, own: { ...OWN.own, intake: null } }).text).toMatch(/has changed\. Please fill in the rest\.$/);
+    const nothing = noteOf({ ...OWN, own: { summary: null, message_to_therapists: '', message_to_operations: null, attachments: [], intake: null } });
+    expect(nothing).toEqual({ tone: 'empty', text: 'This session was completed before, but no answers were saved then. Client details are filled in from the client record. Please fill in the rest.' });
+  });
+  test('beside a box: an emptied text stays stored; one that came after typing is shown', () => {
+    const own = ownAnswers(OWN, filledBy(OWN));
+    expect(own).toMatchObject({ summary: 'We spoke about sleep', condition: 'Own concern' });
+    expect(own).not.toHaveProperty('client_location'); // the client's record, which koott-b guards by `prefilled`
+    expect(ownAnswers(FOLLOW_UP, filledBy(FOLLOW_UP))).toEqual({});
+    expect(savedHint('summary', '', { filled: own })).toBe('Left empty, the saved text stays.');
+    expect(savedHint('summary', 'New', { filled: own })).toBe('');
+    expect(savedHint('summary', '', {})).toBe('');
+    expect(savedHint('condition', '', { filled: own, required: true })).toBe('');
+    expect(savedHint('summary', 'New', { unseen: own })).toBe('Already saved for this session: “We spoke about sleep”. What you write here replaces it.');
+  });
+  test('its texts go back as they came, a changed one trimmed, an emptied one not at all', () => {
+    const filled = { summary: ' We spoke ', report: 'Diary\n', message_to_operations: 'Book' };
+    expect(completionTexts({ ...EMPTY_ANSWERS, ...filled, attachments: [], summary_notes: ' mine ' }, { filled })).toEqual({
+      summary: ' We spoke ', report: 'Diary\n\n\n--- Message to Operations ---\nBook', summary_notes: 'mine',
+    });
+    expect(completionTexts({ summary: ' ', report: ' Diary ', message_to_operations: '' }, { filled })).toEqual({ report: 'Diary' });
+  });
+});
+
 describe('what the form says about it', () => {
+  test('when it failed: also that saved texts are not shown', () => {
+    expect(PREFILL_FAILED).toMatch(/details, earlier answers and any texts already saved for this session, so nothing was filled in/);
+    expect(PREFILL_FAILED).toMatch(/a new text replaces a saved one/);
+  });
   test('all filled in, with the day in India', () => {
     expect(noteOf(FOLLOW_UP)).toEqual({
       tone: 'filled',

@@ -6,16 +6,19 @@ import { psychologistApi } from "@/lib/api/staff";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import {
   EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
-  completionAnswers, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails, shownAs,
+  completionAnswers, completionTexts, isCoupleSession, missingAnswers, ownAnswers, prefillAnswers, prefillNote, prefilledDetails,
+  savedFiles, savedHint, shownAs,
 } from "@/lib/sessionCompletionAnswers";
-import { buildReport } from "@/lib/sessionReport";
-import CompletionQuestions, { FieldError, FieldLabel, PrefillNote, TextBox } from "./CompletionQuestions";
+import CompletionQuestions, { FieldError, FieldHint, FieldLabel, PrefillNote, TextBox } from "./CompletionQuestions";
 
 /** The session's day as the date field takes it (the UTC day), or "". */
 function scheduledDay(session) {
   const d = session?.scheduled_date ? new Date(session.scheduled_date) : null;
   return d && !Number.isNaN(d.getTime()) ? d.toISOString().split("T")[0] : "";
 }
+
+/** The texts a therapist may leave empty. */
+const OPTIONAL_TEXTS = ["summary", "report", "summary_notes"];
 
 /**
  * The Complete Session window. Each opening, and each session, is a new form: nothing typed,
@@ -143,8 +146,9 @@ function CompletionWindow({
   // What the therapist answered, or emptied again: the pre-fill leaves these alone, and a tap
   // beside the window does not close it over them (the form is long, a stray tap is easy).
   const typed = useRef(new Set());
-  // What the form was filled in with, as it is stored; and of it, the details koott-b may replace.
-  const filledIn = useRef({});
+  // What is stored: `filled` is in the form, `unseen` is not, as those fields had been typed in.
+  const [stored, setStored] = useState({ filled: {}, unseen: {}, files: [], privateNotes: false });
+  // Of what was filled in, the details koott-b may replace.
   const prefilled = useRef(null);
   const handleTapOutside = () => {
     if (isSubmitting || (askQuestions && typed.current.size > 0)) return;
@@ -174,7 +178,13 @@ function CompletionWindow({
         const details = prefilledDetails(data, { typed: kept });
         if (Object.keys(details).length) prefilled.current = details;
         const filled = Object.fromEntries(Object.entries(answers).filter(([field]) => !kept.has(field)));
-        filledIn.current = filled;
+        const own = ownAnswers(data, answers);
+        setStored((prev) => ({
+          filled: { ...prev.filled, ...filled },
+          unseen: Object.fromEntries(Object.entries(own).filter(([field]) => kept.has(field))),
+          files: savedFiles(data),
+          privateNotes: data.has_private_notes === true,
+        }));
         setFormData((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(filled).map(([field, v]) => [field, shownAs(field, v)])) }));
         setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !(field in filled))));
         setNote(prefillNote({ data, answers, typed: kept, couple }));
@@ -205,19 +215,16 @@ function CompletionWindow({
         ...formData,
         ...(askQuestions && {
           answers: {
-            ...completionAnswers(formData, { couple, filled: filledIn.current }),
+            ...completionAnswers(formData, { couple, filled: stored.filled }),
             ...(prefilled.current && { prefilled: prefilled.current }),
           },
         }),
         // Private notes go only from an unlocked form (story 11.1); locked, none are sent
         // and koott-b keeps the ones it has.
-        summary_notes: privateUnlocked || fieldsOptional ? formData.summary_notes : undefined,
-        report: buildReport({
-          message_to_therapists: formData.report.trim(),
-          message_to_operations: formData.message_to_operations.trim(),
-          client_opening_statement: formData.client_opening_statement.trim(),
-          attachments: formData.attachments,
-        }),
+        summary: "",
+        report: "",
+        summary_notes: undefined,
+        ...completionTexts(privateUnlocked || fieldsOptional ? formData : { ...formData, summary_notes: "" }, { filled: stored.filled }),
       });
       onClose();
     } catch (error) {
@@ -230,7 +237,10 @@ function CompletionWindow({
     }
   };
 
-  const form = { id: idOf, values: formData, errors, disabled: isSubmitting, onChange: handleInputChange };
+  const form = {
+    id: idOf, values: formData, errors, disabled: isSubmitting, onChange: handleInputChange,
+    hint: (field) => savedHint(field, formData[field], { ...stored, required: !OPTIONAL_TEXTS.includes(field) }),
+  };
 
   const handleUnlockSubmit = async (e) => {
     e?.preventDefault();
@@ -243,11 +253,14 @@ function CompletionWindow({
     try {
       // The password is checked on the server; a session that already has private
       // notes shows them (read from koott-b) once unlocked (story 11.1).
-      const r = await unlockPrivateNotes(unlockPassword, hasPrivateNotes(session) ? session.id : null);
+      const r = await unlockPrivateNotes(unlockPassword, hasPrivateNotes(session) || stored.privateNotes ? session.id : null);
       if (r.locked) {
         setUnlockError(r.message || "Incorrect password");
       } else {
-        if (r.notes) setFormData((prev) => ({ ...prev, summary_notes: prev.summary_notes || r.notes }));
+        if (r.notes) {
+          setFormData((prev) => ({ ...prev, summary_notes: prev.summary_notes || r.notes }));
+          setStored((prev) => ({ ...prev, filled: { ...prev.filled, summary_notes: r.notes } }));
+        }
         setPrivateUnlocked(true);
         setFocusOn({ field: "summary_notes" }); // the prompt that had focus is gone
         setShowUnlockPrompt(false);
@@ -276,6 +289,7 @@ function CompletionWindow({
         <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-md self-start">Will be sent to client via WhatsApp</span>
       </div>
       <TextBox form={form} field="summary" placeholder="Warm summary the client will receive…" />
+      <FieldHint form={form} field="summary" />
     </div>
   );
 
@@ -287,6 +301,7 @@ function CompletionWindow({
         {!askQuestions && <span className="text-[10px] px-2 py-0.5 border border-transparent self-start opacity-0 pointer-events-none select-none" aria-hidden="true">Spacer</span>}
       </div>
       <TextBox form={form} field="report" placeholder="Observations and clinical notes for other therapists..." />
+      <FieldHint form={form} field="report" />
     </div>
   );
 
@@ -312,9 +327,15 @@ function CompletionWindow({
       </div>
       {uploadError && <p role="alert" className="text-xs text-rose-500">{uploadError}</p>}
 
-      {/* List of Attachments */}
-      {formData.attachments && formData.attachments.length > 0 && (
+      {/* List of Attachments: the stored ones, which stay, then the new ones */}
+      {(stored.files.length > 0 || formData.attachments.length > 0) && (
         <div className="space-y-1 pt-1">
+          {stored.files.map((att, idx) => (
+            <div key={`saved-${idx}`} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+              <span className="font-medium text-slate-700 truncate max-w-[200px]" title={att.filename}>{att.filename}</span>
+              <span className="p-1 text-slate-500">Saved</span>
+            </div>
+          ))}
           {formData.attachments.map((att, idx) => (
             <div key={idx} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs">
               <span className="font-medium text-slate-700 truncate max-w-[200px]" title={att.filename}>{att.filename}</span>
@@ -390,6 +411,7 @@ function CompletionWindow({
                   <FieldLabel form={form} field="message_to_operations" required>{OPERATIONS_LABEL}</FieldLabel>
                   <TextBox form={form} field="message_to_operations" required placeholder={OPERATIONS_PLACEHOLDER} />
                   <FieldError form={form} field="message_to_operations" />
+                  <FieldHint form={form} field="message_to_operations" />
                   {attachments}
                 </div>
               </>
@@ -475,8 +497,10 @@ function CompletionWindow({
                     (!privateUnlocked && !fieldsOptional) ? "opacity-0 select-none pointer-events-none" : ""
                   }`}
                   disabled={isSubmitting || (!privateUnlocked && !fieldsOptional)}
+                  aria-describedby={form.hint("summary_notes") ? `${idOf("summary_notes")}-hint` : undefined}
                 />
               </div>
+              <FieldHint form={form} field="summary_notes" />
               {privateUnlocked && (
                 <p className="text-[10px] text-emerald-600 flex items-center gap-1"><Unlock className="h-3 w-3" /> Unlocked for this session</p>
               )}

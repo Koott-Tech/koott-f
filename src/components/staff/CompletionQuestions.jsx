@@ -17,9 +17,10 @@ const box = (error) => `w-full px-3 py-2.5 border rounded-xl text-sm transition 
     : "border-slate-200 focus:border-(--window-green) focus:ring-4 focus:ring-(--window-green)/10"
 }`;
 
-/** `form` = { id(field), values, errors, disabled, onChange(field, value) }: the window's own state. */
+/** `form` = { id(field), values, errors, hint(field), disabled, onChange(field, value) }: the window's own state. */
 function fieldProps(form, field) {
   const error = form.errors[field];
+  const about = [error && `${form.id(field)}-error`, form.hint(field) && `${form.id(field)}-hint`].filter(Boolean);
   return {
     id: form.id(field),
     value: form.values[field] ?? "",
@@ -28,7 +29,7 @@ function fieldProps(form, field) {
     // Another client's answer must not come up as the browser's suggestion.
     autoComplete: "off",
     "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? `${form.id(field)}-error` : undefined,
+    "aria-describedby": about.join(" ") || undefined,
   };
 }
 
@@ -49,6 +50,13 @@ export function FieldError({ form, field }) {
       <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />{form.errors[field]}
     </p>
   );
+}
+
+/** Under a box: what is stored for it (savedHint). */
+export function FieldHint({ form, field }) {
+  const hint = form.hint(field);
+  if (!hint) return null;
+  return <p id={`${form.id(field)}-hint`} className="text-xs text-slate-500 whitespace-pre-wrap break-words">{hint}</p>;
 }
 
 export function TextBox({ form, field, required = false, height = "h-24", ...props }) {
@@ -150,6 +158,7 @@ export default function CompletionQuestions({ form, couple }) {
                       ? <Choice form={form} field={field} options={options} placeholder={placeholder} />
                       : <input type="text" {...fieldProps(form, field)} aria-required placeholder={placeholder} className={box(form.errors[field])} />}
                     <FieldError form={form} field={field} />
+                    <FieldHint form={form} field={field} />
                   </div>
                 );
               })}
@@ -169,6 +178,7 @@ export default function CompletionQuestions({ form, couple }) {
               ? <Choice form={form} field={field} options={options} placeholder="Select one" className="max-w-xs" />
               : <TextBox form={form} field={field} required height="h-20" />}
             <FieldError form={form} field={field} />
+            <FieldHint form={form} field={field} />
           </div>
         ))}
       </div>

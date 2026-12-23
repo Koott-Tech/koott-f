@@ -265,7 +265,7 @@ describe('the pre-fill', () => {
     psychologistApi.getCompletionPrefill.mockImplementation(answer);
     const { onSubmit } = show();
     fill('Main Concern', 'Typed first');
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/We couldn’t load this client’s details and earlier answers, so nothing was filled in/));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/We couldn’t load this client’s details, earlier answers and any texts already saved for this session, so nothing was filled in/));
     expect(field('Main Concern')).toHaveValue('Typed first');
     expect(field('Location')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Follow up' })).toHaveAttribute('aria-pressed', 'false');
@@ -352,6 +352,77 @@ describe('prefilled, sent along so that koott-b can replace a detail', () => {
     await act(async () => {});
     fillAll();
     expect(await send(onSubmit)).not.toHaveProperty('prefilled');
+  });
+});
+
+describe('a session that was completed before and undone', () => {
+  const OWN = {
+    summary: 'We spoke about sleep', message_to_therapists: 'Sleep diary helps', message_to_operations: 'Book the next one',
+    attachments: [{ filename: 'plan.pdf', url: '/files/plan.pdf' }], intake: { ...INTAKE, condition: 'Own concern' },
+  };
+  const SUMMARY = 'Visible to Client(optional)'; const MESSAGE = 'Message to other therapist(optional)';
+  const opened = async (data = {}) => {
+    prefillWith({ ...FOLLOW_UP, own: OWN, ...data });
+    const all = show();
+    await waitFor(() => expect(field(SUMMARY)).toHaveValue('We spoke about sleep'));
+    return all;
+  };
+
+  test('opens with its own texts, answers and files; the files stay and are not sent again', async () => {
+    const { onSubmit } = await opened();
+    expect(field(MESSAGE)).toHaveValue('Sleep diary helps');
+    expect(field('To Operation')).toHaveValue('Book the next one');
+    expect(field('Main Concern')).toHaveValue('Own concern');
+    expect(screen.getByRole('button', { name: 'Follow up' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('plan.pdf').parentElement).toHaveTextContent('Saved');
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('This session was completed before — what was saved then is filled in.');
+    psychologistApi.uploadAttachment.mockResolvedValue({ success: true, url: '/files/new.pdf', filename: 'new.pdf' });
+    await act(async () => { fireEvent.change(screen.getByLabelText('Attach file'), { target: { files: [new File(['x'], 'new.pdf')] } }); });
+    expect(screen.getByRole('button', { name: 'Remove new.pdf' })).toBeInTheDocument();
+    await act(async () => { fireEvent.click(complete()); });
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      summary: 'We spoke about sleep',
+      report: 'Sleep diary helps\n\n--- Message to Operations ---\nBook the next one\n\n--- Client Opening Statement ---\nI am always tired\n\n--- Operation Attachments ---\n- [new.pdf]: /files/new.pdf',
+    });
+  });
+
+  test('a text that is emptied: it says beside the box that the saved one stays, and sends none', async () => {
+    const { onSubmit } = await opened();
+    fill(SUMMARY, ''); fill(MESSAGE, '');
+    for (const name of [SUMMARY, MESSAGE]) expect(field(name)).toHaveAccessibleDescription('Left empty, the saved text stays.');
+    await act(async () => { fireEvent.click(complete()); });
+    expect(onSubmit.mock.calls[0][0].summary).toBe('');
+    expect(onSubmit.mock.calls[0][0].report).toMatch(/^--- Message to Operations ---/);
+    // One that must be answered is not sent empty, so nothing is said there.
+    fill('Main Concern', '');
+    expect(field('Main Concern')).not.toHaveAccessibleDescription();
+  });
+
+  test('a text typed before it came is kept, and the saved one is shown beside it', async () => {
+    const answer = later();
+    psychologistApi.getCompletionPrefill.mockReturnValue(answer.promise);
+    show();
+    fill(SUMMARY, 'Typed first');
+    await act(async () => { answer.resolve({ session_id: 's1', ...FOLLOW_UP, own: OWN }); });
+    expect(field(SUMMARY)).toHaveValue('Typed first');
+    expect(field(SUMMARY)).toHaveAccessibleDescription('Already saved for this session: “We spoke about sleep”. What you write here replaces it.');
+    expect(field(MESSAGE)).not.toHaveAccessibleDescription();
+  });
+
+  test('private notes that only the pre-fill names are read after the unlock; emptied, they stay', async () => {
+    psychologistApi.verifyPrivateNotePassword.mockResolvedValue({ success: true });
+    psychologistApi.getPrivateNotes.mockResolvedValue({ data: { private_notes: 'Mine' } });
+    const { onSubmit } = await opened({ has_private_notes: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlock to type' }));
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pw' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Unlock' })); });
+    const notes = field('Therapist Notes — Only Visible to You (optional)');
+    expect(notes).toHaveValue('Mine');
+    fireEvent.change(notes, { target: { value: '' } });
+    expect(notes).toHaveAccessibleDescription('Left empty, the saved text stays.');
+    await act(async () => { fireEvent.click(complete()); });
+    expect(onSubmit.mock.calls[0][0].summary_notes).toBeUndefined();
   });
 });
 

@@ -10,14 +10,19 @@
  *                                   in the order of the form
  *   completionAnswers(values, opts) what is sent: known fields only, none empty; trimmed, but
  *                                   one that was filled in and left alone goes as it came
+ *   completionTexts(values, opts)   summary, report and summary_notes, by the same rules
  *   prefillAnswers(data, opts)      GET …/completion-prefill → the values it can fill in, as
  *                                   they are stored
+ *   savedFiles(data)                the files this session already has
+ *   savedHint(field, …)             the line beside a box about its stored text
  *   shownAs(field, stored)          what the form shows for a stored value
  *   prefillNote(...)                what the form says about it
  *   prefilledDetails(data, opts)    the details as the pre-fill gave them, sent along as `prefilled`
  *   detailsKeptNote(names, opts)    the sentence for the completion's `details_kept`
  *   withStoredChoice(options, v)    the choices, plus a stored value that is not one of them
  */
+
+import { buildReport } from './sessionReport';
 
 export const CLIENT_STATUSES = ['New', 'Follow up', 'Resumed after a pause'];
 export const CONCERN_DURATIONS = ['Less than 3 months', '3-6 months', '6-12 months', '1+ year'];
@@ -114,25 +119,71 @@ export function completionAnswers(values, { couple = false, filled = {} } = {}) 
 }
 
 /**
- * The values the pre-fill can put in the form, as they are stored; never the summary, the
- * messages or the private notes, which are about this session. Throws on an answer without
+ * The texts of a completion. `values.report` is the message to other therapists; the report
+ * that is sent joins it with the parts for the team (lib/sessionReport).
+ */
+export function completionTexts(values, { filled = {} } = {}) {
+  const text = (field) => sentAs(field, values?.[field], filled);
+  const out = {
+    summary: text('summary'),
+    report: buildReport({
+      message_to_therapists: text('report'),
+      message_to_operations: text('message_to_operations'),
+      client_opening_statement: text('client_opening_statement'),
+      attachments: values?.attachments,
+    }),
+    summary_notes: text('summary_notes'),
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
+}
+
+/**
+ * The values the pre-fill can put in the form, as they are stored. A session that was
+ * completed before and undone brings its `own` answers, summary and messages, and then the
+ * previous session is not used for anything. Otherwise the summary and the messages stay
+ * empty, as they are about this session. Never the private notes. Throws on an answer without
  * data (an old API, a half answer) or that does not name `sessionId` as its session, so that
  * it counts as not loaded and not as "nothing stored". (previous.session_id is the earlier
  * session.)
  */
 export function prefillAnswers(data, { couple = false, sessionId } = {}) {
   if (!data || typeof data !== 'object' || !('client' in data) || !('previous' in data)) throw new Error('No pre-fill in the answer');
-  const { client, previous, session_id: answeredFor } = data;
+  const { client, previous, own, session_id: answeredFor } = data;
   if (!answeredFor || String(answeredFor) !== String(sessionId)) throw new Error('The pre-fill is not for this session');
   const answers = {};
   const put = (field, value) => { if (textOf(value)) answers[field] = value; };
   // client_sex ← client.sex; partner_sex ← client.partner_sex
   for (const field of detailFields(couple)) put(field, client?.[field.replace(/^client_/, '')]);
-  if (previous) {
+  if (own) {
+    put('summary', own.summary);
+    put('report', own.message_to_therapists);
+    put('message_to_operations', own.message_to_operations);
+    for (const field of INTAKE_FIELDS) put(field, own.intake?.[field]);
+  } else if (previous) {
     answers.client_status = 'Follow up';
     for (const field of INTAKE_FIELDS) put(field, previous.intake?.[field]);
   }
   return answers;
+}
+
+/** The files stored with this session. koott-b keeps them and only adds new ones, so they are not sent again. */
+export const savedFiles = (data) => (Array.isArray(data?.own?.attachments) ? data.own.attachments : []);
+
+/** What this session itself has stored: a text typed over one of these replaces it. */
+const OWN_FIELDS = ['summary', 'report', 'message_to_operations', ...INTAKE_FIELDS];
+export const ownAnswers = (data, answers) => (data?.own ? Object.fromEntries(OWN_FIELDS.filter((f) => f in answers).map((f) => [f, answers[f]])) : {});
+
+/**
+ * The line beside a box about its stored text, or ''. koott-b never blanks a text, so an
+ * emptied box must not look as if it did; and a stored text that came after something was
+ * typed is shown, so that nobody replaces it unseen.
+ *   filled   what the form was filled in with
+ *   unseen   stored values that were not filled in, because the field had been typed in
+ *   required the field can't be sent empty, so nothing is said about emptying it
+ */
+export function savedHint(field, value, { filled = {}, unseen = {}, required = false } = {}) {
+  if (field in unseen) return `Already saved for this session: “${shownAs(field, unseen[field])}”. What you write here replaces it.`;
+  return !required && field in filled && !textOf(value) ? 'Left empty, the saved text stays.' : '';
 }
 
 /**
@@ -175,7 +226,7 @@ function dayInIndia(value) {
 }
 
 export const PREFILL_LOADING = 'Fetching client details…';
-export const PREFILL_FAILED = 'We couldn’t load this client’s details and earlier answers, so nothing was filled in. Please fill them in yourself; anything you have typed is kept.';
+export const PREFILL_FAILED = 'We couldn’t load this client’s details, earlier answers and any texts already saved for this session, so nothing was filled in. Please fill them in yourself; anything you have typed is kept, and a new text replaces a saved one.';
 
 /**
  * What the form says once the pre-fill is in: only what it really filled in.
@@ -185,7 +236,7 @@ export const PREFILL_FAILED = 'We couldn’t load this client’s details and ea
  * Returns { tone: 'filled' | 'empty', text }, or null when there is nothing to say.
  */
 export function prefillNote({ data, answers, typed = new Set(), couple = false }) {
-  const { previous } = data;
+  const { previous, own } = data;
   const group = (fields) => {
     const filled = fields.filter((f) => answers[f] && !typed.has(f));
     return { any: filled.length > 0, all: fields.every((f) => answers[f] || typed.has(f)) };
@@ -195,6 +246,13 @@ export function prefillNote({ data, answers, typed = new Set(), couple = false }
   const intakeStored = INTAKE_FIELDS.some((f) => answers[f]);
   const stored = intakeStored || detailFields(couple).some((f) => answers[f]);
 
+  if (own) {
+    const rest = details.all && intake.all ? '' : ' Please fill in the rest.';
+    if (group(OWN_FIELDS).any || savedFiles(data).length) {
+      return { tone: 'filled', text: `This session was completed before — what was saved then is filled in. Check it and edit anything that has changed.${rest}` };
+    }
+    return { tone: 'empty', text: `This session was completed before, but no answers were saved then.${details.any ? ' Client details are filled in from the client record.' : ''}${rest}` };
+  }
   if (!previous) {
     if (!details.any) return null;
     return { tone: 'filled', text: `${details.all ? 'Client' : 'Some client'} details are filled in from the client record. Check them, and fill in the rest.` };

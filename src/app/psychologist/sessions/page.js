@@ -292,17 +292,11 @@ export default function PsychologistSessions() {
     try {
       setCompletingSessions(prev => new Set(prev).add(sessionId));
       
-      // Map the form data from SessionCompletionModal to backend expected format
-      const mappedData = {
-        summary: sessionData.summary?.trim?.() || '',
-        report: sessionData.report?.trim?.() || '',
-        // The answers to the form's questions, without the empty ones (story 5.2).
-        ...sessionData.answers,
-      };
-      // Private notes go only when the form had them unlocked (story 11.1): with none,
-      // koott-b keeps what it has.
-      const privateNotes = sessionData.summary_notes?.trim?.();
-      if (privateNotes) mappedData.summary_notes = privateNotes;
+      // As the form gives them, not tidied again. An empty text is left out: koott-b keeps
+      // what it has. That goes for private notes the form did not have unlocked too (story 11.1).
+      const texts = Object.fromEntries(['summary', 'report', 'summary_notes'].map((f) => [f, sessionData[f]]).filter(([, text]) => text));
+      // The answers to the form's questions, without the empty ones (story 5.2).
+      const mappedData = { ...texts, ...sessionData.answers };
       
       // Only the "Message to Team" (report) is required — it's sent to operations.
       // Client summary and therapist notes are optional.
