@@ -240,6 +240,25 @@ describe('only what was changed is sent', () => {
     expect(screen.queryByRole('button', { name: 'Reload the session' })).toBeNull();
   });
 
+  test('finance changes the price of a completed session: no text goes along (story 5.2)', async () => {
+    const { a, onClose } = await open(LOSS);
+    change('666.67', '700');
+    await save();
+    expect(a.updateSession.mock.calls).toEqual([['session-1', { price: 700 }]]);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  test('a text koott-b has and finance did not see: its words, and what was typed stays', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const words = 'This session already has this text, so nothing was saved. Operations or an admin can change it.';
+    const { onClose } = await open(LOSS, { updateSession: jest.fn(async () => { throw Object.assign(new Error(words), { status: 409, code: 'TEXT_ALREADY_STORED' }); }) });
+    change('666.67', '700');
+    await save();
+    expect(screen.getByRole('alert').textContent).toContain(words);
+    expect(screen.getByDisplayValue('700')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   test('another therapist, and koott-b cleared the amount in the box: said after saving', async () => {
     const { a } = await open(LOSS, {
       getPsychologists: jest.fn(async () => ({ success: true, data: { psychologists: [{ id: 'p1', first_name: 'Gauri', last_name: 'Rao' }, { id: 'p2', first_name: 'Hema', last_name: 'Das' }] } })),
