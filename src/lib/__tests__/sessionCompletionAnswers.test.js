@@ -112,6 +112,7 @@ describe('a session that was completed before and undone', () => {
       client_age_group: '25-34', client_sex: 'Female', client_location: 'Kochi', ...INTAKE, condition: 'Own concern',
       summary: 'We spoke about sleep', report: 'Sleep diary helps', message_to_operations: 'Book the next one',
     });
+    expect(filledBy({ ...OWN, own: { ...OWN.own, client_status: 'New' } }).client_status).toBe('New');
     // A part that was not stored stays empty; the previous session's is not put in its place.
     const half = filledBy({ ...OWN, own: { ...OWN.own, summary: null, intake: { condition: 'Own concern' } } });
     for (const absent of ['summary', 'client_status', 'therapy_trigger']) expect(half).not.toHaveProperty(absent);

@@ -232,8 +232,11 @@ export function staffCompletion(values, { couple = false, saved = {} } = {}) {
 /** The files stored with this session. koott-b keeps them and only adds new ones, so they are not sent again. */
 export const savedFiles = (data) => (Array.isArray(data?.own?.attachments) ? data.own.attachments : []);
 
+/** Private notes are stored for this session; the pre-fill never holds their text. */
+export const privateNotesSaved = (data) => [data, data?.own].some((d) => d?.has_private_notes === true);
+
 /** What this session itself has stored: a text typed over one of these replaces it. */
-const OWN_FIELDS = ['summary', 'report', 'message_to_operations', ...INTAKE_FIELDS];
+const OWN_FIELDS = ['client_status', 'summary', 'report', 'message_to_operations', ...INTAKE_FIELDS];
 export const ownAnswers = (data, answers) => (data?.own ? Object.fromEntries(OWN_FIELDS.filter((f) => f in answers).map((f) => [f, answers[f]])) : {});
 
 /**

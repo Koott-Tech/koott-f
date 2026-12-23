@@ -473,6 +473,24 @@ describe('a session that was completed before and undone', () => {
     expect(field('Main Concern')).not.toHaveAccessibleDescription();
   });
 
+  test('its own status is selected; taken out, a line says that the saved one stays; a follow-up’s is only proposed', async () => {
+    const { onSubmit, unmount } = await opened({ own: { ...OWN, client_status: 'Resumed after a pause' } });
+    const status = () => screen.getByRole('group', { name: 'Client' });
+    const own = screen.getByRole('button', { name: 'Resumed after a pause' });
+    expect(own).toHaveAttribute('aria-pressed', 'true');
+    expect(status()).not.toHaveAccessibleDescription();
+    fireEvent.click(own);
+    expect(status()).toHaveAccessibleDescription('Left empty, the saved text stays.');
+    await act(async () => { fireEvent.click(complete()); });
+    expect(onSubmit.mock.calls[0][0].answers).not.toHaveProperty('client_status');
+    unmount();
+    prefillWith(FOLLOW_UP);
+    show();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Follow up' })).toHaveAttribute('aria-pressed', 'true'));
+    fireEvent.click(screen.getByRole('button', { name: 'Follow up' }));
+    expect(status()).not.toHaveAccessibleDescription();
+  });
+
   test('a text typed before it came is kept, and the saved one is shown beside it', async () => {
     const answer = later();
     psychologistApi.getCompletionPrefill.mockReturnValue(answer.promise);
@@ -484,10 +502,12 @@ describe('a session that was completed before and undone', () => {
     expect(field(MESSAGE)).not.toHaveAccessibleDescription();
   });
 
-  test('private notes that only the pre-fill names are read after the unlock; emptied, they stay', async () => {
+  test.each([
+    ['beside its own texts', { has_private_notes: true }], ['with them', { own: { ...OWN, has_private_notes: true } }],
+  ])('private notes that only the pre-fill names, %s, are read after the unlock; emptied, they stay', async (_, data) => {
     psychologistApi.verifyPrivateNotePassword.mockResolvedValue({ success: true });
     psychologistApi.getPrivateNotes.mockResolvedValue({ data: { private_notes: 'Mine' } });
-    const { onSubmit } = await opened({ has_private_notes: true });
+    const { onSubmit } = await opened(data);
     fireEvent.click(await screen.findByRole('button', { name: 'Unlock to type' }));
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pw' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Unlock' })); });

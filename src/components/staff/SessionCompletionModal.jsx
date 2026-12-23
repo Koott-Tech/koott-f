@@ -9,7 +9,7 @@ import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import {
   EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
   completionAnswers, completionTexts, isCoupleSession, missingAnswers, ownAnswers, prefillAnswers, prefillNote, prefilledDetails,
-  savedFiles, savedHint, shownAs,
+  privateNotesSaved, savedFiles, savedHint, shownAs,
 } from "@/lib/sessionCompletionAnswers";
 import CompletionQuestions, { FieldError, FieldHint, FieldLabel, PrefillNote, TextBox } from "./CompletionQuestions";
 
@@ -150,7 +150,7 @@ function CompletionWindow({
   // and the close button and Go Back ask first, as the admin's form does.
   const typed = useRef(new Set());
   // What is stored: `filled` is in the form, `unseen` is not, as those fields had been typed in.
-  const [stored, setStored] = useState({ filled: {}, unseen: {}, files: [], privateNotes: false });
+  const [stored, setStored] = useState({ filled: {}, unseen: {}, own: {}, files: [], privateNotes: false });
   // Of what was filled in, the details koott-b may replace.
   const prefilled = useRef(null);
   const [askDiscard, setAskDiscard] = useState(false);
@@ -191,8 +191,9 @@ function CompletionWindow({
         setStored((prev) => ({
           filled: { ...prev.filled, ...filled },
           unseen: Object.fromEntries(Object.entries(own).filter(([field]) => kept.has(field))),
+          own,
           files: savedFiles(data),
-          privateNotes: data.has_private_notes === true,
+          privateNotes: privateNotesSaved(data),
         }));
         setFormData((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(filled).map(([field, v]) => [field, shownAs(field, v)])) }));
         setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !(field in filled))));
@@ -248,7 +249,8 @@ function CompletionWindow({
 
   const form = {
     id: idOf, values: formData, errors, disabled: isSubmitting, onChange: handleInputChange,
-    hint: (field) => savedHint(field, formData[field], { ...stored, required: !OPTIONAL_TEXTS.includes(field) }),
+    // A follow-up's status is only proposed; one of this session's own is stored.
+    hint: (field) => savedHint(field, formData[field], { ...stored, required: field === "client_status" ? !stored.own.client_status : !OPTIONAL_TEXTS.includes(field) }),
   };
 
   const handleUnlockSubmit = async (e) => {

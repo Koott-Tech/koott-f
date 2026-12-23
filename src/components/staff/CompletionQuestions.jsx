@@ -113,7 +113,12 @@ export function PrefillNote({ note }) {
 export default function CompletionQuestions({ form, couple }) {
   return (
     <>
-      <div role="group" aria-labelledby={form.id("client_status")} className="flex flex-wrap items-center gap-2">
+      <div
+        role="group"
+        aria-labelledby={form.id("client_status")}
+        aria-describedby={form.hint("client_status") ? `${form.id("client_status")}-hint` : undefined}
+        className="flex flex-wrap items-center gap-2"
+      >
         <span id={form.id("client_status")} className={`${LABEL} mr-1`}>{STATUS_LABEL}</span>
         {CLIENT_STATUSES.map((label) => {
           const active = form.values.client_status === label;
@@ -134,6 +139,7 @@ export default function CompletionQuestions({ form, couple }) {
             </button>
           );
         })}
+        <FieldHint form={form} field="client_status" />
       </div>
 
       <div role="group" aria-labelledby={form.id("details")} className="space-y-4">
