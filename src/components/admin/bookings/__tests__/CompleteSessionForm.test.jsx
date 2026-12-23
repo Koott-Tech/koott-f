@@ -287,3 +287,51 @@ describe('a session that was completed before and undone', () => {
     expect(actions.completeSession).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('before the session’s own record is in', () => {
+  const later = () => { let resolve; const promise = new Promise((r) => { resolve = (session) => r({ success: true, data: { session } }); }); return { promise, resolve }; };
+  const waiting = () => {
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: / Client$/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled();
+  };
+
+  test('a second session opened while the first one’s record is still coming shows only its own', async () => {
+    const records = { s1: later(), s2: later() };
+    mockDetails.mockImplementation((id) => records[id].promise);
+    const actions = { completeSession: jest.fn() };
+    const { rerender } = render(ui(MEERA, actions));
+    rerender(ui(DEVAN, actions));
+    await act(async () => { records.s1.resolve(record({ condition: 'Meera’s concern', summary: 'Meera’s summary' })); });
+    waiting();
+    await act(async () => { records.s2.resolve(record({ summary: 'Devan’s summary' }, DEVAN)); });
+    expect(text('Visible to client')).toHaveValue('Devan’s summary');
+    expect(text('5. Main Concern')).toHaveValue('');
+    await save();
+    expect(actions.completeSession.mock.calls[0][0]).toBe(DEVAN);
+    expect(actions.completeSession.mock.calls[0][1].saved.filled).toEqual({ summary: 'Devan’s summary' });
+  });
+
+  test('the same session opened again: the record asked for at the first opening changes nothing', async () => {
+    const records = [later(), later()];
+    mockDetails.mockReturnValueOnce(records[0].promise).mockReturnValueOnce(records[1].promise);
+    const actions = { completeSession: jest.fn() };
+    const { rerender } = render(ui(MEERA, actions));
+    rerender(ui(MEERA, actions, false));
+    rerender(ui(MEERA, actions));
+    await act(async () => { records[0].resolve(record({ summary: 'Old summary' })); });
+    waiting();
+    await act(async () => { records[1].resolve(record({ summary: 'Newer summary' })); });
+    expect(text('Visible to client')).toHaveValue('Newer summary');
+    fireEvent.change(text('Visible to client'), { target: { value: 'Typed' } });
+    await save();
+    expect(actions.completeSession.mock.calls[0][1]).toMatchObject({ summary: 'Typed', saved: { filled: { summary: 'Newer summary' } } });
+  });
+
+  test('a record that names another session is not used', async () => {
+    mockDetails.mockResolvedValue({ success: true, data: { session: record({ summary: 'Devan’s summary' }, DEVAN) } });
+    await setup(MEERA);
+    expect(text('Visible to client')).toHaveValue('');
+    expect(screen.getByText(/^We couldn’t load this session’s saved texts/)).toBeInTheDocument();
+  });
+});

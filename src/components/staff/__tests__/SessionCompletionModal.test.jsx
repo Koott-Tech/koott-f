@@ -520,6 +520,60 @@ describe('a session that was completed before and undone', () => {
   });
 });
 
+describe('what was typed, or opened, before the session’s own record was in', () => {
+  const OWN = { summary: 'Stored summary', message_to_therapists: 'Stored message', message_to_operations: 'Stored note', attachments: [], intake: { ...INTAKE, condition: 'Stored concern' } };
+  const record = { session_id: 's1', ...FOLLOW_UP, own: OWN, has_private_notes: true };
+
+  test('only what was typed, or stands in the form, is sent', async () => {
+    const answer = later();
+    psychologistApi.getCompletionPrefill.mockReturnValue(answer.promise);
+    const { onSubmit } = show();
+    fill('Main Concern', 'Typed concern'); fill('Location', 'Kollam'); fill('To Operation', 'x'); fill('To Operation', '');
+    await act(async () => { answer.resolve(record); });
+    expect(field('To Operation')).toHaveValue(''); // emptied by hand: not filled in again
+    fill('To Operation', 'Typed note');
+    await act(async () => { fireEvent.click(complete()); });
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent.answers).toEqual({
+      ...INTAKE, condition: 'Typed concern', client_sex: 'Female', client_age_group: '25-34', client_location: 'Kollam', message_to_operations: 'Typed note',
+      prefilled: { client_sex: 'Female', client_age_group: '25-34' },
+    });
+    expect(sent.summary).toBe('Stored summary');
+    expect(sent.report).toBe('Stored message\n\n--- Message to Operations ---\nTyped note\n\n--- Client Opening Statement ---\nI am always tired');
+  });
+
+  test('the same session opened again: the answer to the first opening changes nothing', async () => {
+    const answers = [later(), later()];
+    psychologistApi.getCompletionPrefill.mockReturnValueOnce(answers[0].promise).mockReturnValueOnce(answers[1].promise);
+    const props = { askQuestions: true, onClose: jest.fn(), onSubmit: jest.fn(), session: MEERA };
+    const { rerender } = render(<SessionCompletionModal {...props} isOpen />);
+    fill('Main Concern', 'Typed at first');
+    rerender(<SessionCompletionModal {...props} isOpen={false} />);
+    rerender(<SessionCompletionModal {...props} isOpen />);
+    expect(field('Main Concern')).toHaveValue('');
+    await act(async () => { answers[0].resolve(record); });
+    expect(field('Main Concern')).toHaveValue('');
+    expect(screen.getByRole('status')).toHaveTextContent('Fetching client details…');
+    await act(async () => { answers[1].resolve({ ...record, own: { ...OWN, summary: 'Newer summary' } }); });
+    expect(field('Main Concern')).toHaveValue('Stored concern');
+    expect(field('Visible to Client(optional)')).toHaveValue('Newer summary');
+  });
+
+  test.each([
+    ['is still coming', () => new Promise(() => {})],
+    ['failed', () => Promise.reject(Object.assign(new Error('Not found'), { status: 404 }))],
+  ])('private notes unlocked while it %s: the stored ones are read, not replaced unseen', async (_, answer) => {
+    psychologistApi.getCompletionPrefill.mockImplementation(answer);
+    psychologistApi.verifyPrivateNotePassword.mockResolvedValue({ success: true });
+    psychologistApi.getPrivateNotes.mockResolvedValue({ data: { private_notes: 'Mine' } });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlock to type' }));
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pw' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Unlock' })); });
+    expect(field('Therapist Notes — Only Visible to You (optional)')).toHaveValue('Mine');
+  });
+});
+
 describe('one client’s answers never reach another’s form', () => {
   test('forms opened quickly one after another, the answers coming in the wrong order', async () => {
     const answers = { s1: later(), s2: later(), s3: later() };

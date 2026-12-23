@@ -265,7 +265,10 @@ function CompletionWindow({
     try {
       // The password is checked on the server; a session that already has private
       // notes shows them (read from koott-b) once unlocked (story 11.1).
-      const r = await unlockPrivateNotes(unlockPassword, hasPrivateNotes(session) || stored.privateNotes ? session.id : null);
+      // Until the pre-fill is in, or when it failed, only koott-b knows whether there are any:
+      // an empty box would let new ones replace them unseen.
+      const unknown = askQuestions && note !== null && ["loading", "failed"].includes(note.tone);
+      const r = await unlockPrivateNotes(unlockPassword, unknown || hasPrivateNotes(session) || stored.privateNotes ? session.id : null);
       if (r.locked) {
         setUnlockError(r.message || "Incorrect password");
       } else {
