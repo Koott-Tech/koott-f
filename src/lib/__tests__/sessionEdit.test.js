@@ -39,6 +39,36 @@ test('the original date: on a first move the date it had, on a later one nothing
   expect(send({ original_scheduled_date: '', scheduled_date: '2099-01-02' })).not.toHaveProperty('original_scheduled_date');
 });
 
+describe('the original date when the date is changed', () => {
+  const move = (status, original, typed = {}) => {
+    const { original_scheduled_date: _out, ...bare } = SESSION;
+    const s = { ...bare, status, ...(original === undefined ? {} : { original_scheduled_date: original }) };
+    return send({ scheduled_date: '2099-01-02', ...typed }, s);
+  };
+  const LIVE = ['booked', 'scheduled', 'confirmed', 'reschedule_requested', 'rescheduled'];
+  const OVER = ['no_show', 'completed', 'cancelled', 'refund_request', 'refunded'];
+
+  test.each(LIVE)('%s: a first move sends the date it had', (status) => {
+    expect(move(status, null)).toEqual({ scheduled_date: '2099-01-02', scheduled_time: '10:00', status, status_was: status, original_scheduled_date: '2099-01-01' });
+  });
+  test.each(OVER)('%s: a changed date is a correction, no original date goes along', (status) => {
+    expect(move(status, null)).toEqual({ scheduled_date: '2099-01-02', scheduled_time: '10:00', status, status_was: status });
+  });
+  test.each([...LIVE, ...OVER])('%s: nothing when it has one already, or when it did not load', (status) => {
+    expect(move(status, '2098-12-01')).not.toHaveProperty('original_scheduled_date');
+    expect(move(status, undefined)).not.toHaveProperty('original_scheduled_date');
+  });
+  test.each([...LIVE, ...OVER])('%s: a typed one is always sent', (status) => {
+    [null, '2098-12-01', undefined].forEach((original) => {
+      expect(move(status, original, { original_scheduled_date: '2098-11-11' }).original_scheduled_date).toBe('2098-11-11');
+    });
+  });
+  test('it is the status it was loaded with that counts, not the one picked', () => {
+    expect(move('no_show', null, { status: 'booked' })).not.toHaveProperty('original_scheduled_date');
+    expect(move('booked', null, { status: 'no_show' }).original_scheduled_date).toBe('2099-01-01');
+  });
+});
+
 test('what did not load is not sent, whatever else is changed', () => {
   // A row of the list: no notes, no payment, no original date, no status.
   const row = { id: 's1', psychologist_id: 'p1', client_id: 'c1', scheduled_date: '2099-01-01', scheduled_time: '10:00:00', price: 1000 };
@@ -70,7 +100,7 @@ test('another therapist: the note when the saved amount is not the one in the bo
 
 test('only that 409 is a session changed meanwhile', () => {
   expect(sessionChanged({ status: 409, code: 'SESSION_CHANGED' })).toBe(true);
-  expect(sessionChanged({ status: 409, code: 'SESSION_COMPLETED' })).toBe(false);
+  ['SESSION_COMPLETED', 'SESSION_PAID_OUT'].forEach((code) => expect(sessionChanged({ status: 409, code })).toBe(false));
 });
 
 test('loaded as cancelled, another status and back: the stored price stays', () => {

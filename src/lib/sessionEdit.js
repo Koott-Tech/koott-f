@@ -48,14 +48,17 @@ const READ = {
   payment_method: same, transaction_id: text, razorpay_order_id: text, razorpay_payment_id: text,
 };
 
+const LIVE = ['booked', 'scheduled', 'confirmed', 'reschedule_requested', 'rescheduled'];
+
 /**
  * Only what was changed: koott-b saves what it gets over what it has, and an answer can leave fields
  * out (finance's has no notes, no therapist's amount). Three things go along:
  * - date and time are one, and the status goes with them: without it koott-b makes the session
  *   'rescheduled', and a no-show would no longer be due;
  * - `status_was`, the status as loaded, with every status: koott-b refuses when it is another by now;
- * - on a first move, the date the session had. Not when the original date did not load: it may have
- *   been moved before.
+ * - on a first move of a live session, the date it had. On any other a changed date is a correction,
+ *   and koott-b would record what it gets. Not when the original date did not load: it may have been
+ *   moved before.
  */
 export function sessionChanges(values, session) {
   const loaded = sessionValues(session);
@@ -69,7 +72,8 @@ export function sessionChanges(values, session) {
   }
   if (body.status && session?.status) body.status_was = session.status;
 
-  const firstMove = values.scheduled_date !== loaded.scheduled_date && session?.original_scheduled_date === null;
+  const firstMove = values.scheduled_date !== loaded.scheduled_date && session?.original_scheduled_date === null
+    && LIVE.includes(session.status);
   if (values.original_scheduled_date && (firstMove || values.original_scheduled_date !== loaded.original_scheduled_date)) {
     body.original_scheduled_date = values.original_scheduled_date;
   }

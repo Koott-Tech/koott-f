@@ -230,11 +230,13 @@ describe('only what was changed is sent', () => {
     expect(a.updateSession.mock.calls[1][1]).toEqual({ status: 'booked', status_was: 'cancelled' });
   });
 
-  test('another refusal offers no reload', async () => {
+  test.each(['SESSION_COMPLETED', 'SESSION_PAID_OUT'])('%s: koott-b’s words, the form stays open and offers no reload', async (code) => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    await open(LOSS, { getSessionDetails: jest.fn(), updateSession: jest.fn(async () => { throw Object.assign(new Error('Made-up'), { status: 409, code: 'SESSION_COMPLETED' }); }) });
+    const { onClose } = await open(LOSS, { getSessionDetails: jest.fn(), updateSession: jest.fn(async () => { throw Object.assign(new Error('Made-up words.'), { status: 409, code }); }) });
     change('Completed', 'no_show');
     await save();
+    expect(screen.getByRole('alert').textContent).toContain('Made-up words.');
+    expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Reload the session' })).toBeNull();
   });
 

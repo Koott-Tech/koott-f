@@ -64,6 +64,8 @@ const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { 
 const press = (name) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
 const changed = { status: 409, body: { success: false, message: WORDS, code: 'SESSION_CHANGED' } };
 
+const PAID_OUT = { status: 409, body: { success: false, message: 'Made-up: already paid out.', code: 'SESSION_PAID_OUT' } };
+
 describe('Edit booking', () => {
   const open = async () => {
     const onClose = jest.fn();
@@ -72,11 +74,30 @@ describe('Edit booking', () => {
     return onClose;
   };
 
-  test('a no-show with a corrected date: its status, the time and the date it had, nothing else', async () => {
+  test('a no-show with a corrected date: its status and the time, no original date', async () => {
     await open();
     type('Date', '2099-12-09');
     await press('Save changes');
-    expect(sent).toEqual([['PUT', '/admin/sessions/session-1', { scheduled_date: '2099-12-09', scheduled_time: '10:00', status: 'no_show', status_was: 'no_show', original_scheduled_date: '2099-12-08' }]]);
+    expect(sent).toEqual([['PUT', '/admin/sessions/session-1', { scheduled_date: '2099-12-09', scheduled_time: '10:00', status: 'no_show', status_was: 'no_show' }]]);
+  });
+
+  test('a booked session moved for the first time: the date it had goes along', async () => {
+    mockLoad.mockResolvedValue({ ...FULL, status: 'booked' });
+    await open();
+    type('Date', '2099-12-09');
+    await press('Save changes');
+    expect(sent[0][2]).toEqual({ scheduled_date: '2099-12-09', scheduled_time: '10:00', status: 'booked', status_was: 'booked', original_scheduled_date: '2099-12-08' });
+  });
+
+  test('already paid out: koott-b’s words, the form stays open with what was typed, no reload', async () => {
+    const onClose = await open();
+    type('Date', '2099-12-09');
+    reply = PAID_OUT;
+    await press('Save changes');
+    expect(screen.getByText('Made-up: already paid out.')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Date').value).toBe('2099-12-09');
+    expect(screen.queryByRole('button', { name: 'Reload the session' })).toBeNull();
   });
 
   test('the full record did not load: only what was typed is sent', async () => {
@@ -140,6 +161,15 @@ describe('Reschedule', () => {
       scheduled_date: '2099-12-20', scheduled_time: '11:30:00', status: 'rescheduled', status_was: 'no_show', reason: 'Admin rescheduled',
       noshow_fee_amount: 500, noshow_fee_method: 'cash', noshow_fee_receipt_url: 'https://files.example.test/r.png',
     }]]);
+  });
+
+  test('already paid out: koott-b’s words, no reload', async () => {
+    await fill(ROW);
+    reply = PAID_OUT;
+    await press('Reschedule');
+    expect(screen.getByText('Made-up: already paid out.')).toBeTruthy();
+    expect(screen.getByLabelText('New date').value).toBe('2099-12-20');
+    expect(screen.queryByRole('button', { name: 'Reload the session' })).toBeNull();
   });
 
   test('cancelled by somebody else meanwhile: said, and after a reload the form shows it and keeps the new time', async () => {
