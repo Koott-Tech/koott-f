@@ -21,6 +21,7 @@ import {
 import { adminApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { isAdminRole } from '@/lib/staffRoles';
+import { useNewPassword } from '@/components/admin/NewPassword';
 import ClientForm from './ClientForm';
 import { CLIENT_DRAWER_KEY, ClientDrawerProvider, useClientDrawer } from './ClientLink';
 import { childLabel, drawerIdOf, formatDay, userName } from './clientFormat';
@@ -91,25 +92,25 @@ export default function ClientsPage() {
   const [form, setForm] = useState(null); // { client: row | summary client | null, userId }
   const [toDelete, setToDelete] = useState(null); // { userId, name, drawerId }
   const [reloadKey, setReloadKey] = useState(0);
+  const newPassword = useNewPassword(user);
+  const newPasswordFor = (userId, name, press) => newPassword.action({ type: 'client', id: userId, name }, press);
 
   const askDelete = useCallback((target) => setToDelete(target), []);
-  const menuActions = useCallback(
-    (client) => [
-      client.userId
-        ? { id: 'edit', label: 'Edit', icon: RiEditLine, onPress: () => setForm({ client, userId: client.userId }) }
-        : null,
-      canDelete && client.userId
-        ? {
-            id: 'delete',
-            label: 'Delete client',
-            icon: RiDeleteBinLine,
-            isDanger: true,
-            onPress: () => askDelete({ userId: client.userId, name: client.name || client.email || '', drawerId: client.id }),
-          }
-        : null,
-    ],
-    [canDelete, askDelete],
-  );
+  const menuActions = (client) => [
+    client.userId
+      ? { id: 'edit', label: 'Edit', icon: RiEditLine, onPress: () => setForm({ client, userId: client.userId }) }
+      : null,
+    newPasswordFor(client.userId, client.name || client.email, 'onPress'),
+    canDelete && client.userId
+      ? {
+          id: 'delete',
+          label: 'Delete client',
+          icon: RiDeleteBinLine,
+          isDanger: true,
+          onPress: () => askDelete({ userId: client.userId, name: client.name || client.email || '', drawerId: client.id }),
+        }
+      : null,
+  ];
 
   return (
     <BoardRoot>
@@ -121,6 +122,7 @@ export default function ClientsPage() {
           toDelete={toDelete}
           setToDelete={setToDelete}
           askDelete={askDelete}
+          newPasswordFor={newPasswordFor}
           onChanged={(ids) => {
             ids.filter(Boolean).forEach((id) => {
               clearClientSummaryCache(id);
@@ -130,11 +132,12 @@ export default function ClientsPage() {
           }}
         />
       </ClientDrawerProvider>
+      {newPassword.dialogs}
     </BoardRoot>
   );
 }
 
-function ClientsBody({ canDelete, form, setForm, toDelete, setToDelete, askDelete, onChanged }) {
+function ClientsBody({ canDelete, form, setForm, toDelete, setToDelete, askDelete, newPasswordFor, onChanged }) {
   const f = useUrlFilters(SCHEMA);
   const drawer = useClientDrawer();
 
@@ -176,6 +179,7 @@ function ClientsBody({ canDelete, form, setForm, toDelete, setToDelete, askDelet
   const rowMenu = (row) => [
     { id: 'view', label: 'View details', icon: RiEyeLine, onAction: () => drawer.open(drawerIdOf(row)) },
     { id: 'edit', label: 'Edit', icon: RiEditLine, onAction: () => setForm({ client: row, userId: row.id }) },
+    newPasswordFor(row.id, userName(row), 'onAction'),
     ...(canDelete
       ? [
           {
@@ -187,7 +191,7 @@ function ClientsBody({ canDelete, form, setForm, toDelete, setToDelete, askDelet
           },
         ]
       : []),
-  ];
+  ].filter(Boolean);
 
   const deleteClient = async (target) => {
     try {

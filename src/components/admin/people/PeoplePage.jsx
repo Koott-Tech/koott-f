@@ -33,6 +33,7 @@ import {
 } from '@/components/admin/kit';
 import { useAuth } from '@/contexts/AuthContext';
 import { peopleApi } from '@/lib/api/staff';
+import { useNewPassword } from '@/components/admin/NewPassword';
 import { EditPersonForm, LoginCreatedDialog, OnboardPersonForm } from './PeopleForms';
 import PersonDrawer, { STAFF_RESOURCE } from './PersonDrawer';
 import {
@@ -142,6 +143,8 @@ function PeopleBody({ therapistsHref }) {
   const [editing, setEditing] = useState(null);
   const [offboarding, setOffboarding] = useState(null);
   const [historyTick, setHistoryTick] = useState(0);
+  const newPassword = useNewPassword(user);
+  const newPasswordFor = (p, press) => (p?.active ? newPassword.action(p, press) : null);
 
   // Offboard: the typed confirm runs it; Undo (15 s) reactivates the login.
   // Their moved tasks and the offboarding tasks stay; the toast says so.
@@ -228,6 +231,7 @@ function PeopleBody({ therapistsHref }) {
               [
                 { id: 'open', label: 'Open', icon: RiEyeLine, onAction: () => drawer.open(p.key) },
                 { id: 'edit', label: 'Edit', icon: RiEditLine, onAction: () => setEditing(p) },
+                newPasswordFor(p),
                 canOffboard(p, user)
                   ? { id: 'offboard', label: 'Offboard…', icon: RiUserUnfollowLine, isDanger: true, onAction: () => setOffboarding(p) }
                   : null,
@@ -265,6 +269,7 @@ function PeopleBody({ therapistsHref }) {
         onOffboard={setOffboarding}
         onReactivate={reactivate}
         canOffboard={canOffboard(person, user)}
+        moreActions={[newPasswordFor(person, 'onPress')]}
         therapistsHref={therapistsHref}
         historyKey={historyTick}
       />
@@ -325,6 +330,7 @@ function PeopleBody({ therapistsHref }) {
           setOffboarding(null);
         }}
       />
+      {newPassword.dialogs}
     </>
   );
 }

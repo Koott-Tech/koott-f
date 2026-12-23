@@ -1954,6 +1954,19 @@ export const peopleApi = {
   reactivate: (type, id) => staffFetch(`/people/${type}/${id}/reactivate`, { method: 'POST' }),
 };
 
+/**
+ * A new random password for somebody (story 5.10) → { tempPassword, email }, to be shown
+ * once. Admins and superadmins by the login or the therapist, HR by its own address.
+ * The 'staff' profile: nothing is logged, and a 403 refuses and signs nobody out.
+ */
+export const newPasswordApi = {
+  make: (myRole, type, id) => staffFetch(
+    myRole === 'hr' ? `/people/${type}/${id}/new-password`
+      : `/admin/${type === 'psychologist' ? 'psychologists' : 'users'}/${id}/new-password`,
+    { method: 'POST' },
+  ),
+};
+
 export const teamsApi = {
   list: () => staffFetch('/teams'),
   create: (body) => staffFetch('/teams', { method: 'POST', body }),

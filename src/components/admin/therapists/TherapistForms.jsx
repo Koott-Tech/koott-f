@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { RiAddLine, RiCheckLine, RiDeleteBinLine, RiFileCopyLine } from '@remixicon/react';
+import { RiAddLine, RiDeleteBinLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { IconButton } from '@/components/board/base/buttons/icon-button';
 import { Checkbox } from '@/components/board/base/checkbox/checkbox';
@@ -837,59 +837,5 @@ export function PricingForm({ isOpen, onClose, therapist, onSaved }) {
         );
       }}
     </FormDrawer>
-  );
-}
-
-/* -------------------------------------------------------- temp password */
-
-/**
- * The new login's one-time password, shown once to pass on (they change it
- * with "Forgot password"). Was a window.prompt.
- */
-export function TempPasswordDialog({ password, email, onClose }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Modal
-      isOpen={Boolean(password)}
-      onOpenChange={(open) => {
-        if (!open) {
-          setCopied(false);
-          onClose();
-        }
-      }}
-      size="sm"
-    >
-      <ModalHeader title="Temporary password" description={`For ${email || 'the new therapist'}. Copy it now: it is shown only once.`} />
-      <ModalBody>
-        <div className="flex items-end gap-2">
-          <Input aria-label="Temporary password" label="Password" isReadOnly value={password || ''} className="flex-1" fieldClassName="font-mono" />
-          <Button
-            variant="secondary"
-            leadingIcon={copied ? RiCheckLine : RiFileCopyLine}
-            onClick={async () => {
-              try {
-                await navigator.clipboard?.writeText(password);
-                setCopied(true);
-              } catch {
-                setCopied(false);
-              }
-            }}
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-        </div>
-        <Hint className="mt-2">They change it with “Forgot password”.</Hint>
-      </ModalBody>
-      <ModalFooter>
-        <Button
-          onClick={() => {
-            setCopied(false);
-            onClose();
-          }}
-        >
-          Done
-        </Button>
-      </ModalFooter>
-    </Modal>
   );
 }

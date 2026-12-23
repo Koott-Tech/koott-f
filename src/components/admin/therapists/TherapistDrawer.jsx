@@ -431,6 +431,7 @@ export default function TherapistDrawer({
   onHours,
   onBlock,
   onPricing,
+  moreActions = [],
   refresh = {},
   range,
 }) {
@@ -477,6 +478,7 @@ export default function TherapistDrawer({
       }
       menuActions={[
         linked && psychiatrist ? { id: 'pricing', label: 'Psychiatry pricing', icon: RiMoneyRupeeCircleLine, onPress: () => onPricing?.(row) } : null,
+        ...moreActions,
         row?.email
           ? {
               id: 'copy',

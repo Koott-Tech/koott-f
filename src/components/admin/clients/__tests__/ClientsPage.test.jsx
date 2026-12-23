@@ -39,7 +39,9 @@ const mockApi = {
   updateUser: jest.fn(),
   createUser: jest.fn(),
 };
+const mockMake = jest.fn();
 jest.mock('../../../../lib/api/staff', () => ({
+  newPasswordApi: { make: (...a) => mockMake(...a) },
   adminApi: {
     getUsers: (...a) => mockApi.getUsers(...a),
     getClientSummary: (...a) => mockApi.getClientSummary(...a),
@@ -161,4 +163,26 @@ test('Operations get no Delete (the server allows it to admins only)', async () 
   fireEvent.click(screen.getByRole('button', { name: /More actions for Asha Menon|Actions for Asha Menon/ }));
   expect(await screen.findByText('Edit')).toBeInTheDocument();
   expect(screen.queryByText('Delete')).not.toBeInTheDocument();
+  expect(screen.queryByText('New password…')).not.toBeInTheDocument();
+});
+
+// Story 5.10.
+test('New password: from the row and from the drawer, by the login’s id', async () => {
+  mockMake.mockReset().mockResolvedValue({ tempPassword: 'Made-up-Pa55!', email: 'asha@example.test' });
+  render(<ClientsPage />);
+  await screen.findByText('Asha Menon');
+  fireEvent.click(screen.getByRole('button', { name: /Actions for Asha Menon/i }));
+  fireEvent.click(await screen.findByText('New password…'));
+  const question = await screen.findByRole('alertdialog', { name: 'New password for Asha Menon?' });
+  fireEvent.click(within(question).getByRole('button', { name: 'New password' }));
+  const shown = await screen.findByRole('dialog', { name: 'Temporary password' });
+  expect(mockMake.mock.calls).toEqual([['admin', 'client', 'u1']]);
+  fireEvent.click(within(shown).getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  fireEvent.click(screen.getByText('Asha Menon'));
+  const drawer = await screen.findByRole('dialog', { name: 'Asha Menon' });
+  fireEvent.click(within(drawer).getByRole('button', { name: 'More client actions' }));
+  fireEvent.click(await screen.findByText('New password…'));
+  expect(await screen.findByRole('alertdialog', { name: 'New password for Asha Menon?' })).toBeInTheDocument();
 });

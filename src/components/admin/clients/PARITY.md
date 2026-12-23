@@ -22,6 +22,7 @@ URL `/admin/users` is kept; `/admin/timeline` redirects to it.
 | ⋮ Edit (`UserModal`) | ⋮ **Edit** (table and drawer) → `ClientForm` drawer | PUT `/admin/users/:userId`, same body. Blank child fields keep what is saved, as before |
 | Edit Profile button in the profile modal | Drawer ⋮ **Edit** | |
 | ⋮ Delete with a plain confirm ("This action cannot be undone") | ⋮ **Delete** with a typed confirm (the client's name, or DELETE) | DELETE `/admin/users/:userId`. Shown to admins only: the server allows delete to admins only (Operations saw a failing button before) |
+| — (new, story 5.10) | ⋮ **New password…** (row, drawer) → a confirm → the password, shown once | POST `/admin/users/:userId/new-password`. Shown to admins only |
 | "Deleting…" spinner in the row | The confirm's "Deleting…" pending state; the row leaves the list on success | |
 | Active account checkbox in the form | Dropped | The backend ignores `is_active` on create and update |
 | Password: required on create, optional on edit, "min 6" hint | Same, with the backend's real rules checked before sending (8+ characters, upper and lower case, a number, a symbol) | The server still checks |

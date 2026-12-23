@@ -22,7 +22,11 @@ const mockApi = {
   listViews: async () => ({ success: true, data: { shared: [], mine: [] } }),
   getRecordHistory: async () => [],
 };
+const mockMake = jest.fn();
+let mockMe = { id: 'me', role: 'admin' };
+jest.mock('../../../../contexts/AuthContext.js', () => ({ useOptionalAuth: () => ({ user: mockMe }) }));
 jest.mock('../../../../lib/api/staff', () => ({
+  newPasswordApi: { make: (...a) => mockMake(...a) },
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockApi[k](...a) }),
 }));
 
@@ -185,4 +189,37 @@ test('Add therapist checks the required fields, posts the old body and shows the
   const pw = await screen.findByRole('dialog', { name: 'Temporary password' });
   expect(within(pw).getByDisplayValue('Tmp-123')).toBeInTheDocument();
   expect(mockToast.success).toHaveBeenCalledWith('Therapist added.');
+});
+
+// Story 5.10.
+test('New password: from the row, by the therapist’s id; not for an inactive one, nor for other roles', async () => {
+  mockMake.mockReset().mockResolvedValue({ tempPassword: 'Made-up-Pa55!', email: 'p1@example.test' });
+  mockMe = { id: 'me', role: 'admin' };
+  const { rerender } = render(<TherapistsPage />);
+  const table = await screen.findByRole('table', { name: 'Therapists' });
+  await within(table).findByText('Asha Menon');
+  const menuOf = async (name) => {
+    fireEvent.click(within(table).getByRole('button', { name: new RegExp(`Actions for ${name}$`, 'i') }));
+    return screen.findByRole('dialog', { name: /^More actions for/ });
+  };
+  const close = async (menu) => {
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /^More actions for/ })).toBeNull());
+  };
+  let menu = await menuOf('Ravi Rao');
+  expect(within(menu).queryByText('New password…')).toBeNull();
+  await close(menu);
+  menu = await menuOf('Asha Menon');
+  fireEvent.click(within(menu).getByText('New password…'));
+  const question = await screen.findByRole('alertdialog', { name: 'New password for Asha Menon?' });
+  fireEvent.click(within(question).getByRole('button', { name: 'New password' }));
+  const shown = await screen.findByRole('dialog', { name: 'Temporary password' });
+  expect(mockMake.mock.calls).toEqual([['admin', 'psychologist', 'p1']]);
+  fireEvent.click(within(shown).getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  mockMe = { id: 'me', role: 'operations' };
+  rerender(<TherapistsPage />);
+  menu = await menuOf('Asha Menon');
+  expect(within(menu).queryByText('New password…')).toBeNull();
 });

@@ -30,13 +30,14 @@ import {
   useUrlFilters,
 } from '@/components/admin/kit';
 import { adminApi } from '@/lib/api/staff';
+import { TempPasswordDialog, useNewPassword } from '@/components/admin/NewPassword';
+import { useOptionalAuth } from '@/contexts/AuthContext';
 import TherapistDrawer, { TherapistPhoto } from './TherapistDrawer';
 import {
   AddTherapistForm,
   BlockTimeForm,
   HoursResultDialog,
   PricingForm,
-  TempPasswordDialog,
   TherapistProfileForm,
   WorkingHoursForm,
 } from './TherapistForms';
@@ -236,6 +237,9 @@ function TherapistsBody() {
   const [blockFor, setBlockFor] = useState(null);
   const [pricingFor, setPricingFor] = useState(null);
   const [password, setPassword] = useState(null); // { value, email }
+  const newPassword = useNewPassword(useOptionalAuth()?.user);
+  const newPasswordFor = (row, press) =>
+    row?.linked && row.active !== false ? newPassword.action({ type: 'psychologist', id: row.id, name: therapistName(row) }, press) : null;
   const [hoursResult, setHoursResult] = useState(null);
   const [refresh, setRefresh] = useState({ hours: 0, blocks: 0, pricing: 0 });
   const bump = (k) => setRefresh((r) => ({ ...r, [k]: r[k] + 1 }));
@@ -356,6 +360,7 @@ function TherapistsBody() {
                 row.linked && row.role === 'psychiatrist'
                   ? { id: 'pricing', label: 'Psychiatry pricing', icon: RiMoneyRupeeCircleLine, onAction: () => setPricingFor(row) }
                   : null,
+                newPasswordFor(row),
               ].filter(Boolean)
             }
             onSearchShortcut={() => searchBox.current?.querySelector('input')?.focus()}
@@ -389,6 +394,7 @@ function TherapistsBody() {
         onHours={setHoursFor}
         onBlock={setBlockFor}
         onPricing={setPricingFor}
+        moreActions={[newPasswordFor(drawerRow, 'onPress')]}
         refresh={refresh}
         range={f.filters.date}
       />
@@ -449,6 +455,7 @@ function TherapistsBody() {
         }}
       />
       <TempPasswordDialog password={password?.value} email={password?.email} onClose={() => setPassword(null)} />
+      {newPassword.dialogs}
       <HoursResultDialog result={hoursResult} onClose={() => setHoursResult(null)} />
     </>
   );

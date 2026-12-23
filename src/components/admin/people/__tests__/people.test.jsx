@@ -13,7 +13,9 @@ const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(
 jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
 
 const mockPeople = { list: jest.fn(), onboard: jest.fn(), update: jest.fn(), offboard: jest.fn(), reactivate: jest.fn() };
+const mockMake = jest.fn();
 jest.mock('../../../../lib/api/staff', () => ({
+  newPasswordApi: { make: (...a) => mockMake(...a) },
   peopleApi: new Proxy({}, { get: (_t, k) => (...a) => mockPeople[k](...a) }),
   adminApi: new Proxy({}, { get: (_t, k) => (...a) => mockAdmin[k](...a) }),
 }));
@@ -208,4 +210,29 @@ test('Edit sends the changed fields to PATCH /people/:type/:id', async () => {
     expect(mockPeople.update).toHaveBeenCalledWith('user', 'u1', { job_title: 'Head of ops', start_date: '2026-01-05', phone: '', team_ids: ['t1', 't2'] }),
   );
   expect(await within(table).findByText('Head of ops')).toBeInTheDocument();
+});
+
+// Story 5.10.
+test('New password: for active staff and therapists, not for a superadmin, oneself or somebody offboarded', async () => {
+  mockMake.mockReset().mockResolvedValue({ tempPassword: 'Made-up-Pa55!', email: 'meera@example.test' });
+  go('/hr?status=all');
+  render(<PeoplePage therapistsHref="/hr/therapists" />);
+  const table = await screen.findByRole('table', { name: 'People' });
+  await within(table).findByText('Asha Menon');
+  const offered = {};
+  for (const { name } of PEOPLE) {
+    fireEvent.click(within(table).getByRole('button', { name: new RegExp(`Actions for ${name}`, 'i') }));
+    const menu = await screen.findByRole('dialog', { name: /^More actions for/ });
+    offered[name] = Boolean(within(menu).queryByText('New password…'));
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /^More actions for/ })).toBeNull());
+  }
+  expect(offered).toEqual({ 'Asha Menon': true, 'Ravi Rao': false, 'Dr Meera': true, 'Hari HR': false, Boss: false });
+
+  fireEvent.click(within(table).getByRole('button', { name: /Actions for Dr Meera/i }));
+  fireEvent.click(await screen.findByText('New password…'));
+  const question = await screen.findByRole('alertdialog', { name: 'New password for Dr Meera?' });
+  fireEvent.click(within(question).getByRole('button', { name: 'New password' }));
+  expect(await screen.findByRole('dialog', { name: 'Temporary password' })).toBeInTheDocument();
+  expect(mockMake.mock.calls).toEqual([['hr', 'psychologist', 'p1']]);
 });

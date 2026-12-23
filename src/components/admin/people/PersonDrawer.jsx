@@ -39,6 +39,7 @@ export default function PersonDrawer({
   onOffboard,
   onReactivate,
   canOffboard,
+  moreActions = [],
   therapistsHref,
   historyKey,
 }) {
@@ -116,6 +117,7 @@ export default function PersonDrawer({
       menuActions={
         p
           ? [
+              ...moreActions,
               p.active
                 ? canOffboard
                   ? { id: 'offboard', label: 'Offboard…', icon: RiUserUnfollowLine, isDanger: true, onPress: () => onOffboard(p) }
