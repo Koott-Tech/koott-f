@@ -102,22 +102,17 @@ export function resizeRows(rows, n, blank) {
 }
 
 /**
- * A login password for a new client the server accepts: 14 characters with
- * at least one capital, small letter, digit and symbol (no look-alikes).
- */
-/**
- * One key per opened New booking form (story 12.1, koott-b 6cf7e86): sent as
- * `request_key` with every submit and retry of that form to POST
- * /admin/bookings/manual, so a repeat creates nothing twice. koott-b takes 8–128
- * of A–Z a–z 0–9 . _ : - ; a UUID fits.
+ * One key per opened New booking or Add record form (stories 12.1 and 5.3): sent as
+ * `request_key` with every submit and retry of that form, to all four booking calls,
+ * so a repeat creates nothing twice. koott-b takes 8–128 of A–Z a–z 0–9 . _ : - ;
+ * a UUID fits.
  */
 export { newRequestKey } from '@/lib/requestKey';
 
-/** The single-booking body for POST /admin/bookings/manual: today's, plus the form's key. */
-export function manualBookingBody(v, clientId, requestKey) {
-  return { ...singleBookingBody(v, clientId, { recordOnly: false }), request_key: requestKey };
-}
-
+/**
+ * A login password for a new client the server accepts: 14 characters with
+ * at least one capital, small letter, digit and symbol (no look-alikes).
+ */
 export function generatePassword(random = defaultRandom) {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const lower = 'abcdefghijkmnpqrstuvwxyz';
@@ -153,6 +148,7 @@ export function manualInitialValues(today = todayYmd()) {
     new_last_name: '',
     new_country_code: '+91',
     new_phone: '',
+    emergency_contact: '',
     psychologist_id: '',
     session_type: 'individual',
     custom_count: '5',
@@ -196,7 +192,7 @@ export function validateManual(v, { recordOnly }) {
   }
   if (!recordOnly && !v.receipt?.url) e.receipt = 'Upload the payment screenshot.';
 
-  if (!recordOnly && v.client_mode === 'new') {
+  if (v.client_mode === 'new') {
     if (!v.new_email.trim()) e.new_email = 'Enter the client’s email.';
     else if (!EMAIL.test(v.new_email.trim())) e.new_email = 'Enter a valid email address.';
     if (!v.new_first_name.trim()) e.new_first_name = 'Enter a first name.';
@@ -248,10 +244,15 @@ export function validateManual(v, { recordOnly }) {
 const gatewayFee = (v) => (v.payment_method === 'razorpay_link' && v.gateway_fee !== '' ? num(v.gateway_fee) : undefined);
 const duration = (v) => (v.duration && v.duration !== 'auto' ? parseInt(v.duration, 10) : undefined);
 
+/** The longest emergency contact koott-b keeps. */
+export const EMERGENCY_CONTACT_MAX = 40;
+/** For the therapist's calendar event, so not sent with a record, which has none. */
+const emergencyContact = (v) => v.emergency_contact?.trim() || undefined;
+
 /** POST /admin/bookings/record-only-package body. */
-export function recordPackageBody(v) {
+export function recordPackageBody(v, clientId) {
   return {
-    client_id: v.client_id,
+    client_id: clientId,
     psychologist_id: v.psychologist_id,
     session_type: resolveSessionType(v.session_type, v.custom_count),
     total_sessions: parseInt(v.record_total, 10),
@@ -265,14 +266,33 @@ export function recordPackageBody(v) {
   };
 }
 
-/** POST /admin/users body for a new client. */
-export function newClientBody(v, password) {
+/**
+ * The clients koott-b names when a new one's email or phone is in use already (409
+ * CLIENT_EXISTS with `existing_clients`), as ClientPicker shows them; [] for any other error.
+ */
+export function existingClients(error) {
+  const list = error?.code === 'CLIENT_EXISTS' ? error.body?.existing_clients : null;
+  return (Array.isArray(list) ? list : []).filter((c) => c?.id).map((c) => ({
+    id: String(c.id),
+    label: `${(c.first_name || '').trim()} ${(c.last_name || '').trim()}`.trim() || c.email || 'Unknown client',
+    email: c.email || '',
+    phone: c.phone_number || '',
+  }));
+}
+
+/**
+ * POST /admin/users body for a new client. A record's client is never a second one: koott-b
+ * then also refuses a phone in use (an email in use it always refuses). New booking leaves
+ * that out, as two people may share a phone.
+ */
+export function newClientBody(v, password, { recordOnly = false } = {}) {
   return {
     email: v.new_email.trim().toLowerCase(),
     password,
     first_name: v.new_first_name,
     last_name: v.new_last_name || '',
     phone_number: normalizeCountryCode(v.new_country_code) + v.new_phone,
+    ...(recordOnly ? { refuse_known_phone: true } : {}),
   };
 }
 
@@ -291,6 +311,7 @@ export function packageUpfrontBody(v, clientId) {
     therapist_commission: v.commission ? num(v.commission) : 0,
     notes: v.notes || null,
     duration_minutes: duration(v),
+    emergency_contact: emergencyContact(v),
   };
 }
 
@@ -316,6 +337,8 @@ export function singleBookingBody(v, clientId, { recordOnly }) {
   if (recordOnly) {
     body.meet_link = v.meet_link?.trim() || undefined;
     body.status = v.status;
+  } else {
+    body.emergency_contact = emergencyContact(v);
   }
   return body;
 }

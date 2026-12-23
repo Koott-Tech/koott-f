@@ -18,15 +18,16 @@ import { MINUTES_5, longDate, time12, todayYmd } from './formUtils';
 import {
   COUNTRY_CODES,
   DURATION_OPTIONS,
+  EMERGENCY_CONTACT_MAX,
   PAYMENT_METHOD_OPTIONS,
   RECEIPT_TYPES,
   RECORD_ROW_STATUS_OPTIONS,
   RECORD_STATUS_OPTIONS,
   SESSION_STAGE_OPTIONS,
   SESSION_TYPE_OPTIONS,
+  existingClients,
   generatePassword,
   isCustomPackage,
-  manualBookingBody,
   manualInitialValues,
   manualPath,
   newClientBody,
@@ -56,6 +57,8 @@ function ManualFields({ form, recordOnly, setUploading }) {
   const kind = kindForPackageType(effectiveType, undefined, v.duration);
   const viaRazorpay = v.payment_method === 'razorpay_link';
   const presetCode = COUNTRY_CODES.includes(v.new_country_code);
+  const inUse = v.client_mode === 'new' ? existingClients(form.error) : [];
+  const [taken, setTaken] = useState(null); // an existing client taken instead of a new one
 
   // A new session type (or custom size) resizes the per-session rows and,
   // for a package record, prefills its total.
@@ -87,22 +90,44 @@ function ManualFields({ form, recordOnly, setUploading }) {
   return (
     <>
       <FormSection title="Client">
-        {!recordOnly ? (
-          <SegmentedControl
-            aria-label="Client"
-            className="self-start"
-            selectedKeys={[v.client_mode]}
-            onSelectionChange={(keys) => {
-              const k = [...keys][0];
-              if (k) form.setValues({ client_mode: String(k), client_id: '' });
-            }}
-          >
-            <SegmentedControlItem id="existing">Existing client</SegmentedControlItem>
-            <SegmentedControlItem id="new">New client</SegmentedControlItem>
-          </SegmentedControl>
-        ) : null}
-        {!recordOnly && v.client_mode === 'new' ? (
+        <SegmentedControl
+          aria-label="Client"
+          className="self-start"
+          selectedKeys={[v.client_mode]}
+          onSelectionChange={(keys) => {
+            const k = [...keys][0];
+            if (!k) return;
+            setTaken(null);
+            form.setValues({ client_mode: String(k), client_id: '' });
+          }}
+        >
+          <SegmentedControlItem id="existing">Existing client</SegmentedControlItem>
+          <SegmentedControlItem id="new">New client</SegmentedControlItem>
+        </SegmentedControl>
+        {v.client_mode === 'new' ? (
           <>
+            {inUse.map((c) => (
+              <div key={c.id} className="flex items-center justify-between gap-3 rounded-xl border border-border-button-default px-3 py-2">
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-caption-1-medium text-text-secondary">Existing client</span>
+                  <span className="truncate text-body-medium text-text-primary">{c.label}</span>
+                  <span className="truncate text-caption-1-regular text-text-secondary">{[c.email, c.phone].filter(Boolean).join(' · ')}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="small"
+                  className="shrink-0"
+                  aria-label={`Use ${c.label}`}
+                  onClick={() => {
+                    setTaken(c);
+                    form.setValues({ client_mode: 'existing', client_id: c.id });
+                  }}
+                >
+                  Use this client
+                </Button>
+              </div>
+            ))}
             <Input label="Email" type="email" isRequired placeholder="client@example.com" {...form.field('new_email')} />
             <div className="grid grid-cols-2 gap-3">
               <Input label="First name" isRequired {...form.field('new_first_name')} />
@@ -141,16 +166,29 @@ function ManualFields({ form, recordOnly, setUploading }) {
                 errorMessage={e.new_phone}
               />
             </div>
-            <Hint>A client account is created with a generated login password.</Hint>
+            <Hint>
+              A client account is created with a generated login password.{recordOnly ? ' No message is sent to them.' : ''}
+            </Hint>
           </>
         ) : (
           <ClientPicker
             isRequired
+            initial={taken}
             value={v.client_id}
             onChange={(id) => form.setValue('client_id', id)}
             error={e.client_id}
           />
         )}
+        {!recordOnly ? (
+          <Input
+            label="Emergency contact number"
+            inputMode="tel"
+            placeholder="Optional"
+            maxLength={EMERGENCY_CONTACT_MAX}
+            hint="Shown in the therapist’s calendar event. The client is invited to it and sees it too."
+            {...form.field('emergency_contact')}
+          />
+        ) : null}
       </FormSection>
 
       <FormSection title="Therapist and session">
@@ -406,16 +444,17 @@ function ManualFields({ form, recordOnly, setUploading }) {
  * - a record of package sessions that already happened (record-only package),
  * - every session of a package at once (manual-package),
  * - one session (manual, or record-only),
- * each optionally after creating a new client (not for records).
+ * each optionally after creating a new client. A client whose email or phone is in
+ * use already is not made again: the form offers the existing one.
  */
 export default function ManualBookingForm({ isOpen, recordOnly = false, onClose, actions }) {
   const [uploading, setUploading] = useState(false);
   const initialValues = useMemo(() => manualInitialValues(), []);
   // A client made by an earlier try whose booking then failed: reuse it.
   const createdClients = useRef(new Map()); // email → client id
-  /* One request_key per opened form (story 12.1): every submit and retry of this
-     form sends the same one, so koott-b books it once; a new one when the form
-     opens again and after a success. */
+  /* One request_key per opened form (stories 12.1 and 5.3): every submit and retry of
+     this form sends the same one, to whichever of the four calls, so koott-b saves it
+     once; a new one when the form opens again and after a success. */
   const [requestKey, setRequestKey] = useState(newRequestKey);
   const [wasOpen, setWasOpen] = useState(Boolean(isOpen));
   if (wasOpen !== Boolean(isOpen)) {
@@ -423,10 +462,9 @@ export default function ManualBookingForm({ isOpen, recordOnly = false, onClose,
     if (isOpen) setRequestKey(newRequestKey());
   }
 
-  // Only /bookings/manual takes the key (the package and record-only endpoints have no guard yet, H70).
-  const createManual = async (v, clientId) => {
+  const send = async (call, body) => {
     try {
-      return await adminApi.createManualBooking(manualBookingBody(v, clientId, requestKey));
+      return await call({ ...body, request_key: requestKey });
     } catch (error) {
       // A key koott-b can't read: a fresh one for the next try. REQUEST_ALREADY_USED and
       // REQUEST_IN_PROGRESS keep it (their message says what to do).
@@ -437,18 +475,12 @@ export default function ManualBookingForm({ isOpen, recordOnly = false, onClose,
 
   const submit = async (v) => {
     const path = manualPath(v, { recordOnly });
-    if (path === 'recordPackage') {
-      const res = await adminApi.createRecordOnlyPackage(recordPackageBody(v));
-      if (!res?.success) throw new Error(res?.message || res?.error || 'Couldn’t record the package sessions.');
-      return res.data;
-    }
-
     let clientId = v.client_id;
-    if (!recordOnly && v.client_mode === 'new') {
+    if (v.client_mode === 'new') {
       const email = v.new_email.trim().toLowerCase();
       clientId = createdClients.current.get(email);
       if (!clientId) {
-        const res = await adminApi.createUser(newClientBody(v, generatePassword()));
+        const res = await adminApi.createUser(newClientBody(v, generatePassword(), { recordOnly }));
         if (!res?.success) throw new Error(res?.message || 'Couldn’t create the client.');
         // The client profile's id, not the user's (the server can look up either).
         clientId = res.data?.user?.profile?.id || res.data?.user?.id;
@@ -457,12 +489,11 @@ export default function ManualBookingForm({ isOpen, recordOnly = false, onClose,
       }
     }
 
-    const res =
-      path === 'packageUpfront'
-        ? await adminApi.createManualPackageBooking(packageUpfrontBody(v, clientId))
-        : recordOnly
-          ? await adminApi.createRecordOnlyBooking(singleBookingBody(v, clientId, { recordOnly }))
-          : await createManual(v, clientId);
+    const res = await {
+      recordPackage: () => send(adminApi.createRecordOnlyPackage, recordPackageBody(v, clientId)),
+      packageUpfront: () => send(adminApi.createManualPackageBooking, packageUpfrontBody(v, clientId)),
+      single: () => send(recordOnly ? adminApi.createRecordOnlyBooking : adminApi.createManualBooking, singleBookingBody(v, clientId, { recordOnly })),
+    }[path]();
     if (!res?.success) throw new Error(res?.message || res?.error || 'Couldn’t create the booking.');
     // A repeat of this form's key answers 201 with the first booking and
     // duplicate_submission: true: nothing new was made, and it is booked.
