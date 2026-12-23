@@ -74,6 +74,16 @@ test('criterion 5: koott-b is told the address by the server, not by the visitor
   }
 });
 
+test('criterion 5: pictures, plain and resized, open on both', async () => {
+  for (const site of [MAIN, PORTAL]) {
+    // Resizing, Next asks itself for the picture, with no name of an address.
+    for (const path of ['/api/images/static-files/e2e.png', '/_next/image?url=%2Fapi%2Fimages%2Fstatic-files%2Fe2e.png&w=64&q=75', '/logo.png']) {
+      const res = await ask(nameOf(site), path);
+      expect([path, res.status, res.headers['content-type'].split('/')[0]]).toEqual([path, 200, 'image']);
+    }
+  }
+});
+
 test('criterion 6: a payment comes back to the address it was made on', async () => {
   for (const site of [MAIN, PORTAL]) {
     const res = await ask(nameOf(site), '/api/payment/result?status=failed&razorpay_order_id=order_made_up');

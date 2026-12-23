@@ -57,6 +57,14 @@ test('koott-b cannot be asked: 503 with Retry-After, not cached, no Location', a
   expect(res.headers.get('location')).toBeNull();
 });
 
+test('a build that serves two addresses (story 8.1): the role on the main one, from either', async () => {
+  process.env.KOOTT_BUILT_SITES = JSON.stringify([{ role: 'main', site: 'https://www.koott.test', api: 'https://api.koott.test' }]);
+  rolesAt('psychiatrist-part-time');
+  const res = await call(ENCODED, '?x=1');
+  delete process.env.KOOTT_BUILT_SITES;
+  expect(res.headers.get('location')).toBe('https://www.koott.test/jobs/psychiatrist-part-time?x=1');
+});
+
 test('HEAD answers as GET', () => {
   expect(HEAD).toBe(GET);
 });
