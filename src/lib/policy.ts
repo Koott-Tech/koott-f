@@ -30,16 +30,19 @@ export const RESCHEDULE_LINE = `Reschedule free up to ${CANCEL_WINDOW_HOURS} hou
 export const CANCEL_REFUND_LINE = `Cancel up to ${CANCEL_WINDOW_HOURS} hours before for a full refund.`;
 
 /*
- * One session of a pack (story 5.8, the user's decision of 23 December 2026): staff approve
- * each refund, so these promise the cancellation and no refund. Ours, not Figma's: they are
- * in the go-live copy review.
+ * One session of a pack (story 5.8). Staff approve each refund, so no line promises one or says
+ * when it comes; and no line says that staff decide (the user's answer of 24 December 2026: it is a
+ * safety net). Ours, not Figma's: they are in the go-live copy review.
  */
 
 /** Booking a pack, in place of CANCEL_REFUND_LINE. */
-export const PACK_CANCEL_LINE = `Cancel a session up to ${CANCEL_WINDOW_HOURS} hours before. Our team decides on refunds for sessions in a pack.`;
+export const PACK_CANCEL_LINE = `Cancel a session up to ${CANCEL_WINDOW_HOURS} hours before.`;
 
-/** The cancel sheet, in place of "refunded automatically" and REFUND_RULE. */
-export const PACK_REFUND_RULE = 'This session is part of a pack, so our team decides on the refund.';
+/** The cancel sheet, after "It is cancelled at once" or "It is cancelled now". */
+export const PACK_REFUND_RULE = "we'll be in touch about your refund.";
+
+/** The same place, for a session of a plan bought on Pricing: nothing is refunded. */
+export const PLAN_SESSION_RULE = 'it goes back to your plan.';
 
 /** "Unused sessions in your pack stay valid for 90 days." — the days come from the package. */
 export const packValidityLine = (days: number): string => `Unused sessions in your pack stay valid for ${days} days.`;

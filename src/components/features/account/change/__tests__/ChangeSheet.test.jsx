@@ -15,6 +15,7 @@ const api = {
   rescheduleSession: jest.fn(),
   requestSessionChange: jest.fn(),
   switchTherapist: jest.fn(),
+  getClientPackages: jest.fn(),
 };
 jest.mock('../../../../../lib/api/client', () => ({ clientApi: new Proxy({}, { get: (_, k) => (...a) => api[k](...a) }) }));
 const mockTherapists = jest.fn();
@@ -135,21 +136,55 @@ describe('cancel', () => {
   ])('one session of a package, %s: koott-b\'s words only', async (_l, message, refund) => {
     api.cancelSession.mockResolvedValue({ success: true, message, data: { outcome: 'cancelled', refund, sessionId: 's1' } });
     await open({ ...base, price: 0, package_id: 'k1', package_group_id: 'g1', package: { package_type: 'package_3' } }, 'cancel');
-    const rule = 'This session is part of a pack, so our team decides on the refund.'; // and no promise of one
-    expect(dialog()).toHaveTextContent(`Free cancellation up to 24 hours before. It is cancelled at once. ${rule}`);
+    const rule = "and we'll be in touch about your refund."; // no promise, and not that staff decide
+    expect(dialog()).toHaveTextContent(`Free cancellation up to 24 hours before. It is cancelled at once, ${rule}`);
     await press('Cancel this session');
-    expect(dialog()).toHaveTextContent(`Cancel this session? It is cancelled now. ${rule}`);
-    expect(dialog()).not.toHaveTextContent(/refunded automatically|it comes back/);
+    expect(dialog()).toHaveTextContent(`Cancel this session? It is cancelled now, ${rule}`);
+    expect(dialog()).not.toHaveTextContent(/refunded automatically|it comes back|our team decides/);
+    expect(api.getClientPackages).not.toHaveBeenCalled();
     await press('Yes, cancel');
     expect(within(dialog()).getByRole('status')).toHaveTextContent(message);
     expect(screen.getByRole('status').closest('[data-change-step]').textContent).toBe(`${message}Close`);
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
-  test.each([[3, 'our team decides on the refund'], [1, 'refunded automatically']])('an older session without a group, of a package of %s: %s', async (count, words) => {
+  test.each([[3, "we'll be in touch about your refund."], [1, 'refunded automatically']])('an older session without a group, of a package of %s: %s', async (count, words) => {
     await open({ ...base, package_id: 'k1', package_group_id: null, package: { package_type: 'package', session_count: count } }, 'cancel');
     expect(dialog()).toHaveTextContent(words);
     if (count > 1) expect(dialog()).not.toHaveTextContent(/refunded automatically|it comes back/);
+  });
+
+  // A session of a plan bought on Pricing has a purchase and no package; the purchase says which it is.
+  describe('a session with a purchase and no package', () => {
+    const session = { ...base, price: 0, package_id: null, package_group_id: 'g1' };
+    const rows = (row) => ({ success: true, data: { clientPackages: [{ id: 'other', plan_id: 'x' }, { id: 'g1', ...row }] } });
+
+    test.each([
+      ['of a plan: back to the plan, no refund', { plan_id: 'plan1' }, 'and it goes back to your plan.'],
+      ['of a pack: the refund', {}, "and we'll be in touch about your refund."],
+    ])('%s', async (_l, row, rule) => {
+      api.getClientPackages.mockResolvedValue(rows(row));
+      await open(session, 'cancel');
+      expect(dialog()).toHaveTextContent(`Free cancellation up to 24 hours before. It is cancelled at once, ${rule}`);
+      await press('Cancel this session');
+      expect(dialog()).toHaveTextContent(`Cancel this session? It is cancelled now, ${rule}`);
+      if (row.plan_id) expect(dialog()).not.toHaveTextContent(/your refund|refunded automatically|it comes back/);
+    });
+
+    test.each([
+      ['still being read', () => new Promise(() => {})],
+      ['not to be had', () => Promise.reject(apiError({ status: 500, message: 'x' }))],
+      ['not in the list', () => Promise.resolve({ success: true, data: { clientPackages: [] } })],
+    ])('%s: neither the refund nor the plan, and it can be cancelled', async (_l, read) => {
+      api.getClientPackages.mockImplementation(read);
+      await open(session, 'cancel');
+      expect(dialog()).toHaveTextContent('It is cancelled at once.Less than 24 hours before');
+      expect(dialog()).not.toHaveTextContent(/your refund|your plan|refunded automatically|it comes back/);
+      api.cancelSession.mockResolvedValue({ success: true, message: 'Your session is cancelled.', data: {} });
+      await press('Cancel this session');
+      await press('Yes, cancel');
+      expect(within(dialog()).getByRole('status')).toHaveTextContent('Your session is cancelled.');
+    });
   });
 
   test('koott-b says WITHIN_24H (the window crossed meanwhile): the late step, "No refund"', async () => {

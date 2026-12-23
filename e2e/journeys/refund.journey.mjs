@@ -108,14 +108,14 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
 test('one session of a pack: cancelled at once, and no refund is promised or listed', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL, signedIn: true });
   const sheet = page.getByRole('dialog');
-  const rule = 'This session is part of a pack, so our team decides on the refund.'; // lib/policy PACK_REFUND_RULE
+  const rule = "and we'll be in touch about your refund."; // lib/policy PACK_REFUND_RULE
 
   await page.goto(`/profile/sessions/${CANCELLED_ID}`);
   await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
   await sheet.getByRole('button', { name: 'Cancel this session' }).click();
-  await expect(sheet).toContainText(`It is cancelled at once. ${rule}`);
+  await expect(sheet).toContainText(`It is cancelled at once, ${rule}`);
   await sheet.getByRole('button', { name: 'Cancel this session' }).click();
-  await expect(sheet).toContainText(`It is cancelled now. ${rule}`);
+  await expect(sheet).toContainText(`It is cancelled now, ${rule}`);
   await scanScreen(page, 'Cancel sheet · pack', { include: '[role="dialog"]' });
   await sheet.getByRole('button', { name: 'Yes, cancel' }).click();
   await expect(sheet.getByRole('status')).toHaveText('Your session is cancelled.');

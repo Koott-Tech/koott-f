@@ -45,6 +45,12 @@ export const isPackageSession = (s) => Boolean(
 );
 
 /**
+ * It may be a session of a plan bought on Pricing: those have a purchase and no package of a
+ * therapist. Only the purchase itself (GET /clients/packages, by this id) says that it is one.
+ */
+export const planPurchaseIdOf = (s) => (s?.package_group_id && !s.package_id ? s.package_group_id : null);
+
+/**
  * The session starts inside the change window: fewer than CANCEL_WINDOW_HOURS hours
  * from now (koott-b's rule: hours < CLIENT_CHANGE_HOURS; exactly 24.0 h is outside).
  */
