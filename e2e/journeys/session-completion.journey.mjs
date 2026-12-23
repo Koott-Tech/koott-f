@@ -3,13 +3,14 @@
 //     session, a first one empty; what is required, a save that fails and one that works;
 //     one client's answers never in another's form; an API without the pre-fill route;
 //     a session that was undone opens with its own texts, and closing asks first;
-//   - the admin's Mark complete: the same questions, none required, nothing pre-filled.
+//   - the admin's Mark complete: the same questions, none required, filled in from the
+//     session's record; only what was changed is sent.
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { signIn } from '../support/mockBackend.mjs';
 import {
-  ANU, DEVAN, MEERA, MEERA_INTAKE, NILA, NILA_OWN, adminOverrides, bookedSessions, prefillOverrides,
+  ANU, DEVAN, MEERA, MEERA_INTAKE, NILA, NILA_OWN, adminOverrides, adminRecord, bookedSessions, prefillOverrides,
 } from '../support/mock/fixtures/sessionCompletion.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
@@ -18,6 +19,7 @@ const WHATS_NEW_VERSION = fs.readFileSync(new URL('../../src/components/admin/to
   .match(/WHATS_NEW_VERSION = '([^']+)'/)[1];
 
 const KEPT = 'The client record kept the Age Group it already had, not the one in the form.';
+const SAVED_EARLIER = 'This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.';
 const completes = (api, s) => api.requests.filter((r) => r.method === 'POST' && r.path.endsWith(`/sessions/${s.id}/complete`));
 const inView = async (page, locator) => {
   const box = await locator.boundingBox();
@@ -164,6 +166,7 @@ test('the therapist’s form for a session that was undone: its own texts, and n
     await expect(text(/Message to other therapist/)).toHaveValue(NILA_OWN.message_to_therapists);
     await expect(text(/To Operation/)).toHaveValue(NILA_OWN.message_to_operations);
     await expect(text(/Main Concern/)).toHaveValue(NILA_OWN.intake.condition);
+    await expect(form.getByRole('button', { name: NILA_OWN.client_status })).toHaveAttribute('aria-pressed', 'true');
     await expect(form.getByRole('status')).toContainText('This session was completed before');
     await expect(form.getByText('plan.pdf')).toBeVisible();
     await expect(form.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
@@ -200,11 +203,25 @@ test('the therapist’s form for a session that was undone: its own texts, and n
     expect(completes(api, NILA)).toHaveLength(0);
   });
 
+  await test.step('a save without an answer, then "already completed": told as saved, and the form stays', async () => {
+    const works = overrides[saves];
+    overrides[saves] = (ctx) => ctx.raw(504, { success: false, message: 'Gateway timeout' });
+    await form.getByRole('button', { name: 'Complete Session' }).click();
+    await expect(form.getByRole('alert')).toContainText('may have been saved');
+    overrides[saves] = (ctx) => ctx.raw(400, { success: false, message: 'Session is already completed' });
+    await form.getByRole('button', { name: 'Complete Session' }).click();
+    await expect(form.getByRole('alert')).toHaveText(SAVED_EARLIER);
+    await inView(page, form.getByRole('alert'));
+    await expect(text(/Main Concern/)).toHaveValue(NILA_OWN.intake.condition);
+    overrides[saves] = works;
+  });
+
   await test.step('the emptied text and the saved file are not sent; the rest goes as it came', async () => {
     await form.getByRole('button', { name: 'Complete Session' }).click();
     await expect(form).toBeHidden();
-    const { body } = completes(api, NILA)[0];
+    const { body } = completes(api, NILA).at(-1);
     expect(body).toEqual({
+      client_status: NILA_OWN.client_status,
       summary: NILA_OWN.summary, completion_date: '2026-12-08',
       report: `--- Message to Operations ---\n${NILA_OWN.message_to_operations}\n\n--- Client Opening Statement ---\n${NILA_OWN.intake.client_opening_statement}\n\n--- Operation Attachments ---\n- [new.pdf]: /api/files/session-attachments/new.pdf`,
       client_sex: 'Female', client_age_group: '18-24', client_location: 'Kannur', ...NILA_OWN.intake, message_to_operations: NILA_OWN.message_to_operations,
@@ -229,17 +246,18 @@ test('the admin’s form: the same questions, none required', async ({ page, bas
     await expect(form).toBeVisible();
   };
 
-  await test.step('answers go without the empty ones', async () => {
+  await test.step('answers go without the empty ones, and what was filled in and left alone does not go back', async () => {
     await open(MEERA);
+    await expect(form.getByRole('textbox', { name: 'Location' })).toHaveValue('Kochi');
     await expect(form.getByRole('textbox', { name: /Main Concern/ })).toHaveValue('');
     await inView(page, save);
     await form.getByRole('textbox', { name: /Main Concern/ }).fill('Trouble sleeping');
     await form.getByRole('button', { name: /Gender/ }).click();
-    await page.getByRole('option', { name: 'Female' }).click();
+    await page.getByRole('option', { name: 'Male', exact: true }).click();
     await save.click();
     await expect(form).toBeHidden();
     const { body } = completes(api, MEERA)[0];
-    expect(body).toEqual({ completion_date: '2026-12-08', condition: 'Trouble sleeping', client_sex: 'Female' });
+    expect(body).toEqual({ completion_date: '2026-12-08', condition: 'Trouble sleeping', client_sex: 'Male' });
   });
 
   await test.step('a couple is asked for both people, and none is required', async () => {
@@ -257,6 +275,11 @@ test('the admin’s form: the same questions, none required', async ({ page, bas
     await expect(form.getByRole('textbox', { name: 'Message to other therapists' })).toHaveValue(NILA_OWN.message_to_therapists);
     await expect(form.getByRole('textbox', { name: 'To Operation' })).toHaveValue(NILA_OWN.message_to_operations);
     await expect(form.getByRole('listitem').filter({ hasText: 'plan.pdf' })).toContainText('Saved');
+    await expect(form.getByRole('button', { name: / Client$/ })).toContainText(NILA_OWN.client_status);
+    await expect(form.getByRole('textbox', { name: /Main Concern/ })).toHaveValue(NILA_OWN.intake.condition);
+    await expect(form.getByRole('textbox', { name: 'Location' })).toHaveValue('Kannur');
+    await expect(form.getByRole('textbox', { name: 'Therapist notes (private)' }))
+      .toHaveAccessibleDescription('Private notes are already saved for this session. What you write here is added below them.');
     await form.getByRole('textbox', { name: 'Location' }).fill('Kochi');
     await form.getByRole('textbox', { name: 'Location' }).press('Enter');
     await expect(save).toBeEnabled();
@@ -270,15 +293,35 @@ test('the admin’s form: the same questions, none required', async ({ page, bas
     await expect(form.getByRole('textbox', { name: 'Location' })).toHaveValue('Kochi');
   });
 
+  await test.step('but after a save without an answer: told as saved', async () => {
+    overrides[`POST /admin/sessions/${NILA.id}/complete`] = (ctx) => ctx.raw(504, { success: false, message: 'Gateway timeout' });
+    await save.click();
+    await expect(form.getByRole('alert')).toContainText('may have been saved');
+    overrides[`POST /admin/sessions/${NILA.id}/complete`] = (ctx) => ctx.raw(400, { success: false, message: 'Session is already completed' });
+    await save.click();
+    await expect(form.getByRole('alert')).toHaveText(SAVED_EARLIER);
+    await inView(page, form.getByRole('alert'));
+    await expect(form.getByRole('textbox', { name: 'Location' })).toHaveValue('Kochi');
+  });
+
   await test.step('the toast names a detail the client’s record kept', async () => {
     overrides[`POST /admin/sessions/${NILA.id}/complete`] = { session: { ...NILA, status: 'completed' }, details_kept: ['client_location'] };
     await save.click();
     await expect(form).toBeHidden();
     await expect(page.getByText('Nila Menon: completed. The client record kept the Location it already had, not the one in the form.')).toBeVisible();
     const { body } = completes(api, NILA).at(-1);
-    expect(body).toMatchObject({ summary: NILA_OWN.summary, client_location: 'Kochi' });
-    expect(body.report).not.toContain('plan.pdf');
-    expect(body).not.toHaveProperty('prefilled');
+    expect(body).toEqual({ completion_date: '2026-12-08', client_location: 'Kochi' });
+  });
+
+  await test.step('an older koott-b: it says that answers could not be read, and gets the saved texts back, which it would blank', async () => {
+    const { session_summary, report } = adminRecord(NILA);
+    overrides[`GET /admin/sessions/${NILA.id}`] = { session: { ...NILA, has_private_notes: undefined, session_summary, report } };
+    await open(NILA);
+    await expect(form.getByText('We couldn’t read this session’s earlier answers, so they are not filled in. What is saved stays if you leave a box empty.')).toBeVisible();
+    await expect(form.getByRole('textbox', { name: 'Therapist notes (private)' })).not.toHaveAccessibleDescription(/already saved/);
+    await save.click();
+    await expect(form).toBeHidden();
+    expect(completes(api, NILA).at(-1).body).toEqual({ completion_date: '2026-12-08', summary: NILA_OWN.summary, report });
   });
 
   expect(api.requests.some((r) => r.path.endsWith('/completion-prefill'))).toBe(false); // the therapist's only

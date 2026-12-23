@@ -41,6 +41,7 @@ export const MEERA_INTAKE = {
 };
 /** What Nila's session still has from its first completion; its report as koott-b stores it. */
 export const NILA_OWN = {
+  client_status: 'Resumed after a pause',
   summary: 'We spoke about sleep and rest',
   message_to_therapists: 'The sleep diary helps',
   message_to_operations: 'Please book the next one',
@@ -75,13 +76,22 @@ export const prefillOverrides = (answer = (s) => PREFILL[s.id]) => Object.fromEn
   ALL.map((s) => [`GET /psychologists/sessions/${s.id}/completion-prefill`, (ctx) => answer(s, ctx)]),
 );
 
+/** GET /admin/sessions/:id → session. The list's rows do not hold any of this. */
+const NO_ANSWERS = { client_status: null, to_operation: null, ...Object.fromEntries(Object.keys(MEERA_INTAKE).map((f) => [f, null])) };
+const RECORD = {
+  [NILA.id]: {
+    client_status: NILA_OWN.client_status, session_summary: NILA_OWN.summary, report: NILA_REPORT,
+    to_operation: NILA_OWN.message_to_operations, ...NILA_OWN.intake, has_private_notes: true,
+  },
+};
+export const adminRecord = (s) => ({ ...s, ...NO_ANSWERS, client: { ...s.client, ...PREFILL[s.id].client }, ...RECORD[s.id] });
+
 /** Overrides for the admin's Bookings with these sessions, whose completion `complete` answers. */
 export const adminOverrides = (complete = (s) => ({ session: { ...s, status: 'completed' } })) => ({
   'GET /admin/sessions/all': bookedSessions(),
   'GET /leads/access-log': { entries: [], pagination: { page: 1, limit: 50, total: 0 } },
   ...Object.fromEntries(ALL.flatMap((s) => [
-    // The list's rows do not hold the report; the session's own record does.
-    [`GET /admin/sessions/${s.id}`, { session: s === NILA ? { ...s, session_summary: NILA_OWN.summary, report: NILA_REPORT, condition: NILA_OWN.intake.condition } : s }],
+    [`GET /admin/sessions/${s.id}`, { session: adminRecord(s) }],
     [`POST /admin/sessions/${s.id}/complete`, (ctx) => complete(s, ctx)],
   ])),
 });
