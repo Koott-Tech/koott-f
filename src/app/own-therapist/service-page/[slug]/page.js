@@ -6,7 +6,7 @@
  */
 
 import { cache } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import ServicePageClient from '@/components/features/profile/ServicePageClient';
 import { ownTherapist, ownTherapistDetails } from '@/lib/api/ownTherapist';
@@ -15,9 +15,12 @@ import { therapistMetadata } from '@/lib/therapistSeo';
 
 export const dynamic = 'force-dynamic';
 
+/** Whom koott-b counts a failed question against. */
+const visitor = async () => ({ forwardedFor: (await headers()).get('x-forwarded-for') });
+
 /** Once per request (React's cache lives no longer), for the title and the page. */
 const readOwn = cache(async (slug) => {
-  const therapist = await ownTherapist(requestSession(await cookies()), decodeURIComponent(slug));
+  const therapist = await ownTherapist(requestSession(await cookies()), decodeURIComponent(slug), await visitor());
   // koott-b answered the proxy a moment ago and cannot now: the site's error screen, not a 404.
   if (therapist === undefined) throw new Error('koott-b could not say whose therapist this is');
   return therapist;
@@ -34,6 +37,6 @@ export default async function OwnTherapistProfile({ params }) {
   const { slug } = await params;
   const therapist = await readOwn(slug);
   if (!therapist) notFound();
-  const details = await ownTherapistDetails(requestSession(await cookies()), therapist.id);
+  const details = await ownTherapistDetails(requestSession(await cookies()), therapist.id, await visitor());
   return <ServicePageClient therapist={therapist} initialDetails={details || undefined} own />;
 }

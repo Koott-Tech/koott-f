@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publicApi } from '@/lib/api/public';
-import { relayHeaders } from '@/lib/relayHeaders';
+import { visitorOf } from '@/lib/relayHeaders';
 
 /**
  * POST /api/newsletter/subscribe keeps answering (story U1, item 2; user rule 18 Dec:
@@ -31,7 +31,7 @@ export async function POST(request) {
 
   let response;
   try {
-    response = await publicApi.relay.newsletter(body, relayHeaders(request));
+    response = await publicApi.relay.newsletter(body, visitorOf(request));
   } catch (error) {
     // The error's name only: never the body, which holds the address (AD-21).
     console.error('[api/newsletter/subscribe] relay failed:', error?.name || 'Error');

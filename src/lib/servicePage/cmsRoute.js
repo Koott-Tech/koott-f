@@ -25,15 +25,15 @@ const FALLBACK = {
 
 export const isPreview = (searchParams) => searchParams?.preview === '1' || searchParams?.preview === 'true';
 
-/** GET /<section>/:slug → the row, or null (not found, unpublished, or the read failed). */
-export async function fetchCmsPage(section, slug, { preview = false } = {}) {
+/** GET /<section>/:slug → the row, or null (not found, unpublished, or the read failed). `forwardedFor`: the visitor's X-Forwarded-For. */
+export async function fetchCmsPage(section, slug, { preview = false, forwardedFor } = {}) {
   try {
     if (section === 'assessments') {
-      const res = await publicApi.cms.assessment(slug, { preview, cache: 'no-store' });
+      const res = await publicApi.cms.assessment(slug, { preview, cache: 'no-store', forwardedFor });
       if (!res?.ok) return null;
       return cmsRowOf(await res.json());
     }
-    return cmsRowOf(await publicApi.cms.betterParentingPage(slug, { preview, cache: 'no-store' }));
+    return cmsRowOf(await publicApi.cms.betterParentingPage(slug, { preview, cache: 'no-store', forwardedFor }));
   } catch {
     return null;
   }

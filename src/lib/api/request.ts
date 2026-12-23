@@ -25,7 +25,7 @@
  *               reads); throws only when there was no answer.
  */
 
-import { apiBase } from './config';
+import { apiBase, relayCallHeaders } from './config';
 import { ApiError, apiErrorFrom, envelopeFields, requestIdOf } from './errors';
 import { clearAuthData, endSession, requestCredentials } from './session';
 
@@ -49,6 +49,11 @@ export interface RequestOptions {
   keepalive?: boolean;
   /** 'manual': a redirect is the answer and is not followed (lib/api/images). */
   redirect?: RequestRedirect;
+  /**
+   * Server only: the X-Forwarded-For of the visitor whose request is being answered, exactly as it
+   * arrived (lib/api/config relayCallHeaders). Never sent with an answer that Next may keep.
+   */
+  forwardedFor?: string | null;
   signal?: AbortSignal;
   /** ms before the call is given up; 'auto' = the per-endpoint table ('app' default). */
   timeout?: number | 'auto' | null;
@@ -288,14 +293,33 @@ interface Prepared {
   init: RequestInit & { next?: RequestOptions['next'] };
 }
 
+/**
+ * May Next keep this answer? It makes the request's headers part of the key of what it keeps, so a
+ * visitor's address there would give everybody a copy of their own. A GET that says nothing about
+ * keeping counts as kept: in a page that Next keeps, it is.
+ */
+const mayBeKept = (o: RequestOptions): boolean =>
+  Boolean(o.next) || o.cache === 'force-cache'
+  || (/^(GET|HEAD)$/i.test(o.method || 'GET') && o.cache !== 'no-store');
+
+/** The caller's headers without those that only the relay may set. */
+const callersHeaders = (o: RequestOptions, visitorSet: boolean): Record<string, string> =>
+  Object.fromEntries(Object.entries(o.headers || {}).filter(([name]) => {
+    const n = name.toLowerCase();
+    return !n.startsWith('x-koott-relay') && !(visitorSet && n === 'x-forwarded-for');
+  }));
+
 function prepare(path: string, o: RequestOptions, profile: Profile): Prepared {
   const url = `${apiBase()}${path}${queryString(o.query)}`;
   const hasBody = o.body !== undefined;
   const jsonBody = hasBody && !isRawBody(o.body);
   const json = o.json ?? (profile === 'app' || profile === 'staff' || jsonBody);
+  const kept = mayBeKept(o);
+  const relay = relayCallHeaders(kept ? null : o.forwardedFor);
   const headers: Record<string, string> = {
     ...(json ? { 'Content-Type': 'application/json' } : {}),
-    ...(o.headers || {}),
+    ...callersHeaders(o, kept || 'X-Forwarded-For' in relay),
+    ...relay, // last: no caller's header stands in for these
   };
   const init: Prepared['init'] = {};
   if (o.method) init.method = o.method;
@@ -307,6 +331,8 @@ function prepare(path: string, o: RequestOptions, profile: Profile): Prepared {
   if (credentials) init.credentials = credentials;
   if (o.keepalive) init.keepalive = o.keepalive;
   if (o.redirect) init.redirect = o.redirect;
+  // fetch would take the secret along to wherever a redirect points; koott-b answers none here.
+  else if (Object.keys(relay).length) init.redirect = 'error';
   if (o.next) init.next = o.next;
   return { url, init };
 }

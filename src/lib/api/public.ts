@@ -32,6 +32,9 @@ export interface ReadOptions {
   headers?: Record<string, string>;
 }
 
+/** The visitor whose request is passed on: their X-Forwarded-For as it arrived (lib/relayHeaders), so koott-b counts them. */
+export interface Visitor { forwardedFor?: string | null }
+
 const enc = encodeURIComponent;
 
 /** The fetch options of a read: Next cache (with the tag) and timeout. */
@@ -354,11 +357,10 @@ export const events = {
 
   /**
    * POST /events/workshop-register (app/api/events/workshop-register relays the form): the Response.
-   * `headers`: the relay's own (lib/relayHeaders: x-koott-relay + the visitor's X-Forwarded-For), as relay.inboundLead.
    */
-  register: (form: unknown, headers: Record<string, string> = {}) =>
+  register: (form: unknown, { forwardedFor }: Visitor = {}) =>
     request<Response>('/events/workshop-register', {
-      method: 'POST', headers: { ...SEND_JSON, ...headers }, body: JSON.stringify(form), cache: 'no-store', profile: 'response',
+      method: 'POST', headers: SEND_JSON, forwardedFor, body: JSON.stringify(form), cache: 'no-store', profile: 'response',
     }),
 };
 
@@ -375,12 +377,12 @@ export const cms = {
   listByName: (name: 'counselling' | 'assessments' | 'better-parenting') => request<any>(`/${name}`),
 
   /** GET /assessments/:slug?t=&preview=1 — the Response (the page reads status and text). */
-  assessment: (slug: string, { preview = false, cache }: { preview?: boolean; cache?: RequestCache } = {}) =>
-    request<Response>(`/assessments/${slug}?t=${Date.now()}${preview ? '&preview=1' : ''}`, { cache, profile: 'response' }),
+  assessment: (slug: string, { preview = false, cache, forwardedFor }: Visitor & { preview?: boolean; cache?: RequestCache } = {}) =>
+    request<Response>(`/assessments/${slug}?t=${Date.now()}${preview ? '&preview=1' : ''}`, { cache, forwardedFor, profile: 'response' }),
 
   /** GET /better-parenting/:slug?t=&preview=1 — the body; throws on a non-2xx answer. */
-  betterParentingPage: (slug: string, { preview = false, cache }: { preview?: boolean; cache?: RequestCache } = {}) =>
-    request<any>(`/better-parenting/${slug}?t=${Date.now()}${preview ? '&preview=1' : ''}`, { cache }),
+  betterParentingPage: (slug: string, { preview = false, cache, forwardedFor }: Visitor & { preview?: boolean; cache?: RequestCache } = {}) =>
+    request<any>(`/better-parenting/${slug}?t=${Date.now()}${preview ? '&preview=1' : ''}`, { cache, forwardedFor }),
 };
 
 // ---- site config (footer, page copy edited in the admin) ----------------------
@@ -395,24 +397,24 @@ export const siteConfig = {
 
 export const relay = {
   /** POST /leads/inbound (app/api/contact), 5 s at most: the Response. */
-  inboundLead: (lead: unknown, headers: Record<string, string>) =>
+  inboundLead: (lead: unknown, { forwardedFor }: Visitor) =>
     request<Response>('/leads/inbound', {
-      method: 'POST', headers: { ...SEND_JSON, ...headers }, body: JSON.stringify(lead), timeout: 5000, profile: 'response',
+      method: 'POST', headers: SEND_JSON, forwardedFor, body: JSON.stringify(lead), timeout: 5000, profile: 'response',
     }),
 
   /**
    * POST /newsletter/subscribe (app/api/newsletter/subscribe, the old same-site
    * address production's blog box posts to; story U1): the body as the visitor sent
-   * it (a string, unchanged), the relay's headers (lib/relayHeaders), the Response.
+   * it (a string, unchanged): the Response.
    */
-  newsletter: (body: string, headers: Record<string, string>) =>
+  newsletter: (body: string, { forwardedFor }: Visitor) =>
     request<Response>('/newsletter/subscribe', {
-      method: 'POST', headers: { ...SEND_JSON, ...headers }, body, cache: 'no-store', profile: 'response',
+      method: 'POST', headers: SEND_JSON, forwardedFor, body, cache: 'no-store', profile: 'response',
     }),
 
-  /** POST /payment/webhook (app/api/payment/result): the Response. */
-  paymentWebhook: (event: unknown) =>
-    request<Response>('/payment/webhook', { method: 'POST', headers: SEND_JSON, body: JSON.stringify(event), profile: 'response' }),
+  /** POST /payment/webhook (app/api/payment/result, which anybody can call): the Response. */
+  paymentWebhook: (event: unknown, { forwardedFor }: Visitor) =>
+    request<Response>('/payment/webhook', { method: 'POST', headers: SEND_JSON, forwardedFor, body: JSON.stringify(event), profile: 'response' }),
 };
 
 // ---- newsletter (story 11.2) ------------------------------------------------

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publicApi } from '@/lib/api/public';
-import { relayHeaders } from '@/lib/relayHeaders';
+import { visitorOf } from '@/lib/relayHeaders';
 
 /**
  * Contact form relay (story 12.2, requirement 4).
@@ -60,7 +60,7 @@ export async function POST(request) {
   try {
     leadRes = await publicApi.relay.inboundLead(
       { analytics: body.analytics && typeof body.analytics === 'object' && JSON.stringify(body.analytics).length < 8000 ? body.analytics : undefined, name, email, phone, topic: [reason, position].filter(Boolean).join(' · ') || 'Contact form', message },
-      relayHeaders(request),
+      visitorOf(request),
     );
   } catch (e) {
     console.warn('[api/contact] koott-b did not answer; the enquiry was not saved:', e?.code || e?.name || 'Error');

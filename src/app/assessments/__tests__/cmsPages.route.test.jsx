@@ -12,6 +12,7 @@ import BetterParentingPage, { generateMetadata as parentingMetadata } from '@/ap
 import BetterParentingIndex, { metadata as parentingIndexMetadata } from '@/app/better-parenting/page';
 import { createMockApi } from '../../../../e2e/support/mock/api.mjs';
 
+jest.mock('next/headers', () => ({ headers: async () => new Headers() }));
 jest.mock('next/navigation', () => ({
   ...jest.requireActual('next/navigation'),
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), prefetch: jest.fn() }),

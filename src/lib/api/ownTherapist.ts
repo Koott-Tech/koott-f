@@ -23,10 +23,13 @@ export const TIMEOUT_MS = 5000;
 
 const NOT_THEIRS = [401, 403, 404];
 
-const read = async (path: string, session: string): Promise<Record<string, any> | null | undefined> => {
+/** `forwardedFor`: the visitor's own X-Forwarded-For, so koott-b counts a wrong name against them alone. */
+type Visitor = { forwardedFor?: string | null };
+
+const read = async (path: string, session: string, { forwardedFor }: Visitor): Promise<Record<string, any> | null | undefined> => {
   try {
     const res = await request<Response>(path, {
-      profile: 'response', headers: forwardSession(session), cache: 'no-store', timeout: TIMEOUT_MS,
+      profile: 'response', headers: forwardSession(session), cache: 'no-store', timeout: TIMEOUT_MS, forwardedFor,
     });
     if (NOT_THEIRS.includes(res.status)) return null;
     return res.ok ? (await res.json())?.data?.psychologist || undefined : undefined;
@@ -35,13 +38,13 @@ const read = async (path: string, session: string): Promise<Record<string, any> 
   }
 };
 
-export async function ownTherapist(session: string | null, key: string): Promise<Record<string, any> | null | undefined> {
+export async function ownTherapist(session: string | null, key: string, visitor: Visitor = {}): Promise<Record<string, any> | null | undefined> {
   if (!session || !key) return null;
-  return read(`/clients/therapists/${encodeURIComponent(key)}`, session);
+  return read(`/clients/therapists/${encodeURIComponent(key)}`, session, visitor);
 }
 
 /** That therapist's full record (GET /public/psychologists/:id/details), with the same cookie; null or undefined when unread. */
-export async function ownTherapistDetails(session: string | null, id: string): Promise<Record<string, any> | null | undefined> {
+export async function ownTherapistDetails(session: string | null, id: string, visitor: Visitor = {}): Promise<Record<string, any> | null | undefined> {
   if (!session || !id) return null;
-  return read(`/public/psychologists/${encodeURIComponent(id)}/details`, session);
+  return read(`/public/psychologists/${encodeURIComponent(id)}/details`, session, visitor);
 }

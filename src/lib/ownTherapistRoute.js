@@ -1,7 +1,7 @@
 /**
  * Which page answers at /book/<slug> and /service-page/<slug> (story 2.4), used by src/proxy.js.
  *
- *   therapistPage(pathname, session) → { page, slug, show }
+ *   therapistPage(pathname, session, { forwardedFor }) → { page, slug, show }
  *     show: 'public'       the public page (its own 404 for a hidden or unknown name)
  *           'asked'        the same page, but koott-b was asked with this visitor's session
  *           'own'          their own, hidden therapist's private page (app/own-therapist)
@@ -49,12 +49,12 @@ export const forgetPublicSlugs = () => { kept = null; reading = false; };
 
 export const isTherapistPage = (pathname) => PAGE.test(pathname);
 
-export async function therapistPage(pathname, session) {
+export async function therapistPage(pathname, session, visitor) {
   const [, page, raw] = PAGE.exec(pathname);
   const slug = decodeURIComponent(raw).toLowerCase();
   const answer = (show) => ({ page, slug, show });
   if (!session || publicSlugs()?.has(slug)) return answer('public');
-  const own = await ownTherapist(session, slug);
+  const own = await ownTherapist(session, slug, visitor);
   if (own === undefined) return answer('unavailable');
   // Someone the site shows has the public page, also for their own clients (no list yet).
   return answer(own && own.shown_on_site !== true ? 'own' : 'asked');

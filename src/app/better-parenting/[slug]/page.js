@@ -6,6 +6,7 @@
  * preview is noindex). An unknown or unpublished slug answers 404. The HTML
  * does not depend on who is signed in (AD-5).
  */
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ServicePage } from '@/components/templates/ServicePage';
 import { servicePageFromCms } from '@/lib/servicePage/cmsAdapter';
@@ -19,16 +20,19 @@ export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const dynamicParams = true;
 
+/** Whom koott-b counts an unknown address against. */
+const visitor = async () => (await headers()).get('x-forwarded-for');
+
 export async function generateMetadata(props) {
   const [{ slug }, searchParams] = await Promise.all([props.params, props.searchParams]);
   const preview = isPreview(searchParams);
-  return cmsMetadata(SECTION, slug, await fetchCmsPage(SECTION, slug, { preview }), { preview });
+  return cmsMetadata(SECTION, slug, await fetchCmsPage(SECTION, slug, { preview, forwardedFor: await visitor() }), { preview });
 }
 
 export default async function BetterParentingPage(props) {
-  const [{ slug }, searchParams] = await Promise.all([props.params, props.searchParams]);
+  const [{ slug }, searchParams, forwardedFor] = await Promise.all([props.params, props.searchParams, visitor()]);
   const [row, data] = await Promise.all([
-    fetchCmsPage(SECTION, slug, { preview: isPreview(searchParams) }),
+    fetchCmsPage(SECTION, slug, { preview: isPreview(searchParams), forwardedFor }),
     getCmsPageData(SECTION),
   ]);
   if (!row) notFound();

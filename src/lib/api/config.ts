@@ -50,6 +50,49 @@ export function apiBase(): string {
   return internalApiBase() ?? publicApiBase();
 }
 
+/**
+ * How koott-b knows a call of the site's own server. It counts failed answers per address, and
+ * this server is one address: without these, junk names asked by one person would close koott-b
+ * to the whole site (story 2.4).
+ *   x-koott-relay         CONTACT_RELAY_SECRET, the same value in both apps
+ *   x-koott-relay-direct  1 when the call goes to API_INTERNAL_URL, so past koott-b's public proxies
+ *   X-Forwarded-For       as it arrived, only where one visitor's request is being answered. Left
+ *                         out it means "for nobody in particular": never an empty or made-up one.
+ */
+export const RELAY_HEADER = 'x-koott-relay';
+export const RELAY_DIRECT_HEADER = 'x-koott-relay-direct';
+/** koott-b asks for this many characters in production. */
+const RELAY_SECRET_MIN = 32;
+
+let relaySecretNoted = false;
+
+/** CONTACT_RELAY_SECRET, or null: unset, in the browser, or not to be sent in a header. */
+function relaySecret(): string | null {
+  if (typeof window !== 'undefined') return null;
+  const secret = (process.env.CONTACT_RELAY_SECRET || '').trim();
+  if (!secret) return null;
+  // Visible ASCII only: fetch refuses any other value, and its error, which is logged, repeats it.
+  const usable = /^[\x21-\x7e]+$/.test(secret);
+  if (!relaySecretNoted && process.env.NODE_ENV === 'production' && !(usable && secret.length >= RELAY_SECRET_MIN)) {
+    relaySecretNoted = true;
+    console.error(usable
+      ? `[api] CONTACT_RELAY_SECRET is shorter than ${RELAY_SECRET_MIN} characters. Set a longer one here and in koott-b.`
+      : '[api] CONTACT_RELAY_SECRET has a space, a line break or a special letter in it and is not used. koott-b then counts the whole site as one visitor.');
+  }
+  return usable ? secret : null;
+}
+
+/** Those headers for a server call, or {} (no secret, or the browser). */
+export function relayCallHeaders(forwardedFor?: string | null): Record<string, string> {
+  const secret = relaySecret();
+  if (!secret) return {};
+  return {
+    [RELAY_HEADER]: secret,
+    ...(internalApiBase() ? { [RELAY_DIRECT_HEADER]: '1' } : {}),
+    ...(forwardedFor ? { 'X-Forwarded-For': forwardedFor } : {}),
+  };
+}
+
 /** The API host without `/api` (for dns-prefetch / preconnect). */
 export function apiOrigin(): string {
   return publicApiBase().replace(/\/api$/, '');

@@ -2,9 +2,13 @@
 // Story 2.4: the private pages of a client's own, hidden therapist. Never indexed, a 404 only
 // when koott-b said so, and an error (never a 404) when it could not say. Everyone is made up.
 const mockOwn = jest.fn();
-jest.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'asha' }) }) }));
+const mockDetails = jest.fn(async () => null);
+jest.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => ({ value: 'asha' }) }),
+  headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.9, 10.0.0.2' }),
+}));
 jest.mock('next/navigation', () => ({ notFound: () => { throw new Error('404'); } }));
-jest.mock('../../lib/api/ownTherapist', () => ({ ownTherapist: (...a) => mockOwn(...a), ownTherapistDetails: async () => null }));
+jest.mock('../../lib/api/ownTherapist', () => ({ ownTherapist: (...a) => mockOwn(...a), ownTherapistDetails: (...a) => mockDetails(...a) }));
 jest.mock('../../components/features/booking/BookingFlow', () => function BookingFlow() { return null; });
 jest.mock('../../components/features/profile/ServicePageClient', () => function ServicePageClient() { return null; });
 
@@ -26,4 +30,14 @@ test.each([['the profile', profile.default], ['booking', booking.default]])('%s:
   await expect(Page(props())).rejects.toThrow(/could not say/);
   mockOwn.mockResolvedValue({ id: 't7' });
   await expect(Page(props())).resolves.toBeTruthy();
+});
+
+test('koott-b is told which visitor is asking', async () => {
+  const visitor = { forwardedFor: '203.0.113.9, 10.0.0.2' };
+  mockOwn.mockClear();
+  mockOwn.mockResolvedValue({ id: 't7' });
+  await booking.default(props());
+  await profile.default(props());
+  expect(mockOwn.mock.calls.map(([, key, who]) => [key, who])).toEqual([['devika-raman', visitor], ['devika-raman', visitor]]);
+  expect(mockDetails).toHaveBeenLastCalledWith('asha', 't7', visitor);
 });

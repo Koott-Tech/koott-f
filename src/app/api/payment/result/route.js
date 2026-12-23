@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publicApi } from '@/lib/api/public';
+import { visitorOf } from '@/lib/relayHeaders';
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export async function POST(req) {
       console.log('🔍 Razorpay Webhook event:', body?.event, body?.payload?.payment?.entity?.id);
 
       // Forward to backend for processing
-      const backendResponse = await publicApi.relay.paymentWebhook(body);
+      const backendResponse = await publicApi.relay.paymentWebhook(body, visitorOf(req));
       
       if (backendResponse.ok) {
         console.log('✅ Backend webhook processing successful');

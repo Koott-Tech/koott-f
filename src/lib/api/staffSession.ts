@@ -14,8 +14,9 @@
  *   403 (a token koott-b cannot read)                 → ended
  *   503 (Supabase down), any other answer, no answer
  *   within TIMEOUT_MS                                 → unknown (the page is not sent)
- * No retry and no cache: one call per request (koott-b counts a failed read against
- * the Next server's address, which every visitor shares).
+ * No retry and no cache: one call per request. `forwardedFor` is the visitor's own
+ * X-Forwarded-For: koott-b then counts a failed read against them, not against the
+ * Next server's address, which every visitor shares.
  */
 
 import { request } from './request';
@@ -29,13 +30,14 @@ export type SessionRole =
 /** How long a staff page waits for koott-b before it is refused as unavailable. */
 export const TIMEOUT_MS = 5000;
 
-export async function sessionRole(session: string): Promise<SessionRole> {
+export async function sessionRole(session: string, { forwardedFor }: { forwardedFor?: string | null } = {}): Promise<SessionRole> {
   let res: Response;
   try {
     res = await request<Response>('/auth/profile', {
       profile: 'response',
       headers: forwardSession(session),
       cache: 'no-store',
+      forwardedFor,
       timeout: TIMEOUT_MS,
     });
   } catch {

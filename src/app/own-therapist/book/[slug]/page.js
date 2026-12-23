@@ -7,7 +7,7 @@
  * purpose: it would send a 200 before koott-b has answered.
  */
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import BookingFlow from '@/components/features/booking/BookingFlow';
 import { ownTherapist } from '@/lib/api/ownTherapist';
@@ -17,8 +17,8 @@ export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
 
 export default async function OwnTherapistBooking({ params, searchParams }) {
-  const [{ slug }, query, jar] = await Promise.all([params, searchParams, cookies()]);
-  const therapist = await ownTherapist(requestSession(jar), decodeURIComponent(slug));
+  const [{ slug }, query, jar, asked] = await Promise.all([params, searchParams, cookies(), headers()]);
+  const therapist = await ownTherapist(requestSession(jar), decodeURIComponent(slug), { forwardedFor: asked.get('x-forwarded-for') });
   // koott-b answered the proxy a moment ago and cannot now: the site's error screen, not a 404.
   if (therapist === undefined) throw new Error('koott-b could not say whose therapist this is');
   if (!therapist) notFound();

@@ -408,3 +408,14 @@ describe('staffGate and its parts', () => {
     expect(staffDestination('client', { next: null, origin })).toBeNull();
   });
 });
+
+describe('koott-b is told who is asking (story 2.4)', () => {
+  const XFF = '198.51.100.66, 203.0.113.9';
+  it.each(['/finance', '/book/devika-raman'])('%s: the visitor\'s own X-Forwarded-For goes along; their x-koott-relay does not', async (path) => {
+    process.env.CONTACT_RELAY_SECRET = 'relay-s3cret';
+    koottB([404, {}]);
+    await proxy(get(path, { cookie: 'koott_session=s', headers: { 'x-forwarded-for': XFF, 'x-koott-relay': 'guess' } }));
+    const { headers } = calls.find((c) => /auth\/profile|clients\/therapists/.test(c.url)).init;
+    expect(headers).toEqual({ Cookie: 'koott_session=s', 'x-koott-relay': 'relay-s3cret', 'x-koott-relay-direct': '1', 'X-Forwarded-For': XFF });
+  });
+});

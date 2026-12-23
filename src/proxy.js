@@ -32,6 +32,7 @@ import { NextResponse } from 'next/server';
 import { requestSession } from '@/lib/api/session';
 import { sessionRole } from '@/lib/api/staffSession';
 import { isTherapistPage, therapistPage } from '@/lib/ownTherapistRoute';
+import { visitorOf } from '@/lib/relayHeaders';
 import { UNAVAILABLE_TEXT, staffGate } from '@/lib/staffGate';
 import { staffPortalOf } from '@/lib/staffRoles';
 import { UNAVAILABLE_PAGE } from '@/lib/unavailablePage';
@@ -46,7 +47,7 @@ function decodes(pathname) {
 
 /** A therapist's page (lib/ownTherapistRoute): nothing said with a session in hand may be kept. */
 async function answerTherapistPage(request) {
-  const { page, slug, show } = await therapistPage(request.nextUrl.pathname, requestSession(request.cookies));
+  const { page, slug, show } = await therapistPage(request.nextUrl.pathname, requestSession(request.cookies), visitorOf(request));
   if (show === 'unavailable') {
     return new NextResponse(UNAVAILABLE_PAGE, {
       status: 503,
@@ -84,7 +85,7 @@ export async function proxy(request) {
   // An open page under a portal prefix (/marketing/login): nothing to check, koott-b not asked.
   if (!staffPortalOf(pathname)) return NextResponse.next();
   const session = requestSession(request.cookies);
-  const check = session ? await sessionRole(session) : { status: 'none' };
+  const check = session ? await sessionRole(session, visitorOf(request)) : { status: 'none' };
   const decision = staffGate({ pathname, search, origin, check });
 
   if (decision.action === 'pass') return NextResponse.next();

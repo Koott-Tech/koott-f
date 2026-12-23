@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { publicApi } from "@/lib/api/public";
-import { relayHeaders } from "@/lib/relayHeaders";
+import { visitorOf } from "@/lib/relayHeaders";
 
 /**
  * Workshop registration relay to koott-b POST /api/events/workshop-register.
@@ -16,7 +16,7 @@ import { relayHeaders } from "@/lib/relayHeaders";
 export async function POST(request) {
   try {
     const body = await request.json();
-    const response = await publicApi.events.register(body, relayHeaders(request));
+    const response = await publicApi.events.register(body, visitorOf(request));
 
     let payload = null;
     try {
