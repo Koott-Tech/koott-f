@@ -284,6 +284,33 @@ test('while the reset runs nothing closes the form; koott-b is busy: its words, 
   nothingOdd(api);
 });
 
+for (const way of ['typed', 'by script']) {
+  test(`a link opened where /login is already open (${way}): Back during a slow answer keeps the form and its result`, async ({ page, baseURL }) => {
+    const { api } = await startJourney(page, { baseURL, overrides: { [RESET]: done } });
+    let answer;
+    const held = new Promise((r) => { answer = r; });
+    await page.route('**/api/auth/reset-password', async (route) => { await held; await route.fallback(); });
+    await page.goto('/faq');
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: 'Enter your WhatsApp number' })).toBeVisible();
+    if (way === 'typed') await page.goto(`/login#reset=${TOKEN}`);
+    else await page.evaluate((token) => { window.location.hash = `reset=${token}`; }, TOKEN);
+    await save(page);
+    await expect(button(page, 'Resetting…')).toBeVisible();
+    for (let i = 0; i < 3; i += 1) {
+      await page.goBack();
+      await page.waitForTimeout(300);
+      await expect(page).toHaveURL(`${baseURL}/login`);
+      await expect(newPassword(page)).toHaveValue(PASSWORD);
+    }
+    answer();
+    await expect(panel(page).getByRole('status')).toHaveText('Password reset successfully! You can now log in.');
+    await expect(emailSignIn(page)).toBeVisible();
+    expect(sent(api)).toHaveLength(1);
+    nothingOdd(api);
+  });
+}
+
 for (const width of [390, 1280]) {
   test(`a reload loses the link: one line asks for it again, until the form is closed @ ${width}`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width, height: 844 });
