@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RiAddLine, RiDeleteBinLine } from '@remixicon/react';
 import { Button } from '@/components/board/base/buttons/button';
 import { IconButton } from '@/components/board/base/buttons/icon-button';
@@ -47,7 +47,7 @@ const COUNTRY_OPTIONS = [{ value: 'custom', label: 'Custom' }, ...COUNTRY_CODES.
 const BLANK_SCHEDULE = { date: '', time: '' };
 const BLANK_RECORD = { date: '', time: '', status: 'completed' };
 
-function ManualFields({ form, recordOnly, setUploading }) {
+function ManualFields({ form, recordOnly, setUploading, onExistingClient }) {
   const v = form.values;
   const e = form.errors;
   const { options: therapists } = useTherapistList();
@@ -98,6 +98,7 @@ function ManualFields({ form, recordOnly, setUploading }) {
             const k = [...keys][0];
             if (!k) return;
             setTaken(null);
+            if (k === 'existing') onExistingClient();
             form.setValues({ client_mode: String(k), client_id: '' });
           }}
         >
@@ -121,6 +122,7 @@ function ManualFields({ form, recordOnly, setUploading }) {
                   aria-label={`Use ${c.label}`}
                   onClick={() => {
                     setTaken(c);
+                    onExistingClient();
                     form.setValues({ client_mode: 'existing', client_id: c.id });
                   }}
                 >
@@ -167,7 +169,9 @@ function ManualFields({ form, recordOnly, setUploading }) {
               />
             </div>
             <Hint>
-              A client account is created with a generated login password.{recordOnly ? ' No message is sent to them.' : ''}
+              {recordOnly
+                ? 'A client account is created. No message is sent to them. They use “Forgot password” to sign in.'
+                : 'A client account is created with a generated login password.'}
             </Hint>
           </>
         ) : (
@@ -450,8 +454,16 @@ function ManualFields({ form, recordOnly, setUploading }) {
 export default function ManualBookingForm({ isOpen, recordOnly = false, onClose, actions }) {
   const [uploading, setUploading] = useState(false);
   const initialValues = useMemo(() => manualInitialValues(), []);
-  // A client made by an earlier try whose booking then failed: reuse it.
-  const createdClients = useRef(new Map()); // email → client id
+  // Clients made by an earlier try whose booking then failed: reused, not made again. New booking
+  // knows them by email. Add record by all it sent for them, so other details are another client,
+  // and it forgets them when an existing client is chosen and when the form closes.
+  const createdClients = useRef(new Map()); // email, or the whole body → client id
+  const forgetClients = () => {
+    if (recordOnly) createdClients.current.clear();
+  };
+  useEffect(() => {
+    if (recordOnly && !isOpen) createdClients.current.clear();
+  }, [recordOnly, isOpen]);
   /* One request_key per opened form (stories 12.1 and 5.3): every submit and retry of
      this form sends the same one, to whichever of the four calls, so koott-b saves it
      once; a new one when the form opens again and after a success. */
@@ -477,15 +489,16 @@ export default function ManualBookingForm({ isOpen, recordOnly = false, onClose,
     const path = manualPath(v, { recordOnly });
     let clientId = v.client_id;
     if (v.client_mode === 'new') {
-      const email = v.new_email.trim().toLowerCase();
-      clientId = createdClients.current.get(email);
+      const body = newClientBody(v, generatePassword(), { recordOnly });
+      const who = recordOnly ? JSON.stringify(body) : body.email;
+      clientId = createdClients.current.get(who);
       if (!clientId) {
-        const res = await adminApi.createUser(newClientBody(v, generatePassword(), { recordOnly }));
+        const res = await adminApi.createUser(body);
         if (!res?.success) throw new Error(res?.message || 'Couldn’t create the client.');
         // The client profile's id, not the user's (the server can look up either).
         clientId = res.data?.user?.profile?.id || res.data?.user?.id;
         if (!clientId) throw new Error('The client was created but its id didn’t come back. Find them under Existing client.');
-        createdClients.current.set(email, clientId);
+        createdClients.current.set(who, clientId);
       }
     }
 
@@ -525,7 +538,7 @@ export default function ManualBookingForm({ isOpen, recordOnly = false, onClose,
       isSubmitDisabled={uploading}
       submitDisabledLabel="Uploading…"
     >
-      {(form) => <ManualFields form={form} recordOnly={recordOnly} setUploading={setUploading} />}
+      {(form) => <ManualFields form={form} recordOnly={recordOnly} setUploading={setUploading} onExistingClient={forgetClients} />}
     </FormDrawer>
   );
 }

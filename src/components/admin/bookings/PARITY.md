@@ -149,8 +149,9 @@ Changes in the move:
   cached; the therapist list is shared and cached.
 - **Edit loads the full booking** before it can save, so fields the table
   row doesn't carry aren't sent back empty.
-- **New client password.** As before, the form has no password field: one is
-  generated (14 characters, meets the policy).
+- **New client password.** As before, the form has no password field: New booking
+  generates one (14 characters, meets the policy). Add record sends none: koott-b
+  makes one that nobody is told, and the client uses "Forgot password".
 - **Uploads** (payment screenshots, completion attachments) use
   `adminApi.uploadImage`, with the old types and the 15 MB limit.
 - **Operations' daily tools** (story 5.3). Add record can make a new client in the

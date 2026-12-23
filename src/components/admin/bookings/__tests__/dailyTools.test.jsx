@@ -219,13 +219,17 @@ describe('Edit booking: a couple package', () => {
 });
 
 describe('Add record for a new client', () => {
-  const fill = async ({ recordOnly = true } = {}) => {
-    show(ManualBookingForm, null, { recordOnly });
+  const fillClient = () => {
     fireEvent.click(screen.getByRole('radio', { name: 'New client' }));
     type(/^First name/, 'Test');
     type(/^Last name/, 'Person');
     type(/^Email/, 'New.Person@Example.test');
     type(/^Phone/, '9000000001');
+  };
+  const fill = async ({ recordOnly = true } = {}) => {
+    const view = show(ManualBookingForm, null, { recordOnly });
+    fillClient();
+    return view;
   };
   const users = () => writes().filter((r) => r.path === '/admin/users');
 
@@ -274,6 +278,59 @@ describe('Add record for a new client', () => {
     expect(writes().map((r) => r.path)).toEqual(['/admin/users', '/admin/bookings/record-only', '/admin/bookings/record-only']);
     expect(writes()[2].body.client_id).toBe('c-9');
     expect(writes()[2].body.request_key).toBe(writes()[1].body.request_key);
+  });
+
+  /** The form filled in, its record refused once the client was made. */
+  const refusedAfterClient = async (more) => {
+    const view = await fill(more);
+    type('Therapist', 't-1');
+    type(/^Amount/, '1500');
+    type('Session date', '2026-01-05');
+    fireEvent.click(await screen.findByRole('button', { name: '10:00 AM' }));
+    refusal = { path: '/admin/bookings/record-only', status: 409, message: 'This overlaps another booking.' };
+    press('Add record');
+    await screen.findByText('This overlaps another booking.');
+    expect(users()).toHaveLength(1);
+    return view;
+  };
+
+  test('no password goes with the client, and the form says how they sign in', async () => {
+    await refusedAfterClient();
+    expect(users()[0].body).not.toHaveProperty('password');
+    expect(screen.getByText('A client account is created. No message is sent to them. They use “Forgot password” to sign in.')).toBeInTheDocument();
+  });
+
+  test.each([
+    ['first name', /^First name/, 'Other'],
+    ['email', /^Email/, 'other@example.test'],
+    ['phone', /^Phone/, '9000000002'],
+  ])('another %s after the record was refused: another client is asked for', async (_what, field, value) => {
+    await refusedAfterClient();
+    type(field, value);
+    press('Add record');
+    await waitFor(() => expect(users()).toHaveLength(2));
+  });
+
+  test('"Existing client" chosen after the record was refused: the made client is forgotten', async () => {
+    await refusedAfterClient();
+    fireEvent.click(screen.getByRole('radio', { name: 'Existing client' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'New client' }));
+    press('Add record');
+    await waitFor(() => expect(users()).toHaveLength(2));
+  });
+
+  test('the form closed after the record was refused: the made client is forgotten', async () => {
+    const view = await refusedAfterClient();
+    const form = (isOpen) => <ManualBookingForm isOpen={isOpen} booking={null} onClose={jest.fn()} actions={actions} recordOnly />;
+    view.rerender(form(false));
+    view.rerender(form(true));
+    fillClient();
+    type('Therapist', 't-1');
+    type(/^Amount/, '1500');
+    type('Session date', '2026-01-05');
+    fireEvent.click(await screen.findByRole('button', { name: '10:00 AM' }));
+    press('Add record');
+    await waitFor(() => expect(users()).toHaveLength(2));
   });
 
   test('New booking leaves the phone rule out: two people may share one', async () => {

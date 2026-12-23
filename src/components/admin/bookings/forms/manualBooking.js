@@ -283,12 +283,13 @@ export function existingClients(error) {
 /**
  * POST /admin/users body for a new client. A record's client is never a second one: koott-b
  * then also refuses a phone in use (an email in use it always refuses). New booking leaves
- * that out, as two people may share a phone.
+ * that out, as two people may share a phone. A record sends no password: koott-b makes one
+ * that nobody is told, and the client signs in with "Forgot password".
  */
 export function newClientBody(v, password, { recordOnly = false } = {}) {
   return {
     email: v.new_email.trim().toLowerCase(),
-    password,
+    ...(recordOnly ? {} : { password }),
     first_name: v.new_first_name,
     last_name: v.new_last_name || '',
     phone_number: normalizeCountryCode(v.new_country_code) + v.new_phone,

@@ -105,6 +105,8 @@ test('Add record for a new client, its source line, and a couple package in Edit
   const [refused, made] = api.find('POST', '/admin/users');
   expect(refused.body).toMatchObject({ refuse_known_phone: true, email: 'meera@e2e.test' });
   expect(made.body.phone_number).toMatch(/9000000001$/);
+  // koott-b makes the password; the client uses "Forgot password".
+  expect(made.body).not.toHaveProperty('password');
   const [record] = api.find('POST', '/admin/bookings/record-only');
   expect(record.body).toMatchObject({ client_id: 'c-new', scheduled_date: ymd(yesterday), scheduled_time: '10:00', request_key: expect.any(String) });
 
