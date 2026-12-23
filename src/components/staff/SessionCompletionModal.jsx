@@ -6,7 +6,7 @@ import { psychologistApi } from "@/lib/api/staff";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import {
   EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
-  completionAnswers, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails,
+  completionAnswers, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails, shownAs,
 } from "@/lib/sessionCompletionAnswers";
 import { buildReport } from "@/lib/sessionReport";
 import CompletionQuestions, { FieldError, FieldLabel, PrefillNote, TextBox } from "./CompletionQuestions";
@@ -143,7 +143,8 @@ function CompletionWindow({
   // What the therapist answered, or emptied again: the pre-fill leaves these alone, and a tap
   // beside the window does not close it over them (the form is long, a stray tap is easy).
   const typed = useRef(new Set());
-  // The details as the pre-fill gave them, also where the typed ones stayed.
+  // What the form was filled in with, as it is stored; and of it, the details koott-b may replace.
+  const filledIn = useRef({});
   const prefilled = useRef(null);
   const handleTapOutside = () => {
     if (isSubmitting || (askQuestions && typed.current.size > 0)) return;
@@ -169,11 +170,12 @@ function CompletionWindow({
       .then((data) => {
         if (!open) return;
         const answers = prefillAnswers(data, { couple, sessionId });
-        const details = prefilledDetails(data);
-        if (Object.keys(details).length) prefilled.current = details;
         const kept = new Set(typed.current);
+        const details = prefilledDetails(data, { typed: kept });
+        if (Object.keys(details).length) prefilled.current = details;
         const filled = Object.fromEntries(Object.entries(answers).filter(([field]) => !kept.has(field)));
-        setFormData((prev) => ({ ...prev, ...filled }));
+        filledIn.current = filled;
+        setFormData((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(filled).map(([field, v]) => [field, shownAs(field, v)])) }));
         setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([field]) => !(field in filled))));
         setNote(prefillNote({ data, answers, typed: kept, couple }));
       })
@@ -203,7 +205,7 @@ function CompletionWindow({
         ...formData,
         ...(askQuestions && {
           answers: {
-            ...completionAnswers(formData, { couple }),
+            ...completionAnswers(formData, { couple, filled: filledIn.current }),
             ...(prefilled.current && { prefilled: prefilled.current }),
           },
         }),

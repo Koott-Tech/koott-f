@@ -8,10 +8,13 @@
  *   isCoupleSession(session)        two people came, so the partner's details are asked too
  *   missingAnswers(values, opts)    { field: message } for the therapist's required answers,
  *                                   in the order of the form
- *   completionAnswers(values, opts) what is sent: known fields only, trimmed, none empty
- *   prefillAnswers(data, opts)      GET …/completion-prefill → the values it can fill in
+ *   completionAnswers(values, opts) what is sent: known fields only, none empty; trimmed, but
+ *                                   one that was filled in and left alone goes as it came
+ *   prefillAnswers(data, opts)      GET …/completion-prefill → the values it can fill in, as
+ *                                   they are stored
+ *   shownAs(field, stored)          what the form shows for a stored value
  *   prefillNote(...)                what the form says about it
- *   prefilledDetails(data)          the details as the pre-fill gave them, sent along as `prefilled`
+ *   prefilledDetails(data, opts)    the details as the pre-fill gave them, sent along as `prefilled`
  *   detailsKeptNote(names, opts)    the sentence for the completion's `details_kept`
  *   withStoredChoice(options, v)    the choices, plus a stored value that is not one of them
  */
@@ -78,39 +81,51 @@ export function missingAnswers(values, { couple = false } = {}) {
   return missing;
 }
 
-/** An empty answer is left out: sent as '' it could blank one that is already stored. */
-export function completionAnswers(values, { couple = false } = {}) {
-  const out = {};
-  for (const field of ['client_status', ...detailFields(couple), ...INTAKE_FIELDS, 'message_to_operations']) {
-    const answer = textOf(values?.[field]);
-    if (answer) out[field] = answer;
-  }
-  return out;
-}
-
 const CHOICES = Object.fromEntries([
   ...INTAKE_QUESTIONS.filter((q) => q.options).map((q) => [q.field, q.options]),
   ...['client', 'partner'].flatMap((p) => PERSON_QUESTIONS.filter((q) => q.options).map((q) => [`${p}_${q.name}`, q.options])),
 ]);
 
-/** A stored value as the form's own choice where only the case differs ("female"). */
-function asChoice(field, value) {
-  const text = textOf(value);
-  return CHOICES[field]?.find((o) => o.toLowerCase() === text.toLowerCase()) ?? text;
+/** A stored value as the form shows it: a choice in the form's spelling where only the case differs ("female"), a text as it is. */
+export function shownAs(field, stored) {
+  const text = String(stored);
+  return CHOICES[field]?.find((o) => o.toLowerCase() === text.trim().toLowerCase()) ?? text;
 }
 
 /**
- * The values the pre-fill can put in the form; never the summary, the messages or the
- * private notes, which are about this session. Throws on an answer without data (an old API,
- * a half answer) or that names another session than `sessionId`, so that it counts as not
- * loaded and not as "nothing stored". (previous.session_id is the earlier session.)
+ * What is sent for a field. A value of `filled` that was left alone goes back exactly as it
+ * came, not in the form's spelling: tidied, it would look like a change to koott-b.
+ */
+const sentAs = (field, value, filled) => (
+  field in filled && value === shownAs(field, filled[field]) ? filled[field] : textOf(value)
+);
+
+/**
+ * An empty answer is left out: sent as '' it could blank one that is already stored.
+ * `filled`: the stored values the form was filled in with.
+ */
+export function completionAnswers(values, { couple = false, filled = {} } = {}) {
+  const out = {};
+  for (const field of ['client_status', ...detailFields(couple), ...INTAKE_FIELDS, 'message_to_operations']) {
+    const answer = sentAs(field, values?.[field], filled);
+    if (answer) out[field] = answer;
+  }
+  return out;
+}
+
+/**
+ * The values the pre-fill can put in the form, as they are stored; never the summary, the
+ * messages or the private notes, which are about this session. Throws on an answer without
+ * data (an old API, a half answer) or that does not name `sessionId` as its session, so that
+ * it counts as not loaded and not as "nothing stored". (previous.session_id is the earlier
+ * session.)
  */
 export function prefillAnswers(data, { couple = false, sessionId } = {}) {
   if (!data || typeof data !== 'object' || !('client' in data) || !('previous' in data)) throw new Error('No pre-fill in the answer');
   const { client, previous, session_id: answeredFor } = data;
-  if (answeredFor && sessionId && String(answeredFor) !== String(sessionId)) throw new Error('The pre-fill is for another session');
+  if (!answeredFor || String(answeredFor) !== String(sessionId)) throw new Error('The pre-fill is not for this session');
   const answers = {};
-  const put = (field, value) => { const v = asChoice(field, value); if (v) answers[field] = v; };
+  const put = (field, value) => { if (textOf(value)) answers[field] = value; };
   // client_sex ← client.sex; partner_sex ← client.partner_sex
   for (const field of detailFields(couple)) put(field, client?.[field.replace(/^client_/, '')]);
   if (previous) {
@@ -123,20 +138,24 @@ export function prefillAnswers(data, { couple = false, sessionId } = {}) {
 /**
  * The client's and partner's details exactly as the pre-fill gave them, under the names a
  * completion sends them by; none that is empty, never an intake answer. koott-b replaces a
- * stored detail only while it still equals this one.
+ * stored detail only while it still equals this one. So a detail the therapist had already
+ * `typed` is left out: what was stored for it never stood in the form, and koott-b keeps it
+ * and says so.
  */
-export function prefilledDetails(data) {
+export function prefilledDetails(data, { typed = new Set() } = {}) {
   const given = data?.client ?? {};
   return Object.fromEntries(
     ['sex', 'pronouns', 'age', 'age_group', 'location', 'partner_sex', 'partner_age_group', 'partner_location']
       .filter((name) => textOf(given[name]))
-      .map((name) => [name.startsWith('partner_') ? name : `client_${name}`, given[name]]),
+      .map((name) => [name.startsWith('partner_') ? name : `client_${name}`, given[name]])
+      .filter(([field]) => !typed.has(field)),
   );
 }
 
 /**
  * After a completion: the details (`details_kept`, names only) that were sent but not saved
- * because the stored one stayed. One sentence with the form's own labels, or ''.
+ * because the stored one stayed. One sentence with the form's own labels, or ''. A detail
+ * that was filled in and left alone can be among them, so it does not say "you entered".
  */
 export function detailsKeptNote(kept, { couple = false } = {}) {
   if (!Array.isArray(kept)) return '';
@@ -145,7 +164,7 @@ export function detailsKeptNote(kept, { couple = false } = {}) {
     .map((q) => (heading ? `${q.label} (${heading})` : q.label)));
   if (!labels.length) return '';
   const named = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels[0];
-  return `The client record kept the ${named} it already had, not the ${labels.length > 1 ? 'ones' : 'one'} you entered.`;
+  return `The client record kept the ${named} it already had, not the ${labels.length > 1 ? 'ones' : 'one'} in the form.`;
 }
 
 /** "4 Jan 2027", the day in India (a completion's time is stored in UTC); '' when unreadable. */

@@ -2,7 +2,7 @@
 // pre-fill puts in and says. People are made up.
 import {
   AGE_GROUPS, AWARENESS_LEVELS, CLIENT_STATUSES, CONCERN_DURATIONS, EMPTY_ANSWERS, INTAKE_QUESTIONS, TRIED_BEFORE,
-  completionAnswers, detailsKeptNote, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails, withStoredChoice,
+  completionAnswers, detailsKeptNote, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails, shownAs, withStoredChoice,
 } from '@/lib/sessionCompletionAnswers';
 
 const INTAKE = {
@@ -14,8 +14,9 @@ const CLIENT = {
   sex: 'Female', pronouns: null, age: null, age_group: '25-34', location: 'Kochi',
   partner_sex: 'Male', partner_age_group: '35-44', partner_location: 'Thrissur',
 };
-const FOLLOW_UP = { client: CLIENT, previous: { session_id: 's0', date: '2027-01-04', intake: INTAKE } };
-const noteOf = (data, opts = {}) => prefillNote({ data, answers: prefillAnswers(data, opts), ...opts });
+const FOLLOW_UP = { session_id: 's1', client: CLIENT, previous: { session_id: 's0', date: '2027-01-04', intake: INTAKE } };
+const filledBy = (data, opts) => prefillAnswers({ session_id: 's1', ...data }, { sessionId: 's1', ...opts });
+const noteOf = (data, opts = {}) => prefillNote({ data, answers: filledBy(data, opts), ...opts });
 
 test('the choices are production’s, letter for letter (they go to the sheet)', () => {
   expect(CLIENT_STATUSES).toEqual(['New', 'Follow up', 'Resumed after a pause']);
@@ -54,6 +55,14 @@ describe('what is sent', () => {
     const sent = completionAnswers({ ...EMPTY_ANSWERS, condition: '  Stress ', therapy_trigger: '  ', client_age: '31', summary_notes: 'private' });
     expect(sent).toEqual({ condition: 'Stress' });
   });
+  test('a value that was filled in and left alone goes exactly as it came; a changed one is trimmed', () => {
+    const filled = { client_sex: 'female', client_location: ' Kochi ', client_age_group: '25-34', condition: 'Stress\n' };
+    const shown = Object.fromEntries(Object.entries(filled).map(([f, v]) => [f, shownAs(f, v)]));
+    expect(shown.client_sex).toBe('Female');
+    expect(completionAnswers(shown, { filled })).toEqual(filled);
+    expect(completionAnswers({ ...shown, client_sex: 'Male', client_location: ' Thrissur ', condition: '' }, { filled }))
+      .toEqual({ client_sex: 'Male', client_location: 'Thrissur', client_age_group: '25-34' });
+  });
   test('the partner’s details only in a couple session', () => {
     const values = { partner_sex: 'Male', client_sex: 'Female' };
     expect(completionAnswers(values)).toEqual({ client_sex: 'Female' });
@@ -63,30 +72,31 @@ describe('what is sent', () => {
 
 describe('the pre-fill', () => {
   test('a follow-up: details, "Follow up" and the last intake; nothing about this session', () => {
-    expect(prefillAnswers(FOLLOW_UP)).toEqual({
+    expect(filledBy(FOLLOW_UP)).toEqual({
       client_age_group: '25-34', client_sex: 'Female', client_location: 'Kochi', client_status: 'Follow up', ...INTAKE,
     });
-    expect(prefillAnswers(FOLLOW_UP, { couple: true })).toMatchObject({ partner_sex: 'Male', partner_age_group: '35-44', partner_location: 'Thrissur' });
+    expect(filledBy(FOLLOW_UP, { couple: true })).toMatchObject({ partner_sex: 'Male', partner_age_group: '35-44', partner_location: 'Thrissur' });
     const extra = { ...FOLLOW_UP, previous: { ...FOLLOW_UP.previous, summary: 'x', intake: { ...INTAKE, message_to_operations: 'x', summary_notes: 'x' } } };
-    expect(prefillAnswers(extra)).toEqual(prefillAnswers(FOLLOW_UP));
+    expect(filledBy(extra)).toEqual(filledBy(FOLLOW_UP));
   });
   test('a first session: no status, no intake', () => {
-    expect(prefillAnswers({ client: { ...CLIENT, sex: null }, previous: null })).toEqual({ client_age_group: '25-34', client_location: 'Kochi' });
-    expect(prefillAnswers({ client: null, previous: null })).toEqual({});
+    expect(filledBy({ client: { ...CLIENT, sex: null }, previous: null })).toEqual({ client_age_group: '25-34', client_location: 'Kochi' });
+    expect(filledBy({ client: null, previous: null })).toEqual({});
   });
   test('a stored value takes the form’s own spelling, and one that is no choice is kept and shown', () => {
-    expect(prefillAnswers({ client: { sex: 'female' }, previous: null })).toEqual({ client_sex: 'Female' });
-    expect(prefillAnswers({ client: { sex: 'Prefer not to say' }, previous: null })).toEqual({ client_sex: 'Prefer not to say' });
+    expect(shownAs('client_sex', 'female ')).toBe('Female');
+    expect(shownAs('client_sex', 'Prefer not to say')).toBe('Prefer not to say');
+    expect(shownAs('client_location', ' kochi')).toBe(' kochi'); // a text as it is
     expect(withStoredChoice(['Male', 'Female'], 'Prefer not to say')).toEqual(['Male', 'Female', 'Prefer not to say']);
     expect(withStoredChoice(['Male', 'Female'], 'Male')).toEqual(['Male', 'Female']);
   });
-  test('an answer that names another session is a failure; one that names this one, or none, is used', () => {
+  test('an answer that names another session, or none, is a failure', () => {
     // previous.session_id ('s0') is the earlier session, never compared.
-    for (const session_id of ['s1', undefined, null]) expect(prefillAnswers({ ...FOLLOW_UP, session_id }, { sessionId: 's1' })).toEqual(prefillAnswers(FOLLOW_UP));
-    expect(() => prefillAnswers({ ...FOLLOW_UP, session_id: 's2' }, { sessionId: 's1' })).toThrow();
+    expect(prefillAnswers(FOLLOW_UP, { sessionId: 's1' })).toMatchObject(INTAKE);
+    for (const session_id of ['s2', undefined, null, '']) expect(() => prefillAnswers({ ...FOLLOW_UP, session_id }, { sessionId: 's1' })).toThrow();
   });
   test.each([[null], [undefined], [{}], [[]], ['']])('an answer without data (%j) is a failure, not "nothing stored"', (data) => {
-    expect(() => prefillAnswers(data)).toThrow();
+    expect(() => prefillAnswers(data, { sessionId: 's1' })).toThrow();
   });
 });
 
@@ -127,15 +137,19 @@ describe('details koott-b may replace', () => {
       .toEqual({ client_sex: 'female', client_pronouns: 'she/her', client_age: 31, client_age_group: '25-34', client_location: ' Kochi ', partner_age_group: '35-44' });
     expect(prefilledDetails({ client: null, previous: null })).toEqual({});
   });
+  test('one typed before the pre-fill came is not in it: the stored one never stood in the form', () => {
+    expect(prefilledDetails(FOLLOW_UP, { typed: new Set(['client_location', 'partner_sex', 'condition']) }))
+      .toEqual({ client_sex: 'Female', client_age_group: '25-34', partner_age_group: '35-44', partner_location: 'Thrissur' });
+  });
   test('a detail emptied by hand is left out of what is sent, and prefilled still names it', () => {
-    const values = { ...EMPTY_ANSWERS, ...prefillAnswers(FOLLOW_UP), client_location: '' };
+    const values = { ...EMPTY_ANSWERS, ...filledBy(FOLLOW_UP), client_location: '' };
     expect(completionAnswers(values)).not.toHaveProperty('client_location');
     expect(prefilledDetails(FOLLOW_UP)).toMatchObject({ client_location: 'Kochi' });
   });
   test('the sentence names the details that stayed by their labels', () => {
-    expect(detailsKeptNote(['client_location'])).toBe('The client record kept the Location it already had, not the one you entered.');
-    expect(detailsKeptNote(['client_location', 'client_age_group', 'client_sex'])).toBe('The client record kept the Age Group, Gender and Location it already had, not the ones you entered.');
-    expect(detailsKeptNote(['client_location', 'partner_location'], { couple: true })).toBe('The client record kept the Location (Person 1) and Location (Person 2) it already had, not the ones you entered.');
+    expect(detailsKeptNote(['client_location'])).toBe('The client record kept the Location it already had, not the one in the form.');
+    expect(detailsKeptNote(['client_location', 'client_age_group', 'client_sex'])).toBe('The client record kept the Age Group, Gender and Location it already had, not the ones in the form.');
+    expect(detailsKeptNote(['client_location', 'partner_location'], { couple: true })).toBe('The client record kept the Location (Person 1) and Location (Person 2) it already had, not the ones in the form.');
     for (const none of [[], undefined, null, 'client_location', ['something_else']]) expect(detailsKeptNote(none)).toBe('');
   });
 });

@@ -16,7 +16,7 @@ import { startJourney, unexpectedMisses } from './support/journey.mjs';
 const WHATS_NEW_VERSION = fs.readFileSync(new URL('../../src/components/admin/tour/tours.js', import.meta.url), 'utf8')
   .match(/WHATS_NEW_VERSION = '([^']+)'/)[1];
 
-const KEPT = 'The client record kept the Age Group it already had, not the one you entered.';
+const KEPT = 'The client record kept the Age Group it already had, not the one in the form.';
 const completes = (api, s) => api.requests.filter((r) => r.method === 'POST' && r.path.endsWith(`/sessions/${s.id}/complete`));
 const inView = async (page, locator) => {
   const box = await locator.boundingBox();

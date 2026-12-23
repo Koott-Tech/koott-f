@@ -31,6 +31,8 @@ const FOLLOW_UP = {
   previous: { session_id: 's0', date: '2027-01-04', intake: INTAKE },
 };
 const FIRST = { client: {}, previous: null };
+/** GET …/completion-prefill as koott-b answers it: with the session that was asked for. */
+const prefillWith = (data) => psychologistApi.getCompletionPrefill.mockImplementation(async (session_id) => ({ session_id, ...data }));
 
 const later = () => {
   let resolve; let reject;
@@ -62,7 +64,7 @@ const show = (props = {}) => {
 beforeEach(() => {
   jest.resetAllMocks();
   psychologistApi.getPrivateNotePasswordStatus.mockResolvedValue({ data: { hasPassword: true } });
-  psychologistApi.getCompletionPrefill.mockResolvedValue(FIRST);
+  prefillWith(FIRST);
 });
 
 describe('the questions', () => {
@@ -175,7 +177,7 @@ describe('a tap outside the window', () => {
     ['a pre-filled answer emptied', () => fill('Location', '')],
     ['a file', () => fireEvent.change(screen.getByLabelText('Attach file'), { target: { files: [new File(['x'], 'a.pdf')] } })],
   ])('is ignored after %s, and so is Escape; Go Back and the close button still close', async (_, change) => {
-    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    prefillWith(FOLLOW_UP);
     psychologistApi.uploadAttachment.mockResolvedValue({ success: true, url: '/x', filename: 'a.pdf' });
     const { container, onClose } = show();
     await waitFor(() => expect(field('Location')).toHaveValue('Kochi'));
@@ -189,7 +191,7 @@ describe('a tap outside the window', () => {
   });
 
   test('closes a form that holds only pre-filled answers, and the assessments form as today', async () => {
-    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    prefillWith(FOLLOW_UP);
     const { container, onClose, unmount } = show();
     await waitFor(() => expect(field('Location')).toHaveValue('Kochi'));
     tapOutside(container);
@@ -205,7 +207,7 @@ describe('a tap outside the window', () => {
 
 describe('the pre-fill', () => {
   test('a follow-up opens filled in; what is about this session stays empty; each can be changed', async () => {
-    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    prefillWith(FOLLOW_UP);
     const { onSubmit } = show();
     expect(screen.getByRole('status')).toHaveTextContent('Fetching client details…');
     await waitFor(() => expect(field('Location')).toHaveValue('Kochi'));
@@ -232,7 +234,7 @@ describe('the pre-fill', () => {
     fill('Location', 'x'); fill('Location', '');
     fireEvent.click(screen.getByRole('button', { name: 'New' }));
     fireEvent.click(complete()); // errors on the rest
-    await act(async () => { answer.resolve(FOLLOW_UP); });
+    await act(async () => { answer.resolve({ session_id: 's1', ...FOLLOW_UP }); });
     expect(field('Main Concern')).toHaveValue('Typed first');
     expect(field('Location')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'New' })).toHaveAttribute('aria-pressed', 'true');
@@ -248,7 +250,7 @@ describe('the pre-fill', () => {
     const { onSubmit } = show();
     fillAll();
     await act(async () => { fireEvent.click(complete()); });
-    await act(async () => { answer.resolve(FOLLOW_UP); });
+    await act(async () => { answer.resolve({ session_id: 's1', ...FOLLOW_UP }); });
     expect(onSubmit.mock.calls[0][0].answers).toMatchObject({ client_location: 'Kollam' });
     expect(onSubmit.mock.calls[0][0].answers).not.toHaveProperty('client_status');
   });
@@ -258,6 +260,7 @@ describe('the pre-fill', () => {
     ['a lost connection', () => Promise.reject(new Error('Couldn’t reach the server.'))],
     ['an answer without data', () => Promise.resolve(null)],
     ['an answer for another session', () => Promise.resolve({ ...FOLLOW_UP, session_id: 's2' })],
+    ['an answer that names no session', () => Promise.resolve(FOLLOW_UP)],
   ])('%s: says nothing was filled in, keeps what was typed, and the session can be completed', async (_, answer) => {
     psychologistApi.getCompletionPrefill.mockImplementation(answer);
     const { onSubmit } = show();
@@ -272,7 +275,7 @@ describe('the pre-fill', () => {
   });
 
   test('a stored gender that is not a choice is shown and selected', async () => {
-    psychologistApi.getCompletionPrefill.mockResolvedValue({ client: { sex: 'Prefer not to say' }, previous: null });
+    prefillWith({ client: { sex: 'Prefer not to say' }, previous: null });
     show();
     await waitFor(() => expect(field('Gender')).toHaveDisplayValue('Prefer not to say'));
   });
@@ -288,7 +291,7 @@ describe('prefilled, sent along so that koott-b can replace a detail', () => {
   const filledIn = () => waitFor(() => expect(field('Gender')).toHaveValue('Female'));
 
   test('an edited detail: the new one is sent, and what the pre-fill gave', async () => {
-    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    prefillWith(FOLLOW_UP);
     const { onSubmit } = show();
     await filledIn();
     fill('Location', 'Thrissur');
@@ -298,7 +301,7 @@ describe('prefilled, sent along so that koott-b can replace a detail', () => {
   });
 
   test('a detail emptied by hand must be answered first; prefilled still names the old one', async () => {
-    psychologistApi.getCompletionPrefill.mockResolvedValue(FOLLOW_UP);
+    prefillWith(FOLLOW_UP);
     const { onSubmit } = show();
     await filledIn();
     fill('Location', '');
@@ -308,19 +311,28 @@ describe('prefilled, sent along so that koott-b can replace a detail', () => {
     expect((await send(onSubmit)).prefilled).toEqual(GIVEN);
   });
 
-  test('a detail typed before the answer came: the typed one is sent, prefilled holds the answer’s', async () => {
+  test('a detail typed before the answer came is not in prefilled: koott-b keeps a stored one and says so', async () => {
     const answer = later();
     psychologistApi.getCompletionPrefill.mockReturnValue(answer.promise);
     const { onSubmit } = show();
     fill('Location', 'Thrissur');
-    await act(async () => { answer.resolve(FOLLOW_UP); });
+    await act(async () => { answer.resolve({ session_id: 's1', ...FOLLOW_UP }); });
     const sent = await send(onSubmit);
-    expect(sent).toMatchObject({ client_location: 'Thrissur', prefilled: GIVEN });
+    expect(sent.client_location).toBe('Thrissur');
+    expect(sent.prefilled).toEqual({ client_sex: 'Female', client_age_group: '25-34' });
+  });
+
+  test('a detail filled in and left alone goes exactly as it is stored', async () => {
+    prefillWith({ ...FOLLOW_UP, client: { ...FOLLOW_UP.client, sex: 'female', location: 'Kochi ' } });
+    const { onSubmit } = show();
+    await filledIn();
+    const sent = await send(onSubmit);
+    expect(sent).toMatchObject({ client_sex: 'female', client_location: 'Kochi ', prefilled: { client_sex: 'female', client_location: 'Kochi ' } });
   });
 
   test('a couple: the partner’s details too', async () => {
     const partner = { partner_sex: 'Male', partner_age_group: '35-44', partner_location: 'Thrissur' };
-    psychologistApi.getCompletionPrefill.mockResolvedValue({ ...FOLLOW_UP, client: { ...FOLLOW_UP.client, ...partner } });
+    prefillWith({ ...FOLLOW_UP, client: { ...FOLLOW_UP.client, ...partner } });
     const { onSubmit } = show({ session: COUPLE });
     const person2 = await screen.findByRole('group', { name: 'Person 2' });
     await waitFor(() => expect(within(person2).getByLabelText(/^Location/)).toHaveValue('Thrissur'));
@@ -330,7 +342,7 @@ describe('prefilled, sent along so that koott-b can replace a detail', () => {
   });
 
   test.each([
-    ['nothing is stored', () => Promise.resolve(FIRST)],
+    ['nothing is stored', () => Promise.resolve({ session_id: 's1', ...FIRST })],
     ['the pre-fill failed or is not there', () => Promise.reject(Object.assign(new Error('Not found'), { status: 404 }))],
     ['it came from another session', () => Promise.resolve({ ...FOLLOW_UP, session_id: 's2' })],
     ['it has not come yet', () => new Promise(() => {})],
@@ -354,8 +366,8 @@ describe('one client’s answers never reach another’s form', () => {
     rerender(ui(null, false));
     rerender(ui(DEVAN));
     expect(field('Main Concern')).toHaveValue('');
-    await act(async () => { answers.s2.resolve(FIRST); });
-    await act(async () => { answers.s1.resolve(FOLLOW_UP); });
+    await act(async () => { answers.s2.resolve({ session_id: 's2', ...FIRST }); });
+    await act(async () => { answers.s1.resolve({ session_id: 's1', ...FOLLOW_UP }); });
     expect(field('Main Concern')).toHaveValue('');
     expect(field('Location')).toHaveValue('');
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
