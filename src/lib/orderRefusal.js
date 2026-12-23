@@ -48,6 +48,15 @@ export function orderRefusal(errorOrAnswer) {
   return { code, action: ORDER_REFUSAL_ACTION[code], message };
 }
 
+/**
+ * Somebody else took the time (story 5.8): koott-b's code SLOT_TAKEN, or `conflict: true`,
+ * which create-order sends. An answer with neither is judged by its words, where it is read.
+ */
+export function isTakenAnswer(errorOrAnswer) {
+  if (!errorOrAnswer || typeof errorOrAnswer !== 'object') return false;
+  return codeOf(errorOrAnswer) === 'SLOT_TAKEN' || errorOrAnswer.conflict === true || errorOrAnswer.body?.conflict === true;
+}
+
 /** The WhatsApp text a refused checkout opens with: LeaveDialog's words. */
 export function chatToBookText(name) {
   return name ? `Hi Koott, I need help booking a session with ${name}.` : 'Hi Koott, I need help booking a session.';

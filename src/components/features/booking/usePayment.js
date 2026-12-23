@@ -21,7 +21,7 @@ import { checkoutApi, clientApi, paymentApi } from '@/lib/api/client';
 import { clearClientReads } from '@/lib/api/useApi';
 import { isPlanPurchase, planAsBookingPlan, planCoversTherapist, planState } from '@/lib/planPurchases';
 import { clearDraft } from '@/lib/bookingDraft';
-import { orderRefusal } from '@/lib/orderRefusal';
+import { isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
 import { istBookingValues } from '@/lib/bookingZones';
 import { SESSION_LENGTH_LABEL, clientTimeZone } from '@/lib/sessionSlots';
 import { RAZORPAY_THEME_COLOUR } from '@/styles/paymentTheme';
@@ -198,7 +198,7 @@ export function usePayment({
         // Only a code checked against this plan's price (H89), as the bill shows it.
         couponCode: billCoupon?.code || undefined,
       });
-      if (order && order.success === false) throw Object.assign(new Error(order.message), { code: order.code });
+      if (order && order.success === false) throw Object.assign(new Error(order.message), { code: order.code, body: order });
       const o = order?.data ?? order;
       // Each order's own hold (story 4.3): an order with none shows no strip.
       setHeldUntil(o?.slotHeldUntil || null);
@@ -249,7 +249,8 @@ export function usePayment({
       track('payment_opened', { item_kind: itemKindOf(plan) }, { psychologistId: therapist.id, value: Number(plan.price) || 0 });
       setPayStage(null);
     } catch (e) {
-      track('booking_step_error', { step: 'review', code: /slot/i.test(e?.message || '') ? 'slot_taken' : 'order_failed' });
+      const taken = isTakenAnswer(e) || /no longer available|already booked|just booked/i.test(e?.message || '');
+      track('booking_step_error', { step: 'review', code: taken || /slot/i.test(e?.message || '') ? 'slot_taken' : 'order_failed' });
       setPaying(false);
       setPayStage(null);
       // create-order's refusals, by code, with koott-b's message (story 12.1).
@@ -262,7 +263,7 @@ export function usePayment({
         return;
       }
       if (refusal) { setPayErr(refusal.message); return; }
-      if (/no longer available|already booked|just booked/i.test(e?.message || '') && slot) {
+      if (taken && slot) {
         onSlotTaken(slot);
         return;
       }
@@ -329,12 +330,12 @@ export function usePayment({
         scheduled_date: scheduledDate,
         scheduled_time: scheduledTime,
       });
-      if (res && res.success === false) throw new Error(res.message || res.error);
+      if (res && res.success === false) throw Object.assign(new Error(res.message || res.error), { code: res.code, body: res });
       setBooked({ startsAt: slot.startsAt, left: Math.max(pkgLeft - 1, 0) });
       if (isPlanPurchase(pkgMode)) clearClientReads().catch(() => {});
     } catch (e) {
       const msg = e?.message || 'We could not book this session. Please try again.';
-      if (/just booked|not available|no longer available/i.test(msg)) onSlotTaken(slot);
+      if (isTakenAnswer(e) || /just booked|not available|no longer available/i.test(msg)) onSlotTaken(slot);
       else setPayErr(msg);
     } finally {
       setConfirming(false);

@@ -37,7 +37,7 @@ import {
 } from '@/lib/childSpecSessionDurations';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
-import { chatToBookText, orderRefusal } from '@/lib/orderRefusal';
+import { chatToBookText, isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
 import { consultationChoice, consultationPackage, consultationTypeOf } from '@/lib/consultations';
 import { sessionLength, typeInstead } from '@/lib/sessionLengths';
 import { ymd } from '@/lib/sessionSlots';
@@ -1657,6 +1657,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
 
       const message = error?.message || '';
       const isSlotConflict =
+        isTakenAnswer(error) ||
         message.toLowerCase().includes('time slot is not available') ||
         message.toLowerCase().includes('time slot is already booked') ||
         message.toLowerCase().includes('slot is already booked');

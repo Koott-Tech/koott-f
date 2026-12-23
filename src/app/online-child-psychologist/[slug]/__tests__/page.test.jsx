@@ -419,6 +419,20 @@ describe('criterion 5: everyone else as before', () => {
     expect(warn.mock.calls.some(([m]) => String(m).includes('Calendar conflict'))).toBe(clash);
   });
 
+  test.each([
+    ['its code', { status: 409, code: 'SLOT_TAKEN' }],
+    ['conflict: true', { status: 409, body: { success: false, conflict: true } }],
+  ])('a time taken meanwhile, known by %s whatever the words: today’s notice, and the times again', async (_label, more) => {
+    await open(ASHA, [A3]);
+    clientApi.reserveSlot.mockRejectedValue(new ApiError('Kindly choose another start.', more));
+    await click(screen.getByRole('button', { name: /^Three sessions/ }));
+    await pickTime('10:00 AM');
+    const before = kindsAsked().length;
+    await click(bookButton());
+    await waitFor(() => expect(mockNotify.showWarning).toHaveBeenCalledWith('That time slot was just booked by someone else. Please choose another available time.', 'Slot Unavailable'));
+    expect(kindsAsked().length).toBe(before + 1);
+  });
+
   test('a remaining session of a package already bought', async () => {
     clientApi.getClientPackages.mockResolvedValue({ success: true, data: { clientPackages: [{ id: 'cp-1', package_type: 'psychiatry_15_package_3', total_sessions: 3, remaining_sessions: 2, purchased_at: '2026-12-01' }] } });
     clientApi.bookRemainingSession.mockResolvedValue({ success: true });

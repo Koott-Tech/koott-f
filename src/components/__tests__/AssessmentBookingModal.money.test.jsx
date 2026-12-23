@@ -135,6 +135,19 @@ test('PRICE_MISMATCH: the server message as it is (no "Booking failed:" prefix);
   expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
 });
 
+test.each([
+  ['its code (story 5.8)', { status: 409, code: 'SLOT_TAKEN' }, 'Kindly choose another start.'],
+  ['its words, from koott-b of today', { status: 400 }, 'This time slot is already booked. Please select another time.'],
+])('a time taken meanwhile, known by %s: said as today, and a time is picked again', async (_label, more, words) => {
+  clientApi.reserveAssessmentSlot.mockRejectedValue(new ApiError(words, more));
+  await openAndPick();
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await settle();
+  expect(showError).toHaveBeenCalledWith('This time slot is already booked. Please select another date and time.', 'Slot Unavailable');
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();
+});
+
 test('the client API has no cash call to reach for', () => {
   const { paymentApi: real } = jest.requireActual('../../lib/api/client');
   expect(real.createPaymentOrder).toEqual(expect.any(Function));

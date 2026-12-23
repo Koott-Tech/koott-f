@@ -16,7 +16,7 @@ jest.mock('../../../../lib/api/client', () => ({
 }));
 jest.mock('../payment', () => ({ loadRazorpay: jest.fn(() => Promise.resolve()), confirmPayment: jest.fn() }));
 
-const { paymentApi } = require('../../../../lib/api/client');
+const { clientApi, paymentApi } = require('../../../../lib/api/client');
 const { usePayment } = require('../usePayment');
 
 const SLOT = { startsAt: '2026-12-08T09:30:00.000Z' };
@@ -95,4 +95,34 @@ test('any other failure keeps today\'s handling (the message, Pay stays)', async
   await act(async () => { await result.current.pay(); });
   expect(result.current.payErr).toBe('Something broke.');
   expect(result.current.payBlocked).toBe(false);
+});
+
+/* Story 5.8: a taken time is known by koott-b's code or its `conflict`; the words only for a koott-b without either. */
+const TAKEN = [
+  ['the code SLOT_TAKEN', new ApiError('Kindly choose another start.', { status: 409, code: 'SLOT_TAKEN' }), true],
+  ['conflict: true', new ApiError('Kindly choose another start.', { status: 409, body: { success: false, conflict: true } }), true],
+  ['the words alone', new ApiError('This time slot was just booked.', { status: 409 }), true],
+  ['another 409', new ApiError('Kindly wait.', { status: 409, code: 'CONFLICT', body: { success: false } }), false],
+];
+const said = (answer) => ({ success: false, message: answer.message, code: answer.code, ...answer.body });
+
+describe.each(TAKEN)('a taken time, by %s', (_label, answer, taken) => {
+  test.each([['refused', () => Promise.reject(answer)], ['answered as { success: false }', () => Promise.resolve(said(answer))]])('create-order %s', async (_how, reply) => {
+    paymentApi.createPaymentOrder.mockImplementation(reply);
+    const { result, props } = setup();
+    await act(async () => { await result.current.pay(); });
+    expect(props.onSlotTaken.mock.calls).toEqual(taken ? [[SLOT]] : []);
+    expect(result.current.payErr).toBe(taken ? '' : answer.message);
+  });
+
+  test.each([['refused', () => Promise.reject(answer)], ['answered as { success: false }', () => Promise.resolve(said(answer))]])('the next session of a package, nothing to pay, %s', async (_how, reply) => {
+    clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: [{ id: 'cp-1', psychologist_id: 't-1', total_sessions: 3, remaining_sessions_for_booking: 2, package: { ...PLAN, session_count: 3 } }] } });
+    clientApi.bookRemainingSession.mockImplementation(reply);
+    const { result, props } = setup({ packageParam: 'cp-1' });
+    await act(async () => {});
+    await act(async () => { await result.current.confirmPackageSession(); });
+    expect(clientApi.bookRemainingSession).toHaveBeenCalledTimes(1);
+    expect(props.onSlotTaken.mock.calls).toEqual(taken ? [[SLOT]] : []);
+    expect(result.current.payErr).toBe(taken ? '' : answer.message);
+  });
 });

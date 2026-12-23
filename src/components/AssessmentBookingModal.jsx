@@ -10,7 +10,7 @@ import { availabilityApi, clientApi, paymentApi, checkoutApi } from '@/lib/api/c
 import { publicApi } from '@/lib/api/public';
 import { whatsappUrl } from '@/lib/contact';
 import { isClientContactComplete } from '@/lib/contactValidation';
-import { chatToBookText, orderRefusal } from '@/lib/orderRefusal';
+import { chatToBookText, isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
 import { useRouter } from 'next/navigation';
 
 export default function AssessmentBookingModal({ open, onClose, assessment, doctorIds = [] }) {
@@ -314,7 +314,7 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
         // Check if it's an assessment not found error
         if (error.message?.includes('Assessment not found')) {
           showError('Assessment not found. Please refresh the page and try again.', 'Assessment Error');
-        } else if (error.message?.includes('time slot is already booked') || error.message?.includes('already booked')) {
+        } else if (isTakenAnswer(error) || error.message?.includes('time slot is already booked') || error.message?.includes('already booked')) {
           showError('This time slot is already booked. Please select another date and time.', 'Slot Unavailable');
           // Clear selection so user can choose again
           setSelectedDate(null);
