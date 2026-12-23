@@ -5,7 +5,9 @@
  */
 
 export const isRefusal = (error) => error?.status >= 400 && error.status < 500;
-export const isAlreadyCompleted = (error) => isRefusal(error) && /already completed/i.test(error.message);
+/** By koott-b's code; one from before story 5.2 has only the words. */
+export const isAlreadyCompleted = (error) => isRefusal(error)
+  && (error.code === 'ALREADY_COMPLETED' || /already completed/i.test(error.message));
 
 /**
  * After a try without a clear answer, "already completed" most likely means that try worked.

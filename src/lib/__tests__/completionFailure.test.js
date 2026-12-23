@@ -2,7 +2,7 @@
 import { ApiError } from '@/lib/api/errors';
 import { completionFailure, isAlreadyCompleted, saveTries } from '@/lib/completionFailure';
 
-const failed = (status, message = 'Please try again') => new ApiError(message, { status });
+const failed = (status, message = 'Please try again', code = null) => new ApiError(message, { status, code });
 
 test.each([
   ['no answer', failed(0, 'Unable to connect')], ['a time-out', new ApiError('Request timeout', { status: 0, code: 'timeout' })],
@@ -21,6 +21,9 @@ test('a session that is already completed', () => {
   const error = failed(400, 'Session is already completed');
   expect(isAlreadyCompleted(error)).toBe(true);
   expect(isAlreadyCompleted(failed(400))).toBe(false);
+  // By its code, whatever the words; an answer that is no refusal never counts.
+  expect(isAlreadyCompleted(failed(400, 'Other words', 'ALREADY_COMPLETED'))).toBe(true);
+  expect(isAlreadyCompleted(failed(500, 'Other words', 'ALREADY_COMPLETED'))).toBe(false);
   expect(completionFailure(error)).toBe('This session is already completed, so nothing was saved this time. Everything you typed is still here.');
 });
 

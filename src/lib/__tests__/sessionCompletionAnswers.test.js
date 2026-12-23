@@ -165,8 +165,18 @@ describe('the admin’s form', () => {
   });
   test('a change goes alone; koott-b joins the report part by part', () => {
     expect(sent(NEW, { report: ' Diary and rest ', client_location: 'Thrissur', attachments: [{ filename: 'new.pdf', url: '/files/new.pdf' }] })).toEqual({
-      client_location: 'Thrissur', report: 'Diary and rest\n\n--- Operation Attachments ---\n- [new.pdf]: /files/new.pdf',
+      client_location: 'Thrissur', prefilled: { client_location: 'Kochi' }, report: 'Diary and rest\n\n--- Operation Attachments ---\n- [new.pdf]: /files/new.pdf',
     });
+  });
+  test('a corrected detail goes with the one the form was opened with, exactly as it came, an empty one too', () => {
+    const record = { ...NEW, client: { ...CLIENT, sex: 'female', location: null } };
+    expect(sent(record, { client_sex: 'Male', client_location: 'Thrissur' })).toEqual({
+      client_sex: 'Male', client_location: 'Thrissur', prefilled: { client_sex: 'female', client_location: null },
+    });
+    // A detail the record has no field for was not seen: koott-b keeps a stored one.
+    expect(sent({ ...NEW, client: { sex: 'Female' } }, { client_location: 'Thrissur' })).toEqual({ client_location: 'Thrissur' });
+    expect(sent(NEW, { condition: 'Sleep' })).not.toHaveProperty('prefilled');
+    expect(sent({ ...OLD, client: CLIENT }, { client_location: 'Thrissur' })).not.toHaveProperty('prefilled');
   });
   test('the API from before, which blanks the summary and the report it does not get: they go back as they were', () => {
     expect(sent(OLD)).toEqual({ summary: 'We spoke ', report: REPORT });

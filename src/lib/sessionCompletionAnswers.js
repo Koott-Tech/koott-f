@@ -170,11 +170,14 @@ export function prefillAnswers(data, { couple = false, sessionId } = {}) {
 }
 
 const CLIENT_DETAILS = ['sex', 'pronouns', 'age', 'age_group', 'location', 'partner_sex', 'partner_age_group', 'partner_location'];
+/** location → client_location; partner_location stays. */
+const sentName = (name) => (name.startsWith('partner_') ? name : `client_${name}`);
 
 /**
  * A session's own record (GET /admin/sessions/:id) → what the admin's form is filled in with;
  * it has no pre-fill.
  *   filled          the stored values: this session's own, and the client's details
+ *   details         the client's details as they came, empty ones too, by the names they are sent under
  *   files           the files it already has
  *   report          the whole report as it is stored
  *   answersMissing  the record has no field for any answer or detail: an API from before story
@@ -202,6 +205,7 @@ export function savedCompletion(session, { couple = false } = {}) {
   };
   return {
     filled: prefillAnswers(data, { couple, sessionId: session.id }),
+    details: Object.fromEntries(CLIENT_DETAILS.filter((name) => name in client).map((name) => [sentName(name), client[name]])),
     files: attachments,
     report: session.report,
     answersMissing: !['client_status', 'to_operation', ...INTAKE_FIELDS].some((f) => f in session) && !CLIENT_DETAILS.some((f) => f in client),
@@ -215,13 +219,22 @@ const TEXT_FIELDS = ['summary', 'report', 'message_to_operations', 'client_openi
 /**
  * What the admin's form sends. A value that was filled in and left alone is left out: koott-b
  * keeps what it has, so a newer one, saved by someone else while the form was open, stays.
+ * Beside a detail of the client that was changed goes the one the form was opened with, in
+ * `prefilled`: koott-b replaces the stored one only while it still equals it.
  * An API that blanks what is left out (not `keepsLeftOut`) gets the stored texts and files back.
  */
 export function staffCompletion(values, { couple = false, saved = {} } = {}) {
-  const { filled = {}, files = [], report, keepsLeftOut = true } = saved;
+  const { filled = {}, details = {}, files = [], report, keepsLeftOut = true } = saved;
   const changed = Object.fromEntries(Object.entries(values).map(([f, v]) => [f, f in filled && v === shownAs(f, filled[f]) ? '' : v]));
   const answers = completionAnswers(changed, { couple });
-  if (keepsLeftOut) return { ...completionTexts(changed), ...answers };
+  if (keepsLeftOut) {
+    const before = Object.keys(details).filter((f) => f in answers);
+    return {
+      ...completionTexts(changed),
+      ...answers,
+      ...(before.length && { prefilled: Object.fromEntries(before.map((f) => [f, details[f]])) }),
+    };
+  }
 
   const kept = Object.fromEntries(TEXT_FIELDS.filter((f) => !textOf(changed[f])).map((f) => [f, filled[f]]));
   const texts = completionTexts({ ...changed, ...kept, attachments: [...files, ...(values.attachments || [])] }, { filled });
@@ -264,7 +277,7 @@ export function prefilledDetails(data, { typed = new Set() } = {}) {
   return Object.fromEntries(
     CLIENT_DETAILS
       .filter((name) => textOf(given[name]))
-      .map((name) => [name.startsWith('partner_') ? name : `client_${name}`, given[name]])
+      .map((name) => [sentName(name), given[name]])
       .filter(([field]) => !typed.has(field)),
   );
 }

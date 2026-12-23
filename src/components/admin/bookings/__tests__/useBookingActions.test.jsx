@@ -195,7 +195,7 @@ describe('mark complete', () => {
     const [title, { duration }] = mockToast.success.mock.calls.at(-1);
     expect(title).toBe('Asha Menon: completed. The client record kept the Location (Person 1) and Gender (Person 2) it already had, not the ones in the form.');
     expect(duration).toBeGreaterThanOrEqual(10000);
-    // Only the therapist's form may replace a stored detail (`prefilled`).
+    // Opened without the client's details: nothing says which stored one may be replaced.
     expect(mockAdmin.completeSession.mock.calls[0][1]).not.toHaveProperty('prefilled');
   });
 

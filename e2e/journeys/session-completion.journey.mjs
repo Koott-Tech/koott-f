@@ -257,7 +257,7 @@ test('the admin’s form: the same questions, none required', async ({ page, bas
     await save.click();
     await expect(form).toBeHidden();
     const { body } = completes(api, MEERA)[0];
-    expect(body).toEqual({ completion_date: '2026-12-08', condition: 'Trouble sleeping', client_sex: 'Male' });
+    expect(body).toEqual({ completion_date: '2026-12-08', condition: 'Trouble sleeping', client_sex: 'Male', prefilled: { client_sex: 'Female' } });
   });
 
   await test.step('a couple is asked for both people, and none is required', async () => {
@@ -297,7 +297,7 @@ test('the admin’s form: the same questions, none required', async ({ page, bas
     overrides[`POST /admin/sessions/${NILA.id}/complete`] = (ctx) => ctx.raw(504, { success: false, message: 'Gateway timeout' });
     await save.click();
     await expect(form.getByRole('alert')).toContainText('may have been saved');
-    overrides[`POST /admin/sessions/${NILA.id}/complete`] = (ctx) => ctx.raw(400, { success: false, message: 'Session is already completed' });
+    overrides[`POST /admin/sessions/${NILA.id}/complete`] = (ctx) => ctx.raw(400, { success: false, message: 'Made-up words', code: 'ALREADY_COMPLETED' });
     await save.click();
     await expect(form.getByRole('alert')).toHaveText(SAVED_EARLIER);
     await inView(page, form.getByRole('alert'));
@@ -310,7 +310,7 @@ test('the admin’s form: the same questions, none required', async ({ page, bas
     await expect(form).toBeHidden();
     await expect(page.getByText('Nila Menon: completed. The client record kept the Location it already had, not the one in the form.')).toBeVisible();
     const { body } = completes(api, NILA).at(-1);
-    expect(body).toEqual({ completion_date: '2026-12-08', client_location: 'Kochi' });
+    expect(body).toEqual({ completion_date: '2026-12-08', client_location: 'Kochi', prefilled: { client_location: 'Kannur' } });
   });
 
   await test.step('an older koott-b: it says that answers could not be read, and gets the saved texts back, which it would blank', async () => {
