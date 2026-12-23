@@ -1945,7 +1945,9 @@ export const refundsApi = {
   count: () => staffFetch('/refunds/count'),
   list: (status = 'open') => staffFetch('/refunds', { query: { status } }),
   refund: (id, body) => staffFetch(`/refunds/${id}/refund`, { method: 'POST', body }),
-  reject: (id, note) => staffFetch(`/refunds/${id}/reject`, { method: 'POST', body: { note } }),
+  // Answers of the next three: `client`, { told: true } or { told: false, message } for staff.
+  /** `noteForClient`: the window says that the client is emailed the note, so koott-b may send it. */
+  reject: (id, note) => staffFetch(`/refunds/${id}/reject`, { method: 'POST', body: { note, noteForClient: true } }),
   cancelOnly: (id, note) => staffFetch(`/refunds/${id}/cancel-only`, { method: 'POST', body: { note } }),
   manual: (id, body) => staffFetch(`/refunds/${id}/manual`, { method: 'POST', body }),
   /** An unclear refund (story 5.8): look at Razorpay again now, or `{ notSent: true, note }`: a person saw that it is not there. */

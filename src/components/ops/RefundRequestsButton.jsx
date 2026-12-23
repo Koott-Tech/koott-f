@@ -11,6 +11,9 @@
  * again before anything can be pressed again, and a refund Razorpay gave no clear answer
  * about (`unclear`) never reads as sent, nor does one without Razorpay's refund id. koott-b before 5.8 sends no `unclear`,
  * `fixedAmount` or `notSentFrom`: then there is no such state, lock or step.
+ *
+ * koott-b emails the client how it ended. When that did not work, staff read why and whom to tell
+ * themselves; it stays until they close it.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiArrowGoBackLine } from '@remixicon/react';
@@ -172,11 +175,12 @@ function Details({ r, onDone, onBack, onSend, readAgain }) {
   const go = async () => {
     setErr(''); setInfo(''); setStep('busy'); onSend();
     try {
+      let answer = null;
       if (mode === 'refund') await refundsApi.refund(r.id, { amount: amt, note: note || undefined });
-      else if (mode === 'reject') await refundsApi.reject(r.id, note);
-      else if (mode === 'cancel_only') await refundsApi.cancelOnly(r.id, note);
-      else await refundsApi.manual(r.id, { amount: amt, note });
-      onDone(r.id);
+      else if (mode === 'reject') answer = await refundsApi.reject(r.id, note);
+      else if (mode === 'cancel_only') answer = await refundsApi.cancelOnly(r.id, note);
+      else answer = await refundsApi.manual(r.id, { amount: amt, note });
+      onDone(r, answer?.client);
     } catch (e) { await failed(e); setStep('view'); }
   };
 
@@ -237,7 +241,7 @@ function Details({ r, onDone, onBack, onSend, readAgain }) {
           )}
           <label className="flex flex-col gap-1 text-body-regular">
             <span className="text-text-secondary">{mode === 'refund' ? 'Note (optional)'
-              : mode === 'reject' ? (asking ? 'Why the session stays (the client is emailed)' : 'Why no refund? (the client may ask)')
+              : mode === 'reject' ? (asking ? 'Why the session stays (the client is emailed)' : 'Why no refund? (the client is emailed this)')
                 : mode === 'cancel_only' ? 'Why no refund (the client is emailed)' : 'How was it refunded? (e.g. bank transfer, ref no.)'}</span>
             <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={cx(TEXTAREA, 'w-full')} />
           </label>
@@ -276,6 +280,7 @@ export default function RefundRequestsButton() {
   const [err, setErr] = useState('');
   const [picked, setPicked] = useState(null);
   const [ready, setReady] = useState(true);
+  const [untold, setUntold] = useState([]); // requests whose client koott-b could not tell
 
   const loadCount = useCallback(async () => {
     try { const d = await refundsApi.count(); setCount(d.open || 0); setReady(true); } catch (e) { if (e.status === 503) setReady(false); }
@@ -321,8 +326,9 @@ export default function RefundRequestsButton() {
   };
 
   const back = () => { setPicked(null); if (forgetRows()) loadList(); };
-  const done = (id) => {
-    setPicked((p) => (p?.id === id ? null : p)); // another may be open by now
+  const done = (r, client) => {
+    if (client?.told === false) setUntold((all) => [...all.filter((x) => x.r.id !== r.id), { r, message: client.message }]);
+    setPicked((p) => (p?.id === r.id ? null : p)); // another may be open by now
     onSend(); forgetRows(); loadList(); loadCount();
   };
   const close = useCallback(() => { setOpen(false); setPicked(null); forgetRows(); }, [forgetRows]);
@@ -336,6 +342,12 @@ export default function RefundRequestsButton() {
       </button>
       <Modal open={open} onClose={close} title="Refund requests" wide>
         {!ready && <p className="mb-3 rounded-2lg bg-status-yellow-background p-2 text-body-regular text-status-yellow-text">Refund requests need RUN_PENDING_0023.sql to be run in Supabase.</p>}
+        {untold.map(({ r, message }) => (
+          <div key={r.id} role="alert" className={cx(NOTE_ERROR, 'mb-3 flex items-start justify-between gap-3')}>
+            <p className="min-w-0 break-words"><strong>{r.clientName || r.clientRef || 'Client'}{r.clientPhone ? ` · ${r.clientPhone}` : ''}:</strong> saved. {message}</p>
+            <Button variant="secondary" size="small" className="shrink-0" aria-label="Close this notice" onClick={() => setUntold((all) => all.filter((x) => x.r.id !== r.id))}>Close</Button>
+          </div>
+        ))}
         {picked ? (
           <Details key={picked.id} r={picked} onDone={done} onBack={back} onSend={onSend} readAgain={readAgain} />
         ) : (

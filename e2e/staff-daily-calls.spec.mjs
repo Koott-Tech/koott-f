@@ -189,7 +189,7 @@ test('Safety alert: the therapist\'s alert goes with its summary and phone', asy
 test('Refund requests: lists, don\'t refund and a refund send what they did', async ({ browser }, testInfo) => {
   tab = await openAs(browser, testInfo, 'operations');
   const { page, requests } = tab;
-  tab.setApi({ ...REFUNDS, 'POST /refunds/rf2/reject': {}, 'POST /refunds/rf1/refund': {} });
+  tab.setApi({ ...REFUNDS, 'POST /refunds/rf2/reject': { client: { told: false, message: 'We have no email address of this client. Please tell the client yourself.' } }, 'POST /refunds/rf1/refund': {} });
   await page.goto('/operations');
   await page.getByRole('button', { name: 'Refund requests: 2 waiting' }).click();
   await expect(page.getByText(/Asha Menon · ₹1,500/)).toBeVisible();
@@ -205,7 +205,9 @@ test('Refund requests: lists, don\'t refund and a refund send what they did', as
   await page.getByLabel(/Why the session stays/).fill('Too late to cancel.');
   await page.getByRole('button', { name: 'Keep the session', exact: true }).last().click();
   await expect.poll(() => sent(requests, 'POST', '/refunds/rf2/reject').length).toBe(1);
-  expect(sent(requests, 'POST', '/refunds/rf2/reject')[0].body).toEqual({ note: 'Too late to cancel.' });
+  expect(sent(requests, 'POST', '/refunds/rf2/reject')[0].body).toEqual({ note: 'Too late to cancel.', noteForClient: true });
+  await expect(page.getByRole('alert').filter({ hasText: 'Joseph K' })).toContainText('Please tell the client yourself.');
+  await page.getByRole('button', { name: 'Close this notice' }).click();
 
   // A paid cancellation: refund ₹1,000 of ₹1,500, with the confirm step.
   await page.getByText(/^Asha Menon · ₹1,500/).click();

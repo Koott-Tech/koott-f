@@ -450,6 +450,46 @@ describe('a refund of Razorpay’s own that fits no request', () => {
   });
 });
 
+describe('whether the client was told', () => {
+  const WHY = 'We have no email address of this client. Please tell the client yourself.';
+  const LIVE = { ...NEW, kind: 'cancel_request', source: 'client_request', sessionLive: true };
+  const WAYS = [
+    ['reject', NEW, "Don't refund", 'Why no refund? (the client is emailed this)'],
+    ['cancelOnly', LIVE, 'Cancel, no refund', 'Why no refund (the client is emailed)', 'Cancel the session, no refund'],
+    ['reject', LIVE, 'Keep the session', 'Why the session stays (the client is emailed)'],
+    ['manual', NEW, 'Refunded by hand', 'How was it refunded? (e.g. bank transfer, ref no.)', 'Save as refunded by hand'],
+  ];
+  const decide = async (way, row, mode, label, send = mode) => {
+    rows = [{ ...row, clientPhone: '+91 90000 00000' }];
+    await openRow();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: mode })[0]); });
+    type(label, 'By our rules');
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: send }).at(-1)); });
+    expect(api[way]).toHaveBeenCalledTimes(1);
+  };
+
+  test.each(WAYS)('%s, not told: staff read why and whom, until they close it', async (...way) => {
+    api[way[0]].mockImplementation(async () => { change('r1', { status: 'rejected' }); return { request: {}, client: { told: false, message: WHY } }; });
+    await decide(...way);
+    const notice = await screen.findByRole('alert');
+    expect(notice).toHaveTextContent(`Asha Example · +91 90000 00000: saved. ${WHY}`);
+    // It outlives the window, and goes when it is closed itself.
+    await act(async () => { fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await press(/^Refund requests/);
+    expect(screen.getByRole('alert')).toHaveTextContent(WHY);
+    await press('Close this notice');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test.each([['told', { request: {}, client: { told: true } }], ['a koott-b that does not say', {}]])('%s: no notice', async (_label, answer) => {
+    api.reject.mockImplementation(async () => { change('r1', { status: 'rejected' }); return answer; });
+    await decide(...WAYS[0]);
+    expect(await screen.findByText(/No refunds waiting/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 test('a list asked for before the view was changed comes late: dropped', async () => {
   render(<RefundRequestsButton />);
   let come;
