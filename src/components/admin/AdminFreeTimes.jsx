@@ -40,7 +40,11 @@ export default function AdminFreeTimes({
   const [custom, setCustom] = useState(false);
   const [lostNote, setLostNote] = useState('');
 
+  // An answer asked for before the day, the therapist or the length was changed is dropped.
+  const lastAsked = useRef(0);
   const load = useCallback(async (quiet) => {
+    lastAsked.current += 1;
+    const asked = lastAsked.current;
     if (!psychologistId || !date) { setFree(null); return; }
     if (!quiet) { setFree(null); setErr(''); }
     try {
@@ -50,6 +54,7 @@ export default function AdminFreeTimes({
       let res = await read(kind);
       const other = typeInstead(kind, res?.data?.sessionMinutes);
       if (other) res = await read(other);
+      if (lastAsked.current !== asked) return;
       const day = (res?.data?.availability || []).find((d) => d.date === date);
       const list = (day?.available_slots || []).map((l) => ({ l, t: to24(l) }));
       // Merged, so a time that just dropped out can still be named ("7:00 PM") in the note.
@@ -57,7 +62,7 @@ export default function AdminFreeTimes({
       setFree(list.map(({ t }) => t));
       setErr('');
     } catch (_) {
-      if (!quiet) { setFree([]); setErr('Could not load the free times. Use a custom time or try again.'); }
+      if (!quiet && lastAsked.current === asked) { setFree([]); setErr('Could not load the free times. Use a custom time or try again.'); }
     }
   }, [psychologistId, date, kind, excludeSessionId]);
 

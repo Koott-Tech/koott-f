@@ -9,9 +9,10 @@ import { toast } from '@/components/board/base/toast/toast';
 import { FormDrawer } from '@/components/admin/kit';
 import { PageSpinner } from '@/components/admin/kit/pageUi';
 import { adminApi } from '@/lib/api/staff';
+import { kindWhenEdited } from '@/lib/sessionLengths';
 import { loadBooking } from '../BookingDrawer';
 import { clientEmail, clientName, therapistName } from '../bookingFormat';
-import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
+import FreeTimes, { clearFreeTimesCache } from './FreeTimes';
 import { DateField, ErrorText, FormSection, SelectField, TimeSelects } from './fields';
 import { MINUTES_5, num } from './formUtils';
 import { ClientPicker, TherapistPicker } from './pickers';
@@ -154,7 +155,7 @@ function EditFields({ form, session }) {
             suggestionsOnly
             psychologistId={v.psychologist_id}
             date={v.scheduled_date}
-            kind={kindForPackageType(session?.package?.package_type, v.session_type || session?.session_type, session?.session_minutes)}
+            kind={kindWhenEdited(session, v.session_type)}
             excludeSessionId={session?.id}
             value={v.scheduled_time}
             onChange={(t) => form.setValue('scheduled_time', t)}

@@ -428,7 +428,7 @@ export default function BookingsPage() {
                   isPackages
                     ? (pkg) =>
                         pkg.package?.can_book_next === true && pkg.package_id
-                          ? { label: 'Book next session', onAction: () => actions.bookNext(pkg) }
+                          ? { label: 'Book next session', onAction: () => actions.bookNextOfPackage(pkg) }
                           : null
                     : actions.primaryFor
                 }

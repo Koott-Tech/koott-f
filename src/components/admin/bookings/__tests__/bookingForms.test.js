@@ -48,10 +48,11 @@ describe('time helpers', () => {
     const session = { start_time: '2026-01-01T10:00:00Z', end_time: '2026-01-01T10:45:00Z', package: { package_type: 'cs_init_child' } };
     expect([rescheduleDuration(session), transferDuration(session)]).toEqual([45, 45]);
   });
-  test('the length koott-b sends comes before both, and before the 30 minutes of a discovery call', () => {
+  test('the length koott-b sends comes before both when it is moved or transferred; the next one gets its package\'s', () => {
     const session = { session_minutes: 75, start_time: '2026-01-01T10:00:00Z', end_time: '2026-01-01T10:45:00Z', package: { package_type: 'cs_init_child' } };
-    expect([rescheduleDuration(session), transferDuration(session), bookNextDuration(session)]).toEqual([75, 75, 75]);
+    expect([rescheduleDuration(session), transferDuration(session), bookNextDuration(session)]).toEqual([75, 75, 90]);
     expect(transferDuration({ session_type: 'discovery', session_minutes: 50 })).toBe(50);
+    expect(bookNextDuration(session, true)).toBe(75); // a row of the packages view
   });
 });
 

@@ -126,6 +126,7 @@ export default function TransferForm({ isOpen, booking, onClose, actions }) {
             min={15}
             max={180}
             step={5}
+            placeholder="Keep the length"
             {...form.field('duration')}
           />
 

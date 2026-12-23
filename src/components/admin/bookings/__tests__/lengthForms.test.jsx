@@ -29,6 +29,7 @@ jest.mock('../forms/pickers', () => ({
 }));
 jest.mock('../../../../contexts/NotificationContext', () => ({ useNotification: () => ({ showError: jest.fn(), showSuccess: jest.fn(), showWarning: jest.fn() }) }));
 
+import BookingForms from '../BookingForms';
 import AdminEditSessionModal from '../../../staff/AdminEditSessionModal';
 import BookNextForm from '../forms/BookNextForm';
 import EditBookingForm from '../forms/EditBookingForm';
@@ -243,6 +244,129 @@ describe('a length staff choose', () => {
   });
 });
 
+/* What the new koott-b books when Book next sends no length is the package's own. */
+describe('Book next, a length typed for one session', () => {
+  const bookIt = async (cutFor, minutes) => {
+    expect(chosenLength()).toBe(String(minutes));
+    type('Date', DAY);
+    const time = startsOf(MINUTES[cutFor])[1];
+    await pick(time);
+    expect(asked()).toEqual([cutFor]);
+    expect(screen.getByText(new RegExp(`${time} · ${minutes} min`))).toBeInTheDocument();
+    save('Book next session');
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    return writes()[0].body.duration_minutes;
+  };
+
+  test.each([
+    ['couple_package_3', 'couple', 50, 'couple', 80],
+    ['cs_init_child', 'individual', 50, 'cs_init_child', 90],
+    ['package', 'couple', 50, 'couple', 80],
+    ['package_3', 'individual', 100, 'individual', 50],
+    ['psychiatry_15', 'individual', 30, 'psychiatry_15', 15],
+    ['package_3', 'assessment', 45, 'individual', 50],
+  ])('from a session of %s (%s) typed %i: the package’s own, and nothing sent', async (pkg, kind, typed, cutFor, minutes) => {
+    show(BookNextForm, booking(pkg, kind, { session_minutes: typed }));
+    expect(await bookIt(cutFor, minutes)).toBeUndefined();
+  });
+
+  test.each([
+    ['couple_package_3', 'couple', 80, 'couple'],
+    ['cs_init_child', 'individual', 90, 'cs_init_child'],
+    ['package_3', undefined, 80, 'couple'], // a couple's: only the length says so
+    ['package_3', undefined, 50, 'individual'],
+  ])('from a packages row of %s (%s): its session_minutes, %i', async (pkg, kind, minutes, cutFor) => {
+    show(BookNextForm, booking(pkg, kind, { session_minutes: minutes }), { ofPackage: true });
+    expect(await bookIt(cutFor, minutes)).toBeUndefined();
+  });
+
+  test('from a packages row of today’s koott-b (no session_minutes): the package’s own, sent', async () => {
+    show(BookNextForm, booking('couple_package_3', undefined), { ofPackage: true });
+    expect(await bookIt('couple', 80)).toBe(80);
+  });
+
+  test('the length chosen is sent, also when it is the one typed before', async () => {
+    show(BookNextForm, booking('couple_package_3', 'couple', { session_minutes: 50 }));
+    fireEvent.click(lengths().find((r) => r.textContent === '50'));
+    expect(await bookIt('individual', 50)).toBe(50);
+  });
+
+  test('the Bookings page says which of the two it opens', () => {
+    const forms = (kind, b) => <BookingForms actions={{ ...actions, modal: { kind, booking: b }, closeModal: jest.fn() }} />;
+    const typed = booking('couple_package_3', 'couple', { session_minutes: 50 });
+    const { unmount } = render(forms('bookNext', typed));
+    expect(chosenLength()).toBe('80');
+    unmount();
+    render(forms('bookNextOfPackage', typed));
+    expect(chosenLength()).toBe('50');
+  });
+});
+
+describe('session_minutes is there but null: koott-b could not read it just then', () => {
+  const unread = () => booking('cs_init_child', 'individual', { session_minutes: null });
+
+  test('Transfer claims no length and sends none', async () => {
+    show(TransferForm, unread());
+    expect(screen.getByLabelText('Length (minutes)')).toHaveValue(null);
+    expect(screen.getByPlaceholderText('Keep the length')).toBeInTheDocument();
+    type('New therapist', 't-2');
+    save('Transfer');
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0].body).toEqual({ new_psychologist_id: 't-2' });
+  });
+
+  test('Transfer sends one that staff typed, the usual one too', async () => {
+    show(TransferForm, unread());
+    type('New therapist', 't-2');
+    type('Length (minutes)', '90');
+    save('Transfer');
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0].body.new_duration).toBe(90);
+  });
+
+  test('Book next sends none', async () => {
+    show(BookNextForm, unread());
+    expect(chosenLength()).toBe('90');
+    type('Date', DAY);
+    await pick('9:40 AM');
+    save('Book next session');
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0].body.duration_minutes).toBeUndefined();
+  });
+});
+
+describe('another session type picked in an edit form', () => {
+  // [the form, how its session type is picked]
+  const EDITS = [
+    ['Edit', (b) => { details = b; show(EditBookingForm, b); }, async (words) => {
+      fireEvent.click(screen.getByRole('button', { name: /Session type/ }));
+      fireEvent.click(await screen.findByRole('option', { name: words }));
+    }],
+    ['the finance window', (b) => render(<AdminEditSessionModal isOpen session={b} onClose={jest.fn()} onSuccess={jest.fn()} />), async (words) => {
+      const box = [...document.querySelectorAll('select')].find((s) => [...s.options].some((o) => o.value === 'free_assessment'));
+      fireEvent.change(box, { target: { value: [...box.options].find((o) => words.test(o.text)).value } });
+    }],
+  ];
+
+  test.each(EDITS)('%s: a typed length decides while the type stays, not once another is picked', async (_form, open, choose) => {
+    open(booking(null, 'individual', { session_minutes: 100 }));
+    expect(await screen.findByRole('button', { name: '9:30 AM' })).toBeInTheDocument();
+    expect(new Set(asked())).toEqual(new Set(['couple'])); // the starts for 100 minutes
+    await choose(/^Package session$/i);
+    expect(await screen.findByRole('button', { name: '9:00 AM' })).toBeInTheDocument();
+    expect(asked().at(-1)).toBe('individual');
+  });
+
+  test.each(EDITS)('%s: from individual to couple, the couple’s starts', async (_form, open, choose) => {
+    open(booking(null, 'individual', { session_minutes: 50 }));
+    expect(await screen.findByRole('button', { name: '9:00 AM' })).toBeInTheDocument();
+    expect(new Set(asked())).toEqual(new Set(['individual']));
+    await choose(/^Couple$/);
+    expect(await screen.findByRole('button', { name: '9:30 AM' })).toBeInTheDocument();
+    expect(asked().at(-1)).toBe('couple');
+  });
+});
+
 describe('a length no package has, typed by staff before (session_minutes)', () => {
   test.each([
     [45, 'individual', '45 min'], [100, 'couple', '1 hr 40 min'],
@@ -253,9 +377,9 @@ describe('a length no package has, typed by staff before (session_minutes)', () 
     expect(screen.getByText(new RegExp(`Session length: ${words}`))).toBeInTheDocument();
   });
 
-  test('Book next offers it, and a start where it does not fit is refused in the form', async () => {
+  test('Book next from the packages view offers it, and a start where it does not fit is refused in the form', async () => {
     refusal = { status: 409, code: 'SLOT_TAKEN', message: 'That time overlaps another booking.' };
-    show(BookNextForm, booking('package_3', 'package', { session_minutes: 100 }));
+    show(BookNextForm, booking('package_3', 'package', { session_minutes: 100 }), { ofPackage: true });
     expect(chosenLength()).toBe('100');
     type('Date', DAY);
     await pick('9:30 AM');

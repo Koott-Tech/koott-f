@@ -59,27 +59,42 @@ export function sessionLength(session) {
   return { minutes: minutesSent(session) ?? own.minutes, type: hourly ? THERAPY.type : own.type };
 }
 
-/** The starts with room for these minutes that every koott-b knows: 60 minutes fit the hourly ones. */
-const typeWithRoom = (minutes, consultation) => {
+/**
+ * The starts to offer for a length no type has, of the ones every koott-b knows: the couple's
+ * from 80 minutes up, a consultation's up to 30, the hourly ones between. The next start is
+ * 90, 40 and 60 minutes on, so a session of 61 to 79 minutes, or above 90, runs into it, and
+ * a longer one than the starts were cut for can end after the working hours. A start here is
+ * an offer, not a promise: koott-b checks for clashes when it is saved.
+ */
+const startsFor = (minutes, consultation) => {
   if (consultation && minutes <= 30) return 'psychiatry_30';
   return minutes >= COUPLE.minutes ? COUPLE.type : THERAPY.type;
 };
 
 /**
  * The same for the staff's forms, which may book a session at any start and at another
- * length (`chosen`): its own free times at its own length, else the ones with room for the
- * length chosen, or typed before.
+ * length (`chosen`): its own free times at its own length, else the ones nearest to the
+ * length chosen, or typed before (startsFor).
  */
 export function staffLength(session, chosen) {
   const own = ownOf(session);
   const minutes = Number(chosen) || sessionLength(session).minutes;
-  return { minutes, type: minutes === own.minutes ? own.type : typeWithRoom(minutes, own.type.startsWith('psychiatry_')) };
+  return { minutes, type: minutes === own.minutes ? own.type : startsFor(minutes, own.type.startsWith('psychiatry_')) };
 }
 
 /** staffLength's free times, from a session's (or a booking form's) package type, session type and length. */
 export const kindForPackageType = (packageType, sessionType, minutes) => (
   staffLength({ package_type: packageType || sessionType, session_type: sessionType, session_minutes: minutes }).type
 );
+
+/**
+ * The free times for a session being edited, whose session type staff may just have changed:
+ * a length koott-b sent belongs to the type it was sent with, not to another one picked.
+ */
+export function kindWhenEdited(session, sessionType) {
+  const same = !sessionType || sessionType === session?.session_type;
+  return kindForPackageType(session?.package?.package_type, sessionType || session?.session_type, same ? session?.session_minutes : undefined);
+}
 
 /**
  * The free times to use instead when koott-b's answer is not cut for the type asked for, or
@@ -89,7 +104,7 @@ export const kindForPackageType = (packageType, sessionType, minutes) => (
 export function typeInstead(type, answeredMinutes) {
   if (!clean(type).startsWith('cs_')) return null;
   const { minutes } = sessionLength({ package_type: type });
-  return Number(answeredMinutes) === minutes ? null : typeWithRoom(minutes, false);
+  return Number(answeredMinutes) === minutes ? null : startsFor(minutes, false);
 }
 
 /** 50 → "50 min", 80 → "1 hr 20 min", as the booking steps write a length. */

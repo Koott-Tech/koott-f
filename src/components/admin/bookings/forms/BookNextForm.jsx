@@ -37,11 +37,12 @@ export function bookNextTarget(session) {
 /**
  * Book the next session of a package (was AdminBookNextPackageSessionModal):
  * same client and therapist; a date, a time from the therapist's free times
- * (or a custom one) and the length.
+ * (or a custom one) and the length. `booking` is a session of the package, or with
+ * `ofPackage` a row of the packages view: they say different things about the length.
  */
-export default function BookNextForm({ isOpen, booking, onClose, actions }) {
+export default function BookNextForm({ isOpen, booking, ofPackage = false, onClose, actions }) {
   const target = bookNextTarget(booking);
-  const starting = bookNextDuration(booking);
+  const starting = bookNextDuration(booking, ofPackage);
   const initialValues = useMemo(
     () => ({ date: '', time: '', duration: String(starting) }),
     [starting],

@@ -78,7 +78,7 @@ const therapistIdOf = (b) => b?.psychologist_id || b?.psychologist?.id || null;
  * askDelete / deleteBooking.
  * Opened as form drawers (BookingForms; no Undo, the server can't revert
  * them): markComplete (then completeSession, which has Undo), reschedule,
- * transfer, edit, bookNext, newBooking, addRecord. openMeet opens the Meet link.
+ * transfer, edit, bookNext, bookNextOfPackage, newBooking, addRecord. openMeet opens the Meet link.
  * Undo errors with a 409 code read as UNDO_CODE_MESSAGES.
  *
  * State: modal { kind, booking } | null (closeModal), confirm { kind:
@@ -299,7 +299,9 @@ export default function useBookingActions(options = {}) {
     [call, changed, offerEditUndo],
   );
 
-  const bookNext = useCallback((bookingOrPackage) => openModal('bookNext', bookingOrPackage), [openModal]);
+  const bookNext = useCallback((booking) => openModal('bookNext', booking), [openModal]);
+  /** The same from a row of the packages view, whose length is already the next session's. */
+  const bookNextOfPackage = useCallback((pkg) => openModal('bookNextOfPackage', pkg), [openModal]);
   const bookedNext = useCallback(
     (booking) => {
       closeModal();
@@ -451,6 +453,7 @@ export default function useBookingActions(options = {}) {
     edit,
     editSaved,
     bookNext,
+    bookNextOfPackage,
     bookedNext,
     newBooking,
     addRecord,

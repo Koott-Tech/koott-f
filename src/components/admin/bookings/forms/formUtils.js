@@ -96,8 +96,10 @@ export function longDate(value) {
   return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/** The length koott-b sends with a session, or null (one from before story 5.8 sends none). */
+/** The length koott-b sends with a session, or null (it could not read it, or is from before story 5.8). */
 const minutesSent = (session) => (Number(session?.session_minutes) > 0 ? Number(session.session_minutes) : null);
+/** koott-b from story 5.8 on: the field is there, null too. That one keeps a length by itself. */
+const carriesLength = (session) => session?.session_minutes !== undefined;
 
 /** The minutes between a session's own start and end, where it has them and no length is sent. */
 function windowOf(session) {
@@ -109,24 +111,38 @@ function windowOf(session) {
 /** A session's length in the staff's forms: the one sent, its own start/end window, else lib/sessionLengths. */
 export const rescheduleDuration = (session) => windowOf(session) ?? staffLength(session).minutes;
 
-/** The book-next form's starting length: the session's own; 30 minutes after an assessment or a discovery call. */
-export function bookNextDuration(session) {
-  const { minutes } = staffLength(session);
-  const short = ['assessment', 'discovery'].includes(String(session?.session_type || '').toLowerCase());
-  return short && minutes === 50 && !minutesSent(session) ? 30 : minutes;
+/**
+ * The book-next form's starting length: what koott-b books when it is told none. For a row
+ * of the packages view (`ofPackage`) that is the row's `session_minutes`, its next session's.
+ * For a session it is the length its package sells, never the session's own `session_minutes`:
+ * a length typed for that one session is not the next one's. 30 minutes after an assessment
+ * or a discovery call, for a koott-b that has to be told.
+ */
+export function bookNextDuration(row, ofPackage = false) {
+  if (ofPackage && minutesSent(row)) return minutesSent(row);
+  const { minutes } = staffLength({ ...row, session_minutes: undefined });
+  const short = ['assessment', 'discovery'].includes(String(row?.session_type || '').toLowerCase());
+  return short && minutes === 50 && !carriesLength(row) ? 30 : minutes;
 }
 
-/** The transfer form's starting length: the session's own, as koott-b puts it in the calendar. */
-export const transferDuration = (session) => windowOf(session) ?? bookNextDuration(session);
+/**
+ * The transfer form's starting length: the session's own, as koott-b puts it in the calendar.
+ * '' (keep it) when koott-b could not read it just then (`session_minutes: null`).
+ */
+export function transferDuration(session) {
+  if (carriesLength(session)) return minutesSent(session) ?? '';
+  return windowOf(session) ?? bookNextDuration(session);
+}
 
 /**
- * The length to send, or undefined to send none. koott-b that sends `session_minutes` keeps
- * a session's own length by itself and takes a length sent as one staff typed, so it gets
- * only one they changed; one without it books 50 minutes unless it is told the length.
+ * The length to send, or undefined to send none. koott-b that has `session_minutes`, null
+ * too, keeps a session's own length by itself and takes a length sent as one staff typed, so
+ * it gets only one they changed; one without the field books 50 minutes unless it is told.
  */
 export function lengthToSend(session, value, starting) {
   const minutes = parseInt(value, 10);
-  return minutesSent(session) && minutes === starting ? undefined : minutes;
+  if (!carriesLength(session)) return minutes;
+  return Number.isNaN(minutes) || minutes === starting ? undefined : minutes;
 }
 
 /** A relation that may come as an array (Supabase joins) → the row. */

@@ -41,6 +41,7 @@ export default function BookingForms({ actions }) {
       <TransferForm {...props('transfer')} />
       <EditBookingForm {...props('edit')} />
       <BookNextForm {...props('bookNext')} />
+      <BookNextForm {...props('bookNextOfPackage')} ofPackage />
       <CompleteSessionForm {...props('complete')} />
     </>
   );
