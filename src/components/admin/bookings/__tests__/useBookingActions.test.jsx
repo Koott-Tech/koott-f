@@ -212,14 +212,39 @@ describe('mark complete', () => {
   });
 
   test('a failure throws (the form stays open with the error) and changes nothing', async () => {
-    mockAdmin.completeSession.mockRejectedValue(new Error('nope'));
+    const nope = Object.assign(new Error('nope'), { status: 400, errors: { condition: 'Too long.' } });
+    mockAdmin.completeSession.mockRejectedValue(nope);
     const { result, callbacks } = setup();
     act(() => result.current.markComplete(booked));
     await act(async () => {
-      await expect(result.current.completeSession(booked, {})).rejects.toThrow('nope');
+      await expect(result.current.completeSession(booked, {})).rejects.toBe(nope); // as it is, with its field errors
     });
     expect(callbacks.onPatch).not.toHaveBeenCalled();
     expect(result.current.modal?.kind).toBe('complete');
+  });
+
+  test.each([[0], [502], [504]])('no clear answer (%i): the form stays, and says that it may have been saved', async (status) => {
+    mockAdmin.completeSession.mockRejectedValue(Object.assign(new Error('Request timeout'), { status }));
+    const { result, callbacks } = setup();
+    act(() => result.current.markComplete(booked));
+    await act(async () => {
+      await expect(result.current.completeSession(booked, {})).rejects.toThrow(/may have been saved.*still here.*Check the list/);
+    });
+    expect(result.current.modal?.kind).toBe('complete');
+    expect(callbacks.onReload).not.toHaveBeenCalled();
+  });
+
+  test('completed meanwhile: it says so, the form stays, and the list and the drawer behind it are read again', async () => {
+    mockAdmin.completeSession.mockRejectedValue(Object.assign(new Error('Session is already completed'), { status: 400 }));
+    const { result, callbacks } = setup();
+    act(() => result.current.markComplete(booked));
+    const { version } = result.current;
+    await act(async () => {
+      await expect(result.current.completeSession(booked, {})).rejects.toThrow('This session is already completed, so nothing was saved this time.');
+    });
+    expect(callbacks.onReload).toHaveBeenCalledTimes(1);
+    expect(result.current.version).toBe(version + 1);
+    expect(result.current.modal).toEqual({ kind: 'complete', booking: booked });
   });
 
   test('an already completed session is refused', () => {

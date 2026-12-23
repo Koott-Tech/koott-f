@@ -196,11 +196,11 @@ describe('completing', () => {
 
   test('a failed save says so, keeps everything typed, and can be sent again', async () => {
     const log = jest.spyOn(console, 'error').mockImplementation(() => {});
-    const { onSubmit, onClose } = show({ onSubmit: jest.fn().mockRejectedValueOnce(new Error('No connection.')).mockResolvedValueOnce() });
+    const { onSubmit, onClose } = show({ onSubmit: jest.fn().mockRejectedValueOnce(Object.assign(new Error('Session not found'), { status: 404 })).mockResolvedValueOnce() });
     fillAll();
     fill('Visible to Client(optional)', 'See you soon');
     await act(async () => { fireEvent.click(complete()); });
-    expect(screen.getByRole('alert')).toHaveTextContent('The session was not completed: No connection. Everything you typed is still here.');
+    expect(screen.getByRole('alert')).toHaveTextContent('The session was not completed: Session not found. Everything you typed is still here.');
     expect(onClose).not.toHaveBeenCalled();
     expect(field('Main Concern')).toHaveValue('Trouble sleeping');
     expect(field('Visible to Client(optional)')).toHaveValue('See you soon');
@@ -212,6 +212,16 @@ describe('completing', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     log.mockRestore();
   });
+});
+
+test('a save without an answer: it may have been saved, and everything typed stays', async () => {
+  const { onClose } = show({ onSubmit: jest.fn().mockRejectedValue(Object.assign(new Error('Request timeout'), { status: 0 })) });
+  fillAll();
+  await act(async () => { fireEvent.click(complete()); });
+  expect(screen.getByRole('alert')).toHaveTextContent('the session may have been saved. Everything you typed is still here. Check the list in another tab before you save again.');
+  expect(screen.getByRole('alert')).not.toHaveTextContent('not completed');
+  expect(field('Main Concern')).toHaveValue('Trouble sleeping');
+  expect(onClose).not.toHaveBeenCalled();
 });
 
 describe('a tap outside the window', () => {

@@ -83,3 +83,68 @@ test('an assessment session is not asked the questions', async () => {
   await complete();
   expect(psychologistApi.completeSession.mock.calls[0]).toEqual(['s3', { completion_date: '2027-01-11', report: '--- Message to Operations ---\nAll good' }]);
 });
+
+describe('an open form stays open, with everything typed', () => {
+  const TYPED = 'We spoke about sleep';
+  const typeIn = async (name) => {
+    await finish(name);
+    fireEvent.change(box(/^Visible to Client/), { target: { value: TYPED } });
+  };
+  /** Another session is marked as a no-show, and its answer is still out. */
+  const noShowOf = async (name) => {
+    const answer = later();
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    psychologistApi.markSessionAsNoShow.mockReturnValue(answer.promise);
+    const user = userEvent.setup({ pointerEventsCheck: 0, delay: null });
+    await waitFor(() => expect(row(name)).toBeTruthy());
+    await user.click(within(row(name)).getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: /No Show/ }));
+    expect(psychologistApi.markSessionAsNoShow).toHaveBeenCalledWith('s1', '');
+    return answer;
+  };
+
+  test('when a no-show of another session is answered late, while the list is read again and after', async () => {
+    render(<Page />);
+    const answer = await noShowOf('Meera');
+    await typeIn('Devan');
+    const list = later();
+    psychologistApi.getSessions.mockReturnValue(list.promise);
+    await act(async () => { answer.resolve({}); });
+    expect(box(/^Visible to Client/)).toHaveValue(TYPED);
+    await act(async () => { list.resolve(listed({ ...MEERA, status: 'no_show' }, DEVAN)); });
+    expect(box(/^Visible to Client/)).toHaveValue(TYPED);
+    expect(row('Meera')).toBeUndefined(); // under "No show" now
+  });
+
+  test.each([
+    ['the no-show is refused', (answer) => answer.reject(new Error('Too late')), 'Failed to mark session as no-show: Too late'],
+    ['the list can’t be read again', (answer) => { psychologistApi.getSessions.mockRejectedValue(new Error('No connection')); answer.resolve({}); }, 'Couldn’t reload the sessions: No connection'],
+  ])('when %s: a toast says so', async (_, happens, says) => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Page />);
+    const answer = await noShowOf('Meera');
+    await typeIn('Devan');
+    await act(async () => { happens(answer); });
+    expect(mockNotify.showError.mock.calls.at(-1)[0]).toBe(says);
+    expect(box(/^Visible to Client/)).toHaveValue(TYPED);
+  });
+
+  test('when the session was completed meanwhile: it says so, and the list behind the form is read again', async () => {
+    render(<Page />);
+    await typeIn('Meera');
+    fireEvent.change(box(/^To Operation/), { target: { value: 'Book the next one' } });
+    psychologistApi.completeSession.mockRejectedValue(Object.assign(new Error('Session is already completed'), { status: 400 }));
+    psychologistApi.getSessions.mockResolvedValue(listed({ ...MEERA, status: 'completed' }, DEVAN));
+    await complete();
+    expect(within(form()).getByRole('alert')).toHaveTextContent('This session is already completed, so nothing was saved this time. Everything you typed is still here.');
+    expect(box(/^Visible to Client/)).toHaveValue(TYPED);
+    expect(row('Meera')).toBeUndefined();
+  });
+});
+
+test('a first list that can’t be read is still told in the page', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  psychologistApi.getSessions.mockRejectedValue(new Error('No connection'));
+  render(<Page />);
+  expect(await screen.findByText('No connection')).toBeInTheDocument();
+});

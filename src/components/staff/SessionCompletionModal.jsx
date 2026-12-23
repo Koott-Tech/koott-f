@@ -4,6 +4,7 @@ import { FocusScope } from "react-aria";
 import { X, FileText, Calendar, Loader2, User, AlertCircle, Lock, Unlock, Eye, EyeOff, Paperclip, Trash2 } from "lucide-react";
 import { AlertDialog } from "@/components/board/base/modal/modal";
 import { psychologistApi } from "@/lib/api/staff";
+import { completionFailure } from "@/lib/completionFailure";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import {
   EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
@@ -237,7 +238,7 @@ function CompletionWindow({
       onClose();
     } catch (error) {
       // Only the message is shown and nothing is logged: the error may carry what was typed.
-      setSaveError(error?.message || "Something went wrong.");
+      setSaveError(completionFailure(error));
       setFocusOn({ field: "complete" }); // the button, which lost focus while it was off
     } finally {
       sending.current = false;
@@ -544,7 +545,7 @@ function CompletionWindow({
 
         {saveError && (
           <p role="alert" className="flex-shrink-0 border-t border-rose-100 bg-rose-50 px-8 py-3 text-xs font-semibold text-rose-700">
-            The session was not completed: {saveError} Everything you typed is still here.
+            {saveError}
           </p>
         )}
 

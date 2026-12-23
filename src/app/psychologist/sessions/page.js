@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { psychologistApi } from "@/lib/api/staff";
 import { formatSessionDate } from "../../../lib/sessionDate";
@@ -57,6 +57,7 @@ import { Pagination } from "@/components/board/base/pagination/pagination";
 import { useNotification } from "../../../contexts/NotificationContext";
 import { detailsKeptNote, isCoupleSession } from "@/lib/sessionCompletionAnswers";
 import { readReport } from "@/lib/sessionReport";
+import { isAlreadyCompleted } from "@/lib/completionFailure";
 import DateRangePicker from "@/components/admin/kit/RangePresetPicker";
 import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
@@ -253,25 +254,36 @@ export default function PsychologistSessions() {
     setCurrentPage(1);
   }, [searchTerm, dateRange, activeTab]);
 
-  /** `quiet`: under an open form, whose text and error have to stay. */
-  const loadSessions = async (quiet = false) => {
+  // Only the first load, or one after a failed first load, takes the page's place. A later one
+  // leaves the page as it is, and tells of a failure in a toast: a form may be open on it, and
+  // everything typed there would be gone.
+  // `keepPage`: the list stays on the page it is turned to.
+  const hasList = useRef(false);
+  const loadSessions = async (keepPage = false) => {
+    const first = !hasList.current;
     try {
-      if (!quiet) { setIsLoading(true); setError(null); }
+      if (first) setIsLoading(true);
+      setError(null);
       // Request a high limit to ensure we get all sessions including pending ones
       const sessionsData = await psychologistApi.getSessions({ limit: 1000 });
       setSessions(sessionsData.data?.sessions || []);
+      hasList.current = true;
       // Reset to first page when sessions are reloaded
-      if (!quiet) setCurrentPage(1);
+      if (!keepPage) setCurrentPage(1);
     } catch (err) {
       console.error('Error loading sessions:', err);
-      if (!quiet) setError(err.message);
+      if (first) setError(err.message);
+      else showError(`Couldn’t reload the sessions: ${err.message}`, 'Sessions');
     } finally {
-      setIsLoading(false);
+      if (first) setIsLoading(false);
     }
   };
 
   /** Somebody else changed the session meanwhile, so the list shows an old one. */
   const readAgainIfChanged = (err) => { if (err?.code === 'SESSION_CHANGED') loadSessions(true); };
+
+  /** A change koott-b has confirmed, shown at once: the new list takes a moment. */
+  const setStatus = (sessionId, status) => setSessions((prev) => prev.map((s) => (s.id === sessionId ? { ...s, status } : s)));
 
   // Removed loadRescheduleNotifications - notifications are only fetched on rescheduling page
 
@@ -315,11 +327,13 @@ export default function PsychologistSessions() {
       showSuccess(withKept('Session completed successfully!'), undefined, kept ? { duration: 10000 } : undefined);
       setTimeout(() => setSuccessMessage(null), kept ? 10000 : 3000);
       
-      // Reload sessions to update the UI. Not awaited: the window closes first, so it is
-      // not drawn again, empty, for the session that was just completed.
+      // Not awaited: the window closes at once.
+      setStatus(sessionId, 'completed');
       loadSessions();
     } catch (err) {
       readAgainIfChanged(err); // the window shows the message itself
+      // Completed meanwhile, elsewhere or by a save without an answer: the list behind the form is old.
+      if (isAlreadyCompleted(err)) loadSessions();
       throw err;
     } finally {
       setCompletingSessions(prev => {
@@ -348,7 +362,6 @@ export default function PsychologistSessions() {
     }
 
     try {
-      setError(null);
       setMarkingNoShowSessions(prev => new Set(prev).add(sessionId));
       
       await psychologistApi.markSessionAsNoShow(sessionId, reason);
@@ -357,9 +370,10 @@ export default function PsychologistSessions() {
       setSuccessMessage('Session marked as no-show');
       setTimeout(() => setSuccessMessage(null), 3000);
       
-      // Reload sessions to update the UI
-      await loadSessions();
+      setStatus(sessionId, 'no_show');
+      loadSessions();
     } catch (err) {
+      // Not setError: it would take the page's place, with a form that may be open on it.
       console.error('Error marking session as no-show:', err);
       showError(`Failed to mark session as no-show: ${err.message}`, 'No-Show Error');
       readAgainIfChanged(err);
