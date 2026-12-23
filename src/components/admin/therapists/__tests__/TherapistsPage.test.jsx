@@ -223,3 +223,44 @@ test('New password: from the row, by the therapist’s id; not for an inactive o
   menu = await menuOf('Asha Menon');
   expect(within(menu).queryByText('New password…')).toBeNull();
 });
+
+test('New password: from the drawer; not for a therapist without a login, there or in the row', async () => {
+  mockMake.mockReset().mockResolvedValue({ tempPassword: 'Made-up-Pa55!', email: 'p1@example.test' });
+  mockMe = { id: 'me', role: 'admin' };
+  mockApi.getTherapistsSummary.mockResolvedValue({
+    success: true,
+    data: { therapists: [therapist('p1', 'Asha Menon'), therapist('t9', 'Nila Das', { psychologist: null })], summary: { unassignedBookings: 0 } },
+  });
+  const drawerMenu = async (name) => {
+    const table = await screen.findByRole('table', { name: 'Therapists' });
+    fireEvent.click(await within(table).findByText(name));
+    const drawer = await screen.findByRole('dialog', { name });
+    const more = within(drawer).queryByRole('button', { name: 'More actions' });
+    if (more) fireEvent.click(more);
+    return drawer;
+  };
+  const { unmount } = render(<TherapistsPage />);
+  await drawerMenu('Asha Menon');
+  fireEvent.click(await screen.findByText('New password…'));
+  const question = await screen.findByRole('alertdialog', { name: 'New password for Asha Menon?' });
+  fireEvent.click(within(question).getByRole('button', { name: 'New password' }));
+  await screen.findByRole('dialog', { name: 'Temporary password' });
+  expect(mockMake.mock.calls).toEqual([['admin', 'psychologist', 'p1']]);
+  unmount();
+
+  go('/admin/therapists');
+  const again = render(<TherapistsPage />);
+  await drawerMenu('Nila Das');
+  expect(await screen.findByText('Copy email')).toBeInTheDocument(); // the menu is open
+  expect(screen.queryByText('New password…')).toBeNull();
+  again.unmount();
+
+  go('/admin/therapists');
+  render(<TherapistsPage />);
+  const table = await screen.findByRole('table', { name: 'Therapists' });
+  await within(table).findByText('Nila Das');
+  fireEvent.click(within(table).getByRole('button', { name: /Actions for Nila Das/i }));
+  const menu = await screen.findByRole('dialog', { name: /^More actions for/ });
+  expect(within(menu).getByText('Link profile')).toBeInTheDocument();
+  expect(within(menu).queryByText('New password…')).toBeNull();
+});

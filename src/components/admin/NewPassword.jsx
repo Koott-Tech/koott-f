@@ -8,7 +8,7 @@ import { AlertDialog, Modal, ModalBody, ModalFooter, ModalHeader } from '@/compo
 import { toast } from '@/components/board/base/toast/toast';
 import { Hint } from '@/components/admin/bookings/forms/fields';
 import { newPasswordApi } from '@/lib/api/staff';
-import { readRefusal } from '@/lib/passwordReset';
+import { isNoAnswer, readRefusal } from '@/lib/passwordReset';
 import { isAdminRole } from '@/lib/staffRoles';
 
 /**
@@ -106,8 +106,7 @@ export function useNewPassword(me) {
       setMade({ password: res.tempPassword, email: res.email });
       setAsking(null);
     } catch (err) {
-      const unanswered = !err?.status || (err.status >= 502 && err.status <= 504);
-      toast.error(unanswered ? NO_ANSWER : readRefusal({ message: err.message, error: err.body?.error }).message || FAILED);
+      toast.error(isNoAnswer(err?.status, err?.body) ? NO_ANSWER : readRefusal({ message: err.message, error: err.body?.error }).message || FAILED);
       throw err; // the dialog stays open
     } finally {
       busy.current = false;

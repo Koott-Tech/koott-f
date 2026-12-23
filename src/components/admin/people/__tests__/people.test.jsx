@@ -213,6 +213,27 @@ test('Edit sends the changed fields to PATCH /people/:type/:id', async () => {
 });
 
 // Story 5.10.
+test('New password: from the person’s drawer, and not in the drawer of a superadmin', async () => {
+  mockMake.mockReset().mockResolvedValue({ tempPassword: 'Made-up-Pa55!', email: 'asha@example.test' });
+  const openMenu = async (id, name) => {
+    go(`/hr?open=${id}`);
+    const view = render(<PeoplePage therapistsHref="/hr/therapists" />);
+    const drawer = await screen.findByRole('dialog', { name });
+    const more = within(drawer).queryByRole('button', { name: 'More actions' });
+    if (more) fireEvent.click(more);
+    return view;
+  };
+  const view = await openMenu('u1', 'Asha Menon');
+  fireEvent.click(await screen.findByText('New password…'));
+  const question = await screen.findByRole('alertdialog', { name: 'New password for Asha Menon?' });
+  fireEvent.click(within(question).getByRole('button', { name: 'New password' }));
+  await screen.findByRole('dialog', { name: 'Temporary password' });
+  expect(mockMake.mock.calls).toEqual([['hr', 'user', 'u1']]);
+  view.unmount();
+  await openMenu('s1', 'Boss');
+  expect(screen.queryByText('New password…')).toBeNull();
+});
+
 test('New password: for active staff and therapists, not for a superadmin, oneself or somebody offboarded', async () => {
   mockMake.mockReset().mockResolvedValue({ tempPassword: 'Made-up-Pa55!', email: 'meera@example.test' });
   go('/hr?status=all');

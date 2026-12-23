@@ -184,5 +184,9 @@ test('New password: from the row and from the drawer, by the login’s id', asyn
   const drawer = await screen.findByRole('dialog', { name: 'Asha Menon' });
   fireEvent.click(within(drawer).getByRole('button', { name: 'More client actions' }));
   fireEvent.click(await screen.findByText('New password…'));
-  expect(await screen.findByRole('alertdialog', { name: 'New password for Asha Menon?' })).toBeInTheDocument();
+  const again = await screen.findByRole('alertdialog', { name: 'New password for Asha Menon?' });
+  fireEvent.click(within(again).getByRole('button', { name: 'New password' }));
+  await screen.findByRole('dialog', { name: 'Temporary password' });
+  expect(mockSummary.client).toMatchObject({ id: 'c1', userId: 'u1' }); // the drawer knows both
+  expect(mockMake.mock.calls).toEqual([['admin', 'client', 'u1'], ['admin', 'client', 'u1']]);
 });

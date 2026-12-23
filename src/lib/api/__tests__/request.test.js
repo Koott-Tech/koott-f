@@ -186,6 +186,13 @@ describe("request profile 'app' (was lib/backendApi)", () => {
     expect(localStorage.getItem('userData')).toBeNull();
   });
 
+  it.each(['HIGHER_ROLE', 'SUPERADMIN_ONLY', 'NOT_YOUR_PLAN'])('a 401 ends the session, whatever its code (%s)', async (code) => {
+    storeAuthData({ user: { id: 1 }, remember: true });
+    global.fetch = jest.fn().mockResolvedValue(answer(401, { success: false, code, error: code, message: 'Session ended' }));
+    await expect(appRequest('/admin/users/u1', { method: 'PUT', silent: true })).rejects.toMatchObject({ status: 401, message: 'Authentication failed' });
+    expect(localStorage.getItem('userData')).toBeNull();
+  });
+
   it('a 401 is not retried with another token (there is none): one call, then the session ends', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     storeAuthData({ user: { id: 1 }, remember: true });

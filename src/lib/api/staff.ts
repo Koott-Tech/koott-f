@@ -9,7 +9,7 @@
  */
 
 import { ApiError, requestIdOf } from './errors';
-import { appRequest as apiRequest, appUpload, request, staffRequest, type RequestOptions } from './request';
+import { appRequest as apiRequest, appUpload, request, staffRequest, timeoutFor, type RequestOptions } from './request';
 
 // Psychologist API
 export const psychologistApi = {
@@ -1957,14 +1957,17 @@ export const peopleApi = {
 /**
  * A new random password for somebody (story 5.10) → { tempPassword, email }, to be shown
  * once. Admins and superadmins by the login or the therapist, HR by its own address.
- * The 'staff' profile: nothing is logged, and a 403 refuses and signs nobody out.
+ * The 'staff' profile: nothing is logged, and a 403 refuses and signs nobody out. It has no
+ * time limit of its own, so this call brings the one the other calls have.
  */
 export const newPasswordApi = {
-  make: (myRole, type, id) => staffFetch(
-    myRole === 'hr' ? `/people/${type}/${id}/new-password`
-      : `/admin/${type === 'psychologist' ? 'psychologists' : 'users'}/${id}/new-password`,
-    { method: 'POST' },
-  ),
+  make: (myRole, type, id) => {
+    const path = myRole === 'hr' ? `/people/${type}/${id}/new-password`
+      : `/admin/${type === 'psychologist' ? 'psychologists' : 'users'}/${id}/new-password`;
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), timeoutFor(path));
+    return request(path, { profile: 'staff', method: 'POST', signal: stop.signal });
+  },
 };
 
 export const teamsApi = {

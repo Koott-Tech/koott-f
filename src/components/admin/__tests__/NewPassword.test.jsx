@@ -119,6 +119,33 @@ it.each([['nothing', 'lost'], ['a 504', [504, { message: 'Gateway timeout' }]], 
   expect(mockToast.error).toHaveBeenCalledWith('No answer came. The old password may have stopped working already: make a new one again.');
 });
 
+it('koott-b is busy: its words, nothing about an old password that may be gone', async () => {
+  const message = 'Many people are signing in right now. Please try again in a few seconds.';
+  answers = [[503, { success: false, message, code: 'PASSWORDS_BUSY' }], ok];
+  const dialog = ask();
+  await confirm(dialog);
+  expect(mockToast.error.mock.calls).toEqual([[message]]);
+  await confirm(dialog); // the question is still there for the next try
+  expect(await screen.findByRole('dialog', { name: 'Temporary password' })).toBeInTheDocument();
+});
+
+it('nothing ever comes back: told after the time limit of the other calls, and it can be asked again', async () => {
+  jest.useFakeTimers();
+  try {
+    global.fetch = jest.fn((_, { signal }) => new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    }));
+    const dialog = ask();
+    await confirm(dialog);
+    await act(async () => { await jest.advanceTimersByTimeAsync(10_000); });
+    expect(mockToast.error).not.toHaveBeenCalled();
+    await act(async () => { await jest.advanceTimersByTimeAsync(20_000); });
+    expect(mockToast.error.mock.calls).toEqual([['No answer came. The old password may have stopped working already: make a new one again.']]);
+    await confirm(dialog);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  } finally { jest.useRealTimers(); }
+});
+
 it('who may, and for whom', () => {
   const may = (role, target) => mayGiveNewPassword({ id: 'me', role }, { id: 'x', ...target });
   const table = ['client', 'user', 'psychologist'].map((type) => ['superadmin', 'admin', 'hr', 'operations', 'finance', 'marketing', 'staff', 'psychologist', 'client'].filter((r) => may(r, { type })));
