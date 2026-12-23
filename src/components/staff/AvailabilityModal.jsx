@@ -7,7 +7,7 @@ import { availabilityEditorApi } from '@/lib/api/staff';
 import { hoursOf } from '@/lib/workingHours';
 
 export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }) {
-  const { showError, showSuccess } = useNotification();
+  const { showError } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -161,16 +161,15 @@ export default function AvailabilityModal({ isOpen, onClose, onAddAvailability }
         add: selectedSlots // koott-b keeps the day's other hours
       };
 
-      await onAddAvailability(availabilityData, existingSlots.length > 0);
-      showSuccess(existingSlots.length > 0 ? 'Availability updated successfully' : 'Availability added successfully');
+      await onAddAvailability(availabilityData, existingSlots.length > 0); // the page tells how it went
       onClose();
       
       // Reset form
       setSelectedDate('');
       setExistingSlots([]);
       setSelectedSlots([]);
-    } catch (error) {
-      showError(error.message || 'Failed to add availability');
+    } catch {
+      // The page has said why; the window stays open with what was picked.
     } finally {
       setIsLoading(false);
     }

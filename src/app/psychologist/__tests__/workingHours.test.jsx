@@ -69,3 +69,45 @@ test('Clean Duplicates only asks koott-b for it, and reads the list again', asyn
   expect(mockApi.cleanAvailability.mock.calls).toEqual([[]]);
   expect(mockApi.changeAvailability).not.toHaveBeenCalled();
 });
+
+const addAt = async (name) => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Add New Availability' }));
+  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: '9' })[0]); });
+  fireEvent.click(screen.getByRole('checkbox', { name }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add Availability' })); });
+};
+
+test('a save that koott-b refuses: its words once, and what was picked stays', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  const words = 'This day was changed by someone else at the same moment. Please try again.';
+  mockApi.changeAvailability.mockImplementation(async () => { throw Object.assign(new Error(words), { status: 409, code: 'DAY_CHANGED' }); });
+  render(<Page />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit availability' }));
+  fireEvent.click(screen.getByRole('button', { name: /^11:00/ }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
+  expect(mockShow.showError.mock.calls).toEqual([[words, 'Update Error']]);
+  expect(screen.getByRole('button', { name: /^11:00/ }).getAttribute('aria-pressed')).toBe('false');
+  mockShow.showError.mockClear();
+  await addAt(/^4:00 PM/);
+  expect(mockShow.showError.mock.calls).toEqual([[words, 'Add Error']]);
+  expect(screen.getByRole('checkbox', { name: /^4:00 PM/ }).checked).toBe(true);
+});
+
+test('an hour that Google has as taken: told, and no success message over it', async () => {
+  mockApi.changeAvailability.mockImplementation(async () => ({ success: true, data: { ...DAY, blocked_count: 1, blocked_slots: ['16:00'] } }));
+  render(<Page />);
+  await addAt(/^4:00 PM/);
+  expect(mockShow.showError.mock.calls[0][0]).toContain('16:00');
+  expect(mockShow.showSuccess).not.toHaveBeenCalled();
+});
+
+test.each([['Clean Duplicates', 'cleanAvailability'], ['Delete availability', 'deleteAvailability']])('%s refused: told, and the hours stay on the page', async (name, call) => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  jest.spyOn(window, 'confirm').mockReturnValue(true);
+  mockApi[call] = jest.fn(async () => { throw new Error('Made-up words.'); });
+  render(<Page />);
+  await screen.findByRole('button', { name: 'Edit availability' });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+  expect(mockShow.showError.mock.calls.map(([words]) => words)).toEqual([expect.stringContaining('Made-up words.')]);
+  expect(screen.getByRole('button', { name: 'Edit availability' })).toBeTruthy();
+});

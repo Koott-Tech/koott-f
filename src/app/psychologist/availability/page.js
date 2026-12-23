@@ -155,7 +155,6 @@ export default function PsychologistAvailability() {
       setError(null);
     } catch (err) {
       console.error('Error cleaning up duplicates:', err);
-      setError('Failed to clean up duplicate time slots');
       showError('Failed to clean up duplicate time slots: ' + (err.message || 'Unknown error'), 'Cleanup Error');
     }
   };
@@ -180,7 +179,6 @@ export default function PsychologistAvailability() {
       setError(null);
     } catch (err) {
       console.error('Error adding availability:', err);
-      setError(err.message);
       showError(err.message || 'Failed to add availability', 'Add Error');
       throw err; // Re-throw to let the modal handle the error
     }
@@ -190,7 +188,7 @@ export default function PsychologistAvailability() {
     try {
       // Guard: require at least one time slot
       if (!updatedData.time_slots || updatedData.time_slots.length === 0) {
-        setError('Please select at least one time slot');
+        showError('Please select at least one time slot');
         return;
       }
 
@@ -235,7 +233,7 @@ export default function PsychologistAvailability() {
       setError(null);
     } catch (err) {
       console.error('Error updating availability (frontend catch):', err);
-      setError(err.message);
+      // Not setError: it puts the message in the page's place, and the hours picked would be gone.
       showError(err.message || 'Failed to update availability', 'Update Error');
     }
   };
@@ -254,7 +252,7 @@ export default function PsychologistAvailability() {
       setError(null);
     } catch (err) {
       console.error('Error deleting availability:', err);
-      setError(err.message);
+      showError(err.message || 'Failed to delete availability', 'Delete Error');
     }
   };
 
