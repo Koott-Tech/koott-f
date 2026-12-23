@@ -111,15 +111,14 @@ export function normalizeDoctorRecipient(doctor) {
   };
 }
 
+/**
+ * The first and last day of the receipt's month. Written from the month itself: turned into
+ * UTC (toISOString), midnight in India is the day before, and both days came out one early.
+ */
 export function monthRangeFromDateRaw(dateRaw) {
-  const d = dateRaw ? new Date(dateRaw) : new Date();
-  const safe = isNaN(d) ? new Date() : d;
-  const start = new Date(safe.getFullYear(), safe.getMonth(), 1);
-  const end = new Date(safe.getFullYear(), safe.getMonth() + 1, 0);
-  return {
-    dateFrom: start.toISOString().slice(0, 10),
-    dateTo: end.toISOString().slice(0, 10),
-  };
+  const { month, year } = monthYearFromDateRaw(dateRaw);
+  const inMonth = `${year}-${String(month).padStart(2, '0')}`;
+  return { dateFrom: `${inMonth}-01`, dateTo: `${inMonth}-${new Date(year, month, 0).getDate()}` };
 }
 
 export function monthYearFromDateRaw(dateRaw) {

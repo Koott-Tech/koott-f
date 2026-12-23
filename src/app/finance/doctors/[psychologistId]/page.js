@@ -482,9 +482,9 @@ export default function DoctorFinanceProfilePage() {
               </table>
             </TableScroll>
             <p className="border-t border-separator-border px-4 py-2.5 text-caption-1-regular text-text-tertiary">
-              A package is paid on its first session while the therapist&apos;s commission is split across all its
-              sessions — so follow-ups show ₹0 received with a negative company figure that offsets the first
-              session. Therapist + Company always reconciles to Gross revenue.
+              Each session of a package shows its own part of the package&apos;s price and of the therapist&apos;s
+              commission. A negative company figure means the package was sold for less than the therapist is paid.
+              Therapist + Company always reconciles to Gross revenue.
             </p>
           </section>
         </>

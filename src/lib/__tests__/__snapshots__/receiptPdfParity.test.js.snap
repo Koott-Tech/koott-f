@@ -968,7 +968,7 @@ exports[`receipt PDFs stay the same (16.2) payout receipt: fourRows 1`] = `
     ],
     [
       "drawText",
-      "4,905.68",
+      "4,905.67",
       {
         "color": {
           "blue": 0.16,
@@ -985,7 +985,7 @@ exports[`receipt PDFs stay the same (16.2) payout receipt: fourRows 1`] = `
       },
     ],
   ],
-  "sha256": "73a8c40de2f1ec5fa0e0c809394fcfe7381f16ec1a9a2d6299fc3eb74b5d0365",
+  "sha256": "992843521ac22aeac1e9810f703adaee90a0be1f63e2e3b1c23cc0a96b0d5669",
   "size": 81682,
 }
 `;

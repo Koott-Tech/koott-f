@@ -180,6 +180,18 @@ test('finance sessions export: same sheet, headers, values and widths as with xl
   expect(file).toEqual(expected.financeSessions);
 });
 
+test('finance sessions export: the names the page gives Koott’s two columns can be read in full', async () => {
+  const rows = SESSIONS_ROWS.map(({ 'Upcoming Payout (₹)': upcoming, 'Payout (₹)': paid, 'Payment ID': id, ...row }) => (
+    { ...row, "Koott's share (upcoming) (₹)": upcoming, "Koott's share (paid) (₹)": paid, 'Payment ID': id }));
+  const [{ rows: [names], widths }] = (await exported(() => exportFinanceSessionsToExcel(rows, 'x.xlsx'))).sheets;
+  const { widths: before } = expected.financeSessions.sheets[0];
+  names.forEach((name, i) => {
+    if (name.startsWith('Koott')) expect(widths[i]).toBeGreaterThanOrEqual(name.length);
+    else expect(widths[i]).toBe(before[i]);
+  });
+  expect(names.slice(8, 10)).toEqual(["Koott's share (upcoming) (₹)", "Koott's share (paid) (₹)"]);
+});
+
 test('finance sessions export with no sessions: same empty sheet as with xlsx', async () => {
   const file = await exported(() => exportFinanceSessionsToExcel([], 'Finance_Sessions_Weekly_all-dates.xlsx'));
   expect(file).toEqual(expected.financeSessionsEmpty);

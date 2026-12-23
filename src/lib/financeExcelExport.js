@@ -89,15 +89,18 @@ const SESSIONS_COLUMN_WIDTHS = [
   15, // Session Type
   12, // Status
   12, // Amount
-  18, // Upcoming Payout
-  15, // Payout
+  18, // Koott's share (upcoming)
+  15, // Koott's share (paid)
   15, // Payment ID
 ];
+// These two names differ only at the end, which a column of the width above would cut off.
+const WIDTH_BY_NAME = { "Koott's share (upcoming) (₹)": 28, "Koott's share (paid) (₹)": 24 };
 
 /** /finance "Export to Excel": one Sessions sheet of the rows the page built. */
 export function exportFinanceSessionsToExcel(rows, filename) {
+  const names = Object.keys(rows[0] ?? {});
   return writeFile(
-    [sheetFromObjects('Sessions', rows, SESSIONS_COLUMN_WIDTHS.map((wch) => ({ wch })))],
+    [sheetFromObjects('Sessions', rows, SESSIONS_COLUMN_WIDTHS.map((wch, i) => ({ wch: WIDTH_BY_NAME[names[i]] ?? wch })))],
     filename,
   );
 }

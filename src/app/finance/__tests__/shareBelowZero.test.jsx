@@ -59,7 +59,7 @@ test('the dashboard: recent bookings, the chart that has no slice for it, and th
   fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yearly Export' })); });
   await waitFor(() => expect(mockExported.first?.['Session ID']).toBe('loss-0'));
-  expect(mockExported.all.map((r) => [r['Upcoming Payout (₹)'], r['Payout (₹)']])).toEqual([['-233.33', '0.00'], ['-233.33', '0.00'], ['-233.34', '0.00'], ['0.00', '400.00']]);
+  expect(mockExported.all.map((r) => [r["Koott's share (upcoming) (₹)"], r["Koott's share (paid) (₹)"]])).toEqual([['-233.33', '0.00'], ['-233.33', '0.00'], ['-233.34', '0.00'], ['0.00', '400.00']]);
 }, 20000); // the first one here loads the page
 
 test('profit and loss: gross profit below 0, in brackets as the page writes it', async () => {

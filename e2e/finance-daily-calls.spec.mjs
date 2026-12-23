@@ -229,7 +229,7 @@ test('Receipts: the payout receipt e-mails and downloads the same PDF, and a sal
   await page.goto('/finance/receipts');
   await page.getByRole('button', { name: /Payout Receipt - 2026/ }).click();
   await page.getByRole('combobox').filter({ hasText: 'Select recipient email' }).selectOption({ label: 'Ravi Rao — ravi@e2e.test' });
-  await expect.poll(() => sent(requests, 'GET', '/finance/doctors/p1/profile').at(-1)?.query).toEqual({ dateFrom: '2026-11-30', dateTo: '2026-12-30', dateBasis: 'scheduled' }); // today's maths: local midnights read as UTC
+  await expect.poll(() => sent(requests, 'GET', '/finance/doctors/p1/profile').at(-1)?.query).toEqual({ dateFrom: '2026-12-01', dateTo: '2026-12-31', dateBasis: 'scheduled' });
   expect(sent(requests, 'GET', '/finance/payouts/pending').at(-1)?.query).toEqual({ month: '12', year: '2026' });
   await expect(page.getByText('Filling sessions')).toHaveCount(0);
 
