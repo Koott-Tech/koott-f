@@ -157,10 +157,13 @@ const notApiError = (e: unknown): boolean => !(e instanceof ApiError);
 
 /**
  * 403s koott-b answers as a refusal of what was asked, not as "you are not signed
- * in" (story 8.2: booking from a plan): the client stays signed in and sees
+ * in" (story 8.2: booking from a plan; story 5.10: a password or an email for somebody
+ * with a higher role, by its new and its old name): the person stays signed in and sees
  * koott-b's message. Every other 403 still ends the session, as before.
  */
-export const REFUSAL_403_CODES: ReadonlySet<string> = new Set(['PLAN_NOT_FOR_THERAPIST', 'NOT_YOUR_PLAN']);
+export const REFUSAL_403_CODES: ReadonlySet<string> = new Set([
+  'PLAN_NOT_FOR_THERAPIST', 'NOT_YOUR_PLAN', 'HIGHER_ROLE', 'SUPERADMIN_ONLY',
+]);
 
 /**
  * lib/backendApi's handleResponse, as it behaved: the backend's message where
@@ -189,7 +192,8 @@ async function readAppAnswer(response: Response, endpoint: string, silent: boole
         });
       }
 
-      if (status === 403 && (REFUSAL_403_CODES.has(String(error?.code)) || (refusal403 && error?.message && error.error !== 'Invalid token'))) {
+      if (status === 403 && ([error?.code, error?.error].some((code) => REFUSAL_403_CODES.has(String(code)))
+        || (refusal403 && error?.message && error.error !== 'Invalid token'))) {
         throw apiErrorFrom(status, error, requestId, `HTTP error! status: ${status}`);
       }
 
