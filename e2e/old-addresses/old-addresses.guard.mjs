@@ -12,8 +12,6 @@
 //   expect 308, to        exactly one 308 whose Location is `to`, and `to` answers 200
 //                         itself (no second hop)
 //   expect 302            /api/payment/result, the payment flow's return: left alone
-//   hold                  a known exception, not asked: the three assessment
-//                         questionnaires, "port before go-live (deferred-work.md, 18 Dec)"
 //   method, body          the request to send (the two form relays take POST)
 // Staff addresses are asked with a superadmin's session cookie (the mock answers who
 // it belongs to; every portal opens to a superadmin), so the answer is the page's,
@@ -29,9 +27,6 @@ import { USERS } from '../support/mockBackend.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROWS = JSON.parse(fs.readFileSync(path.join(here, 'addresses.json'), 'utf8'));
 
-/** The three held questionnaires (user decision 18 Dec). */
-const HELD = ['/assessments/big-five', '/assessments/dass-21', '/assessments/kalyana-raman'];
-
 const STAFF = /^\/(admin|superadmin|finance|hr|marketing|operations|psychologist|staff|tasks)(\/|$)/;
 const pathnameOf = (address) => new URL(address, 'http://app.invalid').pathname;
 const headersFor = (address) => (STAFF.test(pathnameOf(address))
@@ -44,20 +39,14 @@ const locationOf = (res) => {
   return `${u.pathname}${u.search}${u.hash}`;
 };
 
-test('the list holds the audit: 546 old addresses plus U1’s own, the three questionnaires held', () => {
+test('the list holds the audit: 546 old addresses plus U1’s own, and none is held back', () => {
   expect(ROWS.length).toBeGreaterThanOrEqual(556);
   expect(new Set(ROWS.map((r) => r.path)).size).toBe(ROWS.length);
-  expect(ROWS.filter((r) => r.hold).map((r) => r.path)).toEqual(HELD);
+  expect(ROWS.filter((r) => !r.expect).map((r) => r.path)).toEqual([]);
 });
 
 for (const row of ROWS) {
   const method = row.method || 'GET';
-  if (row.hold) {
-    test(`${row.path}: held, ${row.hold}`, () => {
-      test.skip(true, row.hold);
-    });
-    continue;
-  }
   const what = row.expect === 308 ? `one 308 to ${row.to}` : String(row.expect);
   test(`${method} ${row.path} → ${what}`, async ({ request }) => {
     const res = await request.fetch(row.path, {

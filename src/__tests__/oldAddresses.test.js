@@ -251,7 +251,7 @@ describe('/career/<slug> (item 9)', () => {
   });
 });
 
-describe('the assessment questionnaires are held (user decision 18 Dec: port before go-live)', () => {
+describe('the assessment questionnaires have pages of their own (story 5.1)', () => {
   test.each(['/assessments/big-five', '/assessments/dass-21', '/assessments/kalyana-raman'])('%s has no redirect', (p) => {
     expect(redirectOf(p)).toBeNull();
   });
@@ -365,14 +365,11 @@ describe('every old address answers, as the guard will check it on the build', (
     ]) expect([p, paths.has(p)]).toEqual([p, true]);
   });
 
-  test('the three questionnaires are the only held rows: "port before go-live (deferred-work.md, 18 Dec)"', () => {
-    const held = ROWS.filter((r) => r.hold);
-    expect(held.map((r) => r.path)).toEqual(['/assessments/big-five', '/assessments/dass-21', '/assessments/kalyana-raman']);
-    for (const r of held) expect(r.hold).toBe('port before go-live (deferred-work.md, 18 Dec)');
+  test('every row says what it must answer; none is held back', () => {
+    expect(ROWS.filter((r) => !r.expect).map((r) => r.path)).toEqual([]);
   });
 
-  const rows = ROWS.filter((r) => !r.hold);
-  test.each(rows.map((r) => [r.path, r]))('%s', (address, row) => {
+  test.each(ROWS.map((r) => [r.path, r]))('%s', (address, row) => {
     const { hops, route } = answerOf(address);
     if (row.expect === 308 && HANDLER_308[address]) {
       expect(hops).toEqual([]);
