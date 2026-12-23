@@ -437,7 +437,42 @@ const orAborted = (answer: Promise<Response>, signal: AbortSignal): Promise<Resp
     signal.addEventListener('abort', () => reject(signal.reason), { once: true });
   })]);
 
+/**
+ * The last good answer Next still has for a kept read, however old, or null. Drawing a kept page
+ * again, Next waits for fresh data and hands over koott-b's 429 or 5xx in place of what it has; the
+ * page would then replace its good copy by one without the data. The key is the same call, so only
+ * the age asked for differs. The signal has ended already: with nothing kept, koott-b is not asked again.
+ */
+async function lastGood({ url, init }: Prepared): Promise<Response | null> {
+  if (typeof window !== 'undefined' || !init.next) return null;
+  try {
+    const res = await orAborted(
+      fetch(url, { ...init, signal: AbortSignal.abort(), next: { ...init.next, revalidate: false } }),
+      AbortSignal.timeout(1000), // Next may be reading the same call for another page, and waits for that
+    );
+    if (!res.ok) return null;
+    console.warn(`[api] koott-b could not answer ${new URL(url).pathname}: the last good copy is used`);
+    return res;
+  } catch {
+    return null;
+  }
+}
+
+/** koott-b is limiting or failing: no answer to the question that was asked. */
+const isOutage = (status: number): boolean => status === 429 || status >= 500;
+
 async function send(prepared: Prepared, o: RequestOptions): Promise<Response> {
+  try {
+    const res = await sendOnce(prepared, o);
+    return (isOutage(res.status) && await lastGood(prepared)) || res;
+  } catch (error) {
+    const old = await lastGood(prepared);
+    if (old) return old;
+    throw error;
+  }
+}
+
+async function sendOnce(prepared: Prepared, o: RequestOptions): Promise<Response> {
   const limit = typeof o.timeout === 'number' && o.timeout && !prepared.init.signal ? AbortSignal.timeout(o.timeout) : null;
   try {
     return limit

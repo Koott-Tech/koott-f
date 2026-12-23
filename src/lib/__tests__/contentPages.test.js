@@ -62,10 +62,12 @@ describe('content reads (lib/api/public pages)', () => {
   });
 
   it('throws ApiError content_unavailable (with the status; 0 = no answer) on 5xx, no answer or not JSON', async () => {
-    global.fetch = jest.fn()
+    const answers = jest.fn()
       .mockResolvedValueOnce(json(503, {}))
       .mockRejectedValueOnce(new Error('ECONNREFUSED'))
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => { throw new SyntaxError('x'); } });
+    // As fetch: a call whose signal has ended is not sent (lib/api/request asks Next's own copy so).
+    global.fetch = jest.fn((url, init) => (init.signal?.aborted ? Promise.reject(init.signal.reason) : answers(url, init)));
     await expect(getContent('/x')).rejects.toMatchObject({ name: 'ApiError', code: 'content_unavailable', status: 503 });
     await expect(getContent('/x')).rejects.toMatchObject({ name: 'ApiError', code: 'content_unavailable', status: 0 });
     await expect(getContent('/x')).rejects.toBeInstanceOf(ApiError);
