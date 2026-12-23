@@ -50,7 +50,7 @@ Differences, on purpose:
 |---|---|---|
 | Session: date and time | **Session** column | ✅ |
 | Type chip (Free Assessment, Assessment, Couple Package (n/m), Couple, Package (n/m), Discovery, Individual) | Chip in the Session column (`sessionTypeChip`) | ✅ |
-| Manual chip (`source = admin_manual`) | Chip in the Session column | ✅ |
+| Manual chip (`source = admin_manual`) | Chip in the Session column, by `booked_by` (story 5.3): "Add record" for a record, "Manual" for a booking made by staff | ✅ |
 | Razorpay / Bank / Free chip, with its tooltip | Chip in the Session column, same tooltip | ✅ |
 | "Was: <date>" chip for rescheduled | Chip in the Session column | ✅ |
 | Assessment title (assessment sessions) | Drawer → Details → Assessment | ✅ moved |
@@ -153,6 +153,14 @@ Changes in the move:
   generated (14 characters, meets the policy).
 - **Uploads** (payment screenshots, completion attachments) use
   `adminApi.uploadImage`, with the old types and the 15 MB limit.
+- **Operations' daily tools** (story 5.3). Add record can make a new client in the
+  form, as New booking does; an email or phone in use (409 `CLIENT_EXISTS`) offers
+  the client who has it. New booking has an emergency contact. Reschedule and Book
+  next take a date that has passed, with a typed time, and say that nothing is sent.
+  Edit (here and in finance) has "Couple package of 3" and "of… (custom)", saved as
+  `couple` with that `session_count` (`src/lib/coupleType.js`). The drawer's Source
+  reads `booked_by`: Website, Admin-created, Add record or Not recorded. One
+  `request_key` per opened form goes to all four booking calls.
 - **Mark complete asks the therapist's questions** (story 5.2): the client
   status, the client's details (both people for a couple), the intake questions
   5 to 11 and To Operation (was "Message to Operations"), in the words, choices

@@ -142,7 +142,9 @@ export function sessionTypeChip(booking) {
 
   if (type === 'free_assessment') return { label: 'Free Assessment', color: 'lime' };
   if (type === 'assessment') return { label: 'Assessment', color: 'purple' };
-  if (isCouple && isPkg) return { label: `Couple Package${suffix}`, color: 'rose' };
+  // A couple's session is one of a package by its number of sessions (koott-b pays by it too),
+  // whether or not a plan hangs on it: "Couple" on its own is one session.
+  if (isCouple && (total === null ? isPkg : Number(total) > 1)) return { label: `Couple Package${suffix}`, color: 'rose' };
   if (isCouple) return { label: 'Couple', color: 'rose' };
   if (isPkg) return { label: `Package${suffix}`, color: 'purple' };
   if (type === 'discovery') return { label: 'Discovery', color: 'cyan' };
@@ -150,10 +152,31 @@ export function sessionTypeChip(booking) {
   return { label: plain.charAt(0).toUpperCase() + plain.slice(1), color: 'blue' };
 }
 
-/** Small extra chips: Manual, Razorpay / Bank / Free, "Was: 3 Dec". */
+/**
+ * Where a booking came from: koott-b's `booked_by` ('website', 'staff', 'record'; null when an old
+ * row cannot say). A koott-b without the field is known by its stored source, which only Add record
+ * and the website write; every other one is not known, so it is not called the website's.
+ */
+export function bookedBy(booking) {
+  if (booking?.booked_by !== undefined) return SOURCE_TEXT[booking.booked_by] ? booking.booked_by : null;
+  const source = String(booking?.source || '').toLowerCase();
+  if (source === 'admin_manual') return 'record';
+  return source === 'website' ? 'website' : null;
+}
+const SOURCE_TEXT = { website: 'Website', staff: 'Admin-created', record: 'Add record' };
+
+/** What a record says about itself, in the drawer and on its chip. */
+export const RECORD_NOTE = 'Added as a record of a session. No Meet link, email or WhatsApp was sent.';
+
+/** The drawer's Source line. */
+export const sourceLabel = (booking) => SOURCE_TEXT[bookedBy(booking)] ?? 'Not recorded';
+
+/** Small extra chips: Add record, Manual, Razorpay / Bank / Free, "Was: 3 Dec". */
 export function extraChips(booking) {
   const chips = [];
-  if (String(booking?.source || '').toLowerCase() === 'admin_manual') chips.push({ label: 'Manual', color: 'orange' });
+  const by = bookedBy(booking);
+  if (by === 'record') chips.push({ label: 'Add record', color: 'orange', title: RECORD_NOTE });
+  if (by === 'staff') chips.push({ label: 'Manual', color: 'orange' });
   if (booking?.payment_channel) {
     chips.push(
       booking.payment_channel === 'razorpay'

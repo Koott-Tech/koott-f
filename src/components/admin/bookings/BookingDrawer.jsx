@@ -10,8 +10,11 @@ import { ClientLink } from '@/components/admin/clients/ClientLink';
 import { sessionsApi } from '@/lib/api/staff';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
 import { readReport } from '@/lib/sessionReport';
+import { Notice } from './forms/fields';
 import {
+  RECORD_NOTE,
   allowedActions,
+  bookedBy,
   clientEmail,
   clientName,
   clientPhone,
@@ -25,6 +28,7 @@ import {
   packageLabel,
   receivedThrough,
   sessionTypeChip,
+  sourceLabel,
   statusChip,
   therapistName,
 } from './bookingFormat';
@@ -190,6 +194,8 @@ export default function BookingDrawer({
           id: 'details',
           title: 'Details',
           content: (
+            <>
+            {bookedBy(booking) === 'record' ? <Notice className="mb-3">{RECORD_NOTE}</Notice> : null}
             <dl className="grid grid-cols-[8.5rem_1fr] gap-x-4 gap-y-2">
               <Field label="Status">{statusChip(booking).label}</Field>
               <Field label="Client">
@@ -206,10 +212,12 @@ export default function BookingDrawer({
               <Field label="Price">{formatPrice(booking.price)}</Field>
               <Field label="Received through">{receivedThrough(booking)}</Field>
               <Field label="Session type">
-                {booking.package_id || booking.package ? packageLabel(booking.package || {}) : type.label}
+                {/* A couple's session by its own mark: its plan may be one for a single person. */}
+                {booking.session_type !== 'couple' && (booking.package_id || booking.package) ? packageLabel(booking.package || {}) : type.label}
               </Field>
               <Field label="Source">
-                {String(booking.source || '').toLowerCase() === 'admin_manual' ? 'Admin-created' : 'Website'}
+                {/* A list row without the mark: the full record, on its way, has it. */}
+                {loaded || booking.booked_by !== undefined ? sourceLabel(booking) : '—'}
               </Field>
               {booking.session_type === 'assessment' && booking.assessment_title ? (
                 <Field label="Assessment">{booking.assessment_title}</Field>
@@ -231,6 +239,7 @@ export default function BookingDrawer({
                 <span className="font-mono text-caption-1-regular">{booking.id}</span>
               </Field>
             </dl>
+            </>
           ),
         },
         hasFeedback(booking)
