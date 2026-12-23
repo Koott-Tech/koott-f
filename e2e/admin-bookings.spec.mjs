@@ -104,7 +104,7 @@ test('book → reschedule → mark complete → Undo; no-show → Undo', async (
   await expect(reschedule).toBeHidden();
   await expect(page.getByText('Asha Menon: rescheduled')).toBeVisible();
   const [moved] = api.find('PUT', '/admin/sessions/s-new');
-  expect(moved.body).toMatchObject({ scheduled_date: ymd(newDay), scheduled_time: '15:00:00', status: 'rescheduled' });
+  expect(moved.body).toMatchObject({ scheduled_date: ymd(newDay), scheduled_time: '15:00:00', status: 'rescheduled', status_was: 'booked' });
   // Focus is back in the booking drawer.
   await expect(drawer).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))).toBe(true);

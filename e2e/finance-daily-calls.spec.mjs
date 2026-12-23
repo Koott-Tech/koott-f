@@ -100,8 +100,8 @@ test('a therapist\'s finance page: the month it asks for, amounts, a preset, the
   await row.locator('select').selectOption('no_show');
   await row.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Session finance values updated')).toBeVisible();
-  expect(sent(requests, 'PUT', '/finance/sessions/s1/commission').map((r) => r.body)).toEqual([{ commission_amount: 500 }]); // the session's amount was not changed
-  expect(sent(requests, 'PUT', '/finance/sessions/s1').map((r) => r.body)).toEqual([{ status: 'no_show' }]);
+  expect(sent(requests, 'PUT', '/finance/sessions/s1/commission').map((r) => r.body)).toEqual([{ commission_amount: 500, session_amount: 1500, doctor_wallet: 1000 }]);
+  expect(sent(requests, 'PUT', '/finance/sessions/s1').map((r) => r.body)).toEqual([{ status: 'no_show', status_was: 'completed' }]);
 });
 
 test('Salaries: the totals, a salary saved and the CSV', async ({ browser }, testInfo) => {
