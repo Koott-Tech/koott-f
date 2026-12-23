@@ -66,8 +66,6 @@ export const MOCK_API = `${MOCK_ORIGIN}/api`;
  */
 export const MOCK_BROWSER_ORIGIN = `http://localhost:${MOCK_PORT}`;
 export const MOCK_BROWSER_API = `${MOCK_BROWSER_ORIGIN}/api`;
-/** Is this the mock, by any name it has? Two of them are the APIs of the two addresses (story 8.1). */
-export const isMockApi = (href) => /^http:\/\/(127\.0\.0\.1|localhost|api\.(koott|mykoott)\.localhost):5999\/api(\/|$)/.test(href);
 
 const notFound = (ctx, what = 'Not found') => ctx.raw(404, { success: false, message: what });
 

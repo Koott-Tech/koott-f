@@ -25,7 +25,8 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createMockApi, isMockApi as isMock } from './api.mjs';
+import { createMockApi } from './api.mjs';
+import { isMockApi as isMock } from './hosts.mjs';
 import { SUPABASE_E2E_URL, answerSupabase } from './supabase.mjs';
 
 const require = createRequire(import.meta.url);

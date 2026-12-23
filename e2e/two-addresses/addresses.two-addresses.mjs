@@ -14,6 +14,8 @@ import { watch } from './watch.mjs';
 
 const ROWS = JSON.parse(readFileSync(new URL('../old-addresses/addresses.json', import.meta.url), 'utf8'));
 const STAFF = /^\/(admin|superadmin|finance|hr|marketing|operations|psychologist|staff|tasks)(\/|$)/;
+/** What opens on the portal address; every other page is on the main one. */
+const PORTAL_PAGE = /^\/(admin|superadmin|finance|hr|marketing|operations|psychologist|staff|tasks|staff-login|login|auth|profile|payment|assessments|api|health|.+\.(txt|png|ico|svg|pdf))(\/|$)/;
 const nameOf = (site) => new URL(site.site).hostname;
 const as = (role) => ({ cookie: `${SESSION_COOKIE}=${sessionToken(USERS[role])}` });
 
@@ -109,7 +111,7 @@ test('criterion 7: every old address on the portal, with and without a query, en
       const kept = (url) => [...new URLSearchParams(query)].every(([k, v]) => url.searchParams.get(k) === v);
       const lost = !kept(end.at) && kept((await follow(nameOf(MAIN), path)).at);
       if (!kept(end.at)) dropped.push(path);
-      if (end.status !== 200 || end.steps.length > most || lost) wrong.push(`${path} → ${end.steps.map((s) => `${s.status} ${s.to}`).join(' → ')} → ${end.status}${lost ? ' (query lost)' : ''}`);
+      if (end.status !== 200 || end.steps.length > most || lost || (end.at.hostname === nameOf(PORTAL)) !== PORTAL_PAGE.test(end.at.pathname)) wrong.push(`${path} → ${end.steps.map((s) => `${s.status} ${s.to}`).join(' → ')} → ${end.status}${lost ? ' (query lost)' : ''}`);
     }
   }
   console.log('old addresses on the portal:', JSON.stringify(count), 'query dropped as on the main address:', dropped.join(' '));

@@ -1,7 +1,7 @@
 // What every page of a test called and complained about, in every browser context the test opens
 // (the journeys brought in open their own).
 import { expect, test } from '@playwright/test';
-import { isMockApi } from '../support/mock/api.mjs';
+import { isMockApi } from '../support/mock/hosts.mjs';
 import { MAIN, PORTAL } from './sites.mjs';
 
 /** Watch one context. */

@@ -4,7 +4,7 @@
 // Anything else off localhost is refused, so a test can't reach a real service.
 
 import { CLIENT_USER as CLIENT_ACCOUNT } from './mock/fixtures/client.mjs';
-import { isMockApi } from './mock/api.mjs';
+import { isMockApi } from './mock/hosts.mjs';
 import { SESSION_COOKIE, cookieDomain, maxAgeFor, sessionToken } from './mock/session.mjs';
 
 export const MOCK_API = 'http://127.0.0.1:5999/api';
