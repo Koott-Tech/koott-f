@@ -259,7 +259,7 @@ test('each refusal keeps the answers and says what happened; the same key until 
     api.state.switches[name] = true;
     await button(page, 'Submit').click();
     await expect(page.getByRole('alert').filter({ hasText: words })).toBeVisible();
-    await expect(page.getByRole('listitem').getByRole('button')).toHaveCount(21);
+    await expect(page.getByRole('main').getByRole('listitem').getByRole('button')).toHaveCount(21); // the footer has one too
     await expect(page.getByText('Not answered')).toHaveCount(0);
     api.state.switches[name] = false;
   };

@@ -104,6 +104,15 @@ describe('SiteFooter', () => {
     expect(footer.querySelector('[class*="base"]').textContent).not.toMatch(/Clinical Report|Minor Reporting|Information & Security/);
   });
 
+  test('"Cookie settings" stands last in Links, drawn as they are, whatever staff left there (story 6.2)', () => {
+    const { rerender } = render(<SiteFooter />);
+    const link = () => within(screen.getByRole('heading', { level: 2, name: 'Links' }).parentElement).getByRole('button', { name: 'Cookie settings' });
+    expect(link().closest('ul').lastElementChild).toContainElement(link());
+    expect(link()).toHaveClass(...screen.getByRole('link', { name: 'Privacy Policy' }).classList);
+    rerender(<SiteFooter content={{ ...DEFAULT_CONTENT, legal: [], support: [], policies: [] }} />);
+    expect(link()).toBeInTheDocument();
+  });
+
   test('email and the WhatsApp number from lib/contact; no Chat with us pill', () => {
     render(<SiteFooter />);
     expect(screen.getByRole('link', { name: 'care@koott.in' })).toHaveAttribute('href', 'mailto:care@koott.in');

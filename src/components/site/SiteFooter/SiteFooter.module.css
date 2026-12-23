@@ -89,6 +89,18 @@
   overflow-wrap: anywhere;
 }
 
+/* "Cookie settings" opens a panel, so it is a button, drawn as the links are. */
+.button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
 /* A Locations link and its tag, 6 apart (Figma "Link · Calicut"). */
 .tagged {
   display: flex;

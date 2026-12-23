@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/primitives/Logo';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO, SUPPORT_PHONE_INTL } from '@/lib/contact';
 import { whatsappChatUrl } from '../whatsapp';
+import { CookieSettings } from './CookieSettings';
 import { DEFAULT_CONTENT } from './footerContent';
 import styles from './SiteFooter.module.css';
 
@@ -93,7 +94,7 @@ function LocationsSection({ title, links }) {
   );
 }
 
-function Section({ title, links }) {
+function Section({ title, links, cookieSettings }) {
   if (/^locations$/i.test(title)) return <LocationsSection title={title} links={links} />;
   return (
     <div className={styles.section}>
@@ -105,6 +106,7 @@ function Section({ title, links }) {
             {l.tag && <Tag>{l.tag}</Tag>}
           </li>
         ))}
+        {cookieSettings && <li><CookieSettings className={styles.link} /></li>}
       </ul>
     </div>
   );
@@ -150,12 +152,13 @@ function Copyright({ text }) {
  * Where the editor's content goes (footerContent's shape):
  *   findHelp groups        one section each, the group title its heading
  *   koott + support pages  "About Koott" (the support list's last link, the sitemap, ends "Links")
- *   legal                  "Links", then the sitemap
+ *   legal                  "Links", then the sitemap, then "Cookie settings" (story 6.2: ours, not
+ *                          the editor's, so it is there whatever staff publish)
  *   policies               the bottom row, after the copyright
  *   socials, copyright, crisis, helpline, company, address   in their places
  *
  * A `<footer>` landmark, with no JSON-LD and no h1. Pure: it draws `content`
- * (today's footer by default) and holds no state, so the server footer
+ * (today's footer by default) and holds no state ("Cookie settings" is a small client part), so the server footer
  * (./SiteFooter), the admin editor's preview and /kit all draw this one component.
  *
  *   <SiteFooterView />                                    today's footer
@@ -170,8 +173,8 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
   const sitemap = support[support.length - 1];
   const closing = [
     { title: 'About Koott', links: [...koott, ...supportPages] },
-    { title: 'Links', links: sitemap ? [...legal, sitemap] : legal },
-  ].filter((sec) => sec.links.length);
+    { title: 'Links', links: sitemap ? [...legal, sitemap] : legal, cookieSettings: true },
+  ].filter((sec) => sec.links.length || sec.cookieSettings);
   const columns = footerColumns(findHelp.map((g) => ({ title: g.title, links: g.links })), closing);
   // `overlap` (px, story 3.15): the footer reaches up under the page's last block; 0: as before.
   const lap = Number(overlap) > 0 ? Math.round(Number(overlap)) : 0;
@@ -185,7 +188,7 @@ export function SiteFooterView({ content = DEFAULT_CONTENT, className, overlap =
         <nav className={styles.sections} aria-label="Footer">
           {columns.map((col, c) => (
             <div key={c} className={styles.col}>
-              {col.map((sec, i) => <Section key={`${i}-${sec.title}`} title={sec.title} links={sec.links} />)}
+              {col.map((sec, i) => <Section key={`${i}-${sec.title}`} {...sec} />)}
             </div>
           ))}
         </nav>
