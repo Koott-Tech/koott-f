@@ -183,8 +183,10 @@ for (const size of SIZES) {
         })), [slugOf(DEVIKA), DEVIKA.id, FIXED_NOW_MS]);
         await page.goto('/anxiety-treatment');
         const card = page.locator('[data-resume-card]');
+        // The card is drawn from this browser's draft, and drops the price once the list has answered.
+        await expect(card).toBeVisible();
+        await expect(card).not.toContainText('₹');
         await expect(card.getByText('Price')).toHaveCount(0);
-        expect(await card.innerText()).not.toContain('₹');
         await card.getByRole('link', { name: 'Continue booking' }).click();
         await expect(page).toHaveURL((u) => u.pathname === BOOK);
         await expectWaysOn(page);
@@ -260,7 +262,16 @@ test('signed out, or another client: a hidden name is answered exactly as an unk
     return { status: res.status(), headers, html: await res.text() };
   };
   /** The address itself is in the page's data; nothing else may differ. */
-  const plain = (html, slug) => html.replaceAll(slug, 'SLUG');
+  const plain = (html, slug) => {
+    // Next sends the page's data in rows, in the order they happen to be ready: compared sorted.
+    const rows = [];
+    const page = html.replaceAll(slug, 'SLUG').replace(/<script[^>]*>self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)<\/script>/g, (_, row) => {
+      rows.push(JSON.parse(row));
+      return '';
+    });
+    expect(rows.length, 'the page\'s data was found').toBeGreaterThan(0);
+    return [page, ...rows.join('').split('\n').sort()].join('\n');
+  };
   /** Where two pages part, with some of each around it; null when they are the same. */
   const firstDifference = (one, two) => {
     if (one === two) return null;
@@ -277,8 +288,15 @@ test('signed out, or another client: a hidden name is answered exactly as an unk
           await read(who, `/${page}/${unknown}`); // both answered once before, so both are kept or neither
           await read(who, `/${page}/${slugOf(person)}`);
           await read(who, `/${page}/${slugOf(person)}?package=${PACK}&resume=1`); // as their client's own link: none of it stays
-          const a = await read(who, `/${page}/${unknown}`);
-          const b = await read(who, `/${page}/${slugOf(person)}`);
+          // Another test's refresh of the therapists' pages can fall between the two reads, and one of
+          // them is then drawn anew: such a pair is read again. A lasting difference fails each time.
+          let a;
+          let b;
+          for (let tries = 0; tries < 3; tries += 1) {
+            a = await read(who, `/${page}/${unknown}`);
+            b = await read(who, `/${page}/${slugOf(person)}`);
+            if (a.headers['x-nextjs-cache'] === b.headers['x-nextjs-cache']) break;
+          }
           expect(b.status, label).toBe(404);
           expect(b.headers, label).toEqual(a.headers);
           expect(b.html, label).not.toContain(person.first_name);
