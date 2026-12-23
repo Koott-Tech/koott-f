@@ -4,7 +4,7 @@
  * 'HH:MM' (24 h, IST, as the server and the free-times list use them).
  */
 
-import { packageMinutes } from '@/lib/sessionLengths';
+import { staffLength } from '@/lib/sessionLengths';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -96,40 +96,37 @@ export function longDate(value) {
   return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/**
- * A session's length for the reschedule form: its own start/end window,
- * else the length its package sells, else 80 for couple sessions, else 50.
- */
-export function rescheduleDuration(session) {
-  if (session?.start_time && session?.end_time) {
-    const d = Math.round((new Date(session.end_time).getTime() - new Date(session.start_time).getTime()) / 60000);
-    if (Number.isFinite(d) && d > 0 && d <= 600) return d;
-  }
-  return packageMinutes(session?.package?.package_type)
-    ?? (String(session?.session_type || '').toLowerCase().includes('couple') ? 80 : 50);
+/** The length koott-b sends with a session, or null (one from before story 5.8 sends none). */
+const minutesSent = (session) => (Number(session?.session_minutes) > 0 ? Number(session.session_minutes) : null);
+
+/** The minutes between a session's own start and end, where it has them and no length is sent. */
+function windowOf(session) {
+  if (minutesSent(session) || !session?.start_time || !session?.end_time) return null;
+  const d = Math.round((new Date(session.end_time).getTime() - new Date(session.start_time).getTime()) / 60000);
+  return Number.isFinite(d) && d > 0 && d <= 600 ? d : null;
 }
 
-/** The transfer form's starting duration: the session's own length, as koott-b puts it in the calendar. */
-export function transferDuration(session) {
-  if (!session) return 50;
-  if (session.start_time && session.end_time) {
-    return Math.round((new Date(session.end_time) - new Date(session.start_time)) / 60000) || 50;
-  }
-  const own = packageMinutes(session.package?.package_type);
-  if (own) return own;
-  if (session.session_type === 'couple') return 80;
-  if (session.session_type === 'assessment' || session.session_type === 'discovery') return 30;
-  return 50;
-}
+/** A session's length in the staff's forms: the one sent, its own start/end window, else lib/sessionLengths. */
+export const rescheduleDuration = (session) => windowOf(session) ?? staffLength(session).minutes;
 
-/** The book-next form's starting duration: the package's own length, else from the session type. */
+/** The book-next form's starting length: the session's own; 30 minutes after an assessment or a discovery call. */
 export function bookNextDuration(session) {
-  const own = packageMinutes(session?.package?.package_type);
-  if (own) return own;
-  const type = String(session?.session_type || '').toLowerCase();
-  if (type === 'couple') return 80;
-  if (type === 'assessment' || type === 'discovery') return 30;
-  return 50;
+  const { minutes } = staffLength(session);
+  const short = ['assessment', 'discovery'].includes(String(session?.session_type || '').toLowerCase());
+  return short && minutes === 50 && !minutesSent(session) ? 30 : minutes;
+}
+
+/** The transfer form's starting length: the session's own, as koott-b puts it in the calendar. */
+export const transferDuration = (session) => windowOf(session) ?? bookNextDuration(session);
+
+/**
+ * The length to send, or undefined to send none. koott-b that sends `session_minutes` keeps
+ * a session's own length by itself and takes a length sent as one staff typed, so it gets
+ * only one they changed; one without it books 50 minutes unless it is told the length.
+ */
+export function lengthToSend(session, value, starting) {
+  const minutes = parseInt(value, 10);
+  return minutesSent(session) && minutes === starting ? undefined : minutes;
 }
 
 /** A relation that may come as an array (Supabase joins) → the row. */

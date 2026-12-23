@@ -6,20 +6,12 @@ import { toast } from '@/components/board/base/toast/toast';
 import { Label } from '@/components/board/base/input/label';
 import { FormDrawer } from '@/components/admin/kit';
 import { adminApi } from '@/lib/api/staff';
-import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
+import { staffLength } from '@/lib/sessionLengths';
+import FreeTimes, { clearFreeTimesCache } from './FreeTimes';
 import { DateField, SummaryCard, TimeSelects } from './fields';
-import { MINUTES_5, bookNextDuration, longDate, one, personName, time12, todayYmd, withSeconds } from './formUtils';
+import { MINUTES_5, bookNextDuration, lengthToSend, longDate, one, personName, time12, todayYmd, withSeconds } from './formUtils';
 
 const DURATIONS = [30, 45, 50, 60, 80, 90];
-
-/**
- * The free times for the next session of a package at the length chosen: the package's own
- * at its own length; at another one, couple starts from 80 minutes up, else the package's.
- */
-export function bookNextGrid(session, duration) {
-  const own = kindForPackageType(session?.package?.package_type, session?.session_type);
-  return duration >= 80 && duration !== bookNextDuration(session) ? 'couple' : own;
-}
 
 /** Who and which package a book-next form is for (a booking or a packages-view row). */
 export function bookNextTarget(session) {
@@ -49,9 +41,10 @@ export function bookNextTarget(session) {
  */
 export default function BookNextForm({ isOpen, booking, onClose, actions }) {
   const target = bookNextTarget(booking);
+  const starting = bookNextDuration(booking);
   const initialValues = useMemo(
-    () => ({ date: '', time: '', duration: String(bookNextDuration(booking)) }),
-    [booking],
+    () => ({ date: '', time: '', duration: String(starting) }),
+    [starting],
   );
 
   return (
@@ -73,7 +66,7 @@ export default function BookNextForm({ isOpen, booking, onClose, actions }) {
           package_group_id: target.packageGroupId,
           scheduled_date: values.date,
           scheduled_time: withSeconds(values.time),
-          duration_minutes: Number(values.duration),
+          duration_minutes: lengthToSend(booking, values.duration, starting),
         });
         if (res && res.success === false) throw new Error(res.message || res.error || 'Couldn’t book the session.');
         return res;
@@ -87,10 +80,9 @@ export default function BookNextForm({ isOpen, booking, onClose, actions }) {
       pendingLabel="Booking…"
     >
       {(form) => {
-        const duration = Number(form.values.duration);
-        const kind = bookNextGrid(booking, duration);
+        const { minutes: duration, type: kind } = staffLength(booking, form.values.duration);
         // A package of 15 or 120 minutes has its own length to choose, beside the usual ones.
-        const durations = [...new Set([...DURATIONS, bookNextDuration(booking)])].sort((a, b) => a - b);
+        const durations = [...new Set([...DURATIONS, starting])].sort((a, b) => a - b);
         return (
           <>
             <SummaryCard

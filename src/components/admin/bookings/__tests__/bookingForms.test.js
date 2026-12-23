@@ -6,9 +6,6 @@ import { rescheduleBody, validateReschedule } from '../forms/RescheduleForm';
 import { transferBody, validateTransfer } from '../forms/TransferForm';
 import { bookNextTarget } from '../forms/BookNextForm';
 import { bookNextDuration, endTime12, joinTime, rescheduleDuration, splitTime, transferDuration, withSeconds } from '../forms/formUtils';
-import { bookNextGrid } from '../forms/BookNextForm';
-import { kindForPackageType } from '../forms/FreeTimes';
-import { kindForPackageType as financeKind } from '../../AdminFreeTimes';
 import {
   generatePassword,
   manualInitialValues,
@@ -51,24 +48,10 @@ describe('time helpers', () => {
     const session = { start_time: '2026-01-01T10:00:00Z', end_time: '2026-01-01T10:45:00Z', package: { package_type: 'cs_init_child' } };
     expect([rescheduleDuration(session), transferDuration(session)]).toEqual([45, 45]);
   });
-
-  test.each([['the Bookings forms', kindForPackageType], ['the finance window', financeKind]])('%s ask for the free times of the session booked', (_l, kindOf) => {
-    expect(kindOf('cs_init_child', 'individual')).toBe('cs_init_child');
-    expect(kindOf('psychiatry_15_package_3')).toBe('psychiatry_15');
-    expect(kindOf('couple_package_3')).toBe('couple');
-    expect(kindOf(undefined, 'couple')).toBe('couple');
-    expect(kindOf('package_3', 'package')).toBe('individual');
-    expect(kindOf()).toBe('individual');
-  });
-
-  test('the next session of a package: its own free times at its own length, couple times when staff ask for 80 or more', () => {
-    const child = { session_type: 'package', package: { package_type: 'cs_init_child' } };
-    expect(bookNextGrid(child, 90)).toBe('cs_init_child');
-    expect(bookNextGrid(child, 80)).toBe('couple');
-    const parent = { session_type: 'package', package: { package_type: 'cs_init_parent' } };
-    expect(bookNextGrid(parent, 60)).toBe('cs_init_parent');
-    expect(bookNextGrid({ session_type: 'package', package: { package_type: 'couple_package_3' } }, 80)).toBe('couple');
-    expect(bookNextGrid({ session_type: 'package', package: { package_type: 'package_3' } }, 50)).toBe('individual');
+  test('the length koott-b sends comes before both, and before the 30 minutes of a discovery call', () => {
+    const session = { session_minutes: 75, start_time: '2026-01-01T10:00:00Z', end_time: '2026-01-01T10:45:00Z', package: { package_type: 'cs_init_child' } };
+    expect([rescheduleDuration(session), transferDuration(session), bookNextDuration(session)]).toEqual([75, 75, 75]);
+    expect(transferDuration({ session_type: 'discovery', session_minutes: 50 })).toBe(50);
   });
 });
 

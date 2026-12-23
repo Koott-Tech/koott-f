@@ -154,7 +154,7 @@ function EditFields({ form, session }) {
             suggestionsOnly
             psychologistId={v.psychologist_id}
             date={v.scheduled_date}
-            kind={kindForPackageType(session?.package?.package_type, v.session_type || session?.session_type)}
+            kind={kindForPackageType(session?.package?.package_type, v.session_type || session?.session_type, session?.session_minutes)}
             excludeSessionId={session?.id}
             value={v.scheduled_time}
             onChange={(t) => form.setValue('scheduled_time', t)}

@@ -19,7 +19,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminApi } from '@/lib/api/staff';
-import { freeTimesType } from '@/lib/sessionLengths';
+import { typeInstead } from '@/lib/sessionLengths';
 
 const to24 = (label) => {
   const m = String(label || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
@@ -28,9 +28,6 @@ const to24 = (label) => {
   if (m[3].toUpperCase() === 'PM') h += 12;
   return `${String(h).padStart(2, '0')}:${m[2]}`;
 };
-
-/** The free starts of the session's own length (its package's stored type). */
-export const kindForPackageType = (packageType, sessionType) => freeTimesType(packageType || sessionType);
 
 export default function AdminFreeTimes({
   psychologistId, date, kind = 'individual', excludeSessionId = null,
@@ -47,9 +44,12 @@ export default function AdminFreeTimes({
     if (!psychologistId || !date) { setFree(null); return; }
     if (!quiet) { setFree(null); setErr(''); }
     try {
-      const res = await adminApi.getPsychologistAvailabilityForReschedule(
-        psychologistId, date, date, { type: kind, excludeSessionId },
+      const read = (type) => adminApi.getPsychologistAvailabilityForReschedule(
+        psychologistId, date, date, { type, excludeSessionId },
       );
+      let res = await read(kind);
+      const other = typeInstead(kind, res?.data?.sessionMinutes);
+      if (other) res = await read(other);
       const day = (res?.data?.availability || []).find((d) => d.date === date);
       const list = (day?.available_slots || []).map((l) => ({ l, t: to24(l) }));
       // Merged, so a time that just dropped out can still be named ("7:00 PM") in the note.

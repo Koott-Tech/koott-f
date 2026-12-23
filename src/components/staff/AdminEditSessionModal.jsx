@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import AdminFreeTimes, { kindForPackageType } from '@/components/admin/AdminFreeTimes';
+import AdminFreeTimes from '@/components/admin/AdminFreeTimes';
+import { kindForPackageType } from '@/lib/sessionLengths';
 import { X, Loader2, DollarSign, CreditCard, Save, User, UserCheck, Calendar, Clock, Tag, CheckCircle, AlertCircle, Search, RefreshCw } from 'lucide-react';
 import { adminApi } from '@/lib/api/staff';
 import { clientOption, clientOptions } from '@/lib/clientOptions';
@@ -590,7 +591,7 @@ export default function AdminEditSessionModal({
                     suggestionsOnly
                     psychologistId={psychologistId}
                     date={scheduledDate}
-                    kind={kindForPackageType(session?.package?.package_type, sessionType || session?.session_type)}
+                    kind={kindForPackageType(session?.package?.package_type, sessionType || session?.session_type, session?.session_minutes)}
                     excludeSessionId={session?.id}
                     value={scheduledTime}
                     onChange={(t) => setScheduledTime(t)}

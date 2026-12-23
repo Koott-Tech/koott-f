@@ -115,7 +115,7 @@ export default function RescheduleForm({ isOpen, booking: opened, onClose, actio
               label="New time"
               psychologistId={booking?.psychologist_id || booking?.psychologist?.id}
               date={form.values.date}
-              kind={kindForPackageType(booking?.package?.package_type, booking?.session_type)}
+              kind={kindForPackageType(booking?.package?.package_type, booking?.session_type, duration)}
               excludeSessionId={booking?.id}
               value={form.values.time}
               onChange={(t) => form.setValue('time', t)}

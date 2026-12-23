@@ -53,7 +53,7 @@ function ManualFields({ form, recordOnly, setUploading }) {
   const count = packageCountFor(v.session_type, v.custom_count);
   const path = manualPath(v, { recordOnly });
   const effectiveType = resolveSessionType(v.session_type, v.custom_count);
-  const kind = kindForPackageType(effectiveType);
+  const kind = kindForPackageType(effectiveType, undefined, v.duration);
   const viaRazorpay = v.payment_method === 'razorpay_link';
   const presetCode = COUNTRY_CODES.includes(v.new_country_code);
 

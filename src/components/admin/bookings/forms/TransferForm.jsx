@@ -9,7 +9,7 @@ import { adminApi } from '@/lib/api/staff';
 import { clientName, formatDate, formatTime, therapistName } from '../bookingFormat';
 import { clearFreeTimesCache } from './FreeTimes';
 import { DateField, FormSection, SelectField, SummaryCard, TimeSelects, UploadField } from './fields';
-import { longDate, num, time12, todayYmd, transferDuration } from './formUtils';
+import { lengthToSend, longDate, num, time12, todayYmd, transferDuration } from './formUtils';
 import { TherapistPicker } from './pickers';
 
 const TRANSFER_FEE_METHODS = [
@@ -35,11 +35,12 @@ export function validateTransfer(values) {
   return errors;
 }
 
-/** POST /admin/sessions/:id/transfer body. */
-export function transferBody(values) {
+/** POST /admin/sessions/:id/transfer body for this booking (its length: lengthToSend). */
+export function transferBody(values, booking) {
+  const new_duration = lengthToSend(booking, values.duration, transferDuration(booking));
   return {
     new_psychologist_id: values.psychologist_id,
-    new_duration: parseInt(values.duration, 10),
+    ...(new_duration === undefined ? {} : { new_duration }),
     ...(values.change_time && values.date ? { new_date: values.date } : {}),
     ...(values.change_time && values.time ? { new_time: values.time } : {}),
     ...(values.update_payment && values.fee_amount
@@ -84,7 +85,7 @@ export default function TransferForm({ isOpen, booking, onClose, actions }) {
       initialValues={initialValues}
       validate={validateTransfer}
       onSubmit={async (values) => {
-        const res = await adminApi.transferSession(booking.id, transferBody(values));
+        const res = await adminApi.transferSession(booking.id, transferBody(values, booking));
         if (!res?.success) throw new Error(res?.error || res?.message || 'Transfer failed.');
         return res.data;
       }}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
-import { freeTimesType } from '@/lib/sessionLengths';
+import { kindForPackageType, typeInstead } from '@/lib/sessionLengths';
 import { ErrorText, Hint } from './fields';
 import { hhmm } from './formUtils';
 
@@ -26,12 +26,19 @@ const to24 = (label) => {
   return `${String(h).padStart(2, '0')}:${m[2]}`;
 };
 
+/** koott-b's answer for one day; asked again with `typeInstead` when it is not cut for `type`. */
+async function readFreeTimes(psychologistId, date, type, excludeSessionId) {
+  const res = await adminApi.getFreeTimes(psychologistId, date, { type, excludeSessionId });
+  if (res && res.success === false) throw new Error(res.message || 'Couldn’t load the free times.');
+  const other = typeInstead(type, res?.data?.sessionMinutes);
+  return other ? readFreeTimes(psychologistId, date, other, excludeSessionId) : res;
+}
+
 function loadFreeTimes({ psychologistId, date, kind, excludeSessionId }, force) {
   const key = [psychologistId, date, kind, excludeSessionId || ''].join('|');
   const hit = cache.get(key);
   if (!force && hit && Date.now() - hit.at < CACHE_MS) return hit.promise;
-  const promise = adminApi.getFreeTimes(psychologistId, date, { type: kind, excludeSessionId }).then((res) => {
-    if (res && res.success === false) throw new Error(res.message || 'Couldn’t load the free times.');
+  const promise = readFreeTimes(psychologistId, date, kind, excludeSessionId).then((res) => {
     const day = (res?.data?.availability || []).find((d) => d.date === date);
     return (day?.available_slots || []).map((label) => ({ label, time: to24(label) }));
   });
@@ -42,8 +49,8 @@ function loadFreeTimes({ psychologistId, date, kind, excludeSessionId }, force) 
   return promise;
 }
 
-/** Which free-time grid a session uses: the starts of its own length (its package's stored type). */
-export const kindForPackageType = (packageType, sessionType) => freeTimesType(packageType || sessionType);
+// Which free-time grid a session uses (the forms' own import).
+export { kindForPackageType };
 
 function TimeChip({ label, selected, onPress }) {
   return (
