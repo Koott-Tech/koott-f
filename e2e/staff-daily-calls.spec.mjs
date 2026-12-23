@@ -159,6 +159,8 @@ test('Task bar: quick add, report a problem and notifications send what they did
     page: expect.stringMatching(/\/operations\/tasks$/), userAgent: expect.any(String),
   });
 
+  // While that window closes (0.3 s) it still takes the clicks meant for the bar.
+  await expect(page.getByPlaceholder('What went wrong, in one line')).toHaveCount(0);
   await page.getByRole('button', { name: /^Notifications/ }).click();
   await page.getByRole('button', { name: 'Mark all read' }).click();
   await expect.poll(() => sent(requests, 'POST', '/tasks/notifications/read').length).toBe(1);
