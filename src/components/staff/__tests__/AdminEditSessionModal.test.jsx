@@ -323,3 +323,21 @@ describe('only what was changed is sent', () => {
     expect(scrolled).toHaveBeenCalledTimes(1);
   });
 });
+
+test('another session opened while the lists still load: its own values, and nothing of the last one is sent', async () => {
+  const a = api(async () => answer(FIRST_FIFTY));
+  const view = (session) => <AdminEditSessionModal isOpen={Boolean(session)} onClose={jest.fn()} session={session} onUpdateSuccess={jest.fn()} apiClient={a} />;
+  const { rerender } = render(view({ ...SESSION, price: 4500, notes: 'Of the first', therapist_commission: 900 }));
+  await tick(300);
+  rerender(view(null));
+  a.getClients.mockReturnValue(new Promise(() => {})); // never answers
+  rerender(view({ ...SESSION, id: 'session-2', price: 700, notes: 'Of the second', therapist_commission: 500 }));
+  await tick(0);
+  const price = [...document.querySelectorAll('input')].find((i) => i.value === '700');
+  expect(price).toBeTruthy();
+  fireEvent.change(price, { target: { value: '800' } });
+  await tick(1000);
+  expect(price.value).toBe('800');
+  await act(async () => { fireEvent.submit(document.querySelector('form')); });
+  expect(a.updateSession.mock.calls).toEqual([['session-2', { price: 800 }]]);
+});

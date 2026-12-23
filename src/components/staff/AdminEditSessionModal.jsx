@@ -84,9 +84,6 @@ export default function AdminEditSessionModal({
 
   // Load initial data
   useEffect(() => {
-    // Another session opened meanwhile must not get this one's fields.
-    let live = true;
-    let timer = null;
     if (isOpen && session) {
       idsSetRef.current = false; // Reset flag when opening new session
       // Reset IDs first
@@ -97,16 +94,12 @@ export default function AdminEditSessionModal({
       typedClientRef.current = '';
       setSearchClient('');
 
-      // Load dropdowns first, then set session data to ensure options are available
-      const loadData = async () => {
-        await Promise.all([loadPsychologists(), loadClients()]);
-        // Wait a bit longer to ensure state is updated
-        if (!live) return;
-        timer = setTimeout(() => {
-          loadSessionData();
-        }, 200);
-      };
-      loadData();
+      // The session's values at once: until they stood in the boxes, Save would have compared this
+      // session with what the last one left there, and typed words were overwritten. The lists
+      // follow; the specialist is set again when they are there (below).
+      loadSessionData();
+      loadPsychologists();
+      loadClients();
     } else {
       // Reset form when modal closes
       setPsychologistId('');
@@ -117,8 +110,6 @@ export default function AdminEditSessionModal({
       idsSetRef.current = false;
     }
     return () => {
-      live = false;
-      clearTimeout(timer);
       clearTimeout(clientTimerRef.current);
       clientSeqRef.current += 1;
     };

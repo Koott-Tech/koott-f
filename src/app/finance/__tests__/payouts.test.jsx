@@ -682,11 +682,14 @@ describe('a row of a ₹4,500 package', () => {
     expect(screen.getByRole('button', { name: /Save/ })).toBeVisible();
   });
 
-  test('the amounts are saved and the status is refused: both are said', async () => {
+  test('the amounts are saved and the status is refused: both are said, and the rows are read again', async () => {
     const pick = await openRow([1500, 900, 600]);
     financeApi.updateSession.mockRejectedValue(fail(400, 'BAD_REQUEST', 'Made-up words.'));
+    calls.length = 0;
     await pick('no_show', 'paid');
     await waitFor(() => expect(window.alert).toHaveBeenLastCalledWith('The amounts are saved, but not the status. Made-up words.'));
+    // The row still showed the amounts from before the save.
+    await waitFor(() => expect(calls.some(([, q]) => q.psychologistId === 'p1')).toBe(true));
   });
 
   test('the status is another by now: koott-b’s words, and the sessions are read again when asked', async () => {

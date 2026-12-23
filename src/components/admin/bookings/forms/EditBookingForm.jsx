@@ -7,6 +7,7 @@ import { Input } from '@/components/board/base/input/input';
 import { Textarea } from '@/components/board/base/textarea/textarea';
 import { toast } from '@/components/board/base/toast/toast';
 import { FormDrawer } from '@/components/admin/kit';
+import { PageSpinner } from '@/components/admin/kit/pageUi';
 import { adminApi } from '@/lib/api/staff';
 import { loadBooking } from '../BookingDrawer';
 import { clientEmail, clientName, therapistName } from '../bookingFormat';
@@ -224,10 +225,11 @@ function EditFields({ form, session }) {
  * drawer): who, when, session and package fields, status, money, payment
  * references, notes and report. PUT /admin/sessions/:id.
  *
- * It starts from the row it was opened with and takes the full record
- * (GET /admin/sessions/:id, cached with the drawer's) as soon as it loads;
- * Save waits for it. Only what was changed is sent (lib/sessionEdit), so when it could not load, the
- * fields the list doesn't carry are left as they are.
+ * It shows no boxes before the full record (GET /admin/sessions/:id, cached with
+ * the drawer's) is in: a box filled from the list's row and compared with the
+ * record would send the difference as if somebody had typed it. Only what was
+ * changed is sent (lib/sessionEdit), so when the record could not load, the form
+ * starts from the row, and the fields the list doesn't carry are left as they are.
  */
 export default function EditBookingForm({ isOpen, booking, onClose, actions }) {
   const [details, setDetails] = useState({ id: null, session: null, error: null });
@@ -241,6 +243,7 @@ export default function EditBookingForm({ isOpen, booking, onClose, actions }) {
       .catch((error) => live && setDetails({ id, session: null, error }));
     return () => {
       live = false;
+      setDetails({ id: null, session: null, error: null }); // the next time it is read again
     };
   }, [isOpen, id]);
 
@@ -280,7 +283,7 @@ export default function EditBookingForm({ isOpen, booking, onClose, actions }) {
       isSubmitDisabled={!loaded && !failed}
       submitDisabledLabel="Loading…"
     >
-      {(form) => (
+      {(form) => (!loaded && !failed ? <PageSpinner label="Loading booking" className="py-10" /> : (
         <>
           {sessionChanged(form.error) ? (
             <ReloadSession
@@ -293,7 +296,7 @@ export default function EditBookingForm({ isOpen, booking, onClose, actions }) {
           ) : null}
           <EditFields form={form} session={session} />
         </>
-      )}
+      ))}
     </FormDrawer>
   );
 }

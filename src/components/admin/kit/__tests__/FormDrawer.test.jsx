@@ -112,3 +112,25 @@ test('isSubmitDisabled holds Save with its own label', () => {
   );
   expect(screen.getByRole('button', { name: 'Uploading…' })).toBeDisabled();
 });
+
+test('reset puts in other values that count as unchanged: closing does not ask', async () => {
+  const onClose = jest.fn();
+  render(
+    <BoardRoot>
+      <FormDrawer isOpen onClose={onClose} title="New lead" initialValues={{ name: 'Old' }} onSubmit={jest.fn()}>
+        {(form) => (
+          <>
+            <Input label="Name" {...form.field('name')} />
+            <button type="button" onClick={() => form.reset({ name: 'As it is now' })}>Reload</button>
+          </>
+        )}
+      </FormDrawer>
+    </BoardRoot>,
+  );
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Typed' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+  expect(screen.getByLabelText('Name')).toHaveValue('As it is now');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  expect(screen.queryByText('Discard changes?')).not.toBeInTheDocument();
+});

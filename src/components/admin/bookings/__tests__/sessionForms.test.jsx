@@ -67,6 +67,41 @@ const changed = { status: 409, body: { success: false, message: WORDS, code: 'SE
 const PAID_OUT = { status: 409, body: { success: false, message: 'Made-up: already paid out.', code: 'SESSION_PAID_OUT' } };
 
 describe('Edit booking', () => {
+  describe('the full record comes in late', () => {
+    // The list's row is older than the record: the session was cancelled in between, and paid online.
+    const row = { ...ROW, status: 'booked' };
+    const record = { ...FULL, status: 'cancelled', price: 0, therapist_commission: 900 };
+    const later = () => { let done; mockLoad.mockReturnValueOnce(new Promise((r) => { done = r; })); return (value) => act(async () => { done(value); }); };
+    const form = (props) => <EditBookingForm isOpen booking={row} onClose={jest.fn()} actions={actions} {...props} />;
+
+    test('no box to type in before it; then only what is typed is sent', async () => {
+      const arrive = later();
+      render(form());
+      expect(screen.queryByLabelText('Transaction ID')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Loading…' }).disabled).toBe(true);
+      await arrive(record);
+      expect(screen.getByLabelText('Transaction ID').value).toBe('T1');
+      type('Booking notes (from checkout)', 'New note');
+      await press('Save changes');
+      expect(sent.map((s) => s[2])).toEqual([{ notes: 'New note' }]);
+    });
+
+    test('opened again: read again, and not filled from the last time', async () => {
+      mockLoad.mockResolvedValueOnce({ ...FULL, status: 'booked', notes: 'Old' });
+      const view = render(form());
+      await screen.findByLabelText('Transaction ID');
+      view.rerender(form({ isOpen: false }));
+      const arrive = later();
+      view.rerender(form());
+      expect(screen.queryByLabelText('Transaction ID')).toBeNull();
+      await arrive({ ...record, notes: 'Newer' });
+      expect(screen.getByLabelText('Booking notes (from checkout)').value).toBe('Newer');
+      type('Transaction ID', 'T2');
+      await press('Save changes');
+      expect(sent.map((s) => s[2])).toEqual([{ transaction_id: 'T2' }]);
+    });
+  });
+
   const open = async () => {
     const onClose = jest.fn();
     render(<EditBookingForm isOpen booking={ROW} onClose={onClose} actions={actions} />);
