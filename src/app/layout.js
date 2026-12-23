@@ -116,14 +116,10 @@ export default async function RootLayout({ children }) {
         <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
         <link rel="apple-touch-icon" href="/favicon-180.png" sizes="180x180" />
         {/* DNS Prefetch and Preconnect for faster API connections (especially for international users) */}
-        {builtSites().length ? (
-          <script dangerouslySetInnerHTML={{ __html: apiHintScript() }} />
-        ) : (
-          <>
-            <link rel="dns-prefetch" href={apiOrigin()} />
-            <link rel="preconnect" href={apiOrigin()} crossOrigin="anonymous" />
-          </>
-        )}
+        {builtSites().length
+          ? <script dangerouslySetInnerHTML={{ __html: apiHintScript() }} />
+          : <link rel="dns-prefetch" href={apiOrigin()} />}
+        {builtSites().length ? null : <link rel="preconnect" href={apiOrigin()} crossOrigin="anonymous" />}
         {/* No hint for Google or YouTube: it would open a connection before the visitor's cookie
             choice (story 6.1), or before they go to play a video (6.2) */}
         {/* Clarity and PostHog preconnect removed - using proxies (/clarity/* and /posthog/*) which don't need preconnect */}
