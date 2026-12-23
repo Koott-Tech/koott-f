@@ -123,7 +123,7 @@ export default function AdminFreeTimes({
             ))}
           </div>
         ) : (
-          <p className="text-xs text-gray-400">No free times that day in the therapist&apos;s hours.</p>
+          <p className="text-xs text-gray-400">{err ? 'Could not load the free times.' : <>No free times that day in the therapist&apos;s hours.</>}</p>
         )}
       </div>
     );

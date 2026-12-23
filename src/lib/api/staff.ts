@@ -799,7 +799,9 @@ export const adminApi = {
 
   async getPsychologistAvailabilityForReschedule(psychologistId, startDate, endDate, { type, excludeSessionId }: any = {}) {
     const extra = `${type ? `&type=${type}` : ''}${excludeSessionId ? `&excludeSessionId=${excludeSessionId}` : ''}`;
-    return apiRequest(`/admin/psychologists/${psychologistId}/availability?startDate=${startDate}&endDate=${endDate}${extra}`);
+    return apiRequest(`/admin/psychologists/${psychologistId}/availability?startDate=${startDate}&endDate=${endDate}${extra}`, {
+      refusal403: true, // finance may edit a session but not read free times: no sign-out
+    });
   },
 
   // Get all reschedule requests
