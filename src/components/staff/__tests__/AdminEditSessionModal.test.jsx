@@ -147,3 +147,29 @@ test('moving a session already paid out is refused: koott-b’s message is broug
   quiet.mockRestore();
   delete Element.prototype.scrollIntoView;
 });
+
+describe('saving something else', () => {
+  const save = async (session) => {
+    const a = api(async () => answer(FIRST_FIFTY));
+    render(<AdminEditSessionModal isOpen onClose={jest.fn()} session={session} onUpdateSuccess={jest.fn()} apiClient={a} />);
+    await tick(300);
+    const form = document.querySelector('form');
+    expect(form.checkValidity()).toBe(true); // the browser would not let an invalid one go
+    await act(async () => { fireEvent.submit(form); });
+    return a.updateSession.mock.calls[0][1];
+  };
+
+  test('a package session sold at a loss keeps its price and the therapist’s amount', async () => {
+    expect(await save({ ...SESSION, session_type: 'package', price: 666.67, therapist_commission: 900 })).toMatchObject({ price: 666.67, therapist_commission: 900 });
+  });
+
+  test('₹0 stays ₹0, and what was loaded empty stays empty', async () => {
+    expect(await save({ ...SESSION, price: 0, therapist_commission: 0, notes: null })).toMatchObject({ price: 0, therapist_commission: 0, notes: null });
+  });
+
+  test('what finance’s details leave out is not sent, so it is not erased', async () => {
+    const sent = await save(SESSION); // no therapist's amount, notes or package group in it
+    ['therapist_commission', 'notes', 'summary', 'session_notes', 'session_summary', 'report', 'package_group_id'].forEach((key) => expect(sent).not.toHaveProperty(key));
+    expect(sent.price).toBe(1000);
+  });
+});

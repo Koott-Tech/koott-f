@@ -86,6 +86,7 @@ export function validateEdit(v) {
     scheduled_date: v.scheduled_date ? null : 'Pick a date.',
     scheduled_time: v.scheduled_time ? null : 'Pick a time.',
     status: v.status ? null : 'Pick a status.',
+    therapist_commission: num(v.therapist_commission) < 0 ? 'Enter 0 or more.' : null,
   };
 }
 

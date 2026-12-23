@@ -7,6 +7,11 @@ import { adminApi } from '@/lib/api/staff';
 import { clientOption, clientOptions } from '@/lib/clientOptions';
 import { useNotification } from '@/contexts/NotificationContext';
 
+const MAY_BE_MISSING = [
+  'price', 'therapist_commission', 'session_type', 'session_count', 'package_session_number', 'package_group_id', 'package_id',
+  'notes', 'summary', 'session_notes', 'session_summary', 'report',
+];
+
 export default function AdminEditSessionModal({ 
   isOpen, 
   onClose, 
@@ -188,8 +193,8 @@ export default function AdminEditSessionModal({
     setScheduledTime(formattedTime);
     
     setStatus(session.status || 'booked');
-    setPrice(session.price || '');
-    setTherapistCommission(session.therapist_commission || '');
+    setPrice(session.price ?? '');
+    setTherapistCommission(session.therapist_commission ?? '');
     setSessionType(session.session_type || '');
     setSessionCount(session.session_count || '');
     setPackageSessionNumber(session.package_session_number || '');
@@ -291,8 +296,8 @@ export default function AdminEditSessionModal({
         scheduled_date: scheduledDate,
         scheduled_time: scheduledTime,
         status: status,
-        price: price ? parseFloat(price) : null,
-        therapist_commission: therapistCommission ? parseFloat(therapistCommission) : null,
+        price: price === '' ? null : parseFloat(price),
+        therapist_commission: therapistCommission === '' ? null : parseFloat(therapistCommission),
         payment_method: paymentMethod,
         transaction_id: transactionId.trim() || null,
         razorpay_order_id: razorpayOrderId.trim() || null,
@@ -309,6 +314,11 @@ export default function AdminEditSessionModal({
         session_summary: sessionSummary.trim() || null,
         report: report.trim() || null
       };
+      // Finance's session details leave some of these out. What was not loaded and not typed is not
+      // sent: koott-b would save the null over the therapist's amount, the notes or the package.
+      MAY_BE_MISSING.forEach((key) => {
+        if (updateData[key] === null && session[key] === undefined) delete updateData[key];
+      });
 
       const existingOriginalDate = session.original_scheduled_date
         ? String(session.original_scheduled_date).slice(0, 10)
