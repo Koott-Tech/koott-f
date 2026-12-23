@@ -732,3 +732,19 @@ test('the open dialog keeps its own dates when the range behind it changes', asy
   // The lists are read again for the range on screen, not for the dialog's.
   await waitFor(() => expect(listCalls().at(-1)[1].dateFrom).toBe('2026-09-01'));
 });
+
+test('the range changed while a payout is being saved: the lists read afterwards are for the new one', async () => {
+  const pay = mark;
+  let release;
+  mark = async (body) => { await new Promise((r) => { release = r; }); return pay(body); };
+  const u = await open(user());
+  await menu(u, 'Gauri Test', /Mark as Paid/);
+  await waitFor(() => expect(dialogPay()).toBeEnabled());
+  await u.click(dialogPay());
+  await u.click(screen.getByText('Quarter'));
+  await waitFor(() => expect(listCalls().at(-1)[1].dateFrom).toBe('2026-09-01'));
+  const before = listCalls().length;
+  release();
+  await waitFor(() => expect(listCalls().length).toBe(before + 2));
+  expect(listCalls().slice(before).map(([, q]) => q.dateFrom)).toEqual(['2026-09-01', '2026-09-01']);
+});
