@@ -5,11 +5,12 @@ import { Input } from '@/components/board/base/input/input';
 import { FormDrawer } from '@/components/admin/kit';
 import { adminApi } from '@/lib/api/staff';
 import { clientName, formatDate, formatTime, statusChip, therapistName } from '../bookingFormat';
-import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
+import { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
+import StaffTime from './StaffTime';
 import { DateField, FEE_METHODS, FormSection, Notice, SelectField, SummaryCard, TimeSelects, UploadField } from './fields';
 import { sessionChanged } from '@/lib/sessionEdit';
 import ReloadSession from './ReloadSession';
-import { durationLabel, endTime12, longDate, num, rescheduleDuration, time12, todayYmd, withSeconds } from './formUtils';
+import { durationLabel, endTime12, longDate, num, rescheduleDuration, time12, withSeconds } from './formUtils';
 
 const isNoShow = (booking) =>
   ['no_show', 'noshow'].includes(String(booking?.status || booking?.session_status || '').toLowerCase());
@@ -106,25 +107,23 @@ export default function RescheduleForm({ isOpen, booking: opened, onClose, actio
           <DateField
             label="New date"
             isRequired
-            min={todayYmd()}
+            // No earliest day: staff also put a session right after it took place.
             value={form.values.date}
             onChange={(d) => form.setValues({ date: d, time: '' })}
             error={form.errors.date}
           />
-          {form.values.date ? (
-            <FreeTimes
-              label="New time"
-              psychologistId={booking?.psychologist_id || booking?.psychologist?.id}
-              date={form.values.date}
-              kind={kindForPackageType(booking?.package?.package_type, booking?.session_type, duration)}
-              excludeSessionId={booking?.id}
-              value={form.values.time}
-              onChange={(t) => form.setValue('time', t)}
-              error={form.errors.time}
-            >
-              <TimeSelects label="Custom time" value={form.values.time} onChange={(t) => form.setValue('time', t)} />
-            </FreeTimes>
-          ) : null}
+          <StaffTime
+            label="New time"
+            psychologistId={booking?.psychologist_id || booking?.psychologist?.id}
+            date={form.values.date}
+            kind={kindForPackageType(booking?.package?.package_type, booking?.session_type, duration)}
+            excludeSessionId={booking?.id}
+            value={form.values.time}
+            onChange={(t) => form.setValue('time', t)}
+            error={form.errors.time}
+          >
+            <TimeSelects label="Custom time" value={form.values.time} onChange={(t) => form.setValue('time', t)} />
+          </StaffTime>
           <p className="text-caption-1-regular text-text-secondary">
             Session length: {durationLabel(duration)}
             {form.values.date && form.values.time

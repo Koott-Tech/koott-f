@@ -8,9 +8,10 @@ import { FormDrawer } from '@/components/admin/kit';
 import { adminApi } from '@/lib/api/staff';
 import { staffLength } from '@/lib/sessionLengths';
 import { loadBooking } from '../BookingDrawer';
-import FreeTimes, { clearFreeTimesCache } from './FreeTimes';
+import { clearFreeTimesCache } from './FreeTimes';
+import StaffTime from './StaffTime';
 import { DateField, SummaryCard, TimeSelects } from './fields';
-import { MINUTES_5, bookNextDuration, lengthToSend, longDate, one, personName, time12, todayYmd, withSeconds } from './formUtils';
+import { MINUTES_5, bookNextDuration, lengthToSend, longDate, one, personName, time12, withSeconds } from './formUtils';
 
 const DURATIONS = [30, 45, 50, 60, 80, 90];
 
@@ -120,7 +121,7 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
             <DateField
               label="Date"
               isRequired
-              min={todayYmd()}
+              // No earliest day: staff also book it after it took place.
               value={form.values.date}
               onChange={(d) => form.setValues({ date: d, time: '' })}
               error={form.errors.date}
@@ -147,7 +148,7 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
               <p className="text-caption-1-regular text-text-tertiary" role="status">Loading free times…</p>
             ) : null}
             {form.values.date && !reading ? (
-              <FreeTimes
+              <StaffTime
                 psychologistId={target.psychologistId}
                 date={form.values.date}
                 kind={kind}
@@ -156,7 +157,7 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
                 error={form.errors.time}
               >
                 <TimeSelects label="Custom time" minutes={MINUTES_5} value={form.values.time} onChange={(t) => form.setValue('time', t)} />
-              </FreeTimes>
+              </StaffTime>
             ) : null}
             {form.values.date && form.values.time ? (
               <p className="text-caption-1-regular text-text-secondary">

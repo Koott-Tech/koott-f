@@ -18,6 +18,16 @@ export function todayYmd(now = new Date()) {
   return ymd(now);
 }
 
+/**
+ * Has this start (India time) passed? A day before today has, whatever its time. koott-b sends
+ * nothing for such a session (story 5.3); the forms say so before it is saved.
+ */
+export function isPastStart(date, time, now = Date.now()) {
+  if (!date) return false;
+  const start = Date.parse(`${date}T${hhmm(time) || '23:59'}:00+05:30`);
+  return Number.isFinite(start) && start < now;
+}
+
 /** A stored date (ISO string or 'YYYY-MM-DD') → 'YYYY-MM-DD' in the local calendar, or ''. */
 export function toYmd(value) {
   if (!value) return '';
