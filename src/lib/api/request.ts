@@ -307,6 +307,9 @@ function prepare(path: string, o: RequestOptions, profile: Profile): Prepared {
   return { url, init };
 }
 
+/** An address without its query: a search holds names and emails, which stay out of the console. */
+const bare = (path: string): string => path.split('?')[0];
+
 /** One fetch with the 'app' timeout; errors worded as before. */
 async function sendApp(prepared: Prepared, path: string, o: RequestOptions): Promise<Response> {
   const timeoutMs = o.timeout === 'auto' || o.timeout === undefined ? timeoutFor(path) : o.timeout;
@@ -332,7 +335,7 @@ async function sendApp(prepared: Prepared, path: string, o: RequestOptions): Pro
     const message = String(error?.message || error);
     if (message.includes('Failed to fetch') || message.includes('NetworkError')) {
       throw new ApiError(
-        `Unable to connect to the server while calling ${path}. Please check if the backend server is running and try again.`,
+        `Unable to connect to the server while calling ${bare(path)}. Please check if the backend server is running and try again.`,
         { status: 0, code: 'network' },
       );
     }
@@ -385,7 +388,7 @@ function requestApp(path: string, o: RequestOptions): Promise<unknown> {
   return run.catch((error: any) => {
     if (!o.silent) {
       console.error('API Request Failed:', {
-        url: `${apiBase()}${path}`,
+        url: `${apiBase()}${bare(path)}`,
         error: error?.message,
         errorType: error?.constructor?.name,
       });
