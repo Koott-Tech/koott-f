@@ -12,7 +12,7 @@
 
 import { ApiError } from './errors';
 import { read } from './read';
-import { apiUrl, appRequest as apiRequest, request } from './request';
+import { apiUrl, appRequest as apiRequest, request, timeoutFor } from './request';
 import { hasSession } from './session';
 
 // Authentication API
@@ -82,6 +82,21 @@ export const authApi = {
     return apiRequest('/auth/reset-password', {
       method: 'POST',
       body: JSON.stringify({ email, otp, newPassword }),
+    });
+  },
+
+  // Reset password with the token of the email's link (story 5.10). The Response, read by
+  // lib/passwordReset: the 'app' profile would log a refusal and, on a 401/403, sign out
+  // whoever is signed in here and go Home.
+  async resetPasswordByLink(token, newPassword) {
+    const path = '/auth/reset-password';
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), timeoutFor(path));
+    return request<Response>(path, {
+      profile: 'response',
+      method: 'POST',
+      body: { token, newPassword },
+      signal: stop.signal,
     });
   },
 };
