@@ -127,6 +127,15 @@ describe.each(TAKEN)('a taken time, by %s', (_label, answer, taken) => {
   });
 });
 
+test('the next session of a package: a time that is not checked yet is not booked', async () => {
+  clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: [{ id: 'cp-1', psychologist_id: 't-1', total_sessions: 3, remaining_sessions_for_booking: 2, package: { ...PLAN, session_count: 3 } }] } });
+  clientApi.bookRemainingSession.mockClear();
+  const { result } = setup({ packageParam: 'cp-1', slotUnchecked: true });
+  await act(async () => {});
+  await act(async () => { await result.current.confirmPackageSession(); });
+  expect(clientApi.bookRemainingSession).not.toHaveBeenCalled();
+});
+
 // Whatever koott-b's words are, another time would not help: nobody is sent back to pick one.
 test.each(['PACKAGE_REFUNDED', 'NO_PLACE'])('a package that takes no more sessions (%s): koott-b’s words, and the time stays', async (code) => {
   clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: [{ id: 'cp-1', psychologist_id: 't-1', total_sessions: 3, remaining_sessions_for_booking: 2, package: { ...PLAN, session_count: 3 } }] } });

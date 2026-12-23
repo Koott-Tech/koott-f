@@ -346,7 +346,7 @@ describe('Book next, a length typed for one session', () => {
     });
 
     test('a packages row has its own length and reads nothing', async () => {
-      show(BookNextForm, booking('package', 'individual', { session_minutes: 80, next_session_minutes: 50 }), { ofPackage: true });
+      show(BookNextForm, booking('package', 'individual', { session_minutes: 80 }), { ofPackage: true });
       expect(await bookIt('couple', 80)).toBeUndefined();
       expect(reads()).toBe(0);
     });
