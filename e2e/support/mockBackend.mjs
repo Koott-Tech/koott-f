@@ -61,7 +61,7 @@ const CLIENT_USER = { id: 'u-c1', role: 'client', email: 'asha@e2e.test', profil
 const pad = (n) => String(n).padStart(2, '0');
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-function sessionRow({ id, client = CLIENT, date, time = '10:00:00', status = 'booked', created_at }) {
+function sessionRow({ id, client = CLIENT, date, time = '10:00:00', status = 'booked', created_at, ...more }) {
   return {
     id,
     status,
@@ -73,8 +73,9 @@ function sessionRow({ id, client = CLIENT, date, time = '10:00:00', status = 'bo
     scheduled_time: time,
     session_type: 'individual',
     price: 1500,
-    source: 'admin_manual',
+    booked_by: 'staff', // story 5.3: website, staff or record
     created_at: created_at || new Date().toISOString(),
+    ...more,
   };
 }
 
@@ -160,6 +161,22 @@ export async function mockBackend(page, { today = new Date() } = {}) {
       if (key) state.manualKeys[key] = { session: s };
       return ok({ session: s });
     }
+    // Story 5.3: Add record for a new client, and the next session of a package.
+    if (method === 'POST' && path === '/admin/users') {
+      if (state.clientInUse) {
+        return json(409, { success: false, code: 'CLIENT_EXISTS', message: 'A client with this phone number already exists.', existing_clients: [state.clientInUse] });
+      }
+      state.newClient = { id: 'c-new', first_name: body.first_name, last_name: body.last_name, phone_number: body.phone_number, user: { email: body.email } };
+      return json(201, { success: true, data: { user: { id: 'u-new', email: body.email, role: 'client', profile: state.newClient } } });
+    }
+    if (method === 'POST' && path === '/admin/bookings/record-only') {
+      const s = sessionRow({ id: 's-record', client: state.newClient, date: body.scheduled_date, time: `${body.scheduled_time}:00`, status: body.status, booked_by: 'record' });
+      state.sessions.push(s);
+      return json(201, { success: true, data: { session: s } });
+    }
+    if (method === 'POST' && path === '/admin/bookings/book-package-next-session') {
+      return json(201, { success: true, data: { session: { id: 's-next' } } });
+    }
     if ((m = path.match(/^\/admin\/sessions\/([^/]+)$/))) {
       const s = find(m[1]);
       if (!s) return json(404, { success: false, message: 'Not found' });
@@ -169,6 +186,8 @@ export async function mockBackend(page, { today = new Date() } = {}) {
           scheduled_date: body.scheduled_date ?? s.scheduled_date,
           scheduled_time: body.scheduled_time ?? s.scheduled_time,
           status: body.status ?? s.status,
+          session_type: body.session_type ?? s.session_type,
+          session_count: body.session_count ?? s.session_count,
         });
         return ok(s);
       }
