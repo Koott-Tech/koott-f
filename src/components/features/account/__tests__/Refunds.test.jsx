@@ -89,6 +89,14 @@ describe('Refunds', () => {
     expect(within(cards[1]).getByText('Credited on 03 Dec 2026')).toBeInTheDocument();
   });
 
+  test('a refund that failed stands under In progress until staff settle it, without a day', async () => {
+    api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...OPEN, status: 'failed' }] } });
+    await open();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['In progress']);
+    expect(within(screen.getByRole('article')).getByText('We will write to you about this refund.')).toBeInTheDocument();
+    expect(screen.queryByText(/Expected by|Closed|Completed/)).not.toBeInTheDocument();
+  });
+
   test('View Details opens the refund; copy takes the whole booking id', async () => {
     const writeText = jest.fn().mockResolvedValue();
     Object.assign(navigator, { clipboard: { writeText } });
@@ -163,6 +171,15 @@ describe('Refund details', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Refund completed' })).toBeInTheDocument();
     expect(screen.getByText('₹1,200 was sent back to your card account on 03 Dec 2026.')).toBeInTheDocument();
     expect(screen.getByText('25 Nov 2026, 2:10 PM · Card')).toBeInTheDocument();
+  });
+
+  test.each([['failed', 'In progress'], ['rejected', 'Closed']])('%s: the page promises no money and no days', async (status, mark) => {
+    api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...OPEN, status }] } });
+    await open(OPEN_ID);
+    expect(screen.getByRole('heading', { level: 1, name: 'Refund' })).toBeInTheDocument();
+    expect(screen.getByText('We will write to you about this refund.')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Refund status' })).getByText(mark)).toBeInTheDocument();
+    expect(screen.queryByText(/working days|on its way/)).not.toBeInTheDocument();
   });
 
   test('no method or paid-at stored: "the account you paid from" as before, and no Paid on line', async () => {

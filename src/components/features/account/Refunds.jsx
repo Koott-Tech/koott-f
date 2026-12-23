@@ -44,7 +44,7 @@ import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { refundOnItsWayLine, refundSentLine } from '@/lib/policy';
 import { Icon12, kindOf, nameOf, photoOf, refOf, startOf } from './shared';
 import {
-  accountOf, amountOf, footOf, isDone, isOpen, paidOnOf, refundedWithoutPrice, stateOf, stepsOf, toAccountOf,
+  NOT_COMING, accountOf, amountOf, footOf, isComing, isDone, isOpen, paidOnOf, refundedWithoutPrice, stateOf, stepsOf, toAccountOf,
 } from './refundState';
 import shell from './account.module.css';
 import styles from './Refunds.module.css';
@@ -209,6 +209,7 @@ export function RefundDetails({ refundId }) {
   }
 
   const done = isDone(r);
+  const coming = isComing(r);
   const amount = money(amountOf(r), r.currency);
   const mark = refundMark(r);
   const session = r.session;
@@ -230,11 +231,11 @@ export function RefundDetails({ refundId }) {
               <HelpButton glass />
             </div>
             <div className={shell.heroText}>
-              <h1 className={shell.heroTitle}>{done ? 'Refund completed' : 'Refund on its way'}</h1>
+              <h1 className={shell.heroTitle}>{done ? 'Refund completed' : coming ? 'Refund on its way' : 'Refund'}</h1>
               <p className={shell.heroLine}>
                 {done
                   ? refundSentLine(amount, accountOf(r), dayOf(r.refunded_at || r.updated_at, IST))
-                  : refundOnItsWayLine(amount, accountOf(r))}
+                  : coming ? refundOnItsWayLine(amount, accountOf(r)) : NOT_COMING}
               </p>
             </div>
           </div>

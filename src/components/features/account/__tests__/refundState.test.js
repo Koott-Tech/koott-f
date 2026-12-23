@@ -50,6 +50,15 @@ describe('the estimate (7 working days, India’s calendar)', () => {
     expect(footOf(refund({ status: 'refunded', refunded_at: '2026-12-03T09:00:00.000Z' }))).toBe('Credited on 03 Dec 2026');
     expect(footOf(refund({ status: 'rejected' }))).toBe('We will write to you about this refund.');
   });
+
+  test('a refund that failed is still open until staff settle it, and no day is promised', () => {
+    const failed = refund({ status: 'failed' });
+    expect(stateOf(failed)).toBe('open');
+    expect(footOf(failed)).toBe('We will write to you about this refund.');
+    expect(stepsOf(failed)[2]).toMatchObject({ done: false, note: null });
+    expect(stepsOf(refund({ status: 'rejected' }))[2]).toMatchObject({ done: false, note: null });
+    expect(stateOf(refund({ status: 'failed', refunded_at: '2026-12-03T09:00:00.000Z' }))).toBe('done'); // refunded by hand since
+  });
 });
 
 describe('states', () => {

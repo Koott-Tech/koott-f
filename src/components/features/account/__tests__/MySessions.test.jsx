@@ -99,6 +99,11 @@ test('once staff have started its refund (no reason sent): the banner, and the a
   expect(screen.getByRole('button', { name: /Active refunds: 1/ })).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(/null|undefined|NaN/i);
   view.unmount();
+  // One that Razorpay failed is still open: staff have to settle it.
+  api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...refund, status: 'failed' }] } });
+  await act(async () => { view = render(<MySessions />); });
+  expect(screen.getByRole('button', { name: /Active refunds: 1/ })).toBeInTheDocument();
+  view.unmount();
   api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...refund, status: 'refunded', amount_refunded: 1300, refunded_at: '2026-11-15T09:00:00.000Z' }] } });
   await act(async () => { render(<MySessions />); });
   expect(screen.queryByText(/Active refunds/)).not.toBeInTheDocument();

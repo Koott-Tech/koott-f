@@ -47,6 +47,7 @@ import { SUPPORT_WHATSAPP, TELE_MANAS_LEAD, TELE_MANAS_PHONE, TELE_MANAS_TEL } f
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import SessionNote from './SessionNote';
 import { RefundsBanner } from './RefundsBanner';
+import { isOpen } from './refundState';
 import { SessionMenu } from './SessionMenu';
 import { useChangeSheet } from './change/ChangeSheet';
 import { kindOf, nameOf, notOverYet, photoOf, placeOf, startOf, statusOf, useCalendarActions } from './shared';
@@ -56,7 +57,6 @@ import styles from './account.module.css';
 const meetOf = (s) => httpsOnly(s?.google_meet_link || s?.google_meet_join_url || s?.meeting_link || s?.google_calendar_link || '');
 
 const HELP_TEXT = 'Hi Koott, I need help with one of my sessions.';
-const OPEN_REFUND = ['requested', 'pending', 'approved', 'processing', 'initiated'];
 const LIVE = ['booked', 'rescheduled', 'confirmed', 'pending'];
 
 /**
@@ -132,7 +132,7 @@ export default function MySessions() {
   const menuChange = useCallback((key) => openChange(next, key), [openChange, next]);
 
   const openRefunds = useMemo(
-    () => refunds.filter((r) => OPEN_REFUND.includes(String(r.status || '').toLowerCase())),
+    () => refunds.filter(isOpen),
     [refunds],
   );
   /* What was actually sent back, by session, so a cancelled card can say so. */
