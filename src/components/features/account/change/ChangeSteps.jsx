@@ -6,7 +6,7 @@
  *   ChoicesStep    ClientDashboard's "Manage your session" (ManageMenu)
  *   LateStep       LateSheet: inside 24 hours, or a change only the team can make
  *   CancelStep     UpdateSheet: the rule, "Yes, cancel", koott-b's answer
- *   ApprovalStep   RescheduleModal's approval popup (a second move, or 24 h exactly)
+ *   ApprovalStep   RescheduleModal's approval popup (from the second move on)
  *   SwitchList     SwitchSheet: the other therapists, every one "Choose" (koott-b alone
  *                  decides a switch is the team's: 409 NEEDS_TEAM → the late step; H100)
  *   TakenNotice    SlotUnavailablePopup's words, inside the sheet (B4)

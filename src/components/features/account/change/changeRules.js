@@ -12,15 +12,16 @@
  *   teamCode(err)                   WITHIN_24H, NEEDS_TEAM, THERAPIST_NO_LONGER_AVAILABLE,
  *                                   else null (a dropped connection or a timeout never
  *                                   goes to the late step; it shows where it happened)
- *   isSlotTaken(err)                409 SLOT_TAKEN, or an older koott-b's code-less 409
- *                                   that says the time is no longer available
+ *   isSlotTaken(err)                409 SLOT_TAKEN, or an answer without the code that
+ *                                   says somebody else has the time
  *
  * Sessions are stored IST (scheduled_date + scheduled_time), so every day and time in
  * these words is India's, whatever the machine's zone.
  */
 
 import { CANCEL_WINDOW_HOURS } from '@/lib/policy';
-import { dateLabel, packageKind, timeLabel } from '@/lib/sessionSlots';
+import { freeTimesType } from '@/lib/sessionLengths';
+import { dateLabel, timeLabel } from '@/lib/sessionSlots';
 import { nameOf, startOf } from '../shared';
 
 const IST = 'Asia/Kolkata';
@@ -81,14 +82,12 @@ export const kindOfMenuKey = (key) => ({ reschedule: 'reschedule', 'change-thera
 
 export function needsApproval(session, now = Date.now()) {
   const count = Number(session?.reschedule_count) || 0;
-  const h = hoursToStart(session, now);
-  return (h !== null && h <= CANCEL_WINDOW_HOURS) || count >= 1;
+  return withinChangeWindow(session, now) || count >= 1;
 }
 
 export function approvalReason(session, now = Date.now()) {
   const count = Number(session?.reschedule_count) || 0;
-  const h = hoursToStart(session, now);
-  const soon = h !== null && h <= CANCEL_WINDOW_HOURS;
+  const soon = withinChangeWindow(session, now);
   if (soon && count >= 1) return `This reschedule requires admin approval because the session is within ${CANCEL_WINDOW_HOURS} hours AND this is your 2nd or more reschedule.`;
   if (soon) return `This reschedule requires admin approval because the session is within ${CANCEL_WINDOW_HOURS} hours.`;
   if (count >= 1) return 'This reschedule requires admin approval because this is your 2nd or more reschedule.';
@@ -99,9 +98,13 @@ export function approvalReason(session, now = Date.now()) {
 
 export const teamCode = (err) => (err && TEAM_CODES.includes(err.code) ? err.code : null);
 
-const TAKEN_WORDS = /no longer (available|free)/i;
-export const isSlotTaken = (err) => Boolean(err) && err.status === 409
-  && (err.code === 'SLOT_TAKEN' || (!err.code && TAKEN_WORDS.test(String(err.message || ''))));
+/* A change of therapist answers a taken time with a 409 and no code, in either of two
+   sentences; moving onto the very start of another session is a 400 in koott-b before 5.8. */
+const TAKEN_WORDS = { 409: /no longer (available|free)|is not free then/i, 400: /already booked by another session/i };
+export const isSlotTaken = (err) => Boolean(err) && (
+  (err.status === 409 && err.code === 'SLOT_TAKEN')
+  || (!err.code && Boolean(TAKEN_WORDS[err.status]?.test(String(err.message || ''))))
+);
 
 /* ── what is sent ────────────────────────────────────────────────────────── */
 
@@ -116,20 +119,23 @@ export const rescheduleBody = (session, slot, reason) => ({
 /** POST /clients/sessions/:id/switch-therapist. */
 export const switchBody = (therapist, slot) => ({ psychologist_id: therapist.id, new_date: slot.date, new_time: slot.time });
 
-/** Couple sessions (1 h 20 min) and individual ones (50 min) have different free starts. */
-export const switchKindOf = (s) => (
-  String(s?.package?.package_type || s?.package_type || s?.session_type || '').toLowerCase().includes('couple')
-    ? 'couple' : 'individual'
+/**
+ * The free starts to move a session with the same therapist: those cut for the length of
+ * the session booked, by its package's stored type. An answer without one (no package, or
+ * koott-b could not read it) says only whether the session is a couple's.
+ */
+export const slotKindOf = (s) => freeTimesType(
+  s?.package?.package_type || s?.package_type || (String(s?.session_type || '').toLowerCase().includes('couple') ? 'couple' : ''),
 );
 
 /**
- * The free starts to move a session with the same therapist: a psychiatrist's consultation
- * has its own, for its 15 or 30 minutes. A change of therapist keeps switchKindOf, which is
- * all koott-b checks there (story 5.8).
+ * The free starts with another therapist: the same. Only a consultation given to somebody
+ * who is no psychiatrist asks for individual starts: they are all koott-b took there
+ * before story 5.8, and it still takes them.
  */
-export const slotKindOf = (s) => {
-  const { kind } = packageKind(s?.package || s);
-  return kind.startsWith('psychiatry_') ? kind : switchKindOf(s);
+export const switchKindOf = (s, therapist) => {
+  const kind = slotKindOf(s);
+  return kind.startsWith('psychiatry_') && !/psychiatrist/i.test(String(therapist?.designation || '')) ? 'individual' : kind;
 };
 
 /* ── today's words ───────────────────────────────────────────────────────── */

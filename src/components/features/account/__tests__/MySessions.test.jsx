@@ -73,3 +73,16 @@ describe('the next card\'s ⋮ menu', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 });
+
+// Story 5.8: koott-b lists a package session's refund only once staff have started it.
+test('a cancelled package session without a refund: cancelled, and no word of a refund', async () => {
+  api.getSessions.mockResolvedValue({ data: { sessions: [{
+    id: 's9', status: 'canceled', scheduled_date: '2026-11-10', scheduled_time: '18:00:00', price: 0, amount: 0, package_id: 'k1', package_group_id: 'g1',
+    package: { package_type: 'package_3' }, psychologist: { id: 'p1', first_name: 'Meera', last_name: 'Nair' },
+  }] } });
+  api.getRefunds.mockResolvedValue({ data: { refunds: [] } });
+  await act(async () => { render(<MySessions />); });
+  await act(async () => { fireEvent.click(screen.getByRole('tab', { name: /Past/ })); });
+  expect(screen.getByText('Cancelled')).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(/refund|null|undefined|₹/i);
+});

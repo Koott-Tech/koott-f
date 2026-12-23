@@ -222,3 +222,24 @@ test('refundMark: Completed, In progress, Closed', () => {
   expect(refundMark({ status: 'approved' }).label).toBe('In progress');
   expect(refundMark({ status: 'rejected' }).label).toBe('Closed');
 });
+
+// Story 5.8: a package session's refund comes once staff have started it. Its `reason` is
+// null (it is a note for staff), and the session itself has no price of its own.
+describe('a package session\'s refund', () => {
+  const PACK = {
+    ...OPEN, amount_paid: null, amount_suggested: 1300, reason: null, payment_method: null, paid_at: null,
+    session: session({ id: OPEN.session_id, price: 0, amount: 0, package_id: 'k1', package: { package_type: 'package_3' }, coupon_code: null }),
+  };
+  const words = () => document.body.textContent;
+
+  test.each([['with its session', PACK], ['its session gone', { ...PACK, session: null }]])('%s: the list and the details show no empty value', async (_l, refund) => {
+    api.getRefunds.mockResolvedValue({ data: { refunds: [refund] } });
+    const { unmount } = render(<Refunds />);
+    expect(await screen.findByText('₹1,300')).toBeInTheDocument();
+    expect(words()).not.toMatch(/null|undefined|NaN/i);
+    unmount();
+    await act(async () => { render(<RefundDetails refundId={OPEN_ID} />); });
+    expect(screen.getAllByText(/₹1,300/).length).toBeGreaterThan(0);
+    expect(words()).not.toMatch(/null|undefined|NaN/i);
+  });
+});

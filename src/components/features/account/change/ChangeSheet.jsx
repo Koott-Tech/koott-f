@@ -123,7 +123,7 @@ export function ChangeSheet({ session, kind, isOpen, onClose, onChanged, timeZon
       body = (
         <TimeStep
           psychologistId={view.therapist.id}
-          kind={switchKindOf(session)}
+          kind={switchKindOf(session, view.therapist)}
           tz={tz}
           submitLabel="Switch therapist"
           fallbackError="Failed to reschedule session"

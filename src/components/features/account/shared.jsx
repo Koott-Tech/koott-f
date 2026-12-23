@@ -11,6 +11,7 @@
 
 import { useCallback, useState } from 'react';
 import { clientApi } from '@/lib/api/client';
+import { packageMinutes } from '@/lib/sessionLengths';
 
 /* ── icons (Untitled UI, at the Figma stroke weights) ─────────────────────── */
 
@@ -65,26 +66,6 @@ export function startOf(session) {
   const time = String(session.scheduled_time || '00:00:00').slice(0, 8);
   const d = new Date(`${date}T${time}+05:30`);
   return Number.isNaN(d.getTime()) ? null : d;
-}
-
-/* A child specialist's lengths, by what the package is and who the session is with. */
-const CHILD_MINUTES = {
-  init: { parent: 60, child: 90, family: 120 },
-  fu: { parent: 60, child: 60, family: 90 },
-};
-
-/**
- * The length a package sells, or null when its type names none (`individual`, `package_3`).
- * The same table as koott-b's utils/sessionMeetDuration, which sets the length of the
- * meeting and of the receipt.
- */
-function packageMinutes(packageType) {
-  const type = String(packageType || '').trim();
-  const psychiatry = /^psychiatry_(15|30)(?:_package_\d+)?$/.exec(type);
-  if (psychiatry) return Number(psychiatry[1]);
-  if (type.startsWith('couple')) return 80;
-  const child = /^cs_(?:(init)|(fu)_[^_]+)_(parent|child|family)$/.exec(type);
-  return child ? CHILD_MINUTES[child[1] || child[2]][child[3]] : null;
 }
 
 /** A session's length: its package's, else 80 for a couple's session and 50 for the rest. */

@@ -43,14 +43,21 @@ describe.each(ZONES)('with the machine in %s', (zone) => {
     expect(hoursToStart(session({ scheduled_date: null }), NOW)).toBeNull();
   });
 
-  test('exactly 24.0 hours before: still the client\'s own change, but a reschedule needs approval', () => {
+  test('exactly 24.0 hours before: the client\'s own change, with no approval (story 5.8)', () => {
     const s = session({ scheduled_date: '2026-12-09', scheduled_time: '10:00:00' });
     expect(hoursToStart(s, NOW)).toBe(24);
     expect(lateFor('cancel', s, NOW)).toBe(false);
     expect(firstStep('cancel', s, NOW)).toEqual({ step: 'cancel' });
     expect(firstStep('reschedule', s, NOW)).toEqual({ step: 'time' });
-    expect(needsApproval(s, NOW)).toBe(true);
-    expect(approvalReason(s, NOW)).toBe('This reschedule requires admin approval because the session is within 24 hours.');
+    expect(needsApproval(s, NOW)).toBe(false);
+    expect(approvalReason(s, NOW)).toBe('');
+  });
+
+  test('one minute over 24 hours: the client\'s own change too', () => {
+    const s = session({ scheduled_date: '2026-12-09', scheduled_time: '10:01:00' });
+    expect(firstStep('cancel', s, NOW)).toEqual({ step: 'cancel' });
+    expect(firstStep('reschedule', s, NOW)).toEqual({ step: 'time' });
+    expect(needsApproval(s, NOW)).toBe(false);
   });
 
   test('one minute under 24 hours: the late step for every kind', () => {
@@ -155,8 +162,12 @@ describe('approval (koott-b decides; the sheet says why, in today\'s words)', ()
     expect(approvalReason(s, NOW)).toBe('This reschedule requires admin approval because this is your 2nd or more reschedule.');
   });
   test('both reasons at once', () => {
-    const s = session({ reschedule_count: 2, scheduled_date: '2026-12-09', scheduled_time: '10:00:00' });
+    const s = session({ reschedule_count: 2, scheduled_date: '2026-12-09', scheduled_time: '09:59:00' });
     expect(approvalReason(s, NOW)).toBe('This reschedule requires admin approval because the session is within 24 hours AND this is your 2nd or more reschedule.');
+  });
+  test('exactly 24 hours ahead only the second reschedule is a reason', () => {
+    const s = session({ reschedule_count: 1, scheduled_date: '2026-12-09', scheduled_time: '10:00:00' });
+    expect(approvalReason(s, NOW)).toBe('This reschedule requires admin approval because this is your 2nd or more reschedule.');
   });
   test('a first reschedule more than 24 hours ahead goes straight through', () => {
     expect(needsApproval(session(), NOW)).toBe(false);
@@ -181,6 +192,11 @@ describe('koott-b\'s answers', () => {
     expect(isSlotTaken(err(409, 'SLOT_TAKEN'))).toBe(true);
     expect(isSlotTaken(err(409, null, 'That time is no longer available for this session. Please pick another slot.'))).toBe(true);
     expect(isSlotTaken(err(409, null, 'That time is no longer free. Please choose another.'))).toBe(true);
+    // A change of therapist can find the overlap a step later, in other words.
+    expect(isSlotTaken(err(409, null, 'The new therapist is not free then — it overlaps another booking at 7:30 PM IST. Pick another time.'))).toBe(true);
+    // Moving a child specialist's session onto another one's start: a 400 today.
+    expect(isSlotTaken(err(400, null, 'Selected time slot is already booked by another session'))).toBe(true);
+    expect(isSlotTaken(err(400, null, 'New date and time are required'))).toBe(false);
     // The other code-less 409 (a malformed date or time) is not a taken slot.
     expect(isSlotTaken(err(409, null, 'Please pick a valid date and time.'))).toBe(false);
     expect(isSlotTaken(err(409, 'WITHIN_24H'))).toBe(false);
@@ -214,12 +230,34 @@ describe('what is sent (byte for byte what /dashboard sent)', () => {
     expect(slotKindOf(booked('psychiatry_15_package_3'))).toBe('psychiatry_15');
     expect(slotKindOf(booked('psychiatry_30'))).toBe('psychiatry_30');
     expect(slotKindOf(booked('package_3'))).toBe('individual');
-    expect(slotKindOf(booked('cs_init_child'))).toBe('individual');
   });
 
-  test('a change of therapist asks only for couple or individual starts', () => {
-    expect(switchKindOf(session({ package: { package_type: 'psychiatry_15' } }))).toBe('individual');
-    expect(switchKindOf(session({ package: { package_type: 'couple' } }))).toBe('couple');
+  // Story 5.8: koott-b checks a child specialist's move on that session's own starts.
+  test('a child specialist\'s session moves to the free starts of its own length', () => {
+    for (const type of ['cs_init_parent', 'cs_init_child', 'cs_init_family', 'cs_fu_1_parent', 'cs_fu_1_child', 'cs_fu_1_family']) {
+      expect(slotKindOf(session({ package: { package_type: type } }))).toBe(type);
+    }
+  });
+
+  test('a session whose answer has no package type is asked for by couple or not, never guessed', () => {
+    expect(slotKindOf(session({ package: null, session_type: 'psychiatry_15' }))).toBe('individual');
+    expect(slotKindOf(session({ package: { package_type: null }, session_type: 'couple' }))).toBe('couple');
+  });
+
+  test('a change of therapist asks with the type of the session booked', () => {
+    const psychologist = { id: 'p6', designation: 'Psychologist' };
+    const booked = (package_type) => session({ package: { package_type } });
+    expect(switchKindOf(booked('package_3'), psychologist)).toBe('individual');
+    expect(switchKindOf(booked('couple'), psychologist)).toBe('couple');
+    expect(switchKindOf(booked('cs_fu_1_family'), psychologist)).toBe('cs_fu_1_family');
+    expect(switchKindOf(booked('psychiatry_15'), { id: 'p7', designation: 'Consultant Psychiatrist' })).toBe('psychiatry_15');
+  });
+
+  // koott-b before 5.8 takes only 50-minute starts for a consultation there; after it, those still do.
+  test('a consultation moved to a therapist who is no psychiatrist keeps the individual starts', () => {
+    const s = session({ package: { package_type: 'psychiatry_15' } });
+    expect(switchKindOf(s, { id: 'p6', designation: 'Psychologist' })).toBe('individual');
+    expect(switchKindOf(s, { id: 'p6' })).toBe('individual');
   });
 });
 

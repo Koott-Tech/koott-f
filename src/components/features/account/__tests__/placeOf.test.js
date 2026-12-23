@@ -53,7 +53,7 @@ describe('minutesOf', () => {
   it.each([
     ['psychiatry_15', 15], ['psychiatry_15_package_3', 15], ['psychiatry_30', 30],
     ['couple', 80], ['couple_package_3', 80],
-    ['cs_init_parent', 60], ['cs_init_child', 90], ['cs_init_family', 120],
+    ['cs_init_parent', 60], ['cs_init_child', 90], ['cs_init_family', 120], ['cs_init_1_child', 90],
     ['cs_fu_1_parent', 60], ['cs_fu_1_child', 60], ['cs_fu_1_family', 90],
   ])('takes the length of the package booked: %s is %i', (type, minutes) => {
     expect(booked(type)).toBe(minutes);

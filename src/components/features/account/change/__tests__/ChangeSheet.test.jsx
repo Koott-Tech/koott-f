@@ -49,9 +49,9 @@ const TZ = 'Asia/Kolkata';
 
 const onClose = jest.fn();
 const onChanged = jest.fn();
-async function open(session = base, kind) {
+async function open(session = base, kind, timeZone = TZ) {
   await act(async () => {
-    render(<ChangeSheet session={session} kind={kind} isOpen onClose={onClose} onChanged={onChanged} timeZone={TZ} />);
+    render(<ChangeSheet session={session} kind={kind} isOpen onClose={onClose} onChanged={onChanged} timeZone={timeZone} />);
   });
 }
 const dialog = () => screen.getByRole('dialog');
@@ -125,6 +125,21 @@ describe('cancel', () => {
     expect(within(dialog()).getByRole('status')).toHaveTextContent(words);
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(mockClear).toHaveBeenCalled();
+  });
+
+  // Story 5.8: koott-b answers `refund: null` for one session of a package until staff
+  // have started a refund; with the setting `share` it answers as for a single session.
+  test.each([
+    ['no refund', 'Your session is cancelled.', null],
+    ['a refund (the setting `share`)', 'Your session is cancelled and ₹1,300 is refunded. It usually reaches your account in 5–7 working days.', { status: 'sent', amount: 1300 }],
+  ])('one session of a package, %s: koott-b\'s words only', async (_l, message, refund) => {
+    api.cancelSession.mockResolvedValue({ success: true, message, data: { outcome: 'cancelled', refund, sessionId: 's1' } });
+    await open({ ...base, price: 0, package_id: 'k1', package_group_id: 'g1', package: { package_type: 'package_3' } }, 'cancel');
+    await press('Cancel this session');
+    await press('Yes, cancel');
+    expect(within(dialog()).getByRole('status')).toHaveTextContent(message);
+    expect(screen.getByRole('status').closest('[data-change-step]').textContent).toBe(`${message}Close`);
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
   test('koott-b says WITHIN_24H (the window crossed meanwhile): the late step, "No refund"', async () => {
@@ -230,10 +245,48 @@ describe('change date & time', () => {
     expect(mockToast).toHaveBeenCalledWith('Moved to Fri 11 Dec, 8:30 PM');
   });
 
-  test('a psychiatrist\'s 15 minutes ask for the 15-minute free times', async () => {
-    await open({ ...base, package: { package_type: 'psychiatry_15' } }, 'reschedule');
-    expect(mockSlots).toHaveBeenCalled();
-    mockSlots.mock.calls.forEach((call) => expect(call[3]).toBe('psychiatry_15'));
+  test.each([
+    ['package_3', 'individual'], ['couple_package_3', 'couple'],
+    ['psychiatry_15', 'psychiatry_15'], ['psychiatry_30_package_3', 'psychiatry_30'],
+    ['cs_init_child', 'cs_init_child'], ['cs_fu_1_family', 'cs_fu_1_family'],
+  ])('%s: its own free times (%s), and again when the time was taken', async (package_type, asked) => {
+    api.rescheduleSession.mockRejectedValueOnce(apiError({ status: 409, code: 'SLOT_TAKEN', message: 'That time is no longer available for this session. Please pick another slot.' }));
+    await open({ ...base, package: { package_type } }, 'reschedule');
+    await pickFriday();
+    const reads = mockSlots.mock.calls.length;
+    await press('Reschedule Session');
+    expect(screen.getByRole('heading', { name: 'Reschedule Session' })).toBeInTheDocument();
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent('Oops! That slot was just booked');
+    expect(mockSlots.mock.calls.length).toBeGreaterThan(reads);
+    mockSlots.mock.calls.forEach((call) => expect(call[3]).toBe(asked));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // India's clock decides: 10:00 there is exactly 24 hours after the test's now, wherever
+  // the visitor is.
+  test.each(['Asia/Kolkata', 'America/New_York', 'Pacific/Auckland'])('exactly 24 hours ahead, seen from %s: moved with no approval asked', async (zone) => {
+    api.rescheduleSession.mockResolvedValue({ success: true, message: 'Session rescheduled successfully', data: {} });
+    await open({ ...base, scheduled_date: '2026-12-09', scheduled_time: '10:00:00' }, 'reschedule', zone);
+    await act(async () => { fireEvent.click(within(dialog()).getByRole('button', { name: /^FRI 11 December/ })); });
+    await press('7:30 PM');
+    await press('Reschedule Session');
+    expect(api.rescheduleSession).toHaveBeenCalledWith('s1', { new_date: '2026-12-11', new_time: '19:30:00', psychologist_id: 'p1', reason: undefined });
+    expect(mockToast).toHaveBeenCalled();
+  });
+
+  test.each(['reschedule', 'cancel'])('one minute under 24 hours, seen from New York: %s is the team\'s', async (kind) => {
+    await open({ ...base, scheduled_date: '2026-12-09', scheduled_time: '09:59:00' }, kind, 'America/New_York');
+    expect(within(dialog()).getByRole('button', { name: /Send a/ })).toBeInTheDocument();
+    expect(mockSlots).not.toHaveBeenCalled();
+  });
+
+  test('exactly 24 hours ahead with an older koott-b: its request to the admin is shown, no move is claimed', async () => {
+    api.rescheduleSession.mockResolvedValue({ success: true, message: 'Reschedule request sent to admin for approval', data: {} });
+    await open({ ...base, scheduled_date: '2026-12-09', scheduled_time: '10:00:00' }, 'reschedule');
+    await pickFriday();
+    await press('Reschedule Session');
+    expect(within(dialog()).getByRole('status')).toHaveTextContent('Reschedule request sent to admin for approval');
+    expect(mockToast).not.toHaveBeenCalled();
   });
 
   test('a 500 or no answer: the message here, the time kept, never the late step', async () => {
@@ -283,6 +336,26 @@ describe('change therapist', () => {
     await open({ ...base, package: { package_type: 'psychiatry_15' } }, 'switch');
     await press(/Joseph Kurian\s*Psychologist\s*Choose/);
     expect(mockSlots.mock.calls.at(-1)[3]).toBe('individual');
+  });
+
+  test('with another psychiatrist a consultation asks for its own 15 minutes', async () => {
+    mockTherapists.mockResolvedValue({ data: { psychologists: [MEERA, { id: 'p7', first_name: 'Devi', last_name: 'Pillai', name: 'Devi Pillai', designation: 'Psychiatrist' }] } });
+    await open({ ...base, package: { package_type: 'psychiatry_15' } }, 'switch');
+    await press(/Devi Pillai\s*Psychiatrist\s*Choose/);
+    expect(mockSlots.mock.calls.at(-1)[3]).toBe('psychiatry_15');
+  });
+
+  test('a child\'s session asks the new therapist for its own length; a taken time stays in the sheet', async () => {
+    mockTherapists.mockResolvedValue(others);
+    api.switchTherapist.mockRejectedValueOnce(apiError({ status: 409, message: 'The new therapist is not free then — it overlaps another booking at 7:30 PM IST. Pick another time.' }));
+    await open({ ...base, package: { package_type: 'cs_init_child' } }, 'switch');
+    await press(/Joseph Kurian/);
+    await pickFriday();
+    const reads = mockSlots.mock.calls.length;
+    await press('Switch therapist');
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent('Oops! That slot was just booked');
+    expect(mockSlots.mock.calls.length).toBeGreaterThan(reads);
+    mockSlots.mock.calls.forEach((call) => expect(call[3]).toBe('cs_init_child'));
   });
 
   test('koott-b says NEEDS_TEAM (they cost more than was paid): the late step with koott-b\'s words', async () => {
