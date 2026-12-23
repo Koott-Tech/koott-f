@@ -28,7 +28,7 @@
  * sheet, the ⋮ menu, the change sheet), so the lime primary, forest label and black-60 scrim reach them.
  *
  * Live, the same calls and bodies as before: /clients/sessions/:id, /clients/packages,
- * /clients/receipts (+ /receipts/:id/download), the calendar file and link at
+ * /clients/receipts (+ /receipts/:id/download), /clients/refunds (a cancelled pack session at ₹0 only), the calendar file and link at
  * /clients/sessions/:id/calendar(.ics), the rating at /clients/sessions/:id/feedback and
  * the note at /clients/sessions/:id/note. Times are India's (lib/sessionClock); the next
  * card adds the client's own zone after IST when it differs.
@@ -55,6 +55,7 @@ import { IST } from '@/lib/sessionClock';
 import { dayOf, money, stampOf, whenOf } from '@/lib/format';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { httpsOnly, openHttps } from '@/lib/httpsLink';
+import { refundedWithoutPrice } from './refundState';
 import SessionNote from './SessionNote';
 import { SessionMenu } from './SessionMenu';
 import { useChangeSheet } from './change/ChangeSheet';
@@ -100,6 +101,8 @@ export default function SessionDetails({ sessionId }) {
   const rootRef = useRef(null);
   const [session, setSession] = useState(null);
   const [pack, setPack] = useState(null);
+  // Refunded, without a price of its own: its ₹0 lines are left out (refundState.js).
+  const [priceless, setPriceless] = useState(false);
   // This session's receipt: 'loading' | 'error' | 'ready' (receipt may still be null then).
   const [receipt, setReceipt] = useState(null);
   const [receiptState, setReceiptState] = useState('loading');
@@ -129,6 +132,16 @@ export default function SessionDetails({ sessionId }) {
         if (!live) return;
         const s = r?.data?.session || r?.data || null;
         if (!s) { setStatus('missing'); return; }
+        // A cancelled pack session at ₹0: whether it was refunded decides if the ₹0 lines show.
+        // Read first, so that they never come and go; a failed read leaves them as they were.
+        let noPrice = false;
+        if (/^cancell?ed$/i.test(s.status || '') && (s.package_id || s.package_group_id) && !Number(s.price) && !Number(s.amount)) {
+          const rf = await clientApi.getRefunds().catch(() => null);
+          if (!live) return;
+          const list = rf?.data?.refunds;
+          noPrice = (Array.isArray(list) ? list : []).some((r) => String(r.session_id) === String(s.id) && refundedWithoutPrice(s, r));
+        }
+        setPriceless(noPrice);
         setSession(s);
         setStars(Number(s.rating) || 0);
         setRated(Number(s.rating) > 0 || !!s.feedback);
@@ -381,7 +394,8 @@ export default function SessionDetails({ sessionId }) {
                 />
               )}
 
-              <section className={styles.section} aria-labelledby="session-billing-title">
+              {/* Nothing stands under the heading then, on a wide screen. */}
+              {!priceless && <section className={styles.section} aria-labelledby="session-billing-title">
                 <h2 className={styles.panelTitle} id="session-billing-title">Billing details</h2>
                 <Bill
                   roomy
@@ -399,7 +413,7 @@ export default function SessionDetails({ sessionId }) {
                   <PriceRow label="Session fee" value={money(fee, 'INR')} />
                   {off > 0 && <PriceRow label={`Coupon ${session.coupon_code || ''}`.trim()} value={`− ${money(off, 'INR')}`} tone="success" />}
                 </Bill>
-              </section>
+              </section>}
             </div>
 
             <div className={styles.side}>

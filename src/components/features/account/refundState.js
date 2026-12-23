@@ -27,6 +27,15 @@ export function stateOf(r) {
   return 'closed';
 }
 
+/**
+ * A refund, open or paid back, of a session that has no price of its own: a later session of a
+ * pack, which was paid whole with its first session (story 5.8). "Session fee ₹0" and "Total
+ * paid ₹0" are left out beside it. koott-b's refunds do not say whether the session came from a
+ * pack, but money back on a session at ₹0 is never a free session.
+ */
+export const refundedWithoutPrice = (session, refund) => !Number(session?.price) && !Number(session?.amount)
+  && (isOpen(refund) || isDone(refund)) && Number(amountOf(refund)) > 0;
+
 /** The estimate: 7 working days after the refund was raised, on India's calendar. */
 export const expectedBy = (r) => addWorkingDaysIST(r?.created_at, ESTIMATE_WORKING_DAYS);
 

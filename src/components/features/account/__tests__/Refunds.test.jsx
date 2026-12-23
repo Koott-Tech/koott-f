@@ -242,4 +242,23 @@ describe('a package session\'s refund', () => {
     expect(screen.getAllByText(/₹1,300/).length).toBeGreaterThan(0);
     expect(words()).not.toMatch(/null|undefined|NaN/i);
   });
+
+  // The pack was paid whole with its first session: "₹0" beside a real refund is not true.
+  test.each([
+    ['at ₹0, on its way', { ...PACK, session: { ...PACK.session, amount: null } }, []],
+    ['at ₹0, paid back', { ...PACK, status: 'refunded', amount_refunded: 1300, refunded_at: '2026-12-08T09:00:00.000Z' }, []],
+    ['with a price of its own', { ...PACK, session: { ...PACK.session, price: 1300, amount: 1300 } }, ['₹1,300', '₹1,300']],
+    ['at ₹0 with something paid', { ...PACK, session: { ...PACK.session, amount: 1300 } }, ['₹0', '₹1,300']],
+    ['at ₹0, nothing to pay back', { ...PACK, amount_suggested: 0 }, ['₹0', '₹0']],
+    ['at ₹0, the refund refused', { ...PACK, status: 'rejected' }, ['₹0', '₹0']],
+  ])('%s: the fee and the total', async (_l, refund, [fee, total]) => {
+    api.getRefunds.mockResolvedValue({ data: { refunds: [refund] } });
+    await act(async () => { render(<RefundDetails refundId={OPEN_ID} />); });
+    const beside = (label) => screen.queryByText(label)?.closest('[data-bill] > * > *')?.textContent.replace(label, '');
+    expect([beside('Session fee'), beside('Total paid')]).toEqual([fee, total]);
+    // The rest of the screen stays.
+    expect(screen.getByText('Refund amount')).toBeInTheDocument();
+    expect(screen.getByText('Billing details')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View invoice' })).toBeInTheDocument();
+  });
 });

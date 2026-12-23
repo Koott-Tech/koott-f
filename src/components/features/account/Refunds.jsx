@@ -44,7 +44,7 @@ import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { refundOnItsWayLine, refundSentLine } from '@/lib/policy';
 import { Icon12, kindOf, nameOf, photoOf, refOf, startOf } from './shared';
 import {
-  accountOf, amountOf, footOf, isDone, isOpen, paidOnOf, stateOf, stepsOf, toAccountOf,
+  accountOf, amountOf, footOf, isDone, isOpen, paidOnOf, refundedWithoutPrice, stateOf, stepsOf, toAccountOf,
 } from './refundState';
 import shell from './account.module.css';
 import styles from './Refunds.module.css';
@@ -286,7 +286,7 @@ export function RefundDetails({ refundId }) {
               {session && (
                 <section className={styles.section} aria-labelledby="refund-billing-title">
                   <h2 className={styles.sectionTitle} id="refund-billing-title">Billing details</h2>
-                  <Bill
+                  {!refundedWithoutPrice(session, r) && <Bill
                     roomy
                     totalLabel="Total paid"
                     total={money(paid, 'INR')}
@@ -301,7 +301,7 @@ export function RefundDetails({ refundId }) {
                   >
                     <PriceRow label="Session fee" value={money(fee, 'INR')} />
                     {off > 0 && <PriceRow label={`Coupon ${session.coupon_code || ''}`.trim()} value={`− ${money(off, 'INR')}`} tone="success" />}
-                  </Bill>
+                  </Bill>}
                 </section>
               )}
 

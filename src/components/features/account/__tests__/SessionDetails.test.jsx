@@ -15,6 +15,7 @@ const api = {
   getSession: jest.fn(),
   getClientPackages: jest.fn(),
   getReceipts: jest.fn(),
+  getRefunds: jest.fn(),
   submitSessionFeedback: jest.fn(),
   downloadReceipt: jest.fn(),
   downloadSessionIcs: jest.fn(),
@@ -123,6 +124,40 @@ describe('a completed session from a pack', () => {
     await open(fromPack, { packs: [PACK] });
     fireEvent.click(screen.getByRole('button', { name: 'Invoice is with your pack’s first booking' }));
     expect(mockPush).toHaveBeenCalledWith('/profile/receipts');
+  });
+});
+
+// Story 5.8: the pack was paid whole with its first session, so a later one is at ₹0.
+describe('a cancelled session', () => {
+  const later = { ...fromPack, status: 'cancelled', price: 0, amount: null, discount_amount: 0, coupon_code: null };
+  const refund = { id: 'r1', session_id: later.id, status: 'approved', amount_suggested: 1300, reason: null };
+  const lines = () => ['Session fee', 'Total paid'].filter((x) => screen.queryByText(x));
+  const BOTH = ['Session fee', 'Total paid'];
+
+  test.each([
+    ['of a pack, refund on its way', later, [refund], []],
+    ['of a pack, paid back', later, [{ ...refund, status: 'refunded', amount_refunded: 1300 }], []],
+    ['of a pack, no refund', later, [], BOTH],
+    ['of a pack, another session refunded', later, [{ ...refund, session_id: 'other' }], BOTH],
+    ['of a pack, the refunds not read', later, null, BOTH],
+  ])('%s', async (_l, session, refunds, shown) => {
+    if (refunds) api.getRefunds.mockResolvedValue({ data: { refunds } });
+    else api.getRefunds.mockRejectedValue(new Error('down'));
+    await open(session, { packs: [PACK] });
+    expect(screen.getByRole('heading', { level: 1, name: 'Session cancelled' })).toBeInTheDocument();
+    expect(lines()).toEqual(shown);
+    expect(Boolean(screen.queryByText('Billing details'))).toBe(shown.length > 0); // no heading over nothing
+    expect(document.body.textContent).not.toMatch(/refund|expected by/i);
+  });
+
+  test.each([
+    ['of a pack, with a price of its own', { ...later, price: 1300, amount: 1300 }],
+    ['single and free', { ...single, status: 'cancelled', price: 0, amount: 0 }],
+    ['of a pack at ₹0, but not cancelled', { ...later, status: 'completed' }],
+  ])('%s: both lines, and the refunds are not even asked for', async (_l, session) => {
+    await open(session, { packs: [PACK] });
+    expect(lines()).toEqual(BOTH);
+    expect(api.getRefunds).not.toHaveBeenCalled();
   });
 });
 
