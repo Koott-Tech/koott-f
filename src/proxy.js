@@ -37,7 +37,8 @@ import { staffPortalOf } from '@/lib/staffRoles';
 import { UNAVAILABLE_PAGE } from '@/lib/unavailablePage';
 
 const NO_STORE = 'private, no-store';
-const WITH_QUERY = '/therapist-with-query';
+/** The drawn-per-request twin of a therapist's page, opened by its own name: $1 is the page's one address. */
+const WITH_QUERY = /^\/therapist-with-query(\/(?:book|service-page)\/[^/]+)\/?$/;
 
 function decodes(pathname) {
   try { decodeURIComponent(pathname); return true; } catch { return false; }
@@ -73,9 +74,12 @@ export async function proxy(request) {
     return NextResponse.next({ request: { headers } });
   }
   if (isTherapistPage(pathname)) return answerTherapistPage(request);
-  // Opened by its own name, not through the rewrite above: the page's one address.
-  if (pathname.startsWith(WITH_QUERY)) {
-    return NextResponse.redirect(new URL(pathname.slice(WITH_QUERY.length) + search, request.url), 308);
+  // Not through the rewrite above. Only the path changes: nothing of the address is read as another site's.
+  const twin = WITH_QUERY.exec(pathname);
+  if (twin) {
+    const url = request.nextUrl.clone();
+    url.pathname = twin[1];
+    return NextResponse.redirect(url, 308);
   }
   // An open page under a portal prefix (/marketing/login): nothing to check, koott-b not asked.
   if (!staffPortalOf(pathname)) return NextResponse.next();

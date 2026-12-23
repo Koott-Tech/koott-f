@@ -133,6 +133,24 @@ describe('a therapist\'s page (story 2.4)', () => {
     expect(res.headers.get('location')).toBe(`${SITE}/book/meera-nair?type=couple`);
   });
 
+  it.each([
+    '/therapist-with-queryhttps:evil.test/%41', '/therapist-with-queryhttp:evil.test/%41', '/therapist-with-query//evil.test/%41',
+    '/therapist-with-query/%5C%5Cevil.test/%41', '/therapist-with-queryhttps:%5C%5Cevil.test', '/therapist-with-queryjavascript:alert(1)%41',
+    '/therapist-with-query@evil.test/%41', '/therapist-with-query.evil.test/%41', '/therapist-with-query/book//evil.test/%41',
+  ])('nothing that only begins like it sends a visitor anywhere: %s', async (path) => {
+    const res = await proxy(get(path));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+
+  it('and what it redirects to is always this site', async () => {
+    for (const slug of ['%5C%5Cevil.test', '%2F%2Fevil.test', 'https:evil.test', '@evil.test', '%0d%0aLocation:evil.test']) {
+      const to = (await proxy(get(`/therapist-with-query/book/${slug}`))).headers.get('location');
+      expect(new URL(to).origin).toBe(SITE);
+      expect(new URL(to).pathname).toBe(`/book/${slug}`);
+    }
+  });
+
   it('signed in, a name on the list (stored address or name): the public page, and koott-b is not asked', async () => {
     await withList(own(false));
     for (const path of ['/book/meera-nair', '/book/Meera-Nair', '/service-page/meera-n']) {
