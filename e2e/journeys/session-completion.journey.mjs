@@ -226,6 +226,7 @@ test('the therapist’s form for a session that was undone: its own texts, and n
       report: `--- Message to Operations ---\n${NILA_OWN.message_to_operations}\n\n--- Client Opening Statement ---\n${NILA_OWN.intake.client_opening_statement}\n\n--- Operation Attachments ---\n- [new.pdf]: /api/files/session-attachments/new.pdf`,
       client_sex: 'Female', client_age_group: '18-24', client_location: 'Kannur', ...NILA_OWN.intake, message_to_operations: NILA_OWN.message_to_operations,
       prefilled: { client_sex: 'Female', client_age_group: '18-24', client_location: 'Kannur' },
+      unchanged: ['client_status', 'summary', 'message_to_operations', ...Object.keys(NILA_OWN.intake)],
     });
   });
   await expectNotKept(page, api, 'exams');

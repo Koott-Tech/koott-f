@@ -8,7 +8,7 @@ import { saveTries } from "@/lib/completionFailure";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import {
   EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
-  completionAnswers, completionTexts, isCoupleSession, missingAnswers, ownAnswers, prefillAnswers, prefillNote, prefilledDetails,
+  completionAnswers, completionTexts, isCoupleSession, missingAnswers, ownAnswers, prefillAnswers, prefillNote, prefilledDetails, unchangedAnswers,
   privateNotesSaved, savedFiles, savedHint, shownAs,
 } from "@/lib/sessionCompletionAnswers";
 import CompletionQuestions, { FieldError, FieldHint, FieldLabel, PrefillNote, TextBox } from "./CompletionQuestions";
@@ -219,6 +219,7 @@ function CompletionWindow({
     // A file still on its way would be left out.
     if (sending.current || isUploading || !validateForm()) return;
     const sendNotes = (privateUnlocked || fieldsOptional) && formData.summary_notes !== stored.filled.summary_notes;
+    const unchanged = askQuestions ? unchangedAnswers(formData, stored) : [];
     sending.current = true;
     setIsSubmitting(true);
     setSaveNote(null);
@@ -229,6 +230,7 @@ function CompletionWindow({
           answers: {
             ...completionAnswers(formData, { couple, filled: stored.filled }),
             ...(prefilled.current && { prefilled: prefilled.current }),
+            ...(unchanged.length && { unchanged }),
           },
         }),
         // Private notes go only from an unlocked form (story 11.1), and only when they were

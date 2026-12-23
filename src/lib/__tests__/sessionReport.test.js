@@ -1,6 +1,6 @@
-// Story 5.2: the headings of a completed session's report: koott-b joins and cuts by the
+// Story 5.2: the headings of a completed session's report: koott-b joins by the
 // same ones, so their wording and the pattern are pinned here. All texts are made up.
-import { buildReport, clientReport, readReport } from '@/lib/sessionReport';
+import { buildReport, readReport } from '@/lib/sessionReport';
 
 const PARTS = {
   message_to_therapists: 'Sleep diary helps.\n--- Homework ---\nBreathing',
@@ -36,7 +36,8 @@ test('a heading that stands twice: both texts are shown', () => {
   expect(readReport('--- Message to Operations ---\na\n--- Message to Operations ---\nb').message_to_operations).toBe('a\n\nb');
 });
 
-describe('the client’s cut', () => {
+describe('where the team’s part starts', () => {
+  const message = (text) => readReport(text).message_to_therapists;
   test.each([
     'a\n\n--- Message to Operations ---\nx', 'a\r\n--- Client Opening Statement ---\r\nx', 'a --- Operation Attachments --- x', 'a\n--- message to operations ---\nx',
     'a\n---Message to Operations---\nx', 'a\n---  Message  to  Operations  ---\nx', 'a\n--- Message to Operation ---\nx', 'a\n— Message to Operations —\nx',
@@ -44,22 +45,22 @@ describe('the client’s cut', () => {
     // Dashes a phone or a word processor makes of typed ones, and spaces that are no plain space.
     'a\n\u2014- Message to Operations -\u2014\nx', 'a\n\u2015 Message to Operations \u2015\nx', 'a\n\u2212\u2212 Message to Operations \u2212\u2212\nx',
     'a\n\u2010\u2010\u2011 Client Opening Statement \u2010\u2010\nx', 'a\n---\u202fMessage\u2009to\u2002Operations\u200b---\nx', 'a\n\ufeff--- Operation\u3000Attachments ---\nx',
-  ])('at %j', (text) => expect(clientReport(text)).toBe('a'));
+  ])('at %j', (text) => expect(message(text)).toBe('a'));
 
   test.each([
     'a\n--- Homework ---\nb', 'a\nmessage to operations: b', 'a\n--- Message to parents ---\nb', 'a -- message to operations -- b',
     'a\n- Message to operations -\nb', 'a\n---\nMessage to Operations\n---', '',
-  ])('not at %j', (text) => expect(clientReport(text)).toBe(text));
+  ])('not at %j', (text) => expect(message(text)).toBe(text));
 
-  test('a report for the team alone leaves nothing', () => expect(clientReport('--- Message to Operations ---\nx')).toBe(''));
+  test('a report for the team alone leaves nothing', () => expect(message('--- Message to Operations ---\nx')).toBe(''));
 
   test('very long dashes and spaces take no noticeable time', () => {
     const start = Date.now();
-    clientReport('-'.repeat(200000));
-    clientReport(`\n${'\u2014-'.repeat(100000)}`);
-    clientReport(`\n${'\u200b'.repeat(200000)}--`);
-    clientReport(('--- message to' + ' '.repeat(50000)).repeat(3));
-    clientReport('--- message to operations' + ' '.repeat(200000) + 'x');
+    message('-'.repeat(200000));
+    message(`\n${'\u2014-'.repeat(100000)}`);
+    message(`\n${'\u200b'.repeat(200000)}--`);
+    message(('--- message to' + ' '.repeat(50000)).repeat(3));
+    message('--- message to operations' + ' '.repeat(200000) + 'x');
     expect(Date.now() - start).toBeLessThan(1000);
   });
 });

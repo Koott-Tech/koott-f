@@ -3,7 +3,7 @@
 import {
   AGE_GROUPS, AWARENESS_LEVELS, CLIENT_STATUSES, CONCERN_DURATIONS, EMPTY_ANSWERS, INTAKE_QUESTIONS, TRIED_BEFORE,
   PREFILL_FAILED, completionAnswers, completionTexts, detailsKeptNote, isCoupleSession, missingAnswers, ownAnswers, prefillAnswers, prefillNote,
-  prefilledDetails, savedCompletion, savedFiles, savedHint, shownAs, staffCompletion, withStoredChoice,
+  prefilledDetails, savedCompletion, savedFiles, savedHint, shownAs, staffCompletion, unchangedAnswers, withStoredChoice,
 } from '@/lib/sessionCompletionAnswers';
 
 const INTAKE = {
@@ -129,6 +129,17 @@ describe('a session that was completed before and undone', () => {
     expect(prefillNote({ data: { ...OWN, own: { ...OWN.own, attachments: [] } }, answers, typed: new Set(Object.keys(answers)) })).toEqual({
       tone: 'filled', text: 'This session was completed before. What you had already typed is kept; the text saved then is shown beside it.',
     });
+  });
+  test('unchanged: its own answers that go back as they came; none that was edited, emptied or came after typing', () => {
+    const filled = { ...filledBy({ ...OWN, own: { ...OWN.own, client_status: 'new' } }) };
+    const own = ownAnswers(OWN, filled);
+    const shown = Object.fromEntries(Object.entries(filled).map(([f, v]) => [f, shownAs(f, v)]));
+    const all = ['client_status', 'summary', 'message_to_therapists', 'message_to_operations', ...Object.keys(INTAKE)];
+    expect(unchangedAnswers(shown, { own, filled })).toEqual(all);
+    expect(unchangedAnswers({ ...shown, summary: 'Edited', condition: ' ' }, { own, filled })).toEqual(all.filter((f) => !['summary', 'condition'].includes(f)));
+    const { report, ...late } = filled;
+    expect(unchangedAnswers(shown, { own, filled: late })).not.toContain('message_to_therapists');
+    expect(unchangedAnswers(filledBy(FOLLOW_UP), { own: {}, filled: filledBy(FOLLOW_UP) })).toEqual([]);
   });
   test('beside a box: an emptied text stays stored; one that came after typing is shown', () => {
     const own = ownAnswers(OWN, filledBy(OWN));

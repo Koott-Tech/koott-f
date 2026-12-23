@@ -20,6 +20,7 @@
  *   shownAs(field, stored)          what the form shows for a stored value
  *   prefillNote(...)                what the form says about it
  *   prefilledDetails(data, opts)    the details as the pre-fill gave them, sent along as `prefilled`
+ *   unchangedAnswers(values, …)     this session's own answers that were left alone, sent as `unchanged`
  *   detailsKeptNote(names, opts)    the sentence for the completion's `details_kept`
  *   withStoredChoice(options, v)    the choices, plus a stored value that is not one of them
  */
@@ -251,6 +252,16 @@ export const privateNotesSaved = (data) => [data, data?.own].some((d) => d?.has_
 /** What this session itself has stored: a text typed over one of these replaces it. */
 const OWN_FIELDS = ['client_status', 'summary', 'report', 'message_to_operations', ...INTAKE_FIELDS];
 export const ownAnswers = (data, answers) => (data?.own ? Object.fromEntries(OWN_FIELDS.filter((f) => f in answers).map((f) => [f, answers[f]])) : {});
+
+/**
+ * The names of this session's own stored answers that go back untouched, as `unchanged`: koott-b
+ * keeps what it has for them, so a correction made elsewhere while the form was open stays. The
+ * values go along all the same, for its check of the required answers. The box `report` is the
+ * report's part `message_to_therapists`.
+ */
+export const unchangedAnswers = (values, { own = {}, filled = {} } = {}) => OWN_FIELDS
+  .filter((f) => f in own && f in filled && textOf(values[f]) && values[f] === shownAs(f, filled[f]))
+  .map((f) => (f === 'report' ? 'message_to_therapists' : f));
 
 /**
  * The line beside a box about its stored text, or ''. koott-b never blanks a text, so an

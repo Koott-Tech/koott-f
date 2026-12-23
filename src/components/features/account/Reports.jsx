@@ -11,9 +11,9 @@
  *   a row             the therapist, "Session with …", the day and time (India's),
  *                     View Complete Report, and Give Feedback or "Feedback Submitted"
  *   the report sheet  Session Details (Date, Time, Psychologist), Session Summary,
- *                     Session Report, Your Feedback. Never the therapist's own notes:
- *                     summary_notes and the part of session_notes before
- *                     "--- Report ---" are not shown (subpageData's reportOf)
+ *                     Your Feedback. Never what is written for other therapists or the
+ *                     team (report), nor the therapist's own notes (summary_notes,
+ *                     session_notes): decided by the user on 23 December 2026
  *   the feedback sheet  the rating and the words, both needed as today
  */
 
@@ -34,7 +34,7 @@ import { formatSessionDate } from '@/lib/sessionDate';
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { ListSkeleton, Pager, Subpage, listState } from './Subpage';
 import { nameOf } from './shared';
-import { hasFeedback, reportDay, reportOf, reportTime, reportsOf, summaryOf } from './subpageData';
+import { hasFeedback, reportDay, reportTime, reportsOf, summaryOf } from './subpageData';
 import shell from './account.module.css';
 import styles from './subpages.module.css';
 
@@ -50,7 +50,7 @@ function Block({ title, text, warm = false }) {
   );
 }
 
-/** The full report: today's blocks, and nothing of the therapist's own notes. */
+/** The full report: the session, its summary and the feedback; nothing written for therapists or the team. */
 export function ReportBody({ session }) {
   const who = nameOf(session.psychologist);
   return (
@@ -62,7 +62,6 @@ export function ReportBody({ session }) {
         <PriceRow label="Psychologist" value={who} />
       </section>
       <Block title="Session Summary" text={summaryOf(session)} />
-      <Block title="Session Report" text={reportOf(session)} />
       <Block title="Your Feedback" text={session.feedback || ''} warm />
     </div>
   );

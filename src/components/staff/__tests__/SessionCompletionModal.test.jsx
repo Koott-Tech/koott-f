@@ -543,6 +543,8 @@ describe('what was typed, or opened, before the session’s own record was in', 
     expect(sent.answers).toEqual({
       ...INTAKE, condition: 'Typed concern', client_sex: 'Female', client_age_group: '25-34', client_location: 'Kollam', message_to_operations: 'Typed note',
       prefilled: { client_sex: 'Female', client_age_group: '25-34' },
+      // The stored ones nobody touched, by name: not those that were typed first.
+      unchanged: ['summary', 'message_to_therapists', ...Object.keys(INTAKE).filter((f) => f !== 'condition')],
     });
     expect(sent.summary).toBe('Stored summary');
     expect(sent.report).toBe('Stored message\n\n--- Message to Operations ---\nTyped note\n\n--- Client Opening Statement ---\nI am always tired');

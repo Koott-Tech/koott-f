@@ -291,13 +291,13 @@ describe('Reports rows and sheets', () => {
     await waitFor(() => expect(api.getSessions).toHaveBeenLastCalledWith({ status: 'completed', page: 2, limit: 5 }));
   });
 
-  test('the full report opens in a sheet with today\'s blocks, and never the therapist\'s own notes', async () => {
+  test('the full report opens in a sheet: the summary and the feedback, nothing written for therapists or the team', async () => {
     const PRIVATE = 'PRIVATE therapist note about the client';
     api.getSessions.mockResolvedValue({ data: { sessions: [done({
       feedback: 'It helped a lot.',
       report: null,
-      session_notes: `${PRIVATE}\n\n--- Report ---\nKeep the sleep diary for two weeks.`,
-    }), done({ id: 's9', summary_notes: `${PRIVATE} (summary_notes)`, report: 'The plain report.' })], pagination: { total: 2 } } });
+      session_notes: `${PRIVATE}\n\n--- Report ---\nPRIVATE to therapists.`,
+    }), done({ id: 's9', summary_notes: `${PRIVATE} (summary_notes)`, report: 'PRIVATE to therapists too.' })], pagination: { total: 2 } } });
     await show(<Reports />);
     const [first, second] = screen.getAllByRole('article');
     await act(async () => { fireEvent.click(within(first).getByRole('button', { name: 'View Complete Report' })); });
@@ -306,14 +306,14 @@ describe('Reports rows and sheets', () => {
     expect(within(sheet).getByText('7:30 PM')).toBeInTheDocument();
     expect(within(sheet).getByText('Arjun Varma')).toBeInTheDocument();
     expect(within(sheet).getByText('We talked about sleep.')).toBeInTheDocument();
-    expect(within(sheet).getByText('Keep the sleep diary for two weeks.')).toBeInTheDocument();
+    expect(within(sheet).queryByText('Session Report')).toBeNull();
     expect(within(sheet).getByText('It helped a lot.')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('PRIVATE');
     await act(async () => { fireEvent.keyDown(sheet, { key: 'Escape' }); });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await act(async () => { fireEvent.click(within(second).getByRole('button', { name: 'View Complete Report' })); });
     const again = await screen.findByRole('dialog', { name: 'Complete Session Report' });
-    expect(within(again).getByText('The plain report.')).toBeInTheDocument();
+    expect(within(again).getByText('We talked about sleep.')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('PRIVATE');
   });
 

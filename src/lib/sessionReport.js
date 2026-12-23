@@ -1,8 +1,7 @@
 /**
  * A completed session's `report`: one text in parts (story 5.2). First the message to other
  * therapists, without a heading, then each part for Koott's team under its own heading. Both
- * completion forms write it, the staff screens read it, and a client sees only what stands
- * before the first heading. koott-b joins a new report with the stored one part by part, by
+ * completion forms write it and the staff screens read it; a client sees none of it. koott-b joins a new report with the stored one part by part, by
  * the same headings, so their wording lives here and nowhere else.
  */
 
@@ -15,7 +14,7 @@ const HEADINGS = {
 /**
  * Where the team's part starts: a heading exactly as the forms write it, anywhere, or in
  * another spelling on a line of its own (older reports were typed by hand). The pattern is
- * agreed with koott-b, which cuts by the same one: change it in both or not at all.
+ * agreed with koott-b, which joins by the same one: change it in both or not at all.
  */
 const EXACT = '--- (?:Message to Operations|Client Opening Statement|Operation Attachments) ---';
 // One hyphen alone is a list item, not a heading. A phone makes "\u2014-" of three typed hyphens,
@@ -26,8 +25,8 @@ const TEAM_PART = new RegExp(`${EXACT}|${LOOSE}`, 'gim');
 
 const partOf = (heading) => (/attach/i.test(heading) ? 'attachments' : /opening/i.test(heading) ? 'client_opening_statement' : 'message_to_operations');
 
-/** The report without the team's parts: all a client may see of it. */
-export function clientReport(report) {
+/** The report without the team's parts: the message to other therapists. */
+function beforeTheTeam(report) {
   const text = String(report ?? '');
   const [first] = text.matchAll(TEAM_PART);
   return (first ? text.slice(0, first.index) : text).trim();
@@ -51,7 +50,7 @@ export function readReport(report) {
     parts[part] = [parts[part], under].filter(Boolean).join('\n\n');
   });
   // Old session notes put "--- Report ---" before the message.
-  const message = clientReport(text).replace(/^---\s*Report\s*---/, '').trim();
+  const message = beforeTheTeam(text).replace(/^---\s*Report\s*---/, '').trim();
   return { message_to_therapists: message, ...parts, attachments: readAttachments(parts.attachments) };
 }
 

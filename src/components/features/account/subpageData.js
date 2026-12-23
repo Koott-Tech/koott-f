@@ -7,7 +7,6 @@
 
 import { dayOf } from '@/lib/format';
 import { IST } from '@/lib/sessionClock';
-import { clientReport } from '@/lib/sessionReport';
 
 /* ── dates and times, always in India's zone ─────────────────────────────── */
 
@@ -87,25 +86,12 @@ export const receiptKind = (r) => (r?.session_type === 'package' && r?.package_s
 
 /* ── Reports ─────────────────────────────────────────────────────────────── */
 
-export const REPORT_SEPARATOR = '--- Report ---';
-
-/** The session's summary for the client. */
-export const summaryOf = (s) => s?.summary || s?.session_summary || '';
-
 /**
- * The session's report for the client: the part of the notes after "--- Report ---",
- * else the report field. Never the part before the separator, and never
- * summary_notes as such: those are the therapist's own notes (today's rule; koott-b
- * also leaves them out of every client answer). Nor what follows the report for the
- * team: the message to operations, the opening statement and the attachments (story 5.2).
+ * The session's summary: all of a completion that a client reads. The report is written for
+ * other therapists and Koott's team, and the notes are the therapist's own (story 5.2, the
+ * user's decision of 23 December 2026), so nothing here reads either.
  */
-export function reportOf(s) {
-  const notes = s?.summary_notes || s?.session_notes || '';
-  const report = notes.includes(REPORT_SEPARATOR)
-    ? notes.split(REPORT_SEPARATOR)[1]
-    : s?.report || s?.session_report || '';
-  return clientReport(report);
-}
+export const summaryOf = (s) => s?.summary || s?.session_summary || '';
 
 /** Whether the client has already given feedback (words or stars). */
 export const hasFeedback = (s) => Boolean(s?.feedback || s?.rating);

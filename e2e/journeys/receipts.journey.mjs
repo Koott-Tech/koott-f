@@ -99,7 +99,8 @@ test('Packages, Reports and Personal details read and save on the mock backend',
     await row('Arjun Varma').getByRole('button', { name: 'View Complete Report' }).click();
     const sheet = page.getByRole('dialog', { name: 'Complete Session Report' });
     await expect(sheet).toContainText('We talked about sleep and the week ahead');
-    await expect(sheet).toContainText('Keep the sleep diary for two weeks.');
+    // The mock still sends the report, which is for other therapists: the page shows none of it.
+    await expect(sheet).not.toContainText(/Session Report$|sleep diary/);
     await scanScreen(page, 'Reports · report sheet', { include: '[role="dialog"]' });
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();

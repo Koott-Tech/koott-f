@@ -3,7 +3,7 @@
 // the old `new Date('YYYY-MM-DD')` read the day before.
 import {
   hasFeedback, packagesOf, profileFormOf, profilePayload, purchasedDay, receiptDay, receiptKind, receiptTime,
-  receiptsOf, remainingLine, reportDay, reportOf, reportTime, reportsOf, splitPhone, summaryOf,
+  receiptsOf, remainingLine, reportDay, reportTime, reportsOf, splitPhone, summaryOf,
 } from '../subpageData';
 
 describe('dates and times are India\'s', () => {
@@ -61,34 +61,12 @@ describe('Receipts', () => {
   });
 });
 
-describe('Reports never show the therapist\'s own notes', () => {
-  test('the report is the part after the separator; the part before it is never returned', () => {
-    const s = { session_notes: 'PRIVATE: client seemed anxious\n\n--- Report ---\nKeep the sleep diary.' };
-    expect(reportOf(s)).toBe('Keep the sleep diary.');
-    expect(reportOf(s)).not.toMatch(/PRIVATE/);
-  });
-
-  test('summary_notes are never the report or the summary', () => {
-    const s = { summary_notes: 'PRIVATE notes', session_notes: 'more PRIVATE', report: 'The report', summary: 'The summary' };
-    expect(reportOf(s)).toBe('The report');
-    expect(summaryOf(s)).toBe('The summary');
-  });
-
-  test('with no separator, no report field means no report', () => {
-    expect(reportOf({ session_notes: 'PRIVATE only' })).toBe('');
-    expect(reportOf({ session_report: 'Older field' })).toBe('Older field');
+describe('Reports', () => {
+  test('the summary, never the report or any notes', () => {
+    const others = { summary_notes: 'PRIVATE notes', session_notes: 'PRIVATE\n\n--- Report ---\nFor therapists', report: 'For therapists', session_report: 'For therapists' };
+    expect(summaryOf({ ...others, summary: 'The summary' })).toBe('The summary');
     expect(summaryOf({ session_summary: 'Older summary' })).toBe('Older summary');
-  });
-
-  // Story 5.2, criterion 11: a completion adds these to the report for Koott's team.
-  it('leaves out the message to operations, the opening statement and the attachments', () => {
-    const team = '\n\n--- Message to Operations ---\nCall about the payment\n\n--- Client Opening Statement ---\nI cannot sleep\n\n--- Operation Attachments ---\n- [a.pdf]: /api/files/session-attachments/a.pdf';
-    expect(reportOf({ report: `Keep the sleep diary.${team}` })).toBe('Keep the sleep diary.');
-    expect(reportOf({ session_notes: `PRIVATE\n\n--- Report ---\nKeep the sleep diary.${team}` })).toBe('Keep the sleep diary.');
-    // Attachments alone, and a heading typed by hand (all cases: lib/__tests__/sessionReport.test.js).
-    for (const heading of ['--- Operation Attachments ---', '---message to operation---']) expect(reportOf({ report: `Keep the sleep diary.\n${heading}\nfor the team` })).toBe('Keep the sleep diary.');
-    expect(reportOf({ report: '--- Client Opening Statement ---\nI cannot sleep' })).toBe('');
-    expect(reportOf({ report: 'Slept better --- a good week' })).toBe('Slept better --- a good week');
+    expect(summaryOf(others)).toBe('');
   });
 
   test('feedback is words or stars; free assessments are left out of the list and the count', () => {
