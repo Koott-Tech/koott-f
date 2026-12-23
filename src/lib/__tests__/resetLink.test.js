@@ -2,7 +2,7 @@
 // Story 5.10: the token of the password email's link leaves the address in <head>, is
 // handed over once, and is nowhere else.
 import fs from 'node:fs';
-import { RESET_LINK_EVENT, resetLinkScript, takeResetToken } from '../resetLink';
+import { RESET_LINK_EVENT, isMarked, markLink, resetLinkScript, takeResetToken } from '../resetLink';
 
 const TOKEN = 'made-up-token-0123456789abcdef';
 const OTHER = 'second-made-up-token-456789';
@@ -13,8 +13,16 @@ const everything = () => JSON.stringify([
   Object.getOwnPropertyNames(window).filter((k) => /koott/i.test(k)).map((k) => [k, String(window[k])]),
 ]);
 
+// The browser's Navigation API, as far as the script touches it: the entry the page was
+// opened with keeps its full address, and a clean one takes its place in currentEntry.
+class Navigation {
+  get activation() { return { entry: { key: 'k1', url: `http://localhost/login?next=%2Ffaq#reset=${TOKEN}` }, from: 'before', navigationType: 'push' }; }
+  get currentEntry() { return { key: 'k1', url: window.location.href }; }
+}
+
 // The script's listeners stay for the life of the page, so it runs once, as on a page.
 beforeAll(() => {
+  window.navigation = new Navigation();
   history.replaceState({ kept: 1 }, '', `/login?next=%2Ffaq#reset=${TOKEN}`);
   run();
 });
@@ -28,6 +36,22 @@ it('takes the token out of the address, keeps path, query and history state, and
   expect(takeResetToken()).toBeNull();
   expect(take()).toBeNull(); // nor to somebody who kept the function
   expect(Object.getOwnPropertyNames(window).filter((k) => /koott/i.test(k))).toEqual([]);
+});
+
+it('answers navigation.activation without the token, with the key Next.js compares', () => {
+  const { entry, from, navigationType } = window.navigation.activation;
+  expect([entry, from, navigationType]).toEqual([{ key: 'k1', url: 'http://localhost/login?next=%2Ffaq' }, 'before', 'push']);
+});
+
+it('the mark for a reload: in the history entry, beside what is there, and out again', () => {
+  history.replaceState({ kept: 1 }, '');
+  expect(isMarked()).toBe(false);
+  markLink(true);
+  expect(isMarked()).toBe(true);
+  expect(history.state).toMatchObject({ kept: 1 });
+  markLink(false);
+  expect(isMarked()).toBe(false);
+  expect(history.state).toEqual({ kept: 1 });
 });
 
 it('a second link in the same tab: the same, and the page is told without the token', async () => {

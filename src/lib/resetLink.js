@@ -12,10 +12,23 @@
  * the script also listens for that (`popstate` comes before `hashchange`, and before
  * the listeners of the app and of PostHog, which are added later). It then says
  * RESET_LINK_EVENT, without the token, and /login asks for it.
+ *
+ * `navigation.activation.entry` would keep the full address for the life of the page, clean
+ * address or not. So after a page load with a link the script answers `activation` itself:
+ * the same `from` and type, and as `entry` the clean one, which has the same `key` (all that
+ * Next.js reads of it). KNOWN LIMIT: the browser's own object cannot be emptied. A script that
+ * makes a same-origin frame and borrows its untouched `activation` getter could still read the
+ * address, as could a browser extension; nothing on Koott does.
+ *
+ * A reload loses the token, on purpose. `markLink()` leaves a mark without any secret in the
+ * history entry while the link's form is open, so /login can then ask for the link again.
  */
+
+import { KEY as SHEET } from '@/lib/sheetHistory';
 
 const LOGIN_PATH = '/login'; // lib/loginEntry's; written here so that module can stay as it is
 const TAKE = '__koottTakeResetToken';
+const MARK = '__koottResetLink';
 export const RESET_LINK_EVENT = 'koott:reset-link';
 
 /** What a token can look like: letters, digits and the signs a link may carry, of a sane length. */
@@ -23,7 +36,7 @@ const TOKEN = /^[A-Za-z0-9._~+/=-]{16,512}$/;
 
 /** The inline <head> script. An empty, cut or very long token is handed over as ''. */
 export function resetLinkScript() {
-  return `(function(){var t=null,take=function(){var x=t;t=null;try{delete window.${TAKE};}catch(e){}return x;};function read(){try{if(location.pathname!==${JSON.stringify(LOGIN_PATH)})return;var m=/^#reset(?:=([^&]*))?(?:&|$)/.exec(location.hash);if(!m)return;history.replaceState(history.state,'',location.pathname+location.search);var x='';try{x=decodeURIComponent(m[1]||'');}catch(e){}t=${TOKEN}.test(x)?x:'';window.${TAKE}=take;window.dispatchEvent(new Event(${JSON.stringify(RESET_LINK_EVENT)}));}catch(e){}}read();try{window.addEventListener('popstate',read,true);window.addEventListener('hashchange',read,true);}catch(e){}})();`;
+  return `(function(){var t=null,take=function(){var x=t;t=null;try{delete window.${TAKE};}catch(e){}return x;},hide=function(){try{var n=window.navigation,a=n&&n.activation,e=n&&n.currentEntry;if(!a||!a.entry||!e||a.entry.url===e.url||a.entry.key!==e.key)return;var b={entry:e,from:a.from,navigationType:a.navigationType};Object.defineProperty(Object.getPrototypeOf(n),'activation',{get:function(){return b;},enumerable:true,configurable:true});}catch(e){}};function read(){try{if(location.pathname!==${JSON.stringify(LOGIN_PATH)})return;var m=/^#reset(?:=([^&]*))?(?:&|$)/.exec(location.hash);if(!m)return;history.replaceState(history.state,'',location.pathname+location.search);hide();var x='';try{x=decodeURIComponent(m[1]||'');}catch(e){}t=${TOKEN}.test(x)?x:'';window.${TAKE}=take;window.dispatchEvent(new Event(${JSON.stringify(RESET_LINK_EVENT)}));}catch(e){}}read();try{window.addEventListener('popstate',read,true);window.addEventListener('hashchange',read,true);}catch(e){}})();`;
 }
 
 /**
@@ -33,4 +46,15 @@ export function resetLinkScript() {
 export function takeResetToken(win = typeof window === 'undefined' ? undefined : window) {
   const take = win?.[TAKE];
   return typeof take === 'function' ? take() : null;
+}
+
+/** Was the link's form open on this history entry when the page was left or reloaded? */
+export const isMarked = () => Boolean(window.history.state?.[MARK]);
+
+/** Leave the mark in the present history entry, or take it out. */
+export function markLink(open) {
+  if (isMarked() === open) return;
+  // Without the open sheet's own key, which lib/sheetHistory puts back itself.
+  const { [MARK]: _mark, [SHEET]: _sheet, ...state } = window.history.state || {};
+  try { window.history.replaceState(open ? { ...state, [MARK]: true } : state, ''); } catch { /* too many in a short time */ }
 }
