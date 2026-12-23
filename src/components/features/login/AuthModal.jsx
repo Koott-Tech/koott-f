@@ -8,6 +8,7 @@ import { staffDestination } from '@/lib/staffRoles';
 import { useAuth } from "@/contexts/AuthContext";
 import { authApi } from "@/lib/api/client";
 import { validatePassword } from "@/lib/passwordValidation";
+import { RESET_WORDS, readRefusal, resetByLink } from "@/lib/passwordReset";
 import CustomSelect from "@/components/features/login/CustomSelect";
 import LoginSheet from "@/components/features/login/LoginSheet";
 import { SHEET_NAME } from "@/components/features/login/PhoneOtpFlow";
@@ -16,6 +17,8 @@ import { useOverlayHold } from "@/lib/openOverlays";
 import styles from "./AuthModal.module.css";
 // import { isClientContactComplete } from "@/lib/contactValidation"; // Removed - contact details collected during signup
 // import GoogleSignIn from "@/components/features/login/GoogleSignIn"; // Commented out - users login with email/password only
+
+const MAIN_BUTTON = "flex-1 rounded-md bg-[#025545] px-3 py-2 text-sm font-semibold text-white disabled:opacity-60";
 
 export default function AuthModal({
   open,
@@ -26,6 +29,8 @@ export default function AuthModal({
   signupButtonText = "Create account", // Custom text for signup button (default: "Create account")
   loginButtonText = "Sign in", // Custom text for login button (default: "Sign in")
   startInEmail = false, // Open on the email form (the full-page /login's "Try another way", story 3.4)
+  resetLink = null, // { id, token } from the password email's link (/login, story 5.10): open on the new password, no OTP
+  onLinkSpent, // (id, stored) the token is of no more use; `stored`: with it a new password was stored
   // onRequireContactInfo // Removed - contact details collected during signup
 }) {
   const { login, isRemembered } = useAuth();
@@ -38,7 +43,7 @@ export default function AuthModal({
   // opens this email and password form, which is how staff sign in.
   const [emailMode, setEmailMode] = useState(startInEmail);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(resetLink && !resetLink.token ? RESET_WORDS.badLink : "");
   const [successMessage, setSuccessMessage] = useState("");
   const [mounted, setMounted] = useState(false);
   const [showEmailExistsMessage, setShowEmailExistsMessage] = useState(false);
@@ -63,13 +68,22 @@ export default function AuthModal({
   const [signupShowPassword, setSignupShowPassword] = useState(false);
 
   // Forgot password minimal state
-  const [showForgot, setShowForgot] = useState(false);
+  const [showForgot, setShowForgot] = useState(Boolean(resetLink));
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
-  const [forgotStep, setForgotStep] = useState(1);
+  const [forgotStep, setForgotStep] = useState(resetLink ? 2 : 1);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
+  // koott-b's reasons for refusing a password, shown for as long as their message is.
+  const [refusal, setRefusal] = useState({ message: "", reasons: [] });
+  // The link's reset: 'form', 'bad' (only the ways on are left), or null (no link, or done with it).
+  const [linkStep, setLinkStep] = useState(() => (resetLink ? (resetLink.token ? "form" : "bad") : null));
+  const fromLink = Boolean(resetLink);
+  const linkBusy = useRef(false);
+  const [linkUnsure, setLinkUnsure] = useState(false); // a try got no answer: its password may be stored
+  const emailField = useRef(null);
+  const linkWayOn = useRef(null);
   
   // Password validation states
   const [signupPasswordValidation, setSignupPasswordValidation] = useState({ valid: false, unmetRequirements: [] });
@@ -133,14 +147,15 @@ export default function AuthModal({
       setRememberMe(!!isRemembered);
       // Check for stored auth error when modal opens
       if (typeof window !== 'undefined') {
-        const storedError = localStorage.getItem('auth_error');
+        // Not over a link's reset: the message is about signing in, and waits for that.
+        const storedError = fromLink ? null : localStorage.getItem('auth_error');
         if (storedError) {
           setError(storedError);
           localStorage.removeItem('auth_error');
         }
       }
     }
-  }, [open, isRemembered]);
+  }, [open, isRemembered, fromLink]);
 
   /**
    * Everything that follows a successful sign-in, whichever way it was made: the
@@ -185,6 +200,7 @@ export default function AuthModal({
     e?.preventDefault?.();
     setIsLoading(true);
     setError("");
+    setSuccessMessage(""); // a reset's success line has done its work
     try {
       // This login works for ALL roles: client, admin, psychologist, finance, superadmin
       // The backend /api/auth/login endpoint handles all roles: it sets the session
@@ -399,9 +415,58 @@ export default function AuthModal({
     }
   };
 
+  /** Leave the new-password form of a link for the email sign-in or "Forgot password". */
+  const leaveLink = (to) => {
+    setLinkStep(null);
+    setNewPassword("");
+    setConfirmNewPassword("");
+    setResetPasswordValidation({ valid: false, unmetRequirements: [] });
+    setShowNewPassword(false);
+    setShowConfirmNewPassword(false);
+    setShowForgot(to === "forgot");
+    setForgotStep(1);
+    setActiveTab("login");
+    setError("");
+  };
+
+  const handleResetByLink = async () => {
+    if (linkBusy.current) return;
+    linkBusy.current = true;
+    setIsLoading(true);
+    setError("");
+    const answer = await resetByLink(resetLink.token, newPassword);
+    linkBusy.current = false;
+    setIsLoading(false);
+    if (answer.outcome === "done") {
+      leaveLink("login");
+      setSuccessMessage(RESET_WORDS.done);
+      onLinkSpent?.(resetLink.id, true);
+      return;
+    }
+    if (answer.outcome === "bad-link") {
+      leaveLink("forgot");
+      setLinkStep("bad");
+      setError(linkUnsure ? `${RESET_WORDS.signInFirst} ${answer.message}` : answer.message);
+      onLinkSpent?.(resetLink.id, linkUnsure);
+      return;
+    }
+    if (answer.outcome === "unsure") setLinkUnsure(true);
+    setRefusal({ message: answer.message, reasons: answer.reasons || [] });
+    setError(answer.message);
+  };
+
+  // The control that had focus is gone after a step of the link: go to the next one.
+  const linkStepBefore = useRef(null);
+  useEffect(() => {
+    const before = linkStepBefore.current;
+    linkStepBefore.current = linkStep;
+    if (linkStep === "bad") linkWayOn.current?.focus();
+    else if (before && !linkStep) emailField.current?.focus();
+  }, [linkStep]);
+
   const handleResetPassword = async (e) => {
     e?.preventDefault?.();
-    if (!otp?.trim()) return setError("Please enter the OTP");
+    if (!linkStep && !otp?.trim()) return setError("Please enter the OTP");
     if (!newPassword?.trim()) return setError("Please enter a new password");
     // Validate password using password policy
     const passwordValidation = validatePassword(newPassword);
@@ -410,12 +475,13 @@ export default function AuthModal({
       return;
     }
     if (newPassword !== confirmNewPassword) return setError("Passwords do not match");
+    if (linkStep) return handleResetByLink();
     setIsLoading(true);
     setError("");
     try {
       await authApi.resetPassword(email, otp, newPassword);
       setError("");
-      setSuccessMessage("Password reset successfully! You can now log in.");
+      setSuccessMessage(RESET_WORDS.done);
       // Reset form and go back to login after a short delay
       setTimeout(() => {
         setShowForgot(false);
@@ -427,7 +493,10 @@ export default function AuthModal({
         setActiveTab("login");
       }, 2000);
     } catch (err) {
-      const msg = err?.message || "Failed to reset password. Please try again.";
+      // koott-b's body, when it gave one: its reasons are a list, and a code is not for reading.
+      const said = readRefusal({ message: err?.message, error: err?.body?.error }, [newPassword]);
+      const msg = said.message || RESET_WORDS.failed;
+      setRefusal({ message: msg, reasons: said.reasons });
       setError(msg);
       setSuccessMessage("");
     } finally {
@@ -471,7 +540,14 @@ export default function AuthModal({
         {/* Title removed as requested */}
 
         {error && (
-          <div className="mx-4 mt-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm" style={{ color: '#012f23' }}>{error}</div>
+          <div className="mx-4 mt-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm" style={{ color: '#012f23' }} role={fromLink ? "alert" : undefined}>
+            {error}
+            {refusal.message === error && refusal.reasons.length > 0 && (
+              <ul className="mt-1 list-disc list-inside space-y-0.5">
+                {refusal.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+              </ul>
+            )}
+          </div>
         )}
         {showEmailExistsMessage && (
           <div className="mx-4 mt-2 p-3 text-sm" style={{ color: '#012f23' }}>
@@ -492,29 +568,36 @@ export default function AuthModal({
           </div>
         )}
         {successMessage && (
-          <div className="mx-4 mt-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">{successMessage}</div>
+          <div className="mx-4 mt-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700" role={fromLink ? "status" : undefined}>{successMessage}</div>
         )}
 
         {/* Body */}
         <div className="p-3">
           {/* Forgot Password */}
           <div className="mx-auto w-full max-w-[360px] px-0">
-          {showForgot ? (
+          {linkStep === "bad" ? (
+            <div className="flex gap-2">
+              <button ref={linkUnsure ? linkWayOn : undefined} type="button" onClick={() => leaveLink("login")} className="flex-1 rounded-md border px-3 py-2 text-sm">Back to login</button>
+              <button ref={linkUnsure ? undefined : linkWayOn} type="button" onClick={() => leaveLink("forgot")} className={MAIN_BUTTON}>Forgot password?</button>
+            </div>
+          ) : showForgot ? (
             forgotStep === 1 ? (
               <form onSubmit={handleSendOTP} className="space-y-3">
                 <div>
-                  <input type="email" value={email} onChange={(e)=>setEmail(e.target.value)} required className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-[#025545]" placeholder="Email address" />
+                  <input ref={emailField} type="email" value={email} onChange={(e)=>setEmail(e.target.value)} required className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-[#025545]" placeholder="Email address" />
                 </div>
                 <div className="flex gap-2">
                   <button type="button" onClick={()=>{ setShowForgot(false); setForgotStep(1); setError(""); }} className="flex-1 rounded-md border px-3 py-2 text-sm">Back to login</button>
-                  <button type="submit" disabled={isLoading} className="flex-1 rounded-md bg-[#025545] px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">{isLoading ? 'Sending…' : 'Send OTP'}</button>
+                  <button type="submit" disabled={isLoading} className={MAIN_BUTTON}>{isLoading ? 'Sending…' : 'Send OTP'}</button>
                 </div>
               </form>
             ) : (
               <form onSubmit={handleResetPassword} className="space-y-3">
-                <div>
-                  <input type="text" value={otp} onChange={(e)=>setOtp(e.target.value)} maxLength={6} required className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-[#025545]" placeholder="OTP code (6 digits)" />
-                </div>
+                {!linkStep && (
+                  <div>
+                    <input type="text" value={otp} onChange={(e)=>setOtp(e.target.value)} maxLength={6} required className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-[#025545]" placeholder="OTP code (6 digits)" />
+                  </div>
+                )}
                 <div>
                   <div className="relative">
                     <input 
@@ -570,7 +653,7 @@ export default function AuthModal({
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" onClick={()=>{ setForgotStep(1); setOtp(""); setNewPassword(""); setConfirmNewPassword(""); setError(""); setResetPasswordValidation({ valid: false, unmetRequirements: [] }); setShowNewPassword(false); setShowConfirmNewPassword(false); }} className="flex-1 rounded-md border px-3 py-2 text-sm">Back</button>
+                  <button type="button" disabled={Boolean(linkStep) && isLoading} onClick={()=>{ if (linkStep) { leaveLink("login"); onLinkSpent?.(resetLink.id, linkUnsure); return; } setForgotStep(1); setOtp(""); setNewPassword(""); setConfirmNewPassword(""); setError(""); setResetPasswordValidation({ valid: false, unmetRequirements: [] }); setShowNewPassword(false); setShowConfirmNewPassword(false); }} className="flex-1 rounded-md border px-3 py-2 text-sm">{linkStep ? "Back to login" : "Back"}</button>
                   <button type="submit" disabled={isLoading || !resetPasswordValidation.valid || newPassword !== confirmNewPassword} className="flex-1 rounded-md bg-[#025545] px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">{isLoading ? 'Resetting…' : 'Reset Password'}</button>
                 </div>
               </form>
@@ -583,7 +666,7 @@ export default function AuthModal({
                   {/* <GoogleSignIn onSuccess={()=>closeAndReset()} onError={(err)=>setError(err?.message || 'Google Sign-In failed.')} />
                   <div className="flex items-center gap-3"><div className="h-px flex-1 bg-gray-200" /><div className="text-xs text-gray-500">or</div><div className="h-px flex-1 bg-gray-200" /></div> */}
                   <div>
-                    <input type="email" value={email} onChange={(e)=>setEmail(e.target.value)} required className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-[#025545]" placeholder="Email" />
+                    <input ref={emailField} type="email" value={email} onChange={(e)=>setEmail(e.target.value)} required className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-[#025545]" placeholder="Email" />
                   </div>
                   <div>
                     <div className="relative">

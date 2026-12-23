@@ -26,10 +26,15 @@ function read(body) {
   return text;
 }
 
-/** What PostHog received since `clear()`: every request as { method, path, headers, body, text }, and every event in them. */
+// Tests of several files run at the same moment and share the one log. So `clear` deletes
+// nothing: it only makes this test's reading start here.
+let from = 0;
+const all = async () => (await fetch(LOG)).json();
+
+/** What PostHog received since `clear()`, from every test then running: every request as { method, path, headers, body, text }, and every event in them. */
 export const posthogLog = {
-  clear: () => fetch(LOG, { method: 'DELETE' }),
-  requests: async () => (await fetch(LOG)).json(),
+  clear: async () => { from = (await all()).length; },
+  requests: async () => (await all()).slice(from),
   events: async () => (await posthogLog.requests()).filter((r) => r.method === 'POST').flatMap((r) => {
     try { const json = JSON.parse(r.body); return Array.isArray(json) ? json : json.batch || (json.event ? [json] : []); } catch { return []; }
   }),
@@ -37,13 +42,10 @@ export const posthogLog = {
 
 // `node e2e/conversions/posthog-stub.mjs`: the server (playwright.conversions.config.mjs starts it).
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  let log = [];
+  const log = [];
   http.createServer(async (req, res) => {
     const json = (value) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(value));
-    if (req.url === '/__log') {
-      if (req.method === 'DELETE') log = [];
-      return json(log);
-    }
+    if (req.url === '/__log') return json(log);
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     const { pathname } = new URL(req.url, 'http://x');

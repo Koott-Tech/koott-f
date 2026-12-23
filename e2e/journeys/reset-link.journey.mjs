@@ -1,0 +1,193 @@
+// Story 5.10: the link of the "choose a new password" email, /login#reset=<token>, as a
+// person meets it: on a phone and on a laptop, with the keyboard only, refused, unanswered,
+// opened a second time, and in a browser where somebody is signed in. That the token goes
+// nowhere but into its one request is e2e/conversions/reset-link.conversions.mjs.
+// PICTURES=<folder> keeps a picture of every state.
+
+import { expect, test } from '@playwright/test';
+import { STAFF_LOGIN } from '../support/mock/fixtures/auth.mjs';
+import { sessionUserOf } from '../support/mock/session.mjs';
+import { AxeBuilder } from '@axe-core/playwright';
+import { settled } from './support/axe.mjs';
+import { startJourney, unexpectedMisses } from './support/journey.mjs';
+
+const TOKEN = 'made-up-token-0123456789abcdef';
+const OTHER = 'second-made-up-token-456789';
+const PASSWORD = 'Made-up-Pa55!';
+const RESET = 'POST /auth/reset-password';
+
+const done = (ctx) => ctx.raw(200, { success: true, message: 'ok' });
+const badLink = (ctx) => ctx.raw(400, { success: false, message: 'This link has expired.', error: 'RESET_LINK_INVALID' });
+const weak = (ctx) => ctx.raw(400, { success: false, message: 'Password does not meet requirements', error: ['Too common', 'Used before'] });
+
+const panel = (page) => page.locator('[data-email-panel]');
+const button = (page, name) => panel(page).getByRole('button', { name, exact: true });
+const newPassword = (page) => panel(page).getByPlaceholder('New password', { exact: true });
+const emailSignIn = (page) => panel(page).getByPlaceholder('Password', { exact: true });
+const picture = async (page, name) => {
+  if (!process.env.PICTURES) return;
+  await settled(page);
+  await page.screenshot({ path: `${process.env.PICTURES}/${name}-${page.viewportSize().width}.png` });
+};
+async function save(page) {
+  await newPassword(page).fill(PASSWORD);
+  await panel(page).getByPlaceholder('Confirm new password').fill(PASSWORD);
+  await button(page, 'Reset Password').click();
+}
+const sent = (api) => api.requests.filter((r) => r.path === '/auth/reset-password').map((r) => r.body);
+const nothingOdd = (api) => {
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
+  expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+};
+/** Axe finds nothing but what today's form has: its show/hide buttons (`eyes`) are small. */
+async function accessible(page, eyes) {
+  await settled(page);
+  const { violations } = await new AxeBuilder({ page }).include('[data-email-panel]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']).analyze();
+  const found = violations.filter((v) => ['critical', 'serious'].includes(v.impact)).flatMap((v) => v.nodes.map((n) => [v.id, n.html.includes('right-2')]));
+  expect(found).toEqual(Array(eyes).fill(['target-size', true]));
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+  test(`the link, a refused password, a good one, the email sign-in @ ${viewport.width}`, async ({ page, baseURL }) => {
+    await page.setViewportSize(viewport);
+    const overrides = { [RESET]: weak };
+    const { api } = await startJourney(page, { baseURL, overrides });
+    await page.goto(`/login?next=%2Fadmin%2Fplans#reset=${TOKEN}`);
+    await expect(newPassword(page)).toBeVisible();
+    await expect(page).toHaveURL(`${baseURL}/login?next=%2Fadmin%2Fplans`);
+    await expect(panel(page).getByPlaceholder(/OTP/)).toHaveCount(0);
+    await accessible(page, 2);
+    await picture(page, 'link-1-form');
+
+    await newPassword(page).fill('short');
+    await expect(panel(page).getByText('Password must include:')).toBeVisible();
+    await picture(page, 'link-2-rules');
+
+    await save(page);
+    await expect(panel(page).getByRole('alert')).toContainText('Too common');
+    await accessible(page, 2);
+    await picture(page, 'link-3-refused');
+
+    overrides[RESET] = done;
+    await button(page, 'Reset Password').click();
+    await expect(panel(page).getByRole('status')).toHaveText('Password reset successfully! You can now log in.');
+    await expect(emailSignIn(page)).toBeVisible();
+    await accessible(page, 1);
+    await picture(page, 'link-4-done');
+    expect(sent(api)).toEqual([{ token: TOKEN, newPassword: PASSWORD }, { token: TOKEN, newPassword: PASSWORD }]);
+
+    // No automatic sign-in; the ordinary one then goes to `next`.
+    expect(api.requests.some((r) => r.path === '/auth/login')).toBe(false);
+    await panel(page).getByPlaceholder('Email', { exact: true }).fill(STAFF_LOGIN.email);
+    await emailSignIn(page).fill(STAFF_LOGIN.password);
+    await button(page, 'Sign in').click();
+    await expect(page).toHaveURL(`${baseURL}/admin/plans`);
+    nothingOdd(api);
+  });
+
+  test(`no answer, then a used link: sign in first, or a new code @ ${viewport.width}`, async ({ page, baseURL }) => {
+    await page.setViewportSize(viewport);
+    const overrides = { [RESET]: (ctx) => ctx.raw(504, { message: 'Gateway timeout' }) };
+    const { api } = await startJourney(page, { baseURL, overrides });
+    await page.goto(`/login#reset=${TOKEN}`);
+    await save(page);
+    await expect(panel(page).getByRole('alert')).toContainText('may already be saved');
+    await picture(page, 'link-5-no-answer');
+    overrides[RESET] = badLink;
+    await button(page, 'Reset Password').click();
+    await expect(panel(page).getByRole('alert')).toHaveText('Your new password may already be saved. Try signing in with it first. This link has expired.');
+    await expect(button(page, 'Back to login')).toBeFocused();
+    await accessible(page, 0);
+    await picture(page, 'link-6-used');
+    await button(page, 'Forgot password?').click();
+    await expect(button(page, 'Send OTP')).toBeVisible();
+    nothingOdd(api);
+  });
+}
+
+test('with the keyboard only', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const { api } = await startJourney(page, { baseURL, overrides: { [RESET]: done } });
+  await page.goto(`/login#reset=${TOKEN}`);
+  await expect(page.getByRole('dialog', { name: 'Sign in to Koott' })).toBeFocused();
+  const tabTo = async (locator) => {
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab');
+      if (await locator.evaluate((el) => el === document.activeElement)) return;
+    }
+    throw new Error('Tab does not reach it');
+  };
+  await tabTo(newPassword(page));
+  await page.keyboard.type(PASSWORD);
+  await tabTo(panel(page).getByPlaceholder('Confirm new password'));
+  await page.keyboard.type(PASSWORD);
+  await page.keyboard.press('Enter');
+  await expect(panel(page).getByPlaceholder('Email', { exact: true })).toBeFocused();
+  expect(sent(api)).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Enter your WhatsApp number' })).toBeVisible();
+  nothingOdd(api);
+});
+
+test('an empty, a cut and a very long token; a second link in the same tab; a reload', async ({ page, baseURL }) => {
+  const { api } = await startJourney(page, { baseURL, overrides: { [RESET]: done } });
+  const long = 'x'.repeat(4000);
+  await page.goto('/login#reset=');
+  for (const [i, next] of ['cut', long, TOKEN].entries()) {
+    await expect(panel(page).getByRole('alert')).toHaveText('This link is not valid or has expired. Use “Forgot password?” to get a new code.');
+    await expect(button(page, 'Forgot password?')).toBeFocused();
+    await expect(page).toHaveURL(`${baseURL}/login`);
+    if (!i) await picture(page, 'link-7-not-valid');
+    expect(await page.content()).not.toContain(long);
+    await page.evaluate((hash) => { window.location.hash = hash; }, `#reset=${next}`);
+    if (next !== TOKEN) await page.waitForTimeout(300);
+  }
+  await expect(newPassword(page)).toBeVisible();
+  expect(sent(api)).toEqual([]);
+
+  await page.evaluate((hash) => { window.location.hash = hash; }, `#reset=${OTHER}`);
+  await expect(page).toHaveURL(`${baseURL}/login`);
+  await page.waitForTimeout(300);
+  await save(page);
+  await expect(emailSignIn(page)).toBeVisible();
+  expect(sent(api).map((b) => b.token)).toEqual([OTHER]);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Enter your WhatsApp number' })).toBeVisible();
+  await expect(panel(page)).toHaveCount(0);
+  nothingOdd(api);
+});
+
+test('signed in here with the same account: ends at the email sign-in, not on Home', async ({ page, baseURL }) => {
+  const endAll = (ctx) => {
+    ctx.state.revoked = new Set([sessionUserOf(ctx).token]);
+    return done(ctx);
+  };
+  const { api } = await startJourney(page, { baseURL, signedIn: true, overrides: { [RESET]: endAll } });
+  await page.goto(`/login#reset=${TOKEN}`);
+  await save(page);
+  await expect(emailSignIn(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('userData'))).toBeNull();
+  await button(page, 'Close').click();
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(`${baseURL}/login`);
+  expect(await page.evaluate(() => localStorage.getItem('auth_error'))).toBeNull();
+  nothingOdd(api);
+});
+
+test('signed in here as a different person: not sent on before the end, and still signed in', async ({ page, baseURL }) => {
+  const { api } = await startJourney(page, { baseURL, signedIn: true, overrides: { [RESET]: done } });
+  await page.goto(`/login?next=%2Ffaq#reset=${TOKEN}`);
+  await expect(newPassword(page)).toBeVisible();
+  await expect.poll(() => api.requests.some((r) => r.path === '/auth/profile')).toBe(true);
+  await page.waitForTimeout(1000);
+  await save(page);
+  await expect(emailSignIn(page)).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(`${baseURL}/login?next=%2Ffaq`);
+  await button(page, 'Close').click();
+  await expect(page).toHaveURL(`${baseURL}/faq`);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('userData'))?.role)).toBe('client');
+  nothingOdd(api);
+});
