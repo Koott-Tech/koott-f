@@ -31,6 +31,15 @@ test('every status goes with the one that was loaded', () => {
     .toEqual({ status: 'booked', status_was: 'no_show', scheduled_date: '2099-01-02', scheduled_time: '10:00' });
 });
 
+test.each(['summary', 'session_notes', 'session_summary', 'report'])('a changed %s goes with the status that was loaded, unless the text itself did not load', (key) => {
+  const loaded = { ...SESSION, summary: null, session_notes: null, session_summary: null, report: null };
+  expect(send({ [key]: 'new' }, loaded)).toEqual({ [key]: 'new', status_was: 'booked' });
+  expect(send({ [key]: '' }, { ...loaded, status: 'completed', [key]: 'old' })).toEqual({ [key]: null, status_was: 'completed' });
+  const { [key]: _out, ...without } = loaded;
+  expect(send({ [key]: 'new' }, without)).toEqual({ [key]: 'new' });
+  expect(send({ notes: 'other' }, loaded)).toEqual({ notes: 'other' });
+});
+
 test('the original date: on a first move the date it had, on a later one nothing, else only as typed, never empty', () => {
   expect(send({ scheduled_date: '2099-01-02' }).original_scheduled_date).toBe('2099-01-01');
   expect(send({ scheduled_date: '2099-01-02' }, { ...SESSION, original_scheduled_date: '2098-12-01' })).not.toHaveProperty('original_scheduled_date');

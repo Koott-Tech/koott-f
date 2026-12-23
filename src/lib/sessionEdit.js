@@ -48,6 +48,9 @@ const READ = {
   payment_method: same, transaction_id: text, razorpay_order_id: text, razorpay_payment_id: text,
 };
 
+/** What a therapist writes when a session is completed. */
+const TEXTS = ['summary', 'session_notes', 'session_summary', 'report'];
+
 const LIVE = ['booked', 'scheduled', 'confirmed', 'reschedule_requested', 'rescheduled'];
 
 /**
@@ -55,7 +58,9 @@ const LIVE = ['booked', 'scheduled', 'confirmed', 'reschedule_requested', 'resch
  * out (finance's has no notes, no therapist's amount). Three things go along:
  * - date and time are one, and the status goes with them: without it koott-b makes the session
  *   'rescheduled', and a no-show would no longer be due;
- * - `status_was`, the status as loaded, with every status: koott-b refuses when it is another by now;
+ * - `status_was`, the status as loaded, with every status and every text of the session: koott-b refuses
+ *   when it is another by now, so a form opened before the therapist finished cannot wipe their text. Not
+ *   for a text that did not load (finance's answer has none): its box was empty, not the text;
  * - on a first move of a live session, the date it had. On any other a changed date is a correction,
  *   and koott-b would record what it gets. Not when the original date did not load: it may have been
  *   moved before.
@@ -70,7 +75,9 @@ export function sessionChanges(values, session) {
     body.scheduled_time = values.scheduled_time;
     if (session?.status) body.status = values.status;
   }
-  if (body.status && session?.status) body.status_was = session.status;
+  const texts = TEXTS.filter((key) => key in body);
+  const saw = texts.length > 0 && texts.every((key) => session?.[key] !== undefined);
+  if (session?.status && (body.status || saw)) body.status_was = session.status;
 
   const firstMove = values.scheduled_date !== loaded.scheduled_date && session?.original_scheduled_date === null
     && LIVE.includes(session.status);
