@@ -42,7 +42,8 @@ export interface GoogleStart {
  * POST /auth/google/start → Google's address, for the caller to open. The page the person is on
  * is not named: the state passes through Google, and that page can be about a condition
  * (lib/googleReturn keeps it in the tab). Throws with words to
- * show: "not available" when koott-b has direct sign-in off (503) or does not know it (404).
+ * show: "not available" when koott-b has direct sign-in off (503) or does not know it (404),
+ * and koott-b's own sentence after too many tries (429).
  */
 export async function startDirectGoogleSignIn({ mode, attempt, link }: GoogleStart): Promise<string> {
   let answer: { url?: unknown } | null;
@@ -55,6 +56,7 @@ export async function startDirectGoogleSignIn({ mode, attempt, link }: GoogleSta
     });
   } catch (error) {
     const status = error instanceof ApiError ? error.status : 0;
+    if (error instanceof ApiError && status === 429 && error.message) throw new Error(error.message); // too many tries: how long to wait
     throw new Error(status === 503 || status === 404 ? GOOGLE_NOT_AVAILABLE : GOOGLE_FAILED);
   }
   return googleAddress(answer?.url);

@@ -69,6 +69,13 @@ describe('starting', () => {
     await expect(startDirectGoogleSignIn(START)).rejects.toThrow(words);
   });
 
+  it('too many tries: koott-b\'s words, which say to wait', async () => {
+    answer(429, { success: false, message: 'Too many tries. Please wait 15 minutes.' });
+    await expect(startDirectGoogleSignIn(START)).rejects.toThrow('Too many tries. Please wait 15 minutes.');
+    answer(429, null);
+    await expect(startDirectGoogleSignIn(START)).rejects.toThrow(/\S/);
+  });
+
   it('no answer: today\'s words', async () => {
     global.fetch = jest.fn(async () => { throw new TypeError('Failed to fetch'); });
     await expect(startDirectGoogleSignIn(START)).rejects.toThrow(FAILED);
