@@ -12,8 +12,11 @@
  * would have without the sheet. A move to another page while the entry is on
  * top replaces it instead of adding one, so no entry is left behind either way.
  *
- * Next.js's router never sees these pops (they stop before its popstate
- * listener), because the page under the entry is the page already shown.
+ * Next.js's router should not see these pops, because the page under the entry is
+ * the page already shown. Chrome calls the listeners of `window` in the order they
+ * were added, so where the first sheet opens after the router has started, the router
+ * does see them. It then shows the same page again, which does no harm as long as the
+ * entry has the router's own state (lib/resetLink fills it for a link in the same tab).
  *
  * A sheet that cannot close just now (a request runs) answers its `close` with
  * STAYS_OPEN: the entry is put back, so the next Back asks it again.
@@ -137,7 +140,7 @@ function install(w) {
     }
     return replace.call(h, data, unused, url);
   };
-  // Capture, so it runs before the router's own popstate listener on window.
+  // Capture: before the router's own listener in browsers that keep that order on window.
   w.addEventListener('popstate', onPop, true);
 }
 

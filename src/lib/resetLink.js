@@ -51,10 +51,27 @@ export function takeResetToken(win = typeof window === 'undefined' ? undefined :
 /** Was the link's form open on this history entry when the page was left or reloaded? */
 export const isMarked = () => Boolean(window.history.state?.[MARK]);
 
+/** What the page itself keeps in this history entry: without our mark and an open sheet's key. */
+export function pageState() {
+  const { [MARK]: _mark, [SHEET]: _sheet, ...state } = window.history.state || {};
+  return state;
+}
+
+/**
+ * A new link in the same tab makes a new entry of the same page, and Next.js writes its own state
+ * there a moment later. A sheet that opens first covers the entry, which then stays without it, and
+ * Next.js answers a Back to such an entry with a reload: the form and its answer would be gone. So
+ * the entry gets the `state` the page had before.
+ */
+export function fillEntry(state) {
+  if (!state?.__NA || window.history.state?.__NA) return;
+  try { window.history.replaceState({ ...window.history.state, ...state }, ''); } catch { /* too many in a short time */ }
+}
+
 /** Leave the mark in the present history entry, or take it out. */
 export function markLink(open) {
   if (isMarked() === open) return;
   // Without the open sheet's own key, which lib/sheetHistory puts back itself.
-  const { [MARK]: _mark, [SHEET]: _sheet, ...state } = window.history.state || {};
+  const state = pageState();
   try { window.history.replaceState(open ? { ...state, [MARK]: true } : state, ''); } catch { /* too many in a short time */ }
 }

@@ -212,6 +212,27 @@ it('a second link in the same tab starts afresh with its own token', async () =>
   expect(sent().map((b) => b.token)).toEqual([TOKEN, OTHER]);
 });
 
+it('a link where /login is already open: the entry under the form has what Next.js needs, or Back would reload', async () => {
+  const page = { __NA: true, tree: 'made up' };
+  window.history.replaceState(page, '', '/login');
+  await open();
+  window.history.pushState({}, '', '/login'); // the link's own entry, which Next.js has not written to yet
+  give(TOKEN);
+  await act(async () => { window.dispatchEvent(new Event(RESET_LINK_EVENT)); });
+  expect(field('New password')).toBeVisible();
+  const answer = later();
+  await save();
+  const seen = [];
+  const look = (e) => seen.push(e.state);
+  window.addEventListener('popstate', look, true);
+  resetSheetHistoryForTests(); // so the pop is only looked at
+  act(() => { window.history.back(); });
+  await settle(80);
+  window.removeEventListener('popstate', look, true);
+  expect(seen).toEqual([page]);
+  await answer(DONE);
+});
+
 describe('while the reset runs', () => {
   const tries = [
     ['✕', () => press('Close')],

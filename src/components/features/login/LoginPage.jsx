@@ -26,7 +26,7 @@ import AuthModal from '@/components/features/login/AuthModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { afterLoginPath } from '@/lib/loginEntry';
 import { goBack } from '@/lib/clientJourney';
-import { RESET_LINK_EVENT, isMarked, markLink, takeResetToken } from '@/lib/resetLink';
+import { RESET_LINK_EVENT, fillEntry, isMarked, markLink, pageState, takeResetToken } from '@/lib/resetLink';
 import LoginSheet from './LoginSheet';
 
 const NEXT_KEY = 'koott_signin_next';
@@ -55,10 +55,12 @@ export default function LoginPage() {
   const [asking, setAsking] = useState(0); // resets that have no answer yet
 
   useEffect(() => {
+    const before = pageState();
     const open = () => {
       const token = takeResetToken();
       const reloaded = token === null && isMarked();
       if (token === null && !reloaded) return;
+      fillEntry(before); // before the form adds its own entry
       atLink.current = true;
       signedInSince.current = false;
       links.current += 1;

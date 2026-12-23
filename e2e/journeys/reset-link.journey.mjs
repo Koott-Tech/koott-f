@@ -293,6 +293,7 @@ for (const way of ['typed', 'by script']) {
     await page.goto('/faq');
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'Enter your WhatsApp number' })).toBeVisible();
+    await page.evaluate(() => { window.samePage = true; });
     if (way === 'typed') await page.goto(`/login#reset=${TOKEN}`);
     else await page.evaluate((token) => { window.location.hash = `reset=${token}`; }, TOKEN);
     await save(page);
@@ -303,6 +304,7 @@ for (const way of ['typed', 'by script']) {
       await expect(page).toHaveURL(`${baseURL}/login`);
       await expect(newPassword(page)).toHaveValue(PASSWORD);
     }
+    expect(await page.evaluate(() => window.samePage), 'the page was not loaded again').toBe(true);
     answer();
     await expect(panel(page).getByRole('status')).toHaveText('Password reset successfully! You can now log in.');
     await expect(emailSignIn(page)).toBeVisible();
