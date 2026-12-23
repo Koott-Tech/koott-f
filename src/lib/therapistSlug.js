@@ -6,6 +6,16 @@ export const therapistSlug = (t) => `${t.first_name || ''}-${t.last_name || ''}`
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-|-$/g, '');
 
+/**
+ * Whom /book/<slug> books: the name's slug, as ever, else the stored address (a package
+ * names its therapist by it, lib/planPurchases). Null when no one has it.
+ */
+export function findForBooking(list, slug) {
+  const want = String(slug || '').toLowerCase();
+  return list.find((t) => therapistSlug(t) === want)
+    || list.find((t) => t?.slug && String(t.slug).toLowerCase() === want) || null;
+}
+
 /** "Swathi  TO" and "swathi to" → "swathito": the same name, any case or spacing. */
 const keyOf = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 

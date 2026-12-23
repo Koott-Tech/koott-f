@@ -6,9 +6,9 @@
  */
 
 import { publicApi } from '@/lib/api/public';
-import { findBySlug, profileSlug, redirectSlug, therapistSlug } from '@/lib/therapistSlug';
+import { findBySlug, findForBooking, profileSlug, redirectSlug } from '@/lib/therapistSlug';
 
-const CACHE = { revalidate: 60 };
+const CACHE = { revalidate: 60, timeout: 5000 };
 
 export const slugForTherapist = profileSlug;
 
@@ -67,14 +67,13 @@ export async function therapistRedirectSlug(slug) {
 /**
  * /book/<slug>: true / false when the list could be read; null when it could
  * not (API down) — callers render normally then rather than 404 a real page.
- * Exact name slug on the public list only, as BookingFlow matches, so a
+ * Exact name slug or stored address on the public list only, as BookingFlow matches, so a
  * not-listed therapist (absent from the list) cannot be booked.
  */
 export async function therapistSlugExists(slug) {
   const list = await therapistList();
   if (list === null) return null;
-  const want = String(slug || '').toLowerCase();
-  return list.some((t) => therapistSlug(t) === want);
+  return Boolean(findForBooking(list, slug));
 }
 
 /**

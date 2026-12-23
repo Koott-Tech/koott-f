@@ -8,7 +8,7 @@
  */
 
 import { publicApi } from '@/lib/api/public';
-import { therapistSlug } from '@/lib/therapistSlug';
+import { findForBooking } from '@/lib/therapistSlug';
 
 const FRESH_MS = 5 * 60 * 1000;
 
@@ -34,7 +34,7 @@ function therapistList() {
 
 /** The therapist for this slug, or null when no one has it. */
 export function loadBookingTherapist(slug) {
-  return therapistList().then((list) => list.find((t) => therapistSlug(t) === slug) || null);
+  return therapistList().then((list) => findForBooking(list, slug));
 }
 
 /** This therapist's active plans. */

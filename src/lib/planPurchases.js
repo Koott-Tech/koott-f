@@ -4,7 +4,8 @@
  * `expires_at` (an instant), `plan_therapist_types` (empty = any therapist),
  * `psychologist_id` / `psychologist` (null until the first booking binds it) and
  * `total_sessions` / `remaining_sessions_for_booking`. Therapist packages carry
- * none of the plan keys.
+ * none of the plan keys, and one copied from the old system no `psychologist_id` either
+ * (cf1db68): its therapist is `psychologist`, whose `slug` is the stored address or null.
  *
  * Nothing here decides whether a session may be booked: koott-b checks every
  * rule again (PLAN_EXPIRED, PLAN_USED_UP, PLAN_NOT_FOR_THERAPIST, NOT_YOUR_PLAN)
@@ -83,7 +84,8 @@ export const planValidLine = (row) => (endOf(row) === null ? '' : `Valid until $
 export function planBookHref(row) {
   const t = row?.psychologist;
   if (boundTherapistId(row) && t?.first_name) {
-    const slug = therapistSlug(t);
+    // The stored address first: it names one person, where a name may fit two.
+    const slug = t.slug ? String(t.slug).toLowerCase() : therapistSlug(t);
     if (slug) return `/book/${slug}?package=${encodeURIComponent(row.id)}`;
   }
   return '/book-malayali-psychologists';

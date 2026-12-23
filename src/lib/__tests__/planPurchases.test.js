@@ -48,6 +48,9 @@ test('the lines: "Care Pack · 2 left", "2 of 3 sessions left", "Valid until <In
 test('Book a session: the bound therapist\'s Book with the plan chosen, else the list', () => {
   expect(planBookHref(row())).toBe('/book-malayali-psychologists');
   expect(planBookHref(row({ psychologist_id: 't-1', psychologist: MEERA }))).toBe('/book/meera-nair?package=cp1');
+  // Copied from the old system: named by `psychologist` alone; a stored address wins over the name.
+  expect(planBookHref(row({ psychologist: { ...MEERA, id: 't-1', slug: null } }))).toBe('/book/meera-nair?package=cp1');
+  expect(planBookHref(row({ psychologist: { ...MEERA, id: 't-1', slug: 'dr-meera' } }))).toBe('/book/dr-meera?package=cp1');
 });
 
 test('as the booking flow\'s plan: one individual session, nothing to pay', () => {
