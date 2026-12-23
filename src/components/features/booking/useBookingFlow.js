@@ -9,7 +9,7 @@
  * and deep links behave as before (usePayment holds the money path).
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { checkoutApi, clientReads } from '@/lib/api/client';
@@ -61,6 +61,7 @@ export function useBookingFlow(slug) {
   const [fromDateStep, setFromDateStep] = useState(false);
   const [therapist, setTherapist] = useState(null);
   const [packages, setPackages] = useState([]);
+  const [packagesRead, setPackagesRead] = useState(false);
   const [loadErr, setLoadErr] = useState('');
   const [tax, setTax] = useState(null);
 
@@ -87,6 +88,7 @@ export function useBookingFlow(slug) {
   const [plan, setPlan] = useState(null);
   const [pendingPlanId, setPendingPlanId] = useState(null);
   const [verifyRestoredSlot, setVerifyRestoredSlot] = useState(false);
+  const [lengthChanged, setLengthChanged] = useState(false); // since the slot was picked
   const [slotNotice, setSlotNotice] = useState('');
   const [lostSlot, setLostSlot] = useState(null);
   const [slotSuggestion, setSlotSuggestion] = useState(null);
@@ -257,7 +259,7 @@ export function useBookingFlow(slug) {
         if (!found) { setLoadErr('We could not find that therapist.'); return; }
         setTherapist(found);
         const rows = await loadBookingPackages(found.id);
-        if (!off) setPackages(rows);
+        if (!off) { setPackages(rows); setPackagesRead(true); }
       } catch (_) {
         if (!off) setLoadErr('We could not load this booking page just now.');
       }
@@ -344,13 +346,19 @@ export function useBookingFlow(slug) {
      session's page by itself (story 4.2, the shared useBookedMoveOn; 4.4 owns the motion). */
   const bookedMove = useBookedMoveOn({ booked: paidDone, sessionId: paidDone?.sessionId, router });
 
+  // The re-reads run on the tick alone, so an answer asked for before the plan, the zone or
+  // the month was changed can still come: it is another list's, and dropped.
+  const daysFor = `${slotKind}|${tz}|${ymd(month)}`;
+  const soonFor = `${slotKind}|${tz}|${todayKey}`;
+  const wanted = useRef({});
+  useEffect(() => { wanted.current = { daysFor, soonFor }; }, [daysFor, soonFor]);
   useEffect(() => {
     if (!therapist || !kind || !liveTick || daysBusy || paying || confirming || booked) return undefined;
     let off = false;
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     fetchSlots(therapist.id, from, to, slotKind, tz)
-      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(`${slotKind}|${tz}`); setLiveChecked((n) => n + 1); } })
+      .then((map) => { if (!off && wanted.current.daysFor === daysFor) { setOpenDays(map); setDaysKind(`${slotKind}|${tz}`); setLiveChecked((n) => n + 1); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -358,7 +366,7 @@ export function useBookingFlow(slug) {
     if (!therapist || !kind || !liveTick || soonBusy || paying || confirming || booked) return undefined;
     let off = false;
     fetchSlots(therapist.id, todayKey, addDays(todayKey, 13), slotKind, tz)
-      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(`${slotKind}|${tz}`); setSoonErr(false); } })
+      .then((map) => { if (!off && wanted.current.soonFor === soonFor) { setSoonMap(map); setSoonKind(`${slotKind}|${tz}`); setSoonErr(false); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -424,22 +432,27 @@ export function useBookingFlow(slug) {
   }, [day, stripBusy, soonMap, tz, todayKey]);
 
   // The plan chosen has another length than the times the slot was picked from: it is only
-  // kept if this length starts then too. A restored plan is known after the first times.
+  // kept if this length starts then too.
   const [pickedFor, setPickedFor] = useState(slotKind);
   if (pickedFor !== slotKind) {
     setPickedFor(slotKind);
-    if (slot) setVerifyRestoredSlot(true);
+    if (slot && pickedFor) { setVerifyRestoredSlot(true); setLengthChanged(true); }
   }
 
-  // A restored time must still be free; if not, back to the slot step with a notice.
+  // A restored time must still be free; if not, back to the slot step with a notice. One that
+  // only does not fit the plan chosen after it goes back without: nobody took it. A restored
+  // plan says which length to judge by, so the time waits for it.
   useEffect(() => {
     if (!verifyRestoredSlot || daysBusy || daysStale) return;
+    if (pendingPlanId && (packages.length || !packagesRead)) return;
     setVerifyRestoredSlot(false);
+    setLengthChanged(false);
     if (daysErr || !slot || !day) return;
     if (!(openDays[day] || []).some((s) => sameStart(s, slot))) {
-      setLostSlot(slot); setSlot(null); setModeOpen(false); setStep(1); setSlotNotice('taken');
+      setSlot(null); setModeOpen(false); setStep(1);
+      if (!lengthChanged) { setLostSlot(slot); setSlotNotice('taken'); }
     }
-  }, [verifyRestoredSlot, daysBusy, daysErr, openDays, slot, day, daysStale]);
+  }, [verifyRestoredSlot, lengthChanged, pendingPlanId, packages, packagesRead, daysBusy, daysErr, openDays, slot, day, daysStale]);
 
   useEffect(() => {
     if (!slotNotice || daysBusy || slotSuggestion) return;

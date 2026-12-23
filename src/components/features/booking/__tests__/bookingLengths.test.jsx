@@ -89,10 +89,11 @@ test('the next session of a held package: picked, reviewed and booked at 90 minu
 describe('a first purchase', () => {
   const deepLink = (time) => `type=individual&date=${DAY}&time=${time}&plan=${CHILD.id}`;
 
-  /** Back on the slot step, under the notice that the time picked is not to be had. */
+  /** Back on the slot step. Nobody took the time picked, so nothing says that somebody did. */
   const askedAgain = async () => {
-    expect(await screen.findByRole('dialog')).toHaveTextContent('10:00 AM');
-    expect(screen.getByRole('heading', { name: 'Select slot', hidden: true })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Select slot' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText(/just booked/i)).toBeNull();
   };
 
   test.each([['now', '10:40 AM'], ['before', '10:00 AM']])(
@@ -109,8 +110,8 @@ describe('a first purchase', () => {
       if (version === 'now') {
         // Nothing of 90 minutes starts at 10:00: the times again, hers.
         await askedAgain();
-        expect(screen.queryByRole('button', { name: '10:00 AM', hidden: true })).toBeNull();
-        expect(screen.getByRole('button', { name: label, hidden: true })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: '10:00 AM' })).toBeNull();
+        expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
       } else {
         // These are the starts it books, so the time stays.
         expect(await screen.findByRole('heading', { name: 'How would you like to talk?' })).toBeInTheDocument();
@@ -131,6 +132,44 @@ describe('a first purchase', () => {
   test('a time and a plan from a link: asked again when it does not', async () => {
     await open(deepLink('10:00'));
     await askedAgain();
+  });
+
+  test('a time and a plan from a link: one only the plan’s own times have waits for the plan, and is kept', async () => {
+    const plans = mockPlans;
+    let come;
+    mockPlans = new Promise((resolve) => { come = () => resolve(plans); });
+    await open(deepLink('10:40')); // no 50-minute session starts then
+    await waitFor(() => expect(asked()).toContain('individual'));
+    await act(async () => {});
+    await act(async () => { come(); });
+    expect(await screen.findByRole('heading', { name: 'Booking for' })).toBeInTheDocument();
+    expect(screen.getByText('Individual Therapy · 90 min')).toBeInTheDocument();
+  });
+
+  test.each([['', true], [', with no plans to be had', false]])('a time from a link that somebody took: that is still said%s', async (_label, sold) => {
+    if (!sold) mockPlans = [];
+    taken = ['10:00:00'];
+    await open(`type=individual&date=${DAY}&time=10:00&plan=${SINGLE.id}`);
+    expect(await screen.findByRole('dialog')).toHaveTextContent('10:00 AM');
+    expect(screen.getByRole('heading', { name: 'Select slot', hidden: true })).toBeInTheDocument();
+  });
+
+  test('a re-read asked for before the plan was chosen comes late: dropped', async () => {
+    await open('type=individual&step=date');
+    await press('9:00 AM');
+    const usual = slotsApi.answer.getMockImplementation();
+    const late = [];
+    slotsApi.answer.mockImplementation((id, q) => (q.type === 'individual' ? new Promise((done) => { late.push(async () => done(await usual(id, q))); }) : usual(id, q)));
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    await waitFor(() => expect(late).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: /3,000/ }));
+    await act(async () => {});
+    expect(await screen.findByRole('heading', { name: 'How would you like to talk?' })).toBeInTheDocument();
+    await act(async () => { await Promise.all(late.map((come) => come())); });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(await screen.findByRole('button', { name: '10:40 AM' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '11:00 AM' })).toBeNull();
   });
 
   test('a single session of another plan stays at 50 minutes', async () => {
