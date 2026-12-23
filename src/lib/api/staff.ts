@@ -1828,13 +1828,6 @@ export const financeApi = {
     return financeRead(`/finance/payouts/${payoutId}`);
   },
 
-  async processPayout(data) {
-    return apiRequest('/finance/payouts', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  },
-
   async markPayoutAsPaid(data) {
     return apiRequest('/finance/payouts/mark-paid', {
       method: 'POST',
