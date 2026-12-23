@@ -17,7 +17,13 @@ export async function watch(context, seen) {
     const why = r.failure()?.errorText;
     if (isMockApi(r.url()) && why !== 'net::ERR_ABORTED' && !r.url().includes('/socket.io')) seen.blocked.push(`${r.method()} ${r.url()}: ${why}`);
   });
-  context.on('weberror', (e) => seen.errors.push(e.error().message));
+  context.on('weberror', (e) => {
+    const { message, stack = '' } = e.error();
+    // The tests' own setup writes to storage in every frame, and a preview in a closed-off frame has
+    // none. Only that: an error with the site's code in its trace counts.
+    if (/^Failed to read the 'localStorage' property/.test(message) && !stack.includes('/_next/')) return;
+    seen.errors.push(`${message} ${stack.split('\n').slice(1, 3).join(' ')}`);
+  });
   context.on('console', (m) => {
     const text = m.text();
     if (text.startsWith('[policy] ')) seen.policy.push(text.slice(9));

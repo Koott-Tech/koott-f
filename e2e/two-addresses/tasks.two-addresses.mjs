@@ -19,6 +19,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 watchAll();
 
+// The shared steps find a day by its American name.
+test.describe(() => {
+test.use({ locale: 'en-US' });
 test('Task: Operations books a session for a client', async ({ page, baseURL }) => {
   const today = new Date();
   const api = await mockBackend(page, { today });
@@ -28,6 +31,7 @@ test('Task: Operations books a session for a client', async ({ page, baseURL }) 
   await expect(bookingsTable(page).getByText('Kiran Das')).toBeVisible();
   await bookByHand(page, api, today);
   expect(page.url().startsWith(`${baseURL}/operations/bookings`)).toBe(true);
+});
 });
 
 test('Task: a therapist completes a session', async ({ page, baseURL }) => {
@@ -66,6 +70,7 @@ test('Task: marketing edits a post and gives it a picture', async ({ browser }, 
     });
     await page.goto(`/marketing/blogs/${POST.id}/edit`);
     await expect(page.getByPlaceholder('Post title', { exact: true })).toHaveValue(POST.title);
+    await page.getByPlaceholder('Post title', { exact: true }).fill('Anxiety in children');
     const show = page.getByRole('button', { name: 'Show sidebar', exact: true });
     if (await show.count()) await show.click();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -73,7 +78,7 @@ test('Task: marketing edits a post and gives it a picture', async ({ browser }, 
     await expect(page.getByText('Image uploaded successfully').first()).toBeVisible();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page).toHaveURL(`${testInfo.project.use.baseURL}/marketing/blogs`);
-    expect(requests.filter((r) => r.method === 'PUT').map((r) => r.body.featured_image_url)).toEqual([picture]);
+    expect(requests.filter((r) => r.method === 'PUT').map((r) => [r.body.title, r.body.featured_image_url])).toEqual([['Anxiety in children', picture]]);
   } finally {
     await tab.close();
   }

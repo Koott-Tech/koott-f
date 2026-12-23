@@ -154,7 +154,12 @@ test('criteria 6 and 9: a client signs in on the portal, stays on it, and leaves
   await page.goto('/profile/sessions?from=mail');
   // Signed out, an account page sends people to `/`, which is /login here.
   await expect(page).toHaveURL(`${baseURL}/login`);
-  await page.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
+  // Typed again until the page's own script has taken the field over.
+  await expect(async () => {
+    await page.getByRole('textbox', { name: /WhatsApp number/ }).fill('');
+    await page.getByRole('textbox', { name: /WhatsApp number/ }).fill(LOGIN_PHONE);
+    await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled({ timeout: 1_000 });
+  }).toPass();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('textbox', { name: 'Digit 1 of 6' }).pressSequentially(LOGIN_CODE);
   await expect(page).toHaveURL(`${baseURL}/profile`);
