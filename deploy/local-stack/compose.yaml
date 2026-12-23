@@ -1,0 +1,211 @@
+# The whole site on this Mac, from the images AWS will run (story 1.3): Postgres, PostgREST, koott-b's
+# API and worker, and this site. Start it with `npm run stack -- start` (stack.mjs), which makes .env.
+#
+#   this Mac, 127.0.0.1 only -> outside -> site -> api -> rest -> db <- worker
+#                                       -> api
+#
+# Nothing real can be reached: every container but `outside` is only on the network `inside`, which
+# has no way out. There the names api.razorpay.com, oauth2.googleapis.com and www.googleapis.com are
+# `outside`, with koott-b's own stand-ins (outside.cjs). So both images run exactly as they are.
+#
+# A Docker project of its own, koott-whole-local: its containers, networks and volumes have that name.
+name: koott-whole-local
+
+x-limits: &limits
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [inside]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "2" } }
+
+x-koott-b: &koott-b
+  <<: *limits
+  image: koott-b-image:whole-local
+  pull_policy: never
+  init: true
+
+# What koott-b's API and worker are told. Everything points inside this project.
+x-koott-b-settings: &koott-b-settings
+  KOOTT_ENV: local
+  LOCAL_SERVICE_HOSTS: db,rest,outside
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  TRUST_PROXY_HOPS: "0"
+  DATABASE_URL: &owner-url postgresql://koott_owner:${DB_OWNER_PASSWORD:?run npm run stack -- start}@db:5432/koott
+  DATABASE_API_URL: http://rest:3000
+  DATABASE_API_KEY: ${DATABASE_API_KEY:?run npm run stack -- start}
+  STORAGE_URL: http://outside:8080
+  STORAGE_KEY: ${STORAGE_KEY:?}
+  AUTH_URL: http://outside:8080
+  AUTH_KEY: ${AUTH_KEY:?}
+  JWT_SECRET: ${JWT_SECRET:?}
+  LISTING_WEBHOOK_SECRET: ${LISTING_WEBHOOK_SECRET:?}
+  FRONTEND_URL: http://localhost:${SITE_PORT:?}
+  ALLOWED_ORIGINS: http://localhost:${SITE_PORT:?}
+  FRONTEND_REVALIDATE_URL: http://site:3000/api/revalidate
+  FRONTEND_REVALIDATE_SECRET: ${REVALIDATE_SECRET:?}
+  CONTACT_RELAY_SECRET: ${CONTACT_RELAY_SECRET:?}
+  RAZORPAY_TEST_KEY_ID: &razorpay-id ${RAZORPAY_KEY_ID:?}
+  RAZORPAY_TEST_KEY_SECRET: &razorpay-secret ${RAZORPAY_KEY_SECRET:?}
+  RAZORPAY_TEST_WEBHOOK_SECRET: &razorpay-webhook ${RAZORPAY_WEBHOOK_SECRET:?}
+  GOOGLE_CLIENT_ID: made-up.apps.example.invalid
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_MADE_UP:?}
+  GOOGLE_REFRESH_TOKEN: ${GOOGLE_MADE_UP:?}
+  GOOGLE_OAUTH_REDIRECT_URI: http://localhost:${API_PORT:?}/api/oauth2/callback
+  NODE_EXTRA_CA_CERTS: /stand-ins/tls-cert.pem
+  # Emails are logged and dropped. No WhatsApp key: no message is sent.
+  EMAILS_OFF: "on"
+  EMAIL_USER: koott@example.invalid
+  COMPANY_ADMIN_EMAIL: team@example.invalid
+  PAYMENT_ALERT_EMAIL: alerts@example.invalid
+  PHONE_OTP_TEST_NUMBERS: ${PHONE_OTP_TEST_NUMBERS:?}
+  PHONE_OTP_TEST_CODE: ${PHONE_OTP_TEST_CODE:?}
+
+services:
+  db:
+    <<: *limits
+    # The image and the settings of koott-b/deploy/local-aws/compose.yaml, which says why.
+    image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+    user: "999:999"
+    command: ["postgres", "-c", "wal_level=logical", "-c", "shared_buffers=128MB"]
+    environment:
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD:?run npm run stack -- start}
+    volumes: ["db:/var/lib/postgresql/data"]
+    tmpfs: ["/tmp", "/var/run/postgresql:uid=999,gid=999"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
+
+  rest:
+    <<: *limits
+    image: postgrest/postgrest:v16.5@sha256:1347d7552b88f17832912c06afbf7c43209af6eeeb60834b04aae12c9bd9d5cc
+    user: "1000:1000"
+    environment:
+      PGRST_DB_URI: postgresql://authenticator:${DB_AUTHENTICATOR_PASSWORD:?run npm run stack -- start}@db:5432/koott
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_POOL: "10"
+      PGRST_DB_POOL_MAX_LIFETIME: "600"
+      PGRST_DB_POOL_MAX_IDLETIME: "30"
+      PGRST_DB_PREPARED_STATEMENTS: "false"
+      PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:?}
+      PGRST_ADMIN_SERVER_HOST: localhost
+      PGRST_ADMIN_SERVER_PORT: "3001"
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "/bin/postgrest", "--ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 256m
+
+  api:
+    <<: *koott-b
+    environment: *koott-b-settings
+    volumes: &certificate ["./tls-cert.pem:/stand-ins/tls-cert.pem:ro"]
+    depends_on: { rest: { condition: service_healthy }, outside: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "node", "scripts/healthcheck.js", "api"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    mem_limit: 512m
+    stop_grace_period: 30s
+
+  worker:
+    <<: *koott-b
+    command: ["node", "worker.js"]
+    environment:
+      <<: *koott-b-settings
+      LIVE_JOBS: ${LIVE_JOBS:?}
+    volumes: *certificate
+    depends_on: { rest: { condition: service_healthy }, outside: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "node", "scripts/healthcheck.js", "worker"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    mem_limit: 512m
+    stop_grace_period: 30s
+
+  site:
+    <<: *limits
+    image: koott-f-image:whole-local
+    pull_policy: never
+    environment:
+      API_INTERNAL_URL: http://api:5001/api
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?}
+      CONTACT_RELAY_SECRET: ${CONTACT_RELAY_SECRET:?}
+    volumes: ["pictures:/app/.next/cache"]
+    # Its health check is in its image.
+    depends_on: { api: { condition: service_healthy } }
+    mem_limit: 1g
+
+  # The only container with a way out, and the only one with ports on this Mac.
+  outside:
+    <<: *koott-b
+    command: ["node", "/stand-ins/outside.cjs"]
+    environment:
+      RAZORPAY_KEY_ID: *razorpay-id
+      RAZORPAY_KEY_SECRET: *razorpay-secret
+      RAZORPAY_WEBHOOK_SECRET: *razorpay-webhook
+    volumes:
+      - ./outside.cjs:/stand-ins/outside.cjs:ro
+      - ./tls-cert.pem:/stand-ins/tls-cert.pem:ro
+      - ./tls-key.pem:/stand-ins/tls-key.pem:ro
+      - ${KOOTT_B:?}/deploy/local-aws/flowStandIns.js:/stand-ins/flowStandIns.js:ro
+      - outside:/home/node # its orders and payments, so a stop does not lose them
+    networks:
+      inside: { aliases: [api.razorpay.com, oauth2.googleapis.com, www.googleapis.com] }
+      door:
+    ports:
+      - "127.0.0.1:${SITE_PORT:?}:3000"
+      - "127.0.0.1:${API_PORT:?}:5001"
+      - "127.0.0.1:${OUTSIDE_PORT:?}:8090"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 128m
+
+  # One-off tasks, run by stack.mjs
+  bootstrap:
+    <<: *koott-b
+    profiles: [task]
+    command: ["node", "scripts/bootstrap-database.js"]
+    environment:
+      KOOTT_ENV: local
+      LOCAL_SERVICE_HOSTS: db
+      ADMIN_DATABASE_URL: postgresql://koott_admin:${DB_ADMIN_PASSWORD:?run npm run stack -- start}@db:5432/postgres
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_AUTHENTICATOR_PASSWORD: ${DB_AUTHENTICATOR_PASSWORD:?}
+    mem_limit: 256m
+  migrate:
+    <<: *koott-b
+    profiles: [task]
+    command: ["node", "scripts/migrate.js"]
+    environment: { KOOTT_ENV: local, LOCAL_SERVICE_HOSTS: db, DATABASE_URL: *owner-url }
+    mem_limit: 256m
+  sample:
+    <<: *koott-b
+    profiles: [task]
+    command: ["node", "/stand-ins/sample.cjs"]
+    environment:
+      DATABASE_URL: *owner-url
+      SAMPLE_PASSWORD: ${SAMPLE_PASSWORD:?}
+    volumes: ["./sample.cjs:/stand-ins/sample.cjs:ro"]
+    mem_limit: 256m
+
+networks:
+  inside: { internal: true }
+  door:
+
+volumes:
+  db:
+  outside:
+  pictures:

@@ -1,0 +1,39 @@
+# The settings of the stack on this Mac (compose.yaml). `npm run stack -- start` copies this file to
+# deploy/local-stack/.env on its first start and writes a value of its own for each <made up>. That
+# file is not in git; change the ports there. No real key belongs in either.
+
+SITE_PORT=3970
+API_PORT=3971
+# The stand-ins' own address, for the journeys: what a person does at Razorpay (outside.cjs).
+OUTSIDE_PORT=3972
+
+# The worker's jobs: on, because this worker is the only one on this database.
+LIVE_JOBS=on
+LOG_LEVEL=info
+
+# These numbers take this code; nothing is sent. No other number can sign in.
+PHONE_OTP_TEST_NUMBERS=+919876543210,+919876543211,+919876543212,+919876543213
+PHONE_OTP_TEST_CODE=482915
+
+# Not a key: the stand-in for Razorpay takes this name, and no other place knows it.
+RAZORPAY_KEY_ID=rzp_test_wholelocal0000
+
+# Made up on this Mac
+DB_SUPERUSER_PASSWORD=<made up>
+DB_ADMIN_PASSWORD=<made up>
+DB_OWNER_PASSWORD=<made up>
+DB_AUTHENTICATOR_PASSWORD=<made up>
+PGRST_JWT_SECRET=<made up>
+# koott-b's key for PostgREST: service_role, signed with PGRST_JWT_SECRET
+DATABASE_API_KEY=<service role token>
+STORAGE_KEY=<made up>
+AUTH_KEY=<made up>
+JWT_SECRET=<made up>
+LISTING_WEBHOOK_SECRET=<made up>
+REVALIDATE_SECRET=<made up>
+CONTACT_RELAY_SECRET=<made up>
+RAZORPAY_KEY_SECRET=<made up>
+RAZORPAY_WEBHOOK_SECRET=<made up>
+GOOGLE_MADE_UP=<made up>
+# The password of the made-up admin, admin@example.test
+SAMPLE_PASSWORD=<made up>

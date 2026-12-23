@@ -28,6 +28,8 @@
     "kept-pages": "playwright test -c playwright.kept-pages.config.mjs",
     "two-addresses": "playwright test -c playwright.two-addresses.config.mjs",
     "check:image": "node scripts/image-check/check.mjs",
+    "stack": "node deploy/local-stack/stack.mjs",
+    "containers": "playwright test -c playwright.containers.config.mjs",
     "urls:guard": "playwright test -c playwright.old-addresses.config.mjs",
     "boardui": "node scripts/boardui.mjs"
   },
