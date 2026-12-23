@@ -60,6 +60,10 @@ export function usePayment({
   const [payStage, setPayStage] = useState(null); // 'order' | 'opening' | 'confirming'
   const [pkgMode, setPkgMode] = useState(null);
   const [pkgErr, setPkgErr] = useState('');
+  /* The package could not be read (not: read, and it cannot be booked from): worth another try. */
+  const [pkgUnread, setPkgUnread] = useState(false);
+  const [pkgTry, setPkgTry] = useState(0);
+  const readPackageAgain = () => setPkgTry((n) => n + 1);
   const [confirming, setConfirming] = useState(false);
   const [booked, setBooked] = useState(null);
   const [paidDone, setPaidDone] = useState(null);
@@ -291,6 +295,7 @@ export function usePayment({
     let off = false;
     const firstStep = () => (linkedSlot?.current ? 4 : 1);
     setPkgErr('');
+    setPkgUnread(false);
     clientApi.getClientPackages()
       .then((res) => {
         if (off) return;
@@ -318,9 +323,9 @@ export function usePayment({
         setPkgMode(row);
         setStep(firstStep());
       })
-      .catch(() => { if (!off) setPkgErr('We could not load your package just now. Please try again.'); });
+      .catch(() => { if (!off) { setPkgErr('We could not load your package just now. Please try again.'); setPkgUnread(true); } });
     return () => { off = true; };
-  }, [packageParam, authLoading, signedIn, therapist]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [packageParam, authLoading, signedIn, therapist, pkgTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pkgTotal = pkgMode ? (Number(pkgMode.total_sessions) || readType(pkgMode.package || {}).sessions || 1) : 0;
   const pkgLeft = pkgMode ? Number(pkgMode.remaining_sessions_for_booking) || 0 : 0;
@@ -395,7 +400,7 @@ export function usePayment({
 
   return {
     pay, paying, payErr, payBlocked, payFailed, heldLeft, payStage, retryPayment, closeFailed,
-    pkgMode, pkgErr, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession, startPlanMode, leavePlanMode,
+    pkgMode, pkgErr, pkgUnread, readPackageAgain, pkgTotal, pkgSessionNo, confirming, booked, confirmPackageSession, startPlanMode, leavePlanMode,
     paidDone, setPendingPay,
     // coupon: koott-b's answer for the plan shown now (the bill's); heldCoupon: the code
     // kept, also while it is re-checked (the "applied" card); couponChecking: Pay waits.

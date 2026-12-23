@@ -152,7 +152,11 @@ export default function BookingFlow({ slug, ownTherapist = null, ownPackage = nu
     body = (
       <div className={b.content}>
         <p className={f.pkgErr ? b.error : b.note}>{f.pkgErr || 'Loading your package…'}</p>
-        {f.pkgErr && !f.isAuthenticated() && <Button onPress={() => f.setAuthOpen(true)}>Log in</Button>}
+        {f.pkgErr && (
+          !f.isAuthenticated() ? <Button onPress={() => f.setAuthOpen(true)}>Log in</Button>
+            : f.pkgUnread ? <Button onPress={f.readPackageAgain}>Try again</Button>
+              : <Button href="/profile/packages">My Packages</Button>
+        )}
       </div>
     );
   } else if (f.booked) {

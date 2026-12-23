@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Landing from '../Landing';
 import { findConditionPage } from '@/data/conditions';
+import { publicApi } from '@/lib/api/public';
 
 // Story 3.10, requirement 4: /lp keeps the behaviour story 2.1 gave it after the
 // move onto shared parts. The bar's burger opens SiteMenu; Log In opens the
@@ -18,7 +19,7 @@ jest.mock('../../../site/SiteMenu', () => ({
   SiteMenu: ({ isOpen }) => (isOpen ? <div role="dialog" aria-label="Site menu" /> : null),
 }));
 jest.mock('../../login/AuthModal', () => ({ __esModule: true, default: ({ open }) => (open ? <div role="dialog" aria-label="Log in" /> : null) }));
-jest.mock('../../../composites/TherapistCard', () => ({ TherapistCard: ({ therapist }) => <div data-therapist-card>{therapist.name}</div> }));
+jest.mock('../../../composites/TherapistCard', () => ({ TherapistCard: ({ therapist }) => <div data-therapist-card data-bookable={String(therapist.bookable)}>{therapist.name}</div> }));
 jest.mock('../../../../lib/api/public', () => ({
   publicApi: {
     therapists: { all: jest.fn(() => Promise.resolve({ data: [] })) },
@@ -115,4 +116,13 @@ test('FAQ: all closed at first; a question opens its answer on .km-collapse and 
   expect(box(faqs[1])).toHaveAttribute('data-open', 'true');
   await userEvent.click(row(faqs[1]));
   expect(box(faqs[1])).toHaveAttribute('data-open', 'false');
+});
+
+test('a therapist who takes no new bookings is handed to the card as such (story 2.4)', async () => {
+  publicApi.therapists.all.mockResolvedValueOnce({ data: { psychologists: [
+    { id: 't1', first_name: 'Meera', last_name: 'Nair' }, { id: 't2', first_name: 'Arjun', last_name: 'Varma', bookable: false },
+  ] } });
+  await draw();
+  expect((await screen.findByText('Arjun Varma')).dataset.bookable).toBe('false');
+  expect(screen.getByText('Meera Nair').dataset.bookable).toBe('true');
 });

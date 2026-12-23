@@ -2,7 +2,7 @@
 // Story 2.4: /book for a therapist who takes no new bookings. Sessions already paid for are
 // booked through to the end with no price; a new booking stops at koott-b's sentence, with
 // another therapist or the team, and nothing is sent to payment. Everyone here is made up.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
@@ -138,4 +138,35 @@ test('a therapist switched off while the client was booking (create-order 404 TH
   expect(await screen.findByText(NOT_NOW)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Choose another therapist' })).toBeInTheDocument();
   noPrice();
+});
+
+test('someone who takes no bookings leaves no kept draft behind; someone who does, leaves one', async () => {
+  const link = `type=individual&date=${DAY}&time=09:00:00`;
+  await open(link);
+  await screen.findByText(NOT_NOW);
+  expect(localStorage.getItem('koott_booking_draft')).toBeNull();
+  cleanup();
+  mockTherapist = LEELA;
+  await open(link);
+  await waitFor(() => expect(localStorage.getItem('koott_booking_draft')).toContain('"slug":"leela"'));
+});
+
+test('the package could not be read: Try again reads it again, and the booking goes on', async () => {
+  clientApi.getClientPackages.mockRejectedValueOnce(new Error('down'));
+  await open('package=cp-1');
+  expect(screen.getByText(/We could not load your package just now/)).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'My Packages' })).toBeNull();
+  await press('Try again');
+  expect(await screen.findByRole('heading', { name: 'Select slot' })).toBeInTheDocument();
+});
+
+test.each([
+  ['not found', [], /could not find that package/],
+  ['all booked', [{ ...HELD, remaining_sessions_for_booking: 0 }], /already booked/],
+])('a package that cannot be booked from (%s): back to My Packages', async (_, rows, words) => {
+  clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: rows } });
+  await open('package=cp-1');
+  expect(screen.getByText(words)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'My Packages' })).toHaveAttribute('href', '/profile/packages');
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
 });

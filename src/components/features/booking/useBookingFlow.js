@@ -644,12 +644,12 @@ export function useBookingFlow(slug, { own = null, ownPackage = null } = {}) {
     if (editing === 'plan') { setEditing(null); return; }
     if (slot) setModeOpen(true); else setStep(1);
   };
-  /* A plan already bought (story 8.2): booked like a package, nothing to pay. */
   /* "Book another session" from the same package: without the time this one had. */
   const bookAnother = () => {
     if (linkedSlot.current) window.location.assign(`${window.location.pathname}?package=${encodeURIComponent(packageParam)}`);
     else window.location.reload();
   };
+  /* A plan already bought (story 8.2): booked like a package, nothing to pay. */
   const pickOwnedPlan = (row) => {
     track('plan_selected', { item_kind: itemKindOf({ fromPlan: true }) }, { psychologistId: therapist?.id, value: 0 });
     payment.startPlanMode(row, Boolean(slot));
