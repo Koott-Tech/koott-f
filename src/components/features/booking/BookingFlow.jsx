@@ -317,7 +317,7 @@ export default function BookingFlow({ slug }) {
           )}
           {body}
           {bar && (
-            <div className={`${b.bar} km-sheet`} data-k-kb-bar="">
+            <div className={`${b.bar} km-sheet`} data-k-kb-bar="end">
               {bar}
             </div>
           )}

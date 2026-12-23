@@ -106,7 +106,7 @@ export default function ProfileSkeleton() {
             <div className={styles.spacer} />
           </div>
 
-          <div className={styles.bookbar} aria-hidden="true">
+          <div className={styles.bookbar} data-k-kb-bar="" aria-hidden="true">
             <div className={styles.bookbarIn}>
               <div className={styles.next} style={{ gap: 6, padding: '3px 0 4px' }}>
                 <Bone w={104} h={14} /><Bone w={136} h={18} />

@@ -719,7 +719,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
 
           {/* ── the bar at the bottom (a card beside the page from 1024). An old
                #availability link lands here. ── */}
-          <div className={styles.bookbar} id="availability">
+          <div className={styles.bookbar} id="availability" data-k-kb-bar="">
             <div className={styles.bookbarIn} ref={bookbarRef}>
               {bookable ? (
                 <>

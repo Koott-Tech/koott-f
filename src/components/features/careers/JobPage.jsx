@@ -46,7 +46,7 @@ export function JobPage({ job }) {
         <div className={styles.jobBody}>
           <ArticleBody look="article" blocks={jobBlocks(job.description)} />
         </div>
-        <aside className={styles.applyCard} aria-label={JOB_COPY.apply}>
+        <aside className={styles.applyCard} data-k-kb-bar="" aria-label={JOB_COPY.apply}>
           <div className={styles.applyInfo}>
             <span className={styles.applyName}>{job.title}</span>
             {meta ? <span className={styles.applyMeta}>{meta}</span> : null}

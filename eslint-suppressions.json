@@ -24,11 +24,6 @@
       "count": 1
     }
   },
-  "src/components/analytics/ConsentBanner.jsx": {
-    "@next/next/no-html-link-for-pages": {
-      "count": 1
-    }
-  },
   "src/components/events/WorkshopEventPageClient.jsx": {
     "react-hooks/rules-of-hooks": {
       "count": 1

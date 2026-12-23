@@ -18,6 +18,14 @@
   view-transition-name: k-whatsapp;
 }
 
+/* Clear of the open cookie banner (components/analytics/bannerPlace): 12 above it, where the
+   two would meet. Wider than this the centred banner ends before the button. */
+@media (max-width: 1063px) {
+  :global(:root[data-k-cookies]) .fixed {
+    translate: 0 calc(-1 * max(0px, var(--k-cookies-top) + var(--spacing-k-12) - var(--spacing-k-40)));
+  }
+}
+
 /* Hidden while a sheet or dialog is open (D7b, MO2 gap 18): it fades and
    shrinks away over 150 ms rather than vanishing (opacity and transform only;
    visibility follows once the fade is done, so it can't be tapped or focused),

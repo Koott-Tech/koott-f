@@ -451,7 +451,7 @@ html[data-k-nav-pending] .km-nav-hint {
      in over 220 ms (--km-dur-page). Forward and back also slide 12 px: forward
      comes in from the right, back from the left.
    - The parts named below hold still: the header, Home's floating bar, the Book
-     and Continue bars, the WhatsApp button (each names itself in its module).
+     and Continue bars, the WhatsApp button, the cookie banner (each names itself in its module).
    - Opacity and transform only; nothing under prefers-reduced-motion.
    - Staff pages get no <ViewTransition>; the theme toggle's own root override
      lives in styles/board/globals.css, scoped to html.theme-transitioning. */
@@ -539,20 +539,23 @@ html[data-k-page-nav="back"]::view-transition-new(.k-page) {
 ::view-transition-group(k-site-header),
 ::view-transition-group(k-home-bar),
 ::view-transition-group(k-bottom-bar),
-::view-transition-group(k-whatsapp) {
+::view-transition-group(k-whatsapp),
+::view-transition-group(k-cookies) {
   animation: none;
   z-index: 100;
 }
 ::view-transition-old(k-site-header),
 ::view-transition-old(k-home-bar),
 ::view-transition-old(k-bottom-bar),
-::view-transition-old(k-whatsapp) {
+::view-transition-old(k-whatsapp),
+::view-transition-old(k-cookies) {
   display: none;
 }
 ::view-transition-new(k-site-header),
 ::view-transition-new(k-home-bar),
 ::view-transition-new(k-bottom-bar),
-::view-transition-new(k-whatsapp) {
+::view-transition-new(k-whatsapp),
+::view-transition-new(k-cookies) {
   animation: none;
 }
 

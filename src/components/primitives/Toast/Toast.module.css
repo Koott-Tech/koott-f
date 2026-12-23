@@ -14,6 +14,8 @@
   transform: translateX(-50%);
   outline: none;
 }
+/* Above the open cookie banner (components/analytics/bannerPlace). */
+:global(:root[data-k-cookies]) .region { translate: 0 calc(-1 * var(--k-cookies-top)); }
 .region[data-focus-visible] {
   outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
   outline-offset: 2px;

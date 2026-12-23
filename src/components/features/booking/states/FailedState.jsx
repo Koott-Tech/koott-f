@@ -71,7 +71,7 @@ export function FailedState({
           )}
         </div>
       )}
-      <div className={s.failBar}>
+      <div className={s.failBar} data-k-kb-bar="end">
         {retryHref ? (
           <Button size="lg" fullWidth className={s.retry} href={retryHref}>
             Try again

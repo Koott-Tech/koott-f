@@ -10,6 +10,7 @@ import SquircleCorners from "@/components/site/SquircleCorners";
 import NavPendingHint from "@/components/site/NavPendingHint";
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
+import ConsentBanner from "@/components/analytics/ConsentBanner";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
 import { jsonLdString } from "@/lib/seo";
 import { loginEntryScript } from "@/lib/loginEntry";
@@ -585,6 +586,9 @@ export default async function RootLayout({ children }) {
         {/* No ErrorBoundary here (story 2.1, requirement 16): a route's frame and
             content are caught by its segment's error.js (app/error.js at the
             top), and global-error.js catches these providers. */}
+        {/* The cookie banner comes first, so Tab meets it before the page, and stays outside the
+            providers, which are drawn anew between Home and other pages. */}
+        <ConsentBanner />
         <PostHogProvider>
           <ConditionalProviders>
             {/* No site frame here (story 2.1): each route wears its own through

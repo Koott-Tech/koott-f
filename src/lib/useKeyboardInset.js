@@ -39,6 +39,8 @@ export const KB_INSET_VAR = '--k-kb-inset';
 export const VV_TOP_VAR = '--k-vv-top';
 export const KB_OPEN_ATTR = 'data-k-keyboard';
 export const KB_UP_ATTR = 'data-k-keyboard-up';
+/** On every bar at the foot of the window; "end" when the page draws nothing below it (the cookie
+    banner stands on it, components/analytics/bannerPlace). */
 export const KB_BAR_ATTR = 'data-k-kb-bar';
 /** On a `fillOverKeyboard` sheet's scrolling body (Sheet.jsx). */
 export const KB_FILL_ATTR = 'data-k-kb-fill';

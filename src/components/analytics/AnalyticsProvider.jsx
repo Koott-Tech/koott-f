@@ -2,16 +2,15 @@
 
 /**
  * Mounted once in app/layout.js. Records a page_view on every route change,
- * installs the automatic trackers (clicks, scroll, time on page, errors),
- * pauses tracking while a staff account is signed in, and shows the cookie
- * banner. Staff areas (/admin, /marketing, …) are never tracked.
+ * installs the automatic trackers (clicks, scroll, time on page, errors) and
+ * pauses tracking while a staff account is signed in. Staff areas (/admin,
+ * /marketing, …) are never tracked.
  */
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { refreshIdentity, setTrackingEnabled, track, installAutotrack, newPage, startVitals } from '@/analytics';
-import ConsentBanner from './ConsentBanner';
 
 const STAFF_AREA = /^\/(admin|superadmin|finance|psychologist|event-organizer|marketing|dev)(\/|$)/;
 // One page_view per navigation: React's development double-run of effects, or
@@ -35,6 +34,5 @@ export default function AnalyticsProvider() {
     track('page_view');
   }, [pathname]);
 
-  if (pathname && STAFF_AREA.test(pathname)) return null;
-  return <ConsentBanner />;
+  return null;
 }

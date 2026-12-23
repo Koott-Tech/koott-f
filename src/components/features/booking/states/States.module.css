@@ -303,6 +303,14 @@
   backdrop-filter: blur(20px);
 }
 .failSlot + .failBar { margin-top: 0; }
+/* Room above the bar for the cookie banner, as Booking's own bar has. */
+:global(:root[data-k-cookies-room]) .failed::after {
+  content: '';
+  flex: none;
+  order: 1;
+  height: var(--k-cookies-room);
+}
+:global(:root[data-k-cookies-room]) .failBar { order: 2; }
 /* Try again's sheen: the Pay button's (Figma "Book now · clipped shimmer"). */
 .retry { position: relative; overflow: hidden; }
 .sheen {

@@ -94,6 +94,16 @@
   padding-bottom: var(--spacing-k-12);
 }
 
+/* The cookie banner stands on the bar while it is open: the step gets its height as room
+   above the bar, to scroll clear of it (components/analytics/bannerPlace). */
+:global(:root[data-k-cookies-room]) .column:has(> .bar)::after {
+  content: '';
+  flex: none;
+  order: 1;
+  height: var(--k-cookies-room);
+}
+:global(:root[data-k-cookies-room]) .column > .bar { order: 2; }
+
 /* The Pay button's sheen: the TherapistCard band (.km-loop-sheen) on a 2 s loop. */
 .payButton { position: relative; overflow: hidden; }
 .sheen {

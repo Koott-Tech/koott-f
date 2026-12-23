@@ -13,7 +13,8 @@
 
    A page opts in with data-k-sticky-page on an element of its own. Loaded by
    app/service-page/layout.js, app/page.js (Home) and
-   app/book-malayali-psychologists/layout.js.
+   app/book-malayali-psychologists/layout.js. The open cookie banner opts in for
+   any page (story 6.2): the room it adds would push Booking's bar out of sight.
    ───────────────────────────────────────────────────────────────────────── */
 
 body:has([data-therapist-profile]),

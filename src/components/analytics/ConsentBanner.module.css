@@ -1,0 +1,84 @@
+/* The cookie banner (story 6.2): a site card at the foot of the window, above everything
+   but sheets and dialogs. Tokens only; ./bannerPlace writes --k-cookies-foot. */
+.banner {
+  position: fixed;
+  left: var(--spacing-k-12);
+  right: var(--spacing-k-12);
+  bottom: calc(var(--spacing-k-12) + env(safe-area-inset-bottom, 0px));
+  z-index: 80;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-k-12);
+  max-width: 880px;
+  /* Always room for the header above it and the WhatsApp button or a bar beside it: on a
+     small screen the text scrolls and the buttons stay. */
+  max-height: calc(100dvh - var(--spacing-k-header-height) - max(var(--k-cookies-foot, 0px), 68px) - 36px);
+  margin: 0 auto;
+  padding: var(--spacing-k-16);
+  border: 1px solid var(--color-k-border-default);
+  border-radius: var(--radius-k-card);
+  corner-shape: var(--k-corner);
+  background: var(--color-k-surface-card);
+  box-shadow: var(--shadow-k-md);
+  color: var(--color-k-text-primary);
+  font-family: var(--font-k-sans);
+  /* On top of a bar, whose own height already holds the home indicator's room. */
+  transform: translateY(calc(-1 * max(0px, var(--k-cookies-foot, 0px) - env(safe-area-inset-bottom, 0px))));
+}
+.banner:focus { outline: none; }
+.banner:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: 2px;
+}
+
+/* Aside for a sheet, menu or dialog, or for the on-screen keyboard: not seen, tapped or
+   reached by Tab, and back as it was. */
+.banner[data-aside],
+:global(:root[data-k-keyboard-up]) .banner { visibility: hidden; }
+
+.copy {
+  min-height: 0;
+  overflow-y: auto;
+}
+.title {
+  margin: 0 0 var(--spacing-k-4);
+  font-size: var(--text-k-label-lg);
+  line-height: var(--text-k-label-lg--line-height);
+  font-weight: var(--text-k-label-lg--font-weight);
+}
+.text {
+  margin: 0;
+  color: var(--color-k-text-secondary);
+  font-size: var(--text-k-body);
+  line-height: var(--text-k-body--line-height);
+}
+.link {
+  color: var(--color-k-text-brand);
+  text-decoration: underline;
+}
+.link:focus-visible {
+  outline: var(--k-stroke-focus) solid var(--color-k-focus-outline);
+  outline-offset: -2px; /* inside the scrolling text, which would cut it */
+}
+.options { display: grid; gap: var(--spacing-k-4); padding-top: var(--spacing-k-8); }
+
+/* Two buttons of one size, side by side, one under another where they do not fit. */
+.actions {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-k-8);
+}
+.wide { grid-column: 1 / -1; }
+@media (max-width: 359px) {
+  .actions { grid-template-columns: 1fr; }
+}
+@media (min-width: 768px) {
+  .actions { align-self: flex-end; width: 336px; }
+}
+@media (min-width: 1024px) {
+  .banner { flex-direction: row; align-items: center; gap: var(--spacing-k-24); }
+  .copy { flex: 1; min-width: 0; max-height: 100%; }
+  .actions { align-self: center; }
+}
