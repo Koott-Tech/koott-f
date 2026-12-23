@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { KEY, resetSheetHistoryForTests, sheetHistory } from '@/lib/sheetHistory';
+import { KEY, STAYS_OPEN, resetSheetHistoryForTests, sheetHistory } from '@/lib/sheetHistory';
 
 // Story 3.12, requirement 3: Back closes an open sheet first, and a sheet closed
 // another way leaves no extra Back step behind.
@@ -8,7 +8,8 @@ import { KEY, resetSheetHistoryForTests, sheetHistory } from '@/lib/sheetHistory
 // Count every pop: this capture listener is added at load, before sheetHistory installs
 // its own on the first open, so it hears even a pop sheetHistory stops.
 let pops = 0;
-window.addEventListener('popstate', () => { pops += 1; }, true);
+let atPop = null; // what somebody who hears the pop before sheetHistory does
+window.addEventListener('popstate', () => { pops += 1; atPop?.(); }, true);
 const tick = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 // Wait for the pop, then until no further pop follows (a listener may go back again).
 const popped = async (since) => {
@@ -99,6 +100,61 @@ describe('sheetHistory', () => {
     expect(close).toHaveBeenCalledTimes(1);
     // The page keeps the newer address.
     expect(window.location.search).toBe('?x=1');
+  });
+
+  test('a sheet that cannot close yet stays, and the next Back asks it again', async () => {
+    const close = jest.fn(() => STAYS_OPEN);
+    const release = sheetHistory.open('a', close);
+    window.history.replaceState({ page: 'base', mark: 1 }, '');
+    for (const times of [1, 2]) {
+      await back();
+      expect(close).toHaveBeenCalledTimes(times);
+      expect(sheetHistory.isOnTop()).toBe(true);
+    }
+    expect(window.history.state).toMatchObject({ page: 'base', mark: 1 }); // the entry as it was
+    close.mockReturnValue(undefined);
+    await back();
+    expect(close).toHaveBeenCalledTimes(3);
+    expect(window.history.state).toEqual({ page: 'base' });
+    release();
+  });
+
+  test.each(['closed', 'open'])('a sheet opened by the pop itself, before we hear it, stays open (another was %s)', async (before) => {
+    const old = jest.fn();
+    const release = sheetHistory.open('a', old);
+    if (before === 'closed') release();
+    const close = jest.fn();
+    atPop = () => { atPop = null; sheetHistory.open('b', close); release(); };
+    const since = pops;
+    window.location.hash = '#second';
+    await popped(since);
+    expect(close).not.toHaveBeenCalled();
+    expect(sheetHistory.isOnTop()).toBe(true);
+    await back(); // and its own Back closes it
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#second');
+  });
+
+  // jsdom has no Navigation API, as older browsers: the case this has to tell by itself.
+  test.each([['with', { page: 'base' }], ['without', null]])('a new address after # is not a Back (a page %s a state of its own)', async (_, state) => {
+    window.history.replaceState(state, '', '/login');
+    sheetHistory.open('a', jest.fn())(); // closed by its button: its entry is on top, to be stepped over
+    const spy = jest.spyOn(window.history, 'back');
+    let since = pops;
+    window.location.hash = '#second';
+    await popped(since);
+    expect(spy).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#second');
+    expect(pageListener).toHaveBeenCalledTimes(1);
+
+    const close = jest.fn();
+    sheetHistory.open('b', close);
+    since = pops;
+    window.location.hash = '#third';
+    await popped(since);
+    expect(close).toHaveBeenCalledTimes(1); // a new address closes an open sheet, and stays
+    expect(window.location.hash).toBe('#third');
+    spy.mockRestore();
   });
 
   test("stepOff: the page's own Back pops the entry first, then decides", async () => {

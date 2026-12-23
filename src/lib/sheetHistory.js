@@ -15,6 +15,9 @@
  * Next.js's router never sees these pops (they stop before its popstate
  * listener), because the page under the entry is the page already shown.
  *
+ * A sheet that cannot close just now (a request runs) answers its `close` with
+ * STAYS_OPEN: the entry is put back, so the next Back asks it again.
+ *
  * Module state is per browser tab, as `sheetManager`'s is; on the server
  * nothing happens.
  *
@@ -24,9 +27,10 @@
  */
 
 export const KEY = '__kBack';
+export const STAYS_OPEN = 'stays-open';
 
 let installed = false;
-let own = null; // { id, token, mode: 'sheet' | 'skip', baseHref, topHref, topState, index, close }
+let own = null; // { id, token, mode: 'sheet' | 'skip', baseHref, topHref, topState, index, length, fromState, close }
 let afterPop = null; // what to do once the pop we started has landed
 let seq = 0;
 
@@ -43,15 +47,42 @@ const hrefOf = (w, url) => {
   }
 };
 
+/** Put our entry on top of the page's, with `state` (the page's own, by default). */
+function hold(w, id, close, state = w.history.state) {
+  const h = w.history;
+  seq += 1;
+  const token = `${Date.now().toString(36)}-${seq}`;
+  const baseHref = w.location.href;
+  const index = navIndex(w);
+  const fromState = Boolean(h.state);
+  h.pushState({ ...(state || {}), [KEY]: token }, '');
+  own = {
+    id, token, mode: 'sheet', baseHref, topHref: w.location.href, topState: h.state,
+    index: index == null ? null : index + 1, length: h.length, fromState, close,
+  };
+}
+
+/**
+ * Was this one step back from our entry? A new address after # (a link, or one typed) adds an
+ * entry and pops too. Without the Navigation API that one is told by its empty state where the
+ * page's own entry has one, and else by the longer history.
+ */
+function isOneBack(w, event, was) {
+  const at = navIndex(w);
+  if (at != null && was.index != null) return at === was.index - 1;
+  return event.state != null || !(was.fromState || w.history.length > was.length);
+}
+
 function onPop(event) {
   const w = win();
   if (!w || !own) return;
-  if (event.state?.[KEY] === own.token) return; // still on our entry
+  // Still on our entry; or on one that a sheet opened by this very pop has just put there. (For
+  // an address typed by hand the browser lets React draw between two listeners of one event.)
+  if (w.history.state?.[KEY] === own.token) return;
   const was = own;
   own = null;
-  const at = navIndex(w);
-  // A jump of more than one step (the history menu): not ours to handle.
-  const oneBack = at == null || was.index == null || at === was.index - 1;
+  // A jump of more than one step (the history menu), or a new entry: not ours to handle.
+  const oneBack = isOneBack(w, event, was);
 
   if (afterPop) {
     const fn = afterPop;
@@ -76,7 +107,7 @@ function onPop(event) {
     const { [KEY]: _ours, ...plain } = was.topState || {};
     w.history.replaceState(plain, '', was.topHref);
   }
-  was.close?.();
+  if (was.close?.() === STAYS_OPEN) hold(w, was.id, was.close, was.topState);
 }
 
 function install(w) {
@@ -117,25 +148,18 @@ export const sheetHistory = {
     if (!w) return () => {};
     install(w);
     const h = w.history;
-    if (own?.mode === 'sheet') {
+    const onTop = own && h.state?.[KEY] === own.token;
+    if (onTop && own.mode === 'sheet') {
       // One sheet replaced another (sheetManager, EX-5): same entry.
       own.id = id;
       own.close = close;
-    } else if (own?.mode === 'skip' && h.state?.[KEY] === own.token) {
+    } else if (onTop) {
       // A closed sheet's entry is still on top: use it again.
       own.mode = 'sheet';
       own.id = id;
       own.close = close;
     } else {
-      seq += 1;
-      const token = `${Date.now().toString(36)}-${seq}`;
-      const baseHref = w.location.href;
-      const index = navIndex(w);
-      h.pushState({ ...(h.state || {}), [KEY]: token }, '');
-      own = {
-        id, token, mode: 'sheet', baseHref, topHref: w.location.href, topState: h.state,
-        index: index == null ? null : index + 1, close,
-      };
+      hold(w, id, close);
     }
     return () => {
       if (!own || own.id !== id || own.mode !== 'sheet') return;

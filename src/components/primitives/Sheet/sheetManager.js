@@ -26,9 +26,7 @@ export const sheetManager = {
     const before = current;
     current = { id, close };
     // Story 3.12: Back closes the open sheet first (lib/sheetHistory).
-    const releaseBack = sheetHistory.open(id, () => {
-      if (current?.id === id) current.close();
-    });
+    const releaseBack = sheetHistory.open(id, () => (current?.id === id ? current.close() : undefined));
     if (before && before.id !== id) before.close();
     return () => {
       if (current?.id === id) current = null;
