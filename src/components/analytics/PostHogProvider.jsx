@@ -159,6 +159,8 @@ export function PostHogProvider({ children }) {
         // unredacted, and a log line the page it was written on; the site uses neither.
         advanced_disable_feature_flags: true,
         logs: { beforeSend: () => null },
+        // After a yes taken back PostHog stores nothing more (story 6.2; consent.js deletes the rest).
+        opt_out_persistence_by_default: true,
         // Enable tracing headers to send session ID on requests to backend
         ...(backendDomains.length > 0 && {
           __add_tracing_headers: backendDomains

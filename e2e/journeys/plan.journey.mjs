@@ -44,7 +44,7 @@ const FUNNEL = ['plan_selected', 'checkout_started', 'payment_opened'];
 /** A visitor who said yes to analytics (the journeys' default is no). */
 const consentToAnalytics = (target) => target.addInitScript((at) => {
   try {
-    localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: false, version: 'v1', at }));
+    localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: false, version: 'v2', at }));
   } catch (_) { /* storage blocked */ }
 }, FIXED_NOW_MS);
 

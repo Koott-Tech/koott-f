@@ -37,7 +37,7 @@ async function visit(context, baseURL, { consent = BOTH, overrides = {}, payment
   await context.addInitScript(({ choice, at }) => {
     sessionStorage.setItem('koott_splash_seen', '1');
     // Once only: the test changes the choice itself later on.
-    if (choice && !localStorage.getItem('koott_consent')) localStorage.setItem('koott_consent', JSON.stringify({ ...choice, version: 'v1', at }));
+    if (choice && !localStorage.getItem('koott_consent')) localStorage.setItem('koott_consent', JSON.stringify({ ...choice, version: 'v2', at }));
   }, { choice: consent, at: FIXED_NOW_MS });
   const api = await installMockBackend(context, { appOrigin: baseURL, overrides });
   const checkout = await stubRazorpay(context, { outcome: payment });
@@ -236,7 +236,7 @@ test.describe('no consent, no advertising', () => {
     test(`${name}: a visit, a booking and a payment`, async ({ context, baseURL }) => {
       const { api, vendors, page } = await visit(context, baseURL, { consent });
       await page.goto('/anxiety-treatment?gclid=TestClick1');
-      expect(await page.locator('link[href*="google"], link[href*="facebook"]').count(), 'connection hints').toBe(0);
+      expect(await page.locator('link[href*="google"], link[href*="facebook"], link[href*="youtube"]').count(), 'connection hints').toBe(0);
       await page.goto('/');
       await expect(page.locator('[data-therapist-card]')).toHaveCount(6);
       await book(page);
@@ -244,15 +244,12 @@ test.describe('no consent, no advertising', () => {
       await settle(page);
       expect(vendors.advertising()).toEqual([]);
       expectNotCounted(vendors);
-      // Declined: Google is not contacted at all. Never answered: today's default is analytics yes.
-      if (consent) expect(vendors.log).toEqual([]);
-      else expect(vendors.pageViews().length).toBeGreaterThan(0);
-      expect(vendors.log.filter((r) => r.path === '/gtag/js' && r.params.id !== 'G-TEST000000')).toEqual([]);
-      expect((await cookieNames(context)).filter((n) => /^(_gcl_|_gac_|_fb)/.test(n))).toEqual([]);
+      expect(vendors.log).toEqual([]); // not contacted at all: no answer is no yes (story 6.2)
+      expect((await cookieNames(context)).filter((n) => /^(_ga|_gcl_|_gac_|_fb)/.test(n))).toEqual([]);
       expect(statusReads(api)).toEqual([]);
 
       // Said yes afterwards: the payment already made is not sent.
-      await page.evaluate((c) => localStorage.setItem('koott_consent', JSON.stringify(c)), { ...BOTH, version: 'v1', at: 1 });
+      await page.evaluate((c) => localStorage.setItem('koott_consent', JSON.stringify(c)), { ...BOTH, version: 'v2', at: 1 });
       await page.goto(RESULT);
       await settle(page);
       expectNotCounted(vendors);
@@ -268,7 +265,8 @@ test.describe('no consent, no advertising', () => {
     // The cookie choices, as the settings link opens them.
     await page.evaluate(() => window.dispatchEvent(new Event('koott:consent-settings')));
     const choices = page.getByRole('dialog', { name: 'Cookie choices' });
-    await choices.getByRole('checkbox', { name: /Advertising/ }).uncheck();
+    await choices.getByText('Advertising', { exact: true }).click(); // its label: the site's Checkbox draws the box over the input
+    await expect(choices.getByRole('checkbox', { name: /Advertising/ })).not.toBeChecked();
     await choices.getByRole('button', { name: 'Save choices' }).click();
     await expect(choices).toBeHidden();
     expect((await cookieNames(context)).filter((n) => /^(_gcl_|_fb)/.test(n))).toEqual([]);

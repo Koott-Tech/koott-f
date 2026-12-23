@@ -10,7 +10,7 @@ export const setSwitches = (env) => {
   Object.assign(process.env, env);
 };
 export const storeConsent = (choice) => {
-  if (choice) localStorage.setItem('koott_consent', JSON.stringify({ version: 'v1', at: 1, ...choice }));
+  if (choice) localStorage.setItem('koott_consent', JSON.stringify({ version: 'v2', at: 1, ...choice }));
   else localStorage.removeItem('koott_consent');
 };
 export const BOTH = { analytics: true, advertising: true };

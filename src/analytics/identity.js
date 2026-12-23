@@ -11,14 +11,21 @@
  *              location headers of the network in front of the site, CloudFront's
  *              or Vercel's; no IP address is ever read)
  *
+ * All five are kept only while analytics is accepted (story 6.2): they exist for
+ * measurement. Without that yes they live in this page's memory, for what a booking
+ * or a login tells koott-b, and a reload starts afresh.
+ *
  * Never derived from email or phone. Raw touch values are sent to the backend,
  * which decides the channel itself.
  */
+
+import { getConsent } from './consent';
 
 const AID = 'koott_aid';
 const SID = 'koott_sid';
 const FT = 'koott_ft';
 const ST = 'koott_st';
+const GEO = 'koott_geo';
 const SESSION_MS = 30 * 60 * 1000;
 const YEAR_S = 395 * 24 * 3600;
 const FIRST_TOUCH_MS = 90 * 24 * 3600 * 1000;
@@ -35,10 +42,50 @@ function writeCookie(name, value, maxAgeS) {
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${maxAgeS}; Path=/; SameSite=Lax${secure}`;
 }
-const ls = {
-  get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* private mode */ } },
+
+/* ── Where they are kept: on the device once analytics is accepted, else in memory ── */
+
+const COOKIE_AGE_S = { [AID]: YEAR_S, [SID]: SESSION_MS / 1000 };
+const NAMES = [AID, SID, FT, ST, GEO];
+const box = (name) => (name === GEO ? sessionStorage : localStorage);
+
+const device = {
+  get(name) {
+    if (COOKIE_AGE_S[name]) return readCookie(name);
+    try { return JSON.parse(box(name).getItem(name) || 'null'); } catch (_) { return null; }
+  },
+  set(name, value) {
+    if (COOKIE_AGE_S[name]) { writeCookie(name, value, COOKIE_AGE_S[name]); return; }
+    try { box(name).setItem(name, JSON.stringify(value)); } catch (_) { /* private mode */ }
+  },
+  remove(name) {
+    if (COOKIE_AGE_S[name]) { writeCookie(name, '', 0); return; }
+    try { box(name).removeItem(name); } catch (_) { /* private mode */ }
+  },
 };
+
+const held = new Map(); // name → { value, until }: this page load only
+const memory = {
+  get(name) {
+    const entry = held.get(name);
+    return entry && Date.now() < entry.until ? entry.value : null;
+  },
+  set(name, value) { held.set(name, { value, until: Date.now() + (COOKIE_AGE_S[name] || YEAR_S) * 1000 }); },
+};
+
+const store = () => (getConsent()?.analytics ? device : memory);
+
+/** Analytics was accepted: what this page load held in memory is kept from now on. */
+export function keepIdentity() {
+  // Accepted in another tab first: that visitor id stands, and this tab joins it.
+  if (!device.get(AID)) NAMES.forEach((name) => { const v = memory.get(name); if (v) device.set(name, v); });
+  held.clear();
+}
+
+/** No yes (any more): nothing of it stays on the device. */
+export function forgetIdentity() {
+  NAMES.forEach(device.remove);
+}
 
 /** The landing's raw touch: campaign params + referrer origin (never a full referrer URL). */
 function readTouch() {
@@ -61,25 +108,27 @@ const sameCampaign = (a = {}, b = {}) => ['utm_source', 'utm_campaign', 'gclid',
  * attribution, rolling the session when it expired or a new campaign arrived.
  */
 export function resolveIdentity() {
-  let anonymousId = readCookie(AID);
-  if (!anonymousId) anonymousId = uuid();
-  writeCookie(AID, anonymousId, YEAR_S);
+  const kept = store();
+  if (kept === memory) forgetIdentity(); // what the old silent default left behind
+
+  const anonymousId = kept.get(AID) || uuid();
+  kept.set(AID, anonymousId);
 
   const touchNow = readTouch();
-  let sessionId = readCookie(SID);
-  let st = ls.get(ST);
+  let sessionId = kept.get(SID);
+  let st = kept.get(ST);
   const newCampaign = isCampaign(touchNow) && !sameCampaign(touchNow, st?.touch);
   if (!sessionId || !st || st.sid !== sessionId || newCampaign) {
     sessionId = uuid();
     st = { sid: sessionId, touch: touchNow, landingPath: window.location.pathname, at: Date.now() };
-    ls.set(ST, st);
+    kept.set(ST, st);
   }
-  writeCookie(SID, sessionId, SESSION_MS / 1000);
+  kept.set(SID, sessionId);
 
-  let ft = ls.get(FT);
+  let ft = kept.get(FT);
   if (!ft || Date.now() - (ft.at || 0) > FIRST_TOUCH_MS) {
     ft = { touch: st.touch, at: Date.now() };
-    ls.set(FT, ft);
+    kept.set(FT, ft);
   }
   return { anonymousId, sessionId, touch: st.touch, first: ft.touch, landingPath: st.landingPath };
 }
@@ -90,14 +139,15 @@ export function resolveIdentity() {
  * address no longer has them (story 6.1, google.js).
  */
 export function sessionClickIds() {
-  const touch = ls.get(ST)?.touch || {};
+  const touch = store().get(ST)?.touch || {};
   return Object.fromEntries(['gclid', 'gbraid', 'wbraid'].filter((k) => touch[k]).map((k) => [k, String(touch[k])]));
 }
 
 /** Keep the session alive on activity without re-reading attribution. */
 export function extendSession() {
-  const sid = readCookie(SID);
-  if (sid) writeCookie(SID, sid, SESSION_MS / 1000);
+  const kept = store();
+  const sid = kept.get(SID);
+  if (sid) kept.set(SID, sid);
 }
 
 /** Meta and GA browser ids, only read (never created) — they exist only with consent. */
@@ -113,15 +163,13 @@ export function vendorIds() {
 /** Country (ISO code) and city for this visit, fetched once and kept for the session. */
 let geoPromise = null;
 export function visitGeo() {
-  try {
-    const cached = sessionStorage.getItem('koott_geo');
-    if (cached) return JSON.parse(cached);
-  } catch (_) { /* private mode */ }
+  const known = store().get(GEO);
+  if (known) return known;
   if (!geoPromise) {
     geoPromise = fetch('/api/geo', { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((g) => { if (g) { try { sessionStorage.setItem('koott_geo', JSON.stringify(g)); } catch (_) { /* ignore */ } } return g; })
-      .catch(() => null);
+      .then((g) => { if (g) store().set(GEO, g); })
+      .catch(() => {});
   }
   return null; // available from the next event on
 }

@@ -17,8 +17,8 @@
  * reportPayment(orderId): Google from the browser, Meta's Purchase from koott-b only.
  */
 
-import { resolveIdentity, extendSession, vendorIds, visitGeo } from './identity';
-import { getConsent, onConsent, CONSENT_VERSION } from './consent';
+import { resolveIdentity, extendSession, forgetIdentity, keepIdentity, vendorIds, visitGeo } from './identity';
+import { getConsent, onConsent, setConsent, CONSENT_VERSION } from './consent';
 import { analyticsApi } from '@/lib/api/client';
 import { forwardToMeta } from './meta';
 import { countPayment } from './conversions';
@@ -119,6 +119,7 @@ function schedule() {
 /** Send what's queued. `beacon` on page hide, when fetch may be cut off. */
 export function flush(beacon = false) {
   if (!browser() || !queue.length) return;
+  if (!getConsent()?.analytics) { queue = []; return; } // the yes is gone, here or in another tab
   const events = queue.splice(0, 50);
   const body = JSON.stringify({ context: analyticsContext(), events });
   try {
@@ -137,10 +138,28 @@ export function identifyVisitor(method = 'password') {
   analyticsApi.identify({ context: analyticsContext(), method }).catch(() => {});
 }
 
+/**
+ * The visitor's choice in the banner ('banner', or 'settings' from the footer link):
+ * saved, and recorded with koott-b as proof. A record needs a visitor id; without a yes
+ * to analytics it gets one of its own, which is not kept or used again.
+ */
+export function chooseCookies(choice, source) {
+  const anonymousId = choice.analytics ? analyticsContext().anonymousId : uuid();
+  return setConsent(choice, { anonymousId, report: true, source });
+}
+
 if (browser()) {
   onConsent((c) => {
-    if (c.analytics) { queue.push(...undecided); schedule(); }
+    if (c.analytics) {
+      keepIdentity();
+      queue.push(...undecided);
+      schedule();
+    } else {
+      forgetIdentity();
+      queue = [];
+    }
     undecided = [];
+    identity = null; // read again from where it is kept now
   });
   const hide = () => flush(true);
   window.addEventListener('pagehide', hide);
@@ -149,7 +168,7 @@ if (browser()) {
 
 // The one entry point (story 1.2, CM-19): every other module imports analytics
 // from '@/analytics', never from a file inside it.
-export { CONSENT_VERSION, getConsent, onConsent, openConsentSettings, setConsent } from './consent';
+export { CONSENT_VERSION, SETTINGS_EVENT, getConsent, onConsent, openConsentSettings, setConsent } from './consent';
 export { redactPath, redactUrl } from './redact';
 export { redactPostHogEvent } from './posthogEvents';
 export { googlePage } from './google';

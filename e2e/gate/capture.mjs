@@ -20,7 +20,7 @@ export async function skipSplashAndConsent(target) {
   await target.addInitScript((at) => {
     try {
       sessionStorage.setItem('koott_splash_seen', '1');
-      localStorage.setItem('koott_consent', JSON.stringify({ analytics: false, advertising: false, version: 'v1', at }));
+      localStorage.setItem('koott_consent', JSON.stringify({ analytics: false, advertising: false, version: 'v2', at }));
     } catch (_) { /* storage blocked */ }
   }, FIXED_NOW_MS);
 }

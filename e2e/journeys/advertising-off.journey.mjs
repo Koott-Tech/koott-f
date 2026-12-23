@@ -13,7 +13,7 @@ const VENDOR = /googletagmanager|google-analytics|googleadservices|googlesyndica
 test('no ids set: every cookie accepted, booked and paid, and Google and Meta are never contacted', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL, signedIn: true });
   await page.addInitScript((at) => {
-    localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v1', at }));
+    localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v2', at }));
   }, FIXED_NOW_MS);
 
   await test.step('the pages: no script, no connection hint, and no host of theirs in the policy', async () => {
