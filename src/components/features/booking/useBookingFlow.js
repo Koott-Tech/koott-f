@@ -281,9 +281,10 @@ export function useBookingFlow(slug) {
   // The length and the free starts asked for: the kind's, and a child specialist's plan's own
   // once it is chosen or held (?package=), since her lengths are none of the kinds (story
   // 5.8). koott-b from before that story answers her types with the 50-minute starts it also
-  // answers for the kind, so there is nothing else to ask for then.
+  // answers for the kind, so there is nothing else to ask for then. A held package brings the
+  // length its next session gets, when koott-b sends it (usePayment).
   const childPlan = /^cs_/.test(plan?.package_type || '') ? plan.package_type : null;
-  const { minutes, type } = sessionLength({ package_type: childPlan || kind });
+  const { minutes, type } = sessionLength({ package_type: childPlan || kind, session_minutes: plan?.session_minutes });
   const slotKind = kind && type;
 
   // Free starts for the visible month, keyed by the zone's day.

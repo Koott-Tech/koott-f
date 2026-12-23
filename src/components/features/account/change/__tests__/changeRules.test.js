@@ -250,7 +250,7 @@ describe('what is sent (byte for byte what /dashboard sent)', () => {
   });
 
   test('an older couple package that names no length moves to couple starts', () => {
-    for (const package_type of ['package', 'grouped']) {
+    for (const package_type of ['package', 'grouped', 'package_3']) {
       expect(slotKindOf(session({ package: { package_type }, session_type: 'couple' }))).toBe('couple');
       expect(slotKindOf(session({ package: { package_type }, session_type: 'package' }))).toBe('individual');
     }

@@ -42,9 +42,6 @@ function named(packageType) {
 const ownOf = (session) => named(session?.package?.package_type || session?.package_type)
   || (clean(session?.session_type).includes('couple') ? COUPLE : THERAPY);
 
-/* The packages whose free times koott-b always cuts for 50 minutes, whoever the session is with. */
-const HOURLY = /^(?:individual(?:_package_\d+)?|package_\d+)$/;
-
 /**
  * A session's (or a package's, `{ package_type }`) length and free times, `{ minutes, type }`.
  * The length is the one koott-b sends (`session_minutes`, which may be one staff typed);
@@ -55,8 +52,17 @@ const HOURLY = /^(?:individual(?:_package_\d+)?|package_\d+)$/;
  */
 export function sessionLength(session) {
   const own = ownOf(session);
-  const hourly = HOURLY.test(clean(session?.package?.package_type || session?.package_type));
-  return { minutes: minutesSent(session) ?? own.minutes, type: hourly ? THERAPY.type : own.type };
+  return { minutes: minutesSent(session) ?? own.minutes, type: own.type };
+}
+
+/**
+ * The same for the next session of a package the client holds (a row of GET /clients/packages).
+ * An older package's type does not say that it is a couple's; the length its next session gets,
+ * `session_minutes`, does. koott-b that does not send it: by the package's type alone.
+ */
+export function nextOfPackage(row) {
+  const couple = minutesSent(row) === COUPLE.minutes;
+  return sessionLength({ ...row, session_type: couple ? COUPLE.type : undefined });
 }
 
 /**

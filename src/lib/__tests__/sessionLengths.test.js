@@ -3,14 +3,13 @@
 // The minutes are koott-b's table (utils/sessionMeetDuration); the types asked for are ones
 // koott-b already took before this story, so a client can move her session whichever of the
 // two goes out first.
-import { kindForPackageType, lengthLabel, sessionLength, staffLength, typeInstead } from '../sessionLengths';
+import { kindForPackageType, lengthLabel, nextOfPackage, sessionLength, staffLength, typeInstead } from '../sessionLengths';
 
 // stored package_type, session_type → minutes, the client's type, the staff's (the same where null)
 const TABLE = [
   ['individual', 'individual', 50, 'individual'],
   ['package_3', 'package', 50, 'individual'],
-  // koott-b takes a client's move of this package to 50-minute starts only.
-  ['package_3', 'couple', 80, 'individual', 'couple'],
+  ['package_3', 'couple', 80, 'couple'],
   ['package', 'package', 50, 'individual'],
   ['package', 'couple', 80, 'couple'],
   ['grouped', 'package', 50, 'individual'],
@@ -67,6 +66,16 @@ test.each([
   expect(staffLength({ package: { package_type } }, String(minutes))).toEqual({ minutes, type });
   expect(staffLength({ package: { package_type }, session_minutes: minutes })).toEqual({ minutes, type });
   expect(kindForPackageType(package_type, 'package', minutes)).toBe(type);
+});
+
+// GET /clients/packages: the row says nothing of a couple but by its type or its next session's length.
+test.each([
+  ['package_3', 80, 80, 'couple'], ['package', 80, 80, 'couple'], ['grouped', 80, 80, 'couple'],
+  ['package_3', 50, 50, 'individual'], ['couple_package_3', 80, 80, 'couple'], ['cs_init_child', 90, 90, 'cs_init_child'],
+  ['package_3', undefined, 50, 'individual'], ['couple_package_3', undefined, 80, 'couple'], ['cs_init_child', undefined, 90, 'cs_init_child'],
+])('the next session of a held %s sent with %s minutes', (package_type, session_minutes, minutes, type) => {
+  expect(nextOfPackage({ package: { package_type }, session_minutes })).toEqual({ minutes, type });
+  expect(nextOfPackage({ package_type, session_minutes })).toEqual({ minutes, type });
 });
 
 test('a pack of couple sessions or consultations is asked for by its kind: today koott-b cuts 50 minutes for the pack\'s own name', () => {

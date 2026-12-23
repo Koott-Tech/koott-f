@@ -458,6 +458,20 @@ describe('criterion 5: everyone else as before', () => {
     expect(new Set(kindsAsked())).toEqual(new Set(['couple']));
   });
 
+  // An older package does not say that it is a couple's; the length of its next session does.
+  test.each([
+    ['package_3', 80, ['couple']], ['package', 80, ['couple']], ['grouped', 80, ['couple']],
+    ['package_3', 50, ['individual']], ['package_3', undefined, ['individual']], ['grouped', undefined, []],
+  ])('the next session of a package named %s, %s minutes: the starts of %j', async (type, session_minutes, asked) => {
+    const answer = heldPackage(type);
+    Object.assign(answer.data.clientPackages[0], { session_minutes });
+    clientApi.getClientPackages.mockResolvedValue(answer);
+    await open(ASHA, [A3], { search: '?package_id=cp-2' });
+    await screen.findByText('Your Package');
+    await act(async () => {});
+    expect([...new Set(kindsAsked())]).toEqual(asked);
+  });
+
   test('the hourly times asked for before the package was read do not come back over its own', async () => {
     const late = deferred();
     const hourly = availabilityApi.getPsychologistAvailabilityRange.getMockImplementation();

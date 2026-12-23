@@ -39,7 +39,7 @@ import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
 import { chatToBookText, isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
 import { consultationChoice, consultationPackage, consultationTypeOf } from '@/lib/consultations';
-import { sessionLength, typeInstead } from '@/lib/sessionLengths';
+import { nextOfPackage, sessionLength, typeInstead } from '@/lib/sessionLengths';
 import { ymd } from '@/lib/sessionSlots';
 import { Button } from '@/components/primitives/Button';
 // import QuickContactModal from '@/components/features/child-psychologist/QuickContactModal'; // Removed - contact details collected during signup
@@ -420,8 +420,11 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   // when booking a remaining session (the Sessions page sends every "book next session"
   // here with ?package_id=), else the one picked on this page. A bought package's type is
   // on the package inside it (koott-b's GET /clients/packages).
+  // An older one does not say there that it is a couple's: its next session's length does.
+  const nextHeld = isBookingRemaining ? nextOfPackage(clientPackage) : null;
+  const heldPackageType = clientPackage?.package?.package_type || clientPackage?.package_type;
   const slotPackageType = isBookingRemaining
-    ? clientPackage?.package?.package_type || clientPackage?.package_type
+    ? (nextHeld.type === 'couple' ? 'couple' : heldPackageType)
     : selectedPackage?.package_type;
 
   // The session length whose free starts koott-b cuts for a package: `individual`, `couple`,
@@ -1354,7 +1357,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
         if (checkData?.success && Array.isArray(checkData.data) && checkData.data.length > 0) {
           const sessionStart = new Date(`${scheduledDate}T${scheduledTime}`);
           // The whole session has to be free, and an hour at least, as before.
-          const minutes = Math.max(60, sessionLength({ package_type: slotPackageType }).minutes);
+          const minutes = Math.max(60, (nextHeld || sessionLength({ package_type: slotPackageType })).minutes);
           const sessionEnd = new Date(sessionStart.getTime() + minutes * 60 * 1000);
           const hasConflict = checkData.data.some(event => {
             const eventStart = new Date(event.start);

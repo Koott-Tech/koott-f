@@ -31,8 +31,8 @@ const { useBookingFlow } = require('../useBookingFlow');
 const { BookingSummary } = require('../BookingSummary');
 const { ReviewStep } = require('../steps/ReviewStep');
 
-const held = (package_type) => ({
-  id: 'cp-1', psychologist_id: 't-1', total_sessions: 3, remaining_sessions_for_booking: 2,
+const held = (package_type, more) => ({
+  id: 'cp-1', ...more, psychologist_id: 't-1', total_sessions: 3, remaining_sessions_for_booking: 2,
   package: { id: 'k-1', package_type, session_count: 3, price: 6000 },
 });
 
@@ -49,6 +49,21 @@ test.each([
   expect(mockSlots).toHaveBeenCalled();
   mockSlots.mock.calls.forEach((call) => expect(call[3]).toBe(asked));
   expect(result.current.minutes).toBe(minutes);
+});
+
+// `session_minutes`: the length koott-b gives its next session (story 5.8), which alone says
+// that an older package is a couple's. Without it, by the package's type.
+test.each([
+  ['package_3', 80, 'couple', 'couple', 80], ['package', 80, 'couple', 'couple', 80], ['grouped', 80, 'couple', 'couple', 80],
+  ['package_3', 50, 'individual', 'individual', 50], ['cs_fu_1_family', 90, 'individual', 'cs_fu_1_family', 90],
+  ['package_3', undefined, 'individual', 'individual', 50],
+])('a package of %s whose next session is %s minutes: %s, the times of %s', async (type, session_minutes, kind, asked, minutes) => {
+  clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: [held(type, { session_minutes })] } });
+  const { result } = renderHook(() => useBookingFlow('leela'));
+  await act(async () => {});
+  await act(async () => {});
+  expect(new Set(mockSlots.mock.calls.map((call) => call[3]))).toEqual(new Set([asked]));
+  expect([result.current.kind, result.current.minutes]).toEqual([kind, minutes]);
 });
 
 test('the summary and Review say the length they are given', () => {

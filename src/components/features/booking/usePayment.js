@@ -23,6 +23,7 @@ import { isPlanPurchase, planAsBookingPlan, planCoversTherapist, planState } fro
 import { clearDraft } from '@/lib/bookingDraft';
 import { isTakenAnswer, orderRefusal } from '@/lib/orderRefusal';
 import { istBookingValues } from '@/lib/bookingZones';
+import { nextOfPackage } from '@/lib/sessionLengths';
 import { SESSION_LENGTH_LABEL, clientTimeZone } from '@/lib/sessionSlots';
 import { RAZORPAY_THEME_COLOUR } from '@/styles/paymentTheme';
 import { ageFromYear } from '@/components/features/login/AboutYouForm';
@@ -305,9 +306,10 @@ export function usePayment({
         const withTherapist = row.psychologist?.id || row.psychologist_id;
         if (withTherapist && String(withTherapist) !== String(therapist.id)) { setPkgErr('This package is with another therapist.'); return; }
         if (!(Number(row.remaining_sessions_for_booking) > 0)) { setPkgErr('All sessions in this package are already booked.'); return; }
-        const k = readType(row.package || {}).kind;
+        const next = nextOfPackage(row); // an older package's type does not say that it is a couple's
+        const k = next.type === 'couple' ? 'couple' : readType(row.package || {}).kind;
         if (k && SESSION_LENGTH_LABEL[k]) setKind(k);
-        setPlan(row.package);
+        setPlan(row.session_minutes ? { ...row.package, session_minutes: next.minutes } : row.package);
         setPkgMode(row);
         setStep(1);
       })

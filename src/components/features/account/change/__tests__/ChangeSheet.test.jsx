@@ -259,9 +259,10 @@ describe('change date & time', () => {
     ['package_3', 'individual'], ['couple_package_3', 'couple'],
     ['psychiatry_15', 'psychiatry_15'], ['psychiatry_30_package_3', 'psychiatry_30'],
     ['cs_init_child', 'cs_init_child'], ['cs_fu_1_family', 'cs_fu_1_family'],
-  ])('%s: its own free times (%s), and again when the time was taken', async (package_type, asked) => {
+    ['package_3', 'couple', 'couple'],
+  ])('%s: its own free times (%s), and again when the time was taken', async (package_type, asked, session_type = base.session_type) => {
     api.rescheduleSession.mockRejectedValueOnce(apiError({ status: 409, code: 'SLOT_TAKEN', message: 'That time is no longer available for this session. Please pick another slot.' }));
-    await open({ ...base, package: { package_type } }, 'reschedule');
+    await open({ ...base, session_type, package: { package_type } }, 'reschedule');
     await pickFriday();
     const reads = mockSlots.mock.calls.length;
     await press('Reschedule Session');
