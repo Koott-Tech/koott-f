@@ -267,7 +267,7 @@ export default function BookingFlow({ slug }) {
         <ReviewStep
           name={name} photo={photo} role={role} initials={initials}
           onTherapist={() => f.router.push('/book-malayali-psychologists')}
-          kind={kind} plan={plan} planName={planName} pkgMode={pkgMode} slot={slot} tz={tz} zone={zone}
+          kind={kind} minutes={f.minutes} plan={plan} planName={planName} pkgMode={pkgMode} slot={slot} tz={tz} zone={zone}
           sessionPlace={f.sessionPlace} sessionMode={f.sessionMode} clinicAddress={clinicAddress}
           bill={bill} coupon={f.heldCoupon} couponNote={f.couponNote}
           onCoupon={() => { f.setCouponNote(''); f.setCouponOpen(true); }} onRemoveCoupon={f.removeCoupon}
@@ -324,7 +324,7 @@ export default function BookingFlow({ slug }) {
         </div>
         {showAside && (
           <BookingSummary
-            name={name} photo={photo} role={role} kind={kind} slot={slot} tz={tz}
+            name={name} photo={photo} role={role} kind={kind} minutes={f.minutes} slot={slot} tz={tz}
             sessionMode={f.sessionMode} sessionPlace={f.sessionPlace} plan={plan}
           />
         )}

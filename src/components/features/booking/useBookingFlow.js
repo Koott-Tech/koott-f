@@ -25,6 +25,7 @@ import {
   SESSION_LENGTH_LABEL, addDays, dayKey, earliestSlots, fetchSlots, fromYmd,
   isPsychiatristRecord, istToInstant, toTimeOfDay, ymd,
 } from '@/lib/sessionSlots';
+import { freeTimesType, packageMinutes } from '@/lib/sessionLengths';
 import { whatsappUrl } from '@/lib/contact';
 import { goBack, therapistProfileHref } from '@/lib/clientJourney';
 import {
@@ -273,6 +274,11 @@ export function useBookingFlow(slug) {
     return () => { off = true; };
   }, []);
 
+  // The free starts asked for: the kind chosen; for a package already held (?package=),
+  // its own type, since a child specialist's lengths are none of the kinds (story 5.8).
+  const slotKind = packageParam && plan?.package_type ? freeTimesType(plan.package_type) : kind;
+  const minutes = packageMinutes(slotKind) ?? 50;
+
   // Free starts for the visible month, keyed by the zone's day.
   useEffect(() => {
     if (!therapist || !kind) return undefined;
@@ -281,12 +287,12 @@ export function useBookingFlow(slug) {
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     setDaysBusy(true);
     setDaysErr(false);
-    fetchSlots(therapist.id, from, to, kind, tz)
-      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(`${kind}|${tz}`); } })
-      .catch(() => { if (!off) { setOpenDays({}); setDaysKind(`${kind}|${tz}`); setDaysErr(true); } })
+    fetchSlots(therapist.id, from, to, slotKind, tz)
+      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(`${slotKind}|${tz}`); } })
+      .catch(() => { if (!off) { setOpenDays({}); setDaysKind(`${slotKind}|${tz}`); setDaysErr(true); } })
       .finally(() => { if (!off) setDaysBusy(false); });
     return () => { off = true; };
-  }, [therapist, month, kind, tz]);
+  }, [therapist, month, kind, slotKind, tz]);
 
   // The strip: today and the 13 days after it, in the zone.
   useEffect(() => {
@@ -294,12 +300,12 @@ export function useBookingFlow(slug) {
     let off = false;
     setSoonBusy(true);
     setSoonErr(false);
-    fetchSlots(therapist.id, todayKey, addDays(todayKey, 13), kind, tz)
-      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(`${kind}|${tz}`); } })
-      .catch(() => { if (!off) { setSoonMap({}); setSoonKind(`${kind}|${tz}`); setSoonErr(true); } })
+    fetchSlots(therapist.id, todayKey, addDays(todayKey, 13), slotKind, tz)
+      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(`${slotKind}|${tz}`); } })
+      .catch(() => { if (!off) { setSoonMap({}); setSoonKind(`${slotKind}|${tz}`); setSoonErr(true); } })
       .finally(() => { if (!off) setSoonBusy(false); });
     return () => { off = true; };
-  }, [therapist, kind, tz, todayKey, soonReload]);
+  }, [therapist, kind, slotKind, tz, todayKey, soonReload]);
 
   // Other people book too: the free times are re-read every 30 s and when the tab comes
   // back, quietly, so a time someone else just took disappears.
@@ -340,16 +346,16 @@ export function useBookingFlow(slug) {
     let off = false;
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
-    fetchSlots(therapist.id, from, to, kind, tz)
-      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(`${kind}|${tz}`); setLiveChecked((n) => n + 1); } })
+    fetchSlots(therapist.id, from, to, slotKind, tz)
+      .then((map) => { if (!off) { setOpenDays(map); setDaysKind(`${slotKind}|${tz}`); setLiveChecked((n) => n + 1); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!therapist || !kind || !liveTick || soonBusy || paying || confirming || booked) return undefined;
     let off = false;
-    fetchSlots(therapist.id, todayKey, addDays(todayKey, 13), kind, tz)
-      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(`${kind}|${tz}`); setSoonErr(false); } })
+    fetchSlots(therapist.id, todayKey, addDays(todayKey, 13), slotKind, tz)
+      .then((map) => { if (!off) { setSoonMap(map); setSoonKind(`${slotKind}|${tz}`); setSoonErr(false); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -370,7 +376,7 @@ export function useBookingFlow(slug) {
   const name = therapist
     ? (therapist.name || `${therapist.first_name || ''} ${therapist.last_name || ''}`.trim())
     : '';
-  const fetchedFor = `${kind}|${tz}`;
+  const fetchedFor = `${slotKind}|${tz}`;
   const daysStale = daysKind !== fetchedFor;
   const soonStale = soonKind !== fetchedFor;
   const freeOn = (key) => (!soonStale && soonMap[key]) || (!daysStale && openDays[key]) || [];
@@ -623,7 +629,7 @@ export function useBookingFlow(slug) {
     slug, router, leave, user, authLoading, isAuthenticated, logout, signedIn,
     zoneId, tz, todayKey, chooseZone, zoneOpen, setZoneOpen,
     step, setStep, therapist, packages, loadErr, tax, name,
-    kind, typeChoices, chooseKind, isPsychiatrist,
+    kind, minutes, typeChoices, chooseKind, isPsychiatrist,
     month, setMonth, openDays, daysBusy, daysErr, day, showDay, slot,
     stripDays, stripBusy, soonErr, retrySoon: () => setSoonReload((n) => n + 1), freeOn,
     monthOpen, setMonthOpen, collapsed, clearPickedDay, chooseSlot,

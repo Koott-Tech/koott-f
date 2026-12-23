@@ -18,7 +18,7 @@ const NOT_YET = <i>Not chosen yet</i>;
  * header is slid away (html[data-k-header-hidden]), it slides up with it by the
  * header's height (transform only). Presentation only.
  */
-export function BookingSummary({ name, photo, role, kind, slot, tz, sessionMode, sessionPlace, plan }) {
+export function BookingSummary({ name, photo, role, kind, minutes = SESSION_MINUTES[kind] || 50, slot, tz, sessionMode, sessionPlace, plan }) {
   const n = plan ? readType(plan).sessions : 0;
   const how = sessionPlace === 'in_person' ? PLACE_LABEL.in_person : sessionMode ? MODE_LABEL[sessionMode] : null;
   const mark = useRef(null);
@@ -37,7 +37,7 @@ export function BookingSummary({ name, photo, role, kind, slot, tz, sessionMode,
           </div>
           <div className={b.asideRule} />
           <dl className={b.asideRows}>
-            <div className={b.asideRow}><dt>Session</dt><dd>{kind ? `${TYPE_TITLE[kind] || kind} · ${SESSION_MINUTES[kind] || 50} min` : NOT_YET}</dd></div>
+            <div className={b.asideRow}><dt>Session</dt><dd>{kind ? `${TYPE_TITLE[kind] || kind} · ${minutes} min` : NOT_YET}</dd></div>
             <div className={b.asideRow}>
               <dt>Date and time</dt>
               <dd>{slot ? `${dateLabel(slot.startsAt, tz, { weekday: 'short', day: 'numeric', month: 'short' })} · ${timeLabel(slot.startsAt, tz)}` : NOT_YET}</dd>

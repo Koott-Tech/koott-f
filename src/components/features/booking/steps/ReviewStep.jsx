@@ -39,10 +39,9 @@ const Chevron = () => <span className={s.chev}><Icon name="chevron-right" size={
  */
 export function ReviewStep({
   name, photo, role, initials, onTherapist,
-  kind, plan, planName, pkgMode, slot, tz, zone, sessionPlace, sessionMode, clinicAddress,
+  kind, minutes = SESSION_MINUTES[kind] || 50, plan, planName, pkgMode, slot, tz, zone, sessionPlace, sessionMode, clinicAddress,
   bill, coupon, couponNote = '', onCoupon, onRemoveCoupon, onEdit,
 }) {
-  const minutes = SESSION_MINUTES[kind] || 50;
   const sessions = bill.sessions;
   const validity = Number(plan?.validity_days) || 0;
   return (
