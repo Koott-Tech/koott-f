@@ -14,6 +14,8 @@ export default function robots() {
             userAgent: "*",
             allow: "/",
             disallow: PRIVATE,
+            // What AI systems may do with the content: koott.in's own line, word for word.
+            other: { "Content-Signal": "search=yes, ai-input=yes, ai-train=yes" },
           },
           // As koott.in has them (story 8.2). A bot with a block of its own reads no other, so
           // the two that are only slowed down get the private addresses again.
