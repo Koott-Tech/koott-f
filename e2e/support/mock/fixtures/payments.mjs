@@ -11,7 +11,7 @@
 // razorpay-stub.mjs) that calls the success handler with these test-mode ids, or fires
 // payment.failed. The signature is not checked here; koott-b checks it (its own tests).
 
-import { THERAPISTS, byId, psychologistPackages } from './therapists.mjs';
+import { NOT_BOOKABLE, THERAPISTS, byId, hiddenById, isOff, psychologistPackages } from './therapists.mjs';
 import { CLIENT_PROFILE } from './client.mjs';
 import { FIXED_NOW_MS } from '../clock.mjs';
 import { checkCoupon, couponFor } from './coupons.mjs';
@@ -182,6 +182,7 @@ export function createOrder(ctx) {
   const b = ctx.body || {};
   if (b.planSlug || b.planId) return createPlanOrder(ctx, b);
   const t = byId(b.psychologistId);
+  if (t && (hiddenById(t.id) || isOff(t, ctx.state))) return ctx.raw(404, NOT_BOOKABLE);
   if (!t || !b.scheduledDate || !b.scheduledTime) return ctx.raw(400, { success: false, message: 'Missing booking details.' });
   const bookingFor = parseBookingFor(b.bookingFor);
   if (bookingFor.error) return ctx.raw(400, { success: false, message: BOOKING_FOR_MESSAGE, code: 'BOOKING_FOR_INVALID' });

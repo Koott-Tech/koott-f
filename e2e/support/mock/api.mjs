@@ -17,6 +17,7 @@ import {
   psychologistBySlug, psychologistCacheVersion, psychologistDetails, psychologistList, psychologistOrder,
   psychologistPackages, psychologistRange, psychologistSlots, servicePrices,
 } from './fixtures/therapists.mjs';
+import { hiddenAsUnknown, ownTherapist } from './fixtures/ownTherapists.mjs';
 import { assessmentList, betterParentingList, cmsPageBySlug, counsellingList } from './fixtures/pages.mjs';
 import { JOBS, NO_TEAM_JOB, applyToJob, careerBySlug, careerList } from './fixtures/careers.mjs';
 import {
@@ -91,9 +92,9 @@ export const ROUTES = [
   ['GET', '/public/psychologists', (ctx) => psychologistList(ctx.state)],
   ['GET', '/public/psychologists/order', () => psychologistOrder()],
   ['GET', '/public/psychologists/by-slug/:slug', (ctx) => therapistBySlug(ctx)],
-  ['GET', '/public/psychologists/:id/details', (ctx) => psychologistDetails(ctx.params.id) || notFound(ctx)],
-  ['GET', '/public/psychologists/:id/packages', (ctx) => psychologistPackages(ctx.params.id, ctx.state)],
-  ['GET', '/availability/public/psychologist/:id/slots', (ctx) => psychologistSlots(ctx.params.id, ctx.query)],
+  ['GET', '/public/psychologists/:id/details', hiddenAsUnknown((ctx) => psychologistDetails(ctx.params.id) || notFound(ctx))],
+  ['GET', '/public/psychologists/:id/packages', hiddenAsUnknown((ctx) => psychologistPackages(ctx.params.id, ctx.state))],
+  ['GET', '/availability/public/psychologist/:id/slots', hiddenAsUnknown((ctx) => psychologistSlots(ctx.params.id, ctx.query))],
   ['GET', '/availability/psychologist/:id/range', () => psychologistRange()],
   ['GET', '/public/psychologists/cache-version', () => psychologistCacheVersion()],
   ['GET', '/public/reviews', () => curatedReviews()],
@@ -166,6 +167,8 @@ export const ROUTES = [
   ['GET', '/clients/receipts', () => clientReceipts()],
   ['GET', '/clients/receipts/:id/download', (ctx) => downloadReceipt(ctx)],
   ['GET', '/clients/follow-up', () => followUp()],
+  // One of the client's own therapists, shown on the site or not (story 2.4).
+  ['GET', '/clients/therapists/:key', (ctx) => ownTherapist(ctx)],
 
   // Phone sign-in (the login sheet, the booking flow's number check).
   ['POST', '/phone-verification/send', (ctx) => sendCode(ctx)],

@@ -117,6 +117,40 @@ export const THERAPISTS = [
   }),
 ];
 
+/**
+ * People koott-b hides from the public site (story 2.4, psychologists.shown_on_site false), so
+ * in no public answer. Their ids answer only their own clients (fixtures/ownTherapists.mjs).
+ * The first is working; the second is switched off too (is_active false).
+ */
+export const HIDDEN_THERAPISTS = [
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000007',
+    first_name: 'Devika',
+    last_name: 'Raman',
+    designation: 'Counselling Psychologist',
+    experience_years: 8,
+    cover_image_url: '/avatars/kianna-vaccaro.webp',
+    price: 1400,
+    display_order: 7,
+    area_of_expertise: ['anxiety', 'relationships'],
+    description: 'Quiet, steady sessions for people carrying too much at once.',
+  }),
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000008',
+    first_name: 'Nikhil',
+    last_name: 'Das',
+    designation: 'Psychologist',
+    experience_years: 3,
+    cover_image_url: '/avatars/john-clarkson.webp',
+    price: 1100,
+    display_order: 8,
+    area_of_expertise: ['stress-burnout'],
+    description: 'Practical help with work stress.',
+    is_active: false,
+  }),
+];
+export const hiddenById = (id) => HIDDEN_THERAPISTS.find((t) => t.id === id) || null;
+
 /** The slug rule of lib/therapistSlug.js ("Meera Nair" → "meera-nair"). */
 export const slugOf = (t) => `${t.first_name}-${t.last_name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -124,7 +158,18 @@ export const slugOf = (t) => `${t.first_name}-${t.last_name}`.toLowerCase().repl
 export const THERAPIST = THERAPISTS[0];
 export const THERAPIST_SLUG = slugOf(THERAPIST);
 
-export const byId = (id) => THERAPISTS.find((t) => t.id === id) || null;
+export const byId = (id) => THERAPISTS.find((t) => t.id === id) || hiddenById(id);
+
+/**
+ * Shown on the site but switched off (koott-b `bookable: false`, story 2.4): Arjun Varma,
+ * while the `arjunOff` switch is on. Everyone else on the list takes bookings.
+ */
+export const SWITCHED_OFF = THERAPISTS[1];
+export const isOff = (t, state) => t.is_active === false || (t.id === SWITCHED_OFF.id && Boolean(state?.switches?.arjunOff));
+
+/** koott-b's refusals (utils/bookableTherapist.js): a new booking (404), and one from a package already paid for (409). */
+export const NOT_BOOKABLE = { success: false, code: 'THERAPIST_NOT_BOOKABLE', message: 'This therapist is not taking bookings right now. Please choose another therapist, or talk to our team.' };
+export const NO_LONGER_PACKAGE = { success: false, code: 'THERAPIST_NO_LONGER_AVAILABLE', message: 'Your therapist is no longer taking sessions. Please contact our team to move your remaining sessions to another therapist.' };
 
 /**
  * A therapist as staff left them in this mock (fixtures/staffTherapists.mjs: PUT
@@ -137,7 +182,10 @@ export const withStaffEdits = (t, state) => {
 };
 
 /** GET /public/psychologists → data */
-export const psychologistList = (state) => ({ psychologists: THERAPISTS.map((t) => withStaffEdits(t, state)), cache_version: 1 });
+export const psychologistList = (state) => ({
+  psychologists: THERAPISTS.map((t) => ({ ...withStaffEdits(t, state), ...(isOff(t, state) ? { bookable: false } : {}) })),
+  cache_version: 1,
+});
 
 /**
  * GET /public/psychologists/by-slug/:slug → data, or null (404). As koott-b after

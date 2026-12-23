@@ -92,7 +92,7 @@ async function toReviewWithPlan(page, label) {
   await page.getByRole('button', { name: label }).click();
   await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
   await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
-  await expect(page.getByRole('heading', { name: 'Review and pay' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm booking' })).toBeVisible();
 }
 

@@ -22,7 +22,7 @@
 // cancels or moves a session sees the change on the next read. With an empty
 // state they answer exactly the fixed data the screenshot gate captures.
 
-import { THERAPISTS } from './therapists.mjs';
+import { NO_LONGER_PACKAGE, THERAPISTS, byId, isOff } from './therapists.mjs';
 import { FIXED_NOW_MS } from '../clock.mjs';
 
 const [MEERA, ARJUN] = THERAPISTS;
@@ -573,6 +573,7 @@ export const clientPaymentsEveryBadge = () => ({
 export const clientPackages = (state = {}) => ({
   clientPackages: [
     ...(state.planPurchases || []).map((row) => planRowNow(row, state)),
+    ...(state.heldPackages || []), // packages with a hidden therapist (story 2.4)
     ...PACKAGES(),
   ],
 });
@@ -636,7 +637,8 @@ export function bookRemainingSession(ctx) {
     if (!t || (!row.psychologist_id && types.length && !types.includes(t.specialist_category))) return planRefusal(ctx, 'PLAN_NOT_FOR_THERAPIST');
     if (!(row.remaining_sessions_for_booking > 0)) return planRefusal(ctx, 'PLAN_USED_UP');
   }
-  const t = THERAPISTS.find((x) => x.id === therapistId) || MEERA;
+  const t = byId(therapistId) || MEERA;
+  if (isOff(t, ctx.state)) return ctx.raw(409, NO_LONGER_PACKAGE);
   const number = row.total_sessions - row.remaining_sessions_for_booking + 1;
   const sessionRow = {
     ...session({
