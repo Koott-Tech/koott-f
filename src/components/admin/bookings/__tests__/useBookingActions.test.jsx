@@ -176,15 +176,15 @@ describe('mark complete', () => {
     expect(mockAdmin.completeSession.mock.calls.at(-1)[1]).toMatchObject({ client_sex: 'Female', partner_sex: 'Male' });
   });
 
-  test('the report joins the messages, the opening statement and the files; a saved text left alone goes as it came', async () => {
+  test('the report joins the messages, the opening statement and the files; a saved text left alone is not sent', async () => {
     mockAdmin.completeSession.mockResolvedValue({ success: true });
     const { result } = setup();
     const filled = { summary: 'We spoke\n', report: ' Diary' };
-    const form = { ...filled, filled, message_to_operations: ' Book ', client_opening_statement: 'Tired', attachments: [{ filename: 'plan.pdf', url: '/files/plan.pdf' }], completion_date: '2099-01-01' };
+    const form = { ...filled, report: ' Diary 2 ', saved: { filled, keepsLeftOut: true }, message_to_operations: ' Book ', client_opening_statement: 'Tired', attachments: [{ filename: 'plan.pdf', url: '/files/plan.pdf' }], completion_date: '2099-01-01' };
     await act(async () => { await result.current.completeSession(booked, form); });
     expect(mockAdmin.completeSession.mock.calls[0][1]).toEqual({
-      summary: 'We spoke\n', completion_date: '2099-01-01', message_to_operations: 'Book', client_opening_statement: 'Tired',
-      report: ' Diary\n\n--- Message to Operations ---\nBook\n\n--- Client Opening Statement ---\nTired\n\n--- Operation Attachments ---\n- [plan.pdf]: /files/plan.pdf',
+      completion_date: '2099-01-01', message_to_operations: 'Book', client_opening_statement: 'Tired',
+      report: 'Diary 2\n\n--- Message to Operations ---\nBook\n\n--- Client Opening Statement ---\nTired\n\n--- Operation Attachments ---\n- [plan.pdf]: /files/plan.pdf',
     });
   });
 
@@ -195,7 +195,7 @@ describe('mark complete', () => {
     const [title, { duration }] = mockToast.success.mock.calls.at(-1);
     expect(title).toBe('Asha Menon: completed. The client record kept the Location (Person 1) and Gender (Person 2) it already had, not the ones in the form.');
     expect(duration).toBeGreaterThanOrEqual(10000);
-    // This form never shows what is stored, so it doesn't claim to have (`prefilled`).
+    // Only the therapist's form may replace a stored detail (`prefilled`).
     expect(mockAdmin.completeSession.mock.calls[0][1]).not.toHaveProperty('prefilled');
   });
 

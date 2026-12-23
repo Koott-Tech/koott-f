@@ -7,7 +7,7 @@ import { FieldErrorText, FormDrawer } from '@/components/admin/kit';
 import { PageSpinner } from '@/components/admin/kit/pageUi';
 import {
   CLIENT_STATUSES, EMPTY_ANSWERS, INTAKE_QUESTIONS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PERSON_QUESTIONS,
-  STATUS_LABEL, isCoupleSession, peopleAsked, prefillAnswers, savedCompletion, savedFiles, savedHint, shownAs,
+  STATUS_LABEL, isCoupleSession, peopleAsked, savedCompletion, savedHint, shownAs,
 } from '@/lib/sessionCompletionAnswers';
 import { loadBooking } from '../BookingDrawer';
 import { clientName, formatDate, formatTime, therapistName } from '../bookingFormat';
@@ -48,7 +48,7 @@ function TextQuestion({ form, field, about, ...props }) {
 function SessionQuestions({ form, couple, aboutSaved }) {
   return (
     <>
-      <ChoiceQuestion form={form} field="client_status" label={STATUS_LABEL} options={CLIENT_STATUSES} />
+      <ChoiceQuestion form={form} field="client_status" label={STATUS_LABEL} options={CLIENT_STATUSES} about={aboutSaved('client_status')} />
       <FormSection title={couple ? 'Both Clients' : 'Client Details'}>
         {peopleAsked(couple).map(({ prefix, heading }) => (
           <div key={prefix} role={heading ? 'group' : undefined} aria-label={heading ?? undefined} className="flex flex-col gap-3">
@@ -57,9 +57,9 @@ function SessionQuestions({ form, couple, aboutSaved }) {
               {PERSON_QUESTIONS.map(({ name, label, options, placeholder }) => {
                 const field = `${prefix}_${name}`;
                 return options ? (
-                  <ChoiceQuestion key={field} form={form} field={field} label={label} options={options} placeholder={placeholder} />
+                  <ChoiceQuestion key={field} form={form} field={field} label={label} options={options} placeholder={placeholder} about={aboutSaved(field)} />
                 ) : (
-                  <Input key={field} label={label} placeholder={placeholder} autoComplete="off" className="col-span-2" {...form.field(field)} />
+                  <Input key={field} label={label} placeholder={placeholder} autoComplete="off" className="col-span-2" {...aboutSaved(field)} {...form.field(field)} />
                 );
               })}
             </div>
@@ -89,6 +89,7 @@ function SessionQuestions({ form, couple, aboutSaved }) {
  * 5.2). The form reads the session anew when it opens (the list row and the
  * drawer's copy may be older) and is filled in with them, so that none is
  * replaced unseen: until then it shows no boxes, and if that fails it says so.
+ * What was filled in and left alone is not sent (staffCompletion).
  */
 export default function CompleteSessionForm(props) {
   const isOpen = Boolean(props.isOpen);
@@ -98,6 +99,9 @@ export default function CompleteSessionForm(props) {
 }
 
 const NOTHING_SAVED = { filled: {}, files: [] };
+const NOT_LOADED = 'We couldn’t load this session’s saved texts, so none are shown. If it was completed before, close this form and open it again first: saving now could replace them.';
+const ANSWERS_MISSING = 'We couldn’t read this session’s earlier answers, so they are not filled in. What is saved stays if you leave a box empty.';
+const PRIVATE_NOTES_SAVED = 'Private notes are already saved for this session. What you write here is added below them.';
 
 function CompleteForm({ isOpen, booking, onClose, actions }) {
   const [uploading, setUploading] = useState(false);
@@ -110,15 +114,15 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
     let live = true;
     loadBooking(id, true)
       .then((session) => {
-        const data = savedCompletion(session);
-        if (live) setSaved({ filled: prefillAnswers(data, { sessionId: id }), files: savedFiles(data) });
+        if (String(session.id) !== String(id)) throw new Error('The answer is for another session');
+        if (live) setSaved(savedCompletion(session, { couple }));
       })
       .catch(() => live && setSaved({ ...NOTHING_SAVED, failed: true }));
     return () => {
       live = false;
     };
-  }, [isOpen, id]);
-  const { filled, files, failed } = saved ?? NOTHING_SAVED;
+  }, [isOpen, id, couple]);
+  const { filled, files, failed, answersMissing, privateNotes } = saved ?? NOTHING_SAVED;
   const hintId = useId();
   const initialValues = useMemo(
     () => ({
@@ -141,7 +145,7 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
       description={booking ? `${clientName(booking) || 'Session'} · ${formatDate(booking.scheduled_date)} at ${formatTime(booking.scheduled_time)}` : undefined}
       initialValues={initialValues}
       validate={(v) => ({ completion_date: v.completion_date ? null : 'Pick the date the session took place.' })}
-      onSubmit={(values) => actions.completeSession(booking, { ...values, filled })}
+      onSubmit={(values) => actions.completeSession(booking, { ...values, saved })}
       submitLabel="Complete session"
       pendingLabel="Completing…"
       isSubmitDisabled={uploading || !saved}
@@ -162,7 +166,7 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
         return (
           <>
             {summary}
-            {failed ? <Notice>We couldn’t load this session’s saved texts, so none are shown. What is saved stays, and a new text replaces it.</Notice> : null}
+            {failed || answersMissing ? <Notice>{failed ? NOT_LOADED : ANSWERS_MISSING}</Notice> : null}
             <SessionQuestions form={form} couple={couple} aboutSaved={aboutSaved} />
             <Textarea
               label="Visible to client"
@@ -191,6 +195,7 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
             />
             <Textarea
               label="Therapist notes (private)"
+              hint={privateNotes ? PRIVATE_NOTES_SAVED : undefined}
               placeholder="Private clinical observations"
               rows={4}
               {...form.field('summary_notes')}

@@ -3,7 +3,7 @@
 import {
   AGE_GROUPS, AWARENESS_LEVELS, CLIENT_STATUSES, CONCERN_DURATIONS, EMPTY_ANSWERS, INTAKE_QUESTIONS, TRIED_BEFORE,
   PREFILL_FAILED, completionAnswers, completionTexts, detailsKeptNote, isCoupleSession, missingAnswers, ownAnswers, prefillAnswers, prefillNote,
-  prefilledDetails, savedFiles, savedHint, shownAs, withStoredChoice,
+  prefilledDetails, savedCompletion, savedFiles, savedHint, shownAs, staffCompletion, withStoredChoice,
 } from '@/lib/sessionCompletionAnswers';
 
 const INTAKE = {
@@ -141,6 +141,45 @@ describe('a session that was completed before and undone', () => {
       summary: ' We spoke ', report: 'Diary\n\n\n--- Message to Operations ---\nBook', summary_notes: 'mine',
     });
     expect(completionTexts({ summary: ' ', report: ' Diary ', message_to_operations: '' }, { filled })).toEqual({ report: 'Diary' });
+  });
+});
+
+describe('the admin’s form', () => {
+  const FILE = { filename: 'plan.pdf', url: '/files/plan.pdf' };
+  const FILES = '--- Operation Attachments ---\n- [plan.pdf]: /files/plan.pdf';
+  const REPORT = `Diary helps\n\n--- Message to Operations ---\nBook the next one\n\n${FILES}`;
+  const OLD = { id: 's1', client: { first_name: 'Meera' }, summary: 'We spoke ', report: REPORT };
+  const NEW = { ...OLD, client: { ...OLD.client, ...CLIENT }, client_status: 'New', to_operation: 'Book the next one', ...INTAKE, has_private_notes: false };
+  /** What is sent when the form opened on this record and `edits` were made in it. */
+  const sent = (session, edits = {}) => {
+    const saved = savedCompletion(session);
+    const shown = Object.fromEntries(Object.entries(saved.filled).map(([f, v]) => [f, shownAs(f, v)]));
+    return staffCompletion({ ...EMPTY_ANSWERS, attachments: [], summary_notes: '', ...shown, ...edits }, { saved });
+  };
+
+  test('what was filled in and left alone, or emptied, is not sent: a newer one, saved meanwhile, stays', () => {
+    expect(sent(NEW)).toEqual({});
+    expect(sent(NEW, { summary: '', client_location: ' ', condition: '' })).toEqual({});
+    expect(sent({ ...NEW, client: { ...CLIENT, sex: 'female' } })).toEqual({}); // shown as "Female"
+  });
+  test('a change goes alone; koott-b joins the report part by part', () => {
+    expect(sent(NEW, { report: ' Diary and rest ', client_location: 'Thrissur', attachments: [{ filename: 'new.pdf', url: '/files/new.pdf' }] })).toEqual({
+      client_location: 'Thrissur', report: 'Diary and rest\n\n--- Operation Attachments ---\n- [new.pdf]: /files/new.pdf',
+    });
+  });
+  test('the API from before, which blanks the summary and the report it does not get: they go back as they were', () => {
+    expect(sent(OLD)).toEqual({ summary: 'We spoke ', report: REPORT });
+    expect(sent(OLD, { summary: '', report: '', message_to_operations: '' })).toEqual({ summary: 'We spoke ', report: REPORT });
+    expect(sent(OLD, { message_to_operations: 'Call' })).toEqual({
+      summary: 'We spoke ', message_to_operations: 'Call', report: `Diary helps\n\n--- Message to Operations ---\nCall\n\n${FILES}`,
+    });
+    // The columns can be there before the new completion is.
+    expect(sent({ ...OLD, client_status: null, condition: 'Sleep' })).toEqual({ summary: 'We spoke ', report: REPORT });
+  });
+  test('no field for any answer is not the same as an empty one', () => {
+    expect(savedCompletion(OLD).answersMissing).toBe(true);
+    for (const there of [{ ...OLD, to_operation: null }, { ...OLD, client: { location: null } }, NEW]) expect(savedCompletion(there).answersMissing).toBe(false);
+    expect(savedCompletion(NEW).files).toEqual([FILE]);
   });
 });
 

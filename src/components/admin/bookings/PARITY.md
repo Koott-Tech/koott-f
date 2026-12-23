@@ -160,11 +160,13 @@ Changes in the move:
   None is required, and no earlier session's answers are filled in: the pre-fill
   route is the therapist's only. An unanswered question is left out of the request.
 - **Mark complete opens with the session's saved texts** (story 5.2): a session
-  that was completed before and undone still has its summary, messages, opening
-  statement and files. The form reads the session anew when it opens and shows
-  them; saved files have no remove button, as koott-b keeps them. An emptied box
-  says that the saved text stays. If the session can't be read, the form says so
-  and can still be sent. A detail the client's record kept is named in the toast.
+  that was completed before and undone still has its status, answers, summary,
+  messages and files. The form reads the session anew when it opens and shows
+  them, with the client's details; what is left as it was is not sent, so a
+  newer one stays. Saved files have no remove button, as koott-b keeps them. An emptied box
+  says that the saved text stays. Private notes are never shown here: a line says
+  when some are stored, and new ones are added below them. If the session or its
+  answers can't be read, the form says so and can still be sent. A detail the client's record kept is named in the toast.
   After a save without a clear answer the form says that the session may have
   been saved. Enter in Location no longer saves.
 - The drawer's "Loading booking…" title workaround is gone: `DetailDrawer`

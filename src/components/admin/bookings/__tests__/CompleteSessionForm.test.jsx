@@ -25,6 +25,13 @@ import CompleteSessionForm from '../forms/CompleteSessionForm';
 const MEERA = { id: 's1', session_type: 'individual', client: { first_name: 'Meera', last_name: 'Nair' }, scheduled_date: '2027-01-11', scheduled_time: '10:00:00' };
 const DEVAN = { ...MEERA, id: 's2', client: { first_name: 'Devan', last_name: 'Pillai' } };
 const COUPLE = { ...MEERA, id: 's3', session_type: 'couple' };
+const DETAILS = { sex: null, pronouns: null, age: null, age_group: null, location: null, partner_sex: null, partner_age_group: null, partner_location: null };
+/** The session's own record as GET /admin/sessions/:id gives it since story 5.2; `client` adds to the client. */
+const record = ({ client, ...stored } = {}, of = MEERA) => ({
+  ...of, client: { ...of.client, ...DETAILS, ...client }, summary: null, report: null, client_status: null, to_operation: null,
+  condition: null, concern_duration: null, therapy_trigger: null, therapy_awareness: null, tried_therapy_before: null, therapy_hesitation: null,
+  client_opening_statement: null, has_private_notes: false, ...stored,
+});
 
 const ui = (booking, actions, isOpen = true) => (
   <BoardRoot><CompleteSessionForm isOpen={isOpen} booking={booking} onClose={() => {}} actions={actions} /></BoardRoot>
@@ -46,7 +53,7 @@ const save = () => act(async () => { fireEvent.click(screen.getByRole('button', 
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockDetails.mockImplementation(async (id) => ({ success: true, data: { session: { ...MEERA, id } } }));
+  mockDetails.mockImplementation(async (id) => ({ success: true, data: { session: record({ id }) } }));
 });
 
 test('asks the therapist form’s questions, in its order, and nothing for a partner', async () => {
@@ -131,7 +138,7 @@ test('one client’s answers, or a file still uploading, never reach the next cl
 
 describe('a session that was completed before and undone', () => {
   const REPORT = 'Sleep diary helps\n\n--- Message to Operations ---\nBook the next one\n\n--- Client Opening Statement ---\nI am always tired\n\n--- Operation Attachments ---\n- [plan.pdf]: /files/plan.pdf';
-  const STORED = { ...MEERA, summary: 'We spoke about sleep', report: REPORT, condition: 'Trouble sleeping' };
+  const STORED = record({ summary: 'We spoke about sleep', report: REPORT, condition: 'Trouble sleeping' });
   const answer = (session) => mockDetails.mockResolvedValue({ success: true, data: { session } });
 
   test('opens with its saved texts, from the full record and not the list row; files stay, without a remove button', async () => {
@@ -144,18 +151,72 @@ describe('a session that was completed before and undone', () => {
     expect(text('5. Main Concern')).toHaveValue('Trouble sleeping');
     expect(screen.getByText('plan.pdf').closest('li')).toHaveTextContent('Saved');
     expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Client$/ })).toHaveTextContent('Select one'); // the record does not say
+    expect(screen.queryByRole('button', { name: /Client$/ })).toHaveTextContent('Select one'); // none was stored
+    expect(screen.queryByText(/^We couldn’t/)).toBeNull();
     await save();
     const [, sent] = actions.completeSession.mock.calls[0];
     expect(sent.attachments).toEqual([]);
-    expect(sent.filled).toEqual({
+    expect(sent.saved.filled).toEqual({
       summary: 'We spoke about sleep', report: 'Sleep diary helps', message_to_operations: 'Book the next one',
       client_opening_statement: 'I am always tired', condition: 'Trouble sleeping',
     });
   });
 
+  test('and with its status, the client’s details and the note to operations; an emptied one stays stored', async () => {
+    answer(record({
+      client_status: 'Resumed after a pause', to_operation: 'Call on Monday', concern_duration: '3-6 months',
+      client: { sex: 'female', age_group: '25-34', location: 'Kochi', partner_location: 'Thrissur' },
+    }));
+    await setup();
+    expect(choice(/ Client$/)).toHaveTextContent('Resumed after a pause');
+    expect(choice(/Age Group/)).toHaveTextContent('25-34');
+    expect(choice(/Gender/)).toHaveTextContent('Female');
+    expect(choice(/6\. How long/)).toHaveTextContent('3-6 months');
+    expect(text('Location')).toHaveValue('Kochi');
+    expect(text('To Operation')).toHaveValue('Call on Monday');
+    fireEvent.change(text('Location'), { target: { value: '' } });
+    expect(text('Location')).toHaveAccessibleDescription('Left empty, the saved text stays.');
+    await pick(/ Client$/, 'No answer');
+    expect(screen.getAllByText('Left empty, the saved text stays.')).toHaveLength(2);
+  });
+
+  test('a couple: the partner’s details too', async () => {
+    answer(record({ client: { location: 'Kochi', partner_location: 'Thrissur' } }, COUPLE));
+    await setup(COUPLE);
+    expect(within(screen.getByRole('group', { name: 'Person 1' })).getByRole('textbox', { name: 'Location' })).toHaveValue('Kochi');
+    expect(within(screen.getByRole('group', { name: 'Person 2' })).getByRole('textbox', { name: 'Location' })).toHaveValue('Thrissur');
+  });
+
+  test('private notes that are stored: a line at the box says that new ones are added', async () => {
+    answer(record({ has_private_notes: true }));
+    await setup();
+    expect(text('Therapist notes (private)')).toHaveValue('');
+    expect(text('Therapist notes (private)')).toHaveAccessibleDescription('Private notes are already saved for this session. What you write here is added below them.');
+  });
+
+  test('none stored, or an API that does not say: no such line', async () => {
+    const { unmount } = await setup();
+    expect(text('Therapist notes (private)')).not.toHaveAccessibleDescription();
+    unmount();
+    answer(MEERA);
+    await setup();
+    expect(text('Therapist notes (private)')).not.toHaveAccessibleDescription();
+  });
+
+  test('an API without the answers’ fields: it says that they could not be read; the texts are still filled in', async () => {
+    const SAYS = 'We couldn’t read this session’s earlier answers, so they are not filled in. What is saved stays if you leave a box empty.';
+    answer({ ...MEERA, summary: 'We spoke about sleep' });
+    const { unmount } = await setup();
+    expect(screen.getByText(SAYS)).toBeInTheDocument();
+    expect(text('Visible to client')).toHaveValue('We spoke about sleep');
+    unmount();
+    answer({ ...MEERA, condition: null }); // there, and empty: nothing stored
+    await setup();
+    expect(screen.queryByText(SAYS)).toBeNull();
+  });
+
   test('the summary as the therapist’s route stores it', async () => {
-    answer({ ...MEERA, session_summary: 'From the therapist' });
+    answer(record({ session_summary: 'From the therapist' }));
     await setup();
     expect(text('Visible to client')).toHaveValue('From the therapist');
   });
@@ -191,7 +252,7 @@ describe('a session that was completed before and undone', () => {
   test('when it can’t be read, it says that saved texts are not shown, and the session can be completed', async () => {
     mockDetails.mockRejectedValue(new Error('No connection'));
     const { actions } = await setup();
-    expect(screen.getByText('We couldn’t load this session’s saved texts, so none are shown. What is saved stays, and a new text replaces it.')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this session’s saved texts, so none are shown. If it was completed before, close this form and open it again first: saving now could replace them.')).toBeInTheDocument();
     await save();
     expect(actions.completeSession).toHaveBeenCalledTimes(1);
   });

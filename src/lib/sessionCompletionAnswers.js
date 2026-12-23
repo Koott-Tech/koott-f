@@ -13,7 +13,8 @@
  *   completionTexts(values, opts)   summary, report and summary_notes, by the same rules
  *   prefillAnswers(data, opts)      GET …/completion-prefill → the values it can fill in, as
  *                                   they are stored
- *   savedCompletion(session)        the same from a session's own record, for the admin's form
+ *   savedCompletion(session)        what a session's own record has, for the admin's form
+ *   staffCompletion(values, opts)   what the admin's form sends: only what was changed in it
  *   savedFiles(data)                the files this session already has
  *   savedHint(field, …)             the line beside a box about its stored text
  *   shownAs(field, stored)          what the form shows for a stored value
@@ -156,6 +157,7 @@ export function prefillAnswers(data, { couple = false, sessionId } = {}) {
   // client_sex ← client.sex; partner_sex ← client.partner_sex
   for (const field of detailFields(couple)) put(field, client?.[field.replace(/^client_/, '')]);
   if (own) {
+    put('client_status', own.client_status);
     put('summary', own.summary);
     put('report', own.message_to_therapists);
     put('message_to_operations', own.message_to_operations);
@@ -167,23 +169,64 @@ export function prefillAnswers(data, { couple = false, sessionId } = {}) {
   return answers;
 }
 
+const CLIENT_DETAILS = ['sex', 'pronouns', 'age', 'age_group', 'location', 'partner_sex', 'partner_age_group', 'partner_location'];
+
 /**
- * A session's own record (GET /admin/sessions/:id) → what its completion had stored, shaped as
- * the pre-fill's data with `own`. The admin's form has no pre-fill, and is filled in from this.
+ * A session's own record (GET /admin/sessions/:id) → what the admin's form is filled in with;
+ * it has no pre-fill.
+ *   filled          the stored values: this session's own, and the client's details
+ *   files           the files it already has
+ *   report          the whole report as it is stored
+ *   answersMissing  the record has no field for any answer or detail: an API from before story
+ *                   5.2, which is not the same as nothing stored
+ *   privateNotes    private notes are stored; undefined when the record does not say
+ *   keepsLeftOut    a completion keeps what is not sent. An API from before story 5.2 blanks
+ *                   the summary and the report instead. Told by `has_private_notes`, which
+ *                   came with the new completion and is no column that could be there earlier.
  */
-export function savedCompletion(session) {
+export function savedCompletion(session, { couple = false } = {}) {
+  const client = session.client ?? {};
   const { attachments, client_opening_statement, ...messages } = readReport(session.report);
-  return {
+  const data = {
     session_id: session.id,
-    client: null,
+    client,
     previous: null,
     own: {
+      client_status: session.client_status,
       summary: session.summary || session.session_summary, // the therapist's route stores the second
-      ...messages,
+      message_to_therapists: messages.message_to_therapists,
+      message_to_operations: session.to_operation || messages.message_to_operations,
       attachments,
       intake: { ...session, client_opening_statement: session.client_opening_statement || client_opening_statement },
     },
   };
+  return {
+    filled: prefillAnswers(data, { couple, sessionId: session.id }),
+    files: attachments,
+    report: session.report,
+    answersMissing: !['client_status', 'to_operation', ...INTAKE_FIELDS].some((f) => f in session) && !CLIENT_DETAILS.some((f) => f in client),
+    privateNotes: session.has_private_notes,
+    keepsLeftOut: typeof session.has_private_notes === 'boolean',
+  };
+}
+
+const TEXT_FIELDS = ['summary', 'report', 'message_to_operations', 'client_opening_statement'];
+
+/**
+ * What the admin's form sends. A value that was filled in and left alone is left out: koott-b
+ * keeps what it has, so a newer one, saved by someone else while the form was open, stays.
+ * An API that blanks what is left out (not `keepsLeftOut`) gets the stored texts and files back.
+ */
+export function staffCompletion(values, { couple = false, saved = {} } = {}) {
+  const { filled = {}, files = [], report, keepsLeftOut = true } = saved;
+  const changed = Object.fromEntries(Object.entries(values).map(([f, v]) => [f, f in filled && v === shownAs(f, filled[f]) ? '' : v]));
+  const answers = completionAnswers(changed, { couple });
+  if (keepsLeftOut) return { ...completionTexts(changed), ...answers };
+
+  const kept = Object.fromEntries(TEXT_FIELDS.filter((f) => !textOf(changed[f])).map((f) => [f, filled[f]]));
+  const texts = completionTexts({ ...changed, ...kept, attachments: [...files, ...(values.attachments || [])] }, { filled });
+  const reportChanged = values.attachments?.length || TEXT_FIELDS.some((f) => f !== 'summary' && textOf(changed[f]));
+  return { ...texts, ...(!reportChanged && report && { report }), ...answers };
 }
 
 /** The files stored with this session. koott-b keeps them and only adds new ones, so they are not sent again. */
@@ -216,7 +259,7 @@ export function savedHint(field, value, { filled = {}, unseen = {}, required = f
 export function prefilledDetails(data, { typed = new Set() } = {}) {
   const given = data?.client ?? {};
   return Object.fromEntries(
-    ['sex', 'pronouns', 'age', 'age_group', 'location', 'partner_sex', 'partner_age_group', 'partner_location']
+    CLIENT_DETAILS
       .filter((name) => textOf(given[name]))
       .map((name) => [name.startsWith('partner_') ? name : `client_${name}`, given[name]])
       .filter(([field]) => !typed.has(field)),
