@@ -204,7 +204,7 @@ function Details({ r, onDone, onBack, onSend, readAgain }) {
         <Row label="Paid">{inr(r.amount_paid)}{r.payment?.method ? ` · ${r.payment.method}` : ''}{r.payment?.paidAt ? ` · ${when(r.payment.paidAt)}` : ''}</Row>
         <Row label="Razorpay payment">{r.razorpay_payment_id || 'Not paid through Razorpay'}</Row>
         {r.razorpay_refund_id && <Row label="Razorpay refund">{r.razorpay_refund_id}</Row>}
-        {r.amount_refunded != null && !unclear && <Row label="Refunded">{inr(r.amount_refunded)}{r.refunded_at ? ` · ${when(r.refunded_at)}` : ''}</Row>}
+        {r.amount_refunded != null && !unclear && !isSending(r) && r.status !== 'failed' && <Row label="Refunded">{inr(r.amount_refunded)}{r.refunded_at ? ` · ${when(r.refunded_at)}` : ''}</Row>}
         {r.decidedBy && <Row label="Handled by">{r.decidedBy}{r.decision_note ? ` — ${r.decision_note}` : ''}</Row>}
       </div>
       {razorpays && <p className={cx(INFO, 'mt-3')}>Razorpay made this refund, but it does not fit its request. There is nothing to do here: Finance has a task for it.</p>}

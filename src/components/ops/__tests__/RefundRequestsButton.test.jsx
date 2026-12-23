@@ -101,6 +101,13 @@ describe('koott-b of today: none of the new fields', () => {
     expect(button('Look again now')).toBeNull();
   });
 
+  test.each([['failed', 'Failed — try again'], ['processing', 'Sending…']])('an amount left from the try before (%s) never reads as refunded', async (status, badge) => {
+    rows = [{ ...ROW, status, canRefund: status === 'failed', amount_refunded: 1500 }];
+    await openRow();
+    expect(screen.getByText(badge)).toBeInTheDocument();
+    expect(screen.queryByText('Refunded')).toBeNull();
+  });
+
   test('a refund Razorpay refused: why, once, and it can be tried again with what was typed', async () => {
     await openRow();
     type('Note (optional)', 'Half kept');
