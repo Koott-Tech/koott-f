@@ -24,7 +24,7 @@ const NEW = { ...ROW, unclear: false, fixedAmount: null, notSentFrom: null };
 const inHours = (n) => new Date(Date.now() + n * HOUR).toISOString();
 const unclearRow = (more) => ({ ...NEW, status: 'processing', unclear: true, canRefund: false, notSentFrom: inHours(20), ...more });
 const RAZORPAYS = {
-  ...NEW, id: 'x1', source: 'system', requested_by_type: 'razorpay', status: 'processing', canRefund: false, session: null, sessionLive: false,
+  ...NEW, id: 'x1', source: 'system', requested_by_type: 'razorpay', status: 'processing', razorpay_refund_id: 'rfnd_other', canRefund: false, session: null, sessionLive: false,
   clientName: null, clientRef: null, therapistName: null, requestedBy: 'Found automatically', reason: 'For the session of 19 December, 10:00.', amount_suggested: null, amount_refunded: 700,
 };
 
@@ -80,10 +80,23 @@ describe('koott-b of today: none of the new fields', () => {
   });
 
   test('a refund on its way reads as sent, with nothing to press', async () => {
-    rows = [{ ...ROW, status: 'processing', canRefund: false, amount_refunded: 1500 }];
+    rows = [{ ...ROW, status: 'processing', razorpay_refund_id: 'rfnd_example', canRefund: false, amount_refunded: 1500 }];
     await openRow();
     expect(screen.getByText('Refund sent')).toBeInTheDocument();
     expect(screen.getByText(/Razorpay has the refund/)).toBeInTheDocument();
+    nothingToSend();
+    expect(button('Look again now')).toBeNull();
+  });
+
+  test.each([['today', ROW], ['with the new fields', NEW]])('koott-b %s: a refund without Razorpay’s id is still being sent, not sent, with nothing to press', async (_label, row) => {
+    rows = [{ ...row, status: 'processing', canRefund: false }];
+    render(<RefundRequestsButton />);
+    await press(/^Refund requests/);
+    const line = await screen.findByRole('button', { name: /Asha Example/ });
+    expect(within(line).getByText('Sending…')).toBeInTheDocument();
+    await act(async () => { fireEvent.click(line); });
+    expect(screen.getByText('Sending…')).toBeInTheDocument();
+    notSaidSent();
     nothingToSend();
     expect(button('Look again now')).toBeNull();
   });
@@ -168,7 +181,36 @@ describe('a refund that Razorpay gave no clear answer about', () => {
     api.refund.mockImplementation(refuse(409, code, 'Wait.'));
     await sendRefund();
     nothingToSend();
-    expect(button('Read it again')).toBeEnabled();
+    // Nor the next time: only a list that says something else is.
+    for (let i = 0; i < 2; i += 1) {
+      await press('Read it again');
+      nothingToSend();
+    }
+    rows = [unclearRow()];
+    await press('Read it again');
+    saysUnclear();
+    expect(button('Read it again')).toBeNull();
+    expect(api.refund).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['pending', 'failed', 'refunded', 'rejected'])('unclear, and listed as %s: unclear all the same', async (status) => {
+    rows = [unclearRow({ status, canRefund: true, failure_reason: 'low balance' })];
+    render(<RefundRequestsButton />);
+    await press(/^Refund requests/);
+    await press('All');
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Asha Example/ })); });
+    saysUnclear();
+    expect(screen.queryByText(/Last try failed/)).toBeNull();
+    expect(button('Look again now')).toBeEnabled();
+  });
+
+  test('unclear, but read back as open after a press: unclear, not unread', async () => {
+    rows = [NEW];
+    await openRow();
+    api.refund.mockImplementation(refuse(502, 'REFUND_UNKNOWN', 'Koott looks for it.', () => { rows = [unclearRow({ status: 'pending', canRefund: true })]; }));
+    await sendRefund();
+    saysUnclear();
+    expect(button('Read it again')).toBeNull();
   });
 
   test('while an answer is on its way nothing can be pressed or typed over', async () => {
@@ -193,6 +235,23 @@ describe('a refund that Razorpay gave no clear answer about', () => {
     expect(button(/Asha Example/)).toBeNull();
     await act(async () => { come({ requests: [unclearRow()] }); });
     expect(within(button(/Asha Example/)).getByText('No clear answer')).toBeInTheDocument();
+  });
+
+  test('the window closed while the answer is on its way, and opened again: read again before a line can be opened', async () => {
+    await openRow();
+    api.refund.mockImplementation(() => new Promise(() => {}));
+    await sendRefund();
+    let come;
+    api.list.mockImplementation(() => new Promise((resolve) => { come = resolve; }));
+    await press('Close');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await press(/^Refund requests/);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(button(/Asha Example/)).toBeNull();
+    nothingToSend();
+    await act(async () => { come({ requests: [unclearRow()] }); });
+    await act(async () => { fireEvent.click(button(/Asha Example/)); });
+    saysUnclear();
   });
 });
 
@@ -287,6 +346,25 @@ describe("Razorpay's dashboard does not show it", () => {
     await press('Refund');
     await sendRefund('₹1,000');
     expect(api.refund.mock.calls).toEqual([['r1', { amount: 1000, note: undefined }]]);
+  });
+
+  test.each([
+    ['found, and refunded', { status: 'refunded', amount_refunded: 1500 }, true, 'Razorpay has a refund for this. See above how the request stands now.'],
+    ['found, and on its way', { status: 'processing', razorpay_refund_id: 'rfnd_example' }, true, 'Razorpay has a refund for this. See above how the request stands now.'],
+    ['found, but one that does not fit', { status: 'pending', canRefund: true }, true, /^Razorpay has a refund that does not fit this request\./],
+    ['not said, but refunded by now', { status: 'refunded', amount_refunded: 1500 }, undefined, 'See above how the request stands now.'],
+    ['not found, but on its way by now', { status: 'processing', razorpay_refund_id: 'rfnd_example' }, false, 'See above how the request stands now.'],
+  ])('said, but %s: what the list says now, not "Saved."', async (_label, more, found, words) => {
+    rows = [unclearRow({ notSentFrom: inHours(-1) })];
+    await openRow();
+    await press(STEP);
+    type(/Where did you look/, 'Not there.');
+    await press(STEP);
+    api.check.mockImplementation(async () => { change('r1', { unclear: false, notSentFrom: null, ...more }); return { request: rows[0], found }; });
+    await press('Yes, it is not there');
+    expect(screen.getByRole('status')).toHaveTextContent(words);
+    expect(screen.queryByText(/Saved\./)).toBeNull();
+    if (more.status !== 'pending') nothingToSend();
   });
 
   test('too early after all: koott-b’s words, and the note stays', async () => {

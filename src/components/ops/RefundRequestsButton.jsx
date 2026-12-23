@@ -9,7 +9,7 @@
  *
  * Real money, so (story 5.8): after a press that did not clearly succeed the request is read
  * again before anything can be pressed again, and a refund Razorpay gave no clear answer
- * about (`unclear`) never reads as sent. koott-b before 5.8 sends no `unclear`,
+ * about (`unclear`) never reads as sent, nor does one without Razorpay's refund id. koott-b before 5.8 sends no `unclear`,
  * `fixedAmount` or `notSentFrom`: then there is no such state, lock or step.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -36,9 +36,12 @@ const STATUS = {
   rejected: ['Not refunded', 'neutral'],
 };
 
-const OPEN = ['pending', 'failed'];
-/** Razorpay gave no clear answer: the money may or may not be on its way. */
+/** Razorpay gave no clear answer: the money may or may not be on its way, whatever the status says. */
 const isUnclear = (r) => r.unclear === true;
+/** Still to be decided, or to be tried again. */
+const isOpen = (r) => ['pending', 'failed'].includes(r.status) && !isUnclear(r);
+/** With koott-b, but Razorpay has not said yet that it has the refund: it has no refund id. */
+const isSending = (r) => r.status === 'processing' && !isUnclear(r) && !r.razorpay_refund_id;
 /** A refund Razorpay made that fits no request: a row to read, nothing to do in it. */
 const isRazorpays = (r) => r.source === 'system' && r.requested_by_type === 'razorpay';
 const amountOf = (r) => (isRazorpays(r) ? r.amount_refunded : r.amount_suggested);
@@ -48,7 +51,8 @@ const noAnswer = (e) => !e.status || (e.status >= 500 && !e.body?.message);
 const ON_ITS_WAY = ['REFUND_UNKNOWN', 'REFUND_ALREADY_SENT'];
 
 function Badge({ r }) {
-  const [label, color] = isUnclear(r) ? ['No clear answer', 'orange'] : STATUS[r.status] || [r.status, 'neutral'];
+  const [label, color] = isUnclear(r) ? ['No clear answer', 'orange']
+    : isSending(r) ? ['Sending…', 'yellow'] : STATUS[r.status] || [r.status, 'neutral'];
   return <Chip variant="caption" color={color} className="shrink-0">{label}</Chip>;
 }
 
@@ -120,12 +124,13 @@ function Details({ r, onDone, onBack, onSend, readAgain }) {
   const [step, setStep] = useState('view'); // view | confirm | busy
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
-  const [unread, setUnread] = useState(false); // not read since the last press: nothing more to press
+  // Not read since the last press: nothing more to press. { onItsWay }: how the next read is judged.
+  const [unread, setUnread] = useState(null);
   const [seen, setSeen] = useState(null);
   const [chosen, setChosen] = useState('refund'); // refund | reject | manual | cancel_only
   const razorpays = isRazorpays(r);
   const unclear = isUnclear(r);
-  const open = OPEN.includes(r.status) && !razorpays && !unread;
+  const open = isOpen(r) && !razorpays && !unread;
   // A client's cancellation request within 24 h: the session is still booked until decided.
   const asking = r.kind === 'cancel_request' && r.sessionLive;
   const MODES = asking
@@ -140,7 +145,7 @@ function Details({ r, onDone, onBack, onSend, readAgain }) {
   /** The request as it stands now. A refund somewhere on its way that still reads as open is not believed at once. */
   const settle = async (onItsWay = false) => {
     const now = await readAgain(r.id);
-    setUnread(!now || (onItsWay && OPEN.includes(now.status)));
+    setUnread(!now || (onItsWay && isOpen(now)) ? { onItsWay } : null);
     return now;
   };
   const failed = async (e) => {
@@ -154,11 +159,12 @@ function Details({ r, onDone, onBack, onSend, readAgain }) {
     try {
       const { found } = (await refundsApi.check(r.id, body)) || {};
       const now = await settle();
-      if (body.notSent) setInfo('Saved. See above how the request stands now.');
+      if (found === true) {
+        setInfo(now && isOpen(now) ? 'Razorpay has a refund that does not fit this request. It has a line of its own in the list: look at it before you do anything here.'
+          : 'Razorpay has a refund for this. See above how the request stands now.');
+      } else if (body.notSent) setInfo(now && isOpen(now) ? 'Saved. See above how the request stands now.' : 'See above how the request stands now.');
       else if (found === false) setInfo('Razorpay does not show this refund yet. Nothing was changed.');
-      else if (found !== true) setErr('No clear answer came. This refund may or may not have been sent.');
-      else if (now && OPEN.includes(now.status)) setInfo('Razorpay has a refund that does not fit this request. It has a line of its own in the list: look at it before you do anything here.');
-      else setInfo('Razorpay has a refund for this. See above how the request stands now.');
+      else setErr('No clear answer came. This refund may or may not have been sent.');
     } catch (e) { await failed(e); }
     setStep('view');
   };
@@ -202,15 +208,15 @@ function Details({ r, onDone, onBack, onSend, readAgain }) {
         {r.decidedBy && <Row label="Handled by">{r.decidedBy}{r.decision_note ? ` — ${r.decision_note}` : ''}</Row>}
       </div>
       {razorpays && <p className={cx(INFO, 'mt-3')}>Razorpay made this refund, but it does not fit its request. There is nothing to do here: Finance has a task for it.</p>}
-      {r.status === 'failed' && r.failure_reason && !err.includes(r.failure_reason) && <p className={cx(NOTE_ERROR, 'mt-3')}>Last try failed: {r.failure_reason}</p>}
-      {r.status === 'processing' && !unclear && <p className="mt-3 text-body-regular text-text-secondary">Razorpay has the refund. It usually reaches the client in 5–7 working days; this changes to Refunded when Razorpay confirms.</p>}
+      {r.status === 'failed' && !unclear && r.failure_reason && !err.includes(r.failure_reason) && <p className={cx(NOTE_ERROR, 'mt-3')}>Last try failed: {r.failure_reason}</p>}
+      {r.status === 'processing' && !unclear && !isSending(r) && <p className="mt-3 text-body-regular text-text-secondary">Razorpay has the refund. It usually reaches the client in 5–7 working days; this changes to Refunded when Razorpay confirms.</p>}
 
       {info && !unread && <p role="status" className={cx(INFO, 'mt-3')}>{info}</p>}
       {!open && err && <p role="alert" className={cx(NOTE_ERROR, 'mt-3')}>{err}</p>}
       {unread && (
         <div className="mt-3 flex flex-col gap-3">
           <p className="rounded-2lg bg-status-yellow-background p-2 text-body-regular text-status-yellow-text">It is not known how this request stands now. Read it again before you do anything else.</p>
-          <Button className="w-full" disabled={step === 'busy'} onClick={async () => { setStep('busy'); await settle(); setStep('view'); }}>{step === 'busy' ? 'Working…' : 'Read it again'}</Button>
+          <Button className="w-full" disabled={step === 'busy'} onClick={async () => { setStep('busy'); await settle(unread.onItsWay); setStep('view'); }}>{step === 'busy' ? 'Working…' : 'Read it again'}</Button>
         </div>
       )}
       {unclear && !unread && !razorpays && <Unclear r={r} busy={step === 'busy'} check={check} seen={seen} setSeen={setSeen} />}
