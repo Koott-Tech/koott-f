@@ -491,7 +491,7 @@ export default function FinanceSessionsPage() {
       showSuccess('Session deleted', 'Deleted');
       setDeleteTarget(null);
       loadSessions();
-    } catch (e) { showError(e.message || 'Failed to delete', 'Error'); }
+    } catch (e) { showError(e.message || 'Failed to delete', 'Error'); if (e.code === 'SESSION_CHANGED') loadSessions(); }
     finally { setIsDeleting(false); }
   };
 
@@ -504,7 +504,7 @@ export default function FinanceSessionsPage() {
       showSuccess(res.message || 'Session cancelled. The refund is waiting for Operations to approve.', 'Cancelled');
       setCancelTarget(null);
       loadSessions();
-    } catch (e) { showError(e.message || 'Failed to cancel', 'Error'); }
+    } catch (e) { showError(e.message || 'Failed to cancel', 'Error'); if (e.code === 'SESSION_CHANGED') loadSessions(); }
     finally { setIsCancelling(false); }
   };
 

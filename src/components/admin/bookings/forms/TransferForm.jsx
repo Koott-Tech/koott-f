@@ -85,7 +85,8 @@ export default function TransferForm({ isOpen, booking, onClose, actions }) {
       initialValues={initialValues}
       validate={validateTransfer}
       onSubmit={async (values) => {
-        const res = await adminApi.transferSession(booking.id, transferBody(values, booking));
+        const res = await adminApi.transferSession(booking.id, transferBody(values, booking))
+          .catch((error) => { actions.refused?.(booking, error); throw error; });
         if (!res?.success) throw new Error(res?.error || res?.message || 'Transfer failed.');
         return res.data;
       }}

@@ -156,6 +156,20 @@ test('Delete asks for the typed name, then deletes the login', async () => {
   await waitFor(() => expect(screen.queryByText('Asha Menon')).not.toBeInTheDocument());
 });
 
+test('a client with an open refund request is not deleted: koott-b’s words, and the client stays (5.8)', async () => {
+  const message = 'A refund request of this client is still open.';
+  mockApi.deleteUser.mockRejectedValue(Object.assign(new Error(message), { status: 409, code: 'REFUND_OPEN' }));
+  render(<ClientsPage />);
+  await screen.findByText('Asha Menon');
+  fireEvent.click(screen.getByRole('button', { name: /More actions for Asha Menon|Actions for Asha Menon/ }));
+  fireEvent.click(await screen.findByText('Delete'));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Delete this client?' });
+  fireEvent.change(within(dialog).getByLabelText(/Type “Asha Menon” to confirm/), { target: { value: 'asha menon' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Couldn’t delete the client.', { description: message }));
+  expect(screen.getAllByText('Asha Menon').length).toBeGreaterThan(0);
+});
+
 test('Operations get no Delete (the server allows it to admins only)', async () => {
   mockRole = 'operations';
   render(<ClientsPage />);

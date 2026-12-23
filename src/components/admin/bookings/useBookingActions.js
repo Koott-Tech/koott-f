@@ -79,7 +79,8 @@ const therapistIdOf = (b) => b?.psychologist_id || b?.psychologist?.id || null;
  * Opened as form drawers (BookingForms; no Undo, the server can't revert
  * them): markComplete (then completeSession, which has Undo), reschedule,
  * transfer, edit, bookNext, bookNextOfPackage, newBooking, addRecord. openMeet opens the Meet link.
- * Undo errors with a 409 code read as UNDO_CODE_MESSAGES.
+ * Undo errors with a 409 code read as UNDO_CODE_MESSAGES. Every other refusal shows
+ * koott-b's own message; refused(booking, error) reads the list again for SESSION_CHANGED.
  *
  * State: modal { kind, booking } | null (closeModal), confirm { kind:
  * 'refund' | 'delete', booking } with confirmOpen / setConfirmOpen, and
@@ -106,6 +107,16 @@ export default function useBookingActions(options = {}) {
     if (id) clearHistoryCache(id);
     setVersion((v) => v + 1);
   }, []);
+
+  /** A change koott-b refused because somebody else changed the session: what is on screen is old, so it is read again. */
+  const refused = useCallback(
+    (booking, error) => {
+      if (error?.code !== 'SESSION_CHANGED') return;
+      call('onReload');
+      changed(booking?.id);
+    },
+    [call, changed],
+  );
 
   /* ---------------------------------------------------- modal plumbing */
 
@@ -155,9 +166,10 @@ export default function useBookingActions(options = {}) {
     async (booking, by = 'client') => {
       const out = await runNoShow(booking, by === 'therapist' ? 'therapist' : 'client');
       if (out.ok) changed(booking.id);
+      else refused(booking, out.error);
       return out;
     },
-    [runNoShow, changed],
+    [runNoShow, changed, refused],
   );
 
   const runHold = useUndoable(
@@ -174,9 +186,10 @@ export default function useBookingActions(options = {}) {
     async (booking) => {
       const out = await runHold(booking);
       if (out.ok) changed(booking.id);
+      else refused(booking, out.error);
       return out;
     },
-    [runHold, changed],
+    [runHold, changed, refused],
   );
 
   // An edit in the old modal already saved; this only offers Undo for it.
@@ -239,13 +252,13 @@ export default function useBookingActions(options = {}) {
         report: form.report?.trim?.() || '',
         summary_notes: form.summary_notes?.trim?.() || '',
         completion_date: form.completion_date || '',
-      });
+      }).catch((error) => { refused(booking, error); throw error; });
       ensureOk(res, 'Couldn’t complete the session.');
       changed(booking.id);
       closeModal();
       return offerCompleteUndo(booking, res);
     },
-    [canComplete, changed, closeModal, offerCompleteUndo],
+    [canComplete, changed, closeModal, offerCompleteUndo, refused],
   );
 
   const reschedule = useCallback((booking) => openModal('reschedule', booking), [openModal]);
@@ -341,6 +354,7 @@ export default function useBookingActions(options = {}) {
         res = ensureOk(await adminApi.cancelRefundSession(booking.id), 'Couldn’t cancel.');
       } catch (error) {
         toast.error('Couldn’t cancel and refund.', { description: error?.message });
+        refused(booking, error);
         throw error;
       }
       call('onPatch', booking.id, { status: 'cancelled' });
@@ -348,7 +362,7 @@ export default function useBookingActions(options = {}) {
       call('onReload');
       changed(booking.id);
     },
-    [call, changed],
+    [call, changed, refused],
   );
 
   /** Delete (assessment sessions through their own endpoint). Throws on failure. */
@@ -362,13 +376,14 @@ export default function useBookingActions(options = {}) {
         if (!res || res.success !== true) throw new Error(res?.message || 'Couldn’t delete the session.');
       } catch (error) {
         toast.error('Couldn’t delete the booking.', { description: error?.message || error?.error });
+        refused(booking, error);
         throw error;
       }
       call('onRemoved', booking.id);
       toast.success(`${nameOf(booking)}: booking deleted`);
       changed(booking.id);
     },
-    [call, changed],
+    [call, changed, refused],
   );
 
   /* ---------------------------------------------------------- the rest */
@@ -455,6 +470,7 @@ export default function useBookingActions(options = {}) {
     bookNext,
     bookNextOfPackage,
     bookedNext,
+    refused,
     newBooking,
     addRecord,
     created,

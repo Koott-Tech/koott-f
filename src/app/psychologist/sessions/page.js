@@ -271,22 +271,25 @@ export default function PsychologistSessions() {
     setCurrentPage(1);
   }, [searchTerm, dateRange, activeTab]);
 
-  const loadSessions = async () => {
+  /** `quiet`: under an open form, whose text and error have to stay. */
+  const loadSessions = async (quiet = false) => {
     try {
-      setIsLoading(true);
-      setError(null);
+      if (!quiet) { setIsLoading(true); setError(null); }
       // Request a high limit to ensure we get all sessions including pending ones
       const sessionsData = await psychologistApi.getSessions({ limit: 1000 });
       setSessions(sessionsData.data?.sessions || []);
       // Reset to first page when sessions are reloaded
-      setCurrentPage(1);
+      if (!quiet) setCurrentPage(1);
     } catch (err) {
       console.error('Error loading sessions:', err);
-      setError(err.message);
+      if (!quiet) setError(err.message);
     } finally {
       setIsLoading(false);
     }
   };
+
+  /** Somebody else changed the session meanwhile, so the list shows an old one. */
+  const readAgainIfChanged = (err) => { if (err?.code === 'SESSION_CHANGED') loadSessions(true); };
 
   // Removed loadRescheduleNotifications - notifications are only fetched on rescheduling page
 
@@ -296,8 +299,8 @@ export default function PsychologistSessions() {
       await loadSessions(); // Reload sessions
     } catch (err) {
       console.error('Error updating session:', err);
-      setError(err.message);
       showError(`Failed to update session: ${err.message}`, 'Update Error');
+      readAgainIfChanged(err);
     }
   };
 
@@ -333,8 +336,9 @@ export default function PsychologistSessions() {
       await loadSessions();
     } catch (err) {
       console.error('Error completing session:', err);
-      setError(`Failed to finish session: ${err.message}`);
+      // Not setError: it takes the page's place, and with it the form and what was typed in it.
       showError(`Failed to complete session: ${err.message}`, 'Completion Error');
+      readAgainIfChanged(err);
       throw err; // Re-throw to let the modal handle the error
     } finally {
       setCompletingSessions(prev => {
@@ -376,8 +380,8 @@ export default function PsychologistSessions() {
       await loadSessions();
     } catch (err) {
       console.error('Error marking session as no-show:', err);
-      setError(`Failed to mark session as no-show: ${err.message}`);
       showError(`Failed to mark session as no-show: ${err.message}`, 'No-Show Error');
+      readAgainIfChanged(err);
     } finally {
       setMarkingNoShowSessions(prev => {
         const newSet = new Set(prev);

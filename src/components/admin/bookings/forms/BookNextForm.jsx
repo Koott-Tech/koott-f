@@ -68,7 +68,7 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
           scheduled_date: values.date,
           scheduled_time: withSeconds(values.time),
           duration_minutes: lengthToSend(booking, values.duration, starting),
-        });
+        }).catch((error) => { actions.refused?.(booking, error); throw error; });
         if (res && res.success === false) throw new Error(res.message || res.error || 'Couldn’t book the session.');
         return res;
       }}

@@ -70,7 +70,8 @@ export default function RescheduleForm({ isOpen, booking: opened, onClose, actio
       initialValues={initialValues}
       validate={(v) => validateReschedule(v, booking)}
       onSubmit={async (values) => {
-        const res = await adminApi.rescheduleSession(booking.id, rescheduleBody(values, booking));
+        const res = await adminApi.rescheduleSession(booking.id, rescheduleBody(values, booking))
+          .catch((error) => { actions.refused?.(booking, error); throw error; });
         if (!res?.success) throw new Error(res?.message || 'Couldn’t reschedule the session.');
         return res.data;
       }}

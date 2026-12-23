@@ -111,10 +111,10 @@ export default function PsychologistAssessments() {
     }
   }, [user]);
 
-  const loadAssessments = async () => {
+  /** `quiet`: under an open form, whose text has to stay. */
+  const loadAssessments = async (quiet = false) => {
     try {
-      setIsLoading(true);
-      setError(null);
+      if (!quiet) { setIsLoading(true); setError(null); }
       const sessionsData = await psychologistApi.getSessions({ limit: 1000 });
       const allSessions = sessionsData.data?.sessions || [];
 
@@ -202,7 +202,7 @@ export default function PsychologistAssessments() {
       setAssessmentProgress(progressMap);
     } catch (err) {
       console.error('Error loading assessments:', err);
-      setError(err.message);
+      if (!quiet) setError(err.message);
     } finally {
       setIsLoading(false);
     }
@@ -236,8 +236,9 @@ export default function PsychologistAssessments() {
       setSelectedCompleteSession(null);
     } catch (err) {
       console.error('Error completing session:', err);
-      setError(`Failed to complete session: ${err.message}`);
+      // Not setError: it takes the page's place, and with it the form and what was typed in it.
       showError(`Failed to complete session: ${err.message}`, 'Completion Error');
+      if (err?.code === 'SESSION_CHANGED') loadAssessments(true);
       throw err;
     } finally {
       setCompletingSessions(prev => {
