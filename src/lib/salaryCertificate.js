@@ -5,7 +5,7 @@
  * No person is written in this file, or anywhere else in the site: it is public
  * code. The people come only from koott-b (GET /finance/settings/salary-employees,
  * for signed-in finance staff), and a new certificate starts with the person's
- * fields empty (story 5.11). noBuiltInPeople.test.js fails if one is added;
+ * fields empty but for the usual place (story 5.11). noBuiltInPeople.test.js fails if one is added;
  * salaryCertificate.test.js covers the rest.
  */
 import { payoutReceiptDateStr } from '@/lib/payoutReceipt';
@@ -64,7 +64,7 @@ export const createDefaultSalaryCertificateData = () => ({
   salaryDate: payoutReceiptDateStr(),
   salaryPeriod: new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
   employeeName: '',
-  employeeLocation: '',
+  employeeLocation: 'Calicut, India',
   employeeId: '',
   employeeContact: '',
   designation: '',

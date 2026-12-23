@@ -46,7 +46,7 @@ describe('salary certificate helpers', () => {
     ]);
   });
 
-  it('a new certificate starts on today with the person\'s fields empty and every amount 0', () => {
+  it('a new certificate starts on today with the person\'s fields empty but for the usual place, and every amount 0', () => {
     jest.useFakeTimers({ now: new Date('2026-12-05T04:30:00.000Z') });
     try {
       const d = createDefaultSalaryCertificateData();
@@ -57,7 +57,7 @@ describe('salary certificate helpers', () => {
         salaryPeriod: 'Dec 2026',
         employeeName: '',
         employeeId: '',
-        employeeLocation: '',
+        employeeLocation: 'Calicut, India',
         employeeContact: '',
         designation: '',
         recipientEmail: '',

@@ -60,9 +60,10 @@ test('the people are the ones koott-b gives, and choosing one fills the form', a
   await open();
   expect(people()).toEqual(['T-001 — Asha Varma — Care manager', 'T-002 — Biju Nair — Accountant', 'T-004 — Asha Varma — Care manager']);
   expect(screen.queryByText(NO_ONE)).toBeNull();
-  for (const label of ['Employee Name', 'Employee ID', 'Employee Contact', 'Employee Location', 'Designation', 'Email for sending']) {
+  for (const label of ['Employee Name', 'Employee ID', 'Employee Contact', 'Designation', 'Email for sending']) {
     expect(screen.getByLabelText(label)).toHaveValue('');
   }
+  expect(screen.getByLabelText('Employee Location')).toHaveValue('Calicut, India');
   fireEvent.change(screen.getByLabelText('Saved Employee'), { target: { value: 't-001' } });
   expect(screen.getByLabelText('Employee Name')).toHaveValue('Asha Varma');
   expect(screen.getByLabelText('Employee Location')).toHaveValue('Kochi, India');
