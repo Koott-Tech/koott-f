@@ -150,7 +150,8 @@ export function CancelStep({ session, onDone, onLate, onClose }) {
   const h = hoursToStart(session);
   const early = h !== null && h >= CANCEL_WINDOW_HOURS;
   const requested = Boolean(session.cancel_request);
-  const pack = isPackageSession(session);
+  // An older session of a pack may have no group: its package says how many sessions it has.
+  const pack = isPackageSession(session) || Number(session.package?.session_count) > 1;
 
   const cancel = async () => {
     if (step === 'busy') return;

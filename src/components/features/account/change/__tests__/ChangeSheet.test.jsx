@@ -146,6 +146,12 @@ describe('cancel', () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
+  test.each([[3, 'our team decides on the refund'], [1, 'refunded automatically']])('an older session without a group, of a package of %s: %s', async (count, words) => {
+    await open({ ...base, package_id: 'k1', package_group_id: null, package: { package_type: 'package', session_count: count } }, 'cancel');
+    expect(dialog()).toHaveTextContent(words);
+    if (count > 1) expect(dialog()).not.toHaveTextContent(/refunded automatically|it comes back/);
+  });
+
   test('koott-b says WITHIN_24H (the window crossed meanwhile): the late step, "No refund"', async () => {
     api.cancelSession.mockRejectedValue(apiError({ status: 409, code: 'WITHIN_24H', message: "Your session is less than 24 hours away, so it can't be cancelled here and isn't refunded." }));
     await open(base, 'cancel');
