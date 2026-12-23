@@ -13,6 +13,7 @@ import AnalyticsProvider from "@/components/analytics/AnalyticsProvider";
 import ThirdPartyAnalytics from "@/components/analytics/ThirdPartyAnalytics";
 import { jsonLdString } from "@/lib/seo";
 import { loginEntryScript } from "@/lib/loginEntry";
+import { resetLinkScript } from "@/lib/resetLink";
 import { fontVariables } from "@/styles/fonts";
 import { apiOrigin } from "@/lib/api/config";
 
@@ -99,6 +100,9 @@ export default async function RootLayout({ children }) {
        that differ from the server's. */
     <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
+        {/* First of all: the secret in the link of the password email leaves the address
+            before anything can read it (story 5.10, lib/resetLink). */}
+        <script dangerouslySetInnerHTML={{ __html: resetLinkScript() }} />
         {/* A sign-in link (?login=1) opened as the first Koott page in the tab goes
             to the full-page login before anything paints (story 3.4, lib/loginEntry). */}
         <script dangerouslySetInnerHTML={{ __html: loginEntryScript() }} />

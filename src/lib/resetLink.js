@@ -1,0 +1,36 @@
+/**
+ * The link of the "choose a new password" email: /login#reset=<token> (story 5.10).
+ *
+ * Whoever holds the token can set the account's password, so it goes to one place
+ * only, the POST that uses it. `resetLinkScript()` runs first in <head> (app/layout.js):
+ * it takes the token out of the address (path and query stay) before anything else on
+ * the page can read it, and keeps it in a closure. `takeResetToken()` hands it over
+ * once, and nothing of it is left on `window`. Never put it in storage, a cookie, an
+ * address, a log or an event.
+ *
+ * A second link opened in the same tab changes only the fragment and loads nothing, so
+ * the script also listens for that (`popstate` comes before `hashchange`, and before
+ * the listeners of the app and of PostHog, which are added later). It then says
+ * RESET_LINK_EVENT, without the token, and /login asks for it.
+ */
+
+const LOGIN_PATH = '/login'; // lib/loginEntry's; written here so that module can stay as it is
+const TAKE = '__koottTakeResetToken';
+export const RESET_LINK_EVENT = 'koott:reset-link';
+
+/** What a token can look like: letters, digits and the signs a link may carry, of a sane length. */
+const TOKEN = /^[A-Za-z0-9._~+/=-]{16,512}$/;
+
+/** The inline <head> script. An empty, cut or very long token is handed over as ''. */
+export function resetLinkScript() {
+  return `(function(){var t=null,take=function(){var x=t;t=null;try{delete window.${TAKE};}catch(e){}return x;};function read(){try{if(location.pathname!==${JSON.stringify(LOGIN_PATH)})return;var m=/^#reset(?:=([^&]*))?(?:&|$)/.exec(location.hash);if(!m)return;history.replaceState(history.state,'',location.pathname+location.search);var x='';try{x=decodeURIComponent(m[1]||'');}catch(e){}t=${TOKEN}.test(x)?x:'';window.${TAKE}=take;window.dispatchEvent(new Event(${JSON.stringify(RESET_LINK_EVENT)}));}catch(e){}}read();try{window.addEventListener('popstate',read,true);window.addEventListener('hashchange',read,true);}catch(e){}})();`;
+}
+
+/**
+ * The token this page was opened with, once: null when there was none (or it was
+ * taken), '' when the link had one that cannot be right.
+ */
+export function takeResetToken(win = typeof window === 'undefined' ? undefined : window) {
+  const take = win?.[TAKE];
+  return typeof take === 'function' ? take() : null;
+}
