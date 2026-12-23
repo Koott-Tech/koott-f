@@ -70,7 +70,7 @@ const LEELA = { id: 't-leela', name: 'Leela', designation: 'Neuropsychiatrist', 
 const L_INIT = { id: 'pkg-l1', name: 'Initial session — Parent only', package_type: 'cs_init_parent', session_count: 1, price: 2500, is_active: true };
 
 /** The starts koott-b cuts per kind: each length plus the 10-minute break. */
-const CUT = { psychiatry_15: ['10:00 AM', '10:25 AM'], psychiatry_30: ['10:00 AM', '10:40 AM'], individual: ['10:00 AM', '11:00 AM'] };
+const CUT = { psychiatry_15: ['10:00 AM', '10:25 AM'], psychiatry_30: ['10:00 AM', '10:40 AM'], individual: ['10:00 AM', '11:00 AM'], couple: ['10:00 AM', '11:30 AM'] };
 const HOURLY = ['10:00 AM', '11:00 AM', '12:00 PM'];
 
 const deferred = () => { let settle; const promise = new Promise((resolve, reject) => { settle = { resolve, reject }; }); return { promise, ...settle }; };
@@ -393,6 +393,43 @@ describe('criterion 5: everyone else as before', () => {
     await click(bookButton());
     await waitFor(() => expect(clientApi.bookRemainingSession).toHaveBeenCalledWith({ psychologist_id: NIKHIL.id, scheduled_date: TODAY, scheduled_time: '10:25:00', package_id: 'cp-1' }));
     nothingAsked();
+  });
+
+  // Story 5.8: koott-b's answer carries the type on the package itself, not on the purchase.
+  const heldPackage = (package_type) => ({ success: true, data: { clientPackages: [{ id: 'cp-2', total_sessions: 3, remaining_sessions: 2, purchased_at: '2026-12-01', package: { id: 'k-2', package_type, session_count: 3 } }] } });
+
+  test('the next session of a couple package is picked from the couple starts', async () => {
+    clientApi.getClientPackages.mockResolvedValue(heldPackage('couple_package_3'));
+    clientApi.bookRemainingSession.mockResolvedValue({ success: true });
+    await open(ASHA, [A3], { search: '?package_id=cp-2' });
+    await screen.findByText('Your Package');
+    await pickTime('11:30 AM');
+    await click(bookButton());
+    await waitFor(() => expect(clientApi.bookRemainingSession).toHaveBeenCalledWith({ psychologist_id: ASHA.id, scheduled_date: TODAY, scheduled_time: '11:30:00', package_id: 'cp-2' }));
+    expect(new Set(kindsAsked())).toEqual(new Set(['couple']));
+  });
+
+  test('the hourly times asked for before the package was read do not come back over its own', async () => {
+    const late = deferred();
+    const hourly = availabilityApi.getPsychologistAvailabilityRange.getMockImplementation();
+    availabilityApi.getPsychologistAvailabilityRange.mockReturnValue(late.promise);
+    const packages = deferred();
+    clientApi.getClientPackages.mockReturnValue(packages.promise);
+    const opening = open(ASHA, [A3], { search: '?package_id=cp-2' });
+    await waitFor(() => expect(availabilityApi.getPsychologistAvailabilityRange).toHaveBeenCalled());
+    await act(async () => { packages.resolve(heldPackage('package_3')); });
+    await opening;
+    await act(async () => { late.resolve(await hourly()); });
+    expect(screen.getByRole('button', { name: '11:00 AM' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '12:00 PM' })).toBeNull();
+  });
+
+  test('the next session of a child specialist\'s package keeps the hourly times', async () => {
+    clientApi.getClientPackages.mockResolvedValue(heldPackage('cs_fu_1_child'));
+    await open(LEELA, [L_INIT], { search: '?package_id=cp-2' });
+    await screen.findByText('Your Package');
+    expect(await screen.findByRole('button', { name: '12:00 PM' })).toBeTruthy();
+    expect(kindsAsked()).toEqual([]);
   });
 
   test('the order of the options, and their words', async () => {

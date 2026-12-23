@@ -417,8 +417,22 @@ const TherapistProfileContent = ({ slug, packageId }) => {
 
   // The package whose session length the calendar is cut for: the client's own package
   // when booking a remaining session (the Sessions page sends every "book next session"
-  // here with ?package_id=), else the one picked on this page.
-  const slotPackageType = isBookingRemaining ? clientPackage?.package_type : selectedPackage?.package_type;
+  // here with ?package_id=), else the one picked on this page. A bought package's type is
+  // on the package inside it (koott-b's GET /clients/packages).
+  const slotPackageType = isBookingRemaining
+    ? clientPackage?.package?.package_type || clientPackage?.package_type
+    : selectedPackage?.package_type;
+
+  // The session length whose free starts koott-b cuts for a package: `individual`, `couple`
+  // or a consultation's. null: the hourly range, for child-specialist (cs_*) packages and
+  // psychiatrists still on old therapy packages.
+  const slotKindOf = (type) => {
+    const psychiatry = /^psychiatry_(15|30)(_package_\d+)?$/.exec(type || '');
+    if (psychiatry) return `psychiatry_${psychiatry[1]}`;
+    const therapy = /^(individual|couple)(_package_\d+)?$|^package_\d+$/.exec(type || '');
+    if (!therapy || String(selectedDoctor?.designation || '').toLowerCase().includes('psychiatrist')) return null;
+    return therapy[1] || 'individual';
+  };
 
   // Recut the calendar when that package — and so the session length — changes.
   const slotTypeNow = useRef(slotPackageType);
@@ -432,10 +446,13 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   // When called from therapist profile, we pass withSync=true so backend
   // runs a Google Calendar sync for this psychologist before computing availability.
   const fetchPsychologistAvailability = async (psychologistId, baseDate = null) => {
-    // The hourly times can take seconds (a calendar sync). Once a consultation is chosen, an
-    // answer asked for before that must not replace the times cut for its length.
-    const isOutdated = () => slotTypeNow.current !== slotPackageType
-      && /^psychiatry_(15|30)$/.test(slotTypeNow.current || '');
+    // The hourly times can take seconds (a calendar sync). Once a package with its own
+    // length is chosen or read, an answer asked for before that must not replace its times.
+    const kind = slotKindOf(slotPackageType);
+    const isOutdated = () => {
+      const now = slotKindOf(slotTypeNow.current);
+      return now !== null && now !== kind;
+    };
     try {
       setLoadingAvailability(true);
 
@@ -462,18 +479,7 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       // 1 h 20 min, psychiatry 15 / 30 min, 10-min break after each — the same free starts
       // as /book and the server's check. They come back in the range endpoint's IST shape,
       // so the local-time display and the booking conversion below work unchanged.
-      // Child-specialist (cs_*) packages, and psychiatrists still on old therapy packages,
-      // keep the hourly range.
-      const psychiatryMatch = /^psychiatry_(15|30)(_package_\d+)?$/.exec(slotPackageType || '');
-      const isStandard = slotPackageType && (
-        Boolean(psychiatryMatch)
-        || ((/^(individual|couple)(_package_\d+)?$/.test(slotPackageType) || /^package_\d+$/.test(slotPackageType))
-          && !String(selectedDoctor?.designation || '').toLowerCase().includes('psychiatrist'))
-      );
-      if (isStandard) {
-        const kind = psychiatryMatch
-          ? `psychiatry_${psychiatryMatch[1]}`
-          : slotPackageType.startsWith('couple') ? 'couple' : 'individual';
+      if (kind) {
         const res = await slotsApi.answer(psychologistId, { startDate, endDate, type: kind });
         if (!res.ok) throw new Error(`Slots request failed (${res.status})`);
         const json = await res.json();
