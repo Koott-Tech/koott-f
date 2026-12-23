@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminApi } from '@/lib/api/staff';
 import { cx } from '@/lib/board/cx';
+import { freeTimesType } from '@/lib/sessionLengths';
 import { ErrorText, Hint } from './fields';
 import { hhmm } from './formUtils';
 
@@ -41,13 +42,8 @@ function loadFreeTimes({ psychologistId, date, kind, excludeSessionId }, force) 
   return promise;
 }
 
-/** Which free-time grid a session uses (the old AdminFreeTimes' rule). */
-export const kindForPackageType = (packageType, sessionType) => {
-  const t = String(packageType || sessionType || '').toLowerCase();
-  const p = /psychiatry_(15|30)/.exec(t);
-  if (p) return `psychiatry_${p[1]}`;
-  return t.includes('couple') ? 'couple' : 'individual';
-};
+/** Which free-time grid a session uses: the starts of its own length (its package's stored type). */
+export const kindForPackageType = (packageType, sessionType) => freeTimesType(packageType || sessionType);
 
 function TimeChip({ label, selected, onPress }) {
   return (
@@ -76,7 +72,7 @@ function TimeChip({ label, selected, onPress }) {
  *
  * Free starts come from GET /admin/psychologists/:id/availability: working
  * hours cut by the session's length (individual 50 min, couple 1 h 20 min,
- * psychiatry 15 / 30 min) with a 10-minute break, minus every session and
+ * others in lib/sessionLengths) with a 10-minute break, minus every session and
  * hold. excludeSessionId counts the session being moved as free.
  *
  * Unlike AdminFreeTimes it doesn't poll every 30 s (the admin API is rate

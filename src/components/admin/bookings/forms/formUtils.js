@@ -4,6 +4,8 @@
  * 'HH:MM' (24 h, IST, as the server and the free-times list use them).
  */
 
+import { packageMinutes } from '@/lib/sessionLengths';
+
 const pad = (n) => String(n).padStart(2, '0');
 
 /** A Date (local calendar day) → 'YYYY-MM-DD'. */
@@ -96,30 +98,34 @@ export function longDate(value) {
 
 /**
  * A session's length for the reschedule form: its own start/end window,
- * else 80 for couple sessions, else 50 (the old reschedule modal's rule).
+ * else the length its package sells, else 80 for couple sessions, else 50.
  */
 export function rescheduleDuration(session) {
   if (session?.start_time && session?.end_time) {
     const d = Math.round((new Date(session.end_time).getTime() - new Date(session.start_time).getTime()) / 60000);
     if (Number.isFinite(d) && d > 0 && d <= 600) return d;
   }
-  const t = String(session?.session_type || session?.package?.package_type || '').toLowerCase();
-  return t.includes('couple') ? 80 : 50;
+  return packageMinutes(session?.package?.package_type)
+    ?? (String(session?.session_type || '').toLowerCase().includes('couple') ? 80 : 50);
 }
 
-/** The transfer form's starting duration (the old transfer modal's rule). */
+/** The transfer form's starting duration: the session's own length, as koott-b puts it in the calendar. */
 export function transferDuration(session) {
   if (!session) return 50;
   if (session.start_time && session.end_time) {
     return Math.round((new Date(session.end_time) - new Date(session.start_time)) / 60000) || 50;
   }
+  const own = packageMinutes(session.package?.package_type);
+  if (own) return own;
   if (session.session_type === 'couple') return 80;
   if (session.session_type === 'assessment' || session.session_type === 'discovery') return 30;
   return 50;
 }
 
-/** The book-next form's starting duration, from the session type. */
+/** The book-next form's starting duration: the package's own length, else from the session type. */
 export function bookNextDuration(session) {
+  const own = packageMinutes(session?.package?.package_type);
+  if (own) return own;
   const type = String(session?.session_type || '').toLowerCase();
   if (type === 'couple') return 80;
   if (type === 'assessment' || type === 'discovery') return 30;

@@ -6,7 +6,7 @@
  *
  * Free starts come from GET /admin/psychologists/:id/availability (utils/sessionSlots
  * on the server): the therapist's working hours cut by this session's length
- * (individual 50 min, couple 1 h 20 min, psychiatry 15 / 30 min) with a 10-min break,
+ * (lib/sessionLengths: individual 50 min, couple 1 h 20 min, …) with a 10-min break,
  * minus every session, assessment and live checkout hold — the same list clients
  * book from. `excludeSessionId` counts the session being moved as free.
  *
@@ -19,6 +19,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminApi } from '@/lib/api/staff';
+import { freeTimesType } from '@/lib/sessionLengths';
 
 const to24 = (label) => {
   const m = String(label || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
@@ -28,12 +29,8 @@ const to24 = (label) => {
   return `${String(h).padStart(2, '0')}:${m[2]}`;
 };
 
-export const kindForPackageType = (packageType, sessionType) => {
-  const t = String(packageType || sessionType || '').toLowerCase();
-  const p = /psychiatry_(15|30)/.exec(t);
-  if (p) return `psychiatry_${p[1]}`;
-  return t.includes('couple') ? 'couple' : 'individual';
-};
+/** The free starts of the session's own length (its package's stored type). */
+export const kindForPackageType = (packageType, sessionType) => freeTimesType(packageType || sessionType);
 
 export default function AdminFreeTimes({
   psychologistId, date, kind = 'individual', excludeSessionId = null,

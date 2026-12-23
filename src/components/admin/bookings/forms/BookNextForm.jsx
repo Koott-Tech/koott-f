@@ -12,6 +12,15 @@ import { MINUTES_5, bookNextDuration, longDate, one, personName, time12, todayYm
 
 const DURATIONS = [30, 45, 50, 60, 80, 90];
 
+/**
+ * The free times for the next session of a package at the length chosen: the package's own
+ * at its own length; at another one, couple starts from 80 minutes up, else the package's.
+ */
+export function bookNextGrid(session, duration) {
+  const own = kindForPackageType(session?.package?.package_type, session?.session_type);
+  return duration >= 80 && duration !== bookNextDuration(session) ? 'couple' : own;
+}
+
 /** Who and which package a book-next form is for (a booking or a packages-view row). */
 export function bookNextTarget(session) {
   const pkg = session?.package || {};
@@ -79,8 +88,9 @@ export default function BookNextForm({ isOpen, booking, onClose, actions }) {
     >
       {(form) => {
         const duration = Number(form.values.duration);
-        // 80 minutes and longer use the couple grid, else the package's own.
-        const kind = duration >= 80 ? 'couple' : kindForPackageType(target.packageType, booking?.session_type);
+        const kind = bookNextGrid(booking, duration);
+        // A package of 15 or 120 minutes has its own length to choose, beside the usual ones.
+        const durations = [...new Set([...DURATIONS, bookNextDuration(booking)])].sort((a, b) => a - b);
         return (
           <>
             <SummaryCard
@@ -109,7 +119,7 @@ export default function BookNextForm({ isOpen, booking, onClose, actions }) {
                   if (k) form.setValue('duration', String(k));
                 }}
               >
-                {DURATIONS.map((d) => (
+                {durations.map((d) => (
                   <SegmentedControlItem key={d} id={String(d)}>
                     {d}
                   </SegmentedControlItem>

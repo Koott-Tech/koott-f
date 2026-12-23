@@ -5,7 +5,10 @@ import { validateEdit } from '../forms/EditBookingForm';
 import { rescheduleBody, validateReschedule } from '../forms/RescheduleForm';
 import { transferBody, validateTransfer } from '../forms/TransferForm';
 import { bookNextTarget } from '../forms/BookNextForm';
-import { endTime12, joinTime, splitTime, transferDuration, withSeconds } from '../forms/formUtils';
+import { bookNextDuration, endTime12, joinTime, rescheduleDuration, splitTime, transferDuration, withSeconds } from '../forms/formUtils';
+import { bookNextGrid } from '../forms/BookNextForm';
+import { kindForPackageType } from '../forms/FreeTimes';
+import { kindForPackageType as financeKind } from '../../AdminFreeTimes';
 import {
   generatePassword,
   manualInitialValues,
@@ -33,6 +36,39 @@ describe('time helpers', () => {
     expect(transferDuration({ session_type: 'couple' })).toBe(80);
     expect(transferDuration({ session_type: 'discovery' })).toBe(30);
     expect(transferDuration({ start_time: '2026-01-01T10:00:00Z', end_time: '2026-01-01T10:45:00Z' })).toBe(45);
+  });
+
+  // Story 5.8: the length goes to koott-b (the calendar entry), so it is the session's own.
+  test.each([
+    ['psychiatry_15', 15], ['psychiatry_30_package_3', 30], ['couple_package_3', 80],
+    ['cs_init_parent', 60], ['cs_init_child', 90], ['cs_init_family', 120], ['cs_fu_1_family', 90],
+    ['package_3', 50], ['individual', 50],
+  ])('a session of %s is moved, transferred and booked again at %i minutes', (package_type, minutes) => {
+    const session = { session_type: 'package', package: { package_type } };
+    expect([rescheduleDuration(session), transferDuration(session), bookNextDuration(session)]).toEqual([minutes, minutes, minutes]);
+  });
+  test('a session\'s own start and end still come first', () => {
+    const session = { start_time: '2026-01-01T10:00:00Z', end_time: '2026-01-01T10:45:00Z', package: { package_type: 'cs_init_child' } };
+    expect([rescheduleDuration(session), transferDuration(session)]).toEqual([45, 45]);
+  });
+
+  test.each([['the Bookings forms', kindForPackageType], ['the finance window', financeKind]])('%s ask for the free times of the session booked', (_l, kindOf) => {
+    expect(kindOf('cs_init_child', 'individual')).toBe('cs_init_child');
+    expect(kindOf('psychiatry_15_package_3')).toBe('psychiatry_15');
+    expect(kindOf('couple_package_3')).toBe('couple');
+    expect(kindOf(undefined, 'couple')).toBe('couple');
+    expect(kindOf('package_3', 'package')).toBe('individual');
+    expect(kindOf()).toBe('individual');
+  });
+
+  test('the next session of a package: its own free times at its own length, couple times when staff ask for 80 or more', () => {
+    const child = { session_type: 'package', package: { package_type: 'cs_init_child' } };
+    expect(bookNextGrid(child, 90)).toBe('cs_init_child');
+    expect(bookNextGrid(child, 80)).toBe('couple');
+    const parent = { session_type: 'package', package: { package_type: 'cs_init_parent' } };
+    expect(bookNextGrid(parent, 60)).toBe('cs_init_parent');
+    expect(bookNextGrid({ session_type: 'package', package: { package_type: 'couple_package_3' } }, 80)).toBe('couple');
+    expect(bookNextGrid({ session_type: 'package', package: { package_type: 'package_3' } }, 50)).toBe('individual');
   });
 });
 
