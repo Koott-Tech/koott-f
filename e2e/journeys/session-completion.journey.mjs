@@ -2,13 +2,14 @@
 //   - the therapist's Complete Session window: a follow-up opens filled in from the last
 //     session, a first one empty; what is required, a save that fails and one that works;
 //     one client's answers never in another's form; an API without the pre-fill route;
+//     a session that was undone opens with its own texts, and closing asks first;
 //   - the admin's Mark complete: the same questions, none required, nothing pre-filled.
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { signIn } from '../support/mockBackend.mjs';
 import {
-  ANU, DEVAN, MEERA, MEERA_INTAKE, adminOverrides, bookedSessions, prefillOverrides,
+  ANU, DEVAN, MEERA, MEERA_INTAKE, NILA, NILA_OWN, adminOverrides, bookedSessions, prefillOverrides,
 } from '../support/mock/fixtures/sessionCompletion.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
@@ -79,7 +80,7 @@ test('the therapist’s form: filled in for a follow-up, empty for a first sessi
     await expect(text(/To Operation/)).toHaveValue('Please book the next one');
     overrides[`POST /psychologists/sessions/${MEERA.id}/complete`] = (ctx) => ctx.raw(500, { success: false, message: 'Please try again.' });
     await complete.click();
-    await expect(form.getByRole('alert')).toContainText('Everything you typed is still here.');
+    await expect(form.getByRole('alert')).toContainText('may have been saved. Everything you typed is still here.');
     await expect(text(/Main Concern/)).toHaveValue('Sleep is better, work stress');
     overrides[`POST /psychologists/sessions/${MEERA.id}/complete`] = { session: { ...MEERA, status: 'completed' }, details_kept: ['client_age_group'] };
     await complete.dblclick();
@@ -145,8 +146,78 @@ test('the therapist’s form: filled in for a follow-up, empty for a first sessi
   expect(unexpectedMisses(api)).toEqual([]);
 });
 
+test('the therapist’s form for a session that was undone: its own texts, and nothing lost by a stray tap', async ({ page, baseURL }) => {
+  const saves = `POST /psychologists/sessions/${NILA.id}/complete`;
+  const overrides = {
+    'GET /psychologists/sessions': bookedSessions(), ...prefillOverrides(), [saves]: { session: { ...NILA, status: 'completed' }, details_kept: [] },
+  };
+  const { api } = await startJourney(page, { baseURL, overrides });
+  await signIn(page, 'psychologist');
+  await page.goto('/psychologist/sessions');
+  const form = page.getByRole('dialog', { name: 'Complete Session' });
+  const text = (name) => form.getByRole('textbox', { name });
+  const ask = page.getByRole('alertdialog', { name: 'Discard changes?' });
+
+  await test.step('it opens with its own texts and files, not with the previous session’s', async () => {
+    await page.getByRole('row', { name: /Nila/ }).getByRole('button', { name: 'Finish' }).click();
+    await expect(text(/Visible to Client/)).toHaveValue(NILA_OWN.summary);
+    await expect(text(/Message to other therapist/)).toHaveValue(NILA_OWN.message_to_therapists);
+    await expect(text(/To Operation/)).toHaveValue(NILA_OWN.message_to_operations);
+    await expect(text(/Main Concern/)).toHaveValue(NILA_OWN.intake.condition);
+    await expect(form.getByRole('status')).toContainText('This session was completed before');
+    await expect(form.getByText('plan.pdf')).toBeVisible();
+    await expect(form.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
+  });
+
+  await test.step('an emptied text says that the saved one stays', async () => {
+    await text(/Message to other therapist/).fill('');
+    await expect(text(/Message to other therapist/)).toHaveAccessibleDescription('Left empty, the saved text stays.');
+  });
+
+  await test.step('Go Back and the close button ask first; Keep editing keeps all', async () => {
+    for (const button of ['Go Back', 'Close']) {
+      await form.getByRole('button', { name: button }).click();
+      await expect(ask).toBeVisible();
+      await inView(page, ask.getByRole('button', { name: 'Discard' }));
+      await ask.getByRole('button', { name: 'Keep editing' }).click();
+      await expect(ask).toBeHidden();
+    }
+    await expect(text(/Main Concern/)).toHaveValue(NILA_OWN.intake.condition);
+  });
+
+  await test.step('Enter in Location saves nothing, and Complete waits for a file', async () => {
+    await text(/Location/).press('Enter');
+    let uploaded;
+    const late = new Promise((resolve) => { uploaded = resolve; });
+    await page.route('**/psychologists/upload/file', async (route) => {
+      await late;
+      await route.fulfill({ json: { success: true, url: '/api/files/session-attachments/new.pdf', filename: 'new.pdf' }, headers: { 'access-control-allow-origin': new URL(page.url()).origin, 'access-control-allow-credentials': 'true' } });
+    });
+    await form.locator('input[type="file"]').setInputFiles({ name: 'new.pdf', mimeType: 'application/pdf', buffer: Buffer.from('made up') });
+    await expect(form.getByRole('button', { name: 'Uploading…' })).toBeDisabled();
+    uploaded();
+    await expect(form.getByRole('button', { name: 'Remove new.pdf' })).toBeVisible();
+    expect(completes(api, NILA)).toHaveLength(0);
+  });
+
+  await test.step('the emptied text and the saved file are not sent; the rest goes as it came', async () => {
+    await form.getByRole('button', { name: 'Complete Session' }).click();
+    await expect(form).toBeHidden();
+    const { body } = completes(api, NILA)[0];
+    expect(body).toEqual({
+      summary: NILA_OWN.summary, completion_date: '2026-12-08',
+      report: `--- Message to Operations ---\n${NILA_OWN.message_to_operations}\n\n--- Client Opening Statement ---\n${NILA_OWN.intake.client_opening_statement}\n\n--- Operation Attachments ---\n- [new.pdf]: /api/files/session-attachments/new.pdf`,
+      client_sex: 'Female', client_age_group: '18-24', client_location: 'Kannur', ...NILA_OWN.intake, message_to_operations: NILA_OWN.message_to_operations,
+      prefilled: { client_sex: 'Female', client_age_group: '18-24', client_location: 'Kannur' },
+    });
+  });
+  await expectNotKept(page, api, 'exams');
+  expect(unexpectedMisses(api)).toEqual([]);
+});
+
 test('the admin’s form: the same questions, none required', async ({ page, baseURL }) => {
-  const { api } = await startJourney(page, { baseURL, overrides: adminOverrides() });
+  const overrides = adminOverrides();
+  const { api } = await startJourney(page, { baseURL, overrides });
   await signIn(page, 'admin');
   await page.addInitScript((v) => localStorage.setItem('koott.admin.whatsNew.intro', v), WHATS_NEW_VERSION);
 
@@ -178,6 +249,36 @@ test('the admin’s form: the same questions, none required', async ({ page, bas
     await expect(form).toBeHidden();
     expect(completes(api, ANU)[0].body).toMatchObject({ partner_location: 'Thrissur' });
     expect(completes(api, ANU)[0].body).not.toHaveProperty('client_location');
+  });
+
+  await test.step('a session that was undone opens with its saved texts and file; Enter saves nothing', async () => {
+    await open(NILA);
+    await expect(form.getByRole('textbox', { name: 'Visible to client' })).toHaveValue(NILA_OWN.summary);
+    await expect(form.getByRole('textbox', { name: 'Message to other therapists' })).toHaveValue(NILA_OWN.message_to_therapists);
+    await expect(form.getByRole('textbox', { name: 'To Operation' })).toHaveValue(NILA_OWN.message_to_operations);
+    await expect(form.getByRole('listitem').filter({ hasText: 'plan.pdf' })).toContainText('Saved');
+    await form.getByRole('textbox', { name: 'Location' }).fill('Kochi');
+    await form.getByRole('textbox', { name: 'Location' }).press('Enter');
+    await expect(save).toBeEnabled();
+    expect(completes(api, NILA)).toHaveLength(0);
+  });
+
+  await test.step('completed meanwhile: it says so and keeps what was typed', async () => {
+    overrides[`POST /admin/sessions/${NILA.id}/complete`] = (ctx) => ctx.raw(400, { success: false, message: 'Session is already completed' });
+    await save.click();
+    await expect(form.getByRole('alert')).toContainText('This session is already completed, so nothing was saved this time. Everything you typed is still here.');
+    await expect(form.getByRole('textbox', { name: 'Location' })).toHaveValue('Kochi');
+  });
+
+  await test.step('the toast names a detail the client’s record kept', async () => {
+    overrides[`POST /admin/sessions/${NILA.id}/complete`] = { session: { ...NILA, status: 'completed' }, details_kept: ['client_location'] };
+    await save.click();
+    await expect(form).toBeHidden();
+    await expect(page.getByText('Nila Menon: completed. The client record kept the Location it already had, not the one in the form.')).toBeVisible();
+    const { body } = completes(api, NILA).at(-1);
+    expect(body).toMatchObject({ summary: NILA_OWN.summary, client_location: 'Kochi' });
+    expect(body.report).not.toContain('plan.pdf');
+    expect(body).not.toHaveProperty('prefilled');
   });
 
   expect(api.requests.some((r) => r.path.endsWith('/completion-prefill'))).toBe(false); // the therapist's only
