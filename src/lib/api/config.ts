@@ -112,8 +112,9 @@ export function siteCallHeaders(site: BuiltSite | null = null): Record<string, s
   const about = site ?? mainSite();
   if (!about || !internalApiBase()) return {};
   const secret = (process.env.SITE_CALL_SECRET || '').trim();
-  if (secret.length < 32) {
-    throw new Error(`${SITE_SECRET_NAME} is not set, or shorter than 32 characters. With SITE_ADDRESSES and ${INTERNAL_URL_NAME} set, koott-b needs it to know which address a call is for.`);
+  // Visible ASCII only: fetch refuses any other value, and its error, which is logged, repeats it.
+  if (!/^[\x21-\x7e]{32,}$/.test(secret)) {
+    throw new Error(`${SITE_SECRET_NAME} is not set, shorter than 32 characters, or has a space, a line break or a special letter in it. With SITE_ADDRESSES and ${INTERNAL_URL_NAME} set, koott-b needs it to know which address a call is for.`);
   }
   return { [SITE_HEADER]: about.site, [SITE_KEY_HEADER]: secret };
 }

@@ -94,6 +94,16 @@ describe('what koott-b is told on the internal address', () => {
     }
   });
 
+  test('a secret that no header can carry stops the start, and the message does not repeat it', () => {
+    for (const bad of [`${SECRET}\n${SECRET}`, `${SECRET} ${SECRET}`, `${SECRET}\u00e9`]) {
+      process.env.SITE_CALL_SECRET = bad;
+      let said = '';
+      try { siteCallHeaders(PORTAL); } catch (error) { said = error.message; }
+      expect(said).toMatch(/SITE_CALL_SECRET/);
+      expect(said).not.toContain(SECRET);
+    }
+  });
+
   test('a picture: for the address it was asked on, and what the visitor writes is not passed on', async () => {
     await imageAnswer(on('mykoott.test', '/api/images/a/b.png', { 'x-koott-site': MAIN.site, 'x-koott-site-key': 'guess', 'x-forwarded-host': 'www.koott.test' }));
     expect(calls[0].headers).toMatchObject({ 'x-koott-site': PORTAL.site, 'x-koott-site-key': SECRET });
