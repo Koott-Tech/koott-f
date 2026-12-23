@@ -36,9 +36,8 @@ export default defineConfig({
       name: `${s.role}-${width}`,
       testMatch: 'tasks.two-addresses.mjs',
       // Of the journeys tasks.* brings in, only those that are one of the five tasks. The payouts
-      // journey sets its own width, so each project takes the one of its own; the
-      // blog editor's own journey is written for a computer.
-      grep: new RegExp(`Task: |reschedule a session|payouts at ${width}:${width === '1280' ? '|Marketing: a new post and an edit' : ''}`),
+      // journey sets its own width, so each project takes the one of its own.
+      grep: new RegExp(`Task: |reschedule a session|payouts at ${width}:|Marketing: a new post and an edit`),
       use: { baseURL: s.site, viewport },
     }))),
   ],

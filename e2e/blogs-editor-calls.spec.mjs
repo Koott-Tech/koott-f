@@ -53,6 +53,9 @@ async function choose(page, label, option) {
   if ((await control.evaluate((el) => el.tagName)) === 'SELECT') {
     await control.selectOption({ label: option });
   } else {
+    // A list closes when what is around it scrolls: on a phone the settings scroll to the field first.
+    await control.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
     await control.click();
     await page.getByRole('option', { name: option, exact: true }).click();
   }
