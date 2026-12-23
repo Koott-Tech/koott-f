@@ -25,6 +25,7 @@ import { CARD, FIELD, FinancePage, PageSpinner, TABLE, TableScroll } from '@/com
 import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
 import { EmptyState, StatCard } from '@/components/admin/kit';
 import { commissionEdit, paise } from '@/lib/payouts';
+import { childNameOf } from '@/lib/childName';
 
 export default function FinanceSessionsPage() {
   const { showError, showSuccess } = useNotification();
@@ -860,11 +861,11 @@ export default function FinanceSessionsPage() {
                             {normRel(selectedSession.client)?.phone_number || 'Not provided'}
                           </div>
                         </div>
-                        {normRel(selectedSession.client)?.child_name && (
+                        {childNameOf(normRel(selectedSession.client)) && (
                           <div>
                             <p className="text-caption-1-regular font-medium text-text-secondary uppercase tracking-wide mb-1.5">Child Name</p>
                             <div className="bg-background-full border border-separator-border rounded-lg px-3 py-2 text-body-regular text-text-primary">
-                              {normRel(selectedSession.client).child_name}
+                              {childNameOf(normRel(selectedSession.client))}
                             </div>
                           </div>
                         )}

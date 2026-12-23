@@ -1,3 +1,5 @@
+import { childNameOf } from '@/lib/childName';
+
 // Pure helpers for the Bookings page (admin redesign S3.1): labels, chips,
 // dates and the rules for which action a booking allows. Moved here from the
 // old src/app/admin/bookings/page.js, behaviour unchanged unless noted.
@@ -30,8 +32,7 @@ export function packageLabel(pkg) {
 export function clientName(booking) {
   const c = normRel(booking?.client);
   if (!c) return '';
-  if (c.child_name) return String(c.child_name).trim();
-  return `${(c.first_name || '').trim()} ${(c.last_name || '').trim()}`.trim();
+  return childNameOf(c) || `${(c.first_name || '').trim()} ${(c.last_name || '').trim()}`.trim();
 }
 
 export function clientEmail(booking) {

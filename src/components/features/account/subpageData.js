@@ -7,6 +7,7 @@
 
 import { dayOf } from '@/lib/format';
 import { IST } from '@/lib/sessionClock';
+import { childNameOf } from '@/lib/childName';
 
 /* ── dates and times, always in India's zone ─────────────────────────────── */
 
@@ -121,8 +122,6 @@ export const PROFILE_CODES = [
   { id: '+65', label: '🇸🇬 +65' },
 ];
 
-const PLACEHOLDER_NAMES = ['Pending', 'pending', 'Update', 'update'];
-
 /**
  * The stored number split into its code and the rest. "+91…" and a twelve-digit
  * "91…" are India, as today; a "+" number with another of the offered codes keeps
@@ -141,7 +140,7 @@ export function splitPhone(stored) {
 /** The form from a profile, with today's placeholder clean-up (child name "Pending", age 1). */
 export function profileFormOf(profile) {
   const p = profile || {};
-  const childName = p.child_name && !PLACEHOLDER_NAMES.includes(p.child_name) ? p.child_name : '';
+  const childName = childNameOf(p);
   const childAge = p.child_age && p.child_age !== 1 && p.child_age !== null ? String(p.child_age) : '';
   return {
     first_name: p.first_name || '',

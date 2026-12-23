@@ -20,6 +20,7 @@ import { ClientPicker, TherapistPicker } from './pickers';
 import { pickStatus, typePrice } from '@/lib/cancelledPrice';
 import { sessionChanged, sessionChanges, sessionValues, therapistAmountNote } from '@/lib/sessionEdit';
 import ReloadSession from './ReloadSession';
+import { childNameOf } from '@/lib/childName';
 
 export const EDIT_STATUSES = [
   { value: 'booked', label: 'Booked' },
@@ -124,7 +125,7 @@ function EditFields({ form, session }) {
         <Assigned
           label="Client now"
           name={clientName(session)}
-          detail={c?.child_name ? `Child: ${c.child_name}${c.child_age ? ` (${c.child_age}y)` : ''}` : clientEmail(session)}
+          detail={childNameOf(c) ? `Child: ${childNameOf(c)}${c.child_age ? ` (${c.child_age}y)` : ''}` : clientEmail(session)}
           isOpen={pickClient}
           onReassign={() => {
             if (pickClient) form.setValue('client_id', str(clientIdOf(session)));

@@ -11,6 +11,7 @@ import { pickStatus } from '@/lib/cancelledPrice';
 import { COUPLE_PACKAGE_OPTIONS, coupleCountError, pickTypeChoice, typeChoiceOf, typeSessionCount } from '@/lib/coupleType';
 import { sessionChanged, sessionChanges, sessionValues, therapistAmountNote } from '@/lib/sessionEdit';
 import { loadAllPages } from '@/lib/loadAllPages';
+import { childNameOf } from '@/lib/childName';
 
 export default function AdminEditSessionModal({ 
   isOpen, 
@@ -490,9 +491,9 @@ export default function AdminEditSessionModal({
                         return 'Client';
                       })()}
                     </div>
-                    {session.client?.child_name && (
+                    {childNameOf(session.client) && (
                       <div className="text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full inline-block mt-2">
-                        Child: {session.client.child_name} {session.client.child_age ? `(${session.client.child_age}y)` : ''}
+                        Child: {childNameOf(session.client)} {session.client.child_age ? `(${session.client.child_age}y)` : ''}
                       </div>
                     )}
                   </div>

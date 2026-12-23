@@ -28,6 +28,7 @@ import {
   istWeekMondayBounds,
   istYearBounds,
 } from '@/lib/istCalendarDates';
+import { childNameOf } from '@/lib/childName';
 
 // The charts load with recharts only when they are shown (story 14.2, CH-15);
 // each box shows a skeleton at the chart's height meanwhile.
@@ -358,7 +359,7 @@ export default function FinanceDashboard() {
         if (!client) {
           // Try to get from nested structure
           if (session.client_id && typeof session.client_id === 'object') {
-            return session.client_id.child_name || 
+            return childNameOf(session.client_id) || 
                    `${session.client_id.first_name || ''} ${session.client_id.last_name || ''}`.trim() || 
                    'N/A';
           }
@@ -366,9 +367,7 @@ export default function FinanceDashboard() {
         }
         
         // Prefer child_name, then first_name + last_name
-        if (client.child_name && client.child_name.trim() !== '' && client.child_name !== 'null') {
-          return client.child_name.trim();
-        }
+        if (childNameOf(client)) return childNameOf(client);
         const firstName = client.first_name || '';
         const lastName = client.last_name || '';
         const fullName = `${firstName} ${lastName}`.trim();
@@ -415,14 +414,9 @@ export default function FinanceDashboard() {
         const client = session.client || null;
         if (client) {
           // Check child_name first (for child clients)
-          if (client.child_name && 
-              typeof client.child_name === 'string' && 
-              client.child_name.trim() !== '' && 
-              client.child_name.toLowerCase() !== 'null' && 
-              client.child_name.toLowerCase() !== 'pending' &&
-              client.child_name !== 'undefined') {
-            clientName = client.child_name.trim();
-          } 
+          if (childNameOf(client)) {
+            clientName = childNameOf(client);
+          }
           // Fallback to first_name + last_name
           else {
             const firstName = (client.first_name || '').trim();

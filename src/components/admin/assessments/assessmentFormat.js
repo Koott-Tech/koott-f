@@ -1,3 +1,5 @@
+import { childNameOf } from '@/lib/childName';
+
 /**
  * Assessment sessions (admin redesign S3.6): the old page's grouping and
  * labels, as plain functions. An assessment is bought as one package of
@@ -35,7 +37,7 @@ export const groupKeyOf = (s) => `${s.assessment_id}_${s.client_id}_${s.payment_
 const fullName = (p) => `${p?.first_name || ''} ${p?.last_name || ''}`.trim();
 
 /** Child name first, then the parent's name, as the old page. */
-export const clientName = (client, fallback = 'Unknown Client') => client?.child_name || fullName(client) || fallback;
+export const clientName = (client, fallback = 'Unknown Client') => childNameOf(client) || fullName(client) || fallback;
 
 /** "Dr. First Last", as the old page. */
 export const therapistName = (p) => (p ? `Dr. ${fullName(p)}`.trim() : '');

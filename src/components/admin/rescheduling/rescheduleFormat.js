@@ -1,3 +1,5 @@
+import { childNameOf } from '@/lib/childName';
+
 /**
  * Reschedule requests (admin redesign S3.6): the old page's parsing and
  * labels, as plain functions. A request is a `notifications` row from
@@ -53,7 +55,7 @@ export const therapistOf = (request) => request?.psychologist || request?.sessio
 /** Child name first, then the parent's name, as the old page. */
 export function clientName(request) {
   const c = clientOf(request);
-  return c?.child_name || fullName(c) || 'N/A';
+  return childNameOf(c) || fullName(c) || 'N/A';
 }
 
 export function therapistName(request) {

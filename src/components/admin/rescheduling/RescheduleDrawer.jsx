@@ -7,6 +7,7 @@ import { Textarea } from '@/components/board/base/textarea/textarea';
 import { DetailDrawer, FormDrawer } from '@/components/admin/kit';
 import { ClientLink, bookingHref } from '@/components/admin/clients';
 import { STATUSES, clientOf, formatDate, formatStamp, formatTime, sessionTypeLabel, therapistOf } from './rescheduleFormat';
+import { childNameOf } from '@/lib/childName';
 
 function Field({ label, children, mono = false }) {
   const empty = children == null || children === '' || children === 'N/A';
@@ -84,7 +85,7 @@ export default function RescheduleDrawer({ request, requestId, isOpen, onClose, 
                 {client?.id}
               </Field>
               {client?.schedule_name ? <Field label="Schedule">{client.schedule_name}</Field> : null}
-              {client?.child_name ? <Field label="Child">{client.child_name}</Field> : null}
+              {childNameOf(client) ? <Field label="Child">{childNameOf(client)}</Field> : null}
               {client?.child_age ? <Field label="Age">{`${client.child_age} yrs`}</Field> : null}
               <Field label="Phone">{client?.phone_number}</Field>
               <Field label="Email">{client?.user?.email || client?.email}</Field>
