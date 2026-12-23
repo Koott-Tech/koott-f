@@ -1353,7 +1353,9 @@ const TherapistProfileContent = ({ slug, packageId }) => {
           
         if (checkData?.success && Array.isArray(checkData.data) && checkData.data.length > 0) {
           const sessionStart = new Date(`${scheduledDate}T${scheduledTime}`);
-          const sessionEnd = new Date(sessionStart.getTime() + 60 * 60 * 1000);
+          // The whole session has to be free, and an hour at least, as before.
+          const minutes = Math.max(60, sessionLength({ package_type: slotPackageType }).minutes);
+          const sessionEnd = new Date(sessionStart.getTime() + minutes * 60 * 1000);
           const hasConflict = checkData.data.some(event => {
             const eventStart = new Date(event.start);
             const eventEnd = new Date(event.end);

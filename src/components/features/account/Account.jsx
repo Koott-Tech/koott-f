@@ -52,7 +52,7 @@ import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import SessionNote from './SessionNote';
 import { SessionMenu } from './SessionMenu';
 import { useChangeSheet } from './change/ChangeSheet';
-import { placeOf, startOf, useCalendarActions } from './shared';
+import { notOverYet, placeOf, startOf, useCalendarActions } from './shared';
 import shell from './account.module.css';
 import styles from './AccountScreen.module.css';
 
@@ -69,7 +69,6 @@ const photoOf = (p) => p?.cover_image_url || p?.profile_image || p?.image_url ||
 // Everyone gets the same Koott character for now (Figma 8055:4163); people cannot change it.
 const DEFAULT_AVATAR = '/design/account2/avatar-default.webp';
 const LIVE = ['booked', 'rescheduled', 'confirmed', 'pending'];
-const HOUR = 60 * 60 * 1000;
 
 /** An Indian mobile as the design prints it: "(+91) " then the ten digits as 5 and 5. Anything else as stored. */
 export const prettyPhone = (p) => {
@@ -86,12 +85,12 @@ export const monthYear = (iso) => {
   return `Since ${month} '${year}`;
 };
 
-/** The next session that has not happened yet (begun less than an hour ago at most), soonest first. */
+/** The next session that is not over yet (notOverYet), soonest first. */
 export function nextSessionOf(rows, now) {
   const next = (Array.isArray(rows) ? rows : [])
     .filter((x) => LIVE.includes(String(x.status || '').toLowerCase()))
     .map((x) => ({ x, at: startOf(x) }))
-    .filter((e) => e.at && e.at.getTime() > now - HOUR)
+    .filter((e) => e.at && notOverYet(e.x, e.at, now))
     .sort((a, b) => a.at - b.at)[0];
   return next ? { ...next.x, _at: next.at } : null;
 }

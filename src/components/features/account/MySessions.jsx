@@ -49,7 +49,7 @@ import SessionNote from './SessionNote';
 import { RefundsBanner } from './RefundsBanner';
 import { SessionMenu } from './SessionMenu';
 import { useChangeSheet } from './change/ChangeSheet';
-import { kindOf, nameOf, photoOf, placeOf, startOf, statusOf, useCalendarActions } from './shared';
+import { kindOf, nameOf, notOverYet, photoOf, placeOf, startOf, statusOf, useCalendarActions } from './shared';
 import styles from './account.module.css';
 
 /** The link the client joins on. Different bookings carry it under different names. */
@@ -58,10 +58,9 @@ const meetOf = (s) => httpsOnly(s?.google_meet_link || s?.google_meet_join_url |
 const HELP_TEXT = 'Hi Koott, I need help with one of my sessions.';
 const OPEN_REFUND = ['requested', 'pending', 'approved', 'processing', 'initiated'];
 const LIVE = ['booked', 'rescheduled', 'confirmed', 'pending'];
-const HOUR = 60 * 60 * 1000;
 
 /**
- * Upcoming holds a session still ahead (or begun less than an hour ago) that nobody
+ * Upcoming holds a session still ahead or on (notOverYet) that nobody
  * has closed, soonest first; Past holds everything else, newest first.
  */
 export function splitSessions(rows, now) {
@@ -70,7 +69,7 @@ export function splitSessions(rows, now) {
   rows.forEach((x) => {
     const at = startOf(x);
     const open = LIVE.includes(String(x.status || '').toLowerCase());
-    if (open && at && at.getTime() > now - HOUR) up.push({ ...x, _at: at });
+    if (open && at && notOverYet(x, at, now)) up.push({ ...x, _at: at });
     else old.push({ ...x, _at: at });
   });
   up.sort((a, b) => (a._at?.getTime() || 0) - (b._at?.getTime() || 0));

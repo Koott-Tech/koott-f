@@ -58,12 +58,11 @@ import { httpsOnly, openHttps } from '@/lib/httpsLink';
 import SessionNote from './SessionNote';
 import { SessionMenu } from './SessionMenu';
 import { useChangeSheet } from './change/ChangeSheet';
-import { CopyButton, kindOf, minutesOf, nameOf, photoOf, placeOf, refOf, startOf, useCalendarActions } from './shared';
+import { CopyButton, kindOf, minutesOf, nameOf, notOverYet, photoOf, placeOf, refOf, startOf, useCalendarActions } from './shared';
 import shell from './account.module.css';
 import styles from './SessionDetails.module.css';
 
 const LIVE = ['booked', 'rescheduled', 'confirmed', 'pending'];
-const HOUR = 60 * 60 * 1000;
 
 /* The receipt-check mark on View Invoice (Figma 8064:26074, solid, lime-500). */
 const RECEIPT = (
@@ -267,7 +266,7 @@ export default function SessionDetails({ sessionId }) {
   const who = session.psychologist;
   const state = String(session.status || '').toLowerCase();
   const over = state === 'completed';
-  const upcoming = LIVE.includes(state) && !!at && at.getTime() > joinNow - HOUR;
+  const upcoming = LIVE.includes(state) && !!at && notOverYet(session, at, joinNow);
   const meet = httpsOnly(session.google_meet_link || session.google_meet_join_url || session.google_calendar_link || '');
   // In person (Figma 8064:25753): the address and Directions instead of the link and Join.
   const place = placeOf(session);

@@ -405,6 +405,20 @@ describe('criterion 5: everyone else as before', () => {
     expect(reserved()[0]).toMatchObject({ scheduled_time: '11:10:00', package_id: L_INIT.id });
   });
 
+  test.each([
+    ['a child specialist’s 90 minutes', LEELA, { ...L_INIT, name: 'Initial session — Child', package_type: 'cs_init_child' }, /^Child/, true],
+    ['three sessions of 50 minutes', ASHA, A3, /^Three sessions/, false],
+  ])('the therapist’s calendar is checked for the whole session: %s', async (_label, therapist, pack, button, clash) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    bookingApi.getGoogleCalendarBusyTimes.mockResolvedValue({ success: true, data: [{ start: `${TODAY}T11:05:00`, end: `${TODAY}T12:00:00` }] });
+    await open(therapist, [pack]);
+    await click(screen.getByRole('button', { name: button }));
+    await pickTime('10:00 AM');
+    await click(bookButton());
+    await waitFor(() => expect(ordered()).toHaveLength(1)); // it only warns: koott-b decides
+    expect(warn.mock.calls.some(([m]) => String(m).includes('Calendar conflict'))).toBe(clash);
+  });
+
   test('a remaining session of a package already bought', async () => {
     clientApi.getClientPackages.mockResolvedValue({ success: true, data: { clientPackages: [{ id: 'cp-1', package_type: 'psychiatry_15_package_3', total_sessions: 3, remaining_sessions: 2, purchased_at: '2026-12-01' }] } });
     clientApi.bookRemainingSession.mockResolvedValue({ success: true });

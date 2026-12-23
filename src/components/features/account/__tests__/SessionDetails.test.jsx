@@ -228,3 +228,16 @@ describe('what goes wrong', () => {
     expect(screen.getByText('We couldn’t find that session.')).toBeInTheDocument();
   });
 });
+
+describe('a session that is on right now (10:00 in India)', () => {
+  const at = (scheduled_time, more) => ({ ...single, status: 'booked', scheduled_date: '2026-12-08', scheduled_time, google_meet_link: 'https://meet.google.com/abc-defg-hij', ...more });
+  test.each([
+    ['90 minutes, begun 75 minutes ago', at('08:45:00', { session_minutes: 90 }), true],
+    ['50 minutes, begun 75 minutes ago', at('08:45:00', { session_minutes: 50 }), false],
+    ['50 minutes, begun 55 minutes ago', at('09:05:00'), true],
+  ])('%s: the way in is still there, %#', async (_label, session, on) => {
+    await open(session);
+    expect(screen.queryAllByRole('button', { name: 'Close' })).toHaveLength(on ? 1 : 0); // the upcoming page's own
+    expect(screen.queryAllByText(/Join/).length > 0).toBe(on);
+  });
+});

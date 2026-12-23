@@ -71,6 +71,9 @@ export function startOf(session) {
 /** A session's length: the one koott-b sends, else its package's, else 80 for a couple's session and 50 for the rest. */
 export const minutesOf = (s) => sessionLength(s).minutes;
 
+/** Whether a session begun at `at` is still ahead or on: for its own length, and an hour at least. */
+export const notOverYet = (s, at, now) => at.getTime() + Math.max(60, minutesOf(s)) * 60_000 > now;
+
 /** "Video call · 50 min", or "In-person · 50 min" — the line under the therapist's name. */
 export const kindOf = (s) => `${s?.session_place === 'in_person' ? 'In-person' : 'Video call'} · ${minutesOf(s)} min`;
 
