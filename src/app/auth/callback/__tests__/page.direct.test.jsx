@@ -94,6 +94,7 @@ it('asks koott-b once, in strict mode, on a second render and on a reload', asyn
 });
 
 it.each([null, 'https://evil.example/x', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/auth/callback'])('a return page of %j leads Home', async (returnUrl) => {
+  sessionStorage.setItem('auth_return_url', '/somewhere/older');
   open({ code: CODE, state: stateOf({ mode: 'page', returnUrl }) });
   await waitFor(() => expect(wentTo()).toEqual(['/']));
 });
@@ -124,6 +125,7 @@ it.each([
   const popup = open({ ...params, state: POPUP });
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toEqual({ type: 'koott:google-sign-in-result', attempt: ATTEMPT, success: false, payload: { error: words } });
+  expect(calls).toHaveLength(params.code ? 1 : 0); // nothing to trade, nothing asked
   popup.unmount();
   open({ ...params, state: PAGE });
   expect(await screen.findByText('Authentication failed. Please try again.')).toBeInTheDocument();
