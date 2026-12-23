@@ -294,7 +294,7 @@ export default function PsychologistSessions() {
       
       // As the form gives them, not tidied again. An empty text is left out: koott-b keeps
       // what it has. That goes for private notes the form did not have unlocked too (story 11.1).
-      const texts = Object.fromEntries(['summary', 'report', 'summary_notes'].map((f) => [f, sessionData[f]]).filter(([, text]) => text));
+      const texts = Object.fromEntries(['summary', 'report', 'summary_notes', 'completion_date'].map((f) => [f, sessionData[f]]).filter(([, text]) => text));
       // The answers to the form's questions, without the empty ones (story 5.2).
       const mappedData = { ...texts, ...sessionData.answers };
       

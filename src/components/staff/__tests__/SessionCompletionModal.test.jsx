@@ -4,6 +4,7 @@
 // is covered in components/__tests__/privateNotesScreens.test.jsx.
 import { StrictMode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import SessionCompletionModal from '@/components/staff/SessionCompletionModal';
 
@@ -137,6 +138,52 @@ describe('completing', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  test('waits for a file that is still uploading', async () => {
+    const upload = later();
+    psychologistApi.uploadAttachment.mockReturnValue(upload.promise);
+    const { onSubmit } = show();
+    fillAll();
+    fireEvent.change(screen.getByLabelText('Attach file'), { target: { files: [new File(['x'], 'plan.pdf')] } });
+    const waiting = screen.getByRole('button', { name: 'Uploading…' });
+    expect(waiting).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Complete Session' })).toBeNull();
+    await act(async () => { upload.resolve({ success: true, url: '/files/plan.pdf', filename: 'plan.pdf' }); });
+    await act(async () => { fireEvent.click(complete()); });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].report).toMatch(/- \[plan\.pdf\]: \/files\/plan\.pdf$/);
+  });
+
+  test('Enter in a one-line box does not complete the session', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = show();
+    fillAll();
+    for (const box of [field('Location'), screen.getByLabelText(/^Actual Completion Date/)]) await user.type(box, '{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(field('Location')).toHaveValue('Kollam');
+  });
+
+  test('nor in the date of the form without the questions, its only one-line box', async () => {
+    const { container, onSubmit } = show({ askQuestions: false });
+    fireEvent.change(screen.getByLabelText(/^Message to operation/), { target: { value: 'All good' } });
+    fireEvent.submit(container.querySelector('form')); // what a browser does there; jsdom's Enter does not
+    await act(async () => {});
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  test('gives the completion date along, and asks for one that was taken out', async () => {
+    const { onSubmit } = show();
+    fillAll();
+    const date = screen.getByLabelText(/^Actual Completion Date/);
+    fireEvent.change(date, { target: { value: '' } });
+    fireEvent.click(complete());
+    expect(date).toHaveFocus();
+    expect(date).toHaveAccessibleDescription('Required');
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.change(date, { target: { value: '2027-01-12' } });
+    await act(async () => { fireEvent.click(complete()); });
+    expect(onSubmit.mock.calls[0][0].completion_date).toBe('2027-01-12');
+  });
+
   test('a double tap sends once', async () => {
     const save = later();
     const { onSubmit } = show({ onSubmit: jest.fn(() => save.promise) });
@@ -176,7 +223,7 @@ describe('a tap outside the window', () => {
     ['a pre-filled answer changed', () => fill('Location', 'Thrissur')],
     ['a pre-filled answer emptied', () => fill('Location', '')],
     ['a file', () => fireEvent.change(screen.getByLabelText('Attach file'), { target: { files: [new File(['x'], 'a.pdf')] } })],
-  ])('is ignored after %s, and so is Escape; Go Back and the close button still close', async (_, change) => {
+  ])('is ignored after %s, and so is Escape; Go Back and the close button ask first', async (_, change) => {
     prefillWith(FOLLOW_UP);
     psychologistApi.uploadAttachment.mockResolvedValue({ success: true, url: '/x', filename: 'a.pdf' });
     const { container, onClose } = show();
@@ -185,9 +232,26 @@ describe('a tap outside the window', () => {
     tapOutside(container);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
+    for (const button of ['Go Back', 'Close']) {
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      expect(screen.getByRole('alertdialog', { name: 'Discard changes?' })).toHaveAccessibleDescription('Your changes haven’t been saved.');
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Keep editing' })); });
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    }
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard' })); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('Go Back and the close button close at once while nothing was typed', async () => {
+    prefillWith(FOLLOW_UP);
+    const { onClose } = show();
+    await waitFor(() => expect(field('Location')).toHaveValue('Kochi'));
     fireEvent.click(screen.getByRole('button', { name: 'Go Back' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   test('closes a form that holds only pre-filled answers, and the assessments form as today', async () => {

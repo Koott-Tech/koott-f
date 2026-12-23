@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FocusScope } from "react-aria";
 import { X, FileText, Calendar, Loader2, User, AlertCircle, Lock, Unlock, Eye, EyeOff, Paperclip, Trash2 } from "lucide-react";
+import { AlertDialog } from "@/components/board/base/modal/modal";
 import { psychologistApi } from "@/lib/api/staff";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import {
@@ -143,16 +144,23 @@ function CompletionWindow({
     el.focus({ preventScroll: true });
   }, [focusOn, idOf]);
 
-  // What the therapist answered, or emptied again: the pre-fill leaves these alone, and a tap
-  // beside the window does not close it over them (the form is long, a stray tap is easy).
+  // What the therapist answered, or emptied again: the pre-fill leaves these alone, a tap
+  // beside the window does not close it over them (the form is long, a stray tap is easy),
+  // and the close button and Go Back ask first, as the admin's form does.
   const typed = useRef(new Set());
   // What is stored: `filled` is in the form, `unseen` is not, as those fields had been typed in.
   const [stored, setStored] = useState({ filled: {}, unseen: {}, files: [], privateNotes: false });
   // Of what was filled in, the details koott-b may replace.
   const prefilled = useRef(null);
+  const [askDiscard, setAskDiscard] = useState(false);
+  const wouldLose = () => askQuestions && typed.current.size > 0;
   const handleTapOutside = () => {
-    if (isSubmitting || (askQuestions && typed.current.size > 0)) return;
+    if (isSubmitting || wouldLose()) return;
     onClose();
+  };
+  const handleClose = () => {
+    if (wouldLose()) setAskDiscard(true);
+    else onClose();
   };
 
   const handleInputChange = (field, value) => {
@@ -195,7 +203,7 @@ function CompletionWindow({
 
   const validateForm = () => {
     let missing = {};
-    if (askQuestions) missing = missingAnswers(formData, { couple });
+    if (askQuestions) missing = { ...missingAnswers(formData, { couple }), ...(!formData.completion_date && { completion_date: "Required" }) };
     // "Message to operations" is required
     else if (!fieldsOptional && !formData.message_to_operations.trim()) missing = { message_to_operations: "Required" };
     setErrors(missing);
@@ -204,9 +212,9 @@ function CompletionWindow({
     return !first;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (sending.current || !validateForm()) return;
+  const handleSubmit = async () => {
+    // A file still on its way would be left out.
+    if (sending.current || isUploading || !validateForm()) return;
     sending.current = true;
     setIsSubmitting(true);
     setSaveError("");
@@ -378,7 +386,7 @@ function CompletionWindow({
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition" disabled={isSubmitting} aria-label="Close">
+          <button type="button" onClick={handleClose} className="p-2 rounded-xl text-white/60 hover:bg-white/10 hover:text-white transition" disabled={isSubmitting} aria-label="Close">
             <X className="h-6 w-6" />
           </button>
         </div>
@@ -400,7 +408,8 @@ function CompletionWindow({
               </div>
             </div>
           )}
-          <form id="session-completion-form" onSubmit={handleSubmit} className="px-8 py-6 space-y-6">
+          {/* Only the button completes: Enter in a one-line box would finish a half-filled session. */}
+          <form id="session-completion-form" onSubmit={(e) => e.preventDefault()} className="px-8 py-6 space-y-6">
             {askQuestions ? (
               <>
                 <PrefillNote note={note} />
@@ -523,8 +532,11 @@ function CompletionWindow({
                     className="w-full pl-10 pr-3 py-2.5 border rounded-xl text-sm transition duration-200 focus:outline-none shadow-sm border-slate-200 focus:border-[#025545] focus:ring-4 focus:ring-[#025545]/10"
                     disabled={isSubmitting}
                     required
+                    aria-invalid={errors.completion_date ? true : undefined}
+                    aria-describedby={errors.completion_date ? `${idOf("completion_date")}-error` : undefined}
                   />
                 </div>
+                <FieldError form={form} field="completion_date" />
               </div>
             </div>
           </form>
@@ -538,19 +550,29 @@ function CompletionWindow({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-4 px-8 py-5 border-t border-slate-100 bg-slate-50/50 flex-shrink-0">
-          <button type="button" onClick={onClose} className="px-5 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition" disabled={isSubmitting}>
+          <button type="button" onClick={handleClose} className="px-5 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition" disabled={isSubmitting}>
             Go Back
           </button>
           <button
             type="button"
             id={idOf("complete")}
             onClick={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isUploading}
             className="px-6 py-2 text-sm font-bold text-white bg-gradient-to-r from-[#025545] to-[#189e4f] hover:shadow-lg rounded-xl transition disabled:opacity-50 flex items-center gap-2"
           >
-            {isSubmitting ? (<><Loader2 className="h-4 w-4 animate-spin" />Finalizing…</>) : "Complete Session"}
+            {isSubmitting ? (<><Loader2 className="h-4 w-4 animate-spin" />Finalizing…</>) : isUploading ? "Uploading…" : "Complete Session"}
           </button>
         </div>
+
+        <AlertDialog
+          isOpen={askDiscard}
+          onOpenChange={setAskDiscard}
+          title="Discard changes?"
+          description="Your changes haven’t been saved."
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          onConfirm={onClose}
+        />
 
         {/* Unlock password prompt */}
         {showUnlockPrompt && (
