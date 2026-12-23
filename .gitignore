@@ -93,3 +93,6 @@ __pycache__/
 # Direct Google sign-in production build (npm run google-direct, story 4.1)
 /.next-google-direct/
 /.next-kept-pages/
+
+# Two-address production build (npm run two-addresses, story 8.1)
+/.next-two-addresses/

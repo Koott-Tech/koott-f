@@ -29,18 +29,25 @@ export function userOfToken(token) {
   }
 }
 
+/**
+ * The domain of the session cookie, as a login sets it: none (host-only), or, in the suite of two
+ * addresses (story 8.1), the domain of the address under test. That suite names it here.
+ */
+export const cookieDomain = () => process.env.E2E_COOKIE_DOMAIN || '';
+const domainPart = () => (cookieDomain() ? [`Domain=${cookieDomain()}`] : []);
+
 /** Max-Age for a role with "Remember me" on. */
 export const maxAgeFor = (role) => (role === 'client' ? CLIENT_MAX_AGE : STAFF_MAX_AGE);
 
 /** The Set-Cookie value a login answers with. */
 export function sessionSetCookie(user, { remember = true } = {}) {
-  const parts = [`${SESSION_COOKIE}=${sessionToken(user)}`, 'Path=/', 'HttpOnly', 'SameSite=Lax'];
+  const parts = [`${SESSION_COOKIE}=${sessionToken(user)}`, ...domainPart(), 'Path=/', 'HttpOnly', 'SameSite=Lax'];
   if (remember) parts.push(`Max-Age=${maxAgeFor(user.role)}`);
   return parts.join('; ');
 }
 
 /** The Set-Cookie value logout answers with (clears it). */
-export const clearSessionCookie = () => `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+export const clearSessionCookie = () => [`${SESSION_COOKIE}=`, ...domainPart(), 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'].join('; ');
 
 /** A cookie's value from a request's headers (cookie header), or null. */
 export function cookieFrom(headers = {}, name = SESSION_COOKIE) {

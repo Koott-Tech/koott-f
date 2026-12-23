@@ -25,7 +25,7 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { MOCK_API, MOCK_BROWSER_API, createMockApi } from './api.mjs';
+import { createMockApi, isMockApi as isMock } from './api.mjs';
 import { SUPABASE_E2E_URL, answerSupabase } from './supabase.mjs';
 
 const require = createRequire(import.meta.url);
@@ -39,8 +39,7 @@ export async function installMockBackend(target, { appOrigin, overrides = {} } =
   const blocked = [];
   const supabase = [];
   const cspViolations = [];
-  const isApp = (href) => (appOrigin ? href.startsWith(appOrigin) : /^https?:\/\/(localhost|127\.0\.0\.1):(?!5999)\d+\//.test(href));
-  const isMock = (href) => [MOCK_API, MOCK_BROWSER_API].some((base) => href === base || href.startsWith(`${base}/`));
+  const isApp = (href) => (appOrigin ? [appOrigin].flat().some((o) => href.startsWith(o)) : /^https?:\/\/(localhost|127\.0\.0\.1):(?!5999)\d+\//.test(href));
 
   // Every page (popups too) reports what the report-only CSP would have blocked.
   await target.addInitScript(() => {

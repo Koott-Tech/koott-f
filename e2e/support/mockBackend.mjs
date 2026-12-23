@@ -4,7 +4,8 @@
 // Anything else off localhost is refused, so a test can't reach a real service.
 
 import { CLIENT_USER as CLIENT_ACCOUNT } from './mock/fixtures/client.mjs';
-import { SESSION_COOKIE, maxAgeFor, sessionToken } from './mock/session.mjs';
+import { isMockApi } from './mock/api.mjs';
+import { SESSION_COOKIE, cookieDomain, maxAgeFor, sessionToken } from './mock/session.mjs';
 
 export const MOCK_API = 'http://127.0.0.1:5999/api';
 /** Where the browser calls the shared mock (mock/api.mjs MOCK_BROWSER_ORIGIN): the session cookie's host. */
@@ -42,8 +43,9 @@ export async function signIn(target, role = 'admin') {
   const user = USERS[role];
   const context = typeof target.context === 'function' ? target.context() : target;
   const expires = Math.floor(Date.now() / 1000) + maxAgeFor(user.role);
-  await context.addCookies(COOKIE_ORIGINS.map((url) => ({
-    name: SESSION_COOKIE, value: sessionToken(user), url, httpOnly: true, sameSite: 'Lax', secure: false, expires,
+  const places = cookieDomain() ? [{ domain: `.${cookieDomain()}`, path: '/' }] : COOKIE_ORIGINS.map((url) => ({ url }));
+  await context.addCookies(places.map((place) => ({
+    name: SESSION_COOKIE, value: sessionToken(user), ...place, httpOnly: true, sameSite: 'Lax', secure: false, expires,
   })));
   await target.addInitScript(
     (u) => {
@@ -104,11 +106,11 @@ export async function mockBackend(page, { today = new Date() } = {}) {
 
   // Refuse anything that isn't the app or the mock backend.
   await page.route(
-    (url) => !/^https?:\/\/(localhost|127\.0\.0\.1):3100\//.test(url.href) && !url.href.startsWith(MOCK_API),
+    (url) => !isOwn(url.href),
     (route) => route.abort(),
   );
 
-  await page.route(`${MOCK_API}/**`, async (route) => {
+  await page.route((url) => isMockApi(url.href), async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     const path = url.pathname.replace(/^\/api/, '');
@@ -229,11 +231,9 @@ export async function mockBackend(page, { today = new Date() } = {}) {
 
 /* ----------------------------------------------------------- smoke tests */
 
-// The app: `next dev` for npm run e2e (:3100), the production build for journeys (:3300).
-const APP_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1):(3100|3300)\//;
-// The backend: next dev calls MOCK_API; the production builds call it as localhost (mock/env.mjs).
-const MOCK_BROWSER_API = 'http://localhost:5999/api';
-const isMockApi = (url) => url.startsWith(`${MOCK_API}/`) || url.startsWith(`${MOCK_BROWSER_API}/`);
+// The app: `next dev` for npm run e2e (:3100), the production build for journeys (:3300), and the
+// one that serves two addresses (:3950, story 8.1). The backend, by each of its names: mock/api.mjs.
+const APP_ORIGIN = /^https?:\/\/((localhost|127\.0\.0\.1):(3100|3300)|(www\.koott|mykoott)\.localhost:3950)\//;
 const isOwn = (url) => APP_ORIGIN.test(url) || isMockApi(url);
 
 /** Answers every page gets unless its fixture says otherwise (the shell's own calls, History, saved views). */
