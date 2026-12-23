@@ -105,7 +105,8 @@ function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, 
           </div>
         </div>
       </div>
-      {isOwnSession && session.summary && (
+      {/* Another therapist's session shows its summary and message to other therapists, no more. */}
+      {session.summary && (
         <div className={historyBlockClass}>
           <div className={historyHeadingClass} role="heading" aria-level={2}>Visible to Client</div>
           <div className={`${valueBoxClass} whitespace-pre-wrap`}>{session.summary}</div>

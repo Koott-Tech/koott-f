@@ -13,7 +13,7 @@ jest.mock('../../../../contexts/NotificationContext', () => ({ useNotification: 
 jest.mock('../../../../lib/api/staff', () => ({
   psychologistApi: {
     getSessions: jest.fn(), completeSession: jest.fn(), markSessionAsNoShow: jest.fn(),
-    getCompletionPrefill: jest.fn(), getPrivateNotePasswordStatus: jest.fn(),
+    getCompletionPrefill: jest.fn(), getPrivateNotePasswordStatus: jest.fn(), getClientSessionHistory: jest.fn(),
   },
 }));
 import { psychologistApi } from '@/lib/api/staff';
@@ -176,4 +176,35 @@ test('a first list that can’t be read is still told in the page', async () => 
   psychologistApi.getSessions.mockRejectedValue(new Error('No connection'));
   render(<Page />);
   expect(await screen.findByText('No connection')).toBeInTheDocument();
+});
+
+describe("another therapist's session in the client's history", () => {
+  const theirs = (extra) => ({ id: 'h1', psychologist_id: 'p2', psychologist_name: 'Ravi Rao', scheduled_date: '2026-12-03', scheduled_time: '10:00:00', status: 'completed', summary: null, report: null, has_private_notes: false, ...extra });
+  const open = async (past) => {
+    psychologistApi.getSessions.mockResolvedValue(listed({ ...MEERA, client_id: 'c1' }));
+    psychologistApi.getClientSessionHistory.mockResolvedValue(listed(past));
+    render(<Page />);
+    await waitFor(() => expect(row('Meera')).toBeTruthy());
+    const user = userEvent.setup();
+    await user.click(within(row('Meera')).getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'History' }));
+    await user.click(await screen.findByRole('button', { name: 'View' }));
+    return screen.getByRole('dialog', { name: 'Session details' });
+  };
+  const headings = (dialog) => within(dialog).getAllByRole('heading', { level: 2 }).map((h) => h.textContent).filter((t) => t !== 'Session details');
+
+  test('shows the summary and the message to other therapists, and nothing else of the report', async () => {
+    const dialog = await open(theirs({
+      summary: 'We worked on sleep',
+      report: '--- Message to Therapists ---\nGo slowly at first\n\n--- Message to Operations ---\nCall about the fee\n\n--- Client Opening Statement ---\nI am always tired',
+    }));
+    expect(headings(dialog)).toEqual(['Session', 'Visible to Client', 'Message to other therapist']);
+    expect(dialog).toHaveTextContent('We worked on sleep');
+    expect(dialog).toHaveTextContent('Go slowly at first');
+    expect(dialog).not.toHaveTextContent(/Call about the fee|always tired/);
+  });
+
+  test('has no heading without a text', async () => {
+    expect(headings(await open(theirs()))).toEqual(['Session']);
+  });
 });
