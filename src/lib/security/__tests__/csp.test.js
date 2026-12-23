@@ -105,7 +105,9 @@ describe('next.config.mjs headers (built output)', () => {
     const { headers } = config({ NEXT_PUBLIC_GOOGLE_SIGN_IN: 'direct' });
     const csp = headers[0].headers.find((h) => h.key === 'Content-Security-Policy-Report-Only').value;
     expect(csp).not.toMatch(/connect-src [^;]*supabase/);
-    expect(headers.slice(1)).toEqual([{ source: '/auth/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] }]);
+    const noReferrer = (source) => ({ source, headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] });
+    expect(headers.slice(1)).toEqual([noReferrer('/auth/google-calendar/callback'), noReferrer('/auth/callback')]);
+    expect(config().headers.slice(1)).toEqual([noReferrer('/auth/google-calendar/callback')]); // the calendar's page, in every build
     expect(config({ NEXT_PUBLIC_GOOGLE_SIGN_IN: 'supabase' })).toEqual(config());
   });
 

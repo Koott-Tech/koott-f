@@ -106,8 +106,8 @@ export default async function RootLayout({ children }) {
         {/* First of all: the secret in the link of the password email leaves the address
             before anything can read it (story 5.10, lib/resetLink). */}
         <script dangerouslySetInnerHTML={{ __html: resetLinkScript() }} />
-        {/* Google's answer leaves the address of /auth/callback in the same way (story 4.1, lib/googleReturn). */}
-        {isGoogleSignInDirect() && <script dangerouslySetInnerHTML={{ __html: googleReturnScript() }} />}
+        {/* Google's answer leaves the address of its return pages in the same way (story 4.1, lib/googleReturn). */}
+        <script dangerouslySetInnerHTML={{ __html: googleReturnScript(isGoogleSignInDirect()) }} />
         {/* A sign-in link (?login=1) opened as the first Koott page in the tab goes
             to the full-page login before anything paints (story 3.4, lib/loginEntry). */}
         <script dangerouslySetInnerHTML={{ __html: loginEntryScript() }} />

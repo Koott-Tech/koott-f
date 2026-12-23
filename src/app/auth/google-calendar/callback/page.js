@@ -1,27 +1,31 @@
 "use client";
-import { Suspense, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { googleCalendarApi } from '@/lib/api/staff';
+import { takeGoogleReturn } from '@/lib/googleReturn';
 import styles from './callback.module.css';
 
 function GoogleCalendarCallbackContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user } = useAuth();
   const signedIn = Boolean(user);
   const [status, setStatus] = useState('processing');
   const [error, setError] = useState(null);
 
+  // Google's answer, out of the address since <head> (lib/googleReturn). Only this page holds it
+  // while it waits for the sign-in, and it is sent once.
+  const answer = useRef(null);
+  const started = useRef(false);
+
   useEffect(() => {
+    answer.current ??= takeGoogleReturn() ?? {};
+
     const handleCallback = async () => {
       try {
-        // Get authorization code from URL, and the state koott-b signed into the
-        // Google URL (story 10.1): koott-b refuses a missing, altered, expired or
-        // someone else's state.
-        const code = searchParams.get('code');
-        const state = searchParams.get('state');
-        const errorParam = searchParams.get('error');
+        // The authorization code, and the state koott-b signed into the Google URL
+        // (story 10.1): koott-b refuses a missing, altered, expired or someone else's state.
+        const { code, state, error: errorParam } = answer.current;
 
         if (errorParam) {
           setStatus('error');
@@ -62,10 +66,11 @@ function GoogleCalendarCallbackContent() {
       }
     };
 
-    if (signedIn) {
+    if (signedIn && !started.current) {
+      started.current = true;
       handleCallback();
     }
-  }, [searchParams, signedIn, router]);
+  }, [signedIn, router]);
 
   return (
     <div className={`${styles.root} min-h-screen bg-gray-50 flex items-center justify-center px-4`}>

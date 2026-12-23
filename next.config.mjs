@@ -101,8 +101,9 @@ const nextConfig = {
           ? security
           : [...security, { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' }],
       },
-      // Google's answer is in this page's address until its first script runs (lib/googleReturn),
-      // and style sheets may be asked for before that. No request from it names its address.
+      // Google's answer is in these pages' address until their first script runs (lib/googleReturn),
+      // and style sheets may be asked for before that. No request from them names its address.
+      { source: '/auth/google-calendar/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
       ...(isGoogleSignInDirect() ? [{ source: '/auth/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] }] : []),
     ];
   },

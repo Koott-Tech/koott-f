@@ -17,11 +17,11 @@ class Navigation {
   get currentEntry() { return { key: 'k1', url: window.location.href }; }
 }
 
-function open(path) {
+function open(path, signIn = true) {
   history.replaceState({ kept: 1 }, '', path);
   first = window.location.href;
   window.navigation = new Navigation();
-  window.eval(googleReturnScript());
+  window.eval(googleReturnScript(signIn));
 }
 
 it('empties the address, hands the answer over once and leaves nothing on the page', () => {
@@ -42,7 +42,21 @@ it('takes a refusal, and whatever else came with it, out too', () => {
   expect(takeGoogleReturn()).toEqual({ code: '', state: STATE, error: 'access_denied' });
 });
 
-it.each(['/auth/callback', '/faq?code=1&state=2', '/?code=1', '/auth/callback/more?code=1'])('leaves %s alone', (path) => {
+it('does the same for a therapist\'s calendar, in every build', () => {
+  for (const signIn of [true, false]) {
+    open(`/auth/google-calendar/callback?${query({ code: CODE, state: 'koott-b.signed', scope: 'calendar' })}`, signIn);
+    expect(window.location.href).toBe('http://localhost/auth/google-calendar/callback');
+    expect(takeGoogleReturn()).toEqual({ code: CODE, state: 'koott-b.signed', error: '' });
+  }
+});
+
+it('leaves the sign-in to Supabase, which reads the address itself, in a build that uses it', () => {
+  open(`/auth/callback?${query({ code: CODE })}`, false);
+  expect(window.location.search).toBe(`?${query({ code: CODE })}`);
+  expect(takeGoogleReturn()).toBeNull();
+});
+
+it.each(['/auth/callback', '/auth/google-calendar/callback', '/faq?code=1&state=2', '/?code=1', '/auth/callback/more?code=1'])('leaves %s alone', (path) => {
   open(path);
   expect(window.location.pathname + window.location.search).toBe(path);
   expect(takeGoogleReturn()).toBeNull();
@@ -51,8 +65,8 @@ it.each(['/auth/callback', '/faq?code=1&state=2', '/?code=1', '/auth/callback/mo
 it('stands before anything but the other script like it', () => {
   const layout = fs.readFileSync('src/app/layout.js', 'utf8');
   const head = layout.slice(layout.indexOf('<head>'));
-  expect([...head.matchAll(/__html: (\w+)\(\)/g)].slice(0, 3).map((m) => m[1])).toEqual(['resetLinkScript', 'googleReturnScript', 'loginEntryScript']);
-  expect(head).toContain('isGoogleSignInDirect() && <script dangerouslySetInnerHTML={{ __html: googleReturnScript() }} />');
+  expect([...head.matchAll(/__html: (\w+)\(/g)].slice(0, 3).map((m) => m[1])).toEqual(['resetLinkScript', 'googleReturnScript', 'loginEntryScript']);
+  expect(head).toContain('<script dangerouslySetInnerHTML={{ __html: googleReturnScript(isGoogleSignInDirect()) }} />');
 });
 
 describe('readState', () => {

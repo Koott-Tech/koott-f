@@ -1,6 +1,7 @@
 /**
- * What Google sends back to /auth/callback in a direct build (story 4.1):
- * ?code=…&state=…, or ?error=…&state=….
+ * What Google sends back, ?code=…&state=… or ?error=…&state=…: to /auth/callback in a direct
+ * build (story 4.1), and to /auth/google-calendar/callback, a therapist's calendar, in every
+ * build. In a build with Supabase the sign-in is left alone: supabase-js reads the address.
  *
  * `googleReturnScript()` runs in <head> (app/layout.js), as lib/resetLink's does: it empties
  * the address, in the bar and in the history entry, before Next.js, analytics or anything else
@@ -21,9 +22,10 @@ const TAKE = '__koottTakeGoogleReturn';
 /** This tab's `{ attempt, path }` while the person is at Google on the full page. */
 const PAGE = 'koott_google_return_page';
 
-/** The inline <head> script. */
-export function googleReturnScript() {
-  return `(function(){var t=null,take=function(){var x=t;t=null;try{delete window.${TAKE};}catch(e){}return x;},hide=${HIDE_FIRST_ADDRESS};try{if(location.pathname!=='/auth/callback'||!(location.search||location.hash))return;var q=new URLSearchParams(location.search);history.replaceState(history.state,'',location.pathname);hide();t={code:q.get('code')||'',state:q.get('state')||'',error:q.get('error')||''};window.${TAKE}=take;}catch(e){}})();`;
+/** The inline <head> script. `signIn`: the sign-in's return page too, not only the calendar's. */
+export function googleReturnScript(signIn = true) {
+  const pages = ['/auth/google-calendar/callback', ...(signIn ? ['/auth/callback'] : [])];
+  return `(function(){var t=null,take=function(){var x=t;t=null;try{delete window.${TAKE};}catch(e){}return x;},hide=${HIDE_FIRST_ADDRESS};try{if(${JSON.stringify(pages)}.indexOf(location.pathname)<0||!(location.search||location.hash))return;var q=new URLSearchParams(location.search);history.replaceState(history.state,'',location.pathname);hide();t={code:q.get('code')||'',state:q.get('state')||'',error:q.get('error')||''};window.${TAKE}=take;}catch(e){}})();`;
 }
 
 /** Google's answer, once: `{ code, state, error }` ('' for one that is missing), or null when there was none. */
