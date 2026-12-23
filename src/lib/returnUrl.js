@@ -30,6 +30,8 @@ export function safeReturnPath(raw, origin = thisOrigin()) {
     return null;
   }
   if (url.origin !== origin || !/^https?:$/.test(url.protocol)) return null;
+  // "/.//evil.example" is this site, but its path alone is "//evil.example": another one.
+  if (url.pathname.startsWith('//')) return null;
   return `${url.pathname}${url.search}${url.hash}`;
 }
 

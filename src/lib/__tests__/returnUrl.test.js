@@ -6,7 +6,9 @@ import { callbackRedirect, safeReturnPath } from '@/lib/returnUrl';
 import { staffDestination } from '@/lib/staffRoles';
 
 const ORIGIN = 'http://localhost';
-const BAD = ['//evil.example', '/\\evil.example', 'https://evil.example/x', '/\t/evil.example', '/acc\nount', '/acc\rount', 'javascript:alert(1)', 'data:text/html,hi'];
+const BAD = ['//evil.example', '/\\evil.example', 'https://evil.example/x', '/\t/evil.example', '/acc\nount', '/acc\rount', 'javascript:alert(1)', 'data:text/html,hi',
+  // This site's own address, whose path alone is another site's.
+  '/.//evil.example/x', '/a/..//evil.example/x', '/%2e//evil.example/x', './/evil.example/x', `${ORIGIN}//evil.example/x`];
 
 describe('safeReturnPath', () => {
   it.each(BAD)('refuses %j', (bad) => {
