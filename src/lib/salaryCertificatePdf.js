@@ -9,6 +9,17 @@ import { fmtReceipt, payoutReceiptDateStr } from '@/lib/payoutReceipt';
 // Page height: 842.25 pts. pdf-lib uses y from BOTTOM.
 // Coordinates below are y_bottom = page_height - yMax_from_top
 
+/**
+ * How many earnings of its own a certificate can have (`{ label, amount, custom: true }`; story
+ * 5.3, production e56d3f4). The template prints the eight usual names; these go, name and amount,
+ * in the space between the last of them (570) and the head of "Total Earnings" (594), where three
+ * can still be read. Production drew them 17 points further left, outside the table, and lower.
+ */
+export const MAX_EXTRA_EARNINGS = 3;
+const EXTRA_TOP = 569.5;
+const EXTRA_BOTTOM = 591.7;
+const NAME_X = 74; // where the printed names start
+
 export async function generateSalaryCertificatePDF(data) {
   const { PDFDocument, rgb, StandardFonts } = await import('pdf-lib');
 
@@ -59,8 +70,16 @@ export async function generateSalaryCertificatePDF(data) {
   put(data.paymentMode, 391, 377, { size: 9.2, maxWidth: 115 });
 
   const rowYs = [451, 468, 485, 502, 519, 536, 553, 570];
-  earnings.slice(0, 8).forEach((row, idx) => {
+  earnings.filter((row) => !row.custom).slice(0, 8).forEach((row, idx) => {
     put(row.amount === '' ? '' : fmtSalary(row.amount), 260, rowYs[idx], { size: 9.5, align: 'right' });
+  });
+  const extras = earnings.filter((row) => row.custom).slice(0, MAX_EXTRA_EARNINGS);
+  const gap = Math.min(11.2, (EXTRA_BOTTOM - EXTRA_TOP) / Math.max(1, extras.length));
+  extras.forEach((row, idx) => {
+    const y = EXTRA_TOP + gap * (idx + 1);
+    const size = Math.min(9, gap - 0.4);
+    put(row.label, NAME_X, y, { size, maxWidth: 140 });
+    put(row.amount === '' ? '' : fmtSalary(row.amount), 260, y, { size, align: 'right' });
   });
   deductions.slice(0, 7).forEach((row, idx) => {
     put(row.amount === '' ? '' : fmtSalary(row.amount), 491, rowYs[idx], { size: 9.5, align: 'right' });

@@ -7,7 +7,7 @@
  * story 16.2; same fields, maths and words.
  */
 import { useRef, useState } from 'react';
-import { RiAddLine, RiBriefcaseLine, RiPencilLine, RiRefreshLine, RiSaveLine, RiUserLine } from '@remixicon/react';
+import { RiAddLine, RiBriefcaseLine, RiDeleteBinLine, RiPencilLine, RiRefreshLine, RiSaveLine, RiUserLine } from '@remixicon/react';
 import { Modal, ModalBody, ModalHeader } from '@/components/board/base/modal/modal';
 import { Button } from '@/components/board/base/buttons/button';
 import { Spinner } from '@/components/board/base/spinner/spinner';
@@ -15,6 +15,7 @@ import LoadError from '@/components/finance/LoadError';
 import { CARD_P, CARD_TITLE, INPUT, LABEL_CLASS, SUMMARY } from './receiptUi';
 import { fmtReceipt, payoutReceiptDateStr } from '@/lib/payoutReceipt';
 import { salaryEmployeeKey } from '@/lib/salaryCertificate';
+import { MAX_EXTRA_EARNINGS } from '@/lib/salaryCertificatePdf';
 
 export default function SalaryCertificateForm({
   data,
@@ -44,10 +45,19 @@ export default function SalaryCertificateForm({
       : null;
 
   const updateField = (key, value) => onChange({ ...data, [key]: value });
-  const updateAmount = (group, idx, value) => {
-    const rows = (data[group] || []).map((row, i) => i === idx ? { ...row, amount: value } : row);
+  const updateRow = (group, idx, patch) => {
+    const rows = (data[group] || []).map((row, i) => i === idx ? { ...row, ...patch } : row);
     onChange({ ...data, [group]: rows });
   };
+  const updateAmount = (group, idx, value) => updateRow(group, idx, { amount: value });
+
+  // Earnings the certificate has no line for: a name and an amount, at most three (salaryCertificatePdf).
+  const usualEarnings = (data.earnings || []).filter(row => !row.custom).length;
+  const extrasLeft = Math.max(0, MAX_EXTRA_EARNINGS - ((data.earnings || []).length - usualEarnings));
+  const addExtra = () => {
+    if (extrasLeft) onChange({ ...data, earnings: [...(data.earnings || []), { label: '', amount: '0', custom: true }] });
+  };
+  const removeExtra = (idx) => onChange({ ...data, earnings: data.earnings.filter((_, i) => i !== idx) });
 
   const totalEarnings = (data.earnings || []).reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0);
   const totalDeductions = (data.deductions || []).reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0);
@@ -219,7 +229,28 @@ export default function SalaryCertificateForm({
         <div className={CARD_P}>
           <div className="mb-4 text-body-semibold text-text-primary">Earnings</div>
           <div className="space-y-3">
-            {(data.earnings || []).map((row, idx) => (
+            {(data.earnings || []).map((row, idx) => row.custom ? (
+              <div key={`extra-${idx}`} className="grid grid-cols-5 gap-3 items-center">
+                <input
+                  className={`${INPUT} col-span-3`}
+                  placeholder="Name of the earning"
+                  aria-label={`Extra earning ${idx - usualEarnings + 1}: name`}
+                  value={row.label}
+                  onChange={e => updateRow('earnings', idx, { label: e.target.value })}
+                />
+                <div className="col-span-2 flex items-center gap-1">
+                  <input
+                    className={INPUT}
+                    type="number"
+                    min="0"
+                    aria-label={`Extra earning ${idx - usualEarnings + 1}: amount`}
+                    value={row.amount}
+                    onChange={e => updateAmount('earnings', idx, e.target.value)}
+                  />
+                  <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} onClick={() => removeExtra(idx)} aria-label={`Remove extra earning ${idx - usualEarnings + 1}`} />
+                </div>
+              </div>
+            ) : (
               <div key={row.label} className="grid grid-cols-5 gap-3 items-center">
                 <div className="col-span-3 text-body-regular text-text-secondary">{row.label}</div>
                 <input
@@ -232,6 +263,14 @@ export default function SalaryCertificateForm({
                 />
               </div>
             ))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button variant="secondary" size="small" leadingIcon={RiAddLine} onClick={addExtra} disabled={!extrasLeft}>
+              Add an earning
+            </Button>
+            <span className="text-caption-1-regular text-text-secondary">
+              {extrasLeft ? `${extrasLeft} more will fit on the certificate` : 'The certificate has no room for another'}
+            </span>
           </div>
         </div>
 
