@@ -52,15 +52,9 @@ async function pickYesterday(page, scope, label) {
   await expect(calendar).toBeHidden();
 }
 
-/**
- * Take an option of a list. The field is brought to the middle of the window first: on a page taller
- * than the window a list that opens upwards lies over its own field, and the click that opens it
- * also picks from it (body's `position: relative` in globals.css; reported with story 5.3).
- */
+/** Take an option of a list. */
 async function choose(page, scope, button, option) {
-  const field = scope.getByRole('button', { name: button });
-  await field.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  await press(field);
+  await press(scope.getByRole('button', { name: button }));
   await press(page.getByRole('option', { name: option, exact: true }));
 }
 
