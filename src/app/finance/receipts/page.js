@@ -58,14 +58,21 @@ const saveSessionTypes = (updated) => {
   localStorage.setItem('koott_payout_receipt_session_types', JSON.stringify(updated));
 };
 
-/** What a receipt says about its recipient: all of it theirs, never the last one's. */
-const recipientFields = (recipient) => ({
-  name: recipient.name || '',
-  email: recipient.email || '',
-  recipientEmail: recipient.email || '',
-  designation: recipient.designation || '',
-  location: recipient.location || 'Calicut, India',
-});
+/**
+ * What a receipt says about its recipient: nothing of the one before. Without a stored job or
+ * place it is the page's usual one, unless the same person is taken again (Recalculate): what was
+ * typed for them stays.
+ */
+const recipientFields = (recipient, prev) => {
+  const typed = prev.name === (recipient.name || '') && prev.email === (recipient.email || '') ? prev : {};
+  return {
+    name: recipient.name || '',
+    email: recipient.email || '',
+    recipientEmail: recipient.email || '',
+    designation: recipient.designation || typed.designation || 'Consultant Psychologist',
+    location: recipient.location || typed.location || 'Calicut, India',
+  };
+};
 
 /** Empty rows to fill in by hand. */
 const noReceiptRows = () => Array.from({ length: 4 }, () => ({ type: '', number: '', unitPrice: '', amount: '' }));
@@ -320,7 +327,7 @@ export default function ReceiptsPage() {
       setAutofillingSessions(true);
       setPayoutReceiptData(prev => ({
         ...prev,
-        ...recipientFields(recipient),
+        ...recipientFields(recipient, prev),
         payoutPendingCap: '',
         rows: noReceiptRows(), // the example rows are not this therapist's sessions
       }));
@@ -359,7 +366,7 @@ export default function ReceiptsPage() {
     setPayoutReceiptData(prev => {
       const next = {
         ...prev,
-        ...recipientFields(recipient),
+        ...recipientFields(recipient, prev),
         ...(Array.isArray(autoRows) ? {
           rows: autoRows.length ? autoRows : noReceiptRows(),
           payoutPendingCap,

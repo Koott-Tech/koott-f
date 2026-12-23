@@ -174,4 +174,9 @@ test('the payout receipt: a saved recipient has nothing of the therapist chosen 
   expect(screen.getByDisplayValue('Biju Nair')).toBeInTheDocument();
   expect(screen.getByLabelText('Location')).toHaveValue('Calicut, India');
   expect(screen.queryByDisplayValue('Clinical psychologist')).toBeNull();
+  // As before: the page's usual job, and one typed by hand stays when the same person is taken again.
+  const job = screen.getByDisplayValue('Consultant Psychologist');
+  fireEvent.change(job, { target: { value: 'Counsellor' } });
+  await press('Recalculate');
+  expect(job).toHaveValue('Counsellor');
 });
