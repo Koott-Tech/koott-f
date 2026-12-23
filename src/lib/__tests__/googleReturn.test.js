@@ -1,0 +1,75 @@
+/** @jest-environment jsdom */
+// Story 4.1 (criteria 6, 8): Google's code and state leave the address in <head>, are handed
+// over once, and the readable part of a state is only ever a way back.
+import fs from 'node:fs';
+import { googleReturnScript, readState, takeGoogleReturn } from '../googleReturn';
+
+const CODE = '4/made-up-code-0123456789';
+const ATTEMPT = 'Zq3xV8mN2pL5tR7wY1cB4dF6';
+const b64 = (value) => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
+// As koott-b writes it: a full address, in plain ASCII.
+const STATE = `${b64({ mode: 'popup', attempt: ATTEMPT, returnUrl: 'http://localhost/faq?a=1', n: 'x' })}.signature`;
+const query = (params) => new URLSearchParams(params).toString();
+
+/** The browser's Navigation API, as far as the script touches it. */
+let first;
+class Navigation {
+  get activation() { return { entry: { key: 'k1', url: first }, from: null, navigationType: 'push' }; }
+  get currentEntry() { return { key: 'k1', url: window.location.href }; }
+}
+
+function open(path) {
+  history.replaceState({ kept: 1 }, '', path);
+  first = window.location.href;
+  window.navigation = new Navigation();
+  window.eval(googleReturnScript());
+}
+
+it('empties the address, hands the answer over once and leaves nothing on the page', () => {
+  open(`/auth/callback?${query({ code: CODE, state: STATE, scope: 'openid', authuser: '0' })}`);
+  expect(window.location.href).toBe('http://localhost/auth/callback');
+  expect(window.navigation.activation.entry.url).toBe('http://localhost/auth/callback');
+  expect(history.state).toEqual({ kept: 1 });
+  const ours = () => Object.getOwnPropertyNames(window).filter((k) => /koott/i.test(k));
+  const take = window[ours()[0]];
+  expect(JSON.stringify([String(take), document.documentElement.outerHTML, { ...localStorage }, { ...sessionStorage }, document.cookie])).not.toMatch(/made-up-code|signature/);
+  expect(takeGoogleReturn()).toEqual({ code: CODE, state: STATE, error: '' });
+  expect([takeGoogleReturn(), take(), ours()]).toEqual([null, null, []]);
+});
+
+it('takes a refusal, and whatever else came with it, out too', () => {
+  open(`/auth/callback?${query({ error: 'access_denied', state: STATE })}#code=${CODE}`);
+  expect(window.location.href).toBe('http://localhost/auth/callback');
+  expect(takeGoogleReturn()).toEqual({ code: '', state: STATE, error: 'access_denied' });
+});
+
+it.each(['/auth/callback', '/faq?code=1&state=2', '/?code=1', '/auth/callback/more?code=1'])('leaves %s alone', (path) => {
+  open(path);
+  expect(window.location.pathname + window.location.search).toBe(path);
+  expect(takeGoogleReturn()).toBeNull();
+});
+
+it('stands before anything but the other script like it', () => {
+  const layout = fs.readFileSync('src/app/layout.js', 'utf8');
+  const head = layout.slice(layout.indexOf('<head>'));
+  expect([...head.matchAll(/__html: (\w+)\(\)/g)].slice(0, 3).map((m) => m[1])).toEqual(['resetLinkScript', 'googleReturnScript', 'loginEntryScript']);
+  expect(head).toContain('isGoogleSignInDirect() && <script dangerouslySetInnerHTML={{ __html: googleReturnScript() }} />');
+});
+
+describe('readState', () => {
+  it('reads mode, attempt and return page, with and without the signs base64url changes', () => {
+    expect(readState(STATE)).toEqual({ mode: 'popup', attempt: ATTEMPT, returnUrl: 'http://localhost/faq?a=1' });
+    const odd = b64({ mode: 'page', returnUrl: 'http://localhost/???>>>~~~' });
+    expect(odd).toMatch(/[-_]/);
+    expect(readState(`${odd}.x`)).toEqual({ mode: 'page', attempt: null, returnUrl: 'http://localhost/???>>>~~~' });
+  });
+
+  const NOTHING = { mode: 'page', attempt: null, returnUrl: null };
+  it.each([
+    ['nothing', undefined], ['empty', ''], ['no signature', b64({ mode: 'popup' })], ['an empty signature', `${b64({ mode: 'popup' })}.`],
+    ['three parts', `${STATE}.x`], ['not base64', '%%%.x'], ['not JSON', `${b64('hello')}.x`], ['null', `${b64('null')}.x`], ['not UTF-8', `${Buffer.from([255, 254]).toString('base64url')}.x`],
+    ['other types', `${b64({ mode: { popup: 1 }, attempt: 5, returnUrl: ['/x'] })}.x`], ['a short attempt', `${b64({ attempt: 'short' })}.x`],
+  ])('%s: the full page, no attempt, no return page', (_, state) => {
+    expect(readState(state)).toEqual(NOTHING);
+  });
+});

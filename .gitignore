@@ -89,3 +89,6 @@ __pycache__/
 
 # Ad conversions production build (npm run conversions, story 6.1)
 /.next-conversions/
+
+# Direct Google sign-in production build (npm run google-direct, story 4.1)
+/.next-google-direct/

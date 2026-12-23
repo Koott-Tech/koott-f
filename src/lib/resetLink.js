@@ -34,9 +34,12 @@ export const RESET_LINK_EVENT = 'koott:reset-link';
 /** What a token can look like: letters, digits and the signs a link may carry, of a sane length. */
 const TOKEN = /^[A-Za-z0-9._~+/=-]{16,512}$/;
 
+/** `navigation.activation` without the address the page was opened with (above), as script text; lib/googleReturn uses it too. */
+export const HIDE_FIRST_ADDRESS = "function(){try{var n=window.navigation,a=n&&n.activation,e=n&&n.currentEntry;if(!a||!a.entry||!e||a.entry.url===e.url||a.entry.key!==e.key)return;var b={entry:e,from:a.from,navigationType:a.navigationType};Object.defineProperty(Object.getPrototypeOf(n),'activation',{get:function(){return b;},enumerable:true,configurable:true});}catch(e){}}";
+
 /** The inline <head> script. An empty, cut or very long token is handed over as ''. */
 export function resetLinkScript() {
-  return `(function(){var t=null,take=function(){var x=t;t=null;try{delete window.${TAKE};}catch(e){}return x;},hide=function(){try{var n=window.navigation,a=n&&n.activation,e=n&&n.currentEntry;if(!a||!a.entry||!e||a.entry.url===e.url||a.entry.key!==e.key)return;var b={entry:e,from:a.from,navigationType:a.navigationType};Object.defineProperty(Object.getPrototypeOf(n),'activation',{get:function(){return b;},enumerable:true,configurable:true});}catch(e){}};function read(){try{if(location.pathname!==${JSON.stringify(LOGIN_PATH)})return;var m=/^#reset(?:=([^&]*))?(?:&|$)/.exec(location.hash);if(!m)return;history.replaceState(history.state,'',location.pathname+location.search);hide();var x='';try{x=decodeURIComponent(m[1]||'');}catch(e){}t=${TOKEN}.test(x)?x:'';window.${TAKE}=take;window.dispatchEvent(new Event(${JSON.stringify(RESET_LINK_EVENT)}));}catch(e){}}read();try{window.addEventListener('popstate',read,true);window.addEventListener('hashchange',read,true);}catch(e){}})();`;
+  return `(function(){var t=null,take=function(){var x=t;t=null;try{delete window.${TAKE};}catch(e){}return x;},hide=${HIDE_FIRST_ADDRESS};function read(){try{if(location.pathname!==${JSON.stringify(LOGIN_PATH)})return;var m=/^#reset(?:=([^&]*))?(?:&|$)/.exec(location.hash);if(!m)return;history.replaceState(history.state,'',location.pathname+location.search);hide();var x='';try{x=decodeURIComponent(m[1]||'');}catch(e){}t=${TOKEN}.test(x)?x:'';window.${TAKE}=take;window.dispatchEvent(new Event(${JSON.stringify(RESET_LINK_EVENT)}));}catch(e){}}read();try{window.addEventListener('popstate',read,true);window.addEventListener('hashchange',read,true);}catch(e){}})();`;
 }
 
 /**

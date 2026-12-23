@@ -131,7 +131,9 @@ describe('the sign-in path never reads the opener window', () => {
     'components/features/login/AuthModal.jsx',
     'contexts/AuthContext.js',
     'lib/googleSignInChannel.js',
+    'lib/googleReturn.js',
     'lib/api/auth.ts',
+    'lib/api/googleDirect.ts',
     'lib/api/session.ts',
     'lib/returnUrl.js',
   ];

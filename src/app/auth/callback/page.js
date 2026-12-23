@@ -9,14 +9,22 @@
 // to, never a token — and closes itself; it never reads its opener, so it
 // works under any COOP. Without a valid attempt id (or a channel) it takes the
 // full-page path. Every return address is a Koott page or "/" (lib/returnUrl).
+//
+// In a direct build (story 4.1, lib/api/googleSetting) Google itself sends people here with a
+// code and a state. lib/googleReturn has taken both out of the address before this page runs;
+// mode, attempt and return page are in the state, and koott-b trades the code. Cancel at
+// Google says nothing: the popup closes, or the person is back where they were.
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { clientApi } from '@/lib/api/client';
 import { completeGoogleSignIn, hasFreshOAuthResult } from '@/lib/api/auth';
+import { GOOGLE_FAILED, completeDirectGoogleSignIn } from '@/lib/api/googleDirect';
+import { isGoogleSignInDirect } from '@/lib/api/googleSetting';
 import { isClientContactComplete } from '@/lib/contactValidation';
 import { callbackRedirect, safeReturnPath } from '@/lib/returnUrl';
+import { readState, takeGoogleReturn } from '@/lib/googleReturn';
 import { announceSignInResult, canHandOff, isAttemptId } from '@/lib/googleSignInChannel';
 import { Spinner } from '@/components/primitives/Spinner';
 import { StateBlock } from '@/components/composites/StateBlock';
@@ -52,10 +60,10 @@ function AuthCallbackContent() {
   const [status, setStatus] = useState(null);
   const [showError, setShowError] = useState(false);
   const { login } = useAuth();
-  // The exchange runs once per visit, however often AuthContext re-renders.
+  // The exchange runs once per visit, however often AuthContext re-renders (and in strict mode).
   const started = useRef(false);
 
-  const { returnUrl, mode, attempt } = useMemo(() => {
+  const fromAddress = useMemo(() => {
     if (!searchParams) return { returnUrl: null, mode: null, attempt: null };
     let rawReturnUrl = searchParams.get('returnUrl');
     if (rawReturnUrl) {
@@ -74,17 +82,26 @@ function AuthCallbackContent() {
     if (started.current) return;
     started.current = true;
 
+    const direct = isGoogleSignInDirect();
+    const answer = direct ? takeGoogleReturn() : null;
+    const { returnUrl, mode, attempt } = direct ? readState(answer?.state) : fromAddress;
     // Read before any Supabase client loads (supabase-js clears the hash once read).
-    const fresh = hasFreshOAuthResult(window.location.href);
+    const fresh = direct ? Boolean(answer?.state && (answer.code || answer.error)) : hasFreshOAuthResult(window.location.href);
     // The popup hand-off needs its attempt id and the channel; else the full-page path.
     const handOff = mode === 'popup' && attempt !== null && canHandOff();
+
+    // Direct: this page leaves the history, so Back does not come here again with nothing to answer.
+    const leaveTo = (path) => {
+      if (direct) window.location.replace(path);
+      else window.location.href = path;
+    };
 
     const fail = (message) => {
       setStatus(message);
       setShowError(true);
       localStorage.setItem('auth_error', message);
       setTimeout(() => {
-        window.location.href = '/';
+        leaveTo('/');
       }, 2000);
     };
 
@@ -96,13 +113,16 @@ function AuthCallbackContent() {
         storedUrl = sessionStorage.getItem('auth_return_url');
         sessionStorage.removeItem('auth_return_url');
       } catch (_) { /* storage blocked */ }
-      window.location.href = callbackRedirect({ returnUrl, storedUrl, referrer: document.referrer });
+      leaveTo(callbackRedirect({ returnUrl: direct ? returnUrl || '/' : returnUrl, storedUrl, referrer: document.referrer }));
     };
 
     // Announce, then close. The page that opened the popup goes on; a popup the
     // browser would not close goes on by itself a second later, as the full page does.
     const announceAndClose = (success, payload, otherwise) => {
       announceSignInResult(attempt, success, payload);
+      close(otherwise);
+    };
+    const close = (otherwise) => {
       window.close();
       setTimeout(() => {
         if (!window.closed) otherwise();
@@ -115,9 +135,16 @@ function AuthCallbackContent() {
         fail(NO_SESSION);
         return;
       }
+      // Cancel at Google: nothing happened, so nothing is said, here or on the channel.
+      if (answer?.error === 'access_denied') {
+        if (handOff) close(goBack);
+        else goBack();
+        return;
+      }
 
       try {
-        const result = await completeGoogleSignIn();
+        if (answer?.error) throw new Error(GOOGLE_FAILED);
+        const result = direct ? await completeDirectGoogleSignIn(answer) : await completeGoogleSignIn();
         if (result.status === 'unconfigured') {
           console.error('Supabase client not available');
           fail(NOT_CONFIGURED);
@@ -165,7 +192,7 @@ function AuthCallbackContent() {
     };
 
     handleAuthCallback();
-  }, [attempt, login, mode, returnUrl]);
+  }, [fromAddress, login]);
 
   // Don't show any UI on success - just redirect silently
   // Only show error UI if there's an actual error

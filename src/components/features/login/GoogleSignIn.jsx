@@ -4,9 +4,22 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { isGoogleSignInConfigured, startGoogleSignIn } from '@/lib/api/auth';
+import { startDirectGoogleSignIn } from '@/lib/api/googleDirect';
+import { isGoogleSignInDirect } from '@/lib/api/googleSetting';
 import { loadAuthData } from '@/lib/api/session';
 import { safeReturnPath } from '@/lib/returnUrl';
 import { canHandOff, newAttemptId, openSignInChannel, readSignInResult } from '@/lib/googleSignInChannel';
+
+const withoutHash = (address) => address.split('#')[0];
+
+/**
+ * The page to come back to, as a path on Koott. It travels in Google's address: so nothing after
+ * a `#`, which can hold a secret, and no very long query.
+ */
+function pageToReturnTo(returnUrl) {
+  const path = withoutHash(safeReturnPath(returnUrl || window.location.href) || '/');
+  return path.length <= 1000 ? path : path.split('?')[0].slice(0, 1000);
+}
 
 // "Continue with Google" (stories 10.1, 10.6; AD-11): opens Supabase's Google
 // sign-in in a popup that returns to /auth/callback on this site with a random
@@ -17,7 +30,11 @@ import { canHandOff, newAttemptId, openSignInChannel, readSignInResult } from '@
 // user comes from lib/api/session. When the popup is blocked (or the browser has
 // no channel) it goes to Google in this tab and the callback's full-page path
 // brings it back.
-export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
+// In a direct build (story 4.1, lib/api/googleSetting) koott-b gives Google's address
+// instead, and mode, attempt and return page travel in the state it signs, not in the
+// callback's address. All else is the same. `link` (direct only) links Google to the
+// account that is signed in.
+export default function GoogleSignIn({ onSuccess, onError, returnUrl, link = false }) {
   const { login, isRemembered } = useAuth();
   const router = useRouter();
 
@@ -25,6 +42,8 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
   const channelRef = useRef(null);
   // The latest props and hooks, for a result that arrives after a re-render.
   const latestRef = useRef({});
+  // Direct: the press whose answer from koott-b still counts; null once the button is gone.
+  const pressRef = useRef(null);
 
   const resolvedReturnUrl = useMemo(() => {
     if (returnUrl) return returnUrl;
@@ -44,6 +63,7 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
   useEffect(() => () => {
     channelRef.current?.close();
     channelRef.current = null;
+    pressRef.current = null;
   }, []);
 
   const stopListening = () => {
@@ -68,7 +88,9 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
 
       const target = safeReturnPath(payload?.returnUrl) || safeReturnPath(returnUrlRef.current) || null;
       const targetHref = target ? new URL(target, window.location.origin).href : null;
-      if (targetHref && targetHref !== window.location.href) {
+      // Direct: the way back has no `#`, so the page may be the same one with one.
+      const here = isGoogleSignInDirect() ? withoutHash(window.location.href) : window.location.href;
+      if (targetHref && targetHref !== here) {
         window.location.href = target;
       } else {
         nav.refresh();
@@ -93,6 +115,32 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
     };
     channelRef.current = channel;
     return true;
+  };
+
+  /** Direct: Google's address from koott-b, or null when this press no longer counts. */
+  const directAddress = async (popupWindow) => {
+    const attempt = newAttemptId();
+    pressRef.current = attempt;
+    const mode = popupWindow && listenFor(attempt) ? 'popup' : 'page';
+    let url = null;
+    let failure = null;
+    try {
+      url = await startDirectGoogleSignIn({ mode, attempt, returnUrl: pageToReturnTo(returnUrl), link });
+    } catch (error) {
+      failure = error;
+    }
+    if (pressRef.current !== attempt) {
+      // A later press uses the same popup; with the button gone nobody does.
+      if (pressRef.current === null) popupWindow?.close();
+      return null;
+    }
+    // Closed before Google opened: nothing was started, and nothing went wrong.
+    if (popupWindow?.closed) {
+      stopListening();
+      return null;
+    }
+    if (failure) throw failure;
+    return url;
   };
 
   const handleGoogleSignIn = async () => {
@@ -126,18 +174,24 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl }) {
         );
       }
 
-      // No sourceOrigin: the callback announces on this origin's channel only.
-      const callbackUrl = new URL(`${window.location.origin}/auth/callback`);
-      if (popupWindow) {
-        const attempt = newAttemptId();
-        if (listenFor(attempt)) {
-          callbackUrl.searchParams.set('mode', 'popup');
-          callbackUrl.searchParams.set('attempt', attempt);
+      let url;
+      if (isGoogleSignInDirect()) {
+        url = await directAddress(popupWindow);
+        if (!url) return;
+      } else {
+        // No sourceOrigin: the callback announces on this origin's channel only.
+        const callbackUrl = new URL(`${window.location.origin}/auth/callback`);
+        if (popupWindow) {
+          const attempt = newAttemptId();
+          if (listenFor(attempt)) {
+            callbackUrl.searchParams.set('mode', 'popup');
+            callbackUrl.searchParams.set('attempt', attempt);
+          }
         }
-      }
-      callbackUrl.searchParams.set('returnUrl', encodeURIComponent(resolvedReturnUrl));
+        callbackUrl.searchParams.set('returnUrl', encodeURIComponent(resolvedReturnUrl));
 
-      const url = await startGoogleSignIn(callbackUrl.toString());
+        url = await startGoogleSignIn(callbackUrl.toString());
+      }
 
       if (popupWindow) {
         popupWindow.location.href = url;

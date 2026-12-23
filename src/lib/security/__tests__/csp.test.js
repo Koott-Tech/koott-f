@@ -30,6 +30,12 @@ describe('lib/security/csp', () => {
     ]));
   });
 
+  it('a direct Google sign-in calls neither Supabase nor Google, so connect-src names neither (story 4.1)', () => {
+    expect(directive('connect-src', { ...INPUT, supabaseSignIn: false }).join(' ')).not.toMatch(/supabase/);
+    expect(directive('media-src', { ...INPUT, supabaseSignIn: false })).toContain('https://project.supabase.co');
+    expect(buildCsp({ ...INPUT, supabaseUrl: '', supabaseSignIn: false })).not.toMatch(/supabase|accounts\.google/);
+  });
+
   it('img-src: the images.remotePatterns hosts (http ones on any port), data:, blob:', () => {
     expect(directive('img-src')).toEqual(expect.arrayContaining(["'self'", 'data:', 'blob:', 'https://static.wixstatic.com', 'http://localhost:*']));
     expect(imageSources([{ protocol: 'https', hostname: 'a.test', port: '8443' }])).toEqual(['https://a.test:8443']);
@@ -74,10 +80,10 @@ describe('lib/security/csp', () => {
 describe('next.config.mjs headers (built output)', () => {
   // next.config.mjs is ESM and imports the .ts modules natively; Node runs it here.
   const root = path.resolve(__dirname, '../../../..');
-  const config = () => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e',
+  const config = (more = {}) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e',
     "const m = await import('./next.config.mjs'); const c = m.default('phase-production-build'); console.log(JSON.stringify({ powered: c.poweredByHeader, headers: await c.headers() }));"], {
     cwd: root,
-    env: { PATH: process.env.PATH, NODE_ENV: 'production', NEXT_PUBLIC_API_URL: 'https://api.koott.test/api', NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co' },
+    env: { PATH: process.env.PATH, NODE_ENV: 'production', NEXT_PUBLIC_API_URL: 'https://api.koott.test/api', NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co', ...more },
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   }));
@@ -93,6 +99,18 @@ describe('next.config.mjs headers (built output)', () => {
     expect(csp).not.toMatch(/unsafe-eval|nonce/);
     expect(all).toContainEqual({ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' });
     expect(all.find((h) => h.key === 'Content-Security-Policy')).toBeUndefined();
+  });
+
+  it('a direct build: no Supabase to connect to, and no address of the return page in a referrer (story 4.1)', () => {
+    const { headers } = config({ NEXT_PUBLIC_GOOGLE_SIGN_IN: 'direct' });
+    const csp = headers[0].headers.find((h) => h.key === 'Content-Security-Policy-Report-Only').value;
+    expect(csp).not.toMatch(/connect-src [^;]*supabase/);
+    expect(headers.slice(1)).toEqual([{ source: '/auth/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] }]);
+    expect(config({ NEXT_PUBLIC_GOOGLE_SIGN_IN: 'supabase' })).toEqual(config());
+  });
+
+  it('a word the Google setting does not have stops the build and names it', () => {
+    expect(() => config({ NEXT_PUBLIC_GOOGLE_SIGN_IN: 'Direct' })).toThrow(/NEXT_PUBLIC_GOOGLE_SIGN_IN must be one of/);
   });
 
   it('exactly one entry sets COOP, the every-path one: /auth/callback answers same-origin-allow-popups like every page (story 10.6)', () => {

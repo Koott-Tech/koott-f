@@ -45,6 +45,7 @@ export function mockAppEnv({ appOrigin, mockOrigin = MOCK_ORIGIN }) {
     // next/font/google reads its stylesheets from here at build time, not Google.
     NEXT_FONT_GOOGLE_MOCKED_RESPONSES: path.join(here, 'next-font-google-mock.cjs'),
     // Off, or a fixed test value: nothing here may reach a real service.
+    NEXT_PUBLIC_GOOGLE_SIGN_IN: '',
     NEXT_PUBLIC_SUPABASE_URL: '',
     NEXT_PUBLIC_SUPABASE_ANON_KEY: '',
     NEXT_PUBLIC_POSTHOG_KEY: '',

@@ -123,6 +123,9 @@ export interface CspInput {
   apiUrl?: string | null;
   /** Supabase, for Google sign-in (NEXT_PUBLIC_SUPABASE_URL). */
   supabaseUrl?: string | null;
+  /** Does Google sign-in call Supabase? Not in a direct build (lib/api/googleSetting): the browser only
+   *  goes to Google's page, which no directive governs, so the policy names neither. Default true. */
+  supabaseSignIn?: boolean;
   /** images.remotePatterns from next.config.mjs. */
   remotePatterns?: readonly RemotePattern[];
   /** `next dev`: React's dev tools need eval, and the dev server's own socket. */
@@ -134,7 +137,7 @@ export interface CspInput {
 const unique = (list: (string | null | undefined)[]): string[] => [...new Set(list.filter(Boolean) as string[])];
 
 /** The directives, in order: [name, sources]. */
-export function cspDirectives({ apiUrl, supabaseUrl, remotePatterns = [], dev = false, platforms = {} }: CspInput = {}): [string, string[]][] {
+export function cspDirectives({ apiUrl, supabaseUrl, supabaseSignIn = true, remotePatterns = [], dev = false, platforms = {} }: CspInput = {}): [string, string[]][] {
   const hosts = (directive: Directive) => hostsFor(directive, platforms);
   const api = originOf(apiUrl);
   const supabase = originOf(supabaseUrl);
@@ -146,7 +149,7 @@ export function cspDirectives({ apiUrl, supabaseUrl, remotePatterns = [], dev = 
     ['img-src', unique(["'self'", 'data:', 'blob:', api, supabase, ...images, ...hosts('img')])],
     ['font-src', unique(["'self'", 'data:', ...hosts('font')])],
     ['connect-src', unique([
-      "'self'", api, api ? socketOrigin(api) : null, supabase, supabase ? socketOrigin(supabase) : null,
+      "'self'", api, api ? socketOrigin(api) : null, ...(supabase && supabaseSignIn ? [supabase, socketOrigin(supabase)] : []),
       ...hosts('connect'), dev ? 'ws:' : null,
     ])],
     ['media-src', unique(["'self'", 'blob:', 'data:', api, supabase, ...images, ...hosts('media')])],

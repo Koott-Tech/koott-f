@@ -2,6 +2,12 @@
   "about": "Hosts the built files may name without being given at build (rules.mjs). A new one needs a reason here.",
   "groups": [
     {
+      "why": "Google's sign-in page: the one address a direct Google sign-in may go to (lib/api/googleDirect)",
+      "hosts": [
+        "accounts.google.com"
+      ]
+    },
+    {
       "why": "Koott's own live site (canonical addresses, structured data) and its earlier name, in next.config.mjs images.remotePatterns",
       "hosts": [
         "www.koott.in",

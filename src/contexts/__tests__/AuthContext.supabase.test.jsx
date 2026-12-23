@@ -52,6 +52,21 @@ describe('AuthContext and Supabase', () => {
     expect(mockClearClientReads).toHaveBeenCalledTimes(1);
   });
 
+  it('log out leaves Supabase alone in a direct build, even with its settings there (story 4.1)', async () => {
+    process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN = 'direct';
+    try {
+      localStorage.setItem('userData', JSON.stringify({ id: 'u1', role: 'client' }));
+      localStorage.setItem('authRememberUntil', String(Date.now() + 86_400_000));
+      render(<AuthProvider><LogOutButton /></AuthProvider>);
+      const button = await screen.findByRole('button', { name: 'Log out' });
+      await act(async () => { button.click(); await new Promise((r) => { setTimeout(r, 0); }); });
+      expect(screen.getByRole('button', { name: 'Signed out' })).toBeInTheDocument();
+      expect(mockAuth.signOut).not.toHaveBeenCalled();
+    } finally {
+      delete process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN;
+    }
+  });
+
   it('never asks Supabase for or refreshes a session on load', async () => {
     localStorage.setItem('authToken', 'koott-token');
     localStorage.setItem('userData', JSON.stringify({ id: 'u1', role: 'client' }));

@@ -17,10 +17,15 @@
  * off), so a Supabase token is never written to this browser's storage and a
  * stored one is never read back as a sign-in. supabase-js is loaded only when
  * Google sign-in or log out needs it, not with every page.
+ *
+ * A build with NEXT_PUBLIC_GOOGLE_SIGN_IN=direct (./googleSetting) uses ./googleDirect
+ * instead: nothing here calls Supabase then, whatever its settings, and supabase-js is
+ * left out of the built files (story 4.1).
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authApi } from './client';
+import { isGoogleSignInDirect } from './googleSetting';
 import { request } from './request';
 import { storeAuthData } from './session';
 
@@ -38,14 +43,21 @@ export type GoogleSignInResult =
 const OAUTH_STORAGE_KEY = 'koott-google-oauth';
 
 const settings = (): { url: string; key: string } | null => {
+  if (isGoogleSignInDirect()) return null;
   // Written out in full so Next inlines them into the browser bundle.
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   return url && key ? { url, key } : null;
 };
 
-/** Is Google sign-in set up (Supabase's URL and public key)? */
-export const isGoogleSignInConfigured = (): boolean => settings() !== null;
+/**
+ * supabase-js, or null in a direct build. The setting is compared here, in full, so the
+ * bundler drops the import (and with it the package) from a direct build.
+ */
+const loadSupabase = () => (process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === 'direct' ? null : import('@supabase/supabase-js'));
+
+/** Is Google sign-in set up: direct (koott-b knows the rest), or Supabase's URL and public key? */
+export const isGoogleSignInConfigured = (): boolean => isGoogleSignInDirect() || settings() !== null;
 
 let oauthClient: SupabaseClient | null = null;
 let storedSessionClient: SupabaseClient | null = null;
@@ -54,8 +66,9 @@ let storedSessionClient: SupabaseClient | null = null;
 async function getOAuthClient(): Promise<SupabaseClient | null> {
   if (oauthClient) return oauthClient;
   const s = settings();
-  if (!s) return null;
-  const { createClient } = await import('@supabase/supabase-js');
+  const library = s && await loadSupabase();
+  if (!s || !library) return null;
+  const { createClient } = library;
   oauthClient = createClient(s.url, s.key, {
     auth: {
       persistSession: false,
@@ -156,8 +169,9 @@ export async function signOutOfSupabase(): Promise<void> {
   const jobs: Promise<unknown>[] = [];
   if (oauthClient) jobs.push(oauthClient.auth.signOut());
   if (!storedSessionClient) {
-    const { createClient } = await import('@supabase/supabase-js');
-    storedSessionClient = createClient(s.url, s.key, {
+    const library = await loadSupabase();
+    if (!library) return;
+    storedSessionClient = library.createClient(s.url, s.key, {
       auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },
     });
   }

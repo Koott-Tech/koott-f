@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { PHASE_TEST } from 'next/constants.js';
 import { platformWarnings, platforms } from './src/analytics/platforms/index.ts';
 import { assertApiConfig } from './src/lib/api/config.ts';
+import { assertGoogleSignInSetting, isGoogleSignInDirect } from './src/lib/api/googleSetting.ts';
 import { cspHeaders } from './src/lib/security/csp.ts';
 
 // Search engines are kept out until launch. Set NEXT_PUBLIC_ALLOW_INDEXING=true on the
@@ -86,6 +87,7 @@ const nextConfig = {
       ...cspHeaders({
         apiUrl: process.env.NEXT_PUBLIC_API_URL,
         supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+        supabaseSignIn: !isGoogleSignInDirect(),
         remotePatterns,
         dev: process.env.NODE_ENV === 'development',
         // Google's and Meta's hosts, only for the platforms that are on (story 6.1).
@@ -99,6 +101,9 @@ const nextConfig = {
           ? security
           : [...security, { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' }],
       },
+      // Google's answer is in this page's address until its first script runs (lib/googleReturn),
+      // and style sheets may be asked for before that. No request from it names its address.
+      ...(isGoogleSignInDirect() ? [{ source: '/auth/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] }] : []),
     ];
   },
   // Strip console.* in production (logs only on localhost/dev)
@@ -461,11 +466,13 @@ const nextConfig = {
 };
 
 // NEXT_PUBLIC_API_URL is required (AD-7): `next build`, `next dev` and `next start`
-// stop here with a message naming it. Jest (PHASE_TEST) loads this file too and
+// stop here with a message naming it, and with NEXT_PUBLIC_GOOGLE_SIGN_IN set to a word it does
+// not have (lib/api/googleSetting). Jest (PHASE_TEST) loads this file too and
 // sets its own value per test.
 export default function config(phase) {
   if (phase !== PHASE_TEST) {
     assertApiConfig();
+    assertGoogleSignInSetting();
     // A platform switched on without its id stays off: say so in the build's log.
     platformWarnings().forEach((line) => console.warn(`[analytics] ${line}`));
   }
