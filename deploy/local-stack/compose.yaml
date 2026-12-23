@@ -55,6 +55,7 @@ x-koott-b-settings: &koott-b-settings
   # Emails are logged and dropped. No WhatsApp key: no message is sent.
   EMAILS_OFF: "on"
   EMAIL_USER: koott@example.invalid
+  EMAIL_PASSWORD: none
   COMPANY_ADMIN_EMAIL: team@example.invalid
   PAYMENT_ALERT_EMAIL: alerts@example.invalid
   PHONE_OTP_TEST_NUMBERS: ${PHONE_OTP_TEST_NUMBERS:?}
