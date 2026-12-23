@@ -110,6 +110,13 @@ export function canMarkPaid(row) {
 }
 
 /**
+ * It may have worked all the same: no answer, a time-out, a gateway's own error (502, 504), or an
+ * answer that can't be read. koott-b's own refusal always says `success: false`.
+ */
+export const noClearAnswer = (error) => error?.body?.success !== false
+  && (!error?.status || error.status === 408 || error.status >= 500 || error.code === 'invalid_json');
+
+/**
  * What the page does when marking did not work. `dialog`:
  *   'keep'    nothing changed: the dialog stays for another try;
  *   'reread'  the sessions changed: the dialog stays and reads them again;
@@ -123,7 +130,7 @@ export function markPaidRefusal(error) {
   if (code === 'PAYOUT_BUSY') return { message, dialog: 'keep', reload: false };
   if (code === 'PAYOUT_CHANGED') return { message, dialog: 'reread', reload: true };
   if (code === 'DATABASE_UPDATE_NEEDED' || status === 400 || status === 401 || status === 403) return { message, dialog: 'keep', reload: false };
-  if (status === 0 || code === 'invalid_json') {
+  if (noClearAnswer(error)) {
     return {
       message: 'No answer came back, so the payout may or may not have been saved. Check the Completed tab before you try again.',
       dialog: 'close',
@@ -165,13 +172,12 @@ export function receiptMatches(figures, saved) {
 
 /**
  * After Mark as paid without a receipt: '' when koott-b saved what the dialog showed, else what to
- * say. The dialog's figures are never given as settled on their own word.
+ * say. TDS and the amount paid must be the dialog's; a count that is missing is only not repeated.
  */
 export function savedDiffers(toPay, saved) {
   const shown = receiptFigures({ count: toPay.count, amount: toPay.amount });
   const paid = 'The payout is marked as paid; do not mark it again.';
   if (!receiptMatches(shown, saved)) return `${paid} What was saved differs from the dialog. In the dialog: ${figuresInWords(shown)}. Saved: ${figuresInWords(saved)}.`;
-  if (saved.session_count == null || saved.total_doctor_wallet == null) return `${paid} Saved: ${figuresInWords(saved)}.`;
   return '';
 }
 
@@ -183,20 +189,47 @@ export function savedDiffers(toPay, saved) {
 export function amountsProblem({ session_amount, doctor_amount, company_amount }) {
   const [amount, therapist, share] = [session_amount, doctor_amount, company_amount].map(num);
   if (amount == null || amount < 0 || therapist == null || share == null) return 'Enter valid amount values before saving';
-  return share > amount ? `Commission cannot exceed session amount (₹${amount})` : '';
+  if (share > amount) return `Commission cannot exceed session amount (₹${amount})`;
+  return paise(amount - share) === paise(therapist) ? '' : 'The therapist’s amount and Koott’s share must add up to the session amount.';
 }
 
+const CLOSED = { cancelled: 'cancelled', canceled: 'cancelled', refunded: 'refunded' };
+
 /**
- * What of a finance row's typed values to send: only what was changed. An unchanged session amount
- * stays out, because it is a package session's own part, and koott-b saves what it gets over the
- * package's stored price. `null` = nothing for the commission address; it wants a share whenever it
- * is called, so another change there sends the share as it was loaded.
+ * What an edited finance row sends to PUT /finance/sessions/:id/commission: { body }, or { problem }
+ * when nothing may be sent, or neither when there is nothing for that address (a change of only the
+ * session's status). `typed` and `loaded` are { session_amount, doctor_amount, company_amount };
+ * `payoutStatus` and `sequence` only when they were changed.
+ *
+ * koott-b works the therapist's amount out as session amount less Koott's share, so the session
+ * amount always goes along: left out, today's API takes the stored price, ₹0 on a package's
+ * follow-up. `doctor_wallet` is what the person saw typed; koott-b refuses when it is not that.
+ * A row whose amounts do not add up can't be saved as shown: a cancelled or refunded session (price,
+ * ₹0, ₹0), and in today's API a package's first session with the whole price.
  */
-export function amountsToSend(typed, loaded, other = false) {
-  const changed = (key) => num(typed[key]) !== num(loaded[key]);
-  if (!changed('session_amount') && !changed('company_amount') && !other) return null;
+export function commissionEdit(typed, loaded, { status, payoutStatus, sequence } = {}) {
+  const [amount, therapist, share] = ['session_amount', 'doctor_amount', 'company_amount'].map((key) => num(loaded[key]));
+  // An emptied box is a change too.
+  const moneyChanged = ['session_amount', 'doctor_amount', 'company_amount'].some((key) => num(typed[key]) !== num(loaded[key]));
+  if (!moneyChanged && !payoutStatus && !sequence) return {};
+
+  const closed = CLOSED[String(status || '').toLowerCase()];
+  if (closed && (moneyChanged || sequence || payoutStatus === 'paid')) {
+    return { problem: `This session is ${closed}, so nothing is paid for it. Change its status first.` };
+  }
+  const unknown = therapist == null || share == null; // no split to check yet
+  if (!closed && !unknown && paise(amount - share) !== paise(therapist)) {
+    return { problem: 'The amounts of this session don’t add up, so they can’t be changed here.' };
+  }
+  const problem = moneyChanged && amountsProblem(typed);
+  if (problem) return { problem };
   return {
-    commission_amount: num(typed.company_amount),
-    session_amount: changed('session_amount') ? num(typed.session_amount) : undefined,
+    body: {
+      commission_amount: num(typed.company_amount),
+      session_amount: num(typed.session_amount),
+      ...(moneyChanged ? { doctor_wallet: num(typed.doctor_amount) } : {}),
+      ...(payoutStatus ? { payout_status: payoutStatus } : {}),
+      ...(sequence ? { session_sequence: sequence } : {}),
+    },
   };
 }

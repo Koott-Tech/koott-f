@@ -1585,17 +1585,11 @@ export const financeApi = {
     });
   },
 
-  async updateSessionCommission(sessionId, commissionAmount, sessionAmount, payoutStatus, sessionSequence) {
+  // body: lib/payouts.js commissionEdit()
+  async updateSessionCommission(sessionId, body) {
     return apiRequest(`/finance/sessions/${sessionId}/commission`, {
       method: 'PUT',
-      body: JSON.stringify({
-        commission_amount: commissionAmount,
-        ...(sessionAmount !== undefined ? { session_amount: sessionAmount } : {}),
-        // 'paid' settles this one session only — it moves to the Completed tab on its own.
-        ...(payoutStatus ? { payout_status: payoutStatus } : {}),
-        // 'first' | 'followup' — the server re-derives the doctor amount from the rate card.
-        ...(sessionSequence ? { session_sequence: sessionSequence } : {}),
-      }),
+      body: JSON.stringify(body),
     });
   },
 

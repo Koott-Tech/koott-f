@@ -25,7 +25,7 @@ import { FIELD_SM } from '@/components/admin/kit/pageUi';
 import { Button } from '@/components/board/base/buttons/button';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/board/base/modal/modal';
 import { Spinner } from '@/components/board/base/spinner/spinner';
-import { figuresInWords, paise, receiptFigures, receiptMatches } from '@/lib/payouts';
+import { figuresInWords, noClearAnswer, paise, receiptFigures, receiptMatches } from '@/lib/payouts';
 import { cx } from '@/lib/board/cx';
 
 const inr = (n) => `₹${fmtReceipt(n, { decimals: false })}`;
@@ -138,7 +138,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
       onSent(settled);
     } catch (e) {
       if (!settled) setError(`Receipt not sent, nothing marked as paid: ${e?.message || 'the receipt could not be made'}`);
-      else if (!asked || e?.body?.success === false || (e?.status >= 400 && e.status < 500 && e.status !== 408)) {
+      else if (!asked || !noClearAnswer(e)) {
         const again = maybeSent ? 'An earlier try may have gone out: check with the therapist before you send it again.' : 'You can send it again here.';
         setError(`The payout is marked as paid, but the receipt was not sent: ${e?.message || 'email failed'}. ${again}`);
       } else {

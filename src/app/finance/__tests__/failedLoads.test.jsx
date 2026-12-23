@@ -256,7 +256,7 @@ describe('a session’s details', () => {
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '450' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
     await waitFor(() => expect(screen.queryByRole('spinbutton')).toBeNull());
-    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('aaaa1111', 450);
+    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('aaaa1111', { commission_amount: 450, session_amount: 1500, doctor_wallet: 1050 });
     expect([cell('Session Amount'), cell('Company Commission'), cell('Therapist wallet')]).toEqual(['₹1,500', '₹500', '₹1,000']);
   });
 

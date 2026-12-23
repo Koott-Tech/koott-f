@@ -24,6 +24,7 @@ import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
 import { CARD, FIELD, FinancePage, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
 import { Tabs, TabList, Tab } from '@/components/board/base/tabs/tabs';
 import { EmptyState, StatCard } from '@/components/admin/kit';
+import { commissionEdit, paise } from '@/lib/payouts';
 
 export default function FinanceSessionsPage() {
   const { showError, showSuccess } = useNotification();
@@ -171,18 +172,23 @@ export default function FinanceSessionsPage() {
       showError('Enter a valid commission amount');
       return;
     }
-    const sessionAmount = getCommissionSplit(selectedSession)?.sessionAmount ?? 0;
-    if (val > sessionAmount) {
-      showError(`Commission cannot exceed session amount (₹${sessionAmount})`);
+    const { sessionAmount = 0, companyCommission = null, doctorWallet = null } = getCommissionSplit(selectedSession) || {};
+    const { problem, body } = commissionEdit(
+      { session_amount: sessionAmount, company_amount: val, doctor_amount: val === companyCommission ? doctorWallet : paise(sessionAmount - val) },
+      { session_amount: sessionAmount, company_amount: companyCommission, doctor_amount: doctorWallet },
+      { status: selectedSession.status },
+    );
+    if (problem) {
+      showError(problem);
       return;
     }
-    if (val === getCommissionSplit(selectedSession)?.companyCommission) {
+    if (!body) {
       setIsEditingCommission(false); // nothing changed, nothing to save
       return;
     }
     try {
       setCommissionSaving(true);
-      const resp = await financeApi.updateSessionCommission(selectedSession.id, val);
+      const resp = await financeApi.updateSessionCommission(selectedSession.id, body);
       if (!resp?.success) throw new Error(resp?.message || 'Failed to save');
       // What koott-b saved, not what was typed: a package session has its own part of the price.
       const { session_amount, commission_amount, doctor_wallet } = resp.data || {};

@@ -21,7 +21,8 @@ import { toast } from '@/components/board/base/toast/toast';
 import LoadError from '@/components/finance/LoadError';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import { cx } from '@/lib/board/cx';
-import { amountsProblem, amountsToSend, paise } from '@/lib/payouts';
+import { commissionEdit, paise } from '@/lib/payouts';
+import { sessionChanged } from '@/lib/sessionEdit';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
 
@@ -196,27 +197,32 @@ export default function DoctorFinanceProfilePage() {
   };
 
   const saveEditRow = async (row) => {
-    const loaded = rowAmounts(row);
-    const problem = Object.keys(loaded).some((key) => editValues[key] !== loaded[key]) && amountsProblem(editValues);
+    const { problem, body } = commissionEdit(editValues, rowAmounts(row), { status: row.status });
     if (problem) {
       showError(problem);
       return;
     }
+    const statusChanged = editValues.status && editValues.status !== String(row.status || 'booked').toLowerCase();
+    if (!body && !statusChanged) { cancelEditRow(); return; }
 
+    const reload = () => load({ silent: true }).catch((err) => console.error('Background doctor profile reload failed:', err));
+    let amountsSaved = false;
     try {
       setSavingRowId(row.session_id);
-      const amounts = amountsToSend(editValues, loaded);
-      const statusChanged = editValues.status && editValues.status !== String(row.status || 'booked').toLowerCase();
-      if (!amounts && !statusChanged) { cancelEditRow(); return; }
-      if (amounts) await financeApi.updateSessionCommission(row.session_id, amounts.commission_amount, amounts.session_amount);
-      if (statusChanged) {
-        await financeApi.updateSession(row.session_id, { status: editValues.status });
-      }
+      if (body) await financeApi.updateSessionCommission(row.session_id, body);
+      amountsSaved = Boolean(body);
+      if (statusChanged) await financeApi.updateSession(row.session_id, { status: editValues.status, status_was: row.status });
       toast.success('Session finance values updated', { duration: 1800 });
       cancelEditRow();
-      load({ silent: true }).catch((err) => console.error('Background doctor profile reload failed:', err));
+      reload();
     } catch (error) {
-      showError(error?.message || 'Failed to update session finance values');
+      const message = `${amountsSaved ? 'The amounts are saved, but not the status. ' : ''}${error?.message || 'Failed to update session finance values'}`;
+      if (!sessionChanged(error)) showError(message);
+      else if (window.confirm(`${message}\n\nReload this session now?`)) {
+        cancelEditRow();
+        amountsSaved = true;
+      }
+      if (amountsSaved) reload();
     } finally {
       setSavingRowId(null);
     }

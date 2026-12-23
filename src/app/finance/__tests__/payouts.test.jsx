@@ -369,6 +369,8 @@ describe('with a receipt', () => {
 
   test.each([
     ['ALREADY_PAID', fail(409, 'ALREADY_PAID', 'Already marked, nothing new to pay.'), 'Already marked, nothing new to pay. No receipt was emailed.'],
+    ['a gateway’s own page', fail(504, 'invalid_json', 'Unexpected token <'), /may or may not have been saved.*If it was saved, its receipt no\. is KTP\d+\./],
+    ['a gateway’s own JSON', Object.assign(new Error('Endpoint request timed out'), { status: 504, body: { message: 'Endpoint request timed out' } }), /may or may not have been saved/],
     ['no answer', fail(0, 'network', 'Network error'), /may or may not have been saved.*Completed tab before you try again\. No receipt was emailed\. If it was saved, its receipt no\. is KTP\d+\./],
   ])('%s: nothing emailed, both lists read again, and a later try keeps the receipt number', async (_, error, words) => {
     refuse(error);
@@ -581,7 +583,7 @@ describe('a package sold below the therapist’s rate', () => {
     await edit(u, 'l3');
     await u.selectOptions(within(row('l3')).getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === 'no_show')), 'no_show');
     await save(u, 'l3');
-    await waitFor(() => expect(financeApi.updateSession).toHaveBeenCalledWith('l3', { status: 'no_show' }));
+    await waitFor(() => expect(financeApi.updateSession).toHaveBeenCalledWith('l3', { status: 'no_show', status_was: 'completed' }));
     expect(financeApi.updateSessionCommission).not.toHaveBeenCalled();
   });
 
@@ -591,7 +593,7 @@ describe('a package sold below the therapist’s rate', () => {
     await put(u, 1, '900.1');
     await save(u, 'l1');
     await waitFor(() => expect(financeApi.updateSessionCommission).toHaveBeenCalled());
-    expect(financeApi.updateSessionCommission.mock.calls[0].slice(0, 2)).toEqual(['l1', -233.43]);
+    expect(financeApi.updateSessionCommission.mock.calls).toEqual([['l1', { commission_amount: -233.43, session_amount: 666.67, doctor_wallet: 900.1 }]]);
   });
 
   test('koott-b refuses the share: its message, and the typed amounts stay', async () => {
@@ -616,13 +618,13 @@ describe('a package sold below the therapist’s rate', () => {
     expect(financeApi.updateSessionCommission).not.toHaveBeenCalled();
     await put(u, 2, '666.67');
     await save(u, 'l1');
-    await waitFor(() => expect(financeApi.updateSessionCommission.mock.calls[0].slice(0, 2)).toEqual(['l1', 666.67]));
+    await waitFor(() => expect(financeApi.updateSessionCommission.mock.calls).toEqual([['l1', { commission_amount: 666.67, session_amount: 666.67, doctor_wallet: 0 }]]));
   });
 });
 
 describe('a row of a ₹4,500 package', () => {
-  const openRow = async ([session_amount, doctor_wallet, company_commission]) => {
-    db.pending = { p1: ['Gauri', [{ ...session('p1a', 'completed', 'pending'), session_type: 'package', package_session_number: 1, session_count: 3, session_amount, doctor_wallet, company_commission }]] };
+  const openRow = async ([session_amount, doctor_wallet, company_commission], status = 'completed', payout_status = 'pending') => {
+    db.pending = { p1: ['Gauri', [{ ...session('p1a', status, payout_status), session_type: 'package', package_session_number: 1, session_count: 3, session_amount, doctor_wallet, company_commission }]] };
     jest.spyOn(financeApi, 'updateSession').mockResolvedValue({ success: true });
     jest.spyOn(financeApi, 'updateSessionCommission').mockResolvedValue({ success: true, data: {} });
     const u = await open(user());
@@ -630,7 +632,8 @@ describe('a row of a ₹4,500 package', () => {
     const row = () => screen.findByRole('row', { name: /Client p1a/ });
     return async (value) => {
       await u.click(within(await row()).getByRole('button', { name: /Edit/ }));
-      await u.selectOptions(within(await row()).getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === value)), value);
+      const has = (s, v) => [...s.options].some((o) => o.value === v);
+      await u.selectOptions(within(await row()).getAllByRole('combobox').find((s) => has(s, value) && (value !== 'pending' || has(s, 'paid'))), value); // a status can be 'pending' too
       await u.click(within(await row()).getByRole('button', { name: /Save/ }));
     };
   };
@@ -642,15 +645,55 @@ describe('a row of a ₹4,500 package', () => {
   ])('%s: a changed status sends no amount', async (_, amounts) => {
     const pick = await openRow(amounts);
     await pick('no_show');
-    await waitFor(() => expect(financeApi.updateSession.mock.calls).toEqual([['p1a', { status: 'no_show' }]]));
+    await waitFor(() => expect(financeApi.updateSession.mock.calls).toEqual([['p1a', { status: 'no_show', status_was: 'completed' }]]));
     expect(financeApi.updateSessionCommission).not.toHaveBeenCalled();
   });
 
-  test('setting it to Paid sends the share, which koott-b wants there, and no session amount', async () => {
+  test('setting it to Paid sends the amounts as shown', async () => {
     const pick = await openRow([1500, 900, 600]);
     await pick('paid');
-    await waitFor(() => expect(financeApi.updateSessionCommission.mock.calls).toEqual([['p1a', 600, undefined, 'paid', undefined]]));
+    await waitFor(() => expect(financeApi.updateSessionCommission.mock.calls).toEqual([['p1a', { commission_amount: 600, session_amount: 1500, payout_status: 'paid' }]]));
     expect(financeApi.updateSession).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['cancelled', [1000, 0, 0], 'paid', 'This session is cancelled, so nothing is paid for it. Change its status first.'],
+    ['refunded', [1000, 0, 0], 'first', 'This session is refunded, so nothing is paid for it. Change its status first.'],
+    ['completed', [4500, 900, 1800], 'paid', 'The amounts of this session don’t add up, so they can’t be changed here.'],
+  ])('a %s row %j set to %s: refused before anything is sent, and it stays open', async (status, amounts, value, words) => {
+    const pick = await openRow(amounts, status);
+    await pick(value);
+    expect(window.alert).toHaveBeenLastCalledWith(words);
+    expect(financeApi.updateSessionCommission).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /Save/ })).toBeVisible();
+  });
+
+  test('a paid, cancelled row goes back to pending with its amounts as shown', async () => {
+    const pick = await openRow([1000, 0, 0], 'cancelled', 'paid');
+    await pick('pending');
+    await waitFor(() => expect(financeApi.updateSessionCommission.mock.calls).toEqual([['p1a', { commission_amount: 0, session_amount: 1000, payout_status: 'pending' }]]));
+  });
+
+  test.each(['AMOUNTS_DO_NOT_MATCH', 'SESSION_NOT_PAID'])('koott-b refuses with %s: its words, and the row stays open', async (code) => {
+    const pick = await openRow([1500, 900, 600]);
+    financeApi.updateSessionCommission.mockRejectedValue(fail(400, code, 'Made-up words.'));
+    await pick('paid');
+    await waitFor(() => expect(window.alert).toHaveBeenLastCalledWith('Made-up words.'));
+    expect(screen.getByRole('button', { name: /Save/ })).toBeVisible();
+  });
+
+  test('the status is another by now: koott-b’s words, and the sessions are read again when asked', async () => {
+    const pick = await openRow([1500, 900, 600]);
+    financeApi.updateSession.mockRejectedValue(fail(409, 'SESSION_CHANGED', 'Made-up: changed meanwhile.'));
+    jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    calls.length = 0;
+    await pick('no_show');
+    await waitFor(() => expect(window.confirm).toHaveBeenCalledWith('Made-up: changed meanwhile.\n\nReload this session now?'));
+    expect(calls).toEqual([]);
+    const u = user();
+    await u.click(screen.getByRole('button', { name: /Save/ }));
+    await waitFor(() => expect(calls.some(([, q]) => q.psychologistId === 'p1')).toBe(true));
+    expect(screen.queryByRole('button', { name: /Save/ })).not.toBeInTheDocument();
   });
 });
 
@@ -672,10 +715,23 @@ describe('Mark as paid without a receipt', () => {
     expect(notice).toBeInTheDocument();
   });
 
-  test('no count in the answer (the old API): only what it says', async () => {
-    const notice = await pay({ tds_amount: 180, net_payout: 1620 });
-    expect(notice).toHaveTextContent('Saved: TDS ₹180.00, paid ₹1,620.00.');
-    expect(document.body).not.toHaveTextContent(/Marked as paid: |for 3 sessions/);
+  const answered = async (answer) => {
+    mark = async () => ({ success: true, data: answer });
+    const u = await open(user());
+    await menu(u, 'Gauri Test', /Mark as Paid/);
+    await waitFor(() => expect(dialogPay()).toBeEnabled());
+    await u.click(dialogPay());
+  };
+
+  test('no count in the answer (the old API), TDS and the amount paid as shown: the usual message without a count', async () => {
+    await answered({ tds_amount: 180, net_payout: 1620 });
+    expect(await screen.findByText('Marked as paid: ₹1,800')).toBeInTheDocument();
+    expect(screen.queryByText(/differs from the dialog/)).not.toBeInTheDocument();
+  });
+
+  test('neither TDS nor the amount paid in the answer: nothing is given as settled', async () => {
+    await answered({});
+    expect(await screen.findByText(/Saved: TDS not given, paid not given/)).toBeInTheDocument();
   });
 });
 

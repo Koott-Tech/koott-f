@@ -86,7 +86,7 @@ describe('session details', () => {
     const session = { id: 'aaaa1111', status: 'completed', session_type: 'package', price: 666.67, scheduled_date: '2026-12-08', scheduled_time: '10:00:00', client: person, psychologist: person, ...split };
     mockApi.getSessions = jest.fn(() => ok({ sessions: [session], pagination: { page: 1, total: 1, totalPages: 1 } }));
     mockApi.getSessionDetails = jest.fn(() => ok({ session }));
-    mockApi.updateSessionCommission = jest.fn((_id, share) => ok({ session_amount: 666.67, commission_amount: share, doctor_wallet: Math.round((666.67 - share) * 100) / 100 }));
+    mockApi.updateSessionCommission = jest.fn((_id, { commission_amount: share }) => ok({ session_amount: 666.67, commission_amount: share, doctor_wallet: Math.round((666.67 - share) * 100) / 100 }));
     const Page = page('sessions/page');
     render(<Page />);
     fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
@@ -118,7 +118,7 @@ describe('session details', () => {
     expect(mockApi.updateSessionCommission).not.toHaveBeenCalled();
     expect(mockStable.showError.mock.calls.map(([m]) => m)).toEqual(['Commission cannot exceed session amount (₹666.67)', 'Enter a valid commission amount']);
     await saveAs('666.67');
-    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('aaaa1111', 666.67);
+    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('aaaa1111', { commission_amount: 666.67, session_amount: 666.67, doctor_wallet: 0 });
   });
 
   test('koott-b refuses the share: its message, and the typed amount stays', async () => {
@@ -128,6 +128,16 @@ describe('session details', () => {
     await saveAs('600');
     expect(mockStable.showError).toHaveBeenCalledWith('Made-up: that share is too large.');
     expect(screen.getByRole('spinbutton').value).toBe('600');
+  });
+
+  test('a cancelled session’s share is refused before anything is sent', async () => {
+    await open({ ...LOSS, status: 'cancelled' });
+    mockApi.updateSessionCommission = jest.fn();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Commission' }));
+    await saveAs('100');
+    expect(mockStable.showError).toHaveBeenCalledWith('This session is cancelled, so nothing is paid for it. Change its status first.');
+    expect(mockApi.updateSessionCommission).not.toHaveBeenCalled();
+    expect(screen.getByRole('spinbutton').value).toBe('100');
   });
 
   test('without a split, only the therapist’s amount: the loss is not turned into ₹0', async () => {
@@ -193,17 +203,45 @@ describe('one therapist’s page', () => {
     fireEvent.click(inRow('l3', 'Edit finance values'));
     fireEvent.change(inRow('l3', 'Status'), { target: { value: 'no_show' } });
     await save();
-    expect(mockApi.updateSession.mock.calls).toEqual([['l3', { status: 'no_show' }]]);
+    expect(mockApi.updateSession.mock.calls).toEqual([['l3', { status: 'no_show', status_was: 'completed' }]]);
     expect(mockApi.updateSessionCommission).not.toHaveBeenCalled();
   });
 
-  test('a changed share goes without the session’s amount', async () => {
+  test('a changed share goes with the session’s amount and the therapist’s', async () => {
     await open(rows, -300);
     fireEvent.click(inRow('l3', 'Edit finance values'));
     fireEvent.change(inRow('l3', 'Company amount'), { target: { value: '-200' } });
     await save();
-    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('l3', -200, undefined);
+    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('l3', { commission_amount: -200, session_amount: 666.66, doctor_wallet: 866.66 });
     expect(mockApi.updateSession).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['cancelled', [1000, 0, 0], 'This session is cancelled, so nothing is paid for it. Change its status first.'],
+    ['refunded', [1000, 0, 0], 'This session is refunded, so nothing is paid for it. Change its status first.'],
+    ['completed', [4500, 900, 1800], 'The amounts of this session don’t add up, so they can’t be changed here.'],
+  ])('a therapist’s amount typed on a %s row %j: refused before anything is sent, the box keeps it', async (status, [session_amount, doctor_amount, company_amount], words) => {
+    await open([{ ...rows[2], status, session_amount, doctor_amount, company_amount }], 0);
+    fireEvent.click(inRow('l3', 'Edit finance values'));
+    fireEvent.change(inRow('l3', 'Therapist amount'), { target: { value: '1000' } });
+    await save();
+    expect(mockStable.showError).toHaveBeenCalledWith(words);
+    expect(mockApi.updateSessionCommission).not.toHaveBeenCalled();
+    expect(inRow('l3', 'Therapist amount').value).toBe('1000');
+  });
+
+  test('the amounts are saved and the status is refused: both are said; changed meanwhile: it can be loaded again', async () => {
+    await open(rows, -300);
+    mockApi.updateSession = jest.fn(() => Promise.reject(Object.assign(new Error('Made-up: changed meanwhile.'), { status: 409, code: 'SESSION_CHANGED' })));
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(inRow('l3', 'Edit finance values'));
+    fireEvent.change(inRow('l3', 'Company amount'), { target: { value: '-200' } });
+    fireEvent.change(inRow('l3', 'Status'), { target: { value: 'no_show' } });
+    const reads = mockApi.getDoctorFinanceProfile.mock.calls.length;
+    await save();
+    expect(window.confirm).toHaveBeenCalledWith('The amounts are saved, but not the status. Made-up: changed meanwhile.\n\nReload this session now?');
+    expect(mockApi.getDoctorFinanceProfile.mock.calls.length).toBe(reads + 1);
+    expect(inRow('l3', 'Save')).toBeNull();
   });
 
   test('a changed status leaves the share as it came', async () => {
@@ -212,6 +250,6 @@ describe('one therapist’s page', () => {
     fireEvent.change(inRow('l3', 'Status'), { target: { value: 'no_show' } });
     await save();
     expect(mockApi.updateSessionCommission).not.toHaveBeenCalled();
-    expect(mockApi.updateSession).toHaveBeenCalledWith('l3', { status: 'no_show' });
+    expect(mockApi.updateSession).toHaveBeenCalledWith('l3', { status: 'no_show', status_was: 'completed' });
   });
 });

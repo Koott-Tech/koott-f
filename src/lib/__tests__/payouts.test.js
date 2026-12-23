@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise, amountsToSend, savedDiffers } from '@/lib/payouts';
+import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise, commissionEdit, noClearAnswer, savedDiffers } from '@/lib/payouts';
 import { payoutReceiptTotals } from '@/lib/payoutReceipt';
 
 const range = (from, to) => ({ from: new Date(`${from}T00:00:00+05:30`), to: new Date(`${to}T23:59:59+05:30`) });
@@ -51,7 +51,7 @@ test.each([
   [404, 'NOTHING_TO_PAY', 'close', true], [400, 'BAD_REQUEST', 'keep', false], [503, 'DATABASE_UPDATE_NEEDED', 'keep', false],
   [500, 'INTERNAL_ERROR', 'close', true],
 ])('refusal %s %s: dialog %s, reload %s, the API’s words shown', (status, code, dialog, reload) => {
-  expect(markPaidRefusal({ status, code, message: 'words' })).toEqual({ message: 'words', dialog, reload });
+  expect(markPaidRefusal({ status, code, message: 'words', body: { success: false } })).toEqual({ message: 'words', dialog, reload });
 });
 
 test('no answer: both lists are read again and it says the payout may have been saved', () => {
@@ -114,14 +114,54 @@ test('Mark as paid says so when what was saved is not what the dialog showed, or
   const saved = { session_count: 3, total_doctor_wallet: 1800, tds_amount: 180, net_payout: 1620 };
   expect(savedDiffers(toPay, saved)).toBe('');
   expect(savedDiffers(toPay, { ...saved, session_count: 2, total_doctor_wallet: 1200, tds_amount: 120, net_payout: 1080 })).toMatch(/In the dialog: 3 sessions, ₹1,800.00.*Saved: 2 sessions, ₹1,200.00 before TDS, TDS ₹120.00, paid ₹1,080.00\./);
-  expect(savedDiffers(toPay, { tds_amount: 180, net_payout: 1620 })).toBe('The payout is marked as paid; do not mark it again. Saved: TDS ₹180.00, paid ₹1,620.00.');
+  expect(savedDiffers(toPay, { tds_amount: 180, net_payout: 1620 })).toBe('');
   expect(savedDiffers(toPay, {})).toMatch(/Saved: TDS not given, paid not given/);
 });
 
-test('only what was changed is sent', () => {
-  const loaded = { session_amount: '1500', doctor_amount: '900', company_amount: '600' };
-  expect(amountsToSend({ ...loaded, session_amount: '1500.00' }, loaded)).toBeNull();
-  expect(amountsToSend({ ...loaded, company_amount: '500' }, loaded)).toEqual({ commission_amount: 500, session_amount: undefined });
-  expect(amountsToSend({ ...loaded, session_amount: '1600' }, loaded)).toEqual({ commission_amount: 600, session_amount: 1600 });
-  expect(amountsToSend(loaded, loaded, true)).toEqual({ commission_amount: 600, session_amount: undefined });
+describe('a row of the finance tables', () => {
+  const row = (session_amount, doctor_amount, company_amount) => ({ session_amount: String(session_amount), doctor_amount: String(doctor_amount), company_amount: String(company_amount) });
+  const CLOSED = (word) => ({ problem: `This session is ${word}, so nothing is paid for it. Change its status first.` });
+
+  test('nothing for this address when no amount, payout status or First / Follow-up changed', () => {
+    expect(commissionEdit({ ...row(1500, 900, 600), session_amount: '1500.00' }, row(1500, 900, 600), { status: 'completed' })).toEqual({});
+    expect(commissionEdit(row(1000, 0, 0), row(1000, 0, 0), { status: 'cancelled' })).toEqual({});
+  });
+
+  test('the session amount goes with every amount and payout status; the therapist’s as typed', () => {
+    expect(commissionEdit(row(900, 1000, -100), row(900, 900, 0))).toEqual({ body: { commission_amount: -100, session_amount: 900, doctor_wallet: 1000 } });
+    expect(commissionEdit(row(1600, 1000, 600), row(1500, 900, 600))).toEqual({ body: { commission_amount: 600, session_amount: 1600, doctor_wallet: 1000 } });
+    expect(commissionEdit(row(900, 900, 0), row(900, 900, 0), { payoutStatus: 'paid' })).toEqual({ body: { commission_amount: 0, session_amount: 900, payout_status: 'paid' } });
+    expect(commissionEdit(row(900, 900, 0), row(900, 900, 0), { sequence: 'first' })).toEqual({ body: { commission_amount: 0, session_amount: 900, session_sequence: 'first' } });
+  });
+
+  test('a cancelled or refunded one: no amount, no First / Follow-up, no paid; back to pending goes', () => {
+    const off = row(1000, 0, 0);
+    expect(commissionEdit(row(1000, 1000, 0), off, { status: 'cancelled' })).toEqual(CLOSED('cancelled'));
+    expect(commissionEdit(off, off, { status: 'cancelled', sequence: 'first' })).toEqual(CLOSED('cancelled'));
+    expect(commissionEdit(off, off, { status: 'refunded', payoutStatus: 'paid' })).toEqual(CLOSED('refunded'));
+    expect(commissionEdit(row(0, 0, 0), row(0, 0, 0), { status: 'cancelled', payoutStatus: 'paid' })).toEqual(CLOSED('cancelled'));
+    expect(commissionEdit(off, off, { status: 'cancelled', payoutStatus: 'pending' })).toEqual({ body: { commission_amount: 0, session_amount: 1000, payout_status: 'pending' } });
+  });
+
+  test('a no-show and a refund request are like any other', () => {
+    ['no_show', 'refund_request'].forEach((status) => expect(commissionEdit(row(1000, 700, 300), row(1000, 600, 400), { status }).body).toBeTruthy());
+  });
+
+  test('today’s API, the whole ₹4,500 on the first session: refused, because nothing sent would be saved as shown', () => {
+    const first = row(4500, 900, 1800);
+    [[row(4500, 1000, 3500), {}], [first, { payoutStatus: 'paid' }], [first, { payoutStatus: 'pending' }], [first, { sequence: 'first' }]].forEach(([typed, change]) => {
+      expect(commissionEdit(typed, first, { status: 'completed', ...change }).problem).toMatch(/don’t add up/);
+    });
+  });
+
+  test('typed amounts that do not add up, or a box that was emptied, are refused', () => {
+    expect(commissionEdit(row(1000, 700, 400), row(1000, 600, 400)).problem).toMatch(/must add up/);
+    expect(commissionEdit(row(1000, '', 400), row(1000, 600, 400)).problem).toBe('Enter valid amount values before saving');
+  });
+});
+
+test('it may have worked all the same: no answer, a gateway, an answer nobody can read; never koott-b’s own refusal', () => {
+  [{ status: 0 }, { status: 408 }, { status: 502 }, { status: 504, body: { message: 'Endpoint request timed out' } }, { status: 200, code: 'invalid_json' }]
+    .forEach((e) => expect(noClearAnswer(e)).toBe(true));
+  [{ status: 500, body: { success: false } }, { status: 409 }, { status: 400, body: { success: false } }].forEach((e) => expect(noClearAnswer(e)).toBe(false));
 });
