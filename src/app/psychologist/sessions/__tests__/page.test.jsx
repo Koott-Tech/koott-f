@@ -31,7 +31,7 @@ const session = (id, first_name, extra = {}) => ({
   scheduled_date: '2027-01-11', scheduled_time: '10:00:00', ...extra,
 });
 const MEERA = session('s1', 'Meera'); const DEVAN = session('s2', 'Devan');
-const listed = (...sessions) => ({ data: { sessions } });
+const listed = (...sessions) => ({ success: true, data: { sessions, pagination: { page: 1, limit: 1000, total: sessions.length, totalPages: 1 } } });
 const later = () => { let resolve; let reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 
 const row = (name) => screen.getAllByRole('row', { hidden: true }).find((r) => within(r).queryByText(new RegExp(name)));
