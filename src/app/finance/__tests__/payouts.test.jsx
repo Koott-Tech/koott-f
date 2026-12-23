@@ -155,6 +155,19 @@ test('a no-show is due and a booked session is not yet due in the open therapist
   expect(screen.getByRole('row', { name: /Client s4/ })).toHaveTextContent(/Not due/);
 });
 
+test.each([['SESSION_CHANGED', true], ['ALREADY_REFUNDED', false]])('a session that cannot be deleted (%s): koott-b’s words, and read again only when it changed', async (code, again) => {
+  const u = await open(user());
+  await menu(u, 'Gauri Test', /View Details/);
+  const row = await screen.findByRole('row', { name: /Client s1/ });
+  window.confirm = jest.fn(() => true);
+  jest.spyOn(financeApi, 'deleteSession').mockRejectedValue(fail(409, code, `koott-b says ${code}.`));
+  calls.length = 0;
+  await u.click(within(row).getByRole('button', { name: 'Delete session' }));
+  await waitFor(() => expect(window.alert).toHaveBeenCalledWith(`koott-b says ${code}.`));
+  await waitFor(() => expect(calls.map(([t, q]) => `${t} ${q.psychologistId || 'list'}`).sort()).toEqual(again ? ['completed list', 'pending list', 'pending p1'] : []));
+  expect(screen.getByRole('row', { name: /Client s1/ })).toBeVisible();
+});
+
 test('the other tab’s failed load is seen, never ₹0, and can be tried again', async () => {
   db.failPending = true;
   const u = user();

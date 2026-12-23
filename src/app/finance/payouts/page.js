@@ -418,6 +418,10 @@ export default function FinancePayouts() {
     } catch (error) {
       console.error('Failed to delete payout detail row:', error);
       alert(error?.message || 'Failed to delete session');
+      if (error?.code === 'SESSION_CHANGED') { // somebody else changed it: what is on screen is old
+        loadDetail(selectedPayout, { keep: true });
+        loadLists({ keep: true });
+      }
     } finally {
       setDeletingDetailRowId(null);
     }
