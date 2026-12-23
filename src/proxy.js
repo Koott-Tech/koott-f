@@ -3,8 +3,8 @@
  * (was middleware), Node runtime; it runs before a route is rendered or a static
  * page is served.
  *
- * It runs for the staff portals (the matcher below; every public page is left alone,
- * so none of them becomes dynamic or slower), and for an address with a `%` in it:
+ * It runs for the staff portals (the matcher below; the public pages are left alone but for
+ * a therapist's, so none of them becomes dynamic or slower), and for an address with a `%` in it:
  * one that cannot be decoded (/a%, /%FF) is a 400. Next means to answer that itself, but
  * fails while drawing its 400 page, and anyone could cause that 500. For the portals it reads the
  * `koott_session` cookie (lib/api/session) and, when there is one, asks koott-b once
@@ -18,6 +18,10 @@
  * names the page (a condition page, an assessment) and the cookies sign the visitor in, so
  * both are taken off on the way.
  *
+ * And for /book/<slug> and /service-page/<slug> (story 2.4): a therapist hidden from the
+ * site is a 404 there for everyone but their own clients, who get the private page under the
+ * same address (lib/ownTherapistRoute). The public pages of everyone else are untouched.
+ *
  * koott-b still refuses every staff API to the wrong role (AD-14); this keeps the
  * pages themselves from reaching anyone it would refuse. The CSP stays static in
  * next.config.mjs (AD-13): nothing here sets it.
@@ -25,6 +29,7 @@
 import { NextResponse } from 'next/server';
 import { requestSession } from '@/lib/api/session';
 import { sessionRole } from '@/lib/api/staffSession';
+import { isTherapistPage, therapistPagePath } from '@/lib/ownTherapistRoute';
 import { UNAVAILABLE_TEXT, staffGate } from '@/lib/staffGate';
 import { staffPortalOf } from '@/lib/staffRoles';
 
@@ -45,6 +50,15 @@ export async function proxy(request) {
     headers.delete('cookie');
     return NextResponse.next({ request: { headers } });
   }
+  if (isTherapistPage(pathname)) {
+    const to = await therapistPagePath(pathname, requestSession(request.cookies));
+    if (!to) return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = to;
+    const res = NextResponse.rewrite(url);
+    res.headers.set('Cache-Control', NO_STORE);
+    return res;
+  }
   // An open page under a portal prefix (/marketing/login): nothing to check, koott-b not asked.
   if (!staffPortalOf(pathname)) return NextResponse.next();
   const session = requestSession(request.cookies);
@@ -64,7 +78,7 @@ export async function proxy(request) {
 }
 
 // The staff portals (lib/staffRoles PORTAL_ROLES) and their sub-pages, an address with a
-// `%` (not Next's own files, which have them in their names), what goes on to PostHog, and nothing else. Constants only: Next reads them at build time. /staff-login is not matched
+// `%` (not Next's own files, which have them in their names), what goes on to PostHog, a therapist's pages, and nothing else. Constants only: Next reads them at build time. /staff-login is not matched
 // ('/staff/:path*' needs a '/' after "staff"); /marketing/login passes in staffGate.
 export const config = {
   matcher: [
@@ -78,6 +92,9 @@ export const config = {
     '/staff/:path*',
     '/tasks/:path*',
     '/posthog/:path*',
+    // A therapist's pages (story 2.4).
+    '/book/:slug',
+    '/service-page/:slug',
     '/((?!_next/).*%.*)',
   ],
 };
