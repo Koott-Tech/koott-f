@@ -6,7 +6,7 @@
  * manager. Moved out of app/finance/receipts/page.js and onto BoardUI parts in
  * story 16.2; same fields, maths and words.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RiAddLine, RiBriefcaseLine, RiPencilLine, RiRefreshLine, RiSaveLine, RiUserLine } from '@remixicon/react';
 import { Modal, ModalBody, ModalHeader } from '@/components/board/base/modal/modal';
 import { Button } from '@/components/board/base/buttons/button';
@@ -29,6 +29,12 @@ export default function SalaryCertificateForm({
   const [showEmployeeManager, setShowEmployeeManager] = useState(false);
   const [employeeEditor, setEmployeeEditor] = useState(null);
   const [employeeSaving, setEmployeeSaving] = useState(false);
+  // Counts each time the editor is opened, left or typed in, so that a late save closes only its own.
+  const editorTurn = useRef(0);
+  const changeEditor = (next) => {
+    editorTurn.current += 1;
+    setEmployeeEditor(next);
+  };
 
   // Never an empty list without a reason: no one is saved, or it could not be read.
   const listNote = employeesState === 'failed'
@@ -50,7 +56,7 @@ export default function SalaryCertificateForm({
   const selectedEmployeeIsSaved = (savedEmployees || []).some(employee => salaryEmployeeKey(employee) === selectedEmployeeKey);
 
   const openNewEmployee = () => {
-    setEmployeeEditor({
+    changeEditor({
       employeeName: '',
       employeeId: '',
       employeeContact: '',
@@ -62,7 +68,7 @@ export default function SalaryCertificateForm({
   };
 
   const openEditEmployee = (employee) => {
-    setEmployeeEditor({
+    changeEditor({
       employeeName: employee.name || '',
       employeeId: employee.employeeId || '',
       employeeContact: employee.email || '',
@@ -74,15 +80,17 @@ export default function SalaryCertificateForm({
   };
 
   const updateEmployeeEditor = (key, value) => {
-    setEmployeeEditor(prev => ({ ...(prev || {}), [key]: value }));
+    changeEditor(prev => ({ ...(prev || {}), [key]: value }));
   };
 
   const saveEmployeeEditor = async () => {
     if (!employeeEditor) return;
     setEmployeeSaving(true);
     try {
-      const saved = await onSaveEmployee(employeeEditor);
-      if (saved) {
+      const turn = editorTurn.current;
+      const stillHere = () => editorTurn.current === turn;
+      const saved = await onSaveEmployee(employeeEditor, stillHere);
+      if (saved && stillHere()) {
         setEmployeeEditor(null);
         setShowEmployeeManager(false);
       }
@@ -267,7 +275,7 @@ export default function SalaryCertificateForm({
 
       <Modal
         isOpen={showEmployeeManager}
-        onOpenChange={(open) => { if (!open) { setShowEmployeeManager(false); setEmployeeEditor(null); } }}
+        onOpenChange={(open) => { if (!open) { setShowEmployeeManager(false); changeEditor(null); } }}
         size="xl"
       >
         <ModalHeader title="Manage Salary Employees" description="Add or edit employee details used in salary certificates." />
@@ -329,7 +337,7 @@ export default function SalaryCertificateForm({
                     <input aria-label="Location" className={INPUT} value={employeeEditor.employeeLocation || ''} onChange={e => updateEmployeeEditor('employeeLocation', e.target.value)} />
                   </div>
                   <div className="flex gap-2 pt-2">
-                    <Button variant="secondary" className="flex-1" onClick={() => setEmployeeEditor(null)}>
+                    <Button variant="secondary" className="flex-1" onClick={() => changeEditor(null)}>
                       Cancel
                     </Button>
                     <Button className="flex-1" onClick={saveEmployeeEditor} disabled={employeeSaving}>

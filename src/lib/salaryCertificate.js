@@ -36,26 +36,31 @@ export const salaryEmployeeKey = (employee = {}) =>
 
 /**
  * The saved people as the page lists them: one entry per key (two people with the
- * same name and different ids stay two), a later row filling in an earlier one
- * with the same key, and no entry without an id, email or name.
+ * same name and different ids stay two), and no entry without an id, email or name.
+ * Of two rows with the same key the later one counts whole: they can be two people
+ * who were given one id, so nothing is filled in from the earlier one.
  */
 export function salaryEmployeeList(saved) {
   const byKey = new Map();
   (Array.isArray(saved) ? saved : []).forEach(employee => {
     const key = salaryEmployeeKey(employee);
     if (!key) return;
-    const existing = byKey.get(key) || {};
     byKey.set(key, {
-      ...existing,
       ...employee,
-      name: employee.name || existing.name || employee.email || '',
-      email: employee.email || existing.email || '',
-      employeeId: employee.employeeId || existing.employeeId || '',
-      location: employee.location || existing.location || 'Calicut, India',
-      designation: employee.designation || existing.designation || '',
+      name: employee.name || employee.email || '',
+      email: employee.email || '',
+      employeeId: employee.employeeId || '',
+      location: employee.location || 'Calicut, India',
+      designation: employee.designation || '',
     });
   });
   return [...byKey.values()];
+}
+
+/** The list with this person first, in place of any entry with the same key. */
+export function withSalaryEmployee(list, employee) {
+  const key = salaryEmployeeKey(employee);
+  return salaryEmployeeList([employee, ...list.filter(item => salaryEmployeeKey(item) !== key)]);
 }
 
 export const createDefaultSalaryCertificateData = () => ({

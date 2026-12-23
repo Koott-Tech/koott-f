@@ -6,6 +6,7 @@ import {
   createDefaultSalaryCertificateData,
   salaryEmployeeKey,
   salaryEmployeeList,
+  withSalaryEmployee,
 } from '@/lib/salaryCertificate';
 
 describe('salary certificate helpers', () => {
@@ -40,10 +41,17 @@ describe('salary certificate helpers', () => {
       { employeeId: 'T-004', name: 'Asha Varma' },
     ]);
     expect(two.map((e) => [e.employeeId, e.email])).toEqual([['T-001', 'asha@example.com'], ['T-004', '']]);
-    expect(salaryEmployeeList([...two, { employeeId: 'T-001', name: 'Asha V', designation: 'Care manager' }])).toEqual([
-      { employeeId: 'T-001', name: 'Asha V', email: 'asha@example.com', location: 'Calicut, India', designation: 'Care manager' },
-      two[1],
-    ]);
+  });
+
+  it('two people with one id: the later row counts whole, with nothing of the earlier one', () => {
+    const asha = { id: 'r1', employeeId: 'T-001', name: 'Asha Varma', email: 'asha@example.com', designation: 'Care manager', location: 'Kochi, India' };
+    const chitra = { id: 'r3', employeeId: 't-001', name: 'Chitra Das', email: null };
+    const shown = { id: 'r3', employeeId: 't-001', name: 'Chitra Das', email: '', location: 'Calicut, India', designation: '' };
+    expect(salaryEmployeeList([asha, chitra])).toEqual([shown]);
+    expect(salaryEmployeeList([chitra, asha])).toEqual([asha]);
+    // The same for one who is saved: in place of the entry with that id, and first in the list.
+    const biju = { id: 'r2', employeeId: 'T-002', name: 'Biju Nair', email: '', designation: '', location: 'Calicut, India' };
+    expect(withSalaryEmployee([biju, asha], chitra)).toEqual([shown, biju]);
   });
 
   it('a new certificate starts on today with the person\'s fields empty but for the usual place, and every amount 0', () => {

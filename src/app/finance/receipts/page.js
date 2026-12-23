@@ -38,6 +38,7 @@ import {
 import {
   salaryEmployeeKey,
   salaryEmployeeList,
+  withSalaryEmployee,
   createDefaultSalaryCertificateData,
 } from '@/lib/salaryCertificate';
 import { generateSalaryCertificatePDF } from '@/lib/salaryCertificatePdf';
@@ -74,6 +75,10 @@ const recipientFields = (recipient, prev) => {
   };
 };
 
+/** The certificate's fields that say who it is for. */
+const PERSON_FIELDS = ['employeeName', 'employeeId', 'employeeContact', 'recipientEmail', 'employeeLocation', 'designation'];
+const samePerson = (a, b) => PERSON_FIELDS.every((field) => (a[field] || '') === (b[field] || ''));
+
 /** Empty rows to fill in by hand. */
 const noReceiptRows = () => Array.from({ length: 4 }, () => ({ type: '', number: '', unitPrice: '', amount: '' }));
 
@@ -89,7 +94,8 @@ export default function ReceiptsPage() {
   const [printed, setPrinted] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [emailSending, setEmailSending] = useState(false);
-  const [emailSent, setEmailSent] = useState(false);
+  // What was sent and to whom (sendingKey), so "Email sent" never stands beside another person.
+  const [emailSentKey, setEmailSentKey] = useState('');
   const [doctors, setDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(false);
   const [doctorsError, setDoctorsError] = useState('');
@@ -102,6 +108,8 @@ export default function ReceiptsPage() {
   // 'loading' | 'ready' | 'failed': an empty list and one that could not be read are not the same.
   const [employeesState, setEmployeesState] = useState('loading');
   const [employeesTry, setEmployeesTry] = useState(0);
+  // The people saved while the list is being read: its answer may be from before they were saved.
+  const savedWhileLoading = useRef([]);
   const [autofillingSessions, setAutofillingSessions] = useState(false);
 
   const [payoutReceiptData, setPayoutReceiptData] = useState(createDefaultPayoutReceiptData);
@@ -176,12 +184,13 @@ export default function ReceiptsPage() {
     if (authLoading || !isAuthenticated() || (!hasRole('finance') && !hasRole('admin') && !hasRole('superadmin'))) return;
     let cancelled = false;
     const loadSalaryEmployees = async () => {
+      savedWhileLoading.current = [];
       try {
         const response = await financeApi.getSalaryEmployees();
         const employees = response?.data?.employees || response?.employees;
         if (!Array.isArray(employees)) throw new Error('No employee list in the answer');
         if (cancelled) return;
-        setSavedEmployees(salaryEmployeeList(employees));
+        setSavedEmployees(savedWhileLoading.current.reduce(withSalaryEmployee, salaryEmployeeList(employees)));
         setEmployeesState('ready');
       } catch (e) {
         console.error('Error loading salary certificate employees from DB', e);
@@ -207,6 +216,10 @@ export default function ReceiptsPage() {
   const selectedEmail = isSalaryCertificate
     ? salaryCertificateData.recipientEmail
     : (payoutReceiptData.recipientEmail || payoutReceiptData.email);
+  const sendingKey = JSON.stringify([
+    template, selectedReceiptNo, selectedDisplayName, isSalaryCertificate ? salaryCertificateData.employeeId : '', String(selectedEmail || '').trim(),
+  ]);
+  const emailSent = emailSentKey === sendingKey;
   const selectedFileName = isSalaryCertificate
     ? `koott-salary-certificate-${safeFilePart(selectedDisplayName)}-${safeFilePart(selectedReceiptNo)}.pdf`
     : `koott-payout-receipt-${safeFilePart(selectedDisplayName)}-${safeFilePart(selectedReceiptNo)}.pdf`;
@@ -248,7 +261,9 @@ export default function ReceiptsPage() {
     });
   }, []);
 
-  const saveSalaryEmployee = useCallback(async (employeeData) => {
+  /** Saves a person and puts them on the form, unless the form or the editor (`stillWanted`) has moved on by then. */
+  const saveSalaryEmployee = useCallback(async (employeeData, stillWanted = () => true) => {
+    const formAtSave = salaryCertificateData;
     const cleanEmail = String(employeeData.employeeContact || employeeData.recipientEmail || '').trim();
     const cleanEmployeeId = String(employeeData.employeeId || '').trim();
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -268,23 +283,19 @@ export default function ReceiptsPage() {
       designation: String(employeeData.designation || '').trim(),
     };
 
-    const updateLocalEmployees = (savedEmployee) => setSavedEmployees(prev => {
-      const employeeKey = salaryEmployeeKey(employee);
-      const withoutDuplicate = prev.filter(item => salaryEmployeeKey(item) !== employeeKey);
-      return salaryEmployeeList([savedEmployee, ...withoutDuplicate]).slice(0, 80);
-    });
-
     try {
       const response = await financeApi.saveSalaryEmployee(employee);
       const savedEmployee = response?.data?.employee || response?.employee || employee;
-      updateLocalEmployees(savedEmployee);
+      savedWhileLoading.current.push(savedEmployee);
+      setSavedEmployees(prev => withSalaryEmployee(prev, savedEmployee).slice(0, 80));
     } catch (e) {
       console.error('Error saving salary employee to DB', e);
       alert(e?.message || 'Failed to save employee to database.');
       return false;
     }
 
-    setSalaryCertificateData(prev => ({
+    // Somebody else was chosen or typed while this was being saved: the form stays theirs.
+    setSalaryCertificateData(prev => (!samePerson(prev, formAtSave) || !stillWanted() ? prev : {
       ...prev,
       employeeName: employee.name,
       employeeContact: employee.email,
@@ -294,13 +305,13 @@ export default function ReceiptsPage() {
       designation: employee.designation,
     }));
     return true;
-  }, []);
+  }, [salaryCertificateData]);
 
   const applySalaryEmployee = useCallback((employeeKey) => {
     const selected = savedEmployees.find(item => salaryEmployeeKey(item) === String(employeeKey || '').toLowerCase());
     if (!selected) return;
 
-    setEmailSent(false);
+    setEmailSentKey('');
     setSalaryCertificateData(prev => ({
       ...prev,
       // All of it is this person's: what they have none of is empty, never the last person's.
@@ -314,7 +325,7 @@ export default function ReceiptsPage() {
   }, [savedEmployees]);
 
   const applyRecipientToCurrentTemplate = useCallback(async (recipient) => {
-    setEmailSent(false);
+    setEmailSentKey('');
     const currentDateRaw = payoutReceiptData.dateRaw;
     let autoRows;
     let payoutPendingCap = '';
@@ -366,7 +377,8 @@ export default function ReceiptsPage() {
     setPayoutReceiptData(prev => {
       const next = {
         ...prev,
-        ...recipientFields(recipient, prev),
+        // A therapist was put on the form before their sessions were read; what was typed since stays.
+        ...(recipient.type === 'doctor' && recipient.psychologistId ? {} : recipientFields(recipient, prev)),
         ...(Array.isArray(autoRows) ? {
           rows: autoRows.length ? autoRows : noReceiptRows(),
           payoutPendingCap,
@@ -378,7 +390,7 @@ export default function ReceiptsPage() {
   }, [payoutReceiptData.dateRaw]);
 
   const generateReceiptNoForCurrentTemplate = useCallback(() => {
-    setEmailSent(false);
+    setEmailSentKey('');
     if (template === 'salaryCertificate') {
       setSalaryCertificateData(prev => ({ ...prev, payslipId: generateReceiptNo('salaryCertificate', {
         dateRaw: prev.salaryDateRaw,
@@ -396,7 +408,7 @@ export default function ReceiptsPage() {
     setStep('form');
     setDownloaded(false);
     setPrinted(false);
-    setEmailSent(false);
+    setEmailSentKey('');
     if (nextTemplate === 'salaryCertificate') {
       setSalaryCertificateData(prev => prev.payslipId ? prev : ({ ...prev, payslipId: generateReceiptNo('salaryCertificate', {
         dateRaw: prev.salaryDateRaw,
@@ -473,7 +485,7 @@ export default function ReceiptsPage() {
     }
 
     setEmailSending(true);
-    setEmailSent(false);
+    setEmailSentKey('');
     try {
       const pdfBytes = await createPdfBytes();
       await financeApi.sendReceiptEmail({
@@ -484,14 +496,14 @@ export default function ReceiptsPage() {
         fileName: selectedFileName,
         pdfBase64: pdfBytesToBase64(pdfBytes),
       });
-      setEmailSent(true);
+      setEmailSentKey(sendingKey);
     } catch (err) {
       console.error('Receipt email failed:', err);
       alert(err?.message || 'Failed to email receipt. Please try again.');
     } finally {
       setEmailSending(false);
     }
-  }, [certificateHasName, createPdfBytes, downloading, emailSending, selectedEmail, selectedFileName, selectedDisplayName, selectedReceiptNo, template]);
+  }, [certificateHasName, createPdfBytes, downloading, emailSending, selectedEmail, selectedFileName, selectedDisplayName, selectedReceiptNo, sendingKey, template]);
 
   if (authLoading) {
     return <PageSpinner className="min-h-96 items-center" />;

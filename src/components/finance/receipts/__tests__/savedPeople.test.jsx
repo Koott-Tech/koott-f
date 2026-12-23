@@ -180,3 +180,97 @@ test('the payout receipt: a saved recipient has nothing of the therapist chosen 
   await press('Recalculate');
   expect(job).toHaveValue('Counsellor');
 });
+
+/** An answer that comes when the test says so. */
+const later = () => {
+  let give;
+  const promise = new Promise((resolve) => { give = resolve; });
+  return { promise, give: (value) => act(async () => { give(value); }) };
+};
+const choose = (key) => fireEvent.change(screen.getByLabelText('Saved Employee'), { target: { value: key } });
+const saved = (employee) => ({ success: true, data: { employee } });
+/** The Save beside "Saved Employee"; the first one on the page keeps the draft. */
+const saveOnForm = () => act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Save' })[1]); });
+const field = (label) => screen.getByLabelText(label).value;
+
+test('a save that is answered late leaves the person chosen and typed meanwhile', async () => {
+  const slow = later();
+  mockApi.getSalaryEmployees = answer([ASHA, BIJU]);
+  mockApi.saveSalaryEmployee = jest.fn(() => slow.promise);
+  await open();
+  choose('t-001');
+  await saveOnForm();
+  choose('t-002');
+  type('Designation', 'Senior accountant');
+  type('Basic Pay', '21000');
+  await slow.give(saved({ ...ASHA, designation: 'Team lead' }));
+  expect(['Employee Name', 'Employee ID', 'Employee Contact', 'Email for sending', 'Designation', 'Basic Pay'].map(field))
+    .toEqual(['Biju Nair', 'T-002', '', '', 'Senior accountant', '21000']);
+  expect(people()).toContain('T-001 — Asha Varma — Team lead');
+});
+
+test('a save from the Manage window that is answered late changes neither the form nor the person opened there since', async () => {
+  const slow = later();
+  mockApi.getSalaryEmployees = answer([ASHA, BIJU]);
+  mockApi.saveSalaryEmployee = jest.fn(() => slow.promise);
+  await open();
+  await press('Manage');
+  await press(/Asha Varma/);
+  await press('Save Employee');
+  await press(/Biju Nair/);
+  const dialog = within(screen.getByRole('dialog'));
+  fireEvent.change(dialog.getByLabelText('Designation'), { target: { value: 'Senior accountant' } });
+  await slow.give(saved(ASHA));
+  expect(dialog.getByLabelText('Name')).toHaveValue('Biju Nair');
+  expect(dialog.getByLabelText('Designation')).toHaveValue('Senior accountant');
+  // Saved without a change meanwhile, the person goes on the form and the window closes, as always.
+  mockApi.saveSalaryEmployee = jest.fn(async (e) => saved({ id: 'r2', ...e }));
+  await press('Save Employee');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(['Employee Name', 'Designation'].map(field)).toEqual(['Biju Nair', 'Senior accountant']);
+});
+
+test('"Email sent" stands only beside the person it was sent to', async () => {
+  const slow = later();
+  mockApi.getSalaryEmployees = answer([ASHA, { ...BIJU, email: 'biju@example.com' }]);
+  mockApi.sendReceiptEmail = jest.fn(() => slow.promise);
+  await open();
+  choose('t-001');
+  await press('Email');
+  choose('t-002');
+  await slow.give({ success: true });
+  expect(mockApi.sendReceiptEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'asha@example.com' }));
+  expect(screen.queryByText('Email sent')).toBeNull();
+  await press('Email');
+  expect(screen.getByText('Email sent')).toBeInTheDocument();
+  type('Employee Name', 'Chitra Das');
+  expect(screen.queryByText('Email sent')).toBeNull();
+});
+
+test('a person saved while the list is being read stays in it', async () => {
+  const slow = later();
+  mockApi.getSalaryEmployees = () => slow.promise;
+  mockApi.saveSalaryEmployee = jest.fn(async (e) => saved({ id: 'r3', ...e }));
+  await open();
+  type('Employee Name', 'Chitra Das');
+  type('Employee ID', 'T-003');
+  await saveOnForm();
+  expect(people()).toEqual(['T-003 — Chitra Das']);
+  await slow.give({ success: true, data: { employees: [ASHA, BIJU] } }); // read before the save
+  expect(people()).toEqual(['T-003 — Chitra Das', 'T-001 — Asha Varma — Care manager', 'T-002 — Biju Nair — Accountant']);
+});
+
+test('the payout receipt: sessions that come late leave what was typed about the recipient', async () => {
+  const slow = later();
+  mockApi.getPsychologists = async () => ({ success: true, data: { psychologists: [{ id: 'p1', first_name: 'Asha', last_name: 'Varma', email: 'asha@example.com', designation: 'Clinical psychologist' }] } });
+  mockApi.getDoctorFinanceProfile = () => slow.promise;
+  render(<ReceiptsPage />);
+  fireEvent.click(await screen.findByRole('button', { name: /Payout Receipt - 2026/ }));
+  await act(async () => {});
+  await act(async () => { fireEvent.change(screen.getByLabelText('Therapist / saved email'), { target: { value: 'asha@example.com' } }); });
+  type('Location', 'Kochi, India');
+  fireEvent.change(screen.getByDisplayValue('Clinical psychologist'), { target: { value: 'Counsellor' } });
+  await slow.give({ success: true, data: {} });
+  expect(field('Location')).toBe('Kochi, India');
+  expect(screen.getByDisplayValue('Counsellor')).toBeInTheDocument();
+});
