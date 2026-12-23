@@ -88,6 +88,17 @@ test('a confirmed session: Confirming, then "Session booked", then on to the ses
   expect(document.querySelectorAll('[data-booked-curtain]')).toHaveLength(0);
 });
 
+test('koott-b leaves out the time and the Meet link for everybody but the owner: Booked and counted all the same (6.1)', async () => {
+  paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({
+    status: 'COMPLETED', session: { id: 's-9', status: 'booked' }, slotDetails: { psychologistId: 'p-1' }, payment: { status: 'success' },
+  }));
+  const { container } = (open(), render(<PaymentSuccess />));
+  await flush();
+  expect(screen.getByText('Session booked')).toBeInTheDocument();
+  expect(container.textContent).not.toMatch(/undefined|null|Invalid/);
+  expect(reportPayment.mock.calls).toEqual([[ORDER]]);
+});
+
 test('still processing: it keeps polling every 600 ms and shows Confirming, never Booked', async () => {
   paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'PAYMENT_PENDING', session: null, payment: { status: 'pending' } }));
   const { container } = (open(), render(<PaymentSuccess />));

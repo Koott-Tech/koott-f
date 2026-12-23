@@ -282,7 +282,10 @@ export function paymentSuccess(ctx) {
   });
 }
 
-/** GET /payment/booking-status/:orderId → data */
+/**
+ * GET /payment/booking-status/:orderId → data, as everybody but the booking's own client gets it
+ * (story 6.1): without the time and the Meet link, which the site must never need here.
+ */
 export function bookingStatus(ctx) {
   const o = ctx.state.order;
   if (!o || o.orderId !== ctx.params.orderId) return ctx.raw(404, { success: false, message: 'Order not found', status: 'NOT_FOUND' });
@@ -295,10 +298,9 @@ export function bookingStatus(ctx) {
     failureReason: null,
     payment: { id: 'e2e-payment-0001', status: o.status, amount: o.amount },
     session: done ? {
-      id: BOOKED_SESSION_ID, status: 'booked', scheduledDate: o.scheduledDate, scheduledTime: o.scheduledTime,
-      meetLink: null, session_type: 'individual', package_id: null,
+      id: BOOKED_SESSION_ID, status: 'booked', session_type: 'individual', package_id: null,
     } : null,
-    slotDetails: { psychologistId: o.psychologistId, scheduledDate: o.scheduledDate, scheduledTime: o.scheduledTime },
+    slotDetails: { psychologistId: o.psychologistId },
   };
 }
 
