@@ -217,6 +217,46 @@ test('Refund requests: lists, don\'t refund and a refund send what they did', as
   expect(sent(requests, 'POST', '/refunds/rf1/refund')[0].body).toEqual({ amount: 1000, note: 'Half the fee kept.' });
 });
 
+// Story 5.8: Razorpay gave no clear answer about a refund.
+test('An unclear refund: never sent twice, looked for again, then settled', async ({ browser }, testInfo) => {
+  tab = await openAs(browser, testInfo, 'operations');
+  const { page, requests } = tab;
+  const [asked, other] = REFUNDS['GET /refunds'].requests;
+  let now = { ...asked, unclear: false, fixedAmount: null, notSentFrom: null };
+  const list = ({ query }) => ({ requests: (query.get('status') === 'done') === (now.status === 'refunded') ? [now, other] : [other] });
+  tab.setApi({
+    ...REFUNDS,
+    'GET /refunds': list,
+    'POST /refunds/rf1/refund': (ctx) => {
+      now = { ...now, status: 'processing', unclear: true, canRefund: false, notSentFrom: '2099-01-05T20:00:00.000Z' };
+      return ctx.raw(502, { success: false, code: 'REFUND_UNKNOWN', message: 'Razorpay gave no clear answer. Koott looks for the refund.' });
+    },
+    'POST /refunds/rf1/check': () => ({ request: now, found: false }),
+  });
+  await page.goto('/operations');
+  await page.getByRole('button', { name: 'Refund requests: 2 waiting' }).click();
+  await page.getByText(/^Asha Menon · ₹1,500/).click();
+  await page.getByRole('button', { name: 'Refund ₹1,500' }).click();
+  await page.getByRole('button', { name: 'Yes, refund ₹1,500' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Razorpay gave no clear answer. Koott looks for the refund.' })).toBeVisible();
+  await expect(page.getByText('No clear answer', { exact: true })).toBeVisible();
+  await expect(page.getByText(/you can say so here from 6 Jan 2099/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /refund ₹|Refunded by hand/i })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Look again now' }).click();
+  await expect(page.getByText('Razorpay does not show this refund yet. Nothing was changed.')).toBeVisible();
+  tab.setApi({
+    ...REFUNDS,
+    'GET /refunds': list,
+    'POST /refunds/rf1/check': () => { now = { ...now, status: 'refunded', unclear: false, amount_refunded: 1500, notSentFrom: null }; return { request: now, found: true }; },
+  });
+  await page.getByRole('button', { name: 'Look again now' }).click();
+  await expect(page.getByText(/^Razorpay has a refund for this\./)).toBeVisible();
+  await expect(page.getByRole('button', { name: /refund ₹|Refunded by hand|Look again/i })).toHaveCount(0);
+  expect(sent(requests, 'POST', '/refunds/rf1/refund')).toHaveLength(1);
+  expect(sent(requests, 'POST', '/refunds/rf1/check').map((r) => r.body)).toEqual([{}, {}]);
+});
+
 test('Training: a lesson is marked done, and undone', async ({ browser }, testInfo) => {
   tab = await openAs(browser, testInfo, 'staff');
   const { page, requests } = tab;

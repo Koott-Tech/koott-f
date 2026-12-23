@@ -1932,6 +1932,8 @@ export const refundsApi = {
   reject: (id, note) => staffFetch(`/refunds/${id}/reject`, { method: 'POST', body: { note } }),
   cancelOnly: (id, note) => staffFetch(`/refunds/${id}/cancel-only`, { method: 'POST', body: { note } }),
   manual: (id, body) => staffFetch(`/refunds/${id}/manual`, { method: 'POST', body }),
+  /** An unclear refund (story 5.8): look at Razorpay again now, or `{ notSent: true, note }`: a person saw that it is not there. */
+  check: (id, body = {}) => staffFetch(`/refunds/${id}/check`, { method: 'POST', body }),
 };
 
 export const leadsApi = {
