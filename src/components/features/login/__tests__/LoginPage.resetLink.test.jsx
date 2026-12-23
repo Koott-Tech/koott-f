@@ -68,6 +68,12 @@ it('without a token: the phone form, no email panel', async () => {
   expect(screen.getByRole('heading', { name: 'Enter your WhatsApp number' })).toBeInTheDocument();
 });
 
+it('the link’s form has no word about a code or another link', async () => {
+  await open(TOKEN);
+  expect(field('New password')).toBeInTheDocument();
+  expect(screen.queryByText(RESET_WORDS.orLink)).toBeNull();
+});
+
 it('without a token somebody signed in is sent on at once', async () => {
   await open(undefined, { signedIn: true });
   await waitFor(() => expect(mockGoOn).toHaveBeenCalledWith('client'));
@@ -253,6 +259,37 @@ describe('the old form with the OTP', () => {
     fireEvent.change(field('OTP code (6 digits)'), { target: { value: '123456' } });
   };
   beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}); });
+
+  it('says that the email may have a link instead', async () => {
+    await toOtp();
+    expect(field('OTP code (6 digits)')).toHaveAccessibleDescription('If the email has a link, use that.');
+  });
+
+  it.each([
+    ['koott-b’s one answer', 'Invalid or expired OTP', { error: 'INVALID_OTP' }],
+    ['with the tries that are left, as before', 'Invalid OTP code', { error: 'INVALID_OTP', attemptsLeft: 4 }],
+  ])('a refused code, %s: its message, and everything typed stays for the next try', async (_, message, more) => {
+    await toOtp();
+    resets = [[400, { success: false, message, statusCode: 400, code: 'BAD_REQUEST', ...more }], DONE];
+    await save();
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/INVALID|BAD_REQUEST|undefined/);
+    expect(field('OTP code (6 digits)')).toHaveValue('123456');
+    expect(field('New password')).toHaveValue(PASSWORD);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Reset Password' })); });
+    expect(sent()).toHaveLength(2);
+    expect(screen.getByText('Password reset successfully! You can now log in.')).toBeInTheDocument();
+  });
+
+  it('a refused new password: the code stays, and nothing says it is used up', async () => {
+    await toOtp();
+    resets = [[400, { success: false, message: 'Password does not meet requirements', error: ['Too common'], statusCode: 400, code: 'BAD_REQUEST' }], DONE];
+    await save();
+    expect(screen.getByText('Password does not meet requirements')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/new code|used/i);
+    await save('Another-made-up-Pa55!');
+    expect(sent()[1]).toEqual({ email: USER.email, otp: '123456', newPassword: 'Another-made-up-Pa55!' });
+  });
 
   it('sends { email, otp, newPassword } as before', async () => {
     await toOtp();

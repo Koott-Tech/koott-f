@@ -18,6 +18,7 @@ const RESET = 'POST /auth/reset-password';
 
 const done = (ctx) => ctx.raw(200, { success: true, message: 'ok' });
 const badLink = (ctx) => ctx.raw(400, { success: false, message: 'This link has expired.', error: 'RESET_LINK_INVALID', statusCode: 400, code: 'BAD_REQUEST' });
+const badCode = (ctx) => ctx.raw(400, { success: false, message: 'Invalid or expired OTP', error: 'INVALID_OTP', statusCode: 400, code: 'BAD_REQUEST' });
 const weak = (ctx) => ctx.raw(400, { success: false, message: 'Password does not meet requirements', error: ['Too common', 'Used before'], statusCode: 400, code: 'BAD_REQUEST' });
 
 const panel = (page) => page.locator('[data-email-panel]');
@@ -101,6 +102,20 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
     await picture(page, 'link-6-used');
     await button(page, 'Forgot password?').click();
     await expect(button(page, 'Send OTP')).toBeVisible();
+
+    // The step with the code: the email may have a link instead. No password uses up the code.
+    await panel(page).getByPlaceholder('Email address').fill('asha.menon@e2e.test');
+    await button(page, 'Send OTP').click();
+    const code = panel(page).getByPlaceholder('OTP code (6 digits)');
+    await expect(code).toHaveAccessibleDescription('If the email has a link, use that.');
+    await accessible(page, 2);
+    await picture(page, 'code-1-step');
+    await code.fill('123456');
+    overrides[RESET] = badCode;
+    await save(page);
+    await expect(panel(page).getByText('Invalid or expired OTP', { exact: true })).toBeVisible();
+    await expect(code).toHaveValue('123456');
+    await picture(page, 'code-2-refused');
     nothingOdd(api);
   });
 }

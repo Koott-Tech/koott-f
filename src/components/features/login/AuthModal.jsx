@@ -595,7 +595,8 @@ export default function AuthModal({
               <form onSubmit={handleResetPassword} className="space-y-3">
                 {!linkStep && (
                   <div>
-                    <input type="text" value={otp} onChange={(e)=>setOtp(e.target.value)} maxLength={6} required className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-[#025545]" placeholder="OTP code (6 digits)" />
+                    <input type="text" value={otp} onChange={(e)=>setOtp(e.target.value)} maxLength={6} required className="w-full rounded-md border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-[#025545]" placeholder="OTP code (6 digits)" aria-describedby="otp-or-link" />
+                    <p id="otp-or-link" className="mt-2 text-xs text-gray-600">{RESET_WORDS.orLink}</p>
                   </div>
                 )}
                 <div>

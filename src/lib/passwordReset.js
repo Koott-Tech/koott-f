@@ -14,6 +14,7 @@ export const RESET_WORDS = {
   tooMany: 'Too many requests just now. Wait a minute and try again.',
   badLink: 'This link is not valid or has expired. Use “Forgot password?” to get a new code.',
   unsure: 'We got no answer, so your new password may already be saved. Try signing in with it, or press Reset Password again.',
+  orLink: 'If the email has a link, use that.',
   signInFirst: 'Your new password may already be saved. Try signing in with it first.',
 };
 
