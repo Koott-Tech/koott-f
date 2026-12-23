@@ -21,7 +21,7 @@ const OTHER = 'second-made-up-token-456789';
 const PASSWORD = 'Made-up-Pa55!';
 const USER = { id: 'u1', role: 'client', email: 'asha@example.test' };
 const DONE = [200, { success: true, message: 'ok' }];
-const BAD = [400, { success: false, message: 'This link has expired.', error: 'RESET_LINK_INVALID' }];
+const BAD = [400, { success: false, message: 'This link has expired.', error: 'RESET_LINK_INVALID', statusCode: 400, code: 'BAD_REQUEST' }];
 
 let resets; // the answers to come, in order: [status, body], 'lost', or a promise of one
 let profile;

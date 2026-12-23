@@ -38,6 +38,8 @@ it('a link that is used or too old, as `error` or as `code`', async () => {
   const message = 'This link has expired.';
   expect(await reset(400, { success: false, message, error: 'RESET_LINK_INVALID' })).toEqual({ outcome: 'bad-link', message });
   expect(await reset(400, { success: false, message, code: 'RESET_LINK_INVALID' })).toEqual({ outcome: 'bad-link', message });
+  // As koott-b sends it: every refusal also carries a general code and the status.
+  expect(await reset(400, { success: false, message, error: 'RESET_LINK_INVALID', statusCode: 400, code: 'BAD_REQUEST' })).toEqual({ outcome: 'bad-link', message });
   expect(await reset(400, { error: 'RESET_LINK_INVALID' })).toEqual({ outcome: 'bad-link', message: RESET_WORDS.badLink });
 });
 

@@ -32,7 +32,8 @@ export function readRefusal(body, secrets = []) {
   const message = Array.isArray(error) && body.message === String(error) ? '' : show(body?.message);
   const errorText = typeof error === 'string' ? error : '';
   return {
-    code: String(body?.code || (CODE.test(errorText) ? errorText : '')),
+    // koott-b sends its general code (BAD_REQUEST) beside the one in `error`, which says more.
+    code: CODE.test(errorText) ? errorText : String(body?.code || ''),
     message: message || show(errorText),
     reasons: Array.isArray(error) ? error.map(show).filter(Boolean) : [],
   };

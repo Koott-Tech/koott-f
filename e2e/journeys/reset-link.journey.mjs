@@ -17,8 +17,8 @@ const PASSWORD = 'Made-up-Pa55!';
 const RESET = 'POST /auth/reset-password';
 
 const done = (ctx) => ctx.raw(200, { success: true, message: 'ok' });
-const badLink = (ctx) => ctx.raw(400, { success: false, message: 'This link has expired.', error: 'RESET_LINK_INVALID' });
-const weak = (ctx) => ctx.raw(400, { success: false, message: 'Password does not meet requirements', error: ['Too common', 'Used before'] });
+const badLink = (ctx) => ctx.raw(400, { success: false, message: 'This link has expired.', error: 'RESET_LINK_INVALID', statusCode: 400, code: 'BAD_REQUEST' });
+const weak = (ctx) => ctx.raw(400, { success: false, message: 'Password does not meet requirements', error: ['Too common', 'Used before'], statusCode: 400, code: 'BAD_REQUEST' });
 
 const panel = (page) => page.locator('[data-email-panel]');
 const button = (page, name) => panel(page).getByRole('button', { name, exact: true });
