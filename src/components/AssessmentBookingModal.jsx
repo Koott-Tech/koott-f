@@ -308,6 +308,8 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
         slotReservation = await clientApi.reserveAssessmentSlot(reservationData);
         console.log('🔍 Slot reservation response:', slotReservation);
       } catch (error) {
+        // No price of its own: koott-b holds no time for it (story 8.2). Said as create-order says it.
+        if (error?.code === 'PRICE_NOT_SET' && showOrderRefusal(error)) return;
         console.error('🔍 Slot reservation error:', error);
         // Check if it's an assessment not found error
         if (error.message?.includes('Assessment not found')) {
@@ -330,6 +332,7 @@ export default function AssessmentBookingModal({ open, onClose, assessment, doct
       }
       
       if (!slotReservation || !slotReservation.success) {
+        if (slotReservation?.code === 'PRICE_NOT_SET' && showOrderRefusal(slotReservation)) return;
         console.error('🔍 Slot reservation failed:', {
           success: slotReservation?.success,
           statusCode: slotReservation?.statusCode,

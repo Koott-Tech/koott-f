@@ -95,6 +95,22 @@ test('PRICE_NOT_SET: the server message with Chat with us, the modal closes, no 
 });
 
 test.each([
+  ['refused', (refusal) => clientApi.reserveAssessmentSlot.mockRejectedValue(new ApiError(refusal.message, { status: 400, code: refusal.code }))],
+  ['answered as { success: false }', (refusal) => clientApi.reserveAssessmentSlot.mockResolvedValue({ success: false, ...refusal })],
+])('PRICE_NOT_SET when the time is reserved, %s: the same message and chat, and no payment is started', async (_, reserve) => {
+  const message = "This session can't be booked online right now. Chat with us to book.";
+  reserve({ code: 'PRICE_NOT_SET', message });
+  const onClose = await openAndPick();
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await settle();
+  expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalled();
+  expect(showError.mock.calls.map(([shown]) => shown)).toEqual([message]);
+  render(<>{showError.mock.calls[0][2].actions}</>);
+  expect(screen.getByRole('link', { name: /Chat with us/ })).toBeInTheDocument();
+});
+
+test.each([
   ['ASSESSMENT_NOT_RESERVED', 409, 'This assessment time is no longer held. Please pick a time again.'],
   ['ASSESSMENT_NOT_FOUND', 404, 'Assessment session not found'],
 ])('%s: the message, and the client picks a time again', async (code, status, message) => {
