@@ -4,9 +4,11 @@ import { useMemo, useState } from 'react';
 import { Input } from '@/components/board/base/input/input';
 import { FormDrawer } from '@/components/admin/kit';
 import { adminApi } from '@/lib/api/staff';
-import { clientName, formatDate, formatTime, therapistName } from '../bookingFormat';
+import { clientName, formatDate, formatTime, statusChip, therapistName } from '../bookingFormat';
 import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
 import { DateField, FEE_METHODS, FormSection, Notice, SelectField, SummaryCard, TimeSelects, UploadField } from './fields';
+import { sessionChanged } from '@/lib/sessionEdit';
+import ReloadSession from './ReloadSession';
 import { durationLabel, endTime12, longDate, num, rescheduleDuration, time12, todayYmd, withSeconds } from './formUtils';
 
 const isNoShow = (booking) =>
@@ -32,6 +34,7 @@ export function rescheduleBody(values, booking) {
     new_date: values.date,
     new_time: withSeconds(values.time),
     reason: 'Admin rescheduled',
+    ...(booking?.status ? { status_was: booking.status } : {}), // refused when it is another by now
     ...(fee
       ? {
           noshow_fee_amount: num(values.fee_amount),
@@ -47,7 +50,9 @@ export function rescheduleBody(values, booking) {
  * therapist's free times (or a custom time), and for a no-show an optional
  * fee with its payment type and screenshot.
  */
-export default function RescheduleForm({ isOpen, booking, onClose, actions }) {
+export default function RescheduleForm({ isOpen, booking: opened, onClose, actions }) {
+  const [reloaded, setReloaded] = useState(null); // loaded again after somebody else changed it
+  const booking = reloaded?.of === opened ? { ...opened, ...reloaded.session } : opened;
   const [uploading, setUploading] = useState(false);
   const initialValues = useMemo(
     () => ({ date: '', time: '', fee_amount: '', fee_method: 'cash', fee_receipt: null }),
@@ -80,11 +85,21 @@ export default function RescheduleForm({ isOpen, booking, onClose, actions }) {
     >
       {(form) => (
         <>
+          {sessionChanged(form.error) ? (
+            <ReloadSession
+              id={booking.id}
+              onLoaded={(session) => {
+                setReloaded({ of: opened, session });
+                form.reset(form.values);
+              }}
+            />
+          ) : null}
           <SummaryCard
             rows={[
               ['Client', clientName(booking)],
               ['Therapist', therapistName(booking)],
               ['Now', booking ? `${formatDate(booking.scheduled_date)} at ${formatTime(booking.scheduled_time)}` : ''],
+              ...(booking && booking !== opened ? [['Status now', statusChip(booking).label]] : []),
             ]}
           />
           <DateField

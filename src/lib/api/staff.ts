@@ -631,6 +631,7 @@ export const adminApi = {
       scheduled_time: rescheduleData?.new_time || rescheduleData?.scheduled_time,
       // Keep status aligned with admin reschedule action
       status: rescheduleData?.status || 'rescheduled',
+      ...(rescheduleData?.status_was ? { status_was: rescheduleData.status_was } : {}),
       ...(rescheduleData?.reason ? { reason: rescheduleData.reason } : {}),
       // No-show reschedule fee (only present when rescheduling a no-show session).
       ...(rescheduleData?.noshow_fee_amount !== undefined ? {

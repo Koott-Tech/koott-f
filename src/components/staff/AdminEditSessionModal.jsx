@@ -7,99 +7,20 @@ import { adminApi } from '@/lib/api/staff';
 import { clientOption, clientOptions } from '@/lib/clientOptions';
 import { useNotification } from '@/contexts/NotificationContext';
 import { pickStatus } from '@/lib/cancelledPrice';
-
-const ymdOf = (value) => {
-  const date = value ? new Date(value) : null;
-  if (!date || isNaN(date.getTime())) return '';
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
-
-/** The form's values for a session, as loaded. */
-const valuesOf = (session) => {
-  const time = String(session.scheduled_time || '').split(':'); // "HH:MM" or "HH:MM:SS"
-  return {
-    psychologistId: session.psychologist_id || session.psychologist?.id || '',
-    clientId: session.client_id || session.client?.id || '',
-    scheduledDate: ymdOf(session.scheduled_date),
-    originalScheduledDate: ymdOf(session.original_scheduled_date || session.scheduled_date),
-    scheduledTime: time.length >= 2 ? `${time[0].padStart(2, '0')}:${time[1].padStart(2, '0')}` : '',
-    status: session.status || 'booked',
-    price: session.price ?? '',
-    therapistCommission: session.therapist_commission ?? '',
-    sessionType: session.session_type || '',
-    sessionCount: session.session_count || '',
-    packageSessionNumber: session.package_session_number || '',
-    packageGroupId: session.package_group_id || '',
-    packageId: session.package_id || '',
-    notes: session.notes || '',
-    summary: session.summary || '',
-    sessionNotes: session.session_notes || '',
-    sessionSummary: session.session_summary || '',
-    report: session.report || '',
-    paymentMethod: session.payment?.payment_method || 'cash',
-    transactionId: session.payment?.transaction_id || '',
-    razorpayOrderId: session.payment?.razorpay_order_id || '',
-    razorpayPaymentId: session.payment?.razorpay_payment_id || '',
-  };
-};
-
-const amount = (v) => (v === '' ? null : parseFloat(v));
-const whole = (v) => (v === '' || v === null ? null : parseInt(v, 10));
-const text = (v) => v.trim() || null;
-const fieldsOf = (v) => ({
-  psychologist_id: v.psychologistId,
-  client_id: v.clientId,
-  scheduled_date: v.scheduledDate,
-  scheduled_time: v.scheduledTime,
-  status: v.status,
-  price: amount(v.price),
-  therapist_commission: amount(v.therapistCommission),
-  payment_method: v.paymentMethod,
-  transaction_id: text(v.transactionId),
-  razorpay_order_id: text(v.razorpayOrderId),
-  razorpay_payment_id: text(v.razorpayPaymentId),
-  session_type: v.sessionType || null,
-  session_count: whole(v.sessionCount),
-  package_session_number: whole(v.packageSessionNumber),
-  package_group_id: text(v.packageGroupId),
-  package_id: text(v.packageId),
-  notes: text(v.notes),
-  summary: text(v.summary),
-  session_notes: text(v.sessionNotes),
-  session_summary: text(v.sessionSummary),
-  report: text(v.report),
-});
-// koott-b reads each of these groups as one.
-const TOGETHER = [
-  ['scheduled_date', 'scheduled_time'],
-  ['payment_method', 'transaction_id', 'razorpay_order_id', 'razorpay_payment_id'],
-];
-
-/**
- * What to save: only what was changed. Finance's session details leave fields out (the therapist's
- * amount, notes, the package group), and koott-b would save an empty box over what it has.
- */
-function changesOf(values, session) {
-  const [now, loaded] = [fieldsOf(values), fieldsOf(valuesOf(session))];
-  const changed = new Set(Object.keys(now).filter((key) => now[key] !== loaded[key]));
-  TOGETHER.forEach((group) => { if (group.some((key) => changed.has(key))) group.forEach((key) => changed.add(key)); });
-  const body = Object.fromEntries(Object.entries(now).filter(([key]) => changed.has(key)));
-  // A session that is moved for the first time keeps the date it had.
-  const firstMove = changed.has('scheduled_date') && !session.original_scheduled_date;
-  if (values.originalScheduledDate && (firstMove || values.originalScheduledDate !== ymdOf(session.original_scheduled_date || session.scheduled_date))) {
-    body.original_scheduled_date = values.originalScheduledDate;
-  }
-  return body;
-}
+import { sessionChanged, sessionChanges, sessionValues, therapistAmountNote } from '@/lib/sessionEdit';
 
 export default function AdminEditSessionModal({ 
   isOpen, 
   onClose, 
-  session, 
+  session: opened, 
   onUpdateSuccess,
   apiClient = adminApi
 }) {
   const { showError, showSuccess } = useNotification();
+  // Loaded again here after somebody else changed it; until then, as it was opened.
+  const [reloaded, setReloaded] = useState(null);
+  const session = reloaded?.of === opened ? reloaded.session : opened;
+  const [isStale, setIsStale] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [error, setError] = useState(null);
@@ -204,7 +125,7 @@ export default function AdminEditSessionModal({
   }, [isOpen, session]);
 
   const changeStatus = (value) => {
-    const next = pickStatus({ price, price_before: priceBefore }, value);
+    const next = pickStatus({ price, price_before: priceBefore }, value, session.status);
     setStatus(next.status);
     setPrice(next.price);
     setPriceBefore(next.price_before);
@@ -224,30 +145,31 @@ export default function AdminEditSessionModal({
   const loadSessionData = () => {
     if (!session) return;
 
-    const v = valuesOf(session);
-    if (v.psychologistId) setPsychologistId(v.psychologistId);
-    if (v.clientId) setClientId(v.clientId);
-    setScheduledDate(v.scheduledDate);
-    setOriginalScheduledDate(v.originalScheduledDate);
-    setScheduledTime(v.scheduledTime);
+    const v = sessionValues(session);
+    if (v.psychologist_id) setPsychologistId(v.psychologist_id);
+    if (v.client_id) setClientId(v.client_id);
+    setScheduledDate(v.scheduled_date);
+    setOriginalScheduledDate(v.original_scheduled_date);
+    setScheduledTime(v.scheduled_time);
     setStatus(v.status);
     setPrice(v.price);
-    setPriceBefore(null);
-    setTherapistCommission(v.therapistCommission);
-    setSessionType(v.sessionType);
-    setSessionCount(v.sessionCount);
-    setPackageSessionNumber(v.packageSessionNumber);
-    setPackageGroupId(v.packageGroupId);
-    setPackageId(v.packageId);
+    setPriceBefore(v.price_before);
+    setTherapistCommission(v.therapist_commission);
+    setSessionType(v.session_type);
+    setSessionCount(v.session_count);
+    setPackageSessionNumber(v.package_session_number);
+    setPackageGroupId(v.package_group_id);
+    setPackageId(v.package_id);
     setNotes(v.notes);
     setSummary(v.summary);
-    setSessionNotes(v.sessionNotes);
-    setSessionSummary(v.sessionSummary);
+    setSessionNotes(v.session_notes);
+    setSessionSummary(v.session_summary);
     setReport(v.report);
-    setPaymentMethod(v.paymentMethod);
-    setTransactionId(v.transactionId);
-    setRazorpayOrderId(v.razorpayOrderId);
-    setRazorpayPaymentId(v.razorpayPaymentId);
+    setPaymentMethod(v.payment_method);
+    setTransactionId(v.transaction_id);
+    setRazorpayOrderId(v.razorpay_order_id);
+    setRazorpayPaymentId(v.razorpay_payment_id);
+    setIsStale(false);
     setError(null);
   };
 
@@ -306,6 +228,7 @@ export default function AdminEditSessionModal({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    setIsStale(false);
 
     // Validate required fields
     if (!psychologistId || !clientId || !scheduledDate || !scheduledTime || !status) {
@@ -320,17 +243,35 @@ export default function AdminEditSessionModal({
     setIsLoading(true);
 
     try {
-      const updateData = changesOf({
-        psychologistId, clientId, scheduledDate, originalScheduledDate, scheduledTime, status,
-        price, therapistCommission, sessionType, sessionCount, packageSessionNumber, packageGroupId, packageId,
-        notes, summary, sessionNotes, sessionSummary, report,
-        paymentMethod, transactionId, razorpayOrderId, razorpayPaymentId,
-      }, session);
+      const values = {
+        psychologist_id: psychologistId,
+        client_id: clientId,
+        scheduled_date: scheduledDate,
+        original_scheduled_date: originalScheduledDate,
+        scheduled_time: scheduledTime,
+        status,
+        price,
+        therapist_commission: therapistCommission,
+        session_type: sessionType,
+        session_count: sessionCount,
+        package_session_number: packageSessionNumber,
+        package_group_id: packageGroupId,
+        package_id: packageId,
+        notes,
+        summary,
+        session_notes: sessionNotes,
+        session_summary: sessionSummary,
+        report,
+        payment_method: paymentMethod,
+        transaction_id: transactionId,
+        razorpay_order_id: razorpayOrderId,
+        razorpay_payment_id: razorpayPaymentId,
+      };
+      const updateData = sessionChanges(values, session);
       if (!Object.keys(updateData).length) {
         onClose(); // nothing changed, nothing to save
         return;
       }
-      if (doctorChanged) updateData.notify_doctor = true; // the new doctor is told
 
       const response = await apiClient.updateSession(session.id, updateData);
 
@@ -338,7 +279,8 @@ export default function AdminEditSessionModal({
         const successMsg = doctorChanged 
           ? 'Session updated successfully. Notification sent to the new doctor.'
           : 'Session updated successfully';
-        showSuccess(successMsg, 'Update Success');
+        const note = therapistAmountNote(values, session, response.data);
+        showSuccess(note ? `${successMsg}. ${note}`.replace('..', '.') : successMsg, 'Update Success');
         if (onUpdateSuccess) {
           onUpdateSuccess(response.data);
         }
@@ -349,6 +291,21 @@ export default function AdminEditSessionModal({
     } catch (err) {
       console.error('Error updating session:', err);
       setError(err.message || 'Failed to update session');
+      setIsStale(sessionChanged(err));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /** The session as it is now, in place of what was typed. */
+  const reload = async () => {
+    setIsLoading(true);
+    try {
+      const response = await apiClient.getSessionDetails(session.id);
+      if (!response?.data?.session) throw new Error('no session in the answer');
+      setReloaded({ of: opened, session: response.data.session });
+    } catch {
+      setError('The session could not be loaded. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -403,6 +360,11 @@ export default function AdminEditSessionModal({
             <div role="alert" ref={errorRef} className="mb-6 p-4 bg-rose-50 border border-rose-100 rounded-2xl text-rose-800 text-sm font-semibold flex items-center gap-3 animate-pulse">
               <AlertCircle className="h-5 w-5 text-rose-500" />
               {error}
+              {isStale && apiClient.getSessionDetails && (
+                <button type="button" onClick={reload} disabled={isLoading} className="ml-auto shrink-0 underline">
+                  Reload the session
+                </button>
+              )}
             </div>
           )}
 
@@ -816,6 +778,9 @@ export default function AdminEditSessionModal({
                     className="w-full px-5 py-3.5 border border-slate-200 rounded-2xl bg-white shadow-sm font-semibold text-sm outline-none focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition"
                     disabled={isLoading}
                   >
+                    {!['cash', 'card', 'upi', 'netbanking', 'bank_transfer', 'other'].includes(paymentMethod) && (
+                      <option value={paymentMethod}>{paymentMethod}</option> // as finance's answer names it, so another can be picked
+                    )}
                     <option value="cash">Cash Settlement</option>
                     <option value="card">Card Payment</option>
                     <option value="upi">UPI / Instant Transfer</option>

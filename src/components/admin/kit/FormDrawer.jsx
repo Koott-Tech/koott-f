@@ -108,8 +108,9 @@ function Pending({ className }) {
  * - Controlled: isOpen with onClose and/or onOpenChange(open). Values reset
  *   to initialValues each time it opens, and follow a changed initialValues
  *   while the form is untouched (an edit form whose record loads late).
- * - form = { values, errors, formError, isDirty, isSubmitting, setValue(name, v),
- *   setValues(partial), setError(name, msg), field(name), select(name) }.
+ * - form = { values, errors, formError, error (what onSubmit threw), isDirty, isSubmitting, setValue(name, v),
+ *   setValues(partial), setError(name, msg), reset(values), field(name),
+ *   select(name) }. reset makes these the form's own values and clears the errors.
  *   field(name) → { name, value, onChange, isInvalid, errorMessage } for
  *   Input / Textarea; select(name) → { name, selectedKey, onSelectionChange,
  *   isInvalid }. Changing a field clears its error. Children may also be plain
@@ -156,6 +157,7 @@ export default function FormDrawer({
   const [baseline, setBaseline] = useState(init);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
+  const [error, setSubmitError] = useState(null); // what onSubmit threw last
   const [isSubmitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [seen, setSeen] = useState({ open: Boolean(isOpen), key: initKey });
@@ -180,6 +182,7 @@ export default function FormDrawer({
     if (opening) {
       setErrors({});
       setFormError(null);
+    setSubmitError(null);
       setConfirmOpen(false);
     }
   }
@@ -202,16 +205,26 @@ export default function FormDrawer({
   const setValue = useCallback((name, value) => setValues({ [name]: value }), [setValues]);
   const setError = useCallback((name, message) => setErrors((prev) => cleanErrors({ ...prev, [name]: message })), []);
 
+  const reset = useCallback((next) => {
+    setValuesState(next);
+    setBaseline(next);
+    setErrors({});
+    setFormError(null);
+    setSubmitError(null);
+  }, []);
+
   const form = useMemo(
     () => ({
       values,
       errors,
       formError,
+      error,
       isDirty,
       isSubmitting,
       setValue,
       setValues,
       setError,
+      reset,
       field: (name) => ({
         name,
         value: values[name] ?? '',
@@ -226,7 +239,7 @@ export default function FormDrawer({
         isInvalid: Boolean(errors[name]),
       }),
     }),
-    [values, errors, formError, isDirty, isSubmitting, setValue, setValues, setError],
+    [values, errors, formError, error, isDirty, isSubmitting, setValue, setValues, setError, reset],
   );
 
   const finishClose = () => {
@@ -249,16 +262,19 @@ export default function FormDrawer({
     if (Object.keys(clientErrors).length) {
       setErrors(clientErrors);
       setFormError(null);
+    setSubmitError(null);
       return;
     }
     setErrors({});
     setFormError(null);
+    setSubmitError(null);
     setSubmitting(true);
     let result;
     try {
       result = await onSubmit?.(current);
-    } catch (error) {
-      const { fieldErrors, formError: message } = readSubmitError(error);
+    } catch (thrown) {
+      const { fieldErrors, formError: message } = readSubmitError(thrown);
+      setSubmitError(thrown);
       setErrors(fieldErrors);
       setFormError(message);
       setSubmitting(false);

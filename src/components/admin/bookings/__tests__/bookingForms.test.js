@@ -1,7 +1,7 @@
 jest.mock('../../../../lib/api/staff', () => ({ adminApi: {}, sessionsApi: {} }));
 
 import { buildCompletionReport } from '../forms/CompleteSessionForm';
-import { editBody, editValuesFor, validateEdit } from '../forms/EditBookingForm';
+import { validateEdit } from '../forms/EditBookingForm';
 import { rescheduleBody, validateReschedule } from '../forms/RescheduleForm';
 import { transferBody, validateTransfer } from '../forms/TransferForm';
 import { bookNextTarget } from '../forms/BookNextForm';
@@ -64,11 +64,12 @@ describe('reschedule', () => {
       new_date: '2099-02-01',
       new_time: '15:30:00',
       reason: 'Admin rescheduled',
+      status_was: 'no_show',
       noshow_fee_amount: 500,
       noshow_fee_method: 'upi',
       noshow_fee_receipt_url: 'u',
     });
-    expect(rescheduleBody(v, { status: 'booked' })).toEqual({ new_date: '2099-02-01', new_time: '15:30:00', reason: 'Admin rescheduled' });
+    expect(rescheduleBody(v, { status: 'booked' })).toEqual({ new_date: '2099-02-01', new_time: '15:30:00', reason: 'Admin rescheduled', status_was: 'booked' });
   });
 });
 
@@ -106,43 +107,12 @@ describe('transfer', () => {
   });
 });
 
-describe('edit', () => {
-  const session = {
-    id: 's1',
-    psychologist_id: 'p1',
-    client_id: 'c1',
-    scheduled_date: '2099-01-01',
-    scheduled_time: '10:00:00',
-    status: 'booked',
-    price: 0,
-    notes: 'n',
-    payment: { payment_method: 'upi', transaction_id: 't1' },
-  };
-  test('values from the session; a 0 price stays 0', () => {
-    const v = editValuesFor(session);
-    expect(v).toMatchObject({ psychologist_id: 'p1', scheduled_time: '10:00', price: '0', payment_method: 'upi', original_scheduled_date: '2099-01-01' });
-    expect(validateEdit({ ...v, client_id: '' }).client_id).toBe('Pick a client.');
-  });
-  test('a session sold below the therapist’s rate: its money is sent only when changed; a therapist’s amount below 0 is refused', () => {
-    const loss = { ...session, price: 666.67, therapist_commission: 900 };
-    const v = { ...editValuesFor(loss), notes: 'Changed' };
-    expect(Object.values(validateEdit(v)).filter(Boolean)).toEqual([]);
-    const { body } = editBody(v, loss);
-    expect(body.notes).toBe('Changed');
-    expect(body).not.toHaveProperty('price');
-    expect(body).not.toHaveProperty('therapist_commission');
-    expect(editBody({ ...v, price: '700', therapist_commission: '' }, loss).body).toMatchObject({ price: 700, therapist_commission: null });
-    expect(validateEdit({ ...v, therapist_commission: '0' }).therapist_commission).toBeNull();
-    expect(validateEdit({ ...v, therapist_commission: '-0.01' }).therapist_commission).toBe('Enter 0 or more.');
-  });
-  test('the body: nulls for empty fields, notify_doctor on a new therapist, original date only when changed', () => {
-    const v = { ...editValuesFor(session), psychologist_id: 'p2', notes: '  ', original_scheduled_date: '2098-12-30' };
-    const { body, doctorChanged } = editBody(v, session);
-    expect(doctorChanged).toBe(true);
-    expect(body).toMatchObject({ psychologist_id: 'p2', notify_doctor: true, notes: null, transaction_id: 't1', session_count: null });
-    expect(body.original_scheduled_date).toBe('2098-12-30');
-    expect(editBody(editValuesFor(session), session).body.original_scheduled_date).toBe('2099-01-01');
-  });
+test('edit: the required boxes, and a therapist’s amount below 0', () => {
+  const v = { psychologist_id: 'p1', client_id: 'c1', scheduled_date: '2099-01-01', scheduled_time: '10:00', status: 'booked', therapist_commission: '900' };
+  expect(Object.values(validateEdit(v)).filter(Boolean)).toEqual([]);
+  expect(validateEdit({ ...v, client_id: '' }).client_id).toBe('Pick a client.');
+  expect(validateEdit({ ...v, therapist_commission: '0' }).therapist_commission).toBeNull();
+  expect(validateEdit({ ...v, therapist_commission: '-0.01' }).therapist_commission).toBe('Enter 0 or more.');
 });
 
 test('book next: from a booking or a packages-view row', () => {

@@ -168,22 +168,96 @@ describe('only what was changed is sent', () => {
     const { a } = await open(LOSS);
     change('Completed', 'no_show');
     await save();
-    expect(a.updateSession.mock.calls).toEqual([['session-1', { status: 'no_show' }]]);
+    expect(a.updateSession.mock.calls).toEqual([['session-1', { status: 'no_show', status_was: 'completed' }]]);
   });
 
-  test('the price alone, and a payment field with the ones it belongs to', async () => {
+  test('the price alone, and a payment id alone', async () => {
     const { a } = await open(LOSS);
     change('666.67', '700');
     change('T1', 'T2');
     await save();
-    expect(a.updateSession.mock.calls[0][1]).toEqual({ price: 700, payment_method: 'upi', transaction_id: 'T2', razorpay_order_id: null, razorpay_payment_id: null });
+    expect(a.updateSession.mock.calls[0][1]).toEqual({ price: 700, transaction_id: 'T2' });
   });
 
-  test('a moved date goes with its time and, the first time, with the date it had', async () => {
-    const { a } = await open(SESSION);
-    fireEvent.change(screen.getAllByDisplayValue('2026-12-08')[0], { target: { value: '2026-12-09' } });
+  test.each(['no_show', 'completed', 'cancelled', 'booked'])('a corrected date or time on a %s session keeps its status', async (status) => {
+    for (const [from, to, body] of [
+      ['2026-12-08', '2026-12-09', { scheduled_date: '2026-12-09', scheduled_time: '10:00' }],
+      ['10:00', '11:00', { scheduled_date: '2026-12-08', scheduled_time: '11:00' }],
+    ]) {
+      const { a } = await open({ ...SESSION, status });
+      fireEvent.change(screen.getAllByDisplayValue(from)[0], { target: { value: to } });
+      await save();
+      expect(a.updateSession.mock.calls[0][1]).toEqual({ ...body, status, status_was: status });
+      cleanup();
+    }
+  });
+
+  test('finance’s payment method is a name, not a method: shown, sent only when another is picked', async () => {
+    const named = { ...LOSS, payment: { payment_method: 'UPI Payment', transaction_id: 'T1' } };
+    const first = await open(named);
+    expect(screen.getByDisplayValue('UPI Payment')).toBeTruthy();
+    change('T1', '');
     await save();
-    expect(a.updateSession.mock.calls[0][1]).toEqual({ scheduled_date: '2026-12-09', scheduled_time: '10:00', original_scheduled_date: '2026-12-08' });
+    expect(first.a.updateSession.mock.calls[0][1]).toEqual({ transaction_id: null });
+    cleanup();
+    const second = await open(named);
+    change('UPI Payment', 'cash');
+    await save();
+    expect(second.a.updateSession.mock.calls[0][1]).toEqual({ payment_method: 'cash' });
+  });
+
+  test('changed by somebody else meanwhile: koott-b’s words, and a button that loads the session as it is now', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const words = 'Made-up: this session was changed meanwhile.';
+    const { a, onClose } = await open(LOSS, {
+      updateSession: jest.fn(async () => { throw Object.assign(new Error(words), { status: 409, code: 'SESSION_CHANGED' }); }),
+      getSessionDetails: jest.fn(async () => ({ success: true, data: { session: { ...LOSS, status: 'cancelled', notes: 'Newer' } } })),
+    });
+    change('Completed', 'no_show');
+    await save();
+    expect(screen.getByRole('alert').textContent).toContain(words);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload the session' }));
+    await tick(300);
+    await tick(300);
+    expect(a.getSessionDetails).toHaveBeenCalledWith('session-1');
+    expect(screen.getByDisplayValue('Cancellation')).toBeTruthy();
+    expect(screen.getByDisplayValue('Newer')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    change('Cancellation', 'booked');
+    a.updateSession.mockImplementation(async () => ({ success: true, data: {} }));
+    await save();
+    expect(a.updateSession.mock.calls[1][1]).toEqual({ status: 'booked', status_was: 'cancelled' });
+  });
+
+  test('another refusal offers no reload', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await open(LOSS, { getSessionDetails: jest.fn(), updateSession: jest.fn(async () => { throw Object.assign(new Error('Made-up'), { status: 409, code: 'SESSION_COMPLETED' }); }) });
+    change('Completed', 'no_show');
+    await save();
+    expect(screen.queryByRole('button', { name: 'Reload the session' })).toBeNull();
+  });
+
+  test('another therapist, and koott-b cleared the amount in the box: said after saving', async () => {
+    const { a } = await open(LOSS, {
+      getPsychologists: jest.fn(async () => ({ success: true, data: { psychologists: [{ id: 'p1', first_name: 'Gauri', last_name: 'Rao' }, { id: 'p2', first_name: 'Hema', last_name: 'Das' }] } })),
+      updateSession: jest.fn(async () => ({ success: true, data: { therapist_commission: null } })),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Reassign Specialist' }));
+    fireEvent.change(screen.getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === 'p2')), { target: { value: 'p2' } });
+    await save();
+    expect(a.updateSession.mock.calls[0][1]).toEqual({ psychologist_id: 'p2', notify_doctor: true });
+    expect(mockShow.showSuccess).toHaveBeenCalledWith(expect.stringMatching(/was ₹900 in the form\. It is now worked out/), 'Update Success');
+  });
+
+  test('loaded as cancelled, another status and back: the stored price stays, nothing is sent', async () => {
+    const { a, onClose } = await open({ ...LOSS, status: 'cancelled' });
+    change('Cancellation', 'booked');
+    change('Booked', 'cancelled');
+    expect(screen.getByDisplayValue('666.67')).toBeTruthy();
+    await save();
+    expect(a.updateSession).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
   });
 
   test('a session loaded as cancelled keeps its price; picking a cancellation sets it to 0', async () => {
@@ -195,7 +269,7 @@ describe('only what was changed is sent', () => {
     const second = await open(LOSS);
     change('Completed', 'cancelled');
     await save();
-    expect(second.a.updateSession.mock.calls[0][1]).toEqual({ status: 'cancelled', price: 0 });
+    expect(second.a.updateSession.mock.calls[0][1]).toEqual({ status: 'cancelled', status_was: 'completed', price: 0 });
   });
 
   test('a cancellation undone before saving: the price is back and only the other change is sent', async () => {
@@ -206,7 +280,7 @@ describe('only what was changed is sent', () => {
     change('Refund Request', 'no_show');
     expect(screen.getByDisplayValue('666.67')).toBeTruthy();
     await save();
-    expect(a.updateSession.mock.calls).toEqual([['session-1', { status: 'no_show' }]]);
+    expect(a.updateSession.mock.calls).toEqual([['session-1', { status: 'no_show', status_was: 'completed' }]]);
     cleanup();
     const again = await open(LOSS);
     change('Completed', 'cancelled');
@@ -224,7 +298,7 @@ describe('only what was changed is sent', () => {
     fireEvent.change(price, { target: { value: '0' } });
     change('Cancellation', 'no_show');
     await save();
-    expect(a.updateSession.mock.calls[0][1]).toEqual({ status: 'no_show', price: 0 });
+    expect(a.updateSession.mock.calls[0][1]).toEqual({ status: 'no_show', status_was: 'completed', price: 0 });
   });
 
   test('nothing changed: nothing sent, the window closes', async () => {

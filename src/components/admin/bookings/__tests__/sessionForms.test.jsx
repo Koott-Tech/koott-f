@@ -1,0 +1,160 @@
+/** @jest-environment jsdom */
+/**
+ * What Edit booking and Reschedule really send (story 5.5): only what was changed, the status with
+ * every date, and the status that was loaded. The API client is the real one; only fetch answers.
+ */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const mockToast = Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn(), info: jest.fn() });
+jest.mock('../../../board/base/toast/toast.tsx', () => ({ get toast() { return mockToast; }, Toaster: () => null }));
+jest.mock('../forms/pickers', () => ({
+  TherapistPicker: ({ label, value, onChange }) => (
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}><option value="">-</option><option value="p1">Gauri</option><option value="p2">Hema</option></select>
+  ),
+  ClientPicker: () => null,
+}));
+const mockLoad = jest.fn();
+jest.mock('../BookingDrawer', () => ({ loadBooking: (...a) => mockLoad(...a) }));
+jest.mock('../forms/FreeTimes', () => ({
+  __esModule: true,
+  default: ({ onChange }) => <button type="button" onClick={() => onChange('11:30')}>Free 11:30</button>,
+  clearFreeTimesCache: jest.fn(),
+  kindForPackageType: () => 'individual',
+}));
+jest.mock('../forms/fields', () => ({
+  ...jest.requireActual('../forms/fields'),
+  DateField: ({ label, value, onChange }) => <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />,
+  UploadField: ({ label, onChange }) => <button type="button" onClick={() => onChange({ url: 'https://files.example.test/r.png', name: 'r.png' })}>{label}</button>,
+}));
+
+const EditBookingForm = require('../forms/EditBookingForm').default;
+const RescheduleForm = require('../forms/RescheduleForm').default;
+
+// A row of the list: it has no notes, no payment ids and no original date.
+const ROW = {
+  id: 'session-1', client_id: 'c1', client: { id: 'c1', first_name: 'Made', last_name: 'Up' }, psychologist_id: 'p1', psychologist: { id: 'p1', first_name: 'Gauri', last_name: 'Noshow' },
+  scheduled_date: '2099-12-08', scheduled_time: '10:00:00', status: 'no_show', session_type: 'individual', price: 1000,
+};
+const FULL = { ...ROW, original_scheduled_date: null, therapist_commission: 600, notes: 'Kept', payment: { payment_method: 'razorpay', transaction_id: 'T1', razorpay_order_id: null, razorpay_payment_id: null } };
+const WORDS = 'Made-up: this session was changed meanwhile.';
+const actions = { editSaved: jest.fn(), rescheduled: jest.fn() };
+let sent;
+let reply;
+
+beforeAll(() => {
+  global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  Element.prototype.scrollIntoView = () => {};
+  global.CSS = global.CSS || { escape: (s) => s };
+});
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  sent = [];
+  reply = { status: 200, body: { success: true, data: { id: 'session-1' } } };
+  mockLoad.mockResolvedValue(FULL);
+  global.fetch = jest.fn(async (url, init) => {
+    sent.push([init?.method, new URL(String(url), 'http://x').pathname.replace(/^\/api/, ''), init?.body && JSON.parse(init.body)]);
+    const text = JSON.stringify(reply.body);
+    return { ok: reply.status < 400, status: reply.status, statusText: '', headers: new Headers({ 'content-type': 'application/json' }), json: async () => JSON.parse(text), text: async () => text };
+  });
+});
+afterEach(() => jest.restoreAllMocks());
+
+const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const press = (name) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+const changed = { status: 409, body: { success: false, message: WORDS, code: 'SESSION_CHANGED' } };
+
+describe('Edit booking', () => {
+  const open = async () => {
+    const onClose = jest.fn();
+    render(<EditBookingForm isOpen booking={ROW} onClose={onClose} actions={actions} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' }).disabled).toBe(false));
+    return onClose;
+  };
+
+  test('a no-show with a corrected date: its status, the time and the date it had, nothing else', async () => {
+    await open();
+    type('Date', '2099-12-09');
+    await press('Save changes');
+    expect(sent).toEqual([['PUT', '/admin/sessions/session-1', { scheduled_date: '2099-12-09', scheduled_time: '10:00', status: 'no_show', status_was: 'no_show', original_scheduled_date: '2099-12-08' }]]);
+  });
+
+  test('the full record did not load: only what was typed is sent', async () => {
+    mockLoad.mockRejectedValue(new Error('down'));
+    await open();
+    type('Date', '2099-12-09');
+    type('Transaction ID', 'T9');
+    await press('Save changes');
+    expect(sent[0][2]).toEqual({ scheduled_date: '2099-12-09', scheduled_time: '10:00', status: 'no_show', status_was: 'no_show', transaction_id: 'T9' });
+  });
+
+  test('nothing changed: nothing sent, the form closes and says nothing', async () => {
+    const onClose = await open();
+    await press('Save changes');
+    expect(sent).toEqual([]);
+    expect(onClose).toHaveBeenCalled();
+    expect(actions.editSaved).not.toHaveBeenCalled();
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
+
+  test('changed by somebody else meanwhile: koott-b’s words, and the session as it is now', async () => {
+    const onClose = await open();
+    type('Commission (₹)', '700');
+    reply = changed;
+    await press('Save changes');
+    expect(screen.getByText(WORDS)).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    mockLoad.mockResolvedValue({ ...FULL, status: 'completed', notes: 'Newer' });
+    await press('Reload the session');
+    expect(mockLoad).toHaveBeenLastCalledWith('session-1', true);
+    expect(screen.queryByText(WORDS)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reload the session' })).toBeNull();
+    expect(screen.getByLabelText('Commission (₹)').value).toBe('600');
+    expect(screen.getByDisplayValue('Newer')).toBeTruthy();
+  });
+
+  test('another therapist, and the amount in the box was cleared: said after saving', async () => {
+    await open();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reassign' })[0]);
+    fireEvent.change(await screen.findByLabelText('New therapist'), { target: { value: 'p2' } });
+    reply = { status: 200, body: { success: true, data: { id: 'session-1', psychologist_id: 'p2', therapist_commission: null } } };
+    await press('Save changes');
+    expect(sent[0][2]).toEqual({ psychologist_id: 'p2', notify_doctor: true });
+    expect(mockToast.info).toHaveBeenCalledWith('The therapist’s amount was ₹600 in the form. It is now worked out from the new therapist’s rate.');
+  });
+});
+
+describe('Reschedule', () => {
+  const fill = async (booking) => {
+    render(<RescheduleForm isOpen booking={booking} onClose={jest.fn()} actions={actions} />);
+    type('New date', '2099-12-20');
+    fireEvent.click(await screen.findByRole('button', { name: 'Free 11:30' }));
+  };
+
+  test('a no-show brought back with a fee: the date, the time, rescheduled, the reason, the fee, and the status it had', async () => {
+    await fill(ROW);
+    type('Amount (₹)', '500');
+    fireEvent.click(screen.getByRole('button', { name: 'Payment screenshot' }));
+    await press('Reschedule');
+    expect(sent).toEqual([['PUT', '/admin/sessions/session-1', {
+      scheduled_date: '2099-12-20', scheduled_time: '11:30:00', status: 'rescheduled', status_was: 'no_show', reason: 'Admin rescheduled',
+      noshow_fee_amount: 500, noshow_fee_method: 'cash', noshow_fee_receipt_url: 'https://files.example.test/r.png',
+    }]]);
+  });
+
+  test('cancelled by somebody else meanwhile: said, and after a reload the form shows it and keeps the new time', async () => {
+    await fill({ ...ROW, status: 'booked' });
+    reply = changed;
+    await press('Reschedule');
+    expect(sent[0][2]).toMatchObject({ status_was: 'booked' });
+    expect(screen.getByText(WORDS)).toBeTruthy();
+    mockLoad.mockResolvedValue({ ...FULL, status: 'cancelled' });
+    await press('Reload the session');
+    expect(screen.queryByText(WORDS)).toBeNull();
+    expect(screen.getByText('Status now').nextSibling.textContent).toBe('Cancelled');
+    expect(screen.getByLabelText('New date').value).toBe('2099-12-20');
+    reply = { status: 200, body: { success: true, data: {} } };
+    await press('Reschedule');
+    expect(sent.at(-1)[2]).toMatchObject({ scheduled_date: '2099-12-20', scheduled_time: '11:30:00', status_was: 'cancelled' });
+  });
+});
