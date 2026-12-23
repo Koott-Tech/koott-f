@@ -1,22 +1,23 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Textarea } from '@/components/board/base/textarea/textarea';
 import { Input } from '@/components/board/base/input/input';
 import { FieldErrorText, FormDrawer } from '@/components/admin/kit';
+import { PageSpinner } from '@/components/admin/kit/pageUi';
 import {
   CLIENT_STATUSES, EMPTY_ANSWERS, INTAKE_QUESTIONS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PERSON_QUESTIONS,
-  STATUS_LABEL, isCoupleSession, peopleAsked,
+  STATUS_LABEL, isCoupleSession, peopleAsked, prefillAnswers, savedCompletion, savedFiles, savedHint, shownAs,
 } from '@/lib/sessionCompletionAnswers';
-import { buildReport } from '@/lib/sessionReport';
+import { loadBooking } from '../BookingDrawer';
 import { clientName, formatDate, formatTime, therapistName } from '../bookingFormat';
-import { DateField, FormSection, SelectField, SummaryCard, UploadField } from './fields';
+import { DateField, FormSection, Notice, SelectField, SummaryCard, UploadField } from './fields';
 import { isoDay } from './formUtils';
 
 /** Every question here may stay unanswered, so a choice picked by mistake can be taken back. */
 const NO_ANSWER = 'no-answer';
 
-function ChoiceQuestion({ form, field, label, options, placeholder = 'Select one' }) {
+function ChoiceQuestion({ form, field, label, options, about, placeholder = 'Select one' }) {
   const value = form.values[field];
   return (
     <div data-field={field}>
@@ -27,23 +28,24 @@ function ChoiceQuestion({ form, field, label, options, placeholder = 'Select one
         value={value}
         onChange={(v) => form.setValue(field, v === NO_ANSWER ? '' : v)}
         error={form.errors[field]}
+        hint={about?.hint}
       />
     </div>
   );
 }
 
 /** autoComplete off: another client's answer must not come up as the browser's suggestion. */
-function TextQuestion({ form, field, ...props }) {
+function TextQuestion({ form, field, about, ...props }) {
   return (
     <div>
-      <Textarea rows={3} autoComplete="off" {...props} {...form.field(field)} />
+      <Textarea rows={3} autoComplete="off" {...about} {...props} {...form.field(field)} />
       <FieldErrorText name={field} form={form} />
     </div>
   );
 }
 
 /** The questions the therapist is asked (story 5.2), in the same words and order; here none is required. */
-function SessionQuestions({ form, couple }) {
+function SessionQuestions({ form, couple, aboutSaved }) {
   return (
     <>
       <ChoiceQuestion form={form} field="client_status" label={STATUS_LABEL} options={CLIENT_STATUSES} />
@@ -67,7 +69,7 @@ function SessionQuestions({ form, couple }) {
       <FormSection title="Intake">
         {INTAKE_QUESTIONS.map(({ n, field, label, options }) => {
           const Question = options ? ChoiceQuestion : TextQuestion;
-          return <Question key={field} form={form} field={field} label={`${n}. ${label}`} options={options} />;
+          return <Question key={field} form={form} field={field} label={`${n}. ${label}`} options={options} about={aboutSaved(field)} />;
         })}
       </FormSection>
     </>
@@ -80,16 +82,44 @@ function SessionQuestions({ form, couple }) {
  * password. POST /admin/sessions/:id/complete through
  * actions.completeSession, which records the therapist's commission.
  *
- * Each booking gets its own form: text typed, or a file still uploading, for
- * one client can't end up in the form opened for the next.
+ * Each booking, and each opening, gets its own form: text typed, or a file
+ * still uploading, for one client can't end up in the form opened for the next.
+ *
+ * A session that was completed before and undone still has its texts (story
+ * 5.2). The form reads the session anew when it opens (the list row and the
+ * drawer's copy may be older) and is filled in with them, so that none is
+ * replaced unseen: until then it shows no boxes, and if that fails it says so.
  */
 export default function CompleteSessionForm(props) {
-  return <CompleteForm key={props.booking?.id ?? 'none'} {...props} />;
+  const isOpen = Boolean(props.isOpen);
+  const [opened, setOpened] = useState({ isOpen, times: 0 });
+  if (opened.isOpen !== isOpen) setOpened({ isOpen, times: opened.times + (isOpen ? 1 : 0) });
+  return <CompleteForm key={`${props.booking?.id ?? 'none'} ${opened.times}`} {...props} />;
 }
+
+const NOTHING_SAVED = { filled: {}, files: [] };
 
 function CompleteForm({ isOpen, booking, onClose, actions }) {
   const [uploading, setUploading] = useState(false);
   const couple = isCoupleSession(booking);
+
+  const id = booking?.id;
+  const [saved, setSaved] = useState(null); // null while the session is read
+  useEffect(() => {
+    if (!isOpen || !id) return undefined;
+    let live = true;
+    loadBooking(id, true)
+      .then((session) => {
+        const data = savedCompletion(session);
+        if (live) setSaved({ filled: prefillAnswers(data, { sessionId: id }), files: savedFiles(data) });
+      })
+      .catch(() => live && setSaved({ ...NOTHING_SAVED, failed: true }));
+    return () => {
+      live = false;
+    };
+  }, [isOpen, id]);
+  const { filled, files, failed } = saved ?? NOTHING_SAVED;
+  const hintId = useId();
   const initialValues = useMemo(
     () => ({
       ...EMPTY_ANSWERS,
@@ -98,8 +128,9 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
       attachments: [],
       summary_notes: '',
       completion_date: isoDay(booking?.scheduled_date),
+      ...Object.fromEntries(Object.entries(filled).map(([field, v]) => [field, shownAs(field, v)])),
     }),
-    [booking?.scheduled_date],
+    [booking?.scheduled_date, filled],
   );
 
   return (
@@ -110,58 +141,72 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
       description={booking ? `${clientName(booking) || 'Session'} · ${formatDate(booking.scheduled_date)} at ${formatTime(booking.scheduled_time)}` : undefined}
       initialValues={initialValues}
       validate={(v) => ({ completion_date: v.completion_date ? null : 'Pick the date the session took place.' })}
-      onSubmit={(values) => actions.completeSession(booking, { ...values, report: buildReport({ ...values, message_to_therapists: values.report.trim(), message_to_operations: values.message_to_operations.trim(), client_opening_statement: values.client_opening_statement.trim() }) })}
+      onSubmit={(values) => actions.completeSession(booking, { ...values, filled })}
       submitLabel="Complete session"
       pendingLabel="Completing…"
-      isSubmitDisabled={uploading}
-      submitDisabledLabel="Uploading…"
+      isSubmitDisabled={uploading || !saved}
+      submitDisabledLabel={saved ? 'Uploading…' : 'Loading…'}
       focusFirstError
       submitOnEnter={false}
     >
-      {(form) => (
-        <>
-          <SummaryCard rows={[['Client', clientName(booking)], ['Therapist', therapistName(booking)]]} />
-          <SessionQuestions form={form} couple={couple} />
-          <Textarea
-            label="Visible to client"
-            hint="Sent to the client on WhatsApp."
-            placeholder="A warm summary the client will receive"
-            rows={3}
-            {...form.field('summary')}
-          />
-          <Textarea
-            label="Message to other therapists"
-            placeholder="Observations and clinical notes for other therapists"
-            rows={3}
-            {...form.field('report')}
-          />
-          <TextQuestion form={form} field="message_to_operations" label={OPERATIONS_LABEL} placeholder={OPERATIONS_PLACEHOLDER} />
-          <UploadField
-            label="Attachments for Operations"
-            bucket="session-attachments"
-            buttonLabel="Attach file"
-            multiple
-            value={form.values.attachments}
-            onChange={(list) => form.setValue('attachments', list)}
-            onUploadingChange={setUploading}
-          />
-          <Textarea
-            label="Therapist notes (private)"
-            placeholder="Private clinical observations"
-            rows={4}
-            {...form.field('summary_notes')}
-          />
-          <div data-field="completion_date">
-            <DateField
-              label="Completed on"
-              isRequired
-              value={form.values.completion_date}
-              onChange={(d) => form.setValue('completion_date', d)}
-              error={form.errors.completion_date}
+      {(form) => {
+        const summary = <SummaryCard rows={[['Client', clientName(booking)], ['Therapist', therapistName(booking)]]} />;
+        if (!saved) return <>{summary}<PageSpinner label="Loading session" className="py-10" /></>;
+        const hintOf = (field) => savedHint(field, form.values[field], { filled });
+        // Tied to its box here: BoardUI ties only a hint that was there from the start.
+        const aboutSaved = (field) => {
+          const text = hintOf(field);
+          const id = `${hintId}-${field}`;
+          return text ? { hint: <span id={id}>{text}</span>, 'aria-describedby': id } : undefined;
+        };
+        return (
+          <>
+            {summary}
+            {failed ? <Notice>We couldn’t load this session’s saved texts, so none are shown. What is saved stays, and a new text replaces it.</Notice> : null}
+            <SessionQuestions form={form} couple={couple} aboutSaved={aboutSaved} />
+            <Textarea
+              label="Visible to client"
+              hint={hintOf('summary') || 'Sent to the client on WhatsApp.'}
+              placeholder="A warm summary the client will receive"
+              rows={3}
+              {...form.field('summary')}
             />
-          </div>
-        </>
-      )}
+            <Textarea
+              label="Message to other therapists"
+              {...aboutSaved('report')}
+              placeholder="Observations and clinical notes for other therapists"
+              rows={3}
+              {...form.field('report')}
+            />
+            <TextQuestion form={form} field="message_to_operations" label={OPERATIONS_LABEL} placeholder={OPERATIONS_PLACEHOLDER} about={aboutSaved('message_to_operations')} />
+            <UploadField
+              label="Attachments for Operations"
+              bucket="session-attachments"
+              buttonLabel="Attach file"
+              multiple
+              saved={files}
+              value={form.values.attachments}
+              onChange={(list) => form.setValue('attachments', list)}
+              onUploadingChange={setUploading}
+            />
+            <Textarea
+              label="Therapist notes (private)"
+              placeholder="Private clinical observations"
+              rows={4}
+              {...form.field('summary_notes')}
+            />
+            <div data-field="completion_date">
+              <DateField
+                label="Completed on"
+                isRequired
+                value={form.values.completion_date}
+                onChange={(d) => form.setValue('completion_date', d)}
+                error={form.errors.completion_date}
+              />
+            </div>
+          </>
+        );
+      }}
     </FormDrawer>
   );
 }

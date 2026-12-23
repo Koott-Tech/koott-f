@@ -157,8 +157,16 @@ Changes in the move:
   status, the client's details (both people for a couple), the intake questions
   5 to 11 and To Operation (was "Message to Operations"), in the words, choices
   and order of the therapist's window (`src/lib/sessionCompletionAnswers.js`).
-  None is required, and nothing is pre-filled: the pre-fill route is the
-  therapist's only. An unanswered question is left out of the request.
+  None is required, and no earlier session's answers are filled in: the pre-fill
+  route is the therapist's only. An unanswered question is left out of the request.
+- **Mark complete opens with the session's saved texts** (story 5.2): a session
+  that was completed before and undone still has its summary, messages, opening
+  statement and files. The form reads the session anew when it opens and shows
+  them; saved files have no remove button, as koott-b keeps them. An emptied box
+  says that the saved text stays. If the session can't be read, the form says so
+  and can still be sent. A detail the client's record kept is named in the toast.
+  After a save without a clear answer the form says that the session may have
+  been saved. Enter in Location no longer saves.
 - The drawer's "Loading booking…" title workaround is gone: `DetailDrawer`
   now always names its dialog (`aria-label` falls back to the title,
   `ariaLabel`, "Loading…" or "Details").

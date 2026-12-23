@@ -13,6 +13,7 @@
  *   completionTexts(values, opts)   summary, report and summary_notes, by the same rules
  *   prefillAnswers(data, opts)      GET …/completion-prefill → the values it can fill in, as
  *                                   they are stored
+ *   savedCompletion(session)        the same from a session's own record, for the admin's form
  *   savedFiles(data)                the files this session already has
  *   savedHint(field, …)             the line beside a box about its stored text
  *   shownAs(field, stored)          what the form shows for a stored value
@@ -22,7 +23,7 @@
  *   withStoredChoice(options, v)    the choices, plus a stored value that is not one of them
  */
 
-import { buildReport } from './sessionReport';
+import { buildReport, readReport } from './sessionReport';
 
 export const CLIENT_STATUSES = ['New', 'Follow up', 'Resumed after a pause'];
 export const CONCERN_DURATIONS = ['Less than 3 months', '3-6 months', '6-12 months', '1+ year'];
@@ -164,6 +165,25 @@ export function prefillAnswers(data, { couple = false, sessionId } = {}) {
     for (const field of INTAKE_FIELDS) put(field, previous.intake?.[field]);
   }
   return answers;
+}
+
+/**
+ * A session's own record (GET /admin/sessions/:id) → what its completion had stored, shaped as
+ * the pre-fill's data with `own`. The admin's form has no pre-fill, and is filled in from this.
+ */
+export function savedCompletion(session) {
+  const { attachments, client_opening_statement, ...messages } = readReport(session.report);
+  return {
+    session_id: session.id,
+    client: null,
+    previous: null,
+    own: {
+      summary: session.summary || session.session_summary, // the therapist's route stores the second
+      ...messages,
+      attachments,
+      intake: { ...session, client_opening_statement: session.client_opening_statement || client_opening_statement },
+    },
+  };
 }
 
 /** The files stored with this session. koott-b keeps them and only adds new ones, so they are not sent again. */

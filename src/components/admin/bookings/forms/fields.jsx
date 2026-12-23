@@ -196,6 +196,7 @@ export function SelectField({ label, value, onChange, options, error, hint, isRe
  *
  * - accept: the file input's accept; types (optional) the MIME types allowed.
  * - multiple: keep a list (value is an array of { url, filename }).
+ * - saved: files already stored, which stay: listed first, without a remove button.
  */
 export function UploadField({
   label,
@@ -211,6 +212,7 @@ export function UploadField({
   hint,
   buttonLabel = 'Choose file',
   multiple = false,
+  saved = [],
   // Another upload call, size limit and wording (the voice intro: adminApi.uploadAudio, 10 MB),
   // and whether to list the uploaded file under the button (a field that shows it otherwise).
   upload = (file, options) => adminApi.uploadImage(file, options),
@@ -272,8 +274,19 @@ export function UploadField({
         </Button>
         <input ref={inputRef} type="file" accept={accept} onChange={pick} className="hidden" aria-label={label} />
       </div>
-      {showFiles && files.length ? (
+      {showFiles && (files.length || saved.length) ? (
         <ul className="flex flex-col gap-1">
+          {saved.map((f, i) => (
+            <li
+              key={`saved-${i}`}
+              className="flex items-center justify-between gap-2 rounded-lg border border-border-button-default px-2.5 py-1.5 text-caption-1-regular text-text-primary"
+            >
+              <span className="truncate" title={f.filename}>
+                {f.filename}
+              </span>
+              <span className="text-text-secondary">Saved</span>
+            </li>
+          ))}
           {files.map((f, i) => (
             <li
               key={`${f.url}-${i}`}

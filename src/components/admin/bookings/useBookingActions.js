@@ -21,7 +21,7 @@ import { toast } from '@/components/board/base/toast/toast';
 import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
 import { adminApi, sessionsApi } from '@/lib/api/staff';
 import { completionFailure, isAlreadyCompleted, isRefusal } from '@/lib/completionFailure';
-import { completionAnswers, detailsKeptNote, isCoupleSession } from '@/lib/sessionCompletionAnswers';
+import { completionAnswers, completionTexts, detailsKeptNote, isCoupleSession } from '@/lib/sessionCompletionAnswers';
 import { isAdminRole } from '@/lib/staffRoles';
 import { allowedActions, clientName, getMeetLink, isPastDue, statusChip } from './bookingFormat';
 
@@ -243,10 +243,11 @@ export default function useBookingActions(options = {}) {
   );
 
   /**
-   * The Mark complete form's submit: POST /admin/sessions/:id/complete, then
-   * an Undo toast (revertSession to the status before). Throws on failure so
-   * the form stays open with the error. koott-b's refusal is thrown as it is, with its
-   * field errors.
+   * The Mark complete form's submit (its values, and `filled`: the saved ones
+   * it opened with): POST /admin/sessions/:id/complete, then an Undo toast
+   * (revertSession to the status before). Throws on failure so the form stays
+   * open with the error. koott-b's refusal is thrown as it is, with its field
+   * errors.
    */
   const completeSession = useCallback(
     async (booking, form = {}) => {
@@ -254,11 +255,11 @@ export default function useBookingActions(options = {}) {
       let res;
       try {
         res = ensureOk(await adminApi.completeSession(booking.id, {
-          // An empty text or answer is left out: '' could blank a stored one, and the form never
-          // shows what is stored (a text is emptied on purpose in Edit).
-          ...Object.fromEntries(['summary', 'report', 'summary_notes'].map((f) => [f, form[f]?.trim?.()]).filter(([, text]) => text)),
+          // An empty text or answer is left out: '' could blank a stored one (a text is
+          // emptied on purpose in Edit).
+          ...completionTexts(form, { filled: form.filled }),
           completion_date: form.completion_date || '',
-          ...completionAnswers(form, { couple: isCoupleSession(booking) }),
+          ...completionAnswers(form, { couple: isCoupleSession(booking), filled: form.filled }),
         }), 'Couldn’t complete the session.');
       } catch (error) {
         const already = isAlreadyCompleted(error);

@@ -176,6 +176,18 @@ describe('mark complete', () => {
     expect(mockAdmin.completeSession.mock.calls.at(-1)[1]).toMatchObject({ client_sex: 'Female', partner_sex: 'Male' });
   });
 
+  test('the report joins the messages, the opening statement and the files; a saved text left alone goes as it came', async () => {
+    mockAdmin.completeSession.mockResolvedValue({ success: true });
+    const { result } = setup();
+    const filled = { summary: 'We spoke\n', report: ' Diary' };
+    const form = { ...filled, filled, message_to_operations: ' Book ', client_opening_statement: 'Tired', attachments: [{ filename: 'plan.pdf', url: '/files/plan.pdf' }], completion_date: '2099-01-01' };
+    await act(async () => { await result.current.completeSession(booked, form); });
+    expect(mockAdmin.completeSession.mock.calls[0][1]).toEqual({
+      summary: 'We spoke\n', completion_date: '2099-01-01', message_to_operations: 'Book', client_opening_statement: 'Tired',
+      report: ' Diary\n\n--- Message to Operations ---\nBook\n\n--- Client Opening Statement ---\nTired\n\n--- Operation Attachments ---\n- [plan.pdf]: /files/plan.pdf',
+    });
+  });
+
   test('a detail the client record kept is named in the toast, which stays with its Undo', async () => {
     mockAdmin.completeSession.mockResolvedValue({ success: true, data: { details_kept: ['client_location', 'partner_sex'] } });
     const { result } = setup();
