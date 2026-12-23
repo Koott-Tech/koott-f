@@ -64,6 +64,7 @@ for (const slowStyles of [false, true]) {
           window.location.href, document.URL, document.referrer, document.title, document.cookie, window.name, history.state,
           { ...localStorage }, { ...sessionStorage }, window.__addresses, globals, window.dataLayer?.map((x) => JSON.stringify(x)),
           window.navigation?.entries().map((e) => [e.url, JSON.stringify(e.getState() ?? null)]),
+          [window.navigation?.activation?.entry?.url, window.navigation?.activation?.from?.url, window.navigation?.currentEntry?.url],
           html.outerHTML,
           performance.getEntries().map((e) => e.name),
         ]);
@@ -87,6 +88,16 @@ for (const slowStyles of [false, true]) {
     const field = panel.getByPlaceholder('New password', { exact: true });
     await expect(field).toBeVisible();
     await clean('opened');
+    // The entry the page was opened with: a clean address, and the key that Next.js compares.
+    expect(await page.evaluate(() => [window.navigation.activation.entry.url, window.navigation.activation.entry.key === window.navigation.currentEntry.key || window.navigation.entries().some((e) => e.key === window.navigation.activation.entry.key)]))
+      .toEqual([`${baseURL}/login?next=%2Ffaq`, true]);
+    // A reload loses the link; the mark that asks for it again has no secret.
+    await page.reload();
+    await expect(panel.getByText('Please open the link in your email again.')).toBeVisible();
+    await clean('reloaded with the form open');
+    await page.goto(`/login?next=%2Ffaq#reset=${TOKENS[0]}`);
+    await expect(field).toBeVisible();
+    await clean('opened again');
     await expect.poll(async () => (await events('$pageview')).length, { timeout: 30_000 }).toBeGreaterThan(0);
 
     // Typed in plain sight: a text field, which PostHog may look at more closely.

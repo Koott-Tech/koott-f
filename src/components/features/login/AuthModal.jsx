@@ -14,6 +14,7 @@ import LoginSheet from "@/components/features/login/LoginSheet";
 import { SHEET_NAME } from "@/components/features/login/PhoneOtpFlow";
 import { useModalDialog } from "@/components/primitives/Sheet";
 import { useOverlayHold } from "@/lib/openOverlays";
+import { STAYS_OPEN } from "@/lib/sheetHistory";
 import styles from "./AuthModal.module.css";
 // import { isClientContactComplete } from "@/lib/contactValidation"; // Removed - contact details collected during signup
 // import GoogleSignIn from "@/components/features/login/GoogleSignIn"; // Commented out - users login with email/password only
@@ -29,8 +30,9 @@ export default function AuthModal({
   signupButtonText = "Create account", // Custom text for signup button (default: "Create account")
   loginButtonText = "Sign in", // Custom text for login button (default: "Sign in")
   startInEmail = false, // Open on the email form (the full-page /login's "Try another way", story 3.4)
-  resetLink = null, // { id, token } from the password email's link (/login, story 5.10): open on the new password, no OTP
+  resetLink = null, // { id, token, reloaded } from the password email's link (/login, story 5.10): open on the new password, no OTP
   onLinkSpent, // (id, stored) the token is of no more use; `stored`: with it a new password was stored
+  onLinkBusy, // (busy) the reset by link has been sent, or has its answer
   // onRequireContactInfo // Removed - contact details collected during signup
 }) {
   const { login, isRemembered } = useAuth();
@@ -43,7 +45,7 @@ export default function AuthModal({
   // opens this email and password form, which is how staff sign in.
   const [emailMode, setEmailMode] = useState(startInEmail);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(resetLink && !resetLink.token ? RESET_WORDS.badLink : "");
+  const [error, setError] = useState(resetLink && !resetLink.token && !resetLink.reloaded ? RESET_WORDS.badLink : "");
   const [successMessage, setSuccessMessage] = useState("");
   const [mounted, setMounted] = useState(false);
   const [showEmailExistsMessage, setShowEmailExistsMessage] = useState(false);
@@ -96,6 +98,8 @@ export default function AuthModal({
   }, [open]);
 
   const closeAndReset = useCallback(() => {
+    // Not while a reset by link runs: its result, whatever it is, has to be read here.
+    if (linkBusy.current) return STAYS_OPEN;
     if (!authActed.current) trackPopup('auth_modal', 'dismissed');
     authActed.current = true;
     setError("");
@@ -122,6 +126,7 @@ export default function AuthModal({
     setResetPasswordValidation({ valid: false, unmetRequirements: [] });
     setShowNewPassword(false);
     setShowConfirmNewPassword(false);
+    return undefined;
   }, [onClose]);
 
   useEffect(() => {
@@ -434,9 +439,15 @@ export default function AuthModal({
     linkBusy.current = true;
     setIsLoading(true);
     setError("");
+    onLinkBusy?.(true);
     const answer = await resetByLink(resetLink.token, newPassword);
     linkBusy.current = false;
     setIsLoading(false);
+    showLinkAnswer(answer);
+    onLinkBusy?.(false);
+  };
+
+  const showLinkAnswer = (answer) => {
     if (answer.outcome === "done") {
       leaveLink("login");
       setSuccessMessage(RESET_WORDS.done);
@@ -534,7 +545,7 @@ export default function AuthModal({
         {/* Header with logo and close */}
         <div className="relative px-3 py-3">
           <div className="w-36 h-10 mx-auto bg-center bg-no-repeat bg-contain" style={{ backgroundImage: "url('/logo.png')" }} />
-          <button aria-label="Close" onClick={closeAndReset} className="absolute right-3 top-3 text-gray-500 hover:text-gray-700">✕</button>
+          <button aria-label="Close" disabled={Boolean(linkStep) && isLoading} onClick={closeAndReset} className="absolute right-3 top-3 text-gray-500 hover:text-gray-700">✕</button>
         </div>
 
         {/* Title removed as requested */}
@@ -576,10 +587,13 @@ export default function AuthModal({
           {/* Forgot Password */}
           <div className="mx-auto w-full max-w-[360px] px-0">
           {linkStep === "bad" ? (
+            <>
+            {resetLink?.reloaded && <p id="open-link-again" className="mb-3 text-xs text-gray-600">{RESET_WORDS.openAgain}</p>}
             <div className="flex gap-2">
-              <button ref={linkUnsure ? linkWayOn : undefined} type="button" onClick={() => leaveLink("login")} className="flex-1 rounded-md border px-3 py-2 text-sm">Back to login</button>
-              <button ref={linkUnsure ? undefined : linkWayOn} type="button" onClick={() => leaveLink("forgot")} className={MAIN_BUTTON}>Forgot password?</button>
+              <button ref={linkUnsure ? linkWayOn : undefined} type="button" onClick={() => { leaveLink("login"); onLinkSpent?.(resetLink.id, false); }} className="flex-1 rounded-md border px-3 py-2 text-sm">Back to login</button>
+              <button ref={linkUnsure ? undefined : linkWayOn} type="button" onClick={() => { leaveLink("forgot"); onLinkSpent?.(resetLink.id, false); }} aria-describedby={resetLink?.reloaded ? "open-link-again" : undefined} className={MAIN_BUTTON}>Forgot password?</button>
             </div>
+            </>
           ) : showForgot ? (
             forgotStep === 1 ? (
               <form onSubmit={handleSendOTP} className="space-y-3">

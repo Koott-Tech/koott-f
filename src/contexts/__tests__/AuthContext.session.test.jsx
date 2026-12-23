@@ -185,6 +185,22 @@ describe('recheckSession', () => {
     expect(calls).toEqual([]);
   });
 
+  it('a late answer about the old sign-in does not undo a log out', async () => {
+    remember();
+    answers(ok);
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(seen.current.isConfirming).toBe(false));
+    let answer;
+    global.fetch = jest.fn((url) => (String(url).endsWith('/auth/profile') ? new Promise((r) => { answer = r; })
+      : Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({}), text: async () => '{}' })));
+    let check;
+    act(() => { check = seen.current.recheckSession(); });
+    await act(async () => { await seen.current.logout(); });
+    await act(async () => { answer({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ success: true, data: { user: { ...USER, id: 'u1', role: 'admin' } } }) }); await check; });
+    expect(screen.getByRole('button', { name: 'Signed out' })).toBeInTheDocument();
+    expect(localStorage.getItem('userData')).toBeNull();
+  });
+
   it('a late 401 about the old sign-in does not undo a new one', async () => {
     remember();
     answers(ok);

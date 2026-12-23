@@ -17,6 +17,7 @@
  *   #reset=<token>  the link of the password email (story 5.10, lib/resetLink): the email
  *                   form at its new-password step, over the page. Someone already signed
  *                   in here, perhaps someone else, is not sent on until it is closed.
+ *                   After a reload the token is gone: the form then asks for the link again.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -25,7 +26,7 @@ import AuthModal from '@/components/features/login/AuthModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { afterLoginPath } from '@/lib/loginEntry';
 import { goBack } from '@/lib/clientJourney';
-import { RESET_LINK_EVENT, takeResetToken } from '@/lib/resetLink';
+import { RESET_LINK_EVENT, isMarked, markLink, takeResetToken } from '@/lib/resetLink';
 import LoginSheet from './LoginSheet';
 
 const NEXT_KEY = 'koott_signin_next';
@@ -44,22 +45,24 @@ export default function LoginPage() {
   const { user, isLoading, isConfirming, recheckSession } = useAuth();
   const [emailForm, setEmailForm] = useState(false);
   const leaving = useRef(false);
-  // The link this page was opened with: { id, token }, in memory only. `atLink` is the same
+  // The link this page was opened with: { id, token, reloaded }, in memory only. `atLink` is the same
   // fact for the effect below, which runs before the state has changed.
   const [link, setLink] = useState(null);
   const atLink = useRef(false);
   const links = useRef(0);
   const [form, setForm] = useState(0); // the link the email form was last opened by, 0 for none
   const signedInSince = useRef(false); // with the email form, after the link was opened
+  const [asking, setAsking] = useState(0); // resets that have no answer yet
 
   useEffect(() => {
     const open = () => {
       const token = takeResetToken();
-      if (token === null) return;
+      const reloaded = token === null && isMarked();
+      if (token === null && !reloaded) return;
       atLink.current = true;
       signedInSince.current = false;
       links.current += 1;
-      setLink({ id: links.current, token });
+      setLink({ id: links.current, token: token || '', reloaded });
       setForm(links.current);
       setEmailForm(true);
     };
@@ -68,11 +71,29 @@ export default function LoginPage() {
     return () => window.removeEventListener(RESET_LINK_EVENT, open);
   }, []);
 
+  // While the token is of use, this history entry says so, without it (after `open` above has
+  // read what the last page left, and after the form has made its own entry).
+  const isOpenLink = Boolean(link && (link.token || link.reloaded));
+  useEffect(() => {
+    const mark = () => markLink(isOpenLink);
+    mark();
+    if (isOpenLink) return undefined;
+    window.addEventListener('popstate', mark); // Forward, to the entry of a form that Back closed
+    return () => window.removeEventListener('popstate', mark);
+  }, [isOpenLink, form]);
+
   // The token is of no more use. A stored password ended every sign-in of its account, so
   // ask whether the one in this browser is still good: a different person's is.
   const onLinkSpent = (id, wasStored) => {
     setLink((now) => (now?.id === id ? { id, token: '' } : now));
     if (wasStored) recheckSession();
+  };
+
+  // Nobody is sent on while a reset runs. Its form stays open; only a second link can take its
+  // place and be closed before this answer, which may have ended the sign-in.
+  const onLinkBusy = (busy) => {
+    setAsking((n) => n + (busy ? 1 : -1));
+    if (!busy && !atLink.current && !signedInSince.current) recheckSession();
   };
 
   const closeEmailForm = (opened) => {
@@ -103,9 +124,9 @@ export default function LoginPage() {
 
   // Already signed in (or signed in by the email form): go on, as the header does.
   useEffect(() => {
-    if (atLink.current || link || isLoading || isConfirming || !user || leaving.current) return;
+    if (atLink.current || link || asking || isLoading || isConfirming || !user || leaving.current) return;
     goOn(user.role);
-  }, [user, isLoading, isConfirming, goOn, link]);
+  }, [user, isLoading, isConfirming, goOn, link, asking]);
 
   // lib/loginEntry's loginBackTarget rule, through the one Back helper (story 3.12), so
   // the email form's own history entry, if one is left, is stepped off first.
@@ -127,6 +148,7 @@ export default function LoginPage() {
           startInEmail
           resetLink={link}
           onLinkSpent={onLinkSpent}
+          onLinkBusy={onLinkBusy}
           onAuthSuccess={() => { signedInSince.current = true; }}
           onClose={() => closeEmailForm(form)}
         />

@@ -1,11 +1,12 @@
 /** @jest-environment jsdom */
 // Story 5.10: /login opened with the link of the password email. The real page, form,
 // AuthContext and API client; only fetch, the router and the analytics are stand-ins.
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { RESET_LINK_EVENT } from '@/lib/resetLink';
 import { RESET_WORDS } from '@/lib/passwordReset';
+import { resetSheetHistoryForTests } from '@/lib/sheetHistory';
 import LoginPage from '../LoginPage';
 
 const mockGoOn = jest.fn();
@@ -25,10 +26,13 @@ const BAD = [400, { success: false, message: 'This link has expired.', error: 'R
 
 let resets; // the answers to come, in order: [status, body], 'lost', or a promise of one
 let profile;
+let login;
 let calls;
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  resetSheetHistoryForTests();
+  window.history.replaceState(null, '', '/login');
   mockGoOn.mockClear();
   resets = [];
   calls = [];
@@ -36,7 +40,7 @@ beforeEach(() => {
   global.fetch = jest.fn(async (url, init = {}) => {
     const path = String(url).replace(process.env.NEXT_PUBLIC_API_URL, '');
     calls.push({ path, body: init.body ? JSON.parse(init.body) : null });
-    const next = path === '/auth/profile' ? profile : path === '/auth/reset-password' ? await resets.shift() : [200, { success: true, data: null }];
+    const next = path === '/auth/profile' ? profile : path === '/auth/login' ? login : path === '/auth/reset-password' ? await resets.shift() : [200, { success: true, data: null }];
     if (next === 'lost') throw new TypeError('Failed to fetch');
     const text = JSON.stringify(next[1]);
     return { ok: next[0] < 300, status: next[0], statusText: '', headers: { get: () => null }, json: async () => JSON.parse(text), text: async () => text };
@@ -61,6 +65,23 @@ const save = async (password = PASSWORD) => {
 };
 const sent = () => calls.filter((c) => c.path === '/auth/reset-password').map((c) => c.body);
 const emailSignIn = () => screen.queryByPlaceholderText('Password');
+const press = (name) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+const settle = (ms = 20) => act(async () => { await new Promise((r) => { setTimeout(r, ms); }); });
+const later = () => { let answer; resets = [new Promise((r) => { answer = r; })]; return (a) => act(async () => { answer(a); }); };
+const profileCalls = () => calls.filter((c) => c.path === '/auth/profile').length;
+
+/** Is `secret` still in a prop, a state or a ref of what React shows now? */
+const held = (secret) => {
+  const seen = new WeakSet();
+  const has = (v) => {
+    if (typeof v === 'string') return v.includes(secret);
+    if (!v || typeof v !== 'object' || v instanceof Node || v === window || seen.has(v)) return false;
+    seen.add(v);
+    return Object.entries(v).some(([k, x]) => !['alternate', 'return', '_owner', 'stateNode', 'updateQueue', 'dependencies'].includes(k) && has(x));
+  };
+  const box = document.querySelector('[data-login-page]').parentElement;
+  return has(box[Object.keys(box).find((k) => k.startsWith('__reactContainer'))].stateNode.current);
+};
 
 it('without a token: the phone form, no email panel', async () => {
   await open();
@@ -189,6 +210,216 @@ it('a second link in the same tab starts afresh with its own token', async () =>
   expect(field('New password')).toHaveValue('');
   await save();
   expect(sent().map((b) => b.token)).toEqual([TOKEN, OTHER]);
+});
+
+describe('while the reset runs', () => {
+  const tries = [
+    ['✕', () => press('Close')],
+    ['Esc', () => act(async () => { fireEvent.keyDown(window, { key: 'Escape' }); })],
+    ['a click beside the panel', () => act(async () => { fireEvent.click(document.querySelector('[data-email-panel]')); })],
+    ['Back', async () => { act(() => { window.history.back(); }); await settle(80); }],
+    ['Back to login', () => press('Back to login')],
+  ];
+  it.each(tries)('%s does not close it: nobody is sent on, and the result is shown', async (_, leave) => {
+    await open(TOKEN, { signedIn: true });
+    const answer = later();
+    await save();
+    const before = profileCalls();
+    await leave();
+    await leave();
+    expect(field('New password')).toHaveValue(PASSWORD);
+    expect(mockGoOn).not.toHaveBeenCalled();
+    expect(profileCalls()).toBe(before); // asking about the sign-in now would be too early
+    profile = [401, { success: false, message: 'Session ended' }];
+    await answer(DONE);
+    expect(screen.getByRole('status')).toHaveTextContent(RESET_WORDS.done);
+    await waitFor(() => expect(localStorage.getItem('userData')).toBeNull());
+    // And the same way closes it now.
+    if (_ !== 'Back to login') {
+      await leave();
+      await waitFor(() => expect(document.querySelector('[data-email-panel]')).toBeNull());
+    }
+    expect(mockGoOn).not.toHaveBeenCalled();
+  });
+
+  it('✕ and "Back to login" are locked, and open again after the answer', async () => {
+    await open(TOKEN);
+    const answer = later();
+    await save();
+    for (const name of ['Close', 'Back to login']) expect(screen.getByRole('button', { name })).toBeDisabled();
+    await answer([429, { success: false, message: 'Too many attempts.', code: 'RATE_LIMITED' }]);
+    for (const name of ['Close', 'Back to login']) expect(screen.getByRole('button', { name })).toBeEnabled();
+  });
+
+  it.each([['it is done', DONE], ['none comes', [504, {}]]])('a second link takes its place and is closed: nobody is sent on before the first answer (%s)', async (_, first) => {
+    await open(TOKEN, { signedIn: true });
+    const answer = later();
+    await save();
+    give(OTHER);
+    await act(async () => { window.dispatchEvent(new Event(RESET_LINK_EVENT)); });
+    await press('Close');
+    await settle();
+    expect(document.querySelector('[data-email-panel]')).toBeNull();
+    expect(mockGoOn).not.toHaveBeenCalled();
+    profile = [401, { success: false, message: 'Session ended' }];
+    await answer(first);
+    await waitFor(() => expect(localStorage.getItem('userData')).toBeNull());
+    expect(mockGoOn).not.toHaveBeenCalled();
+  });
+});
+
+it('koott-b is busy: its words, and the form as typed for the next try', async () => {
+  await open(TOKEN);
+  const message = 'Many people are signing in right now. Please try again in a few seconds.';
+  resets = [[503, { success: false, message, code: 'PASSWORDS_BUSY' }], BAD];
+  await save();
+  expect(screen.getByRole('alert').textContent).toBe(message);
+  expect(field('New password')).toHaveValue(PASSWORD);
+  await press('Reset Password');
+  // Nothing was stored, so nobody is told to try signing in first.
+  expect(screen.getByRole('alert').textContent).toBe('This link has expired.');
+});
+
+it('no reasons of an earlier refusal under a later message', async () => {
+  await open(TOKEN);
+  const message = 'Password does not meet requirements';
+  resets = [[400, { success: false, message, error: ['Too common'] }], [400, { success: false, message }], [400, { success: false, message, error: ['Used before'] }], [429, { success: false, message: 'Too many attempts.' }]];
+  const reasons = () => within(screen.getByRole('alert')).queryAllByRole('listitem').map((li) => li.textContent);
+  const seen = [];
+  for (let i = 0; i < 4; i += 1) {
+    await save();
+    seen.push(reasons());
+  }
+  expect(seen).toEqual([['Too common'], [], ['Used before'], []]);
+  // Nor under one of the form's own.
+  resets = [[400, { success: false, message, error: ['Too common'] }]];
+  await save();
+  fireEvent.change(field('Confirm new password'), { target: { value: `${PASSWORD}x` } });
+  fireEvent.submit(field('New password').closest('form'));
+  expect(screen.getByRole('alert').textContent).toBe('Passwords do not match');
+});
+
+describe('what was typed, and the token, are gone from the page', () => {
+  /** On to the step with the code, which has the same two password fields. */
+  const codeStep = async () => {
+    fireEvent.change(field('Email address'), { target: { value: USER.email } });
+    await press('Send OTP');
+    expect(field('New password')).toHaveValue('');
+    expect(field('Confirm new password')).toHaveValue('');
+  };
+  it.each([
+    ['after "Back to login"', [], async () => { await press('Back to login'); await press('Forgot password?'); }],
+    ['after a dead link', [BAD], async () => { await press('Forgot password?'); }],
+    ['after use', [DONE], async () => { await press('Forgot password?'); }],
+  ])('%s', async (_, answers, leave) => {
+    await open(TOKEN);
+    if (answers.length) {
+      resets = answers;
+      await save();
+    } else {
+      fireEvent.change(field('New password'), { target: { value: PASSWORD } });
+      fireEvent.change(field('Confirm new password'), { target: { value: PASSWORD } });
+      expect([held(TOKEN), held(PASSWORD)]).toEqual([true, true]); // the check itself finds them
+    }
+    await leave();
+    await codeStep();
+    expect([held(TOKEN), held(PASSWORD)]).toEqual([false, false]);
+  });
+});
+
+it('a waiting sign-in message is not used up under the link', async () => {
+  localStorage.setItem('auth_error', 'Your session has expired.');
+  await open(TOKEN);
+  expect(document.body).not.toHaveTextContent('Your session has expired.');
+  expect(localStorage.getItem('auth_error')).toBe('Your session has expired.');
+});
+
+describe('after a reload the token is gone', () => {
+  const reload = async (options) => {
+    cleanup();
+    resetSheetHistoryForTests();
+    await open(undefined, options);
+  };
+  it('asks for the link again, on every reload until the form is closed', async () => {
+    await open(TOKEN);
+    expect(JSON.stringify(window.history.state)).not.toContain(TOKEN);
+    for (let i = 0; i < 2; i += 1) {
+      await reload();
+      expect(screen.getByText('Please open the link in your email again.')).toHaveClass('text-xs', 'text-gray-600');
+      expect(screen.getByRole('button', { name: 'Forgot password?' })).toHaveAccessibleDescription(RESET_WORDS.openAgain);
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByPlaceholderText('New password')).toBeNull();
+    }
+    await press('Close');
+    await reload();
+    expect(document.querySelector('[data-email-panel]')).toBeNull();
+  });
+
+  it('somebody signed in here is not sent on over it, only when it is closed', async () => {
+    await open(TOKEN, { signedIn: true });
+    await reload({ signedIn: true });
+    await settle();
+    expect(screen.getByText(RESET_WORDS.openAgain)).toBeInTheDocument();
+    expect(mockGoOn).not.toHaveBeenCalled();
+    await press('Close');
+    await waitFor(() => expect(mockGoOn).toHaveBeenCalledWith('client'));
+  });
+
+  it.each([
+    ['the reset is done', [DONE], async () => {}],
+    ['the link is dead', [BAD], async () => {}],
+    ['"Back to login"', [], () => press('Back to login')],
+    ['the form is closed', [], () => press('Close')],
+    ['Back closed it', [], async () => { act(() => { window.history.back(); }); await settle(80); }],
+    ['Back closed it, and Forward', [], async () => { act(() => { window.history.back(); }); await settle(80); act(() => { window.history.forward(); }); await settle(80); }],
+  ])('and says nothing once %s', async (_, answers, then) => {
+    await open(TOKEN);
+    if (answers.length) {
+      resets = answers;
+      await save();
+    }
+    await then();
+    await reload();
+    expect(document.querySelector('[data-email-panel]')).toBeNull();
+  });
+
+  it.each(['Back to login', 'Forgot password?'])('nor after "%s" under the line', async (name) => {
+    await open(TOKEN);
+    await reload();
+    await press(name);
+    expect(screen.queryByText(RESET_WORDS.openAgain)).toBeNull();
+    await reload();
+    expect(document.querySelector('[data-email-panel]')).toBeNull();
+  });
+});
+
+describe('the email sign-in after the reset', () => {
+  const signIn = async (answer) => {
+    login = answer;
+    fireEvent.change(field('Email'), { target: { value: USER.email } });
+    fireEvent.change(emailSignIn(), { target: { value: PASSWORD } });
+    await press('Sign in');
+  };
+  beforeEach(async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {}); // jsdom has no reload
+    await open(TOKEN);
+    resets = [DONE];
+    await save();
+  });
+
+  it('a failed one: its message, and the line about the reset is gone', async () => {
+    expect(screen.getByRole('status')).toHaveTextContent(RESET_WORDS.done);
+    await signIn([429, { success: false, message: 'Too many attempts.' }]);
+    expect(screen.getByRole('alert')).toHaveTextContent('Too many attempts.');
+    expect(screen.queryByText(RESET_WORDS.done)).toBeNull();
+  });
+
+  it('a good one: on, without another question about the sign-in it just made', async () => {
+    const before = profileCalls();
+    await signIn([200, { success: true, data: { user: USER } }]);
+    await waitFor(() => expect(mockGoOn).toHaveBeenCalledWith('client'));
+    expect(profileCalls()).toBe(before);
+  });
 });
 
 describe('somebody is signed in here', () => {

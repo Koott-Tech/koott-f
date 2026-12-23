@@ -206,3 +206,107 @@ test('signed in here as a different person: not sent on before the end, and stil
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('userData'))?.role)).toBe('client');
   nothingOdd(api);
 });
+
+/** How a person gets a second link into the same tab, and how the form before it went. */
+const without = (page) => page.addInitScript(() => { Object.defineProperty(window, 'navigation', { value: undefined }); });
+const close = {
+  'open still': async () => {},
+  '✕': async (page) => { await button(page, 'Close').click(); },
+  Back: async (page) => { await page.goBack(); },
+  'Back and Forward': async (page) => { await page.goBack(); await expect(panel(page)).toHaveCount(0); await page.goForward(); },
+};
+for (const typed of [true, false]) {
+  for (const api of ['with', 'without']) {
+    test(`a second link in the same tab, ${typed ? 'typed or pasted' : 'by a script'}, ${api} the Navigation API: its form opens, whatever became of the first`, async ({ page, baseURL }) => {
+      if (api === 'without') await without(page);
+      const { api: backend } = await startJourney(page, { baseURL, overrides: { [RESET]: done } });
+      await page.goto('/login');
+      const openLink = (token) => (typed ? page.goto(`/login#reset=${token}`)
+        : page.evaluate((hash) => { window.location.hash = hash; }, `#reset=${token}`));
+      await openLink(TOKEN);
+      for (const [way, leave] of Object.entries(close)) {
+        await expect(newPassword(page), way).toBeVisible();
+        await leave(page);
+        if (way !== 'open still') await expect(panel(page), way).toHaveCount(0);
+        await openLink(OTHER);
+        await page.waitForTimeout(400); // for whatever would close it again
+        await expect(newPassword(page), way).toBeVisible();
+        await expect(page).toHaveURL(`${baseURL}/login`);
+      }
+      // After the ordinary email form too, and Back closes the new one and stays here.
+      await button(page, 'Close').click();
+      await page.getByRole('button', { name: 'Try another way' }).click();
+      await page.getByRole('button', { name: 'Try another way' }).click();
+      await button(page, 'Close').click();
+      await openLink(OTHER);
+      await page.waitForTimeout(400);
+      await expect(newPassword(page)).toBeVisible();
+      await page.goBack();
+      await expect(panel(page)).toHaveCount(0);
+      await expect(page).toHaveURL(`${baseURL}/login`);
+      expect(sent(backend)).toEqual([]);
+      nothingOdd(backend);
+    });
+  }
+}
+
+test('while the reset runs nothing closes the form; koott-b is busy: its words, and the form stays', async ({ page, baseURL }) => {
+  const message = 'Many people are signing in right now. Please try again in a few seconds.';
+  const overrides = { [RESET]: (ctx) => ctx.raw(503, { success: false, message, code: 'PASSWORDS_BUSY' }) };
+  const { api } = await startJourney(page, { baseURL, signedIn: true, overrides });
+  let answer;
+  const held = new Promise((r) => { answer = r; });
+  await page.route('**/api/auth/reset-password', async (route) => { await held; await route.fallback(); });
+  await page.goto('/faq');
+  await page.goto(`/login?next=%2Ffaq#reset=${TOKEN}`);
+  await save(page);
+  await expect(button(page, 'Resetting…')).toBeVisible();
+  await expect(button(page, 'Close')).toBeDisabled();
+  await expect(button(page, 'Back to login')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await panel(page).click({ position: { x: 4, y: 4 } });
+  await page.goBack();
+  await page.goBack();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(`${baseURL}/login?next=%2Ffaq`);
+  await expect(newPassword(page)).toHaveValue(PASSWORD);
+  await picture(page, 'link-8-running');
+  expect(sent(api)).toEqual([]);
+  answer();
+  await expect(panel(page).getByRole('alert')).toHaveText(message);
+  await expect(newPassword(page)).toHaveValue(PASSWORD);
+  await picture(page, 'link-9-busy');
+  overrides[RESET] = done;
+  await button(page, 'Reset Password').click();
+  await expect(emailSignIn(page)).toBeVisible();
+  await page.goBack(); // now Back closes it, and the person signed in here goes on
+  await expect(page).toHaveURL(`${baseURL}/faq`);
+  nothingOdd(api);
+});
+
+for (const width of [390, 1280]) {
+  test(`a reload loses the link: one line asks for it again, until the form is closed @ ${width}`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { api } = await startJourney(page, { baseURL });
+    await page.goto(`/login#reset=${TOKEN}`);
+    const line = panel(page).getByText('Please open the link in your email again.', { exact: true });
+    await expect(newPassword(page)).toBeVisible();
+    for (let i = 0; i < 2; i += 1) {
+      await page.reload();
+      await expect(line).toBeVisible();
+      await expect(newPassword(page)).toHaveCount(0);
+      expect(await page.evaluate(() => JSON.stringify([window.history.state, { ...sessionStorage }, { ...localStorage }]))).not.toContain(TOKEN);
+    }
+    await accessible(page, 0);
+    await picture(page, 'link-10-reloaded');
+    // The link again: its form. Closed: a reload says nothing.
+    await page.goto(`/login#reset=${TOKEN}`);
+    await expect(newPassword(page)).toBeVisible();
+    await expect(line).toHaveCount(0);
+    await button(page, 'Close').click();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Enter your WhatsApp number' })).toBeVisible();
+    await expect(panel(page)).toHaveCount(0);
+    nothingOdd(api);
+  });
+}
