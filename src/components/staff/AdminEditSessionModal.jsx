@@ -424,6 +424,7 @@ export default function AdminEditSessionModal({
                       value={psychologistId}
                       onChange={(e) => {
                         setPsychologistId(e.target.value);
+                        idsSetRef.current = true; // picked: a list loaded again doesn't put the old one back
                         if (e.target.value) {
                           setShowDoctorDropdown(false);
                         }

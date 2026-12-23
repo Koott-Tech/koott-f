@@ -341,3 +341,23 @@ test('another session opened while the lists still load: its own values, and not
   await act(async () => { fireEvent.submit(document.querySelector('form')); });
   expect(a.updateSession.mock.calls).toEqual([['session-2', { price: 800 }]]);
 });
+
+test('a therapist picked while the list had failed stays picked when the list is loaded again', async () => {
+  const doctors = (...ids) => ({ success: true, data: { psychologists: ids.map((id) => ({ id, first_name: 'Made', last_name: id })) } });
+  const a = api(async () => answer(FIRST_FIFTY));
+  a.getPsychologists.mockResolvedValueOnce(doctors('p2', 'p3')).mockRejectedValueOnce(new Error('Made-up failure')).mockResolvedValueOnce(doctors('p1', 'p2', 'p3'));
+  const view = (session) => <AdminEditSessionModal isOpen={Boolean(session)} onClose={jest.fn()} session={session} onUpdateSuccess={jest.fn()} apiClient={a} />;
+  const { rerender } = render(view(SESSION));
+  await tick(300);
+  rerender(view(null));
+  rerender(view({ ...SESSION })); // opened again: the list fails, the last one is still there
+  await tick(300);
+  fireEvent.click(screen.getByRole('button', { name: 'Reassign Specialist' }));
+  const therapists = () => screen.getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === 'p3'));
+  fireEvent.change(therapists(), { target: { value: 'p2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Reassign Specialist' })); // picking closed the list
+  await act(async () => { fireEvent.click(screen.getByText('Try again')); });
+  await tick(300);
+  await act(async () => { fireEvent.submit(document.querySelector('form')); });
+  expect(a.updateSession.mock.calls[0]?.[1]).toMatchObject({ psychologist_id: 'p2' });
+});

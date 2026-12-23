@@ -102,6 +102,68 @@ describe('Edit booking', () => {
     });
   });
 
+  test('opened again right after a save: what was saved is in the box, not the copy kept for 30 seconds', async () => {
+    mockLoad.mockImplementation(jest.requireActual('../BookingDrawer').loadBooking);
+    let stored = { ...FULL, id: 'session-kept', notes: 'Kept' };
+    global.fetch = jest.fn(async (url, init) => {
+      if (init?.method === 'PUT') stored = { ...stored, ...JSON.parse(init.body) };
+      const text = JSON.stringify({ success: true, data: init?.method === 'PUT' ? stored : { session: stored } });
+      return { ok: true, status: 200, statusText: '', headers: new Headers({ 'content-type': 'application/json' }), json: async () => JSON.parse(text), text: async () => text };
+    });
+    const form = (isOpen) => <EditBookingForm isOpen={isOpen} booking={{ ...ROW, id: 'session-kept' }} onClose={jest.fn()} actions={actions} />;
+    const view = render(form(true));
+    await screen.findByLabelText('Booking notes (from checkout)');
+    type('Booking notes (from checkout)', 'Kept, and more');
+    await press('Save changes');
+    view.rerender(form(false));
+    view.rerender(form(true));
+    expect((await screen.findByLabelText('Booking notes (from checkout)')).value).toBe('Kept, and more');
+  });
+
+  test('the record could not load: it says so, no box that looks empty, and it can be tried again', async () => {
+    mockLoad.mockRejectedValueOnce(new Error('Made-up failure'));
+    render(<EditBookingForm isOpen booking={ROW} onClose={jest.fn()} actions={actions} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Couldn’t load this booking.');
+    expect(screen.queryByLabelText('Booking notes (from checkout)')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save changes' }).disabled).toBe(true);
+    await press('Try again');
+    expect(screen.getByLabelText('Booking notes (from checkout)').value).toBe('Kept');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save changes' }).disabled).toBe(false);
+  });
+
+  test('a reload that comes in after the form was opened for the next booking changes nothing there', async () => {
+    const form = (id, isOpen = true) => <EditBookingForm isOpen={isOpen} booking={{ ...ROW, id }} onClose={jest.fn()} actions={actions} />;
+    mockLoad.mockImplementation(async (id) => ({ ...FULL, id, notes: `Of ${id}` }));
+    const view = render(form('first'));
+    await screen.findByLabelText('Transaction ID');
+    type('Transaction ID', 'T2');
+    reply = changed;
+    await press('Save changes');
+    let arrive;
+    mockLoad.mockReturnValueOnce(new Promise((r) => { arrive = r; }));
+    await press('Reload the session');
+    view.rerender(form('first', false));
+    view.rerender(form('second'));
+    await waitFor(() => expect(screen.getByLabelText('Booking notes (from checkout)').value).toBe('Of second'));
+    type('Booking notes (from checkout)', 'Typed for the second');
+    await act(async () => { arrive({ ...FULL, id: 'first', notes: 'Of first' }); });
+    expect(screen.getByLabelText('Booking notes (from checkout)').value).toBe('Typed for the second');
+  });
+
+  test('another booking put in place of an open one starts anew: what was typed for the first is not sent to it', async () => {
+    mockLoad.mockImplementation(async (id) => ({ ...FULL, id, notes: `Of ${id}` }));
+    const form = (id) => <EditBookingForm isOpen booking={{ ...ROW, id }} onClose={jest.fn()} actions={actions} />;
+    const view = render(form('first'));
+    await screen.findByLabelText('Transaction ID');
+    type('Transaction ID', 'Typed for the first');
+    view.rerender(form('second'));
+    await waitFor(() => expect(screen.getByLabelText('Booking notes (from checkout)').value).toBe('Of second'));
+    expect(screen.getByLabelText('Transaction ID').value).toBe('T1');
+    await press('Save changes');
+    expect(sent).toEqual([]);
+  });
+
   const open = async () => {
     const onClose = jest.fn();
     render(<EditBookingForm isOpen booking={ROW} onClose={onClose} actions={actions} />);
@@ -135,9 +197,11 @@ describe('Edit booking', () => {
     expect(screen.queryByRole('button', { name: 'Reload the session' })).toBeNull();
   });
 
-  test('the full record did not load: only what was typed is sent', async () => {
-    mockLoad.mockRejectedValue(new Error('down'));
-    await open();
+  test('the full record loaded at the second try: only what was typed is sent', async () => {
+    mockLoad.mockRejectedValueOnce(new Error('down'));
+    render(<EditBookingForm isOpen booking={ROW} onClose={jest.fn()} actions={actions} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await screen.findByLabelText('Transaction ID');
     type('Date', '2099-12-09');
     type('Transaction ID', 'T9');
     await press('Save changes');

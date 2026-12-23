@@ -12,7 +12,7 @@ import { adminApi } from '@/lib/api/staff';
 import { loadBooking } from '../BookingDrawer';
 import { clientEmail, clientName, therapistName } from '../bookingFormat';
 import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes';
-import { DateField, FormSection, SelectField, TimeSelects } from './fields';
+import { DateField, ErrorText, FormSection, SelectField, TimeSelects } from './fields';
 import { MINUTES_5, num } from './formUtils';
 import { ClientPicker, TherapistPicker } from './pickers';
 import { pickStatus, typePrice } from '@/lib/cancelledPrice';
@@ -220,35 +220,54 @@ function EditFields({ form, session }) {
   );
 }
 
+/** In place of the boxes: the spinner, or that the record could not load. */
+function NotLoaded({ error, onRetry }) {
+  if (!error) return <PageSpinner label="Loading booking" className="py-10" />;
+  return (
+    <div className="flex flex-col items-start gap-3 py-6">
+      <ErrorText>Couldn’t load this booking.</ErrorText>
+      <Button type="button" variant="secondary" size="small" onClick={onRetry}>Try again</Button>
+    </div>
+  );
+}
+
 /**
  * Edit a booking (was AdminEditSessionModal; also "Edit notes" in the
  * drawer): who, when, session and package fields, status, money, payment
  * references, notes and report. PUT /admin/sessions/:id.
  *
- * It shows no boxes before the full record (GET /admin/sessions/:id, cached with
- * the drawer's) is in: a box filled from the list's row and compared with the
- * record would send the difference as if somebody had typed it. Only what was
- * changed is sent (lib/sessionEdit), so when the record could not load, the form
- * starts from the row, and the fields the list doesn't carry are left as they are.
+ * It shows no boxes before the full record (GET /admin/sessions/:id, read anew each
+ * time: the drawer's copy may be from before the last save) is in, and none when it
+ * could not load. A box filled from the list's row would hide what is stored, and
+ * the difference would be sent as if somebody had typed it. Only what was changed
+ * is sent (lib/sessionEdit).
+ *
+ * Each booking, and each opening, gets its own form, so what was typed or is still
+ * being read for one never reaches the next.
  */
-export default function EditBookingForm({ isOpen, booking, onClose, actions }) {
-  const [details, setDetails] = useState({ id: null, session: null, error: null });
+export default function EditBookingForm(props) {
+  const isOpen = Boolean(props.isOpen);
+  const [opened, setOpened] = useState({ isOpen, times: 0 });
+  if (opened.isOpen !== isOpen) setOpened({ isOpen, times: opened.times + (isOpen ? 1 : 0) });
+  return <EditForm key={`${props.booking?.id ?? 'none'} ${opened.times}`} {...props} />;
+}
+
+function EditForm({ isOpen, booking, onClose, actions }) {
+  const [{ session: loaded, error }, setDetails] = useState({ session: null, error: null });
+  const [attempt, setAttempt] = useState(0);
   const id = booking?.id ?? null;
 
   useEffect(() => {
     if (!isOpen || !id) return undefined;
     let live = true;
-    loadBooking(id)
-      .then((session) => live && setDetails({ id, session, error: null }))
-      .catch((error) => live && setDetails({ id, session: null, error }));
+    loadBooking(id, true)
+      .then((session) => live && setDetails({ session, error: null }))
+      .catch((e) => live && setDetails({ session: null, error: e }));
     return () => {
       live = false;
-      setDetails({ id: null, session: null, error: null }); // the next time it is read again
     };
-  }, [isOpen, id]);
+  }, [isOpen, id, attempt]);
 
-  const loaded = details.id === id ? details.session : null;
-  const failed = details.id === id && details.error;
   const session = loaded || booking;
   const initialValues = useMemo(() => sessionValues(session), [session]);
 
@@ -280,16 +299,24 @@ export default function EditBookingForm({ isOpen, booking, onClose, actions }) {
         }
       }}
       submitLabel="Save changes"
-      isSubmitDisabled={!loaded && !failed}
-      submitDisabledLabel="Loading…"
+      isSubmitDisabled={!loaded}
+      submitDisabledLabel={error ? undefined : 'Loading…'}
     >
-      {(form) => (!loaded && !failed ? <PageSpinner label="Loading booking" className="py-10" /> : (
+      {(form) => (!loaded ? (
+        <NotLoaded
+          error={error}
+          onRetry={() => {
+            setDetails({ session: null, error: null });
+            setAttempt((n) => n + 1);
+          }}
+        />
+      ) : (
         <>
           {sessionChanged(form.error) ? (
             <ReloadSession
               id={id}
               onLoaded={(fresh) => {
-                setDetails({ id, session: fresh, error: null });
+                setDetails({ session: fresh, error: null });
                 form.reset(sessionValues(fresh));
               }}
             />
