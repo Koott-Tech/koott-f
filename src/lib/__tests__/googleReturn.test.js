@@ -2,13 +2,12 @@
 // Story 4.1 (criteria 6, 8): Google's code and state leave the address in <head>, are handed
 // over once, and the readable part of a state is only ever a way back.
 import fs from 'node:fs';
-import { googleReturnScript, readState, takeGoogleReturn } from '../googleReturn';
+import { forgetReturnPage, googleReturnScript, keepReturnPage, readState, takeGoogleReturn, takeReturnPage } from '../googleReturn';
 
 const CODE = '4/made-up-code-0123456789';
 const ATTEMPT = 'Zq3xV8mN2pL5tR7wY1cB4dF6';
 const b64 = (value) => Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)).toString('base64url');
-// As koott-b writes it: a full address, in plain ASCII.
-const STATE = `${b64({ mode: 'popup', attempt: ATTEMPT, returnUrl: 'http://localhost/faq?a=1', n: 'x' })}.signature`;
+const STATE = `${b64({ mode: 'popup', attempt: ATTEMPT, returnUrl: null, n: 'x' })}.signature`;
 const query = (params) => new URLSearchParams(params).toString();
 
 /** The browser's Navigation API, as far as the script touches it. */
@@ -57,19 +56,52 @@ it('stands before anything but the other script like it', () => {
 });
 
 describe('readState', () => {
-  it('reads mode, attempt and return page, with and without the signs base64url changes', () => {
-    expect(readState(STATE)).toEqual({ mode: 'popup', attempt: ATTEMPT, returnUrl: 'http://localhost/faq?a=1' });
+  it('reads mode and attempt, with and without the signs base64url changes, and no return page', () => {
+    expect(readState(STATE)).toEqual({ mode: 'popup', attempt: ATTEMPT });
     const odd = b64({ mode: 'page', returnUrl: 'http://localhost/???>>>~~~' });
     expect(odd).toMatch(/[-_]/);
-    expect(readState(`${odd}.x`)).toEqual({ mode: 'page', attempt: null, returnUrl: 'http://localhost/???>>>~~~' });
+    expect(readState(`${odd}.x`)).toEqual({ mode: 'page', attempt: null });
   });
 
-  const NOTHING = { mode: 'page', attempt: null, returnUrl: null };
+  const NOTHING = { mode: 'page', attempt: null };
   it.each([
     ['nothing', undefined], ['empty', ''], ['no signature', b64({ mode: 'popup' })], ['an empty signature', `${b64({ mode: 'popup' })}.`],
     ['three parts', `${STATE}.x`], ['not base64', '%%%.x'], ['not JSON', `${b64('hello')}.x`], ['null', `${b64('null')}.x`], ['not UTF-8', `${Buffer.from([255, 254]).toString('base64url')}.x`],
     ['other types', `${b64({ mode: { popup: 1 }, attempt: 5, returnUrl: ['/x'] })}.x`], ['a short attempt', `${b64({ attempt: 'short' })}.x`],
-  ])('%s: the full page, no attempt, no return page', (_, state) => {
+  ])('%s: the full page, no attempt', (_, state) => {
     expect(readState(state)).toEqual(NOTHING);
+  });
+});
+
+describe('the page to come back to', () => {
+  const OTHER = 'B'.repeat(24);
+  const kept = () => JSON.stringify({ ...sessionStorage });
+
+  it('is given to its own attempt, once', () => {
+    keepReturnPage(ATTEMPT, '/faq?a=1');
+    expect(takeReturnPage(ATTEMPT)).toBe('/faq?a=1');
+    expect(kept()).toBe('{}');
+    expect(takeReturnPage(ATTEMPT)).toBeNull();
+  });
+
+  it.each([['another attempt', OTHER], ['no attempt', null], ['a bad attempt', 'short']])('%s gets nothing, and it is gone', (_, attempt) => {
+    keepReturnPage(attempt === OTHER ? ATTEMPT : attempt, '/faq');
+    expect(takeReturnPage(attempt)).toBeNull();
+    expect(kept()).toBe('{}');
+  });
+
+  it.each(['not json', 'null', '5', `{"attempt":"${ATTEMPT}","path":["/x"]}`])('%s in its place is no page', (value) => {
+    keepReturnPage(ATTEMPT, '/faq');
+    sessionStorage.setItem(Object.keys(sessionStorage)[0], value);
+    expect(takeReturnPage(ATTEMPT)).toBeNull();
+    expect(kept()).toBe('{}');
+  });
+
+  it('storage blocked: no page, no error', () => {
+    const blocked = jest.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => { throw new Error('blocked'); });
+    keepReturnPage(ATTEMPT, '/faq');
+    forgetReturnPage();
+    expect(takeReturnPage(ATTEMPT)).toBeNull();
+    blocked.mockRestore();
   });
 });

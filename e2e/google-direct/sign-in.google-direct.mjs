@@ -13,7 +13,10 @@ import { posthogLog } from '../conversions/posthog-stub.mjs';
 import { stubVendors } from '../conversions/vendor-stubs.mjs';
 import { googleStandIn } from './google-stand-in.mjs';
 
-const START = '/dev/google-sign-in?from=journey&n=2';
+// The page the person is on names a condition: only the browser may know it.
+const CONDITION = 'depression-treatment';
+const START = `/dev/google-sign-in?from=%2F${CONDITION}&n=2`;
+const KEPT = 'koott_google_return_page';
 const SIGNED_IN = 'Signed in as asha.menon@e2e.test';
 const FAILED = 'Google sign-in failed. Please try again.';
 const REFUSED = 'Google sign-in could not be verified. Please try again.';
@@ -47,7 +50,19 @@ async function setUp(page, baseURL, { overrides = {}, vendors = false } = {}) {
 }
 
 /** What every journey ends with: koott-b refused only what was expected, and no Supabase. */
-function nothingOdd({ api, google, requests }, refused = []) {
+async function nothingOdd({ api, google, requests }, refused = []) {
+  // The person's page is in nothing that koott-b was asked or that was opened at Google: address,
+  // headers, body, and the readable part of the state.
+  const state = (href) => Buffer.from((new URL(href).searchParams.get('state') || '').split('.')[0], 'base64url').toString();
+  // One known exception, on every page and older than this sign-in: with analytics allowed,
+  // PostHog's own cookie holds the first address of the visit, and cookies go to koott-b too.
+  const headersOf = (href, headers) => JSON.stringify(href.startsWith('http://localhost:5999/')
+    ? { ...headers, cookie: (headers.cookie || '').split('; ').filter((c) => !/^ph_\w+_posthog=/.test(c)).join('; ') }
+    : headers);
+  const outside = requests.filter((r) => /^(http:\/\/localhost:5999|https:\/\/accounts\.google\.com)\//.test(r.url()));
+  expect(outside.length).toBeGreaterThan(0);
+  const told = await Promise.all(outside.map(async (r) => [r.url(), headersOf(r.url(), await r.allHeaders().catch(() => r.headers())), r.postData()].join('\n')));
+  expect([...told, ...google.visits, ...google.visits.map(state)].filter((text) => text.includes(CONDITION))).toEqual([]);
   expect(google.problems).toEqual(refused);
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
@@ -130,7 +145,7 @@ test('the popup signs in and closes, a second tab stays as it was, and nothing u
 
   await expect(status(page)).toHaveText(SIGNED_IN);
   expect(at(page)).toBe(START);
-  expect(starts(api).map((r) => r.body)).toEqual([{ redirectUri: `${baseURL}/auth/callback`, mode: 'popup', attempt: expect.stringMatching(/^[\w-]{32}$/), returnUrl: START }]);
+  expect(starts(api).map((r) => r.body)).toEqual([{ redirectUri: `${baseURL}/auth/callback`, mode: 'popup', attempt: expect.stringMatching(/^[\w-]{32}$/) }]);
   expect(exchanges(api)).toHaveLength(1);
 
   // The other tab heard who signed in, and did nothing.
@@ -143,7 +158,7 @@ test('the popup signs in and closes, a second tab stays as it was, and nothing u
   for (const [where, text] of Object.entries({ inPopup, page: await readable(page), other: await readable(other), console: logged.join('\n') })) {
     for (const secret of secrets) expect(text, where).not.toContain(secret);
   }
-  nothingOdd(setup);
+  await nothingOdd(setup);
 });
 
 test('Google\'s answer reaches koott-b and nobody else: no referrer, no analytics, no advertising', async ({ page, baseURL }) => {
@@ -193,7 +208,7 @@ test('Google\'s answer reaches koott-b and nobody else: no referrer, no analytic
   const heard = [...rest, ...stubs.log.filter((r) => r.host !== 'accounts.google.com').map((r) => r.text), ...(await posthogLog.requests()).map((r) => r.text), ...setup.logged, seen].join('\n');
   for (const secret of secrets) expect(heard).not.toContain(secret);
   expect(exchanges(api)).toHaveLength(1);
-  nothingOdd(setup);
+  await nothingOdd(setup);
 });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
@@ -209,24 +224,37 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       expect(at(page)).toBe(START);
       expect(setup.context.pages()).toHaveLength(1);
       expect(starts(setup.api)[0].body.mode).toBe('page');
-      nothingOdd(setup);
+      expect(await page.evaluate((key) => sessionStorage.getItem(key), KEPT)).toBeNull();
+      await nothingOdd(setup);
     });
   }
 }
 
-test('a return page outside Koott, or none, leads Home', async ({ page, baseURL }) => {
-  const setup = await setUp(page, baseURL);
-  await noPopups(setup.context);
-  for (const returnUrl of ['https://evil.example/x', '//evil.example', null]) {
-    setup.google.twist.returnUrl = returnUrl;
-    await page.goto(START);
+for (const [what, change] of [
+  ['outside Koott', { path: 'https://evil.example/x' }],
+  ['kept for another attempt', { attempt: 'B'.repeat(24) }],
+  ['that was not kept', null],
+]) {
+  test(`a return page ${what} leads Home, signed in`, async ({ page, baseURL }) => {
+    const setup = await setUp(page, baseURL);
+    await noPopups(setup.context);
+    // On the way back, before the site's own code runs.
+    await setup.context.addInitScript(([key, other]) => {
+      if (window.location.pathname !== '/auth/callback') return;
+      const kept = JSON.parse(sessionStorage.getItem(key));
+      sessionStorage.setItem('was_kept', kept.path);
+      if (other) sessionStorage.setItem(key, JSON.stringify({ ...kept, ...other }));
+      else sessionStorage.removeItem(key);
+    }, [KEPT, change]);
+    await open(page);
     await button(page).click();
     await page.getByRole('link', { name: 'Continue' }).click();
     await page.waitForURL(`${baseURL}/`);
-  }
-  expect(setup.requests.filter((r) => r.url().includes('evil.example'))).toEqual([]);
-  nothingOdd(setup);
-});
+    expect(await page.evaluate((key) => [sessionStorage.getItem('was_kept'), sessionStorage.getItem(key), JSON.parse(localStorage.getItem('userData'))?.email], KEPT))
+      .toEqual([START, null, 'asha.menon@e2e.test']);
+    await nothingOdd(setup);
+  });
+}
 
 test('stopping in the popup: closed, cancelled, or the button pressed again; then it still works', async ({ page, baseURL }) => {
   const setup = await setUp(page, baseURL);
@@ -251,7 +279,7 @@ test('stopping in the popup: closed, cancelled, or the button pressed again; the
   const latest = setup.context.pages().at(-1);
   await choose(latest, 'Continue');
   await expect(status(page)).toHaveText(SIGNED_IN);
-  nothingOdd(setup);
+  await nothingOdd(setup);
 });
 
 test('stopping on the full page: Cancel, Back and the return page opened by hand; then it still works', async ({ page, baseURL }) => {
@@ -286,7 +314,7 @@ test('stopping on the full page: Cancel, Back and the return page opened by hand
   await expect(page.getByText(BY_HAND)).toBeVisible();
   await page.goto(START);
   await expect(status(page)).toHaveText(SIGNED_IN);
-  nothingOdd(setup);
+  await nothingOdd(setup);
 });
 
 test('a reload of the return page asks nothing again; an answer used twice or made up is refused', async ({ page, baseURL }) => {
@@ -316,7 +344,7 @@ test('a reload of the return page asks nothing again; an answer used twice or ma
   // Neither signed anybody out.
   await page.goto(START);
   await expect(status(page)).toHaveText(SIGNED_IN);
-  nothingOdd(setup, ['state used before', 'unknown state']);
+  await nothingOdd(setup, ['state used before', 'unknown state']);
   expect(google.linked).toEqual([]);
 });
 
@@ -366,7 +394,7 @@ test('real failures show today\'s words, and the button works again', async ({ p
   await expect(status(page)).toHaveText(SIGNED_IN);
   await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
   expect(api.requests.some((r) => r.path === '/auth/logout')).toBe(false);
-  nothingOdd(setup);
+  await nothingOdd(setup);
 });
 
 test('a signed-in client links Google from the test page', async ({ page, baseURL }) => {
@@ -383,7 +411,7 @@ test('a signed-in client links Google from the test page', async ({ page, baseUR
   await expect.poll(() => setup.google.linked).toEqual([USERS.client.id]);
   await expect(status(page)).toHaveText(before);
   expect(starts(setup.api)[0].body.link).toBe(true);
-  nothingOdd(setup);
+  await nothingOdd(setup);
 });
 
 test('browse, sign in, reload and sign out: every address called, and none of them Supabase\'s', async ({ page, baseURL }, info) => {
@@ -419,7 +447,7 @@ test('browse, sign in, reload and sign out: every address called, and none of th
   const scripts = requests.filter((r) => r.resourceType() === 'script' && r.url().startsWith(baseURL)).map((r) => new URL(r.url()).pathname);
   expect(scripts.length).toBeGreaterThan(10);
   for (const script of new Set(scripts)) expect(await (await page.request.get(script)).text(), script).not.toMatch(SUPABASE_CODE);
-  nothingOdd(setup);
+  await nothingOdd(setup);
 });
 
 // Words of supabase-js's own code (its sign-in client, the header it sends, its realtime part).

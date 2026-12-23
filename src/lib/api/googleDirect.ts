@@ -34,23 +34,23 @@ export function googleAddress(raw: unknown): string {
 export interface GoogleStart {
   mode: 'popup' | 'page';
   attempt: string;
-  /** A page on Koott: path, query and hash. */
-  returnUrl: string;
   /** Link Google to the account that is signed in, instead of signing in with it. */
   link?: boolean;
 }
 
 /**
- * POST /auth/google/start → Google's address, for the caller to open. Throws with words to
+ * POST /auth/google/start → Google's address, for the caller to open. The page the person is on
+ * is not named: the state passes through Google, and that page can be about a condition
+ * (lib/googleReturn keeps it in the tab). Throws with words to
  * show: "not available" when koott-b has direct sign-in off (503) or does not know it (404).
  */
-export async function startDirectGoogleSignIn({ mode, attempt, returnUrl, link }: GoogleStart): Promise<string> {
+export async function startDirectGoogleSignIn({ mode, attempt, link }: GoogleStart): Promise<string> {
   let answer: { url?: unknown } | null;
   try {
     answer = await request('/auth/google/start', {
       profile: 'staff',
       method: 'POST',
-      body: { redirectUri: `${window.location.origin}/auth/callback`, mode, attempt, returnUrl, ...(link ? { link: true } : {}) },
+      body: { redirectUri: `${window.location.origin}/auth/callback`, mode, attempt, ...(link ? { link: true } : {}) },
       signal: AbortSignal.timeout(START_TIMEOUT_MS),
     });
   } catch (error) {

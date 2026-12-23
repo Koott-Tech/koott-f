@@ -12,8 +12,9 @@
 //
 // In a direct build (story 4.1, lib/api/googleSetting) Google itself sends people here with a
 // code and a state. lib/googleReturn has taken both out of the address before this page runs;
-// mode, attempt and return page are in the state, and koott-b trades the code. Cancel at
-// Google says nothing: the popup closes, or the person is back where they were.
+// mode and attempt are in the state, the page to go back to is in this tab's storage, kept for
+// that attempt only (else Home), and koott-b trades the code. Cancel at Google says nothing: the
+// popup closes, or the person is back where they were.
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -24,7 +25,7 @@ import { GOOGLE_FAILED, completeDirectGoogleSignIn } from '@/lib/api/googleDirec
 import { isGoogleSignInDirect } from '@/lib/api/googleSetting';
 import { isClientContactComplete } from '@/lib/contactValidation';
 import { callbackRedirect, safeReturnPath } from '@/lib/returnUrl';
-import { readState, takeGoogleReturn } from '@/lib/googleReturn';
+import { readState, takeGoogleReturn, takeReturnPage } from '@/lib/googleReturn';
 import { announceSignInResult, canHandOff, isAttemptId } from '@/lib/googleSignInChannel';
 import { Spinner } from '@/components/primitives/Spinner';
 import { StateBlock } from '@/components/composites/StateBlock';
@@ -84,7 +85,8 @@ function AuthCallbackContent() {
 
     const direct = isGoogleSignInDirect();
     const answer = direct ? takeGoogleReturn() : null;
-    const { returnUrl, mode, attempt } = direct ? readState(answer?.state) : fromAddress;
+    const { mode, attempt } = direct ? readState(answer?.state) : fromAddress;
+    const returnUrl = direct ? takeReturnPage(attempt) : fromAddress.returnUrl;
     // Read before any Supabase client loads (supabase-js clears the hash once read).
     const fresh = direct ? Boolean(answer?.state && (answer.code || answer.error)) : hasFreshOAuthResult(window.location.href);
     // The popup hand-off needs its attempt id and the channel; else the full-page path.
@@ -176,7 +178,8 @@ function AuthCallbackContent() {
 
         if (handOff) {
           // The session is koott-b's cookie; the message says who signed in and where to go back, no token.
-          announceAndClose(true, { user, returnUrl: returnUrl ? safeReturnPath(returnUrl) || '/' : null }, goBack);
+          const back = direct ? {} : { returnUrl: returnUrl ? safeReturnPath(returnUrl) || '/' : null };
+          announceAndClose(true, { user, ...back }, goBack);
           return;
         }
 

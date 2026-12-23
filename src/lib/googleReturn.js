@@ -18,6 +18,8 @@ import { isAttemptId } from '@/lib/googleSignInChannel';
 import { HIDE_FIRST_ADDRESS } from '@/lib/resetLink';
 
 const TAKE = '__koottTakeGoogleReturn';
+/** This tab's `{ attempt, path }` while the person is at Google on the full page. */
+const PAGE = 'koott_google_return_page';
 
 /** The inline <head> script. */
 export function googleReturnScript() {
@@ -31,9 +33,9 @@ export function takeGoogleReturn() {
 }
 
 /**
- * The readable part of a state, `base64url(ASCII JSON { mode, attempt, returnUrl, … }).signature`.
- * Anyone can write one, and only koott-b can check it: use it to find the way back, never for who
- * someone is. `returnUrl` is a full address, or null for Home; the caller checks it (lib/returnUrl).
+ * The readable part of a state, `base64url(ASCII JSON { mode, attempt, … }).signature`. Anyone can
+ * write one, and only koott-b can check it: use it to find the attempt, never for who someone is
+ * or where to go. A return page in it is not read.
  */
 export function readState(state) {
   let said = null;
@@ -46,6 +48,27 @@ export function readState(state) {
   return {
     mode: said?.mode === 'popup' ? 'popup' : 'page',
     attempt: isAttemptId(said?.attempt) ? said.attempt : null,
-    returnUrl: typeof said?.returnUrl === 'string' ? said.returnUrl : null,
   };
+}
+
+/** Forget the page to come back to. */
+export function forgetReturnPage() {
+  try { window.sessionStorage.removeItem(PAGE); } catch { /* storage blocked */ }
+}
+
+/**
+ * Keep the page to come back to, in this tab only, just before the tab goes to Google. It never
+ * leaves the browser: it can be a condition or an assessment, and nothing about health goes to
+ * Google (story 6.1). With storage blocked the way back is Home.
+ */
+export function keepReturnPage(attempt, path) {
+  try { window.sessionStorage.setItem(PAGE, JSON.stringify({ attempt, path })); } catch { /* storage blocked */ }
+}
+
+/** The page kept for this attempt, or null. Whatever was kept is gone afterwards. */
+export function takeReturnPage(attempt) {
+  let kept = null;
+  try { kept = JSON.parse(window.sessionStorage.getItem(PAGE)); } catch { /* blocked, or not ours */ }
+  forgetReturnPage();
+  return isAttemptId(attempt) && kept?.attempt === attempt && typeof kept.path === 'string' ? kept.path : null;
 }

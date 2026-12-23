@@ -24,11 +24,16 @@ let popup;
 let answers;
 const press = () => fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }));
 const asked = (i = 0) => startDirectGoogleSignIn.mock.calls[i][0];
+const kept = () => Object.values({ ...sessionStorage }).map((v) => JSON.parse(v));
 const settle = (i, how, value) => act(async () => { answers[i][how](value); });
 
 beforeEach(() => {
   process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN = 'direct';
   answers = [];
+  mockLogin.mockClear();
+  mockRefresh.mockClear();
+  localStorage.clear();
+  sessionStorage.clear();
   startDirectGoogleSignIn.mockReset().mockImplementation(() => new Promise((resolve, reject) => { answers.push({ resolve, reject }); }));
   FakeChannel.open.clear();
   window.BroadcastChannel = FakeChannel;
@@ -44,7 +49,7 @@ it('opens the popup in the press, asks koott-b, and then sends the popup to Goog
   render(<GoogleSignIn />);
   press();
   expect(window.open).toHaveBeenCalledTimes(1);
-  expect(asked()).toEqual({ mode: 'popup', attempt: expect.stringMatching(/^[A-Za-z0-9_-]{32}$/), returnUrl: '/dev/google-sign-in?from=here', link: false });
+  expect(asked()).toEqual({ mode: 'popup', attempt: expect.stringMatching(/^[A-Za-z0-9_-]{32}$/), link: false });
   expect(popup.location.href).toBeUndefined();
   await settle(0, 'resolve', GOOGLE);
   expect(popup.location.href).toBe(GOOGLE);
@@ -62,29 +67,57 @@ it.each([
   expect(FakeChannel.open.size).toBe(0);
 });
 
-it('what follows a # stays here, and is no reason to load the page again', async () => {
-  window.history.replaceState({}, '', '/dev/google-sign-in?from=here#secret');
+const finish = (payload) => act(async () => {
+  [...FakeChannel.open][0].onmessage({ data: { type: 'koott:google-sign-in-result', attempt: asked().attempt, success: true, payload } });
+});
+
+it('the popup is done: this page stays where it is, whatever page a message names', async () => {
+  window.history.replaceState({}, '', '/dev/google-sign-in?from=here#part');
   localStorage.setItem('userData', '{"id":"u-c1"}');
   localStorage.setItem('authRememberUntil', String(Date.now() + 86_400_000));
   render(<GoogleSignIn />);
+  window.history.replaceState({}, '', '/dev/google-sign-in?from=later#part'); // changed since the button was drawn
   press();
-  expect(asked().returnUrl).toBe('/dev/google-sign-in?from=here');
-  const payload = { returnUrl: '/dev/google-sign-in?from=here' };
-  await act(async () => { [...FakeChannel.open][0].onmessage({ data: { type: 'koott:google-sign-in-result', attempt: asked().attempt, success: true, payload } }); });
+  await settle(0, 'resolve', '#google');
+  expect(kept()).toEqual([]); // only the full page needs it
+  await finish({ returnUrl: '/somewhere-else' });
   expect(mockLogin).toHaveBeenCalledWith({ id: 'u-c1' }, { remember: true });
   expect(mockRefresh).toHaveBeenCalledTimes(1);
-  expect(window.location.hash).toBe('#secret');
+  expect(window.location.search + window.location.hash).toBe('?from=later#part');
+  expect(kept()).toEqual([]);
 });
 
-it('a return page outside Koott is Home; a very long query stays behind', () => {
-  const { unmount } = render(<GoogleSignIn returnUrl="https://evil.example/x" />);
+it.each([
+  ['this page, its query and nothing after a #', undefined, '/dev/google-sign-in?from=here'],
+  ['the page it was given', '/faq?a=1#x', '/faq?a=1'],
+  ['Home for one outside Koott', 'https://evil.example/x', '/'],
+])('full page: the tab keeps %s, once koott-b has answered', async (_, returnUrl, path) => {
+  window.open.mockReturnValue(null);
+  window.history.replaceState({}, '', '/dev/google-sign-in?from=here#secret');
+  render(<GoogleSignIn returnUrl={returnUrl} />);
   press();
-  expect(asked().returnUrl).toBe('/');
+  expect(kept()).toEqual([]);
+  await settle(0, 'resolve', '#google'); // where the tab goes, as far as jsdom can
+  expect(kept()).toEqual([{ attempt: asked().attempt, path }]);
+});
+
+it('full page: a refused start, a press that no longer counts and a new press leave nothing behind', async () => {
+  window.open.mockReturnValue(null);
+  const { unmount } = render(<GoogleSignIn />);
+  press();
+  await settle(0, 'resolve', '#google');
+  expect(kept()).toHaveLength(1);
+  press(); // back from Google, and again
+  expect(kept()).toEqual([]);
+  await settle(1, 'reject', new Error('x'));
+  expect(kept()).toEqual([]);
+  press();
+  press();
+  await settle(2, 'resolve', '#google');
+  expect(kept()).toEqual([]);
   unmount();
-  window.history.replaceState({}, '', `/faq?q=${'a'.repeat(2000)}`);
-  render(<GoogleSignIn />);
-  press();
-  expect(asked(1).returnUrl).toBe('/faq');
+  await settle(3, 'resolve', '#google');
+  expect(kept()).toEqual([]);
 });
 
 it.each(['Google sign-in is not available', 'Google sign-in failed. Please try again.'])('refused: the popup closes, "%s" is shown, and the button works again', async (words) => {

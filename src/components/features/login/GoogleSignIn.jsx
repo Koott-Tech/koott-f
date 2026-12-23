@@ -8,18 +8,11 @@ import { startDirectGoogleSignIn } from '@/lib/api/googleDirect';
 import { isGoogleSignInDirect } from '@/lib/api/googleSetting';
 import { loadAuthData } from '@/lib/api/session';
 import { safeReturnPath } from '@/lib/returnUrl';
+import { forgetReturnPage, keepReturnPage } from '@/lib/googleReturn';
 import { canHandOff, newAttemptId, openSignInChannel, readSignInResult } from '@/lib/googleSignInChannel';
 
-const withoutHash = (address) => address.split('#')[0];
-
-/**
- * The page to come back to, as a path on Koott. It travels in Google's address: so nothing after
- * a `#`, which can hold a secret, and no very long query.
- */
-function pageToReturnTo(returnUrl) {
-  const path = withoutHash(safeReturnPath(returnUrl || window.location.href) || '/');
-  return path.length <= 1000 ? path : path.split('?')[0].slice(0, 1000);
-}
+/** The page to come back to, as a path on Koott, without what follows a `#`, which can hold a secret. */
+const pageToReturnTo = (returnUrl) => (safeReturnPath(returnUrl || window.location.href) || '/').split('#')[0];
 
 // "Continue with Google" (stories 10.1, 10.6; AD-11): opens Supabase's Google
 // sign-in in a popup that returns to /auth/callback on this site with a random
@@ -31,8 +24,9 @@ function pageToReturnTo(returnUrl) {
 // no channel) it goes to Google in this tab and the callback's full-page path
 // brings it back.
 // In a direct build (story 4.1, lib/api/googleSetting) koott-b gives Google's address
-// instead, and mode, attempt and return page travel in the state it signs, not in the
-// callback's address. All else is the same. `link` (direct only) links Google to the
+// instead, and mode and attempt travel in the state it signs, not in the callback's address.
+// The return page goes to neither: this page knows it (popup), or the tab keeps it
+// (full page, lib/googleReturn). All else is the same. `link` (direct only) links Google to the
 // account that is signed in.
 export default function GoogleSignIn({ onSuccess, onError, returnUrl, link = false }) {
   const { login, isRemembered } = useAuth();
@@ -56,8 +50,8 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl, link = fal
   }, [resolvedReturnUrl]);
 
   useEffect(() => {
-    latestRef.current = { login, isRemembered, onSuccess, onError, router };
-  }, [isRemembered, login, onError, onSuccess, router]);
+    latestRef.current = { login, isRemembered, onSuccess, onError, router, returnUrl };
+  }, [isRemembered, login, onError, onSuccess, returnUrl, router]);
 
   // The listener (and channel) closes once its attempt is answered, or here.
   useEffect(() => () => {
@@ -72,7 +66,7 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl, link = fal
   };
 
   const handleResult = ({ success, payload }) => {
-    const { login: signIn, isRemembered: remembered, onSuccess: succeeded, onError: failed, router: nav } = latestRef.current;
+    const { login: signIn, isRemembered: remembered, onSuccess: succeeded, onError: failed, router: nav, returnUrl: asked } = latestRef.current;
     if (success) {
       try {
         // koott-b set the session cookie and the callback stored the user; the message only says who signed in.
@@ -86,11 +80,12 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl, link = fal
 
       succeeded?.();
 
-      const target = safeReturnPath(payload?.returnUrl) || safeReturnPath(returnUrlRef.current) || null;
+      // Direct: the message names no page. Stay here, unless the button was given another one.
+      const target = isGoogleSignInDirect()
+        ? safeReturnPath(asked)
+        : safeReturnPath(payload?.returnUrl) || safeReturnPath(returnUrlRef.current) || null;
       const targetHref = target ? new URL(target, window.location.origin).href : null;
-      // Direct: the way back has no `#`, so the page may be the same one with one.
-      const here = isGoogleSignInDirect() ? withoutHash(window.location.href) : window.location.href;
-      if (targetHref && targetHref !== here) {
+      if (targetHref && targetHref !== window.location.href) {
         window.location.href = target;
       } else {
         nav.refresh();
@@ -121,11 +116,13 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl, link = fal
   const directAddress = async (popupWindow) => {
     const attempt = newAttemptId();
     pressRef.current = attempt;
+    forgetReturnPage(); // an earlier press that went to Google and came Back
+    const page = pageToReturnTo(returnUrl);
     const mode = popupWindow && listenFor(attempt) ? 'popup' : 'page';
     let url = null;
     let failure = null;
     try {
-      url = await startDirectGoogleSignIn({ mode, attempt, returnUrl: pageToReturnTo(returnUrl), link });
+      url = await startDirectGoogleSignIn({ mode, attempt, link });
     } catch (error) {
       failure = error;
     }
@@ -140,6 +137,7 @@ export default function GoogleSignIn({ onSuccess, onError, returnUrl, link = fal
       return null;
     }
     if (failure) throw failure;
+    if (!popupWindow) keepReturnPage(attempt, page);
     return url;
   };
 

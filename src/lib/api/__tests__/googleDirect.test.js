@@ -12,7 +12,7 @@ const FAILED = 'Google sign-in failed. Please try again.';
 const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=made-up&state=a.b';
 const ATTEMPT = 'Zq3xV8mN2pL5tR7wY1cB4dF6';
 const USER = { id: 'u-c1', role: 'client', email: 'asha@e2e.test' };
-const START = { mode: 'popup', attempt: ATTEMPT, returnUrl: '/faq?a=1' };
+const START = { mode: 'popup', attempt: ATTEMPT };
 
 const answer = (status, body) => {
   global.fetch = jest.fn(async () => ({ ok: status < 400, status, headers: { get: () => null }, json: async () => body }));

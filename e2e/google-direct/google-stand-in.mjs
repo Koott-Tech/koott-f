@@ -5,7 +5,7 @@
 //   await google.install(context);       // after installMockBackend, so it wins
 //
 // koott-b's half is as strict as the story: an exact return address, a good attempt id for a
-// popup, nothing beside code and state in the exchange, the cookie of the browser that
+// popup, no page of the person's named, nothing beside code and state in the exchange, the cookie of the browser that
 // started, one use per state, ten minutes, and the same 401 for every refusal.
 // Google's half is one page at https://accounts.google.com with three links: Continue, Cancel
 // and Break. It isolates itself (Cross-Origin-Opener-Policy), as Google may.
@@ -29,8 +29,6 @@ export function googleStandIn({ appOrigin }) {
   const visits = []; // every address opened at Google
   const problems = []; // what koott-b refused, and why
   const linked = []; // the account ids Google was linked to
-  /** `returnUrl`: what the state carries instead of what was asked, as if koott-b let it through. */
-  const twist = {};
 
   const no = (ctx, status, message, why) => {
     problems.push(why);
@@ -39,7 +37,7 @@ export function googleStandIn({ appOrigin }) {
   const refuse = (ctx, why) => no(ctx, 401, 'Google sign-in could not be verified. Please try again.', why);
 
   const start = (ctx) => {
-    const { redirectUri, mode, attempt = null, returnUrl = null, link = false, ...more } = ctx.body || {};
+    const { redirectUri, mode, attempt = null, link = false, ...more } = ctx.body || {}; // no returnUrl: it would pass through Google
     const bad = (why) => no(ctx, 400, 'Please check your input and try again.', why);
     if (Object.keys(more).length) return bad(`more fields: ${Object.keys(more)}`);
     if (redirectUri !== `${appOrigin}/auth/callback`) return bad('redirectUri');
@@ -47,14 +45,8 @@ export function googleStandIn({ appOrigin }) {
     if (attempt === null ? mode === 'popup' : !ATTEMPT.test(attempt)) return bad('attempt');
     const { user: signedIn } = sessionUserOf(ctx);
     if (link && signedIn?.role !== 'client') return refuse(ctx, 'link without a client');
-    let back = null;
-    if (returnUrl) {
-      const url = new URL(returnUrl, appOrigin);
-      url.hash = '';
-      if (url.origin === appOrigin && url.href.length <= 2000) back = url.href;
-    }
     const id = random();
-    const readable = b64(ascii({ mode, attempt, returnUrl: 'returnUrl' in twist ? twist.returnUrl : back, i: id }));
+    const readable = b64(ascii({ mode, attempt, returnUrl: null, i: id }));
     const state = `${readable}.${sign(readable)}`;
     started.set(state, { id, secret: random(), at: Date.now(), used: false, link: link ? signedIn.id : null });
     const query = new URLSearchParams({ client_id: 'made-up-client', response_type: 'code', scope: 'openid email profile', redirect_uri: redirectUri, state, prompt: 'select_account' });
@@ -102,7 +94,7 @@ export function googleStandIn({ appOrigin }) {
 
   return {
     overrides: { 'POST /auth/google/start': start, 'POST /auth/google-login': exchange },
-    install, visits, problems, linked, twist, user,
+    install, visits, problems, linked, user,
     /** Everything secret that was handed out so far: the codes and the states' signatures. */
     secrets: () => [...codes.keys(), ...[...started.keys()].map((s) => s.split('.')[1])],
   };
