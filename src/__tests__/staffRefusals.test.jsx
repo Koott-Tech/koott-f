@@ -50,6 +50,14 @@ const SESSION = {
 };
 const ASSESSMENT = { ...SESSION, session_type: 'assessment', assessment_id: 'a-1', session_number: 1, package_id: null, package: null };
 
+// What koott-b has about the client: the completion form opens filled in with it (story 5.2).
+const FILLED = {
+  sex: 'Female', age_group: '25-34', location: 'Kochi',
+  intake: {
+    condition: 'Trouble sleeping', concern_duration: '3-6 months', therapy_trigger: 'A new job', therapy_awareness: 'Somewhat aware',
+    tried_therapy_before: 'No', therapy_hesitation: 'Being judged', client_opening_statement: 'I am always tired',
+  },
+};
 let refusal;
 let sent;
 let session;
@@ -72,6 +80,7 @@ beforeEach(() => {
     sent.push(`${method} ${path}`);
     if (method !== 'GET') return answer(409, { success: false, ...refusal });
     if (path.endsWith('/availability')) return answer(200, { success: true, data: { availability: [{ date: DAY, available_slots: ['9:00 AM', '10:00 AM'] }], sessionMinutes: 50 } });
+    if (path.endsWith('/completion-prefill')) return answer(200, { success: true, data: { session_id: session.id, client: FILLED, previous: { session_id: 's-0', date: '2026-12-03', intake: FILLED.intake } } });
     return answer(200, { success: true, data: { sessions: [session], pagination: { total: 1 } } });
   });
 });
@@ -173,11 +182,12 @@ describe.each([
     render(<Page />);
     await act(async () => {});
     await openCompletion();
-    const report = document.querySelectorAll('#session-completion-form textarea')[3]; // the only one that must be filled
+    const report = screen.getByLabelText(/^(To Operation|Message to operation)/); // the only one still to fill in
     fireEvent.change(report, { target: { value: 'Three pages of notes' } });
-    await act(async () => { fireEvent.submit(document.getElementById('session-completion-form')); });
-    await waitFor(() => expect(mockSaid.mock.calls.flat().join(' ')).toContain(refusal.message));
-    expect(document.querySelectorAll('#session-completion-form textarea')[3]).toHaveValue('Three pages of notes');
+    await click('Complete Session');
+    await waitFor(() => expect(document.getElementById('session-completion-form').closest('[role="dialog"]')).toHaveTextContent(refusal.message)); // in the window itself
+    expect(report).toBeInTheDocument();
+    expect(report).toHaveValue('Three pages of notes');
     expect(reads('/psychologists/sessions')()).toBe(code === 'SESSION_CHANGED' ? 2 : 1);
   });
 });

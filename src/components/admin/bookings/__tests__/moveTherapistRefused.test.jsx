@@ -20,7 +20,7 @@ const mockBooking = {
   id: 'session-1', client_id: 'c1', client: { id: 'c1', first_name: 'Made', last_name: 'Up' }, psychologist_id: 'p1', psychologist: { id: 'p1', first_name: 'Gauri', last_name: 'Rao' },
   scheduled_date: '2099-12-08', scheduled_time: '10:00:00', status: 'booked', session_type: 'individual', price: 1000,
 };
-jest.mock('../BookingDrawer', () => ({ loadBooking: jest.fn(async () => mockBooking) }));
+jest.mock('../BookingDrawer', () => ({ loadBooking: jest.fn(async () => mockBooking), clearBookingCache: jest.fn() }));
 
 const TransferForm = require('../forms/TransferForm').default;
 const EditBookingForm = require('../forms/EditBookingForm').default;
