@@ -35,7 +35,7 @@ const shared = {
     { question: 'How long does it take?', answer: 'Four sessions over two to three weeks.' },
     { question: 'Is it online?', answer: 'Yes, every session is on Google Meet.' },
   ],
-  // A local file: tests never reach YouTube (the YouTube embed is in Jest).
+  // A local file: tests never reach YouTube (YOUTUBE_PAGE has one, faked in the browser).
   videos: [{ url: '/hero-calm-mobile.mp4', title: 'What an assessment looks like' }],
   info_cards: [{ title: 'Not sure where to start?', description: 'Our care team can help you choose.', cta: 'Talk to us', ctaLink: '/get-in-touch' }],
 };
@@ -68,6 +68,14 @@ export const CMS_PAGES = {
   ],
 };
 
+/** Answered by its address only, in neither list, so no other page or picture changes: a page
+    whose video is at YouTube (youtube.journey.mjs, story 6.2). */
+export const YOUTUBE_PAGE = {
+  ...CMS_PAGES.assessments[0],
+  id: 'e2e-youtube', slug: 'e2e-youtube', hero_title: 'A page with a YouTube video',
+  videos: [{ url: 'https://www.youtube.com/watch?v=e2ePage0001', title: 'What an assessment looks like' }],
+};
+
 const published = (section) => CMS_PAGES[section].filter((r) => r.status === 'published');
 
 /** GET /assessments → data (published rows) */
@@ -78,7 +86,7 @@ export const betterParentingList = () => ({ pages: published('better-parenting')
 
 /** GET /assessments/:slug and /better-parenting/:slug → the row, or null (404). Drafts only with preview (assessments). */
 export function cmsPageBySlug(section, slug, { preview = false } = {}) {
-  const row = CMS_PAGES[section].find((r) => r.slug === slug);
+  const row = [...CMS_PAGES[section], YOUTUBE_PAGE].find((r) => r.slug === slug);
   if (!row) return null;
   if (row.status !== 'published' && !(preview && section === 'assessments')) return null;
   return row;

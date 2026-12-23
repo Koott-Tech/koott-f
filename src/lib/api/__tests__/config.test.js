@@ -83,6 +83,10 @@ describe('next.config.mjs', () => {
     expect(configOf({ NEXT_OUTPUT: 'standalone' })).not.toHaveProperty('flush');
   });
 
+  it('next/image fetches YouTube\'s stills, so the visitor\'s browser need not (story 6.2)', () => {
+    expect(configOf({}).images).toContainEqual({ protocol: 'https', hostname: 'i.ytimg.com' });
+  });
+
   it('next/image fetches from no Supabase project', () => {
     expect(configOf({}).images.map((p) => p.hostname).filter((h) => /supabase/.test(h))).toEqual([]);
   });

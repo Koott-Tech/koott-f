@@ -1,6 +1,7 @@
 "use client";
 
 import { normalizeImageUrl } from '@/lib/urlNormalizer';
+import { ownPicture } from '@/lib/youtube';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 
@@ -396,10 +397,10 @@ export default function VideosShowcase({ cmsData = null }) {
                 >
                   {(() => {
                     const videoUrl = displayVideos[i]?.url || displayVideos[i]?.src;
-                    const thumbnailUrl = normalizeImageUrl(displayVideos[i]?.thumbnailUrl || displayVideos[i]?.poster || '');
+                    const thumbnailUrl = ownPicture(normalizeImageUrl(displayVideos[i]?.thumbnailUrl || displayVideos[i]?.poster || ''));
                     const isYouTube = isYouTubeUrl(videoUrl);
                     const embedUrl = isYouTube ? getYouTubeEmbedUrl(videoUrl, isMuted, playingVideo === i) : null;
-                    const youtubeThumb = isYouTube ? getYouTubeThumbnailUrl(videoUrl) : null;
+                    const youtubeThumb = isYouTube ? ownPicture(getYouTubeThumbnailUrl(videoUrl)) : null;
                     
                     if (isYouTube && embedUrl) {
                       // Render YouTube iframe only when active to avoid duplicate audio

@@ -58,6 +58,7 @@ import { isStuckEntry, useStuck } from '@/lib/useStuck';
 import { applyPinned } from './pinBar';
 import { skeletonJustShown } from './profileSkeletonMark';
 import { PHOTO_MORPH } from '@/lib/photoMorph';
+import { ownPicture } from '@/lib/youtube';
 import styles from './TherapistProfile.module.css';
 
 /* Today and the next two days in IST, where the Book bar looks for the next free
@@ -594,7 +595,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                         <button type="button" className={styles.tile} key={`${v.title}-${i}`}
                           onClick={() => setViewer({ mode: 'video', start: intro.length + i })}>
                           <span className={styles.tileThumb}>
-                            <img src={v.thumb || photo} alt="" style={{ width: '100%', height: '100%' }} />
+                            <img src={ownPicture(v.thumb) || photo} alt="" style={{ width: '100%', height: '100%' }} />
                             <span className={styles.badge}>
                               <img src="/design/profile3/tile-play.svg" alt="" style={{ width: 10, height: 10 }} />
                               {time && <span>{time}</span>}
@@ -676,7 +677,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                             <span className={styles.mTitle}>{m.title}</span>
                             {m.meta && <span className={styles.mMeta}>{m.meta}</span>}
                           </span>
-                          {m.thumb && <img className={styles.mThumb} src={m.thumb} alt="" style={{ width: 64, height: 64 }} />}
+                          {m.thumb && <img className={styles.mThumb} src={ownPicture(m.thumb)} alt="" style={{ width: 64, height: 64 }} />}
                         </>
                       );
                       return m.url
@@ -693,7 +694,7 @@ export default function TherapistProfile({ therapist, bookHref, initialDetails, 
                         <button type="button" className={styles.gTile} key={m.title} onClick={() => openMedia(m)}
                           aria-label={m.type === 'podcast' ? `${playing ? 'Pause' : 'Play'} ${m.title}` : `Watch ${m.title}`}>
                           <span className={styles.gThumb}>
-                            {m.thumb && <img src={m.thumb} alt="" style={{ width: '100%', height: '100%' }} />}
+                            {m.thumb && <img src={ownPicture(m.thumb)} alt="" style={{ width: '100%', height: '100%' }} />}
                             <span className={styles.gPlay} aria-hidden="true">
                               {m.type === 'podcast' ? (playing ? I.pause : I.headphones) : I.play}
                             </span>

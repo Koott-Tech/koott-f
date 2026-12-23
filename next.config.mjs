@@ -42,6 +42,11 @@ const remotePatterns = [
     protocol: 'https',
     hostname: 'static.wixstatic.com',
   },
+  // YouTube's stills, fetched by this server so the visitor's browser need not (lib/youtube).
+  {
+    protocol: 'https',
+    hostname: 'i.ytimg.com',
+  },
   // Development
   {
     protocol: 'http',

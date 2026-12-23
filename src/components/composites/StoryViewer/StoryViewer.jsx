@@ -34,6 +34,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useModalDialog } from '@/components/primitives/Sheet';
 import { ms } from '@/lib/motion';
+import { ownPicture } from '@/lib/youtube';
 import styles from './StoryViewer.module.css';
 
 const STORY_SECONDS = 7; // a clip we cannot time ourselves
@@ -263,7 +264,7 @@ export function StoryViewer({
           key={clip.url + at}
           ref={video}
           src={clip.url}
-          poster={clip.poster || clip.thumb || undefined}
+          poster={ownPicture(clip.poster || clip.thumb) || undefined}
           autoPlay
           playsInline
           muted={muted}
@@ -278,7 +279,7 @@ export function StoryViewer({
     if (kind === 'embed') {
       return <iframe src={embedOf(clip.url)} title={clip.title || name} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />;
     }
-    if (clip.thumb) return <img src={clip.thumb} alt={clip.title || ''} draggable={false} />;
+    if (clip.thumb) return <img src={ownPicture(clip.thumb)} alt={clip.title || ''} draggable={false} />;
     return (
       <div className={styles.fallback}>
         <p>{clip.title || 'This one opens on another site.'}</p>

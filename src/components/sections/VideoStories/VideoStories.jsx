@@ -16,6 +16,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { StoryViewer } from '@/components/composites/StoryViewer';
+import { ownPicture } from '@/lib/youtube';
 import styles from './VideoStories.module.css';
 
 const Play = () => (
@@ -39,7 +40,7 @@ export function VideoStories({ title, subtitle, groups = [], watchLabel = (t) =>
           <li key={`${g.id}-${c.url}`}>
             <button type="button" className={styles.tile} onClick={() => setOpen({ group: g, start: i })} aria-label={`${watchLabel(c.title)}, ${g.name}`}>
               <span className={styles.thumb}>
-                {c.thumb ? <Image src={c.thumb} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className={styles.still} unoptimized /> : null}
+                {c.thumb ? <Image src={ownPicture(c.thumb)} alt="" fill sizes="(min-width:1024px) 25vw, 50vw" className={styles.still} unoptimized /> : null}
                 <span className={styles.play}><Play /></span>
               </span>
               <span className={styles.caption}>

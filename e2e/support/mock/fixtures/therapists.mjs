@@ -168,6 +168,17 @@ const CONCERN_LINES = {
   ].map(([condition, line]) => ({ condition, line })),
 };
 
+// Joseph's videos are at YouTube, with stills from YouTube's own address, as staff may paste
+// them: neither is asked for before a tap (youtube.journey.mjs, story 6.2).
+const VIDEOS = {
+  'a3f1c2d4-1111-4a6b-9c01-000000000006': {
+    intro_video_url: 'https://youtu.be/e2eIntro001',
+    intro_video_thumb: 'https://img.youtube.com/vi/e2eIntro001/hqdefault.jpg',
+    profile_videos: [{ title: 'On grief', url: 'https://www.youtube.com/watch?v=e2eGrief001', thumb: 'https://i.ytimg.com/vi/e2eGrief001/hqdefault.jpg' }],
+    profile_media: [{ type: 'video', title: 'On loneliness', url: 'https://youtu.be/e2eLonely01', thumb: 'https://img.youtube.com/vi/e2eLonely01/hqdefault.jpg' }],
+  },
+};
+
 /** GET /public/psychologists/:id/details → data (the full record the profile reads). */
 export function psychologistDetails(id) {
   const t = byId(id);
@@ -197,6 +208,7 @@ export function psychologistDetails(id) {
       profile_videos: [],
       profile_media: [],
       concern_lines: CONCERN_LINES[t.id] || [],
+      ...VIDEOS[t.id],
     },
   };
 }
