@@ -630,10 +630,10 @@ describe('a row of a ₹4,500 package', () => {
     const u = await open(user());
     await menu(u, 'Gauri Test', /View Details/);
     const row = () => screen.findByRole('row', { name: /Client p1a/ });
-    return async (value) => {
+    return async (...values) => {
       await u.click(within(await row()).getByRole('button', { name: /Edit/ }));
       const has = (s, v) => [...s.options].some((o) => o.value === v);
-      await u.selectOptions(within(await row()).getAllByRole('combobox').find((s) => has(s, value) && (value !== 'pending' || has(s, 'paid'))), value); // a status can be 'pending' too
+      for (const value of values) await u.selectOptions(within(await row()).getAllByRole('combobox').find((s) => has(s, value) && (value !== 'pending' || has(s, 'paid'))), value); // a status can be 'pending' too
       await u.click(within(await row()).getByRole('button', { name: /Save/ }));
     };
   };
@@ -680,6 +680,13 @@ describe('a row of a ₹4,500 package', () => {
     await pick('paid');
     await waitFor(() => expect(window.alert).toHaveBeenLastCalledWith('Made-up words.'));
     expect(screen.getByRole('button', { name: /Save/ })).toBeVisible();
+  });
+
+  test('the amounts are saved and the status is refused: both are said', async () => {
+    const pick = await openRow([1500, 900, 600]);
+    financeApi.updateSession.mockRejectedValue(fail(400, 'BAD_REQUEST', 'Made-up words.'));
+    await pick('no_show', 'paid');
+    await waitFor(() => expect(window.alert).toHaveBeenLastCalledWith('The amounts are saved, but not the status. Made-up words.'));
   });
 
   test('the status is another by now: koott-b’s words, and the sessions are read again when asked', async () => {
