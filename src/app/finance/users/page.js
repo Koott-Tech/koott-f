@@ -134,9 +134,9 @@ export default function FinanceUsersPage() {
       setTotalUsers(total);
       setTotalPages(Math.max(1, Math.ceil(total / 10)));
       hasLoadedOnceRef.current = true;
-    } catch {
+    } catch (error) {
       if (loadSeq.current !== seq) return;
-      setLoadError('Failed to load users. Please try again.');
+      setLoadError(error?.status === 403 ? 'Your login can’t open the client list. Please ask an admin.' : 'Failed to load users. Please try again.');
       setUsers([]);
       setTotalUsers(0);
       setTotalPages(1);

@@ -59,7 +59,7 @@ export interface RequestOptions {
   /** Console noise on failure ('app' only). */
   silent?: boolean;
   profile?: Profile;
-  /** 'app': a 403 here is an answer to show ("Cannot delete superadmin user"), not a lost session. */
+  /** 'app': a 403 here is an answer to show ("Cannot delete superadmin user"), not a lost session. koott-b's 403 "Invalid token" still is one. */
   refusal403?: boolean;
   /** 'staff': resolve to the whole body instead of `data`. */
   whole?: boolean;
@@ -189,7 +189,7 @@ async function readAppAnswer(response: Response, endpoint: string, silent: boole
         });
       }
 
-      if (status === 403 && (REFUSAL_403_CODES.has(String(error?.code)) || (refusal403 && error?.message))) {
+      if (status === 403 && (REFUSAL_403_CODES.has(String(error?.code)) || (refusal403 && error?.message && error.error !== 'Invalid token'))) {
         throw apiErrorFrom(status, error, requestId, `HTTP error! status: ${status}`);
       }
 

@@ -448,7 +448,9 @@ export const adminApi = {
       if (value) queryParams.append(key, value as string);
     });
     
-    return apiRequest(`/admin/users?${queryParams}`);
+    return apiRequest(`/admin/users?${queryParams}`, {
+      refusal403: true, // finance opens /finance/users but may not see clients: no sign-out
+    });
   },
 
   // Get all psychologists directly from psychologists table
@@ -588,6 +590,7 @@ export const adminApi = {
     return apiRequest('/admin/users', {
       method: 'POST',
       body: JSON.stringify(userData),
+      refusal403: true,
     });
   },
 
@@ -596,6 +599,7 @@ export const adminApi = {
     return apiRequest(`/admin/users/${userId}`, {
       method: 'PUT',
       body: JSON.stringify(userData),
+      refusal403: true,
     });
   },
 
