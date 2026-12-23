@@ -89,6 +89,8 @@ export function useBookingFlow(slug) {
   const [pendingPlanId, setPendingPlanId] = useState(null);
   const [verifyRestoredSlot, setVerifyRestoredSlot] = useState(false);
   const [lengthChanged, setLengthChanged] = useState(false); // since the slot was picked
+  // Not yet known whether a session of the plan's length starts then: nothing is paid or booked with it.
+  const slotUnchecked = Boolean(slot) && verifyRestoredSlot && lengthChanged;
   const [slotNotice, setSlotNotice] = useState('');
   const [lostSlot, setLostSlot] = useState(null);
   const [slotSuggestion, setSlotSuggestion] = useState(null);
@@ -333,7 +335,7 @@ export function useBookingFlow(slug) {
     unitPrice: (packages.find((x) => readType(x).kind === kind && readType(x).sessions === 1)?.price) || therapist?.individual_session_price || therapist?.price || 0,
     slot, plan, kind, about, verified, accountPhone, sessionMode, sessionPlace, who, someone,
     packageParam, authLoading, signedIn, isAuthenticated, user, setKind, setPlan, setStep, setAuthFor, setAuthOpen,
-    forgetVerified, step, onSlotTaken: (s) => {
+    slotUnchecked, forgetVerified, step, onSlotTaken: (s) => {
       const lostAt = new Date(s.startsAt).getTime();
       setOpenDays((prev) => without(prev, lostAt));
       setSoonMap((prev) => without(prev, lostAt));
@@ -358,7 +360,7 @@ export function useBookingFlow(slug) {
     const from = ymd(new Date(month.getFullYear(), month.getMonth(), 1));
     const to = ymd(new Date(month.getFullYear(), month.getMonth() + 1, 0));
     fetchSlots(therapist.id, from, to, slotKind, tz)
-      .then((map) => { if (!off && wanted.current.daysFor === daysFor) { setOpenDays(map); setDaysKind(`${slotKind}|${tz}`); setLiveChecked((n) => n + 1); } })
+      .then((map) => { if (!off && wanted.current.daysFor === daysFor) { setOpenDays(map); setDaysKind(`${slotKind}|${tz}`); setDaysErr(false); setLiveChecked((n) => n + 1); } })
       .catch(() => { /* keep what is shown; the next tick tries again */ });
     return () => { off = true; };
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -372,9 +374,10 @@ export function useBookingFlow(slug) {
   }, [liveTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The picked time was taken by someone else after a re-read: back to the slot step with
-  // the "just booked" notice. Only judged when the loaded month holds that day.
+  // the "just booked" notice. Only judged when the loaded month holds that day, and not one
+  // that still waits to be checked for the plan's length (below).
   useEffect(() => {
-    if (!liveChecked || !slot || !day || step < 2 || paying || confirming || booked || slotNotice) return;
+    if (!liveChecked || !slot || slotUnchecked || !day || step < 2 || paying || confirming || booked || slotNotice) return;
     const local = fromYmd(day);
     if (local.getFullYear() !== month.getFullYear() || local.getMonth() !== month.getMonth()) return;
     if (!(openDays[day] || []).some((s) => sameStart(s, slot))) {
@@ -441,10 +444,13 @@ export function useBookingFlow(slug) {
 
   // A restored time must still be free; if not, back to the slot step with a notice. One that
   // only does not fit the plan chosen after it goes back without: nobody took it. A restored
-  // plan says which length to judge by, so the time waits for it.
+  // plan says which length to judge by, so the time waits for it. When the free times could
+  // not be read, a time of the same length is kept as it is; one of another length waits for
+  // the next read.
   useEffect(() => {
     if (!verifyRestoredSlot || daysBusy || daysStale) return;
     if (pendingPlanId && (packages.length || !packagesRead)) return;
+    if (daysErr && slotUnchecked) return;
     setVerifyRestoredSlot(false);
     setLengthChanged(false);
     if (daysErr || !slot || !day) return;
@@ -452,7 +458,7 @@ export function useBookingFlow(slug) {
       setSlot(null); setModeOpen(false); setStep(1);
       if (!lengthChanged) { setLostSlot(slot); setSlotNotice('taken'); }
     }
-  }, [verifyRestoredSlot, lengthChanged, pendingPlanId, packages, packagesRead, daysBusy, daysErr, openDays, slot, day, daysStale]);
+  }, [verifyRestoredSlot, lengthChanged, slotUnchecked, pendingPlanId, packages, packagesRead, daysBusy, daysErr, openDays, slot, day, daysStale]);
 
   useEffect(() => {
     if (!slotNotice || daysBusy || slotSuggestion) return;
@@ -487,6 +493,9 @@ export function useBookingFlow(slug) {
   const chooseSlot = (x) => {
     if (!x) return;
     setSlot(x);
+    // Only times of the length asked for now are offered: nothing is left to check.
+    setVerifyRestoredSlot(false);
+    setLengthChanged(false);
     showDay(dayKey(x.startsAt, tz));
     setSlotNotice('');
     setSlotSuggestion(null);
@@ -654,7 +663,7 @@ export function useBookingFlow(slug) {
     zoneId, tz, todayKey, chooseZone, zoneOpen, setZoneOpen,
     step, setStep, therapist, packages, loadErr, tax, name,
     kind, minutes, typeChoices, chooseKind, isPsychiatrist,
-    month, setMonth, openDays, daysBusy, daysErr, day, showDay, slot,
+    month, setMonth, openDays, daysBusy, daysErr, day, showDay, slot, slotUnchecked, readTimesAgain: () => setLiveTick((n) => n + 1),
     stripDays, stripBusy, soonErr, retrySoon: () => setSoonReload((n) => n + 1), freeOn,
     monthOpen, setMonthOpen, collapsed, clearPickedDay, chooseSlot,
     slotNotice, setSlotNotice, lostSlot, slotSuggestion, takeSuggestedSlot,

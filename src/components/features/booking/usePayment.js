@@ -40,7 +40,7 @@ export const PLAN_TEXT = {
 export function usePayment({
   therapist, name, unitPrice, slot, plan, kind, about, verified, accountPhone, sessionMode, sessionPlace, who, someone,
   packageParam, authLoading, signedIn, isAuthenticated, user, setKind, setPlan, setStep, setAuthFor, setAuthOpen,
-  forgetVerified, step, onSlotTaken,
+  slotUnchecked, forgetVerified, step, onSlotTaken,
 }) {
   // The order says which zone the confirmation email and WhatsApp use: the browser's,
   // as before (the zone picker only changes what this page shows).
@@ -167,6 +167,7 @@ export function usePayment({
   const billCoupon = couponFresh && !pkgMode ? coupon : null;
 
   const pay = useCallback(async () => {
+    if (slotUnchecked) return; // Review says why, and offers to read the times again
     if (!isAuthenticated()) { setAuthFor('pay'); setAuthOpen(true); return; }
     if (user?.role && user.role !== 'client') {
       setPayErr('Sessions are booked from a client account. Please log out and sign in as a client.');
@@ -270,7 +271,7 @@ export function usePayment({
       setPayErr(e?.message || 'We could not start the payment. Please try again.');
       if (/verify your mobile/i.test(e?.message || '')) forgetVerified();
     }
-  }, [isAuthenticated, user, therapist, slot, plan, about, name, browserTz, verified, accountPhone, kind, // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, user, therapist, slot, slotUnchecked, plan, about, name, browserTz, verified, accountPhone, kind, // eslint-disable-line react-hooks/exhaustive-deps
     sessionMode, sessionPlace, who, someone, billCoupon?.code, billCoupon?.discountAmount, pkgMode, unitPrice]);
 
   // Package mode: type and plan come from the client's package; nothing to pay.
@@ -319,7 +320,7 @@ export function usePayment({
   const pkgSessionNo = pkgMode ? Math.min(pkgTotal - pkgLeft + 1, pkgTotal) : 0;
 
   const confirmPackageSession = async () => {
-    if (!pkgMode || !slot) return;
+    if (!pkgMode || !slot || slotUnchecked) return;
     setConfirming(true); setPayErr('');
     try {
       const { scheduledDate, scheduledTime } = istBookingValues(slot);

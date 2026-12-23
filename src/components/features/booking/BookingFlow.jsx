@@ -261,7 +261,7 @@ export default function BookingFlow({ slug }) {
       </Button>
     );
   } else if (review) {
-    const payReady = slot && plan && kind && f.sessionPlace && (f.sessionPlace === 'in_person' || f.sessionMode) && f.aboutReady;
+    const payReady = slot && !f.slotUnchecked && plan && kind && f.sessionPlace && (f.sessionPlace === 'in_person' || f.sessionMode) && f.aboutReady;
     body = (
       <div key="review" className={`${swap} ${b.isReview}`}>
         <h1 ref={reviewHeading} tabIndex={-1} className={`${b.title} ${b.focusTarget}`}>Review and pay</h1>
@@ -275,11 +275,17 @@ export default function BookingFlow({ slug }) {
           onEdit={f.openEdit}
         />
         {f.payErr && <p className={b.error}>{f.payErr}</p>}
+        {f.slotUnchecked && f.daysErr && (
+          <p className={b.error}>
+            We could not load the free times.{' '}
+            <Button kind="ghost" size="sm" onPress={f.readTimesAgain}>Try again</Button>
+          </p>
+        )}
       </div>
     );
     if (pkgMode) {
       bar = (
-        <Button size="lg" fullWidth isDisabled={f.confirming || !slot} onPress={f.confirmPackageSession}>
+        <Button size="lg" fullWidth isDisabled={f.confirming || !slot || f.slotUnchecked} onPress={f.confirmPackageSession}>
           <span key="confirm" className="km-swap">{f.confirming ? 'Booking…' : 'Confirm booking'}</span>
         </Button>
       );

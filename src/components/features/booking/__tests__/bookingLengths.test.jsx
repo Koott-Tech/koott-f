@@ -10,7 +10,7 @@ import '@testing-library/jest-dom';
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 globalThis.CSS ??= { escape: (s) => String(s) };
 const mockAuth = {
-  user: { role: 'client', email: 'client@example.test', profile: { first_name: 'Test', last_name: 'Client', phone_number: '+919999999999' } },
+  user: { role: 'client', email: 'client@example.test', profile: { first_name: 'Test', last_name: 'Client', phone_number: '+919999999999', year_of_birth: 1990 } },
   isAuthenticated: () => true, isLoading: false, login: jest.fn(), logout: jest.fn(),
 };
 const mockRouter = { push: jest.fn(), back: jest.fn() };
@@ -20,7 +20,7 @@ jest.mock('../../../../analytics', () => ({ analyticsContext: () => ({}), track:
 jest.mock('../../login/AuthModal', () => function AuthModal() { return null; });
 jest.mock('../../login/PhoneOtpFlow', () => function PhoneOtpFlow() { return null; });
 jest.mock('../../../../lib/api/client', () => ({
-  checkoutApi: {}, paymentApi: {}, clientReads: { packages: () => null }, slotsApi: { answer: jest.fn() },
+  checkoutApi: {}, paymentApi: { createPaymentOrder: jest.fn(() => Promise.reject(new Error('No order in this test.'))) }, clientReads: { packages: () => null }, slotsApi: { answer: jest.fn() },
   clientApi: { getClientPackages: jest.fn(), bookRemainingSession: jest.fn(() => Promise.resolve({ success: true })) },
 }));
 jest.mock('../../../../lib/api/useApi', () => ({ useApi: () => ({ data: null }), clearClientReads: jest.fn(() => Promise.resolve()) }));
@@ -31,7 +31,7 @@ jest.mock('../../../../lib/bookingData', () => ({
   loadBookingPackages: () => Promise.resolve(mockPlans),
 }));
 
-const { clientApi, slotsApi } = require('../../../../lib/api/client');
+const { clientApi, paymentApi, slotsApi } = require('../../../../lib/api/client');
 const BookingFlow = require('../BookingFlow').default;
 
 const DAY = '2026-12-10';
@@ -154,22 +154,102 @@ describe('a first purchase', () => {
     expect(screen.getByRole('heading', { name: 'Select slot', hidden: true })).toBeInTheDocument();
   });
 
-  test('a re-read asked for before the plan was chosen comes late: dropped', async () => {
+  /** The strip's fortnight is asked for from today, the month from its 1st; each a day before. */
+  const isMonth = (q) => q.startDate === '2026-11-30';
+
+  // Each of the two re-reads has its own list to keep: the month's shows where the strip has none.
+  test.each([
+    ['the strip', (q) => !isMonth(q), false],
+    ['the month', isMonth, true],
+  ])('a re-read of %s asked for before the plan was chosen comes late: dropped', async (_label, isLate, stripFails) => {
     await open('type=individual&step=date');
     await press('9:00 AM');
     const usual = slotsApi.answer.getMockImplementation();
     const late = [];
-    slotsApi.answer.mockImplementation((id, q) => (q.type === 'individual' ? new Promise((done) => { late.push(async () => done(await usual(id, q))); }) : usual(id, q)));
+    slotsApi.answer.mockImplementation((id, q) => {
+      if (q.type === 'individual' && isLate(q)) return new Promise((done) => { late.push(async () => done(await usual(id, q))); });
+      return stripFails && !isMonth(q) ? Promise.reject(new Error('down')) : usual(id, q);
+    });
     await act(async () => { window.dispatchEvent(new Event('focus')); });
-    await waitFor(() => expect(late).toHaveLength(2));
+    await waitFor(() => expect(late).toHaveLength(1));
     fireEvent.click(screen.getByRole('button', { name: /3,000/ }));
     await act(async () => {});
     expect(await screen.findByRole('heading', { name: 'How would you like to talk?' })).toBeInTheDocument();
-    await act(async () => { await Promise.all(late.map((come) => come())); });
+    await act(async () => { await late[0](); });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
     expect(await screen.findByRole('button', { name: '10:40 AM' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '11:00 AM' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'THU 10 December' })).toBeEnabled(); // the day, not "Checking…" for good
+  });
+
+  /* The plan is chosen after the time, and the times of its length cannot be read just then. */
+  describe('the free times not read when the plan is chosen', () => {
+    const pay = () => screen.getByRole('button', { name: /^Pay / });
+    /** To Review with a time and then a plan; `fails` says which reads fail from then on. Answers their end. */
+    const reviewWith = async (time, planPrice, fails) => {
+      await open('type=individual&step=date');
+      await press(time);
+      const usual = slotsApi.answer.getMockImplementation();
+      slotsApi.answer.mockImplementation((id, q) => (fails(q) ? Promise.reject(new Error('down')) : usual(id, q)));
+      await press(planPrice);
+      await press(/Video/);
+      await screen.findByRole('heading', { name: 'Booking for' });
+      await press('Continue');
+      await screen.findByRole('heading', { name: 'Review and pay' });
+      return () => slotsApi.answer.mockImplementation(usual);
+    };
+    const NOT_READ = /We could not load the free times\./;
+
+    test('a time of another length waits: nothing can be paid until it is checked, and it is kept when it fits', async () => {
+      const back = await reviewWith('9:00 AM', /3,000/, () => true);
+      expect(pay()).toBeDisabled();
+      expect(screen.getByText(NOT_READ)).toBeInTheDocument();
+      await press('Try again');
+      expect(pay()).toBeDisabled();
+      back();
+      await press('Try again');
+      await waitFor(() => expect(pay()).toBeEnabled());
+      expect(screen.queryByText(NOT_READ)).toBeNull();
+      expect(screen.getByText(/9:00 AM - 10:30 AM/)).toBeInTheDocument();
+      await press(/^Pay /);
+      expect(paymentApi.createPaymentOrder).toHaveBeenCalledWith(expect.objectContaining({ scheduledTime: '09:00:00' }));
+    });
+
+    test('read again by itself, and it does not fit: asked again, and nobody is said to have taken it', async () => {
+      const back = await reviewWith('10:00 AM', /3,000/, () => true);
+      expect(pay()).toBeDisabled();
+      back();
+      await act(async () => { window.dispatchEvent(new Event('focus')); });
+      await askedAgain();
+      expect(screen.getByRole('button', { name: '10:40 AM' })).toBeInTheDocument();
+      expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();
+    });
+
+    test('"Continue to payment" on the way out does not go around it', async () => {
+      await reviewWith('10:00 AM', /3,000/, () => true);
+      const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/faq', textContent: 'Elsewhere' }));
+      fireEvent.click(link);
+      await press('Continue to payment');
+      link.remove();
+      expect(paymentApi.createPaymentOrder).not.toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: 'Review and pay' })).toBeInTheDocument();
+    });
+
+    test('a time picked from the days that could be read needs no other check', async () => {
+      await reviewWith('10:00 AM', /3,000/, isMonth);
+      expect(pay()).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: /10:00 AM/ }));
+      await press('10:40 AM');
+      await waitFor(() => expect(pay()).toBeEnabled());
+      expect(screen.getByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
+    });
+
+    test('a time of the same length is kept, and can be paid', async () => {
+      await reviewWith('10:00 AM', /1,200/, () => true);
+      expect(pay()).toBeEnabled();
+      expect(screen.queryByText(NOT_READ)).toBeNull();
+    });
   });
 
   test('a single session of another plan stays at 50 minutes', async () => {
