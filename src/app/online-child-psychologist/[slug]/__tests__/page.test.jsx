@@ -72,6 +72,11 @@ const L_INIT = { id: 'pkg-l1', name: 'Initial session — Parent only', package_
 /** The starts koott-b cuts per kind: each length plus the 10-minute break. */
 const CUT = { psychiatry_15: ['10:00 AM', '10:25 AM'], psychiatry_30: ['10:00 AM', '10:40 AM'], individual: ['10:00 AM', '11:00 AM'], couple: ['10:00 AM', '11:30 AM'] };
 const HOURLY = ['10:00 AM', '11:00 AM', '12:00 PM'];
+/** A child specialist's own starts and length, which koott-b cuts since story 5.8. */
+const CHILD_CUT = { cs_init_parent: ['10:00 AM', '11:10 AM'], cs_init_child: ['10:00 AM', '11:40 AM'], cs_fu_1_child: ['10:00 AM', '11:10 AM'], cs_fu_1_family: ['10:00 AM', '11:40 AM'] };
+const LENGTH = { psychiatry_15: 15, psychiatry_30: 30, individual: 50, couple: 80, cs_init_parent: 60, cs_init_child: 90, cs_fu_1_child: 60, cs_fu_1_family: 90 };
+/** true: koott-b since 5.8; false: until then it answers any word it doesn't know with 50-minute starts. */
+let cutsChild;
 
 const deferred = () => { let settle; const promise = new Promise((resolve, reject) => { settle = { resolve, reject }; }); return { promise, ...settle }; };
 const answer = (packages) => ({ success: true, data: { packages } });
@@ -117,9 +122,14 @@ beforeEach(() => {
   availabilityApi.getPsychologistAvailabilityRange.mockResolvedValue({
     success: true, data: { data: [{ date: TODAY, timeSlots: HOURLY.map((time) => ({ time, displayTime: time, available: true })), availableSlots: HOURLY.length }] },
   });
-  slotsApi.answer.mockImplementation(async (id, { type }) => ({
-    ok: true, json: async () => ({ data: { days: [{ date: TODAY, slots: CUT[type].map((displayTime) => ({ displayTime })) }] } }),
-  }));
+  cutsChild = false;
+  slotsApi.answer.mockImplementation(async (id, { type }) => {
+    const starts = CUT[type] || (cutsChild && CHILD_CUT[type]);
+    return {
+      ok: true,
+      json: async () => ({ data: { type: starts ? type : 'individual', sessionMinutes: starts ? LENGTH[type] : 50, days: [{ date: TODAY, slots: (starts || CUT.individual).map((displayTime) => ({ displayTime })) }] } }),
+    };
+  });
   bookingApi.getGoogleCalendarBusyTimes.mockResolvedValue({ success: true, data: [] });
   clientApi.getProfile.mockResolvedValue({ data: { first_name: 'Test', last_name: 'Client', phone_number: '+12025550101' } });
   clientApi.reserveSlot.mockImplementation(async ({ package_id: id }) => {
@@ -380,8 +390,19 @@ describe('criterion 5: everyone else as before', () => {
     await pickTime('11:00 AM');
     await click(bookButton());
     await waitFor(() => expect(ordered()).toHaveLength(1));
-    expect(kindsAsked()).toEqual([]); // the hourly times, as before
+    expect(kindsAsked()).toEqual(['cs_init_parent']); // cut for 50 minutes: the hourly times, as before
     expect(ordered()[0]).toMatchObject({ packageId: L_INIT.id, amount: 2500 });
+  });
+
+  test('her first session, once koott-b cuts its length: only times that have room for it', async () => {
+    cutsChild = true;
+    await open(LEELA, [L_INIT]);
+    await click(screen.getByRole('button', { name: /^Parent only/ }));
+    await pickTime('11:10 AM');
+    expect(screen.queryByRole('button', { name: '12:00 PM' })).toBeNull();
+    await click(bookButton());
+    await waitFor(() => expect(ordered()).toHaveLength(1));
+    expect(reserved()[0]).toMatchObject({ scheduled_time: '11:10:00', package_id: L_INIT.id });
   });
 
   test('a remaining session of a package already bought', async () => {
@@ -424,12 +445,93 @@ describe('criterion 5: everyone else as before', () => {
     expect(screen.queryByRole('button', { name: '12:00 PM' })).toBeNull();
   });
 
-  test('the next session of a child specialist\'s package keeps the hourly times', async () => {
-    clientApi.getClientPackages.mockResolvedValue(heldPackage('cs_fu_1_child'));
-    await open(LEELA, [L_INIT], { search: '?package_id=cp-2' });
-    await screen.findByText('Your Package');
-    expect(await screen.findByRole('button', { name: '12:00 PM' })).toBeTruthy();
+  test.each([['50-minute starts', undefined], ['an error', () => Promise.resolve({ ok: false, status: 500 })], ['nothing at all', () => Promise.reject(new Error('offline'))]])(
+    'the next session of a child specialist\'s package keeps the hourly times when koott-b answers its type with %s',
+    async (_l, answers) => {
+      clientApi.getClientPackages.mockResolvedValue(heldPackage('cs_fu_1_child'));
+      if (answers) slotsApi.answer.mockImplementation(answers);
+      await open(LEELA, [L_INIT], { search: '?package_id=cp-2' });
+      await screen.findByText('Your Package');
+      expect(await screen.findByRole('button', { name: '12:00 PM' })).toBeTruthy();
+      expect(new Set(kindsAsked())).toEqual(new Set(['cs_fu_1_child']));
+    },
+  );
+
+  test.each([['cs_fu_1_child', '11:10 AM', '11:10:00'], ['cs_fu_1_family', '11:40 AM', '11:40:00']])(
+    'the next session of %s is picked from its own starts, once koott-b cuts them',
+    async (package_type, time, sent) => {
+      cutsChild = true;
+      clientApi.getClientPackages.mockResolvedValue(heldPackage(package_type));
+      clientApi.bookRemainingSession.mockResolvedValue({ success: true });
+      await open(LEELA, [L_INIT], { search: '?package_id=cp-2' });
+      await screen.findByText('Your Package');
+      await pickTime(time);
+      expect(screen.queryByRole('button', { name: '12:00 PM' })).toBeNull();
+      await click(bookButton());
+      await waitFor(() => expect(clientApi.bookRemainingSession).toHaveBeenCalledWith({ psychologist_id: LEELA.id, scheduled_date: TODAY, scheduled_time: sent, package_id: 'cp-2' }));
+    },
+  );
+
+  // One therapist, two packages: `late` was asked for first and answers last.
+  describe('an answer asked for another package is dropped', () => {
+    const PLAIN = { id: 'pkg-old', name: 'Old sessions', package_type: 'package', session_count: 3, price: 3000, is_active: true };
+    const dropped = async (therapist, from, to, shownTime) => {
+      const late = deferred();
+      await open(therapist, [from, to].filter((p) => p.id));
+      slotsApi.answer.mockReturnValueOnce(late.promise);
+      await click(screen.getByRole('button', { name: from.button }));
+      await click(screen.getByRole('button', { name: to.button }));
+      expect(await screen.findByRole('button', { name: shownTime })).toBeTruthy();
+      await act(async () => {
+        late.resolve({ ok: true, json: async () => ({ data: { sessionMinutes: 50, days: [{ date: TODAY, slots: [{ displayTime: '10:20 AM' }] }] } }) });
+      });
+      expect(screen.queryByRole('button', { name: '10:20 AM' })).toBeNull();
+      expect(screen.getByRole('button', { name: shownTime })).toBeTruthy();
+    };
+    const three = { ...A3, button: /^Three sessions/ };
+
+    test('the newer one has a name nobody knows', () => dropped(ASHA, three, { ...PLAIN, button: /^Old sessions/ }, '12:00 PM'));
+    test('the newer one is a child specialist\'s', async () => {
+      cutsChild = true;
+      await dropped(
+        LEELA, { ...L_INIT, button: /^Parent only/ },
+        { ...L_INIT, id: 'pkg-l2', name: 'Initial session — Child only', package_type: 'cs_init_child', price: 3000, button: /^Child only/ }, '11:40 AM',
+      );
+    });
+    test('a psychiatrist\'s consultation, then her old therapy package: the hourly times', () => dropped(
+      MEERA, { ...M15, button: /^Individual Session \(15 min\)/ }, { ...A3, button: /^Three sessions/ }, '12:00 PM',
+    ));
+  });
+
+  test('an old therapy package of a psychiatrist keeps the hourly times, which koott-b takes for it', async () => {
+    await open(MEERA, [M15, M30, A3]);
+    await click(screen.getByRole('button', { name: /^Three sessions/ }));
+    await pickTime('12:00 PM');
     expect(kindsAsked()).toEqual([]);
+    await click(bookButton());
+    await waitFor(() => expect(reserved()).toHaveLength(1));
+    expect(reserved()[0]).toMatchObject({ scheduled_time: '12:00:00', package_id: A3.id });
+  });
+
+  describe('a time picked before the list was cut again', () => {
+    test('is unpicked when the new list does not offer it', async () => {
+      await open(ASHA, [A3]);
+      await pickTime('12:00 PM');
+      await click(screen.getByRole('button', { name: /^Three sessions/ }));
+      await waitFor(() => expect(screen.queryByRole('button', { name: '12:00 PM' })).toBeNull());
+      await click(bookButton());
+      expect(screen.getByText('Please select: Time')).toBeTruthy();
+      nothingAsked();
+    });
+
+    test('stays picked when it does', async () => {
+      await open(ASHA, [A3]);
+      await pickTime('11:00 AM');
+      await click(screen.getByRole('button', { name: /^Three sessions/ }));
+      await waitFor(() => expect(screen.queryByRole('button', { name: '12:00 PM' })).toBeNull());
+      await click(bookButton());
+      await waitFor(() => expect(reserved()).toEqual([expect.objectContaining({ scheduled_time: '11:00:00', package_id: A3.id })]));
+    });
   });
 
   test('the order of the options, and their words', async () => {

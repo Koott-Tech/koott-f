@@ -39,6 +39,7 @@ import { normalizeImageUrl } from '@/lib/urlNormalizer';
 import { SUPPORT_EMAIL, SUPPORT_PHONE_INTL, whatsappUrl } from '@/lib/contact';
 import { chatToBookText, orderRefusal } from '@/lib/orderRefusal';
 import { consultationChoice, consultationPackage, consultationTypeOf } from '@/lib/consultations';
+import { sessionLength, typeInstead } from '@/lib/sessionLengths';
 import { ymd } from '@/lib/sessionSlots';
 import { Button } from '@/components/primitives/Button';
 // import QuickContactModal from '@/components/features/child-psychologist/QuickContactModal'; // Removed - contact details collected during signup
@@ -423,36 +424,53 @@ const TherapistProfileContent = ({ slug, packageId }) => {
     ? clientPackage?.package?.package_type || clientPackage?.package_type
     : selectedPackage?.package_type;
 
-  // The session length whose free starts koott-b cuts for a package: `individual`, `couple`
-  // or a consultation's. null: the hourly range, for child-specialist (cs_*) packages and
-  // psychiatrists still on old therapy packages.
+  // The session length whose free starts koott-b cuts for a package: `individual`, `couple`,
+  // a consultation's or a child specialist's. null: the hourly range, for other names and
+  // for psychiatrists still on old therapy packages.
   const slotKindOf = (type) => {
-    const psychiatry = /^psychiatry_(15|30)(_package_\d+)?$/.exec(type || '');
-    if (psychiatry) return `psychiatry_${psychiatry[1]}`;
-    const therapy = /^(individual|couple)(_package_\d+)?$|^package_\d+$/.exec(type || '');
-    if (!therapy || String(selectedDoctor?.designation || '').toLowerCase().includes('psychiatrist')) return null;
-    return therapy[1] || 'individual';
+    const { type: kind } = sessionLength({ package_type: type });
+    if (kind.startsWith('psychiatry_') || kind.startsWith('cs_')) return kind;
+    const isTherapy = /^(individual|couple)(_package_\d+)?$|^package_\d+$/.test(type || '');
+    if (!isTherapy || String(selectedDoctor?.designation || '').toLowerCase().includes('psychiatrist')) return null;
+    return kind;
   };
 
   // Recut the calendar when that package — and so the session length — changes.
   const slotTypeNow = useRef(slotPackageType);
+  const lastAsked = useRef(0);
   useEffect(() => {
     slotTypeNow.current = slotPackageType;
     if (selectedDoctor) fetchPsychologistAvailability(selectedDoctor.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slotPackageType]);
 
+  // The days koott-b cuts for a session length. null for a child specialist's package that it
+  // did not cut (its answer is for another length, or it has none): the hourly range is used,
+  // as before story 5.8. The other lengths have no such times to fall back to.
+  const freeStarts = async (psychologistId, query) => {
+    try {
+      const res = await slotsApi.answer(psychologistId, query);
+      if (!res.ok) throw new Error(`Slots request failed (${res.status})`);
+      const json = await res.json();
+      const answer = json?.data ?? json;
+      return typeInstead(query.type, answer?.sessionMinutes) ? null : answer?.days || [];
+    } catch (error) {
+      if (query.type.startsWith('cs_')) return null;
+      throw error;
+    }
+  };
+
   // Fetch psychologist availability for a given month (defaults to currentDate)
   // When called from therapist profile, we pass withSync=true so backend
   // runs a Google Calendar sync for this psychologist before computing availability.
   const fetchPsychologistAvailability = async (psychologistId, baseDate = null) => {
-    // The hourly times can take seconds (a calendar sync). Once a package with its own
-    // length is chosen or read, an answer asked for before that must not replace its times.
-    const kind = slotKindOf(slotPackageType);
-    const isOutdated = () => {
-      const now = slotKindOf(slotTypeNow.current);
-      return now !== null && now !== kind;
-    };
+    // The hourly times can take seconds (a calendar sync). An answer asked for before another
+    // package was chosen or read, or another month opened, must not replace the times of the
+    // request that came after it.
+    const kind = slotKindOf(slotTypeNow.current);
+    lastAsked.current += 1;
+    const asked = lastAsked.current;
+    const isOutdated = () => lastAsked.current !== asked;
     try {
       setLoadingAvailability(true);
 
@@ -479,13 +497,11 @@ const TherapistProfileContent = ({ slug, packageId }) => {
       // 1 h 20 min, psychiatry 15 / 30 min, 10-min break after each — the same free starts
       // as /book and the server's check. They come back in the range endpoint's IST shape,
       // so the local-time display and the booking conversion below work unchanged.
-      if (kind) {
-        const res = await slotsApi.answer(psychologistId, { startDate, endDate, type: kind });
-        if (!res.ok) throw new Error(`Slots request failed (${res.status})`);
-        const json = await res.json();
-        if (isOutdated()) return;
+      const cut = kind ? await freeStarts(psychologistId, { startDate, endDate, type: kind }) : null;
+      if (isOutdated()) return;
+      if (cut) {
         const availabilityObject = {};
-        ((json?.data ?? json)?.days || []).forEach((day) => {
+        cut.forEach((day) => {
           const timeSlots = (day.slots || []).map((s) => ({ time: s.displayTime, displayTime: s.displayTime, available: true }));
           availabilityObject[day.date] = {
             date: day.date, timeSlots, totalSlots: timeSlots.length, availableSlots: timeSlots.length, blockedSlots: 0
@@ -1092,6 +1108,15 @@ const TherapistProfileContent = ({ slug, packageId }) => {
   /** Does the calendar on screen offer this time? */
   const isTimeOffered = (date, time) => (psychologistAvailability[ymd(date)]?.timeSlots || [])
     .some((slot) => slot.available && formatSlotDisplayTime(slot) === time);
+
+  // The list was cut again (another package, or read again): a time picked from the one before
+  // stays picked only if this one offers it, so what is booked is always what is on screen.
+  const [timesSeen, setTimesSeen] = useState(psychologistAvailability);
+  if (timesSeen !== psychologistAvailability) {
+    setTimesSeen(psychologistAvailability);
+    const inThisMonth = selectedDate && ymd(selectedDate).slice(0, 7) === ymd(currentDate).slice(0, 7);
+    if (inThisMonth && selectedTime && !isTimeOffered(selectedDate, selectedTime)) setSelectedTime(null);
+  }
 
   /** The package that sells this consultation, from the packages read last; null when none does. */
   const packageForConsultation = async (consultation) => {
