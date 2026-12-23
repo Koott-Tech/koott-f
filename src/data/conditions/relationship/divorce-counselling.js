@@ -1,12 +1,13 @@
 /** DIVORCE COUNSELLING — RELATIONSHIP. Served at /divorce-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "divorce-counselling",
   "hero_title": "Best Malayali Psychologist for Divorce Counselling Online",
   "seo_title": "Best Malayali Counsellor for Divorce Counselling | Koott",
   "seo_description": "Get help from a Malayali counsellor for Divorce Counselling. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_e8056a273de041b8afdf39a74715f897~mv2.webp",
+  "cover_image_url": sitePicture('624142_e8056a273de041b8afdf39a74715f897~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Counsellor for Divorce Counselling | Koott",
@@ -87,7 +88,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_e8056a273de041b8afdf39a74715f897~mv2.webp",
+      "image": sitePicture('624142_e8056a273de041b8afdf39a74715f897~mv2.webp'),
       "title": "Best Malayali Psychologist for Divorce Counselling Online",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online depression counseling for Malayalees around the world. Talk to a licensed therapist who understands your language, culture, and experiences.",

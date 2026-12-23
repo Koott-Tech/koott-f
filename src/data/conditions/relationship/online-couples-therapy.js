@@ -1,12 +1,13 @@
 /** COUPLES COUNSELLING — RELATIONSHIP. Served at /online-couples-therapy. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "online-couples-therapy",
   "hero_title": "When Relationships Feel Difficult, Online Couples Therapy Can Help",
   "seo_title": "Online Couples Therapy in Kerala | Trusted Relationship Support",
   "seo_description": "Struggling with relationship challenges? Get expert online couples therapy in Kerala to improve communication, rebuild trust, and strengthen your relationship.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_777ca0e69a074e55b716cab74feee08c~mv2.webp",
+  "cover_image_url": sitePicture('624142_777ca0e69a074e55b716cab74feee08c~mv2.webp'),
   "content": {
     "seo": {
       "title": "Online Couples Therapy in Kerala | Trusted Relationship Support",
@@ -92,7 +93,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_777ca0e69a074e55b716cab74feee08c~mv2.webp",
+      "image": sitePicture('624142_777ca0e69a074e55b716cab74feee08c~mv2.webp'),
       "title": "When Relationships Feel Difficult, Online Couples Therapy Can Help",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Build a stronger and healthier relationship with expert online couples therapy. Connect with a licensed Malayali psychologist online to improve communication, resolve conflicts, and grow together with understanding.",

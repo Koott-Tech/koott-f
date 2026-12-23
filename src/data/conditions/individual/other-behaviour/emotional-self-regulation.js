@@ -1,12 +1,13 @@
 /** EMOTIONAL SELF-REGULATION — INDIVIDUAL > OTHER BEHAVIOUR. Served at /emotional-self-regulation. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "emotional-self-regulation",
   "hero_title": "Best online counselling for Emotional Self-regulation in Malayalam",
   "seo_title": "EMOTIONAL SELF-REGULATION | Koott",
   "seo_description": "Get help from a Malayali Psychologist for Emotional Self-regulation. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_834f9997ecb34bdbb676a811cd477927~mv2.webp",
+  "cover_image_url": sitePicture('624142_834f9997ecb34bdbb676a811cd477927~mv2.webp'),
   "content": {
     "seo": {
       "title": "EMOTIONAL SELF-REGULATION | Koott",
@@ -87,7 +88,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_834f9997ecb34bdbb676a811cd477927~mv2.webp",
+      "image": sitePicture('624142_834f9997ecb34bdbb676a811cd477927~mv2.webp'),
       "title": "Best online counselling for Emotional Self-regulation in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online emotional self-regulation support for Malayalees around the world. Talk to a licensed therapist who understands your language, culture, and experiences.",

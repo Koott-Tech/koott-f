@@ -1,12 +1,13 @@
 /** EATING DISORDERS — INDIVIDUAL > OTHER DISORDERS. Served at /eating-disorder-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "eating-disorder-treatment",
   "hero_title": "Best online counselling for Eating Disorder Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Eating Disorder Treatment | Koott",
   "seo_description": "Struggling with binge eating, body image, or unhealthy food habits? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_d195dac51c794458803e022b2e1f43e0~mv2.webp",
+  "cover_image_url": sitePicture('624142_d195dac51c794458803e022b2e1f43e0~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Eating Disorder Treatment | Koott",
@@ -97,7 +98,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_d195dac51c794458803e022b2e1f43e0~mv2.webp",
+      "image": sitePicture('624142_d195dac51c794458803e022b2e1f43e0~mv2.webp'),
       "title": "Best online counselling for Eating Disorder Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Struggling with food or body image can be difficult. Our online eating disorder treatment offers a safe space to talk with experienced therapists and start healing.",

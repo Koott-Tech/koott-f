@@ -1,12 +1,13 @@
 /** ADDICTIONS — INDIVIDUAL. Served at /addiction-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "addiction-treatment",
   "hero_title": "Best online counselling for Addictions Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Addictions Treatment | Koott",
   "seo_description": "Get help from a Malayali Psychologist for Addictions Treatment. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_2da9849541fe4672bf9e78d3f85c90c2~mv2.webp",
+  "cover_image_url": sitePicture('624142_2da9849541fe4672bf9e78d3f85c90c2~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Addictions Treatment | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_2da9849541fe4672bf9e78d3f85c90c2~mv2.webp",
+      "image": sitePicture('624142_2da9849541fe4672bf9e78d3f85c90c2~mv2.webp'),
       "title": "Best online counselling for Addictions Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online addiction counselling for Malayalees around the world. Talk to a licensed therapist who understands your language, culture, and experiences.",

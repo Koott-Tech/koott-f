@@ -1,12 +1,13 @@
 /** MALE SEXUAL CONCERNS — SEXUAL & INTIMACY. Served at /male-sexual-concerns. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "male-sexual-concerns",
   "hero_title": "Best Online Counseling for Men’s Sexual Concerns in Malayalam",
   "seo_title": "Men’s Sexual Concerns Counselling in Kerala | Build Confidence",
   "seo_description": "Struggling with men’s sexual concerns? Get expert counselling in Kerala to improve confidence, performance, and intimacy. Book your session today.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_00fc96a99c304480890cde419d112fad~mv2.webp",
+  "cover_image_url": sitePicture('624142_00fc96a99c304480890cde419d112fad~mv2.webp'),
   "content": {
     "seo": {
       "title": "Men’s Sexual Concerns Counselling in Kerala | Build Confidence",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_00fc96a99c304480890cde419d112fad~mv2.webp",
+      "image": sitePicture('624142_00fc96a99c304480890cde419d112fad~mv2.webp'),
       "title": "Best Online Counseling for Men’s Sexual Concerns in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online counseling for Malayalee men around the world. Talk to a licensed therapist who understands your concerns and provides safe, confidential, and supportive guidance.",

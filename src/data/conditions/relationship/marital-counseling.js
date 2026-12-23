@@ -1,12 +1,13 @@
 /** MARITAL COUNSELING — RELATIONSHIP. Served at /marital-counseling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "marital-counseling",
   "hero_title": "Best Malayali Psychologist for Online Marital Counselling in Malayalam",
   "seo_title": "Best Malayali Psychologist for Marital Counselling | Koott",
   "seo_description": "Struggling in your marriage? Get expert marital counselling in Kerala to resolve conflicts, improve communication, and rebuild connection. Book a session today.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_055654b904ca4b7d92f4188e12a65bc3~mv2.webp",
+  "cover_image_url": sitePicture('624142_055654b904ca4b7d92f4188e12a65bc3~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Marital Counselling | Koott",
@@ -87,7 +88,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_055654b904ca4b7d92f4188e12a65bc3~mv2.webp",
+      "image": sitePicture('624142_055654b904ca4b7d92f4188e12a65bc3~mv2.webp'),
       "title": "Best Malayali Psychologist for Online Marital Counselling in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Compassionate online marital counseling for Malayalees across the world. Connect with licensed therapists who understand your emotions, relationship dynamics, and cultural context—offering a safe, supportive space to heal, communicate, and rebuild together",

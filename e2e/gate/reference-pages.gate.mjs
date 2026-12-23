@@ -1131,8 +1131,8 @@ for (const sp of SERVICE_PAGES) {
 }
 
 // Story 6.1: About v3 at /about-us (Figma 10183:13858), all 7 widths. The
-// people's photos are today's (static.wixstatic.com, not loaded here: the
-// lime tile behind each shows); under reduced motion the gallery, the floating
+// people's photos are the site's own from koott.in (not loaded here: the mock's
+// stand-in, or the lime tile behind each, shows); under reduced motion the gallery, the floating
 // accents and the stats stand still. "What you can count on" anchors the shot.
 test.describe('About', () => {
   for (const width of WIDTHS) {

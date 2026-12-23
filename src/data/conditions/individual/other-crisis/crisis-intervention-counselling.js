@@ -1,12 +1,13 @@
 /** CRISIS INTERVENTION — INDIVIDUAL > OTHER CRISIS. Served at /crisis-intervention-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "crisis-intervention-counselling",
   "hero_title": "Best online counselling for Crisis Intervention in Malayalam",
   "seo_title": "Malayali Psychologist for Crisis Intervention Counselling | Koott",
   "seo_description": "Get help for Crisis Intervention Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_42cc74cebd2c41ad894b27a797d52f5d~mv2.webp",
+  "cover_image_url": sitePicture('624142_42cc74cebd2c41ad894b27a797d52f5d~mv2.webp'),
   "content": {
     "seo": {
       "title": "Malayali Psychologist for Crisis Intervention Counselling | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_42cc74cebd2c41ad894b27a797d52f5d~mv2.webp",
+      "image": sitePicture('624142_42cc74cebd2c41ad894b27a797d52f5d~mv2.webp'),
       "title": "Best online counselling for Crisis Intervention in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Immediate support for Malayalees facing emotional or mental health crises. Talk to a licensed therapist who understands your situation and can provide guidance, safety, and relief in urgent moments.",

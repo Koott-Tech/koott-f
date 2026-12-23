@@ -1,12 +1,13 @@
 /** BOOSTING PRODUCTIVITY — INDIVIDUAL > OTHER DISORDERS. Served at /boost-productivity-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "boost-productivity-counselling",
   "hero_title": "Best online counselling for Boosting Productivity in Malayalam",
   "seo_title": "Best Malayali Psychologist for Boosting Productivity | Koott",
   "seo_description": "Get help for Boosting Productivity with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_434d3ad448a54e5fbb486bb87e38e236~mv2.webp",
+  "cover_image_url": sitePicture('624142_434d3ad448a54e5fbb486bb87e38e236~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Boosting Productivity | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_434d3ad448a54e5fbb486bb87e38e236~mv2.webp",
+      "image": sitePicture('624142_434d3ad448a54e5fbb486bb87e38e236~mv2.webp'),
       "title": "Best online counselling for Boosting Productivity in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Boost your productivity with expert online counselling. Work with a licensed therapist to improve focus, manage distractions, and build effective habits for better performance and balance.",

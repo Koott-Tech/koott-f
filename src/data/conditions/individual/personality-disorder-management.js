@@ -1,12 +1,13 @@
 /** PERSONALITY DISORDER MANAGEMENT — INDIVIDUAL. Served at /personality-disorder-management. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "personality-disorder-management",
   "hero_title": "Best online counselling for Personality Disorder Management in Malayalam",
   "seo_title": "Online Counseling for Personality Disorder Management | Koott",
   "seo_description": "Struggling with unstable emotions, relationships, or behavior patterns? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_f7610fe7f92a4636bbe4f3d7713a55ca~mv2.webp",
+  "cover_image_url": sitePicture('624142_f7610fe7f92a4636bbe4f3d7713a55ca~mv2.webp'),
   "content": {
     "seo": {
       "title": "Online Counseling for Personality Disorder Management | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_f7610fe7f92a4636bbe4f3d7713a55ca~mv2.webp",
+      "image": sitePicture('624142_f7610fe7f92a4636bbe4f3d7713a55ca~mv2.webp'),
       "title": "Best online counselling for Personality Disorder Management in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online personality disorder counselling for Malayalees around the world. Talk to a licensed therapist who understands your patterns, emotions, and life experiences.",

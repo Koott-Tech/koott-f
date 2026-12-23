@@ -1,12 +1,13 @@
 /** EXISTENTIAL CRISIS — INDIVIDUAL > OTHER CRISIS. Served at /counselling-for-existential-crisis. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "counselling-for-existential-crisis",
   "hero_title": "Best online counselling for Existential Crisis Treatment in Malayalam",
   "seo_title": "Psychologist for Counselling for Existential Crisis | Koott",
   "seo_description": "Get help for Counselling for Existential Crisis with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_672f346346894a6ba7a3de06e97a1ae9~mv2.webp",
+  "cover_image_url": sitePicture('624142_672f346346894a6ba7a3de06e97a1ae9~mv2.webp'),
   "content": {
     "seo": {
       "title": "Psychologist for Counselling for Existential Crisis | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_672f346346894a6ba7a3de06e97a1ae9~mv2.webp",
+      "image": sitePicture('624142_672f346346894a6ba7a3de06e97a1ae9~mv2.webp'),
       "title": "Best online counselling for Existential Crisis Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online counselling for existential crisis for Malayalees around the world. Talk to a licensed therapist who understands your thoughts about meaning, purpose, and life direction.",

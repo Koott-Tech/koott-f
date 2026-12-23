@@ -48,6 +48,8 @@ export function generateStaticParams() {
 }
 
 const SITE = 'https://www.koott.in';
+/** A share picture's full address: the page's own one, else the site's. */
+const shareImage = (path) => `${SITE}${path || '/og-image.jpg'}`;
 
 export async function generateMetadata({ params }) {
   const { conditionSlug } = await params;
@@ -60,7 +62,7 @@ export async function generateMetadata({ params }) {
     const url = `${SITE}/${conditionSlug}`;
     const title = stat.seo.title || stat.title;
     const description = stat.seo.description ?? stat.intro ?? '';
-    const image = stat.seo.image || `${SITE}/og-image.jpg`;
+    const image = shareImage(stat.seo.image);
     return {
       title: { absolute: title },
       description,
@@ -79,7 +81,7 @@ export async function generateMetadata({ params }) {
   const c = row.content || {};
   const title = row.seo_title || c.seo?.title || c.hero?.title || 'Koott';
   const description = row.seo_description || c.seo?.description || '';
-  const image = row.og_image || row.cover_image_url || `${SITE}/og-image.jpg`;
+  const image = shareImage(row.og_image || row.cover_image_url);
   const url = `${SITE}/${conditionSlug}`;
 
   return {

@@ -1,12 +1,13 @@
 /** PANIC ATTACKS — INDIVIDUAL. Served at /panic-attack-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "panic-attack-treatment",
   "hero_title": "Best online counselling for Panic Attacks Treatment in Malayalam",
   "seo_title": "Online Cousnelling for Panic Attack Treatment | Koott",
   "seo_description": "Struggling with sudden fear, racing heart, or panic attacks? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_080d4857aa3343da80f40f62f7c6a2ad~mv2.webp",
+  "cover_image_url": sitePicture('624142_080d4857aa3343da80f40f62f7c6a2ad~mv2.webp'),
   "content": {
     "seo": {
       "title": "Online Cousnelling for Panic Attack Treatment | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_080d4857aa3343da80f40f62f7c6a2ad~mv2.webp",
+      "image": sitePicture('624142_080d4857aa3343da80f40f62f7c6a2ad~mv2.webp'),
       "title": "Best online counselling for Panic Attacks Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online panic attack counselling for Malayalees around the world. Talk to a licensed therapist who understands your language, culture, and the challenges of sudden anxiety.",

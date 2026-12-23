@@ -1,12 +1,13 @@
 /** ABUSE — INDIVIDUAL. Served at /abuse-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "abuse-counselling",
   "hero_title": "Best online counselling for Abuse in Malayalam",
   "seo_title": "Best Malayali Psychologist for Abuse Counselling | Koott",
   "seo_description": "Get help for Abuse Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_087e900a3adc450c8ef5fdb032d52e30~mv2.webp",
+  "cover_image_url": sitePicture('624142_087e900a3adc450c8ef5fdb032d52e30~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Abuse Counselling | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_087e900a3adc450c8ef5fdb032d52e30~mv2.webp",
+      "image": sitePicture('624142_087e900a3adc450c8ef5fdb032d52e30~mv2.webp'),
       "title": "Best online counselling for Abuse in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online abuse counselling for Malayalees around the world. Talk to a licensed therapist who understands your experiences, emotions, and healing journey.",

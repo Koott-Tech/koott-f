@@ -1,6 +1,6 @@
 // Story 7.1, step 0: how the service-page parity record reads a page
 // (e2e/seo/parity.mjs), and the drift rules against live.
-import { canonicalPath, extractParity, faqCount, ldPhones, liveDrift, parityDiffs } from '../../../e2e/seo/parity.mjs';
+import { canonicalPath, extractParity, faqCount, ldPhones, liveDrift, parityDiffs, withOwnPictures } from '../../../e2e/seo/parity.mjs';
 
 const HTML = `<!doctype html><html><head>
 <title>Malayali Psychologist for Anxiety Treatment | Koott</title>
@@ -49,6 +49,13 @@ describe('parityDiffs', () => {
   const want = { ...got };
   it('is empty when the page matches the fixture', () => {
     expect(parityDiffs(want, got)).toEqual([]);
+  });
+  it('wants our copy of a picture koott.in kept at Wix, where we have one (story 8.3)', () => {
+    const list = { 'a.webp': { path: '/api/images/b/a.webp' } };
+    const ours = { ...got, og: { ...got.og, image: '/api/images/b/a.webp' } };
+    expect(parityDiffs(withOwnPictures(want, list), ours)).toEqual([]);
+    expect(parityDiffs(withOwnPictures(want, list), got)[0]).toMatch(/^og: /);
+    expect(withOwnPictures(want, {})).toEqual(want);
   });
   it('names each field that differs', () => {
     const d = parityDiffs({ ...want, h1: 'Other', faqCount: 3, ldPhones: ['x'] }, got);

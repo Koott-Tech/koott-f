@@ -11,7 +11,8 @@
 //     so text is drawn in the real faces with no network;
 //   - Supabase's Google OAuth step (the journeys' build only points at it) is
 //     answered by supabase.mjs: no real Supabase or Google call;
-//   - an image on another host is answered with one local stand-in picture;
+//   - an image on another host, or one of the site's own pictures from koott.in
+//     (src/data/ownPictures.json), is answered with one local stand-in picture;
 //   - anything else (analytics, video, maps, payment scripts…) is aborted, so a
 //     test can't reach a real service. `api.blocked` lists what was.
 // The mock's answers carry its CORS headers for a credentialed call (the page's own
@@ -33,7 +34,10 @@ const require = createRequire(import.meta.url);
 const { googleCss, fontFile } = require('./fonts.cjs');
 
 const FONT_HOST = 'https://fonts.gstatic.com/fontsource';
+const OWN_PICTURES = new Set(Object.values(JSON.parse(fs.readFileSync(new URL('../../../src/data/ownPictures.json', import.meta.url), 'utf8'))).map((p) => p.path));
 const STAND_IN_IMAGE = fileURLToPath(new URL('../../../public/design/home2/hero-landscape.webp', import.meta.url));
+
+const standIn = (route) => route.fulfill({ status: 200, contentType: 'image/webp', body: fs.readFileSync(STAND_IN_IMAGE) });
 
 export async function installMockBackend(target, { appOrigin, overrides = {} } = {}) {
   const api = createMockApi({ overrides });
@@ -102,17 +106,20 @@ export async function installMockBackend(target, { appOrigin, overrides = {} } =
       }
     }
 
-    // Pictures some page data still points at on other hosts (the condition copy's
-    // Wix images): one fixed local picture stands in, so the layout is drawn as
-    // it is with a loaded image rather than a broken one.
+    // Pictures page data points at on other hosts: one fixed local picture stands in, so
+    // the layout is drawn as it is with a loaded image rather than a broken one.
     if (req.resourceType() === 'image') {
       blocked.push(href);
-      return route.fulfill({ status: 200, contentType: 'image/webp', body: fs.readFileSync(STAND_IN_IMAGE) });
+      return standIn(route);
     }
 
     blocked.push(href);
     return route.abort();
   });
+
+  // The same picture for the site's own ones (story 8.3): koott-b keeps those files, and the
+  // mock has none.
+  await target.route((url) => isApp(url.href) && OWN_PICTURES.has(url.pathname), standIn);
 
   return { requests: api.requests, unmatched: api.unmatched, blocked, state: api.state, supabase, cspViolations };
 }

@@ -12,8 +12,8 @@
  */
 
 import { SUPPORT_EMAIL, SUPPORT_MAILTO, SUPPORT_PHONE_INTL, SUPPORT_TEL } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
-const WIX = 'https://static.wixstatic.com/media';
 const A = '/design/about';
 
 /** Live koott.in's h1 (the mission title), kept as the page's only h1, visually hidden (INV-5). */
@@ -90,7 +90,7 @@ export const ABOUT_V3 = {
         role: 'Clinical Psychologist',
         focus: 'Individual, relationship and family therapy',
         chips: ['M.Phil', '8+ years'],
-        photo: `${WIX}/624142_9e59420cbfbe4d6b8a46816aa6f57e74~mv2.webp`,
+        photo: sitePicture('624142_9e59420cbfbe4d6b8a46816aa6f57e74~mv2.webp'),
         bio: 'A registered Clinical Psychologist with an M.Phil. and over 8 years of experience, working across individual, relationship, and family therapy. Their focus is on helping people make sense of emotional struggles, understand themselves more clearly, and find healthier ways of relating to others. The approach is collaborative and empathetic, creating a steady space where clients can explore what they feel, why it matters, and how they can gradually move toward meaningful change in their lives and relationships.',
       },
       {
@@ -99,7 +99,7 @@ export const ABOUT_V3 = {
         focus: 'Mood, anxiety and personality concerns',
         // Figma repeats the first card's chips; these follow today's bio (held, copy review).
         chips: ['7+ years'],
-        photo: `${WIX}/624142_81608fd0589e49aba78411f9b5621243~mv2.webp`,
+        photo: sitePicture('624142_81608fd0589e49aba78411f9b5621243~mv2.webp'),
         bio: 'A certified psychiatrist with over 7 years of clinical experience, bringing a thoughtful and evidence-based approach to mental health care. Their work focuses on supporting people through mood, anxiety, and personality-related challenges, while also helping create greater awareness around mental health through community initiatives and public conversations, education, advocacy, and compassionate support.',
       },
       {
@@ -108,7 +108,7 @@ export const ABOUT_V3 = {
         role: 'Psychologist',
         focus: 'Adolescents, women, parents and couples',
         chips: ['Ph.D.', 'M.Phil', '7+ years'],
-        photo: `${WIX}/624142_deb7902b1c41494a908f8abecd599452~mv2.webp`,
+        photo: sitePicture('624142_deb7902b1c41494a908f8abecd599452~mv2.webp'),
         bio: 'With a Ph.D. in Psychology and an M.Phil. from UiB, Norway, backed by 7+ years of experience. The work supports adolescents, women, parents, and couples as they navigate the moments in life that feel confusing, overwhelming, or heavy. Using a trauma-informed approach, the focus is on creating a space that feels safe enough for people to open up, heal, build resilience, and grow at their own pace.',
       },
     ],
@@ -117,11 +117,11 @@ export const ABOUT_V3 = {
   leadership: {
     title: 'The people behind Koott',
     lead: 'Care is a shared responsibility here. Each of us holds a part of the journey.',
-    founder: { name: 'Faisal Vysam Purath', role: 'CEO and Founder', photo: `${WIX}/624142_51092bc349e24362872e738e85e51b58~mv2.webp` },
+    founder: { name: 'Faisal Vysam Purath', role: 'CEO and Founder', photo: sitePicture('624142_51092bc349e24362872e738e85e51b58~mv2.webp') },
     people: [
-      { name: 'Dr. Aswathy Usha Raman', role: 'Chief of Therapy Operations', photo: `${WIX}/624142_139b2bb4b9d4404db3062c1fa4bff3d6~mv2.webp` },
-      { name: 'Shuhaima Hanna Katti', role: 'Head of Experience and Quality', photo: `${WIX}/624142_303b22d14a38437485b281d8045478ce~mv2.webp` },
-      { name: 'Athulya O', role: 'Head of Client Care', photo: `${WIX}/624142_770c616ee8b04b02a2c6849a25a3722f~mv2.webp` },
+      { name: 'Dr. Aswathy Usha Raman', role: 'Chief of Therapy Operations', photo: sitePicture('624142_139b2bb4b9d4404db3062c1fa4bff3d6~mv2.webp') },
+      { name: 'Shuhaima Hanna Katti', role: 'Head of Experience and Quality', photo: sitePicture('624142_303b22d14a38437485b281d8045478ce~mv2.webp') },
+      { name: 'Athulya O', role: 'Head of Client Care', photo: sitePicture('624142_770c616ee8b04b02a2c6849a25a3722f~mv2.webp') },
     ],
   },
 

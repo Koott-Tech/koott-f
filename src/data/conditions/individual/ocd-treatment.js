@@ -1,12 +1,13 @@
 /** OCD — INDIVIDUAL. Served at /ocd-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "ocd-treatment",
   "hero_title": "Best online counselling for OCD Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for OCD Treatment | Koott",
   "seo_description": "Struggling with unwanted thoughts, compulsions, or repeated rituals? Talk to experienced Malayali psychologists at Koott. Private online OCD support in Malayalam.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_3aec3cca35024bc39ba3ad270c5f64e8~mv2.webp",
+  "cover_image_url": sitePicture('624142_3aec3cca35024bc39ba3ad270c5f64e8~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for OCD Treatment | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_3aec3cca35024bc39ba3ad270c5f64e8~mv2.webp",
+      "image": sitePicture('624142_3aec3cca35024bc39ba3ad270c5f64e8~mv2.webp'),
       "title": "Best online counselling for OCD Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online OCD counseling for Malayalees around the world. Talk to a licensed therapist who understands your thoughts, patterns, and experiences.",

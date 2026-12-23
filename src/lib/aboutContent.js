@@ -21,7 +21,8 @@
  *
  * A field equal to the editor's built-in value (data/aboutContent.js) counts as
  * not set, so a page that was only seeded still shows v3. A photo is kept only
- * when lib/safeHref allows it (https: or a site path). The h1 is never read
+ * when lib/safeHref allows it (https: or a site path). A built-in photo saved with
+ * its old Wix address counts as the built-in one (lib/sitePictures). The h1 is never read
  * from here: it is live's mission title (ABOUT_H1).
  *
  * Pure: the server page and the editor's preview share it.
@@ -30,6 +31,7 @@
 import ABOUT_DEFAULTS from '@/data/aboutContent';
 import { ABOUT_V3 } from '@/data/aboutV3';
 import { safeHref } from '@/lib/safeHref';
+import { withOwnPictures } from '@/lib/sitePictures';
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -90,11 +92,12 @@ function team(people) {
 }
 
 /**
- * @param {object|null} stored  the published site_about, or the editor's form
+ * @param {object|null} published  the published site_about, or the editor's form
  * @returns {typeof ABOUT_V3}
  */
-export function aboutFromStored(stored) {
-  if (!isObject(stored)) return ABOUT_V3;
+export function aboutFromStored(published) {
+  if (!isObject(published)) return ABOUT_V3;
+  const stored = withOwnPictures(published);
   const v3 = ABOUT_V3;
 
   const mission = text(changed(stored, ['mission', 'title']));

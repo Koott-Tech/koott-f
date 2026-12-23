@@ -1,12 +1,13 @@
 /** INFERTILITY COUNSELLING — RELATIONSHIP. Served at /infertility-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "infertility-counselling",
   "hero_title": "Best Malayali Psychologist for Infertility Counselling in Malayalam",
   "seo_title": "Best Malayali Psychologist for Infertility Counselling | Koott",
   "seo_description": "Get help from a Malayali Psychologist for Infertility Counselling. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_7ba639a4b7e04201a4dfd3fdf21aea85~mv2.webp",
+  "cover_image_url": sitePicture('624142_7ba639a4b7e04201a4dfd3fdf21aea85~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Infertility Counselling | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_7ba639a4b7e04201a4dfd3fdf21aea85~mv2.webp",
+      "image": sitePicture('624142_7ba639a4b7e04201a4dfd3fdf21aea85~mv2.webp'),
       "title": "Best Malayali Psychologist for Infertility Counselling in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Find emotional support and guidance through online infertility counselling. Connect with a licensed therapist to cope with stress, manage emotions, and navigate this journey with strength and clarity.",

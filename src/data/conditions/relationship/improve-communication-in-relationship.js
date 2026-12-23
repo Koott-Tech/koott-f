@@ -1,12 +1,13 @@
 /** IMPROVING COMMUNICATION — RELATIONSHIP. Served at /improve-communication-in-relationship. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "improve-communication-in-relationship",
   "hero_title": "Best online counselling for Improving Communication in Relationships in Malayalam",
   "seo_title": "Psychologist for Improving Communication in Relationships | Koott",
   "seo_description": "Struggling to connect? Talk to a Malayali psychologist! Koott offers therapy to improve communication in relationships. Feel heard, feel understood.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_70c078cabd234e1694965440a4148a15~mv2.webp",
+  "cover_image_url": sitePicture('624142_70c078cabd234e1694965440a4148a15~mv2.webp'),
   "content": {
     "seo": {
       "title": "Psychologist for Improving Communication in Relationships | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_70c078cabd234e1694965440a4148a15~mv2.webp",
+      "image": sitePicture('624142_70c078cabd234e1694965440a4148a15~mv2.webp'),
       "title": "Best online counselling for Improving Communication in Relationships in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Improve communication in your relationship with expert online counselling. Talk to a licensed therapist who helps you express better, understand each other, and build a stronger connection.",

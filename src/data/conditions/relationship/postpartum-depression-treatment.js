@@ -1,12 +1,13 @@
 /** POSTPARTUM DEPRESSION — RELATIONSHIP. Served at /postpartum-depression-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "postpartum-depression-treatment",
   "hero_title": "Best online counselling for Postpartum Depression Treatment in Malayalam",
   "seo_title": "Best Psychologist for Postpartum Depression Treatment | Koott",
   "seo_description": "Feeling sad, overwhelmed, or disconnected after childbirth? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_458fd524d1ac4c7c9519bfb6a5af1c2e~mv2.webp",
+  "cover_image_url": sitePicture('624142_458fd524d1ac4c7c9519bfb6a5af1c2e~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Psychologist for Postpartum Depression Treatment | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_458fd524d1ac4c7c9519bfb6a5af1c2e~mv2.webp",
+      "image": sitePicture('624142_458fd524d1ac4c7c9519bfb6a5af1c2e~mv2.webp'),
       "title": "Best online counselling for Postpartum Depression Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online postpartum depression counselling for Malayalees worldwide. Talk to a therapist who understands your language, culture, and journey.",

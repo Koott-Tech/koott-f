@@ -1,12 +1,13 @@
 /** FAMILY COUNSELLING — RELATIONSHIP. Served at /family-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "family-counselling",
   "hero_title": "Best Malayali Psychologist for Family Counselling Online",
   "seo_title": "Best Malayali Psychologist for Family Counselling Online | Koott",
   "seo_description": "Get help from a Malayali Psychologist for Family Counselling. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_cb1dcfdc0d294e81a7bbb33ec51a339e~mv2.webp",
+  "cover_image_url": sitePicture('624142_cb1dcfdc0d294e81a7bbb33ec51a339e~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Family Counselling Online | Koott",
@@ -87,7 +88,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_cb1dcfdc0d294e81a7bbb33ec51a339e~mv2.webp",
+      "image": sitePicture('624142_cb1dcfdc0d294e81a7bbb33ec51a339e~mv2.webp'),
       "title": "Best Malayali Psychologist for Family Counselling Online",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online depression counseling for Malayalees around the world. Talk to a licensed therapist who understands your language, culture, and experiences.",

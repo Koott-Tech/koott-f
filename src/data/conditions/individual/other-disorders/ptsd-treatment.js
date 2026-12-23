@@ -1,12 +1,13 @@
 /** PTSD — INDIVIDUAL > OTHER DISORDERS. Served at /ptsd-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "ptsd-treatment",
   "hero_title": "Best online counselling for PTSD Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for PTSD Treatment | Koott",
   "seo_description": "Get help for PTSD Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_bc87c97c5fa94e11b8f6626def5155e9~mv2.webp",
+  "cover_image_url": sitePicture('624142_bc87c97c5fa94e11b8f6626def5155e9~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for PTSD Treatment | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_bc87c97c5fa94e11b8f6626def5155e9~mv2.webp",
+      "image": sitePicture('624142_bc87c97c5fa94e11b8f6626def5155e9~mv2.webp'),
       "title": "Best online counselling for PTSD Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online PTSD counselling for Malayalees around the world. Talk to a licensed therapist who understands your experiences, trauma, and emotional challenges.",

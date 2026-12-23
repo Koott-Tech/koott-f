@@ -10,11 +10,12 @@
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { extractParity, parityDiffs } from '../seo/parity.mjs';
+import { extractParity, parityDiffs, withOwnPictures } from '../seo/parity.mjs';
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const FIXTURE = JSON.parse(fs.readFileSync(new URL('../seo/fixtures/service-pages-parity.json', import.meta.url), 'utf8'));
+const OWN_PICTURES = JSON.parse(fs.readFileSync(new URL('../../src/data/ownPictures.json', import.meta.url), 'utf8'));
 const ROOT = '[data-k-skin="dec12"]';
 
 test('the 68 pages as the server sends them match the parity fixture (live koott.in)', async ({ request }) => {
@@ -29,7 +30,7 @@ test('the 68 pages as the server sends them match the parity fixture (live koott
     // whose Concerns match the page (else any), so the first need not be Meera Nair.
     if (got.ldTypes.includes('MedicalWebPage') && !html.includes('data-therapist-card')) diffs.push(`${want.url}: no therapist card in the server HTML`);
     const held = want.held || {};
-    for (const d of parityDiffs(want, got)) {
+    for (const d of parityDiffs(withOwnPictures(want, OWN_PICTURES), got)) {
       if (!Object.keys(held).some((field) => d.startsWith(`${field}:`))) diffs.push(`${want.url} ${d}`);
     }
   }

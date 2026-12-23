@@ -1,12 +1,13 @@
 /** NEWLYWED COUNSELLING — SEXUAL & INTIMACY. Served at /newlywed-counseling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "newlywed-counseling",
   "hero_title": "Best Online Pre-Marriage & Newlywed Counseling in Malayalam",
   "seo_title": "Newlywed Counselling in Kerala | Build a Strong Marriage Start",
   "seo_description": "Struggling in early marriage? Get expert online newlywed counselling in Kerala to improve communication, adjust better, and build a strong relationship. Start today.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_bff7314c23f8410da6c6cafaf8925d01~mv2.webp",
+  "cover_image_url": sitePicture('624142_bff7314c23f8410da6c6cafaf8925d01~mv2.webp'),
   "content": {
     "seo": {
       "title": "Newlywed Counselling in Kerala | Build a Strong Marriage Start",
@@ -87,7 +88,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_bff7314c23f8410da6c6cafaf8925d01~mv2.webp",
+      "image": sitePicture('624142_bff7314c23f8410da6c6cafaf8925d01~mv2.webp'),
       "title": "Best Online Newlywed Counseling in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Get support from a licensed Malayalam therapist for pre-marriage and newly married challenges, build connections, and start your marriage with clarity and confidence, anywhere in the world.",

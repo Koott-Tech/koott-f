@@ -1,12 +1,13 @@
 /** MOOD DISORDER — INDIVIDUAL > OTHER DISORDERS. Served at /mood-disorder-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "mood-disorder-treatment",
   "hero_title": "Best online counselling for Mood Disorder Treatment in Malayalam",
   "seo_title": "Malayali Psychologist for Mood Disorder Treatment | Koott",
   "seo_description": "Struggling with mood swings, emotional highs, or low phases? Talk to an experienced Malayali psychologists at Koott. Private online support in Malayalam.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_b14fa203f87a42a29421f48732065cf6~mv2.webp",
+  "cover_image_url": sitePicture('624142_b14fa203f87a42a29421f48732065cf6~mv2.webp'),
   "content": {
     "seo": {
       "title": "Malayali Psychologist for Mood Disorder Treatment | Koott",
@@ -92,7 +93,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_b14fa203f87a42a29421f48732065cf6~mv2.webp",
+      "image": sitePicture('624142_b14fa203f87a42a29421f48732065cf6~mv2.webp'),
       "title": "Best online counselling for Mood Disorder Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Mood changes can affect your daily life. Our online mood disorder treatment helps you understand your emotions and find balance.",

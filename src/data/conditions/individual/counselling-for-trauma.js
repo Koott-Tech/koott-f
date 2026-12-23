@@ -1,12 +1,13 @@
 /** TRAUMA — INDIVIDUAL. Served at /counselling-for-trauma. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "counselling-for-trauma",
   "hero_title": "Best online counselling for Trauma Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Trauma Counselling | Koott",
   "seo_description": "Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_70c078cabd234e1694965440a4148a15~mv2.webp",
+  "cover_image_url": sitePicture('624142_70c078cabd234e1694965440a4148a15~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Trauma Counselling | Koott",
@@ -92,7 +93,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_70c078cabd234e1694965440a4148a15~mv2.webp",
+      "image": sitePicture('624142_70c078cabd234e1694965440a4148a15~mv2.webp'),
       "title": "Best online counselling for Trauma Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online trauma counselling for Malayalees around the world. Talk to a licensed therapist who understands your experiences, emotions, and healing journey.",

@@ -1,12 +1,13 @@
 /** SEXUAL INTIMACY ISSUES — SEXUAL & INTIMACY. Served at /sexual-intimacy-issues. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "sexual-intimacy-issues",
   "hero_title": "Best online counselling for Sexual Intimacy Issues in Malayalam",
   "seo_title": "Best Malayali Psychologist for Sexual Intimacy Issues | Koott",
   "seo_description": "Get help for Sexual Intimacy Issues with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+  "cover_image_url": sitePicture('624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Sexual Intimacy Issues | Koott",
@@ -102,7 +103,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+      "image": sitePicture('624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png'),
       "title": "Best online counselling for Sexual Intimacy Issues in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Improve sexual intimacy with expert online counselling. Talk to a therapist to build comfort, understanding, and a stronger connection.",

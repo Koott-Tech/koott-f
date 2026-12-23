@@ -1,12 +1,13 @@
 /** INTIMACY COUNSELLING — SEXUAL & INTIMACY. Served at /intimacy-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "intimacy-counselling",
   "hero_title": "Best Online Intimacy Counselling in Malayalam",
   "seo_title": "Intimacy Counselling in Kerala | Improve Connection & Confidence",
   "seo_description": "Struggling with intimacy? Get expert intimacy counselling in Kerala to improve connection, communication, and confidence. Book a session today.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_f27f43847cab4e39973f81adbf35f4ba~mv2.webp",
+  "cover_image_url": sitePicture('624142_f27f43847cab4e39973f81adbf35f4ba~mv2.webp'),
   "content": {
     "seo": {
       "title": "Intimacy Counselling in Kerala | Improve Connection & Confidence",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_f27f43847cab4e39973f81adbf35f4ba~mv2.webp",
+      "image": sitePicture('624142_f27f43847cab4e39973f81adbf35f4ba~mv2.webp'),
       "title": "Best Online Intimacy Counselling in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Are you struggling with Intimacy, connection, or emotional distance in your relationship? You are not alone. Get private online intimacy counselling from licensed Malayali therapists who truly understand you",

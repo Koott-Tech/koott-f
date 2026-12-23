@@ -14,6 +14,7 @@
  */
 
 import { SUPPORT_PHONE, whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export const KOOTT_STATIC_PAGES = {
   "selfhelp": {
@@ -24,7 +25,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Self-Help | Get Help from the Best Malayali Counsellors | Koott",
       "description": "Find SELF-HELP and expert support with our therapy guide. Connect with top Malayali counsellors for better mental health today!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -56,7 +57,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Koott for Business | Therapy for Employees | Psychometric Assessments",
       "description": "Improve the potential of your business with Koott's range of services. We offer customized therapy for employees and insightful psychometric assessments to enhance well-being and productivity in the workplace",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -100,7 +101,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "PSYCHOTHERAPY | Koott",
       "description": "Get expert Psychotherapy with a Malayali Psychologist who understands your culture. Improve your mental well-being and find the support you need today!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -363,7 +364,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Koott for Business | Therapy for Mother | Psychometric Assessments",
       "description": "Partner with Koott to offer holistic maternal care. We provide specialized mental health support during pregnancy and postpartum, helping clinics upgrade services and empower mothers with expert counseling, workshops, and personality assessments.",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -408,7 +409,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Psychology Internship in Kerala | Koott Mental Health",
       "description": "Join Koott’s hands-on psychology internship. Learn real therapy skills, explore case studies, and grow with expert guidance. Apply now to begin your journey.",
-      "image": "https://static.wixstatic.com/media/624142_47a89649c9cc46af90f9ca2937120e89~mv2.jpg"
+      "image": sitePicture('624142_47a89649c9cc46af90f9ca2937120e89~mv2.jpg')
     },
     "sections": [
       {
@@ -516,7 +517,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Best Malayali Psychologist for SEX-ED | Koott",
       "description": "Learn about sex education at Koott. Gain valuable insights and guidance to promote healthy relationships and well-being.",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -637,7 +638,7 @@ export const KOOTT_STATIC_PAGES = {
       "title": "Online Counselling Kerala | Koott | No. 1 Malayali Counselling",
       "description": "Don't struggle alone in Kerala. Get online therapy in Malayalam with Koott's #1 Malayali therapists. Start feeling better today!",
       "noindex": true,
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -898,7 +899,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Student Counselling in Malayalam | Special Student Discount | Koott",
       "description": "Affordable online counselling for students. Get support for exam stress, anxiety, academic pressure, career confusion, and student life challenges. Special student discount available at Koott.",
-      "image": "https://static.wixstatic.com/media/624142_8e86ef0b23ff4aada4621f329dd60453~mv2.jpg"
+      "image": sitePicture('624142_8e86ef0b23ff4aada4621f329dd60453~mv2.jpg')
     },
     "sections": [
       {
@@ -1290,7 +1291,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Best Malayali Psychologist for Trauma Counselling | Koott",
       "description": "Get help for Trauma Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-      "image": "https://static.wixstatic.com/media/624142_a98de533038445ef8167c165ac13f62e~mv2.png"
+      "image": sitePicture('624142_a98de533038445ef8167c165ac13f62e~mv2.png')
     },
     "sections": [
       {
@@ -1559,7 +1560,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "No1 Malayali Psychologists for Online Counselling Brampton! Koott",
       "description": "Connect with a India's top rated malayali psychologist for online counselling in Brampton. Get the best personilized metal health support from Koott's psychologist!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -1688,7 +1689,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Malayalam Online Counselling in Dubai, UAE | Koott",
       "description": "Get affordable Malayalam Online Counseling with Certified Malayali psychologists in Dubai, UAE. Get Personalized mental health support in Malayalam with Koott.",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -1951,7 +1952,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "No1 Malayali Psychologists for Online Counselling Canada | Koott",
       "description": "Connect with a India's best malayali psychologist for online counselling in Canada. Get the affordable personilized metal health support from Koott's psychologist!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -2078,7 +2079,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Malayalam Online Counselling in Abu Dhabi | Koott",
       "description": "Connect with a trusted malayali psychologist for malayalam online counselling. Get the affordable personilized metal health support from Koott!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -2214,7 +2215,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "No1 Malayalam Online Counselling in Sharjah, UAE | Koott",
       "description": "Find the best malayali psychologist for malayalam online counselling in Sharjah, UAE. Get the affordable personilized metal health support from Koott!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -2354,7 +2355,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Best Online Psychologist in Kochi | Koott",
       "description": "Find top online psychologists in Kozhikode with Koott! Affordable, expert Malayali therapy for your mental health. Begin your path to well-being today!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -2495,7 +2496,7 @@ export const KOOTT_STATIC_PAGES = {
       "title": "Malayali Therapist for Relationship Struggles | Koott",
       "description": "Get confidential therapy in Malayalam! Book your appointment with a Koott Malayali therapist today. Start healing, feel better. Koott.in",
       "noindex": true,
-      "image": "https://static.wixstatic.com/media/624142_a98de533038445ef8167c165ac13f62e~mv2.png"
+      "image": sitePicture('624142_a98de533038445ef8167c165ac13f62e~mv2.png')
     },
     "sections": [
       {
@@ -2810,7 +2811,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "No1 Malayali Psychologists for Online Counselling in UK! Koott",
       "description": "Connect with a experienced malayali psychologist for online counselling in Uk. Get the affordable personilized metal health support from Koott's experienced psychologist!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -2963,7 +2964,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "No 1 Online Counselling in Kerala | Malayali Psychologist",
       "description": "Koott is trusted online counseling platform in kerala, offering expert support from Malayali Psychologists from kerala with 80% client satisfaction and proven results.",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -3093,7 +3094,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Top Malayali Psychologists for Online Counseling in Bangalore | Koott",
       "description": "Get affordable online therapy with expert Malayali psychologists in Bangalore. Personalized counseling in Malayalam. Start your mental health journey today with Koott.",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -3212,7 +3213,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Kerala's Top Online Psychologist in Kochi | Koott",
       "description": "Find top online psychologists in Kochi with Koott! Affordable, expert Malayali therapy for your mental health and well-being. Get started today!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -3349,7 +3350,7 @@ export const KOOTT_STATIC_PAGES = {
       "title": "Koottukaari | Koott",
       "description": "",
       "noindex": true,
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -3860,7 +3861,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Top Malayali Psychologists for Online Counseling in Chennai | Koott",
       "description": "Get afforable online therapy with expert Malayali psychologists in Chennai Personalized counseling in Malayalam. Start your mental health journey today with Koott.",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -3978,7 +3979,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Malayali Psychologists for Online Counselling in US | Koott",
       "description": "Connect with a India's best malayali psychologist for online counselling in US. Get personilized metal health support from Koott's experienced psychologist!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -4138,7 +4139,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Best Online Psychologist in Trivandrum | Koott",
       "description": "Best online psychologists in Thiruvanandhapuram with Koott! Affordable Malayali therapy from certified professionals for your mental health and wellness counselling.",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -4237,7 +4238,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "No1 Malayali Psychologists for Online Counselling Toronto! Koott",
       "description": "Connect with a India's best malayali psychologist for online counselling in Toronto. Get the affordable personilized metal health support from Koott's psychologist!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {
@@ -4369,7 +4370,7 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Best Online Malayali Psychiatry | Koott",
       "description": "Find caring support with a Malayali Psychologist. Get help for chronic illness with Psychiatry and start your journey to better mental health today!",
-      "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
+      "image": sitePicture('624142_ea15ab4e7437403e9f749c71a2bc90a7~mv2.png')
     },
     "sections": [
       {

@@ -1,12 +1,13 @@
 /** PREMARITAL COUNSELING — RELATIONSHIP. Served at /pre-marital-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "pre-marital-counselling",
   "hero_title": "Best Malayali Psychologist for Pre-Marital Counselling Online",
   "seo_title": "Best Malayali Psychologist for Pre-marital Counselling | Koott",
   "seo_description": "Get help from a Malayali Psychologist for Pre-marital Counselling. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_bf180970c2c54dd6b759d6b2595c1592~mv2.webp",
+  "cover_image_url": sitePicture('624142_bf180970c2c54dd6b759d6b2595c1592~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Pre-marital Counselling | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_bf180970c2c54dd6b759d6b2595c1592~mv2.webp",
+      "image": sitePicture('624142_bf180970c2c54dd6b759d6b2595c1592~mv2.webp'),
       "title": "Best Malayali Psychologist for Pre-Marital Counselling Online",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Build a strong foundation for your future together with expert online pre-marital counselling. Connect with a licensed therapist to improve communication, align expectations, and start your journey with confidence.",

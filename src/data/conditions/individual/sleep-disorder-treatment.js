@@ -1,12 +1,13 @@
 /** SLEEP DISORDER — INDIVIDUAL. Served at /sleep-disorder-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "sleep-disorder-treatment",
   "hero_title": "Best online counselling for Sleep Disorder Treatment in Malayalam",
   "seo_title": "Malayali Psychologist for Sleep Disorder Treatment | Koott",
   "seo_description": "Get help for Sleep Disorder Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_a2a45c0f7e1c4d5183ee016c008f1d0d~mv2.webp",
+  "cover_image_url": sitePicture('624142_a2a45c0f7e1c4d5183ee016c008f1d0d~mv2.webp'),
   "content": {
     "seo": {
       "title": "Malayali Psychologist for Sleep Disorder Treatment | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_a2a45c0f7e1c4d5183ee016c008f1d0d~mv2.webp",
+      "image": sitePicture('624142_a2a45c0f7e1c4d5183ee016c008f1d0d~mv2.webp'),
       "title": "Best online counselling for Sleep Disorder Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online sleep disorder counselling for Malayalees around the world. Talk to a licensed therapist who understands your sleep struggles, routines, and daily challenges.",

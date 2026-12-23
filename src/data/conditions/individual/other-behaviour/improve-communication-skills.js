@@ -1,12 +1,13 @@
 /** IMPROVING COMMUNICATION SKILL — INDIVIDUAL > OTHER BEHAVIOUR. Served at /improve-communication-skills. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "improve-communication-skills",
   "hero_title": "Best online counselling in Malayalam for Improving Communication Skills",
   "seo_title": "Malayali Psychologist to Improve Communication Skill | Koott",
   "seo_description": "Get help for improve communication skills with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+  "cover_image_url": sitePicture('624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png'),
   "content": {
     "seo": {
       "title": "Malayali Psychologist to Improve Communication Skill | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+      "image": sitePicture('624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png'),
       "title": "Best online counselling in Malayalam for Improving Communication Skills",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Improve your communication skills with expert online counselling. Work with a licensed therapist to express yourself clearly, build confidence, and connect better in your personal and professional life.",

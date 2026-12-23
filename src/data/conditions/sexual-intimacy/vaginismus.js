@@ -1,12 +1,13 @@
 /** VAGINISMUS — SEXUAL & INTIMACY. Served at /vaginismus. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "vaginismus",
   "hero_title": "Best Online Counseling for Vaginismus Treatment in Malayalam",
   "seo_title": "Vaginismus Treatment Online in Kerala | Safe & Confidential Therapy",
   "seo_description": "Struggling with vaginismus? Get safe, confidential online therapy in Kerala. Reduce pain, ease anxiety, and feel comfortable with intimacy again. ",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_cb1d499b25a14570847538dbd043acc7~mv2.webp",
+  "cover_image_url": sitePicture('624142_cb1d499b25a14570847538dbd043acc7~mv2.webp'),
   "content": {
     "seo": {
       "title": "Vaginismus Treatment Online in Kerala | Safe & Confidential Therapy",
@@ -92,7 +93,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_cb1d499b25a14570847538dbd043acc7~mv2.webp",
+      "image": sitePicture('624142_cb1d499b25a14570847538dbd043acc7~mv2.webp'),
       "title": "Best Online Counseling for Vaginismus Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online counseling for vaginismus treatment, specially designed for Malayalees around the world. Talk to a therapists who understand your manassu, relationship struggles, and cultural realities, wherever you are, in a safe, private space.",

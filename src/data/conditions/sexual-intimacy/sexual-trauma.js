@@ -1,12 +1,13 @@
 /** SEXUAL TRAUMA & HEALING — SEXUAL & INTIMACY. Served at /sexual-trauma. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "sexual-trauma",
   "hero_title": "Best Online Sexual Trauma & Healing Counseling in Malayalam",
   "seo_title": "Sexual Trauma Counselling Kerala | Safe & Private Support",
   "seo_description": "Struggling after sexual trauma or abuse? Talk to experienced Malayali psychologists at Koott. Private, supportive online counselling in Malayalam.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_d1ab38e97c65431c9dc08e03cce704aa~mv2.webp",
+  "cover_image_url": sitePicture('624142_d1ab38e97c65431c9dc08e03cce704aa~mv2.webp'),
   "content": {
     "seo": {
       "title": "Sexual Trauma Counselling Kerala | Safe & Private Support",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_d1ab38e97c65431c9dc08e03cce704aa~mv2.webp",
+      "image": sitePicture('624142_d1ab38e97c65431c9dc08e03cce704aa~mv2.webp'),
       "title": "Best Online Sexual Trauma & Healing Counseling in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online counseling for Sexual Trauma & Healing for Malayalees around the world. Talk to a licensed therapist who understands your emotions and can provide support, guidance, and safety.",

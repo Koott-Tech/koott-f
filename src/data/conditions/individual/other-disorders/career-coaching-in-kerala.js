@@ -1,12 +1,13 @@
 /** CAREER COACH — INDIVIDUAL > OTHER DISORDERS. Served at /career-coaching-in-kerala. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "career-coaching-in-kerala",
   "hero_title": "Best online counselling for Career Coaching in Malayalam",
   "seo_title": "Malayali Psychologist for Career Coaching | Koott",
   "seo_description": "Feeling Lost in Your Career? Reach your career goals with a Malayali psychologist who understands your background. Grow in your career with Koott",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+  "cover_image_url": sitePicture('624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png'),
   "content": {
     "seo": {
       "title": "Malayali Psychologist for Career Coaching | Koott",
@@ -72,7 +73,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png",
+      "image": sitePicture('624142_2e5a6f5c7a12459c95a835521dc7094a~mv2.png'),
       "title": "Best online counselling for Career Coaching in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Make confident career decisions with expert guidance. Work with a professional to gain clarity, explore opportunities, and build a career path that aligns with your strengths and long-term goals.",

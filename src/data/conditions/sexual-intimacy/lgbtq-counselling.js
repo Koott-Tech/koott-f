@@ -1,12 +1,13 @@
 /** LGBTQ+ COUNSELLING — SEXUAL & INTIMACY. Served at /lgbtq-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "lgbtq-counselling",
   "hero_title": "Best online counselling for LGBTQIA+ in Malayalam",
   "seo_title": "Best Malayali Psychologist for LGBTQ+ Counselling | Koott",
   "seo_description": "Get help for LGBTQ+ Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_c70c50329bdd413f92ca09c3001b0be8~mv2.webp",
+  "cover_image_url": sitePicture('624142_c70c50329bdd413f92ca09c3001b0be8~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for LGBTQ+ Counselling | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_c70c50329bdd413f92ca09c3001b0be8~mv2.webp",
+      "image": sitePicture('624142_c70c50329bdd413f92ca09c3001b0be8~mv2.webp'),
       "title": "Best online counselling for LGBTQIA+ in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Get supportive and inclusive LGBTQIA+ counselling online. Talk to a licensed therapist who understands your experiences and helps you feel safe, accepted, and confident in your journey.",

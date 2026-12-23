@@ -1,12 +1,13 @@
 /** CHRONIC ILLNESS — INDIVIDUAL > OTHER CRISIS. Served at /chronic-illness-counseling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "chronic-illness-counseling",
   "hero_title": "Best online counselling for Chronic Illness Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Chronic Illness Counseling | Koott",
   "seo_description": "Get help for Chronic Illness Counseling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_8734b108e27d4d399551248472f53b4f~mv2.webp",
+  "cover_image_url": sitePicture('624142_8734b108e27d4d399551248472f53b4f~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Chronic Illness Counseling | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_8734b108e27d4d399551248472f53b4f~mv2.webp",
+      "image": sitePicture('624142_8734b108e27d4d399551248472f53b4f~mv2.webp'),
       "title": "Best online counselling for Chronic Illness Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online counselling for chronic illness for Malayalees around the world. Talk to a licensed therapist who understands your health challenges, emotions, and daily struggles.",

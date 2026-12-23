@@ -1,12 +1,13 @@
 /** BURNOUT RECOVERY — INDIVIDUAL. Served at /burnout-recovery. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "burnout-recovery",
   "hero_title": "Best online counselling for Burnout Recovery Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Burnout Recovery | Koott",
   "seo_description": "Get help for Burnout Recovery with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_2806701b779040a187b56aa539ea9bc4~mv2.webp",
+  "cover_image_url": sitePicture('624142_2806701b779040a187b56aa539ea9bc4~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Burnout Recovery | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_2806701b779040a187b56aa539ea9bc4~mv2.webp",
+      "image": sitePicture('624142_2806701b779040a187b56aa539ea9bc4~mv2.webp'),
       "title": "Best online counselling for Burnout Recovery Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Recover from burnout with expert online counselling. Talk to a licensed therapist to manage stress, regain energy, and restore balance in your daily life.",

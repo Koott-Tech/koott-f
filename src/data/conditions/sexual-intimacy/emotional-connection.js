@@ -1,12 +1,13 @@
 /** EMOTIONAL CONNECTION — SEXUAL & INTIMACY. Served at /emotional-connection. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "emotional-connection",
   "hero_title": "Best Online Counselling for Emotional connection in Malayalam",
   "seo_title": "Emotional Connection Therapy in Kerala | Improve Relationship Bond",
   "seo_description": "Struggling with emotional connection? Get expert online therapy in Kerala to improve communication, build closeness, and strengthen your relationship. Start today.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_d195dac51c794458803e022b2e1f43e0~mv2.webp",
+  "cover_image_url": sitePicture('624142_d195dac51c794458803e022b2e1f43e0~mv2.webp'),
   "content": {
     "seo": {
       "title": "Emotional Connection Therapy in Kerala | Improve Relationship Bond",
@@ -92,7 +93,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_d195dac51c794458803e022b2e1f43e0~mv2.webp",
+      "image": sitePicture('624142_d195dac51c794458803e022b2e1f43e0~mv2.webp'),
       "title": "Best Online Counselling for Emotional connection in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online counseling for Emotional connection for Malayalees around the world. Talk to licensed therapists who understand your manassu, relationship struggles, and cultural realities—wherever you are in the world.",

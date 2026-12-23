@@ -1,12 +1,13 @@
 /** SUICIDAL TENDENCIES — INDIVIDUAL > OTHER CRISIS. Served at /counselling-for-suicidal-tendencies. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "counselling-for-suicidal-tendencies",
   "hero_title": "Best online counselling for Suicidal Tendencies Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Counseling Suicidal Tendencies | Koott",
   "seo_description": "Get help for Counseling Suicidal Tendencies  with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_0f19011b17ab4674abfe9c8cafdf7f4b~mv2.webp",
+  "cover_image_url": sitePicture('624142_0f19011b17ab4674abfe9c8cafdf7f4b~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Counseling Suicidal Tendencies | Koott",
@@ -82,7 +83,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_0f19011b17ab4674abfe9c8cafdf7f4b~mv2.webp",
+      "image": sitePicture('624142_0f19011b17ab4674abfe9c8cafdf7f4b~mv2.webp'),
       "title": "Best online counselling for Suicidal Tendencies Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online counselling for suicidal thoughts and tendencies for Malayalees around the world. Talk to a licensed therapist who understands your emotions and can provide support, guidance, and safety.",

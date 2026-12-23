@@ -1,12 +1,13 @@
 /** AUTISTIC SPECTRUM — INDIVIDUAL > OTHER DISORDERS. Served at /autistic-spectrum-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "autistic-spectrum-treatment",
   "hero_title": "Best online counselling for Autism Spectrum Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Autistic Spectrum | Koott",
   "seo_description": "Get help from a Malayali Psychologist for Autistic Spectrum. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_ef9331d8692842b4844b51c060eca8cd~mv2.webp",
+  "cover_image_url": sitePicture('624142_ef9331d8692842b4844b51c060eca8cd~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Autistic Spectrum | Koott",
@@ -87,7 +88,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_ef9331d8692842b4844b51c060eca8cd~mv2.webp",
+      "image": sitePicture('624142_ef9331d8692842b4844b51c060eca8cd~mv2.webp'),
       "title": "Best online counselling for Autism Spectrum Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online autism support for Malayalees around the world. Talk to a licensed therapist who understands your language, culture, and unique experiences.",

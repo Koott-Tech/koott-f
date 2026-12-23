@@ -1,12 +1,13 @@
 /** PHOBIAS — INDIVIDUAL > OTHER BEHAVIOUR. Served at /phobias-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "phobias-counselling",
   "hero_title": "Best online counselling for Phobia Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Phobias Counselling | Koott",
   "seo_description": "Struggling with intense fear, anxiety, or avoidance due to phobias? Talk to experienced Malayali psychologists at Koott. Private online support in Malayalam.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_dc5ab1e871434caeb62b6038db506129~mv2.webp",
+  "cover_image_url": sitePicture('624142_dc5ab1e871434caeb62b6038db506129~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Phobias Counselling | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_dc5ab1e871434caeb62b6038db506129~mv2.webp",
+      "image": sitePicture('624142_dc5ab1e871434caeb62b6038db506129~mv2.webp'),
       "title": "Best online counselling for Phobia Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online phobia counselling for Malayalees around the world. Talk to a licensed therapist who understands your fears, triggers, and everyday challenges.",

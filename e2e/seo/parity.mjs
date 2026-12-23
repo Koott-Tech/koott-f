@@ -103,6 +103,20 @@ export function extractParity(html) {
   };
 }
 
+/**
+ * A fixture entry with the Wix address of each share picture we have a copy of as our copy's path
+ * (story 8.3): live's record stays as it was read, and the page must name the copy.
+ * @param {object} want  the fixture entry
+ * @param {Record<string, { path: string }>} pictures  src/data/ownPictures.json
+ */
+export function withOwnPictures(want, pictures) {
+  const own = (group) => {
+    const name = group?.image?.match(/^https:\/\/static\.wixstatic\.com\/media\/([^/?#]+)$/)?.[1].replace(/%7E/gi, '~');
+    return pictures[name] ? { ...group, image: pictures[name].path } : group;
+  };
+  return { ...want, og: own(want.og), twitter: own(want.twitter) };
+}
+
 const norm = (s) => (s == null ? '' : String(s).replace(/\s+/g, ' ').trim());
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 

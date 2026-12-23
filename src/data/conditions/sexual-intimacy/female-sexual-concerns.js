@@ -1,12 +1,13 @@
 /** FEMALE SEXUAL CONCERNS — SEXUAL & INTIMACY. Served at /female-sexual-concerns. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "female-sexual-concerns",
   "hero_title": "Best Online Counseling for Female Sexual Concerns in Malayalam",
   "seo_title": "Female Sexual Concerns Counselling in Kerala | Improve Comfort & Confidence",
   "seo_description": "Struggling with female sexual concerns? Get expert counselling in Kerala to improve comfort, confidence, and intimacy. Book your session today.",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_34ce385f92ed48479e21fd5c4c216b8f~mv2.webp",
+  "cover_image_url": sitePicture('624142_34ce385f92ed48479e21fd5c4c216b8f~mv2.webp'),
   "content": {
     "seo": {
       "title": "Female Sexual Concerns Counselling in Kerala | Improve Comfort & Confidence",
@@ -92,7 +93,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_34ce385f92ed48479e21fd5c4c216b8f~mv2.webp",
+      "image": sitePicture('624142_34ce385f92ed48479e21fd5c4c216b8f~mv2.webp'),
       "title": "Best Online Counseling for Female Sexual Concerns in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Access safe, confidential online counseling for female sexual concerns with a licensed therapist who understands your emotions and helps you feel comfortable, heard, and supported.",

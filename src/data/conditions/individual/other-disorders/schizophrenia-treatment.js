@@ -1,12 +1,13 @@
 /** SCHIZOPHRENIA — INDIVIDUAL > OTHER DISORDERS. Served at /schizophrenia-treatment. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "schizophrenia-treatment",
   "hero_title": "Online Counselling for Schizophrenia Treatment in Malayalam",
   "seo_title": "Best Malayali Psychologist for Schizophrenia Treatment | Koott",
   "seo_description": "Get help for Schizophrenia Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_96b46c3f539a4d94a7341a5ae6c5e346~mv2.webp",
+  "cover_image_url": sitePicture('624142_96b46c3f539a4d94a7341a5ae6c5e346~mv2.webp'),
   "content": {
     "seo": {
       "title": "Best Malayali Psychologist for Schizophrenia Treatment | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_96b46c3f539a4d94a7341a5ae6c5e346~mv2.webp",
+      "image": sitePicture('624142_96b46c3f539a4d94a7341a5ae6c5e346~mv2.webp'),
       "title": "Online Counselling for Schizophrenia Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online schizophrenia counselling for Malayalees around the world. Talk to a licensed therapist who understands your experiences, thoughts, and emotional challenges.",

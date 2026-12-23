@@ -1,12 +1,13 @@
 /** GRIEF — INDIVIDUAL. Served at /grief-counselling. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "grief-counselling",
   "hero_title": "Best online counselling for Loss & Grief in Malayalam",
   "seo_title": "Malayali Psychologist for Grief Counselling Kerala | Koott",
   "seo_description": "Get help for Counselling for Loss & Grief Counselling with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_08b66d278154408aae868335693f821e~mv2.webp",
+  "cover_image_url": sitePicture('624142_08b66d278154408aae868335693f821e~mv2.webp'),
   "content": {
     "seo": {
       "title": "Malayali Psychologist for Grief Counselling Kerala | Koott",
@@ -77,7 +78,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_08b66d278154408aae868335693f821e~mv2.webp",
+      "image": sitePicture('624142_08b66d278154408aae868335693f821e~mv2.webp'),
       "title": "Best online counselling for Loss & Grief in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Online grief counselling for Malayalees around the world. Talk to a licensed therapist who understands your loss, emotions, and healing journey.",

@@ -1,12 +1,13 @@
 /** BEHAVIORAL HEALTH — INDIVIDUAL > OTHER BEHAVIOUR. Served at /behavioral-health-therapist. */
 import { whatsappUrl } from '@/lib/contact';
+import { sitePicture } from '@/lib/sitePictures';
 
 export default {
   "slug": "behavioral-health-therapist",
   "hero_title": "Best online counselling for Behavioral Health Treatment in Malayalam",
   "seo_title": "Online Psychologist for Behavioral Health Counseling | Koott",
   "seo_description": "Get help for Behavioral Health Counseling  with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!",
-  "cover_image_url": "https://static.wixstatic.com/media/624142_6755321ead624cdf80975371b3f31b4c~mv2.webp",
+  "cover_image_url": sitePicture('624142_6755321ead624cdf80975371b3f31b4c~mv2.webp'),
   "content": {
     "seo": {
       "title": "Online Psychologist for Behavioral Health Counseling | Koott",
@@ -87,7 +88,7 @@ export default {
       }
     ],
     "hero": {
-      "image": "https://static.wixstatic.com/media/624142_6755321ead624cdf80975371b3f31b4c~mv2.webp",
+      "image": sitePicture('624142_6755321ead624cdf80975371b3f31b4c~mv2.webp'),
       "title": "Best online counselling for Behavioral Health Treatment in Malayalam",
       "eyebrow": "⚡️Trusted by millions of Malayalees worldwide.",
       "subtitle": "Connect with experienced behavioral health therapists online. Get support to understand your thoughts, emotions, and build healthier life patterns.",
