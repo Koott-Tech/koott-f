@@ -437,12 +437,15 @@ describe('with a receipt', () => {
     ['an empty answer', () => Promise.resolve(null)],
   ])('%s to the email: not known whether it went out, there and after closing', async (_, reply) => {
     financeApi.sendReceiptEmail.mockImplementationOnce(reply);
+    jest.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
     const u = await open(user());
     await openReceipt(u);
     await u.click(send());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('The payout is marked as paid. It is not known whether the receipt went out. Check with the therapist before you send it again.');
     expect(alert).not.toHaveTextContent(/not sent/);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('still to be sent');
+    expect(Element.prototype.scrollIntoView.mock.contexts).toEqual([alert]); // it is below the fold on a phone
     await u.click(screen.getAllByRole('button', { name: 'Close' }).at(-1));
     await waitFor(gone);
     expect(screen.getByRole('alert')).toHaveTextContent(`It is not known whether its receipt, no. ${marks()[0].receipt_no}, went out.`);

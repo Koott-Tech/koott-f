@@ -99,6 +99,10 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
   // Neither Receipts nor the Completed tab can fill a receipt from sessions already paid.
   const byHand = data ? `To send one, use Finance → Receipts with receipt no. ${data.receiptNo} and enter its rows by hand: sessions already paid are not filled in there, but the Completed tab lists them.` : '';
 
+  // It is under a long receipt on a phone: brought into view, once, when it arrives.
+  const errorRef = useRef(null);
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: 'nearest' }); }, [error]);
+
   const confirm = async () => {
     if (!data || !emailOk || sendingRef.current || (mismatch && !paid)) return;
     sendingRef.current = true;
@@ -166,7 +170,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
       aria-label="Payout receipt preview"
       className="max-h-[94vh]"
     >
-      <ModalHeader title="Payout receipt" description={paid ? 'The payout is marked as paid. Only the receipt is still to be sent.' : 'Check the numbers. Nothing is sent or marked as paid until you confirm.'} />
+      <ModalHeader title="Payout receipt" description={paid ? `The payout is marked as paid.${maybeSent ? '' : ' Only the receipt is still to be sent.'}` : 'Check the numbers. Nothing is sent or marked as paid until you confirm.'} />
       <ModalBody>
         <div className="grid grid-cols-1 gap-5 py-2 lg:grid-cols-2 [&>*]:min-w-0">
           {!data && !error && (
@@ -224,7 +228,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
               </div>
             </div>
           )}
-          {error && <div className="rounded-lg bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground lg:col-span-2" role="alert">{error}</div>}
+          {error && <div ref={errorRef} className="rounded-lg bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground lg:col-span-2" role="alert">{error}</div>}
         </div>
       </ModalBody>
       <ModalFooter>
