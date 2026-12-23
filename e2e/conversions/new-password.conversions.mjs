@@ -46,7 +46,7 @@ for (const c of CASES) {
     await page.addInitScript(({ at, seen }) => {
       Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
       Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined });
-      localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v1', at }));
+      localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v2', at }));
       localStorage.setItem('koott.admin.whatsNew.intro', seen);
     }, { at: FIXED_NOW_MS, seen: WHATS_NEW_VERSION });
     const picture = async (name) => {

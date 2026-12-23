@@ -172,7 +172,7 @@ test('Google\'s answer reaches koott-b and nobody else: no referrer, no analytic
     Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
     Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined });
     Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' });
-    localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v1', at: now }));
+    localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v2', at: now }));
   }, FIXED_NOW_MS);
   // As assessments-private does: Playwright loses the keepalive request behind this 308.
   await context.route(/\/posthog\/e\/(\?|$)/, (route) => route.continue({ url: route.request().url().replace('/posthog/e/', '/posthog/e') }));

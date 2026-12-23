@@ -37,7 +37,7 @@ for (const slowStyles of [false, true]) {
     await page.addInitScript((at) => {
       Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
       Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined });
-      localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v1', at }));
+      localStorage.setItem('koott_consent', JSON.stringify({ analytics: true, advertising: true, version: 'v2', at }));
       // Every address the site itself asks the browser to remember.
       window.__addresses = [];
       for (const how of ['pushState', 'replaceState']) {
