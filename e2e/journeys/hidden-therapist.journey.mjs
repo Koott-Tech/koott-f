@@ -1,7 +1,7 @@
 // Clients of a therapist koott.in no longer shows (story 2.4), at a phone's width and a
-// computer's, on the production build with the mock backend (koott-b 59a37e1's answers,
+// computer's, on the production build with the mock backend (koott-b cf1db68's answers,
 // fixtures/ownTherapists.mjs). Devika Raman is hidden and still working; Nikhil Das is
-// hidden and switched off; Arjun Varma is shown but switched off (the `arjunOff` switch).
+// hidden and switched off; Leena Mathew is hidden and has a stored address; Arjun Varma is shown but switched off (the `arjunOff` switch).
 // Everyone is made up.
 //
 //   paid        My Packages → Book a session, Home's Quick rebook, and moving a session:
@@ -9,6 +9,8 @@
 //   new         Book a follow-up, Continue booking and an old link: koott-b's sentence, with
 //               another therapist or the team; nothing goes to payment
 //   the others  signed out, or another client: the 404 of an unknown name, byte for byte
+//   kept pages  nobody's query is left in them for the next visitor
+//   no answer   koott-b fails or hangs: 503 with Try again, never a 404
 //   cards       no Book now, price or next time for someone shown but switched off
 
 import { expect, test } from '@playwright/test';
@@ -17,7 +19,7 @@ import { MOCK_ORIGIN } from '../support/mock/api.mjs';
 import { E2E_REVALIDATE_SECRET } from '../support/mock/env.mjs';
 import { LOGIN_CODE, LOGIN_PHONE } from '../support/mock/fixtures/auth.mjs';
 import { CLIENT_USER, SINGLE_UPCOMING } from '../support/mock/fixtures/client.mjs';
-import { followUpFromPackage, heldPackage } from '../support/mock/fixtures/ownTherapists.mjs';
+import { FAILS, HANGS, followUpFromPackage, heldPackage } from '../support/mock/fixtures/ownTherapists.mjs';
 import {
   HIDDEN_THERAPISTS, NOT_BOOKABLE, NO_LONGER_PACKAGE, SWITCHED_OFF, THERAPIST, THERAPISTS, slugOf,
 } from '../support/mock/fixtures/therapists.mjs';
@@ -25,10 +27,11 @@ import { SESSION_COOKIE, sessionToken } from '../support/mock/session.mjs';
 import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
-const [DEVIKA, NIKHIL] = HIDDEN_THERAPISTS;
+const [DEVIKA, NIKHIL, LEENA] = HIDDEN_THERAPISTS;
 const BOOK = `/book/${slugOf(DEVIKA)}`;
 const PROFILE = `/service-page/${slugOf(DEVIKA)}`;
 const PACK = 'c0ffee00-2424-4a1b-9c08-0000000000a1';
+const PACK_OLD = 'c0ffee00-2424-4a1b-9c08-0000000000a3';
 const PACK_OFF = 'c0ffee00-2424-4a1b-9c08-0000000000a2';
 const LIST = '/book-malayali-psychologists';
 const WHATSAPP = /^https:\/\/wa\.me\/918606040400\?text=/;
@@ -116,6 +119,21 @@ for (const size of SIZES) {
         await page.goto('/');
         await expect(page.locator('[data-therapist-card]').first()).toBeVisible();
         await expect(page.getByRole('dialog', { name: /Book your next session/ })).toHaveCount(0);
+      });
+
+      await test.step('a package copied from the old system, by the stored address, to the end', async () => {
+        const before = booked(api).length;
+        api.state.heldPackages = [heldPackage(LEENA, PACK_OLD, { copied: true })];
+        await page.goto('/profile/packages');
+        await page.locator('[data-package-card]').filter({ hasText: 'Leena Mathew' }).getByRole('link', { name: 'Book a session' }).click();
+        await expect(page).toHaveURL((u) => u.pathname === `/book/${LEENA.slug}` && u.searchParams.get('package') === PACK_OLD);
+        await page.getByRole('group', { name: 'Free start times' }).getByRole('button', { name: '3:00 PM' }).click();
+        await expect(page.getByText('Session 4 of 6')).toBeVisible();
+        await noPrice(page, 'Review of an old package');
+        await page.getByRole('button', { name: 'Confirm booking' }).click();
+        await expect(page.getByRole('heading', { name: 'Session booked' })).toBeVisible();
+        expect(booked(api).slice(before).map((r) => r.body.package_id)).toEqual([PACK_OLD]);
+        api.state.heldPackages = [heldPackage(DEVIKA, PACK)];
       });
 
       await test.step('a session with her is moved, with no price', async () => {
@@ -257,6 +275,7 @@ test('signed out, or another client: a hidden name is answered exactly as an unk
           const label = `${name}: /${page}/${slugOf(person)}`;
           const unknown = 'nobody-atall'.padEnd(slugOf(person).length, 'x').slice(0, slugOf(person).length);
           await read(who, `/${page}/${unknown}`); // both answered once before, so both are kept or neither
+          await read(who, `/${page}/${slugOf(person)}`);
           await read(who, `/${page}/${slugOf(person)}?package=${PACK}&resume=1`); // as their client's own link: none of it stays
           const a = await read(who, `/${page}/${unknown}`);
           const b = await read(who, `/${page}/${slugOf(person)}`);
@@ -282,6 +301,50 @@ test('signed out, or another client: a hidden name is answered exactly as an unk
     await own.dispose();
   } finally {
     await stranger.dispose();
+  }
+});
+
+test('nobody\'s query stays in a page kept for everyone, nor in its 404', async ({ page, request, baseURL }) => {
+  const query = `?package=${PACK}&resume=1`;
+  const paths = [BOOK, PROFILE, '/book/nobody-atall', `/book/${slugOf(THERAPIST)}`, `/service-page/${slugOf(THERAPIST)}`];
+  for (const path of paths) await request.get(path);
+  // The kept copies are old: the next visit draws them again.
+  const r = await request.post('/api/revalidate', { headers: { 'x-revalidate-secret': E2E_REVALIDATE_SECRET }, data: { tags: ['therapists'] } });
+  expect(r.status()).toBe(200);
+  for (const path of paths) {
+    const own = await request.get(`${path}${query}`);
+    expect(own.headers()['cache-control'], path).toContain('no-store');
+    expect(own.headers()['x-nextjs-cache'], `${path}: not the kept page`).toBeUndefined();
+    for (let i = 0; i < 2; i += 1) expect(await (await request.get(path)).text(), path).not.toContain(PACK);
+  }
+  // The address keeps its query in the browser, and the booking reads it there.
+  await startJourney(page, { baseURL, signedIn: true });
+  const errors = watchErrors(page);
+  await page.goto(`/book/${slugOf(THERAPIST)}?type=individual&step=date`);
+  await expect(page.getByRole('heading', { name: 'Select slot' })).toBeVisible();
+  await expect(page).toHaveURL((u) => u.search === '?type=individual&step=date');
+  await page.goto(`/service-page/${slugOf(THERAPIST)}?utm_source=x`);
+  await expect(page.getByRole('heading', { level: 1, name: THERAPIST.name })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('koott-b cannot say whose they are: 503 with Try again on the same address, never a 404', async ({ page, baseURL }) => {
+  await startJourney(page, { baseURL, signedIn: true });
+  for (const [name, where] of [[FAILS, 'book'], [HANGS, 'service-page']]) {
+    const address = `/${where}/${name}?package=${PACK}`;
+    const res = await page.goto(address);
+    expect(res.status()).toBe(503);
+    expect(res.headers()['cache-control']).toBe('private, no-store');
+    await expect(page.getByRole('heading', { name: 'Something went wrong on our side. Please try again in a moment.' })).toBeVisible();
+    expect(await page.content()).not.toContain(PACK);
+    const again = page.waitForResponse((r) => r.url() === `${baseURL}${address}`);
+    await page.getByRole('link', { name: 'Try again' }).click();
+    expect((await again).status()).toBe(503);
+  }
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.goto(`/book/${FAILS}`);
+    await scanScreen(page, `koott-b could not say @${size.width}`);
   }
 });
 

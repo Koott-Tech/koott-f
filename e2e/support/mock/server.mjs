@@ -13,6 +13,7 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { MOCK_PORT, createMockApi } from './api.mjs';
 import { SIGNED_FILE_PNG, SIGNED_PATH } from './fixtures/files.mjs';
+import { NEVER } from './fixtures/ownTherapists.mjs';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -55,6 +56,7 @@ export function startMockServer({ port = MOCK_PORT, host = '127.0.0.1', log = tr
       }
       const out = api.handle({ method: req.method, url: req.url, body, headers: req.headers });
       if (out.status === 0) { req.socket.destroy(); return; }
+      if (out.status === NEVER) return; // koott-b hangs: the caller gives up by itself
       if (log && out.status === 404) process.stderr.write(`[mock-backend] 404 ${req.method} ${req.url}\n`);
       res.writeHead(out.status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...(out.headers || {}) });
       // A file (a receipt's PDF, story 5.1) goes as its bytes; its own Content-Type wins above.

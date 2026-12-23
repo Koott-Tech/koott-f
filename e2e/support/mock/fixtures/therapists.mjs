@@ -120,7 +120,8 @@ export const THERAPISTS = [
 /**
  * People koott-b hides from the public site (story 2.4, psychologists.shown_on_site false), so
  * in no public answer. Their ids answer only their own clients (fixtures/ownTherapists.mjs).
- * The first is working; the second is switched off too (is_active false).
+ * The first is working; the second is switched off too (is_active false); the third is working
+ * and has a stored address that is not their name.
  */
 export const HIDDEN_THERAPISTS = [
   mk({
@@ -147,6 +148,19 @@ export const HIDDEN_THERAPISTS = [
     area_of_expertise: ['stress-burnout'],
     description: 'Practical help with work stress.',
     is_active: false,
+  }),
+  mk({
+    id: 'a3f1c2d4-1111-4a6b-9c01-000000000009',
+    first_name: 'Leena',
+    last_name: 'Mathew',
+    slug: 'dr-leena-mathew',
+    designation: 'Clinical Psychologist',
+    experience_years: 11,
+    cover_image_url: '/avatars/kianna-vaccaro.webp',
+    price: 1500,
+    display_order: 9,
+    area_of_expertise: ['depression'],
+    description: 'Careful, unhurried work with low mood.',
   }),
 ];
 export const hiddenById = (id) => HIDDEN_THERAPISTS.find((t) => t.id === id) || null;
