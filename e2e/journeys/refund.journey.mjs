@@ -5,7 +5,9 @@
 // Cancel this session → Yes, cancel → the refund is now at the top of Refunds, and
 // its details open.
 //
-// Thu 17 Dec, 6:00 PM IST is nine days after the fixtures' "now".
+// Thu 17 Dec, 6:00 PM IST is nine days after the fixtures' "now". The fixtures' session
+// belongs to a pack; this journey makes it a single one, because one session of a pack is
+// refunded only once staff say so (story 5.8; the second test).
 
 import { expect, test } from '@playwright/test';
 import { SESSION_ID, SINGLE_UPCOMING } from '../support/mock/fixtures/client.mjs';
@@ -16,6 +18,7 @@ const CANCELLED_ID = 'c81f2a90-3333-4c2d-9e03-000000000002';
 
 test('request a refund and see it listed', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL, signedIn: true });
+  api.state.sessionChanges = { [CANCELLED_ID]: { package_id: null, package_group_id: null } };
   const card = (text) => page.getByRole('article').filter({ hasText: text });
 
   await test.step('Refunds lists the two earlier refunds', async () => {
@@ -100,6 +103,28 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
 
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
+});
+
+test('one session of a pack: cancelled at once, and no refund is promised or listed', async ({ page, baseURL }) => {
+  const { api } = await startJourney(page, { baseURL, signedIn: true });
+  const sheet = page.getByRole('dialog');
+  const rule = 'This session is part of a pack, so our team decides on the refund.'; // lib/policy PACK_REFUND_RULE
+
+  await page.goto(`/profile/sessions/${CANCELLED_ID}`);
+  await page.getByRole('button', { name: 'Reschedule or cancel' }).click();
+  await sheet.getByRole('button', { name: 'Cancel this session' }).click();
+  await expect(sheet).toContainText(`It is cancelled at once. ${rule}`);
+  await sheet.getByRole('button', { name: 'Cancel this session' }).click();
+  await expect(sheet).toContainText(`It is cancelled now. ${rule}`);
+  await scanScreen(page, 'Cancel sheet · pack', { include: '[role="dialog"]' });
+  await sheet.getByRole('button', { name: 'Yes, cancel' }).click();
+  await expect(sheet.getByRole('status')).toHaveText('Your session is cancelled.');
+  await expect(sheet).not.toContainText(/refunded|working days/);
+
+  await page.goto('/profile/refunds');
+  await expect(page.getByRole('article').filter({ hasText: 'E4B5C628' })).toBeVisible();
+  await expect(page.getByRole('article').filter({ hasText: 'C81F2A90' })).toHaveCount(0);
+  expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
 });
 
 // Story 3.8: Payments on shared parts. What was paid, with its badge; a refund on its

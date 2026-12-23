@@ -325,8 +325,9 @@ const refundIdFor = (n) => `f2b8c1d3-5555-4e4f-a005-${String(100 + n).padStart(1
 /**
  * PUT /clients/sessions/:id/cancel — 24 h or more before the session: cancelled at
  * once and refunded automatically (koott-b clientController.cancelSession). The
- * session turns cancelled and its refund heads the refunds list. `now` is the
- * browser's clock (the journeys fix it at FIXED_NOW).
+ * session turns cancelled and its refund heads the refunds list. One session of a pack
+ * is cancelled without a refund: staff decide on it, and the client sees none until then
+ * (story 5.8). `now` is the browser's clock (the journeys fix it at FIXED_NOW).
  */
 export function cancelSession(ctx, now = FIXED_NOW_MS) {
   const s = sessionById(ctx.params.id, ctx.state);
@@ -335,7 +336,10 @@ export function cancelSession(ctx, now = FIXED_NOW_MS) {
   const hoursLeft = (startMs(s) - now) / 3_600_000;
   if (hoursLeft < CHANGE_HOURS) return within24h(ctx, 'cancel', hoursLeft);
   const at = new Date(now).toISOString();
-  ctx.state.sessionChanges = { ...(ctx.state.sessionChanges || {}), [s.id]: { status: 'canceled', updated_at: at } }; // cancelSessionCore writes 'canceled'
+  patchSession(ctx, s.id, { status: 'canceled', updated_at: at }); // cancelSessionCore writes 'canceled'
+  if (s.package_id || s.package_group_id) {
+    return ctx.raw(200, { success: true, message: 'Your session is cancelled.', data: { outcome: 'cancelled', refund: null, sessionId: s.id } });
+  }
   const added = ctx.state.addedRefunds || [];
   const amount = Number(s.amount ?? s.price) || 0;
   ctx.state.addedRefunds = [{
@@ -351,7 +355,7 @@ export function cancelSession(ctx, now = FIXED_NOW_MS) {
     refunded_at: null,
     updated_at: at,
     session: { ...s, status: 'canceled' },
-    // The pack's payment (UPI, 20 Nov), as koott-b reads it through the session (3.14).
+    // The payment (UPI, 20 Nov), as koott-b reads it through the session (3.14).
     payment_method: 'upi',
     paid_at: '2026-11-20T11:04:00.000Z',
   }, ...added];
