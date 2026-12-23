@@ -11,6 +11,7 @@
 //   expect 200            served: 200, no redirect
 //   expect 308, to        exactly one 308 whose Location is `to`, and `to` answers 200
 //                         itself (no second hop)
+//   expect 307, to        the same, for a page that comes back: only where someone decided it
 //   expect 302            /api/payment/result, the payment flow's return: left alone
 //   method, body          the request to send (the two form relays take POST)
 // Staff addresses are asked with a superadmin's session cookie (the mock answers who
@@ -47,7 +48,8 @@ test('the list holds the audit: 546 old addresses plus U1’s own, and none is h
 
 for (const row of ROWS) {
   const method = row.method || 'GET';
-  const what = row.expect === 308 ? `one 308 to ${row.to}` : String(row.expect);
+  const moved = [307, 308].includes(row.expect);
+  const what = moved ? `one ${row.expect} to ${row.to}` : String(row.expect);
   test(`${method} ${row.path} → ${what}`, async ({ request }) => {
     const res = await request.fetch(row.path, {
       method,
@@ -55,11 +57,11 @@ for (const row of ROWS) {
       ...(row.body ? { data: JSON.stringify(row.body) } : {}),
       maxRedirects: 0,
     });
-    if (row.expect !== 308) {
+    if (!moved) {
       expect(res.status(), `${method} ${row.path}`).toBe(row.expect);
       return;
     }
-    expect(res.status(), `${row.path} answers a permanent redirect`).toBe(308);
+    expect(res.status(), `${row.path} answers one redirect, permanent or, where the list says so, temporary`).toBe(row.expect);
     expect(locationOf(res), `${row.path} goes to the page with the same intent`).toBe(row.to);
     const next = await request.get(row.to, { headers: headersFor(row.to), maxRedirects: 0 });
     expect(next.status(), `${row.to} answers itself: exactly one hop`).toBe(200);

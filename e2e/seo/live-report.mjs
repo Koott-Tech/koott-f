@@ -65,9 +65,13 @@ function sitemapDrops(before = {}, now = {}) {
  */
 const FOUND = 'koott.in, found by the live-site check';
 const isDecided = (row) => Boolean(row && !row.from.some((f) => f.startsWith(FOUND)));
+/** A temporary redirect loses the address in Google, so it is an answer only where the list says it was decided. */
+const decided = (got, row) => (got.temporary && row?.expect === 307 && isDecided(row) && row.to === got.temporary
+  ? { ...got, ok: true, expect: 307, to: got.temporary, text: got.text.replace(/^not a permanent redirect: /, '') }
+  : got);
 const isCaughtOnly = (got, row) => Boolean(got.broad && !isDecided(row));
 const hasMoved = (got, row, isLive) => Boolean(got.ok && got.to && !isCaughtOnly(got, row) && (isLive(addressKey(got.to))
-  || (row?.expect === 308 && isDecided(row) && addressKey(row.to) === addressKey(got.to))));
+  || ([307, 308].includes(row?.expect) && isDecided(row) && addressKey(row.to) === addressKey(got.to))));
 
 const byKey = (rows) => new Map(rows.map((r) => [addressKey(r.url ?? r.path), r]));
 
@@ -124,7 +128,7 @@ export async function compareWithLive({ capture, lists, answer }) {
     else if (!wasLive(key) && isNotFoundPage(page)) { report.notAPage.push({ url: page.url }); continue; }
     else if (!page.error && !wasLive(key)) { counts.notLive += 1; continue; } // an address of the app's own, never on koott.in
 
-    const got = await answer(page.url);
+    const got = decided(await answer(page.url), old.get(addressKey(page.url)));
     const row = { url: page.url, kind: page.kind, answer: got.text };
     if (!got.ok) report.unanswered.push(row);
     if (page.error) { report.unreadable.push({ ...row, reason: page.error }); continue; }

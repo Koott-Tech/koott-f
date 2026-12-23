@@ -309,6 +309,8 @@ const nextConfig = {
         'blog-posts', 'blog-categories', 'event-pages', 'member-profiles_p_first-chunk', 'member-profiles_p_author-profile-chunk',
         'booking-services', 'dynamic-jobs_p_95db3e64_3fa4_4a71_9c25_f877bc63a43f_0_5000', 'pricing-plans', 'pages',
       ].map((part) => ({ source: `/${part}-sitemap.xml`, destination: '/sitemap.xml', permanent: true })),
+      // Its words come back, newly written, so this one is temporary: Google keeps the address.
+      { source: '/psychosis-treatment', destination: '/book-malayali-psychologists', permanent: false },
       // Pages Wix made by itself: they open on koott.in but hold nothing of Koott's, and nothing
       // links to them. No live address is lost: the four about booking go to the therapists,
       // the other five (no permission, sample text, an empty cart) to Home.

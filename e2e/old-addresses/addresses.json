@@ -1116,5 +1116,6 @@
   {"path":"/checkout","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/"},
   {"path":"/cart-page","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/"},
   {"path":"/paywall","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/"},
-  {"path":"/malayali-therapists","from":["koott.in, found by the live-site check (page)"],"expect":200}
+  {"path":"/malayali-therapists","from":["koott.in, found by the live-site check (page)"],"expect":200},
+  {"path":"/psychosis-treatment","from":["koott.in, a page whose words are being written anew (story 8.2, the user, 23 December)"],"expect":307,"to":"/book-malayali-psychologists"}
 ]

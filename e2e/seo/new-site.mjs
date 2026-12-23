@@ -51,7 +51,9 @@ async function broadRule(address) {
 function verdict(hops, end) {
   const said = [...hops.map((h) => `${h.status} to ${h.to}`), end.text].join(', then ');
   if (hops.length > 1) return { ok: false, text: `${hops.length} redirects: ${said}` };
-  if (hops.length && !PERMANENT.includes(hops[0].status)) return { ok: false, text: `not a permanent redirect: ${said}` };
+  if (hops.length && !PERMANENT.includes(hops[0].status)) {
+    return { ok: false, text: `not a permanent redirect: ${said}`, ...(hops[0].status === 307 && end.ok ? { temporary: hops[0].to } : {}) };
+  }
   return {
     ok: end.ok,
     ...(hops.length ? { expect: hops[0].status, to: hops[0].to } : { expect: 200 }),

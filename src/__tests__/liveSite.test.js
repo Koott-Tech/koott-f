@@ -325,6 +325,20 @@ describe('the report says what changed and what it means', () => {
     expect(t.said.join('\n')).toContain(text);
   });
 
+  test('a temporary redirect is an answer only where a person decided it, and only to the page they named', async () => {
+    const t = await changedSite();
+    t.newSite.pages['/offer'] = { to: '/plans-pricing', status: 307 };
+    const saved = fs.readFileSync(t.files.old, 'utf8');
+    const withRow = (row) => fs.writeFileSync(t.files.old, JSON.stringify([...JSON.parse(saved), { path: '/offer', from: ['decided'], expect: 307, to: '/plans-pricing', ...row }]));
+    withRow({});
+    expect(await t.check()).toBe(4);
+    expect(under(t.report(), 'NO ANSWER on the new site')).toBe('');
+    for (const row of [{ to: '/about-us' }, { expect: 308 }, { from: ['koott.in, found by the live-site check (page)'] }]) {
+      withRow(row);
+      expect(await t.check()).toBe(1);
+    }
+  });
+
   test.each([
     ['a live page the new site does not have', '/about-us', undefined, /\/about-us {2}new site: 404/],
     ['a temporary redirect', '/offer', { to: '/plans-pricing', status: 307 }, /\/offer {2}new site: not a permanent redirect: 307/],

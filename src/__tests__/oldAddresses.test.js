@@ -52,8 +52,8 @@ const HASHTAG_POST = {
 // ---- the rules story U1 adds --------------------------------------------------
 
 describe('next.config.mjs, as Next loads it', () => {
-  test('no temporary redirect is left: every rule is a 308', () => {
-    expect(OWN.filter((r) => !r.permanent || r.statusCode).map((r) => r.source)).toEqual([]);
+  test('every rule is a 308, but for the one page that comes back with new words (story 8.2)', () => {
+    expect(OWN.filter((r) => !r.permanent || r.statusCode).map((r) => r.source)).toEqual(['/psychosis-treatment']);
   });
 });
 
@@ -398,6 +398,10 @@ describe('every old address answers, as the guard will check it on the build', (
     expect(ROWS.filter((r) => !r.expect).map((r) => r.path)).toEqual([]);
   });
 
+  test('temporary: only the page whose words are being written anew', () => {
+    expect(ROWS.filter((r) => r.expect === 307).map((r) => [r.path, r.to])).toEqual([['/psychosis-treatment', '/book-malayali-psychologists']]);
+  });
+
   test.each(ROWS.map((r) => [r.path, r]))('%s', (address, row) => {
     const { hops, route } = answerOf(address);
     if (row.expect === 308 && HANDLER_308[address]) {
@@ -412,8 +416,8 @@ describe('every old address answers, as the guard will check it on the build', (
       expect(hops).toEqual([]);
       expect(route.file).toBe('src/app/career/[slug]/route.js');
       expect(row.to).toBe(address.replace('/career/', '/jobs/'));
-    } else if (row.expect === 308) {
-      expect(hops.map((h) => [h.status, h.location])).toEqual([[308, row.to]]);
+    } else if ([307, 308].includes(row.expect)) {
+      expect(hops.map((h) => [h.status, h.location])).toEqual([[row.expect, row.to]]);
       expect(route.kind).not.toBe('missing');
     } else {
       // 200, or /api/payment/result's own 302: no config redirect, a file serves it.
