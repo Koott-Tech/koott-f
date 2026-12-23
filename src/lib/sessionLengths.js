@@ -96,7 +96,3 @@ export function typeInstead(type, answeredMinutes) {
 export const lengthLabel = (minutes) => (minutes < 60
   ? `${minutes} min`
   : [`${Math.floor(minutes / 60)} hr`, minutes % 60 ? `${minutes % 60} min` : ''].filter(Boolean).join(' '));
-
-// For the client's pages, which ask for one of the two; gone once they ask for both.
-export const packageMinutes = (packageType) => named(packageType)?.minutes ?? null;
-export const freeTimesType = (packageType) => named(packageType)?.type ?? THERAPY.type;

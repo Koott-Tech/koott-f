@@ -25,7 +25,7 @@ import {
   SESSION_LENGTH_LABEL, addDays, dayKey, earliestSlots, fetchSlots, fromYmd,
   isPsychiatristRecord, istToInstant, toTimeOfDay, ymd,
 } from '@/lib/sessionSlots';
-import { freeTimesType, packageMinutes } from '@/lib/sessionLengths';
+import { lengthLabel, sessionLength } from '@/lib/sessionLengths';
 import { whatsappUrl } from '@/lib/contact';
 import { goBack, therapistProfileHref } from '@/lib/clientJourney';
 import {
@@ -274,10 +274,13 @@ export function useBookingFlow(slug) {
     return () => { off = true; };
   }, []);
 
-  // The free starts asked for: the kind chosen; for a package already held (?package=),
-  // its own type, since a child specialist's lengths are none of the kinds (story 5.8).
-  const slotKind = packageParam && plan?.package_type ? freeTimesType(plan.package_type) : kind;
-  const minutes = packageMinutes(slotKind) ?? 50;
+  // The length and the free starts asked for: the kind's, and a child specialist's plan's own
+  // once it is chosen or held (?package=), since her lengths are none of the kinds (story
+  // 5.8). koott-b from before that story answers her types with the 50-minute starts it also
+  // answers for the kind, so there is nothing else to ask for then.
+  const childPlan = /^cs_/.test(plan?.package_type || '') ? plan.package_type : null;
+  const { minutes, type } = sessionLength({ package_type: childPlan || kind });
+  const slotKind = kind && type;
 
   // Free starts for the visible month, keyed by the zone's day.
   useEffect(() => {
@@ -420,13 +423,21 @@ export function useBookingFlow(slug) {
     setMonth(monthOf(key));
   }, [day, stripBusy, soonMap, tz, todayKey]);
 
+  // The plan chosen has another length than the times the slot was picked from: it is only
+  // kept if this length starts then too. A restored plan is known after the first times.
+  const [pickedFor, setPickedFor] = useState(slotKind);
+  if (pickedFor !== slotKind) {
+    setPickedFor(slotKind);
+    if (slot) setVerifyRestoredSlot(true);
+  }
+
   // A restored time must still be free; if not, back to the slot step with a notice.
   useEffect(() => {
     if (!verifyRestoredSlot || daysBusy || daysStale) return;
     setVerifyRestoredSlot(false);
     if (daysErr || !slot || !day) return;
     if (!(openDays[day] || []).some((s) => sameStart(s, slot))) {
-      setLostSlot(slot); setSlot(null); setStep(1); setSlotNotice('taken');
+      setLostSlot(slot); setSlot(null); setModeOpen(false); setStep(1); setSlotNotice('taken');
     }
   }, [verifyRestoredSlot, daysBusy, daysErr, openDays, slot, day, daysStale]);
 
@@ -500,7 +511,7 @@ export function useBookingFlow(slug) {
       therapistId: therapist.id,
       therapist: { name, role: therapist.designation || '', photo: therapist.cover_image_url || therapist.profile_picture_url || '' },
       kind,
-      kindLabel: kind ? `${TYPE_LABEL[kind]} · ${SESSION_LENGTH_LABEL[kind]}` : '',
+      kindLabel: kind ? `${TYPE_LABEL[kind]} · ${lengthLabel(minutes)}` : '',
       slot: slot ? { date: slot.date, time: slot.time, startsAt: slot.startsAt } : null,
       planId: plan?.id || null,
       planLabel: plan ? (sessions === 1 ? 'Single session' : `${sessions} sessions`) : '',

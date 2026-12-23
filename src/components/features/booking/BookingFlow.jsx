@@ -35,7 +35,8 @@ import { chatToBookText } from '@/lib/orderRefusal';
 import { zoneById } from '@/lib/bookingZones';
 import { useKeyboardInset } from '@/lib/useKeyboardInset';
 import { inr } from '@/lib/format';
-import { SESSION_LENGTH_LABEL, dateLabel, timeLabel, zoneLabel } from '@/lib/sessionSlots';
+import { lengthLabel } from '@/lib/sessionLengths';
+import { dateLabel, timeLabel, zoneLabel } from '@/lib/sessionSlots';
 import { readType, someoneFieldErrors } from './constants';
 import { useBookingFlow } from './useBookingFlow';
 import { BookingSummary } from './BookingSummary';
@@ -194,7 +195,7 @@ export default function BookingFlow({ slug }) {
       <div key="plan" className={swap}>
         <div className={b.planHead}>
           <h1 className={b.title}>Select session plan</h1>
-          <PlanBadge length={SESSION_LENGTH_LABEL[kind]} plan={plan} isPsychiatrist={f.isPsychiatrist} />
+          <PlanBadge length={kind ? lengthLabel(f.minutes) : ''} plan={plan} isPsychiatrist={f.isPsychiatrist} />
         </div>
         {planStep}
       </div>

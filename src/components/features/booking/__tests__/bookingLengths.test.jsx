@@ -1,0 +1,142 @@
+/** @jest-environment jsdom */
+// Story 5.8: /book's own page, from the plan to Review, with a child specialist's package:
+// every read of the free times asks for her package's own length, the page says that length,
+// and a time picked before the plan is kept only if a session of that length starts then.
+// koott-b's answer is made up: 'now' cuts her types, 'before' (until 5.8) answers 50-minute
+// starts for a word it doesn't know. Everyone here is made up.
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+globalThis.CSS ??= { escape: (s) => String(s) };
+const mockAuth = {
+  user: { role: 'client', email: 'client@example.test', profile: { first_name: 'Test', last_name: 'Client', phone_number: '+919999999999' } },
+  isAuthenticated: () => true, isLoading: false, login: jest.fn(), logout: jest.fn(),
+};
+const mockRouter = { push: jest.fn(), back: jest.fn() };
+jest.mock('next/navigation', () => ({ useRouter: () => mockRouter }));
+jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }));
+jest.mock('../../../../analytics', () => ({ analyticsContext: () => ({}), track: jest.fn(), trackPopup: jest.fn(), reportPayment: jest.fn() }));
+jest.mock('../../login/AuthModal', () => function AuthModal() { return null; });
+jest.mock('../../login/PhoneOtpFlow', () => function PhoneOtpFlow() { return null; });
+jest.mock('../../../../lib/api/client', () => ({
+  checkoutApi: {}, paymentApi: {}, clientReads: { packages: () => null }, slotsApi: { answer: jest.fn() },
+  clientApi: { getClientPackages: jest.fn(), bookRemainingSession: jest.fn(() => Promise.resolve({ success: true })) },
+}));
+jest.mock('../../../../lib/api/useApi', () => ({ useApi: () => ({ data: null }), clearClientReads: jest.fn(() => Promise.resolve()) }));
+jest.mock('../../../../lib/api/public', () => ({ publicApi: { tax: { setting: () => Promise.resolve({ data: null }) } } }));
+let mockPlans;
+jest.mock('../../../../lib/bookingData', () => ({
+  loadBookingTherapist: () => Promise.resolve({ id: 't-1', first_name: 'Leela', last_name: 'Menon', designation: 'Child psychologist' }),
+  loadBookingPackages: () => Promise.resolve(mockPlans),
+}));
+
+const { clientApi, slotsApi } = require('../../../../lib/api/client');
+const BookingFlow = require('../BookingFlow').default;
+
+const DAY = '2026-12-10';
+const CHILD = { id: 'k-child', package_type: 'cs_init_child', session_count: 1, price: 3000, is_active: true };
+const SINGLE = { id: 'k-one', package_type: 'individual', session_count: 1, price: 1200, is_active: true };
+const STARTS = { 50: ['09:00:00', '10:00:00', '11:00:00'], 90: ['09:00:00', '10:40:00', '12:20:00'] };
+
+let api;
+let taken;
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-12-08T04:30:00Z'), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'queueMicrotask', 'nextTick', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+  jest.clearAllMocks();
+  sessionStorage.clear();
+  localStorage.clear();
+  window.scrollTo = jest.fn();
+  api = 'now';
+  taken = [];
+  mockPlans = [SINGLE, CHILD];
+  slotsApi.answer.mockImplementation(async (id, { type }) => {
+    const minutes = api === 'now' && type === 'cs_init_child' ? 90 : 50;
+    const slots = STARTS[minutes].filter((t) => !taken.includes(t)).map((time) => ({ time, startsAt: new Date(`${DAY}T${time}+05:30`).toISOString() }));
+    return { ok: true, json: async () => ({ data: { sessionMinutes: minutes, days: [{ date: DAY, slots }] } }) };
+  });
+});
+afterEach(() => jest.useRealTimers());
+
+const open = async (search) => {
+  window.history.replaceState(null, '', `/book/leela?${search}`);
+  render(<BookingFlow slug="leela" />);
+  await act(async () => {});
+  await act(async () => {});
+};
+const asked = () => slotsApi.answer.mock.calls.map(([, q]) => q.type);
+const press = async (name) => { fireEvent.click(await screen.findByRole('button', { name })); await act(async () => {}); };
+
+test('the next session of a held package: picked, reviewed and booked at 90 minutes; the repeat reads ask the same', async () => {
+  clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: [{
+    id: 'cp-1', psychologist_id: 't-1', total_sessions: 3, remaining_sessions_for_booking: 2, package: { ...CHILD, session_count: 3 },
+  }] } });
+  await open('package=cp-1');
+  await screen.findByRole('button', { name: '10:40 AM' });
+  const first = asked().length;
+  // The tab comes back: the strip and the month are read again.
+  await act(async () => { window.dispatchEvent(new Event('focus')); });
+  await waitFor(() => expect(asked().length).toBe(first + 2));
+  expect(new Set(asked())).toEqual(new Set(['cs_init_child']));
+  expect(screen.getByRole('button', { name: '10:40 AM' })).toBeInTheDocument();
+  await press('10:40 AM');
+  expect(await screen.findByRole('heading', { name: 'Review and pay' })).toBeInTheDocument();
+  expect(screen.getByText(/10:40 AM - 12:10 PM/)).toBeInTheDocument();
+  await press('Confirm booking');
+  expect(clientApi.bookRemainingSession).toHaveBeenCalledWith(expect.objectContaining({ scheduled_date: DAY, scheduled_time: '10:40:00' }));
+});
+
+describe('a first purchase', () => {
+  const deepLink = (time) => `type=individual&date=${DAY}&time=${time}&plan=${CHILD.id}`;
+
+  /** Back on the slot step, under the notice that the time picked is not to be had. */
+  const askedAgain = async () => {
+    expect(await screen.findByRole('dialog')).toHaveTextContent('10:00 AM');
+    expect(screen.getByRole('heading', { name: 'Select slot', hidden: true })).toBeInTheDocument();
+  };
+
+  test.each([['now', '10:40 AM'], ['before', '10:00 AM']])(
+    'koott-b %s 5.8: her own type is asked for, its answer offered, and 90 minutes said',
+    async (version, label) => {
+      api = version;
+      await open('type=individual&step=date');
+      await press('10:00 AM'); // no plan yet: the 50-minute starts
+      expect(new Set(asked())).toEqual(new Set(['individual']));
+      expect(screen.getByText('50 min')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /3,000/ }));
+      await act(async () => {});
+      expect(asked().slice(-2)).toEqual(['cs_init_child', 'cs_init_child']);
+      if (version === 'now') {
+        // Nothing of 90 minutes starts at 10:00: the times again, hers.
+        await askedAgain();
+        expect(screen.queryByRole('button', { name: '10:00 AM', hidden: true })).toBeNull();
+        expect(screen.getByRole('button', { name: label, hidden: true })).toBeInTheDocument();
+      } else {
+        // These are the starts it books, so the time stays.
+        expect(await screen.findByRole('heading', { name: 'How would you like to talk?' })).toBeInTheDocument();
+        await press(/Video/);
+        expect(await screen.findByRole('heading', { name: 'Booking for' })).toBeInTheDocument();
+      }
+      expect(screen.getByText('Individual Therapy · 90 min')).toBeInTheDocument();
+    },
+  );
+
+  test('a time and a plan from a link: kept when her session starts then', async () => {
+    await open(deepLink('09:00'));
+    expect(await screen.findByRole('heading', { name: 'Booking for' })).toBeInTheDocument();
+    expect(asked().at(-1)).toBe('cs_init_child');
+    expect(screen.queryByRole('heading', { name: 'Select slot' })).toBeNull();
+  });
+
+  test('a time and a plan from a link: asked again when it does not', async () => {
+    await open(deepLink('10:00'));
+    await askedAgain();
+  });
+
+  test('a single session of another plan stays at 50 minutes', async () => {
+    await open(`type=individual&date=${DAY}&time=10:00&plan=${SINGLE.id}`);
+    expect(await screen.findByRole('heading', { name: 'Booking for' })).toBeInTheDocument();
+    expect(new Set(asked())).toEqual(new Set(['individual']));
+    expect(screen.getByText('Individual Therapy · 50 min')).toBeInTheDocument();
+  });
+});
