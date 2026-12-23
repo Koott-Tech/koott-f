@@ -86,3 +86,22 @@ test('a cancelled package session without a refund: cancelled, and no word of a 
   expect(screen.getByText('Cancelled')).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(/refund|null|undefined|₹/i);
 });
+
+test('once staff have started its refund (no reason sent): the banner, and the amount when it is back', async () => {
+  const refund = { id: 'r9', session_id: 's9', status: 'approved', currency: 'INR', amount_paid: null, amount_suggested: 1300, amount_refunded: null, reason: null, refunded_at: null };
+  api.getSessions.mockResolvedValue({ data: { sessions: [{
+    id: 's9', status: 'cancelled', scheduled_date: '2026-11-10', scheduled_time: '18:00:00', price: 0, amount: null, package_id: 'k1', package_group_id: 'g1',
+    package: { package_type: 'package_3' }, psychologist: { id: 'p1', first_name: 'Meera', last_name: 'Nair' },
+  }] } });
+  api.getRefunds.mockResolvedValue({ data: { refunds: [refund] } });
+  let view;
+  await act(async () => { view = render(<MySessions />); });
+  expect(screen.getByRole('button', { name: /Active refunds: 1/ })).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(/null|undefined|NaN/i);
+  view.unmount();
+  api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...refund, status: 'refunded', amount_refunded: 1300, refunded_at: '2026-11-15T09:00:00.000Z' }] } });
+  await act(async () => { render(<MySessions />); });
+  expect(screen.queryByText(/Active refunds/)).not.toBeInTheDocument();
+  await act(async () => { fireEvent.click(screen.getByRole('tab', { name: /Past/ })); });
+  expect(screen.getByText('₹1,300 refunded')).toBeInTheDocument();
+});
