@@ -21,7 +21,7 @@ import { toast } from '@/components/board/base/toast/toast';
 import LoadError from '@/components/finance/LoadError';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import { cx } from '@/lib/board/cx';
-import { amountsProblem, paise } from '@/lib/payouts';
+import { amountsProblem, amountsToSend, paise } from '@/lib/payouts';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
 
@@ -164,12 +164,17 @@ export default function DoctorFinanceProfilePage() {
 
   useEffect(() => { load(); }, [load]);
 
+  /** The row's amounts as its boxes show them. */
+  const rowAmounts = (row) => ({
+    session_amount: String(Number(row.session_amount || 0)),
+    doctor_amount: String(Number(row.doctor_amount || 0)),
+    company_amount: String(Number(row.company_amount || 0)),
+  });
+
   const startEditRow = (row) => {
     setEditingRowId(row.session_id);
     setEditValues({
-      session_amount: String(Number(row.session_amount || 0)),
-      doctor_amount: String(Number(row.doctor_amount || 0)),
-      company_amount: String(Number(row.company_amount || 0)),
+      ...rowAmounts(row),
       status: String(row.status || 'booked').toLowerCase(),
     });
   };
@@ -191,10 +196,8 @@ export default function DoctorFinanceProfilePage() {
   };
 
   const saveEditRow = async (row) => {
-    const sessionAmount = Number(editValues.session_amount);
-    const companyAmount = Number(editValues.company_amount);
-
-    const problem = amountsProblem(editValues);
+    const loaded = rowAmounts(row);
+    const problem = Object.keys(loaded).some((key) => editValues[key] !== loaded[key]) && amountsProblem(editValues);
     if (problem) {
       showError(problem);
       return;
@@ -202,8 +205,11 @@ export default function DoctorFinanceProfilePage() {
 
     try {
       setSavingRowId(row.session_id);
-      await financeApi.updateSessionCommission(row.session_id, companyAmount, sessionAmount);
-      if (editValues.status && editValues.status !== String(row.status || '').toLowerCase()) {
+      const amounts = amountsToSend(editValues, loaded);
+      const statusChanged = editValues.status && editValues.status !== String(row.status || 'booked').toLowerCase();
+      if (!amounts && !statusChanged) { cancelEditRow(); return; }
+      if (amounts) await financeApi.updateSessionCommission(row.session_id, amounts.commission_amount, amounts.session_amount);
+      if (statusChanged) {
         await financeApi.updateSession(row.session_id, { status: editValues.status });
       }
       toast.success('Session finance values updated', { duration: 1800 });

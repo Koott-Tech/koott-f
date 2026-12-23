@@ -60,7 +60,7 @@ test('the dashboard: recent bookings, the chart that has no slice for it, and th
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yearly Export' })); });
   await waitFor(() => expect(mockExported.first?.['Session ID']).toBe('loss-0'));
   expect(mockExported.all.map((r) => [r['Upcoming Payout (₹)'], r['Payout (₹)']])).toEqual([['-233.33', '0.00'], ['-233.33', '0.00'], ['-233.34', '0.00'], ['0.00', '400.00']]);
-});
+}, 20000); // the first one here loads the page
 
 test('profit and loss: gross profit below 0, in brackets as the page writes it', async () => {
   mockApi.getProfitLoss = jest.fn(() => ok({
@@ -184,12 +184,34 @@ describe('one therapist’s page', () => {
     expect(inRow('l3', 'Company amount').value).toBe('600');
   });
 
+  test.each([
+    ['the first session with the whole price', [4500, 900, 1800]],
+    ['a follow-up at ₹0', [0, 900, 0]],
+    ['a row with its own part', [1500, 900, 600]],
+  ])('a ₹4,500 package, %s: a changed status sends no amount', async (_, [session_amount, doctor_amount, company_amount]) => {
+    await open([{ ...rows[2], session_amount, doctor_amount, company_amount }], 1800);
+    fireEvent.click(inRow('l3', 'Edit finance values'));
+    fireEvent.change(inRow('l3', 'Status'), { target: { value: 'no_show' } });
+    await save();
+    expect(mockApi.updateSession.mock.calls).toEqual([['l3', { status: 'no_show' }]]);
+    expect(mockApi.updateSessionCommission).not.toHaveBeenCalled();
+  });
+
+  test('a changed share goes without the session’s amount', async () => {
+    await open(rows, -300);
+    fireEvent.click(inRow('l3', 'Edit finance values'));
+    fireEvent.change(inRow('l3', 'Company amount'), { target: { value: '-200' } });
+    await save();
+    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('l3', -200, undefined);
+    expect(mockApi.updateSession).not.toHaveBeenCalled();
+  });
+
   test('a changed status leaves the share as it came', async () => {
     await open(rows, -300);
     fireEvent.click(inRow('l3', 'Edit finance values'));
     fireEvent.change(inRow('l3', 'Status'), { target: { value: 'no_show' } });
     await save();
-    expect(mockApi.updateSessionCommission).toHaveBeenCalledWith('l3', -233.34, 666.66);
+    expect(mockApi.updateSessionCommission).not.toHaveBeenCalled();
     expect(mockApi.updateSession).toHaveBeenCalledWith('l3', { status: 'no_show' });
   });
 });

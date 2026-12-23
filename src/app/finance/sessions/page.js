@@ -176,6 +176,10 @@ export default function FinanceSessionsPage() {
       showError(`Commission cannot exceed session amount (₹${sessionAmount})`);
       return;
     }
+    if (val === getCommissionSplit(selectedSession)?.companyCommission) {
+      setIsEditingCommission(false); // nothing changed, nothing to save
+      return;
+    }
     try {
       setCommissionSaving(true);
       const resp = await financeApi.updateSessionCommission(selectedSession.id, val);
