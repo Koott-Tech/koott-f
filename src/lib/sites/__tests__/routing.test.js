@@ -34,7 +34,10 @@ describe('with no list', () => {
   const config = configOf({});
   test('no rule looks at the name, and none is added', () => {
     expect(one.OWN.filter((r) => [...(r.has || []), ...(r.missing || [])].some((c) => c.type !== 'query'))).toEqual([]);
-    expect(config.headers.map((h) => [h.source, h.has])).toEqual([['/:path*', undefined]]);
+    expect(config.headers.filter((h) => h.has || h.missing)).toEqual([]);
+    // Staff pages and Google's return pages also say that nobody may store them.
+    const isNoStore = (h) => h.headers.length === 1 && h.headers[0].key === 'Cache-Control';
+    expect(config.headers.filter((h) => !isNoStore(h)).map((h) => h.source)).toEqual(['/:path*', '/auth/google-calendar/callback']);
     expect(config.rewrites).toEqual([{ source: '/posthog/:path*', destination: 'https://us.i.posthog.com/:path*' }]);
     expect(config.env).toEqual({ KOOTT_BUILT_SITES: '' });
   });
