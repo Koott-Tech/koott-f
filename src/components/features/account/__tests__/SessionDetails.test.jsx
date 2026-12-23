@@ -136,7 +136,9 @@ describe('a cancelled session', () => {
 
   test.each([
     ['of a pack, refund on its way', later, [refund], []],
-    ['of a pack, paid back', later, [{ ...refund, status: 'refunded', amount_refunded: 1300 }], []],
+    // The money went back, through Razorpay or by hand: koott-b then says 'refunded' of the session too.
+    ['of a pack, paid back', { ...later, status: 'refunded' }, [{ ...refund, status: 'refunded', amount_refunded: 1300 }], []],
+    ['of a pack, refund asked for', { ...later, status: 'refund_request' }, [refund], []],
     ['of a pack, no refund', later, [], BOTH],
     ['of a pack, another session refunded', later, [{ ...refund, session_id: 'other' }], BOTH],
     ['of a pack, the refunds not read', later, null, BOTH],
@@ -152,6 +154,7 @@ describe('a cancelled session', () => {
 
   test.each([
     ['of a pack, with a price of its own', { ...later, price: 1300, amount: 1300 }],
+    ['of a pack, with a price of its own, paid back', { ...later, status: 'refunded', price: 1300, amount: 1300 }],
     ['single and free', { ...single, status: 'cancelled', price: 0, amount: 0 }],
     ['of a pack at ₹0, but not cancelled', { ...later, status: 'completed' }],
   ])('%s: both lines, and the refunds are not even asked for', async (_l, session) => {
@@ -224,10 +227,13 @@ describe('an upcoming session', () => {
     delete api.cancelSession;
   });
 
-  test('a session koott-b has cancelled (\'canceled\') offers no Reschedule or cancel', async () => {
-    await open({ ...booked, status: 'canceled' });
+  // 'canceled' as koott-b cancels it, 'refunded' once the money went back, 'refund_request' by staff.
+  test.each(['canceled', 'Cancelled', 'refunded', 'refund_request'])('%s: cancelled, with nothing to do to it', async (status) => {
+    await open({ ...booked, status });
     expect(screen.getByRole('heading', { level: 1, name: 'Session cancelled' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Reschedule or cancel' })).not.toBeInTheDocument();
+    expect(screen.getByText(/^Your session with/)).toHaveTextContent(/^Your session with Meera Nair on Thu,? 10 Dec was cancelled\.$/);
+    for (const name of ['Reschedule or cancel', 'Session options', 'Book a follow-up', /Join/]) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByText('How was your session?')).toBeNull();
   });
 
   test('no follow-up and no private notes on an upcoming session', async () => {

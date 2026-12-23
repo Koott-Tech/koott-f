@@ -59,7 +59,7 @@ import { refundedWithoutPrice } from './refundState';
 import SessionNote from './SessionNote';
 import { SessionMenu } from './SessionMenu';
 import { useChangeSheet } from './change/ChangeSheet';
-import { CopyButton, kindOf, minutesOf, nameOf, notOverYet, photoOf, placeOf, refOf, startOf, useCalendarActions } from './shared';
+import { CopyButton, isCancelled, kindOf, minutesOf, nameOf, notOverYet, photoOf, placeOf, refOf, startOf, useCalendarActions } from './shared';
 import shell from './account.module.css';
 import styles from './SessionDetails.module.css';
 
@@ -80,7 +80,7 @@ function heroFor(session, at) {
   const s = String(session?.status || '').toLowerCase();
   // Figma breaks the line before "on" (10229:16484, 8063:4315: two lines at 402); from 900 it runs on.
   if (s === 'completed') return ['Session completed', <>{mins} minutes with <strong>{who}</strong> <br className={shell.heroBreak} />on <strong>{when}</strong>.</>];
-  if (s === 'cancelled' || s === 'canceled') return ['Session cancelled', <>Your session with <strong>{who}</strong> on <strong>{when}</strong> was cancelled.</>];
+  if (isCancelled(session)) return ['Session cancelled', <>Your session with <strong>{who}</strong> on <strong>{when}</strong> was cancelled.</>];
   if (s === 'no_show' || s === 'missed') return ['Session missed', <>Nobody joined the session with <strong>{who}</strong> on <strong>{when}</strong>.</>];
   return ['Session Booked', <>{mins} minutes with <strong>{who}</strong> <br className={shell.heroBreak} />on <strong>{when}</strong>.</>];
 }
@@ -135,7 +135,7 @@ export default function SessionDetails({ sessionId }) {
         // A cancelled pack session at ₹0: whether it was refunded decides if the ₹0 lines show.
         // Read first, so that they never come and go; a failed read leaves them as they were.
         let noPrice = false;
-        if (/^cancell?ed$/i.test(s.status || '') && (s.package_id || s.package_group_id) && !Number(s.price) && !Number(s.amount)) {
+        if (isCancelled(s) && (s.package_id || s.package_group_id) && !Number(s.price) && !Number(s.amount)) {
           const rf = await clientApi.getRefunds().catch(() => null);
           if (!live) return;
           const list = rf?.data?.refunds;
@@ -453,8 +453,8 @@ export default function SessionDetails({ sessionId }) {
                 </div>
               </div>
 
-              {/* Not on a cancelled one (koott-b writes 'canceled'; story 5.2). */}
-              {!over && state !== 'cancelled' && state !== 'canceled' && (
+              {/* Not on a cancelled one (story 5.2). */}
+              {!over && !isCancelled(session) && (
                 <Button kind="secondary" size="lg" fullWidth onPress={() => openChange(session)}>
                   Reschedule or cancel
                 </Button>

@@ -105,3 +105,19 @@ test('once staff have started its refund (no reason sent): the banner, and the a
   await act(async () => { fireEvent.click(screen.getByRole('tab', { name: /Past/ })); });
   expect(screen.getByText('₹1,300 refunded')).toBeInTheDocument();
 });
+
+// koott-b's word for a session once its money is back; 'refund_request' is one staff can set.
+test.each(['refunded', 'refund_request'])('a session that is %s reads as cancelled, on the Past tab, with nothing to do to it', async (status) => {
+  api.getSessions.mockResolvedValue({ data: { sessions: [{
+    id: 's9', status, scheduled_date: '2099-11-10', scheduled_time: '18:00:00', price: 1300, amount: 1300, session_type: 'individual',
+    psychologist: { id: 'p1', first_name: 'Meera', last_name: 'Nair' },
+  }] } });
+  api.getRefunds.mockResolvedValue({ data: { refunds: [] } });
+  await act(async () => { render(<MySessions />); });
+  expect(screen.getByText('No session booked yet.')).toBeInTheDocument();
+  await act(async () => { fireEvent.click(screen.getByRole('tab', { name: /Past/ })); });
+  expect(screen.getByText('Cancelled')).toBeInTheDocument();
+  expect(screen.queryByText('Booked')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Session options' })).toBeNull();
+  expect(screen.queryByRole('radio')).toBeNull();
+});

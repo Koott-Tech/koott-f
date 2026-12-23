@@ -107,10 +107,17 @@ export function placeOf(session) {
 
 /* ── the status mark on a session card ────────────────────────────────────── */
 
+/**
+ * A session that was cancelled, whatever became of its money: koott-b calls it 'refunded'
+ * once the refund was sent or entered by hand (story 5.8), and staff can set 'refund_request'.
+ */
+export const isCancelled = (session) => ['cancelled', 'canceled', 'refunded', 'refund_request']
+  .includes(String(session?.status || '').toLowerCase());
+
 export function statusOf(session) {
   const s = String(session?.status || '').toLowerCase();
   if (s === 'completed') return { label: 'Completed', icon: Icon12.done, tone: 'done' };
-  if (s === 'cancelled' || s === 'canceled') return { label: 'Cancelled', icon: Icon12.cancelled, tone: 'cancelled' };
+  if (isCancelled(session)) return { label: 'Cancelled', icon: Icon12.cancelled, tone: 'cancelled' };
   // Figma 8063:4171 writes "No Show" (story 3.6, copy list).
   if (s === 'no_show' || s === 'no-show' || s === 'noshow' || s === 'missed') return { label: 'No Show', icon: Icon12.missed, tone: 'missed' };
   if (s === 'rescheduled') return { label: 'Rescheduled', icon: Icon12.booked, tone: 'booked' };
