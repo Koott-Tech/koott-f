@@ -21,6 +21,19 @@ test('heatmap points taken on an assessment are dropped, also when they are sent
   expect(redactPostHogEvent(event('$$heatmap', { $heatmap_data: { [at('/assessments/dass-21')]: points } }))).toBeNull();
 });
 
+// Story 5.2: the forms for completing a session ask about a client's health.
+test('no click and no heatmap point from a page with a completion form; other staff pages as before', () => {
+  const points = [{ x: 1, y: 2, type: 'click' }];
+  for (const path of ['/psychologist/sessions', '/admin/bookings?booking=b1', '/operations/bookings', '/marketing/bookings/']) {
+    for (const name of ['$autocapture', '$rageclick', '$dead_click']) expect(redactPostHogEvent(event(name, { $current_url: at(path) }))).toBeNull();
+    expect(redactPostHogEvent(event('$$heatmap', { $heatmap_data: { [at(path)]: points } }))).toBeNull();
+    expect(redactPostHogEvent(event('$pageview', { $current_url: at(path) }))).not.toBeNull();
+  }
+  for (const path of ['/psychologist', '/psychologist/assessments', '/admin/clients']) {
+    expect(redactPostHogEvent(event('$autocapture', { $current_url: at(path) }))).not.toBeNull();
+  }
+});
+
 test('heatmap points name no condition page: the address is redacted, and pages that become one keep all their points', () => {
   const point = (x) => ({ x, y: 2, type: 'click' });
   const { properties } = redactPostHogEvent(event('$$heatmap', { $heatmap_data: {

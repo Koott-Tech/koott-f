@@ -9,17 +9,24 @@
  *
  * On the public assessments (story 5.1) that is not enough: a click's place in the page, or
  * on the screen, tells which answer was chosen. No click event leaves those pages, and no
- * heatmap points taken on them, even when they are sent later from another page.
+ * heatmap points taken on them, even when they are sent later from another page. The same
+ * holds for the staff pages where a session is completed (story 5.2): the form there asks
+ * about a client's health, with choices to tap.
  */
 import { isPublicAssessment } from '@/lib/publicAssessments';
 import { redactPath, redactUrl } from './redact';
 
 const CLICKS = ['$autocapture', '$rageclick', '$dead_click', '$copy_autocapture'];
 
-/** A URL or path of one of the three assessments with answers on it. */
+/** The pages with a form for completing a session: the therapist's Sessions, and each portal's Bookings. */
+const COMPLETION_PAGE = /^\/(?:psychologist\/sessions|(?:admin|operations|marketing)\/bookings)\/?$/i;
+
+/** A URL or path of one of the three assessments with answers on it, or of a completion form's page. */
 export function isAnswerPage(address) {
   try {
-    const [, section, slug, ...rest] = new URL(address, 'http://x').pathname.split('/');
+    const { pathname } = new URL(address, 'http://x');
+    if (COMPLETION_PAGE.test(pathname)) return true;
+    const [, section, slug, ...rest] = pathname.split('/');
     return section.toLowerCase() === 'assessments' && isPublicAssessment(slug) && !rest.join('');
   } catch { return false; }
 }
