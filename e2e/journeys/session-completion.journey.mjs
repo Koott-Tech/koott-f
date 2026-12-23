@@ -154,7 +154,7 @@ test('the admin’s form: the same questions, none required', async ({ page, bas
     await save.click();
     await expect(form).toBeHidden();
     const { body } = completes(api, MEERA)[0];
-    expect(body).toEqual({ summary: '', report: '', summary_notes: '', completion_date: '2026-12-08', condition: 'Trouble sleeping', client_sex: 'Female' });
+    expect(body).toEqual({ completion_date: '2026-12-08', condition: 'Trouble sleeping', client_sex: 'Female' });
   });
 
   await test.step('a couple is asked for both people, and none is required', async () => {

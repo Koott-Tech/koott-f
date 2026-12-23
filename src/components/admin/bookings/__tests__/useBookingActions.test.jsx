@@ -147,7 +147,6 @@ describe('mark complete', () => {
     expect(mockAdmin.completeSession).toHaveBeenCalledWith('s1', {
       summary: 'ok',
       report: 'r',
-      summary_notes: '',
       completion_date: '2099-01-01',
     });
     expect(callbacks.onPatch).toHaveBeenCalledWith('s1', { status: 'completed' });
@@ -165,13 +164,13 @@ describe('mark complete', () => {
   });
 
   // Story 5.2: an empty answer is left out, so that it can't blank a stored one.
-  test('sends the form’s answers without the empty ones; a partner’s only for a couple', async () => {
+  test('sends the form’s texts and answers without the empty ones; a partner’s only for a couple', async () => {
     mockAdmin.completeSession.mockResolvedValue({ success: true });
     const { result } = setup();
-    const form = { condition: ' Stress ', therapy_trigger: '', client_sex: 'Female', partner_sex: 'Male', attachments: [], completion_date: '2099-01-01' };
+    const form = { summary: '  ', report: '', summary_notes: '', condition: ' Stress ', therapy_trigger: '', client_sex: 'Female', partner_sex: 'Male', attachments: [], completion_date: '2099-01-01' };
     await act(async () => { await result.current.completeSession(booked, form); });
     expect(mockAdmin.completeSession).toHaveBeenLastCalledWith('s1', {
-      summary: '', report: '', summary_notes: '', completion_date: '2099-01-01', condition: 'Stress', client_sex: 'Female',
+      completion_date: '2099-01-01', condition: 'Stress', client_sex: 'Female',
     });
     await act(async () => { await result.current.completeSession({ ...booked, session_type: 'couple' }, form); });
     expect(mockAdmin.completeSession.mock.calls.at(-1)[1]).toMatchObject({ client_sex: 'Female', partner_sex: 'Male' });

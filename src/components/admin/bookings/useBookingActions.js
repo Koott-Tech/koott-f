@@ -249,11 +249,10 @@ export default function useBookingActions(options = {}) {
     async (booking, form = {}) => {
       if (!canComplete) throw new Error('Only admins can mark a session complete.');
       const res = await adminApi.completeSession(booking.id, {
-        summary: form.summary?.trim?.() || '',
-        report: form.report?.trim?.() || '',
-        summary_notes: form.summary_notes?.trim?.() || '',
+        // An empty text or answer is left out: '' could blank a stored one, and the form never
+        // shows what is stored (a text is emptied on purpose in Edit).
+        ...Object.fromEntries(['summary', 'report', 'summary_notes'].map((f) => [f, form[f]?.trim?.()]).filter(([, text]) => text)),
         completion_date: form.completion_date || '',
-        // The form's questions (story 5.2), without the empty ones: '' could blank a stored answer.
         ...completionAnswers(form, { couple: isCoupleSession(booking) }),
       }).catch((error) => { refused(booking, error); throw error; });
       ensureOk(res, 'Couldn’t complete the session.');
