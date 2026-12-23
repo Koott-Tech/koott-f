@@ -16,6 +16,7 @@
  * must not be told that the page does not exist.
  */
 
+import type { BuiltSite } from './config';
 import { request } from './request';
 import { forwardSession } from './session';
 
@@ -23,13 +24,16 @@ export const TIMEOUT_MS = 5000;
 
 const NOT_THEIRS = [401, 403, 404];
 
-/** `forwardedFor`: the visitor's own X-Forwarded-For, so koott-b counts a wrong name against them alone. */
-type Visitor = { forwardedFor?: string | null };
+/**
+ * `forwardedFor`: the visitor's own X-Forwarded-For, so koott-b counts a wrong name against them alone.
+ * `site`: the address the page was opened on; a session counts only there (story 8.1).
+ */
+type Visitor = { forwardedFor?: string | null; site?: BuiltSite | null };
 
-const read = async (path: string, session: string, { forwardedFor }: Visitor): Promise<Record<string, any> | null | undefined> => {
+const read = async (path: string, session: string, { forwardedFor, site }: Visitor): Promise<Record<string, any> | null | undefined> => {
   try {
     const res = await request<Response>(path, {
-      profile: 'response', headers: forwardSession(session), cache: 'no-store', timeout: TIMEOUT_MS, forwardedFor,
+      profile: 'response', headers: forwardSession(session), cache: 'no-store', timeout: TIMEOUT_MS, forwardedFor, site,
     });
     if (NOT_THEIRS.includes(res.status)) return null;
     return res.ok ? (await res.json())?.data?.psychologist || undefined : undefined;

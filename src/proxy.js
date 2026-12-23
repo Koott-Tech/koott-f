@@ -90,14 +90,15 @@ export async function proxy(request) {
   // Not through the rewrite above. Only the path changes: nothing of the address is read as another site's.
   const twin = WITH_QUERY.exec(pathname);
   if (twin) {
-    const url = request.nextUrl.clone();
+    const url = new URL(origin);
     url.pathname = twin[1];
+    url.search = search;
     return NextResponse.redirect(url, 308);
   }
   // An open page under a portal prefix (/marketing/login): nothing to check, koott-b not asked.
   if (!staffPortalOf(pathname)) return NextResponse.next();
   const session = requestSession(request.cookies);
-  const check = session ? await sessionRole(session, { ...visitorOf(request), site }) : { status: 'none' };
+  const check = session ? await sessionRole(session, visitorOf(request)) : { status: 'none' };
   const decision = staffGate({ pathname, search, origin, check });
 
   if (decision.action === 'pass') return NextResponse.next();

@@ -11,12 +11,13 @@ import { notFound } from 'next/navigation';
 import ServicePageClient from '@/components/features/profile/ServicePageClient';
 import { ownTherapist, ownTherapistDetails } from '@/lib/api/ownTherapist';
 import { requestSession } from '@/lib/api/session';
+import { visitorOf } from '@/lib/relayHeaders';
 import { therapistMetadata } from '@/lib/therapistSeo';
 
 export const dynamic = 'force-dynamic';
 
 /** Whom koott-b counts a failed question against. */
-const visitor = async () => ({ forwardedFor: (await headers()).get('x-forwarded-for') });
+const visitor = async () => visitorOf({ headers: await headers() });
 
 /** Once per request (React's cache lives no longer), for the title and the page. */
 const readOwn = cache(async (slug) => {

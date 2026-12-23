@@ -1,3 +1,5 @@
+import { siteOfHost } from '@/lib/api/config';
+
 /**
  * The visitor behind a request that koott-f passes on to koott-b (the forms under app/api, the
  * old payment route), so koott-b limits each visitor and not this Next server (spine, Client IP;
@@ -8,7 +10,12 @@
  * secret. koott-b's `utils/clientIp` reads the visitor from it (TRUST_PROXY_HOPS), so a forged
  * first hop changes nothing.
  *
- * @param {Request} request  the request the route handler received
- * @returns {{ forwardedFor: string | null }}
+ * With it goes the address it was opened on (story 8.1): a session counts only there.
+ *
+ * @param {{ headers: Headers }} request  the request received, or a page's own `headers()`
+ * @returns {{ forwardedFor: string | null, site: import('@/lib/api/config').BuiltSite | null }}
  */
-export const visitorOf = (request) => ({ forwardedFor: request.headers.get('x-forwarded-for') });
+export const visitorOf = ({ headers }) => ({
+  forwardedFor: headers.get('x-forwarded-for'),
+  site: siteOfHost(headers.get('host')),
+});

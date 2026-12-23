@@ -16,6 +16,7 @@ import { siteOfHost } from '@/lib/api/config';
 import { requestSession } from '@/lib/api/session';
 import { sessionRole } from '@/lib/api/staffSession';
 import { LOGIN_PATH, afterLoginPath } from '@/lib/loginEntry';
+import { visitorOf } from '@/lib/relayHeaders';
 import { UNAVAILABLE_TEXT } from '@/lib/staffGate';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ const text = (status, body, headers = {}) => new Response(body, {
 async function home(request, site) {
   const { search, searchParams } = request.nextUrl;
   const session = requestSession(request.cookies);
-  const check = session ? await sessionRole(session, site) : { status: 'none' };
+  const check = session ? await sessionRole(session, visitorOf(request)) : { status: 'none' };
   if (check.status === 'unknown') return text(503, UNAVAILABLE_TEXT, { 'Retry-After': '10' });
   let to = `${LOGIN_PATH}${search}`;
   if (check.status === 'signed-in') {

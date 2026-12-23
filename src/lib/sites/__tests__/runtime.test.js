@@ -29,6 +29,7 @@ const koottB = (status, body = {}) => {
 const signedInAs = (role) => koottB(200, { data: { user: { id: '1', role } } });
 const on = (host, path, headers = {}, init = {}) => new NextRequest(`http://localhost:3000${path}`, { ...init, headers: { ...(host ? { host } : {}), ...headers } });
 const cookie = { cookie: 'koott_session=abc' };
+const asks = { ...cookie, 'x-forwarded-for': '203.0.113.9, 10.0.0.2', 'x-koott-site': 'https://evil.example', 'x-koott-relay': 'guess' };
 const portalAnswer = (what, req) => own(req, { params: Promise.resolve({ what }) });
 
 beforeEach(() => {
@@ -38,6 +39,27 @@ beforeEach(() => {
   signedInAs('admin');
 });
 afterEach(() => { process.env = { ...ENV }; delete global.fetch; });
+
+// Every question about somebody's session says both: the address it counts on, and whose it is (story 2.4).
+test.each([
+  ['a staff page', () => proxy(on('mykoott.test', '/admin', asks)), '/auth/profile', PORTAL],
+  ['the portal\'s start', () => portalAnswer('home', on('mykoott.test', '/', asks)), '/auth/profile', PORTAL],
+  ['a hidden therapist\'s page', () => proxy(on('www.koott.test', '/book/somebody-hidden', asks)), '/clients/therapists/somebody-hidden', MAIN],
+])('%s: koott-b hears the address and the visitor, never what the visitor claims', async (_, ask, path, site) => {
+  process.env.CONTACT_RELAY_SECRET = SECRET.replace('-1', '-2');
+  await ask();
+  const { headers, redirect } = calls.find((c) => c.url === `${INTERNAL}${path}`);
+  expect(headers).toMatchObject({
+    'x-koott-site': site.site, 'x-koott-site-key': SECRET, 'x-koott-relay': SECRET.replace('-1', '-2'), 'x-koott-relay-direct': '1',
+    'X-Forwarded-For': '203.0.113.9, 10.0.0.2',
+  });
+  expect(redirect).toBe('error');
+});
+
+test('a therapist page\'s inner address goes to the address that was opened', async () => {
+  const res = await proxy(on('www.koott.test', '/therapist-with-query/book/meera-nair?type=couple'));
+  expect([res.status, res.headers.get('location')]).toEqual([308, `${MAIN.site}/book/meera-nair?type=couple`]);
+});
 
 describe('which address', () => {
   test('by the whole name, in any letter case, whatever the port', () => {

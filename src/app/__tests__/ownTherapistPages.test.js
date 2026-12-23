@@ -33,7 +33,7 @@ test.each([['the profile', profile.default], ['booking', booking.default]])('%s:
 });
 
 test('koott-b is told which visitor is asking', async () => {
-  const visitor = { forwardedFor: '203.0.113.9, 10.0.0.2' };
+  const visitor = { forwardedFor: '203.0.113.9, 10.0.0.2', site: null };
   mockOwn.mockClear();
   mockOwn.mockResolvedValue({ id: 't7' });
   await booking.default(props());
