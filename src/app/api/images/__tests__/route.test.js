@@ -75,6 +75,27 @@ it('hands on koott-b\'s policy (a script inside an SVG), part of a file, and its
   expect(seen[0].headers.range).toBe('bytes=0-7');
 });
 
+it('an iPhone asks for a sound in parts: Range and If-Range go on, 206 and 416 come back with their lengths (story 8.3)', async () => {
+  process.env.API_INTERNAL_URL = await koottB((req, res) => {
+    if (req.headers.range === 'bytes=90-') {
+      res.writeHead(416, { 'Content-Range': 'bytes */8', 'Accept-Ranges': 'bytes', 'Content-Length': 0 });
+      res.end();
+      return;
+    }
+    res.writeHead(206, { 'Content-Type': 'audio/mpeg', 'Content-Range': 'bytes 0-1/8', 'Accept-Ranges': 'bytes', 'Content-Length': 2 });
+    res.end(PNG.subarray(0, 2));
+  });
+  const part = await ask('/api/images/static-files/site/a.mp3', { headers: { range: 'bytes=0-1', 'if-range': '"p1"' } });
+  expect(seen[0].headers).toMatchObject({ range: 'bytes=0-1', 'if-range': '"p1"' });
+  expect(part.status).toBe(206);
+  expect(Object.fromEntries(part.headers)).toEqual({ 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1/8', 'accept-ranges': 'bytes', 'content-length': '2' });
+  expect(Buffer.from(await part.arrayBuffer())).toEqual(PNG.subarray(0, 2));
+
+  const past = await ask('/api/images/static-files/site/a.mp3', { headers: { range: 'bytes=90-' } });
+  expect(past.status).toBe(416);
+  expect(Object.fromEntries(past.headers)).toEqual({ 'content-range': 'bytes */8', 'accept-ranges': 'bytes', 'content-length': '0' });
+});
+
 it('sends what koott-b counts visitors by, never a cookie or a login', async () => {
   process.env.API_INTERNAL_URL = await koottB(png);
   await ask('/api/images/blog-images/x.png', {

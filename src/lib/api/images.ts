@@ -7,7 +7,8 @@
  * read per request (API_INTERNAL_URL, else NEXT_PUBLIC_API_URL), so the server that runs
  * reaches the API beside it (story 1.3).
  *
- * koott-b answers as before: the picture, its 404 or 403, a 304, or the 308 that sends a
+ * koott-b answers as before: the file, the part of it that Range asks for (206, or 416: an iPhone plays no
+ * sound or video without them), its 404 or 403, a 304, or the 308 that sends a
  * private bucket's old link to /api/files. A redirect is handed on, never followed. The
  * visitor's cookies are not sent, because koott-b reads none for a public picture.
  */
@@ -16,7 +17,7 @@ import { siteOfHost } from './config';
 import { request } from './request';
 
 /** What koott-b needs of the visitor's request: a cached copy's stamp, and who to rate-limit. */
-const SENT = ['accept', 'if-none-match', 'if-modified-since', 'range', 'referer', 'user-agent', 'x-forwarded-for'];
+const SENT = ['accept', 'if-none-match', 'if-modified-since', 'if-range', 'range', 'referer', 'user-agent', 'x-forwarded-for'];
 /** What the visitor gets of koott-b's answer. Its policy is what stops a script inside an SVG. */
 const RETURNED = [
   'accept-ranges', 'cache-control', 'content-disposition', 'content-range', 'content-security-policy',
