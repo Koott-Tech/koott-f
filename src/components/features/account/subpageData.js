@@ -91,19 +91,23 @@ export const REPORT_SEPARATOR = '--- Report ---';
 /** The session's summary for the client. */
 export const summaryOf = (s) => s?.summary || s?.session_summary || '';
 
+/** What a completion adds to the report for Koott's team (both completion forms write these headings). */
+const TEAM_PART = /--- (?:Message to Operations|Client Opening Statement|Operation Attachments) ---/;
+
 /**
  * The session's report for the client: the part of the notes after "--- Report ---",
  * else the report field. Never the part before the separator, and never
  * summary_notes as such: those are the therapist's own notes (today's rule; koott-b
- * also leaves them out of every client answer).
+ * also leaves them out of every client answer). Nor what follows the report for the
+ * team: the message to operations, the opening statement and the attachments (story 5.2).
  */
 export function reportOf(s) {
   const notes = s?.summary_notes || s?.session_notes || '';
-  if (notes.includes(REPORT_SEPARATOR)) {
-    const parts = notes.split(REPORT_SEPARATOR);
-    return parts.length > 1 ? parts[1].trim() : '';
-  }
-  return s?.report || s?.session_report || '';
+  const report = notes.includes(REPORT_SEPARATOR)
+    ? notes.split(REPORT_SEPARATOR)[1]
+    : s?.report || s?.session_report || '';
+  const team = report.search(TEAM_PART);
+  return (team < 0 ? report : report.slice(0, team)).trim();
 }
 
 /** Whether the client has already given feedback (words or stars). */

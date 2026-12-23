@@ -80,6 +80,15 @@ describe('Reports never show the therapist\'s own notes', () => {
     expect(summaryOf({ session_summary: 'Older summary' })).toBe('Older summary');
   });
 
+  // Story 5.2, criterion 11: a completion adds these to the report for Koott's team.
+  it('leaves out the message to operations, the opening statement and the attachments', () => {
+    const team = '\n\n--- Message to Operations ---\nCall about the payment\n\n--- Client Opening Statement ---\nI cannot sleep\n\n--- Operation Attachments ---\n- [a.pdf]: /api/files/session-attachments/a.pdf';
+    expect(reportOf({ report: `Keep the sleep diary.${team}` })).toBe('Keep the sleep diary.');
+    expect(reportOf({ session_notes: `PRIVATE\n\n--- Report ---\nKeep the sleep diary.${team}` })).toBe('Keep the sleep diary.');
+    expect(reportOf({ report: '--- Client Opening Statement ---\nI cannot sleep' })).toBe('');
+    expect(reportOf({ report: 'Slept better --- a good week' })).toBe('Slept better --- a good week');
+  });
+
   test('feedback is words or stars; free assessments are left out of the list and the count', () => {
     expect(hasFeedback({ rating: 4 })).toBe(true);
     expect(hasFeedback({ feedback: 'Good' })).toBe(true);
