@@ -291,6 +291,67 @@ describe('Book next, a length typed for one session', () => {
     expect(await bookIt('individual', 50)).toBe(50);
   });
 
+  // koott-b with `next_session_minutes`: an older couple's package, of a type that sells 50.
+  describe('koott-b says the length of the next one', () => {
+    const older = (more) => booking('package', 'individual', { session_minutes: 50, ...more });
+    const reads = () => sent.filter((r) => /^\/admin\/sessions\/s-\d+$/.test(r.path)).length;
+
+    test('read with the session: its length, its free times, and nothing sent', async () => {
+      const row = older();
+      details = { ...row, next_session_minutes: 80 };
+      show(BookNextForm, row);
+      await waitFor(() => expect(chosenLength()).toBe('80'));
+      expect(await bookIt('couple', 80)).toBeUndefined();
+      expect(reads()).toBe(1);
+    });
+
+    test('there already (opened from the drawer): not read again', async () => {
+      show(BookNextForm, older({ next_session_minutes: 80 }));
+      expect(await bookIt('couple', 80)).toBeUndefined();
+      expect(reads()).toBe(0);
+    });
+
+    test('it comes after the date was picked: no free times of another length before it, and still nothing sent', async () => {
+      const row = older();
+      const usual = global.fetch.getMockImplementation();
+      let come;
+      global.fetch.mockImplementation((input, init) => (String(input).includes(`/admin/sessions/${row.id}`)
+        ? new Promise((done) => { come = () => done(usual(input, init)); }) : usual(input, init)));
+      details = { ...row, next_session_minutes: 80 };
+      show(BookNextForm, row);
+      type('Date', DAY);
+      expect(await screen.findByText('Loading free times…')).toBeInTheDocument();
+      expect(asked()).toEqual([]);
+      await waitFor(() => expect(come).toBeDefined());
+      come();
+      expect(await freeTimes()).toEqual(startsOf(80));
+      expect(await bookIt('couple', 80)).toBeUndefined();
+    });
+
+    test('a length staff choose is sent all the same', async () => {
+      show(BookNextForm, older({ next_session_minutes: 80 }));
+      fireEvent.click(lengths().find((r) => r.textContent === '50'));
+      expect(await bookIt('individual', 50)).toBe(50);
+    });
+
+    test.each([
+      ['null: no package with sessions left', { next_session_minutes: null }],
+      ['missing: today’s koott-b', {}],
+      ['the read failed', null],
+    ])('%s: as before, and the form works', async (_label, more) => {
+      const row = older();
+      details = more && { ...row, ...more };
+      show(BookNextForm, row);
+      expect(await bookIt('individual', 50)).toBeUndefined();
+    });
+
+    test('a packages row has its own length and reads nothing', async () => {
+      show(BookNextForm, booking('package', 'individual', { session_minutes: 80, next_session_minutes: 50 }), { ofPackage: true });
+      expect(await bookIt('couple', 80)).toBeUndefined();
+      expect(reads()).toBe(0);
+    });
+  });
+
   test('the Bookings page says which of the two it opens', () => {
     const forms = (kind, b) => <BookingForms actions={{ ...actions, modal: { kind, booking: b }, closeModal: jest.fn() }} />;
     const typed = booking('couple_package_3', 'couple', { session_minutes: 50 });

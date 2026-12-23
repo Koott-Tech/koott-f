@@ -114,12 +114,14 @@ export const rescheduleDuration = (session) => windowOf(session) ?? staffLength(
 /**
  * The book-next form's starting length: what koott-b books when it is told none. For a row
  * of the packages view (`ofPackage`) that is the row's `session_minutes`, its next session's.
- * For a session it is the length its package sells, never the session's own `session_minutes`:
- * a length typed for that one session is not the next one's. 30 minutes after an assessment
+ * For a session it is koott-b's `next_session_minutes` where it is known, else the length its
+ * package sells, never the session's own `session_minutes`: a length typed for that one
+ * session is not the next one's. 30 minutes after an assessment
  * or a discovery call, for a koott-b that has to be told.
  */
 export function bookNextDuration(row, ofPackage = false) {
   if (ofPackage && minutesSent(row)) return minutesSent(row);
+  if (!ofPackage && Number(row?.next_session_minutes) > 0) return Number(row.next_session_minutes);
   const { minutes } = staffLength({ ...row, session_minutes: undefined });
   const short = ['assessment', 'discovery'].includes(String(row?.session_type || '').toLowerCase());
   return short && minutes === 50 && !carriesLength(row) ? 30 : minutes;

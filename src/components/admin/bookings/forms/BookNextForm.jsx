@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { SegmentedControl, SegmentedControlItem } from '@/components/board/base/segmented-control/segmented-control';
 import { toast } from '@/components/board/base/toast/toast';
 import { Label } from '@/components/board/base/input/label';
 import { FormDrawer } from '@/components/admin/kit';
 import { adminApi } from '@/lib/api/staff';
 import { staffLength } from '@/lib/sessionLengths';
+import { loadBooking } from '../BookingDrawer';
 import FreeTimes, { clearFreeTimesCache } from './FreeTimes';
 import { DateField, SummaryCard, TimeSelects } from './fields';
 import { MINUTES_5, bookNextDuration, lengthToSend, longDate, one, personName, time12, todayYmd, withSeconds } from './formUtils';
@@ -34,6 +35,31 @@ export function bookNextTarget(session) {
   };
 }
 
+// '' for the length: the package's own, whichever it turns out to be.
+const EMPTY = { date: '', time: '', duration: '' };
+
+/**
+ * A session with the length of the next one of its package (koott-b's `next_session_minutes`,
+ * read with the session when the row it was opened from has none), and whether that read is
+ * still on its way. A failed read, or a koott-b that does not say it, leaves the row as it is.
+ */
+function useNextLength(isOpen, booking, ofPackage) {
+  const [read, setRead] = useState({ id: null, minutes: null });
+  const id = !ofPackage && booking?.next_session_minutes === undefined ? booking?.id ?? null : null;
+  useEffect(() => {
+    if (!isOpen || !id) return undefined;
+    let live = true;
+    loadBooking(id)
+      .then((session) => session.next_session_minutes, () => null)
+      .then((minutes) => { if (live) setRead({ id, minutes }); });
+    return () => { live = false; };
+  }, [isOpen, id]);
+  if (!id) return { row: booking, reading: false };
+  return read.id === id
+    ? { row: { ...booking, next_session_minutes: read.minutes }, reading: false }
+    : { row: booking, reading: true };
+}
+
 /**
  * Book the next session of a package (was AdminBookNextPackageSessionModal):
  * same client and therapist; a date, a time from the therapist's free times
@@ -42,11 +68,9 @@ export function bookNextTarget(session) {
  */
 export default function BookNextForm({ isOpen, booking, ofPackage = false, onClose, actions }) {
   const target = bookNextTarget(booking);
-  const starting = bookNextDuration(booking, ofPackage);
-  const initialValues = useMemo(
-    () => ({ date: '', time: '', duration: String(starting) }),
-    [starting],
-  );
+  const { row, reading } = useNextLength(isOpen, booking, ofPackage);
+  const starting = bookNextDuration(row, ofPackage);
+  const lengthOf = (values) => values.duration || String(starting);
 
   return (
     <FormDrawer
@@ -54,7 +78,7 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
       onClose={onClose}
       title="Book next session"
       description="Package: same client and therapist."
-      initialValues={initialValues}
+      initialValues={EMPTY}
       validate={(v) => ({
         date: v.date ? null : 'Pick a date.',
         time: v.time ? null : 'Pick a time.',
@@ -67,7 +91,7 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
           package_group_id: target.packageGroupId,
           scheduled_date: values.date,
           scheduled_time: withSeconds(values.time),
-          duration_minutes: lengthToSend(booking, values.duration, starting),
+          duration_minutes: lengthToSend(booking, lengthOf(values), starting),
         }).catch((error) => { actions.refused?.(booking, error); throw error; });
         if (res && res.success === false) throw new Error(res.message || res.error || 'Couldn’t book the session.');
         return res;
@@ -81,7 +105,7 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
       pendingLabel="Booking…"
     >
       {(form) => {
-        const { minutes: duration, type: kind } = staffLength(booking, form.values.duration);
+        const { minutes: duration, type: kind } = staffLength(booking, lengthOf(form.values));
         // A package of 15 or 120 minutes has its own length to choose, beside the usual ones.
         const durations = [...new Set([...DURATIONS, starting])].sort((a, b) => a - b);
         return (
@@ -106,7 +130,7 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
               <SegmentedControl
                 aria-label="Length in minutes"
                 className="self-start"
-                selectedKeys={[form.values.duration]}
+                selectedKeys={[lengthOf(form.values)]}
                 onSelectionChange={(keys) => {
                   const k = [...keys][0];
                   if (k) form.setValue('duration', String(k));
@@ -119,7 +143,10 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
                 ))}
               </SegmentedControl>
             </div>
-            {form.values.date ? (
+            {form.values.date && reading ? (
+              <p className="text-caption-1-regular text-text-tertiary" role="status">Loading free times…</p>
+            ) : null}
+            {form.values.date && !reading ? (
               <FreeTimes
                 psychologistId={target.psychologistId}
                 date={form.values.date}
