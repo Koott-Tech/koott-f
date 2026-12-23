@@ -170,6 +170,9 @@ const nextConfig = {
       // Redirects run before app/service-page/[slug], so these win.
       { source: '/service-page/koottukaari', destination: '/plans-pricing', permanent: true },
       { source: '/service-page/koottukaari-1', destination: '/plans-pricing', permanent: true },
+      // Their booking pages too (story 8.2).
+      { source: '/booking-calendar/koottukaari', destination: '/plans-pricing', permanent: true },
+      { source: '/booking-calendar/koottukaari-1', destination: '/plans-pricing', permanent: true },
 
       // koott.in shows Dr. Aswathi Usha Raman at an older slug too, and names
       // dr-aswathi-usha-raman as that page's canonical (story 8.2). Every other
@@ -306,6 +309,13 @@ const nextConfig = {
         'blog-posts', 'blog-categories', 'event-pages', 'member-profiles_p_first-chunk', 'member-profiles_p_author-profile-chunk',
         'booking-services', 'dynamic-jobs_p_95db3e64_3fa4_4a71_9c25_f877bc63a43f_0_5000', 'pricing-plans', 'pages',
       ].map((part) => ({ source: `/${part}-sitemap.xml`, destination: '/sitemap.xml', permanent: true })),
+      // Pages Wix made by itself: they open on koott.in but hold nothing of Koott's, and nothing
+      // links to them. No live address is lost: the four about booking go to the therapists,
+      // the other five (no permission, sample text, an empty cart) to Home.
+      ...['booking-calendar', 'booking-form', 'schedule', 'service-page']
+        .map((page) => ({ source: `/${page}`, destination: '/book-malayali-psychologists', permanent: true })),
+      ...['members', 'fullscreen-page', 'checkout', 'cart-page', 'paywall']
+        .map((page) => ({ source: `/${page}`, destination: '/', permanent: true })),
       // Home itself at a second address: the same page, with Home as its canonical.
       { source: '/s', destination: '/', permanent: true },
       // The form every live role's Apply button opens. Here each role has its own form, and

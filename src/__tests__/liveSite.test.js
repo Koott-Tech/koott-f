@@ -438,7 +438,8 @@ describe('the report says what changed and what it means', () => {
     // A therapist's booking page: one 308 to the profile, an old name slug included; no one, no page.
     expect(await answer('/booking-calendar/madhuri-anil-pawar')).toMatchObject({ ok: true, expect: 308, to: '/service-page/madhuri-anil-pawar' });
     expect(await answer('/booking-calendar/shuhaima-hanna-katti')).toMatchObject({ ok: true, expect: 308, to: '/service-page/shuhaima-katti' });
-    expect(await answer('/booking-calendar/koottukaari')).toMatchObject({ ok: false, text: '404, no such therapist' });
+    expect(await answer('/booking-calendar/no-one-here')).toMatchObject({ ok: false, text: '404, no such therapist' });
+    expect(await answer('/booking-calendar/koottukaari')).toMatchObject({ ok: true, expect: 308, to: '/plans-pricing' });
     expect(await answer('/no-such-page')).toEqual({ ok: false, expect: 200, text: '404, no page there' });
     expect(await answer('/blog/no-such-post')).toMatchObject({ ok: false, text: expect.stringMatching(/^308 to \/post\/no-such-post, then 404/) });
   });

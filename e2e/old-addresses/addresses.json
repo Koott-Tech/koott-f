@@ -1104,5 +1104,16 @@
   {"path":"/sitemap.xml","from":["koott.in, found by the live-site check (file)"],"expect":200},
   {"path":"/general-issues","from":["koott.in, found by the live-site check (page)"],"expect":200},
   {"path":"/psychotherapy","from":["koott.in, found by the live-site check (page)"],"expect":200},
-  {"path":"/test","from":["koott.in, found by the live-site check (page)"],"expect":200}
+  {"path":"/test","from":["koott.in, found by the live-site check (page)"],"expect":200},
+  {"path":"/booking-calendar/koottukaari","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/plans-pricing"},
+  {"path":"/booking-calendar/koottukaari-1","from":["koott.in, found by the live-site check (page)"],"expect":308,"to":"/plans-pricing"},
+  {"path":"/booking-calendar","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/book-malayali-psychologists"},
+  {"path":"/booking-form","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/book-malayali-psychologists"},
+  {"path":"/schedule","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/book-malayali-psychologists"},
+  {"path":"/service-page","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/book-malayali-psychologists"},
+  {"path":"/members","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/"},
+  {"path":"/fullscreen-page","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/"},
+  {"path":"/checkout","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/"},
+  {"path":"/cart-page","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/"},
+  {"path":"/paywall","from":["koott.in, a page Wix made by itself (story 8.2)"],"expect":308,"to":"/"}
 ]

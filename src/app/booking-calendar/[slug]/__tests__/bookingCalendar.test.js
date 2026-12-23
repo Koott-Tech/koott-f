@@ -25,7 +25,7 @@ describe.each([['the page', BookingCalendarPage], ['its metadata', generateMetad
   });
 
   test('no one: a 404, never a redirect to a guess', async () => {
-    await expect(answer(ask('koottukaari'))).rejects.toThrow(/^404$/);
+    await expect(answer(ask('no-one-here'))).rejects.toThrow(/^404$/);
   });
 
   test('koott-b cannot be asked: an error, not a 404 and not a redirect', async () => {

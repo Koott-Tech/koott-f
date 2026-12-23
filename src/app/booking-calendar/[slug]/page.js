@@ -7,8 +7,8 @@
  *   - someone at the slug as given → their profile;
  *   - an old name slug (shuhaima-hanna-katti) → straight to the profile's own slug, not
  *     through /service-page/<old slug>, which would be a second hop;
- *   - no one → a real 404. koott.in's two peer-listener plans (koottukaari, koottukaari-1)
- *     are not people, and where their booking pages go is not decided yet.
+ *   - no one → a real 404. (koott.in's two peer-listener plans, koottukaari and koottukaari-1,
+ *     are not people: next.config.mjs sends their booking pages to the plans.)
  * The query rides along (an ad's utm_*, fbclid). When koott-b cannot be asked it throws, as
  * the profile does: no wrong permanent redirect. Public data only (AD-5).
  */
