@@ -7,6 +7,28 @@
 export const isRefusal = (error) => error?.status >= 400 && error.status < 500;
 export const isAlreadyCompleted = (error) => isRefusal(error) && /already completed/i.test(error.message);
 
+/**
+ * After a try without a clear answer, "already completed" most likely means that try worked.
+ * Not certain (someone else may have completed the session), and what was changed since is in
+ * no case saved.
+ */
+export const SAVED_EARLIER = 'This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.';
+
+/**
+ * One form's tries to save, from its opening on. `read(error)` → { saved, text }: what the form
+ * says, and whether as something saved or as a failure.
+ */
+export function saveTries() {
+  let unclear = false;
+  return {
+    read(error) {
+      if (unclear && isAlreadyCompleted(error)) return { saved: true, text: SAVED_EARLIER };
+      if (!isRefusal(error)) unclear = true;
+      return { saved: false, text: completionFailure(error) };
+    },
+  };
+}
+
 const KEPT = 'Everything you typed is still here.';
 
 export function completionFailure(error) {

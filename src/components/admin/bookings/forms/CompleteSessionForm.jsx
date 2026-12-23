@@ -9,6 +9,7 @@ import {
   CLIENT_STATUSES, EMPTY_ANSWERS, INTAKE_QUESTIONS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PERSON_QUESTIONS,
   STATUS_LABEL, isCoupleSession, peopleAsked, savedCompletion, savedHint, shownAs,
 } from '@/lib/sessionCompletionAnswers';
+import { saveTries } from '@/lib/completionFailure';
 import { loadBooking } from '../BookingDrawer';
 import { clientName, formatDate, formatTime, therapistName } from '../bookingFormat';
 import { DateField, FormSection, Notice, SelectField, SummaryCard, UploadField } from './fields';
@@ -124,6 +125,15 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
   }, [isOpen, id, couple]);
   const { filled, files, failed, answersMissing, privateNotes } = saved ?? NOTHING_SAVED;
   const hintId = useId();
+  const [tries] = useState(saveTries);
+  const submit = async (values) => {
+    try {
+      return await actions.completeSession(booking, { ...values, saved });
+    } catch (error) {
+      const said = tries.read(error);
+      throw said.saved ? Object.assign(new Error(said.text), { saved: true }) : error;
+    }
+  };
   const initialValues = useMemo(
     () => ({
       ...EMPTY_ANSWERS,
@@ -145,7 +155,7 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
       description={booking ? `${clientName(booking) || 'Session'} · ${formatDate(booking.scheduled_date)} at ${formatTime(booking.scheduled_time)}` : undefined}
       initialValues={initialValues}
       validate={(v) => ({ completion_date: v.completion_date ? null : 'Pick the date the session took place.' })}
-      onSubmit={(values) => actions.completeSession(booking, { ...values, saved })}
+      onSubmit={submit}
       submitLabel="Complete session"
       pendingLabel="Completing…"
       isSubmitDisabled={uploading || !saved}

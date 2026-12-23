@@ -168,7 +168,8 @@ Changes in the move:
   when some are stored, and new ones are added below them. If the session or its
   answers can't be read, the form says so and can still be sent. A detail the client's record kept is named in the toast.
   After a save without a clear answer the form says that the session may have
-  been saved. Enter in Location no longer saves.
+  been saved, and if the next try finds it completed, that the earlier one most
+  likely worked. Enter in Location no longer saves.
 - The drawer's "Loading booking…" title workaround is gone: `DetailDrawer`
   now always names its dialog (`aria-label` falls back to the title,
   `ariaLabel`, "Loading…" or "Details").

@@ -136,6 +136,36 @@ test('one client’s answers, or a file still uploading, never reach the next cl
   expect(actions.completeSession.mock.calls[0][1]).toMatchObject({ condition: '', attachments: [] });
 });
 
+describe('already completed', () => {
+  // As useBookingActions.completeSession throws them, in its words and with koott-b's status.
+  const unclear = () => Object.assign(new Error('We got no clear answer.'), { status: 0 });
+  const already = () => Object.assign(new Error('This session is already completed, so nothing was saved this time.'), { status: 400 });
+
+  test('after a save without a clear answer: told as saved, and the form stays', async () => {
+    const { actions } = await setup();
+    actions.completeSession.mockRejectedValueOnce(unclear()).mockRejectedValueOnce(already());
+    await save();
+    expect(screen.getByRole('alert')).toHaveTextContent('We got no clear answer.');
+    fireEvent.change(text('To Operation'), { target: { value: 'Changed after it' } });
+    await save();
+    expect(screen.getByRole('alert')).toHaveTextContent('This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.');
+    expect(screen.getByRole('alert')).toHaveClass('text-notification-success-foreground');
+    expect(text('To Operation')).toHaveValue('Changed after it');
+  });
+
+  test('without one before it, or after one in an earlier opening: a refusal', async () => {
+    const { actions, rerender } = await setup();
+    actions.completeSession.mockRejectedValueOnce(unclear()).mockRejectedValueOnce(already());
+    await save();
+    rerender(ui(MEERA, actions, false));
+    rerender(ui(MEERA, actions));
+    await ready();
+    await save();
+    expect(screen.getByRole('alert')).toHaveTextContent('This session is already completed, so nothing was saved this time.');
+    expect(screen.getByRole('alert')).toHaveClass('text-notification-error-foreground');
+  });
+});
+
 describe('a session that was completed before and undone', () => {
   const REPORT = 'Sleep diary helps\n\n--- Message to Operations ---\nBook the next one\n\n--- Client Opening Statement ---\nI am always tired\n\n--- Operation Attachments ---\n- [plan.pdf]: /files/plan.pdf';
   const STORED = record({ summary: 'We spoke about sleep', report: REPORT, condition: 'Trouble sleeping' });

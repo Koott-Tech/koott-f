@@ -251,7 +251,7 @@ describe('mark complete', () => {
     const { result, callbacks } = setup();
     act(() => result.current.markComplete(booked));
     await act(async () => {
-      await expect(result.current.completeSession(booked, {})).rejects.toThrow(/may have been saved.*still here.*Check the list/);
+      await expect(result.current.completeSession(booked, {})).rejects.toMatchObject({ status, message: expect.stringMatching(/may have been saved.*still here.*Check the list/) });
     });
     expect(result.current.modal?.kind).toBe('complete');
     expect(callbacks.onReload).not.toHaveBeenCalled();
@@ -263,7 +263,9 @@ describe('mark complete', () => {
     act(() => result.current.markComplete(booked));
     const { version } = result.current;
     await act(async () => {
-      await expect(result.current.completeSession(booked, {})).rejects.toThrow('This session is already completed, so nothing was saved this time.');
+      await expect(result.current.completeSession(booked, {})).rejects.toMatchObject({
+        status: 400, message: expect.stringContaining('This session is already completed, so nothing was saved this time.'),
+      });
     });
     expect(callbacks.onReload).toHaveBeenCalledTimes(1);
     expect(result.current.version).toBe(version + 1);

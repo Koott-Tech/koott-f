@@ -151,3 +151,14 @@ test('reset puts in other values that count as unchanged: closing does not ask',
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   expect(screen.queryByText('Discard changes?')).not.toBeInTheDocument();
 });
+
+test('an error that says an earlier save worked is shown as good news, and the drawer stays; a failure after it is one', async () => {
+  const onSubmit = jest.fn().mockRejectedValueOnce(Object.assign(new Error('Saved before.'), { saved: true })).mockRejectedValueOnce(new Error('Failed.'));
+  render(<Harness onSubmit={onSubmit} />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  expect(screen.getByRole('alert')).toHaveTextContent('Saved before.');
+  expect(screen.getByRole('alert')).toHaveClass('text-notification-success-foreground');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  expect(screen.getByRole('alert')).toHaveTextContent('Failed.');
+  expect(screen.getByRole('alert')).toHaveClass('text-notification-error-foreground');
+});

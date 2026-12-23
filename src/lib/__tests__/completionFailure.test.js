@@ -1,6 +1,6 @@
 // Story 5.2: what the completion forms say after a failed save.
 import { ApiError } from '@/lib/api/errors';
-import { completionFailure, isAlreadyCompleted } from '@/lib/completionFailure';
+import { completionFailure, isAlreadyCompleted, saveTries } from '@/lib/completionFailure';
 
 const failed = (status, message = 'Please try again') => new ApiError(message, { status });
 
@@ -22,4 +22,20 @@ test('a session that is already completed', () => {
   expect(isAlreadyCompleted(error)).toBe(true);
   expect(isAlreadyCompleted(failed(400))).toBe(false);
   expect(completionFailure(error)).toBe('This session is already completed, so nothing was saved this time. Everything you typed is still here.');
+});
+
+describe('the tries of one form', () => {
+  const already = failed(400, 'Session is already completed');
+  test('already completed after a try without a clear answer: most likely that one worked', () => {
+    const tries = saveTries();
+    expect(tries.read(failed(0)).saved).toBe(false);
+    expect(tries.read(failed(400, 'Too long'))).toEqual({ saved: false, text: completionFailure(failed(400, 'Too long')) });
+    expect(tries.read(already)).toEqual({ saved: true, text: 'This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.' });
+  });
+  test('without one before it, also after a refusal or in another form: a refusal, as it was', () => {
+    saveTries().read(failed(0)); // another form's
+    const tries = saveTries();
+    tries.read(failed(400, 'Too long'));
+    for (let i = 0; i < 2; i += 1) expect(tries.read(already)).toEqual({ saved: false, text: completionFailure(already) });
+  });
 });

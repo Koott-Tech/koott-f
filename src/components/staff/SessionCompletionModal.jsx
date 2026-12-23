@@ -4,7 +4,7 @@ import { FocusScope } from "react-aria";
 import { X, FileText, Calendar, Loader2, User, AlertCircle, Lock, Unlock, Eye, EyeOff, Paperclip, Trash2 } from "lucide-react";
 import { AlertDialog } from "@/components/board/base/modal/modal";
 import { psychologistApi } from "@/lib/api/staff";
-import { completionFailure } from "@/lib/completionFailure";
+import { saveTries } from "@/lib/completionFailure";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
 import {
   EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
@@ -132,7 +132,8 @@ function CompletionWindow({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
-  const [saveError, setSaveError] = useState("");
+  const [saveNote, setSaveNote] = useState(null); // { saved, text } after a save that did not go through
+  const [tries] = useState(saveTries);
   const sending = useRef(false);
 
   // Focus goes to a field by its name once the page shows its new state: after Complete,
@@ -219,7 +220,7 @@ function CompletionWindow({
     if (sending.current || isUploading || !validateForm()) return;
     sending.current = true;
     setIsSubmitting(true);
-    setSaveError("");
+    setSaveNote(null);
     try {
       await onSubmit({
         ...formData,
@@ -239,7 +240,7 @@ function CompletionWindow({
       onClose();
     } catch (error) {
       // Only the message is shown and nothing is logged: the error may carry what was typed.
-      setSaveError(completionFailure(error));
+      setSaveNote(tries.read(error));
       setFocusOn({ field: "complete" }); // the button, which lost focus while it was off
     } finally {
       sending.current = false;
@@ -545,9 +546,9 @@ function CompletionWindow({
           </form>
         </div>
 
-        {saveError && (
-          <p role="alert" className="flex-shrink-0 border-t border-rose-100 bg-rose-50 px-8 py-3 text-xs font-semibold text-rose-700">
-            {saveError}
+        {saveNote && (
+          <p role="alert" className={`flex-shrink-0 border-t px-8 py-3 text-xs font-semibold ${saveNote.saved ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-100 bg-rose-50 text-rose-700"}`}>
+            {saveNote.text}
           </p>
         )}
 

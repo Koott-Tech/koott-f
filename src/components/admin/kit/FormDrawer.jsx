@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { RiErrorWarningLine } from '@remixicon/react';
+import { RiCheckboxCircleLine, RiErrorWarningLine } from '@remixicon/react';
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components/board/base/drawer/drawer';
 import { AlertDialog } from '@/components/board/base/modal/modal';
 import { Button } from '@/components/board/base/buttons/button';
@@ -119,7 +119,9 @@ function Pending({ className }) {
  * - onSubmit(values) (async). A throw keeps the drawer open and shows the
  *   server's field errors next to their fields (err.errors { field: msg } or
  *   err.details), or else err.message above the form. Returning { errors }
- *   does the same. Otherwise onSaved(result) runs and the drawer closes.
+ *   does the same. An error with `saved: true` shows its message as good news and
+ *   not as a failure (an earlier save turned out to have worked); the drawer still
+ *   stays open. Otherwise onSaved(result) runs and the drawer closes.
  * - Closing with unsaved changes (Cancel, the close button, Escape or the
  *   backdrop) asks "Discard changes?" first. Closing is blocked while saving.
  * - isSubmitDisabled turns Save off (a file still uploading, say);
@@ -165,6 +167,7 @@ export default function FormDrawer({
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [error, setSubmitError] = useState(null); // what onSubmit threw last
+  const [saved, setSaved] = useState(false); // formError tells of an earlier save that worked
   const [isSubmitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [seen, setSeen] = useState({ open: Boolean(isOpen), key: initKey });
@@ -280,7 +283,7 @@ export default function FormDrawer({
     if (Object.keys(clientErrors).length) {
       refuse(clientErrors);
       setFormError(null);
-    setSubmitError(null);
+      setSubmitError(null);
       return;
     }
     setErrors({});
@@ -295,6 +298,7 @@ export default function FormDrawer({
       setSubmitError(thrown);
       refuse(fieldErrors);
       setFormError(message);
+      setSaved(thrown?.saved === true);
       setSubmitting(false);
       return;
     }
@@ -310,6 +314,8 @@ export default function FormDrawer({
     onSaved?.(result, current);
     finishClose();
   };
+
+  const ErrorIcon = saved ? RiCheckboxCircleLine : RiErrorWarningLine;
 
   return (
     <>
@@ -335,9 +341,12 @@ export default function FormDrawer({
                 <p
                   ref={formErrorRef}
                   role="alert"
-                  className="mb-4 flex items-start gap-2 rounded-xl bg-notification-error-background px-3 py-2 text-body-regular text-notification-error-foreground"
+                  className={cx(
+                    'mb-4 flex items-start gap-2 rounded-xl px-3 py-2 text-body-regular',
+                    saved ? 'bg-notification-success-background text-notification-success-foreground' : 'bg-notification-error-background text-notification-error-foreground',
+                  )}
                 >
-                  <RiErrorWarningLine className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <ErrorIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
                   {formError}
                 </p>
               ) : null}

@@ -251,7 +251,7 @@ export default function useBookingActions(options = {}) {
    */
   const completeSession = useCallback(
     async (booking, form = {}) => {
-      if (!canComplete) throw new Error('Only admins can mark a session complete.');
+      if (!canComplete) throw Object.assign(new Error('Only admins can mark a session complete.'), { status: 403 });
       let res;
       try {
         res = ensureOk(await adminApi.completeSession(booking.id, {
@@ -268,7 +268,7 @@ export default function useBookingActions(options = {}) {
           call('onReload');
           changed(booking.id);
         }
-        throw already || !isRefusal(error) ? new Error(completionFailure(error)) : error;
+        throw already || !isRefusal(error) ? Object.assign(new Error(completionFailure(error)), { status: error?.status }) : error;
       }
       changed(booking.id);
       closeModal();

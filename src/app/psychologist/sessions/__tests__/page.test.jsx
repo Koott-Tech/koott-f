@@ -140,6 +140,23 @@ describe('an open form stays open, with everything typed', () => {
     expect(box(/^Visible to Client/)).toHaveValue(TYPED);
     expect(row('Meera')).toBeUndefined();
   });
+
+  test('when an earlier save without an answer worked after all: told as saved, nothing closes, the list is read again', async () => {
+    render(<Page />);
+    await typeIn('Meera');
+    fireEvent.change(box(/^To Operation/), { target: { value: 'Book the next one' } });
+    psychologistApi.completeSession.mockRejectedValueOnce(Object.assign(new Error('Request timeout'), { status: 0 }));
+    await complete();
+    fireEvent.change(box(/^To Operation/), { target: { value: 'Changed after it' } });
+    psychologistApi.completeSession.mockRejectedValueOnce(Object.assign(new Error('Session is already completed'), { status: 400 }));
+    psychologistApi.getSessions.mockResolvedValue(listed({ ...MEERA, status: 'completed' }, DEVAN));
+    await complete();
+    const said = within(form()).getByRole('alert');
+    expect(said).toHaveTextContent('This session is completed, so your earlier save most likely worked. Anything you changed after it was not saved.');
+    expect(said).toHaveClass('text-emerald-800');
+    expect(box(/^To Operation/)).toHaveValue('Changed after it');
+    expect(row('Meera')).toBeUndefined();
+  });
 });
 
 test('a first list that can’t be read is still told in the page', async () => {
