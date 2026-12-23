@@ -271,7 +271,6 @@ describe('a ported page with its own blocks (story 8.2)', () => {
     actions: [{ label: 'WhatsApp Now', href: '#a' }],
     sections: [
       { heading: 'A', id: 'a', blocks: [{ kind: 'p', text: 'Said.' }, { kind: 'p', text: 'Said.' }] },
-      { story: null },
       { heading: 'Our therapists', therapists: true },
       { heading: 'Asked', faq: [{ q: 'Q?', a: 'A.' }] },
     ],
@@ -283,7 +282,7 @@ describe('a ported page with its own blocks (story 8.2)', () => {
     expect(sections[0].props).toMatchObject({ eyebrow: 'E', title: 'T', subtitle: ['One.', 'Two.'], actions: PAGE.actions });
     expect(sections[1].props).toMatchObject({ id: 'a', title: 'A', blocks: PAGE.sections[0].blocks });
     expect(sections[2].props).toMatchObject({ title: 'Our therapists', therapists: THERAPISTS });
-    expect(sections[3].props).toEqual({ title: 'Asked', items: PAGE.sections[3].faq });
+    expect(sections[3].props).toEqual({ title: 'Asked', items: PAGE.sections[2].faq });
   });
 
   test('a section with no heading is named by its own label, else by the page', () => {
@@ -293,14 +292,5 @@ describe('a ported page with its own blocks (story 8.2)', () => {
 
   test('therapists that did not load take their heading with them', () => {
     expect(textOf(simplePageOf(PAGE).sections)).not.toContain('Our therapists');
-  });
-
-  test('a story kept back draws nothing at all; its words and picture alone put it back in its place', () => {
-    const story = { heading: 'Made-up heading', blocks: [{ kind: 'picture', src: '/made-up.webp', alt: '' }, { kind: 'p', text: 'Made-up words.' }] };
-    const back = simplePageOf({ ...PAGE, sections: PAGE.sections.map((s) => ('story' in s ? { story } : s)) }, { therapists: THERAPISTS });
-    expect(back.sections.map((s) => s.kind)).toEqual(['hero', 'text', 'text', 'therapists', 'faq', 'band']);
-    expect(back.sections[2].props).toMatchObject({ title: 'Made-up heading', blocks: story.blocks });
-    const without = simplePageOf(PAGE, { therapists: THERAPISTS }).sections;
-    expect(without.filter((s) => s.kind === 'text')).toHaveLength(1);
   });
 });

@@ -285,10 +285,7 @@ export function cardBlocks(card) {
 export function cleanSections(sections = []) {
   const seen = new Set();
   const out = [];
-  for (const entry of sections) {
-    // { story: null }: a section kept back until its words are settled. Nothing of it is drawn.
-    const s = 'story' in entry ? entry.story : entry;
-    if (!s) continue;
+  for (const s of sections) {
     if (s.blocks || s.faq || s.therapists) { out.push({ ...s, blocks: s.blocks || [] }); continue; }
     const paras = (s.paras || []).filter((p) => p && !isJunk(p) && !seen.has(`p:${p}`));
     const cards = (s.cards || []).filter((c) => !seen.has(`c:${JSON.stringify(c)}`));

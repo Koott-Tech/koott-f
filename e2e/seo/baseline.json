@@ -1,7 +1,7 @@
 {
   "source": "https://www.koott.in (published pages; GET only)",
   "captured": "2026-12-08",
-  "count": 595,
+  "count": 598,
   "sitemapDiff": {
     "added": [],
     "removed": [
@@ -167,6 +167,7 @@
       "/event-details/positive-parenting-workshop",
       "/event-details/pre-marital-workshop",
       "/general-issues",
+      "/malayali-therapists",
       "/members-area/78c4b254-3498-489b-b089-a1eca2e2f628/profile",
       "/members-area/aryasree-karichery/profile",
       "/members-area/asmaambadi/profile",
@@ -176,6 +177,8 @@
       "/members-area/koottformarketing/profile",
       "/plans-pricing",
       "/pricing-plans/list",
+      "/psychiatry",
+      "/psychotherapy",
       "/service-page/shuhaima-hanna-katti",
       "/test"
     ]
@@ -499,6 +502,7 @@
     {"url":"/malayali-psychologist-in-uk","kind":"page","status":200,"chain":[],"title":"No1 Malayali Psychologists for Online Counselling in UK! Koott","description":"Connect with a experienced malayali psychologist for online counselling in Uk. Get the affordable personilized metal health support from Koott's experienced psychologist!","canonical":"https://www.koott.in/malayali-psychologist-in-uk","robots":null,"h1Count":1,"h1":["India's Trusted #1 Online Malayali Psychologist in United Kindom"],"ldTypes":[]},
     {"url":"/malayali-psychologist-in-us","kind":"page","status":200,"chain":[],"title":"Malayali Psychologists for Online Counselling in US | Koott","description":"Connect with a India's best malayali psychologist for online counselling in US. Get personilized metal health support from Koott's experienced psychologist!","canonical":"https://www.koott.in/malayali-psychologist-in-us","robots":null,"h1Count":1,"h1":["India's Trusted #1 Online Malayali Psychologist in United States"],"ldTypes":[]},
     {"url":"/malayali-psychologist-sharjah","kind":"page","status":200,"chain":[],"title":"No1 Malayalam Online Counselling in Sharjah, UAE | Koott","description":"Find the best malayali psychologist for malayalam online counselling in Sharjah, UAE. Get the affordable personilized metal health support from Koott!","canonical":"https://www.koott.in/malayali-psychologist-sharjah","robots":null,"h1Count":1,"h1":["India's Trusted #1 Online Malayali Psychologist in Sharjah"],"ldTypes":[]},
+    {"url":"/malayali-therapists","kind":"page","status":200,"chain":[],"title":"Malayali Therapist for Relationship Struggles | Koott","description":"Get confidential therapy in Malayalam! Book your appointment with a Koott Malayali therapist today. Start healing, feel better. Koott.in","canonical":"https://www.koott.in/malayali-therapists","robots":"noindex","h1Count":1,"h1":["Find the Malayali Therapist, Fix your Relationship with Expert Support"],"ldTypes":[]},
     {"url":"/male-sexual-concerns","kind":"page","status":200,"chain":[],"title":"Men’s Sexual Concerns Counselling in Kerala | Build Confidence","description":"Struggling with men’s sexual concerns? Get expert counselling in Kerala to improve confidence, performance, and intimacy. Book your session today.","canonical":"https://www.koott.in/male-sexual-concerns","robots":null,"h1Count":1,"h1":["Best Online Counseling for Men’s Sexual Concerns in Malayalam"],"ldTypes":[]},
     {"url":"/marital-counseling","kind":"page","status":200,"chain":[],"title":"Best Malayali Psychologist for Marital Counselling | Koott","description":"Struggling in your marriage? Get expert marital counselling in Kerala to resolve conflicts, improve communication, and rebuild connection. Book a session today.","canonical":"https://www.koott.in/marital-counseling","robots":null,"h1Count":1,"h1":["Best Malayali Psychologist for Online Marital Counselling in Malayalam"],"ldTypes":[]},
     {"url":"/members-area/00c15560-fec3-484d-9104-6d78ec07e55d15253/profile","kind":"member","status":200,"chain":[],"title":"Member Page | Koott","description":null,"canonical":"https://www.koott.in/members-area/00c15560-fec3-484d-9104-6d78ec07e55d15253/profile","robots":"index","h1Count":1,"h1":["Ann Maria Thomson"],"ldTypes":["ImageObject","ProfilePage"]},
@@ -723,7 +727,9 @@
     {"url":"/pricing-plans/list","kind":"page","status":200,"chain":[],"title":"Koott","description":null,"canonical":"https://www.koott.in/pricing-plans/list","robots":null,"h1Count":0,"h1":[],"ldTypes":[]},
     {"url":"/pricing-plans/plans-pricing","kind":"page","status":200,"chain":[],"title":"Plans & Pricing | Koott","description":null,"canonical":"https://www.koott.in/pricing-plans/plans-pricing","robots":"index","h1Count":1,"h1":["Choose your pricing plan"],"ldTypes":[]},
     {"url":"/privacy-policy","kind":"page","status":200,"chain":[],"title":"Privacy Policy | Koott Wellness PVT. LTD.","description":"Confidentiality assured at Koott Wellness. Discover how your online therapy sessions stay private. Explore data practices for peace of mind.","canonical":"https://www.koott.in/privacy-policy","robots":null,"h1Count":0,"h1":[],"ldTypes":[]},
+    {"url":"/psychiatry","kind":"page","status":200,"chain":[],"title":"Best Online Malayali Psychiatry | Koott","description":"Find caring support with a Malayali Psychologist. Get help for chronic illness with Psychiatry and start your journey to better mental health today!","canonical":"https://www.koott.in/therapysession","robots":null,"h1Count":0,"h1":[],"ldTypes":[]},
     {"url":"/psychology-internships","kind":"page","status":200,"chain":[],"title":"Psychology Internship in Kerala | Koott Mental Health","description":"Join Koott’s hands-on psychology internship. Learn real therapy skills, explore case studies, and grow with expert guidance. Apply now to begin your journey.","canonical":"https://www.koott.in/psychology-internships","robots":null,"h1Count":1,"h1":["Join Koott Psychology Internship Batch 2025"],"ldTypes":[]},
+    {"url":"/psychotherapy","kind":"page","status":200,"chain":[],"title":"PSYCHOTHERAPY | Koott","description":"Get expert Psychotherapy with a Malayali Psychologist who understands your culture. Improve your mental well-being and find the support you need today!","canonical":"https://www.koott.in/therapysession","robots":null,"h1Count":0,"h1":[],"ldTypes":[]},
     {"url":"/ptsd-treatment","kind":"page","status":200,"chain":[],"title":"Best Malayali Psychologist for PTSD Treatment | Koott","description":"Get help for PTSD Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!","canonical":"https://www.koott.in/ptsd-treatment","robots":null,"h1Count":1,"h1":["Best online counselling for PTSD Treatment in Malayalam"],"ldTypes":[]},
     {"url":"/refundpolicy","kind":"page","status":200,"chain":[],"title":"Refund Policy | Koott Wellness PVT. LTD.","description":"Koott Wellness: Get clear on refund options for online therapy sessions. Know cancellation deadlines and exceptions.","canonical":"https://www.koott.in/refundpolicy","robots":null,"h1Count":1,"h1":["Cancellation, Refund & Rescheduling Policy"],"ldTypes":[]},
     {"url":"/schizophrenia-treatment","kind":"page","status":200,"chain":[],"title":"Best Malayali Psychologist for Schizophrenia Treatment | Koott","description":"Get help for Schizophrenia Treatment with a Malayali Psychologist. They provide support that understands your culture. Start feeling better today!","canonical":"https://www.koott.in/schizophrenia-treatment","robots":null,"h1Count":1,"h1":["Online Counselling for Schizophrenia Treatment in Malayalam"],"ldTypes":[]},

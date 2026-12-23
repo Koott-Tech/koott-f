@@ -71,6 +71,7 @@ export const STATIC_PAGE_SLUGS = [
   'malayali-psychologist-abudhabi',
   'malayali-psychologist-sharjah',
   'best-online-psychologist-in-kozhikode',
+  'malayali-therapists',
   'malayali-psychologist-in-uk',
   'online-counseling-in-kerala',
   'online-malayali-psychologist-bangalore',

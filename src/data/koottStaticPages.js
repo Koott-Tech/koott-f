@@ -100,7 +100,6 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "PSYCHOTHERAPY | Koott",
       "description": "Get expert Psychotherapy with a Malayali Psychologist who understands your culture. Improve your mental well-being and find the support you need today!",
-      "canonical": "/therapysession",
       "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
     },
     "sections": [
@@ -342,9 +341,17 @@ export const KOOTT_STATIC_PAGES = {
         ]
       },
       {
-        // A client's story stands here on koott.in; waiting for the user's answer, w5-8.2-client-stories.
-        // To put it back: replace null with { "heading": "…", "blocks": [{ "kind": "picture", "src": "…", "alt": "" }, { "kind": "p", "text": "…" }] }.
-        "story": null
+        "heading": "WHAT PEOPLE SAY",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "We were madly in love with each other. He was very protective before our marriage too. After our marriage whenever I go somewhere he always accompanies me and I thought of it as his romantic side. I could sense the problem when he started asking suspicious questions about my workplace. I knew he loves me a lot and it is a part of his personality. So I made him attend the psychological session and it was a great help."
+          },
+          {
+            "kind": "p",
+            "text": "Now we are slowly growing into healthy couples"
+          }
+        ]
       }
     ]
   },
@@ -862,9 +869,13 @@ export const KOOTT_STATIC_PAGES = {
         ]
       },
       {
-        // A client's story stands here on koott.in; waiting for the user's answer, w5-8.2-client-stories.
-        // To put it back: replace null with { "heading": "…", "blocks": [{ "kind": "picture", "src": "…", "alt": "" }, { "kind": "p", "text": "…" }] }.
-        "story": null
+        "heading": "Not a star now, but I can grow myself to a star.",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "I was all set to be the independent woman who is the star to the family, a superstar in the workplace, society values, and idealizes. But all that dream was broken into pieces when I started actually working. I couldn't take a single decision easily and I started to feel misfit in the office. My colleagues were really nice, but I thought I was less than everybody. I kept on worrying about their judgments, I kept on blaming myself for every problem. This made a negative impact on my family life as well. My husband was worried about my constant sad face and he made me attend psychological help. I was very reluctant at first, but he literally made me do it and now I am very grateful to him. It really helped me to improve my confidence. It made me think of my worthiness and now I can live life a lot more like what I have dreamt of. I am at least shining as a star."
+          }
+        ]
       },
       {
         "heading": "Get help. Get Better. Book your Therapist today.",
@@ -2462,6 +2473,335 @@ export const KOOTT_STATIC_PAGES = {
       }
     ]
   },
+  "malayali-therapists": {
+    "slug": "malayali-therapists",
+    "group": "MISSING",
+    "title": "Find the Malayali Therapist, Fix your Relationship with Expert Support",
+    "intro": "Koott offers online Malayali therapy by professional, licensed therapists who care about your mental and emotional well-being.",
+    "lines": [
+      "⚡ 1000+ People Treated",
+      "🤍 99% Satisfaction",
+      "Get a free consultation from Clinical Psychologist"
+    ],
+    "actions": [
+      {
+        "label": "WhatsApp Now",
+        "href": whatsappUrl(),
+        "tone": "dark",
+        "external": true
+      }
+    ],
+    "seo": {
+      "title": "Malayali Therapist for Relationship Struggles | Koott",
+      "description": "Get confidential therapy in Malayalam! Book your appointment with a Koott Malayali therapist today. Start healing, feel better. Koott.in",
+      "noindex": true,
+      "image": "https://static.wixstatic.com/media/624142_a98de533038445ef8167c165ac13f62e~mv2.png"
+    },
+    "sections": [
+      {
+        "heading": "We have got the best Malayali therapists for you.",
+        "therapists": true
+      },
+      {
+        "heading": "Koott is Easy, Simple & Confidential",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Our psychologists offer expert counseling that is effective, budget-friendly, and tailored to your specific needs."
+          },
+          {
+            "kind": "numbered",
+            "items": [
+              {
+                "title": "Today",
+                "body": "Feeling a bit blue due to an undiagnosed mental health concern."
+              },
+              {
+                "title": "In few days",
+                "body": "Personalized sessions with certified Professionals to address your concerns and make gradual progress."
+              },
+              {
+                "title": "After few sessions",
+                "body": "Make some big changes, and meet the improved, new you!"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Begin Today",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Reach out to a therapist now and don't let anything hold you back."
+          },
+          {
+            "kind": "link",
+            "label": "Free Assessment",
+            "href": "/get-in-touch",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "What is Therapy?",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "Therapy is a collaborative process between a trained therapist and an individual, aimed at addressing psychological, emotional, and behavioral challenges. It provides a safe and confidential space for individuals to explore their thoughts, feelings, and experiences, with the support and guidance of a professional. Therapy encompasses various approaches and techniques tailored to the unique needs of each person, with the overarching goal of promoting self-awareness, personal growth, and overall mental well-being. Therapy is a process of addressing mental health challenges with the guidance of a trained professional. Koott provides convenient online access to qualified therapists, including Malayali psychologists, offering tailored support in a secure and confidential environment."
+          },
+          {
+            "kind": "h3",
+            "text": "When should you go for therapy?"
+          },
+          {
+            "kind": "p",
+            "text": "You should consider therapy when you're facing challenges or issues that impact your mental health, emotional well-being, or daily functioning. Whether you're dealing with anxiety, depression, stress, or relationship difficulties, therapy can provide valuable support. At Koott, our dedicated team of Koott listeners is here to guide you through these tough times. With our four years of experience, we're committed to helping you make the right choice for your needs. Don't hesitate to reach out – we're here to support you every step of the way."
+          },
+          {
+            "kind": "h3",
+            "text": "Why choose a Malayali therapist?"
+          },
+          {
+            "kind": "p",
+            "text": "Choosing a Malayali therapist can offer unique benefits, especially in the context of regional therapy:"
+          },
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "title": "Cultural Understanding:",
+                "body": "Malayali therapists possess a deep understanding of the cultural nuances, traditions, and values specific to the Malayali community. This cultural insight allows them to provide therapy that is culturally sensitive and tailored to the unique experiences and challenges faced by Malayali individuals."
+              },
+              {
+                "title": "Language Proficiency:",
+                "body": "Malayali therapists are fluent in Malayalam, the native language of the Malayali community. This linguistic proficiency enables clear and effective communication, ensuring that clients can fully express themselves and understand the therapeutic process without language barriers."
+              },
+              {
+                "title": "Relatability and Connection:",
+                "body": "Malayali therapists share a common cultural background with their clients, fostering a sense of relatability and connection. Clients often find it easier to open up and establish trust with therapists who understand their cultural identity and experiences."
+              },
+              {
+                "title": "Customized Approach:",
+                "body": "Malayali therapists can incorporate cultural factors into their therapeutic approach, tailoring interventions to align with the beliefs, values, and customs of the Malayali community. This personalized approach enhances the relevance and effectiveness of therapy for Malayali individuals."
+              },
+              {
+                "title": "Community Resources:",
+                "body": "Malayali therapists may have access to community resources and networks specific to the Malayali community, facilitating additional support and referrals as needed."
+              }
+            ]
+          },
+          {
+            "kind": "p",
+            "text": "Ultimately, choosing a Malayali therapist can provide clients with a sense of cultural familiarity, linguistic comfort, and personalized support that enhances the effectiveness of therapy and promotes overall well-being within the Malayali community."
+          },
+          {
+            "kind": "h3",
+            "text": "How to choose a therapist?"
+          },
+          {
+            "kind": "p",
+            "text": "Starting therapy is a big step toward taking care of your mental health. But finding the right therapist can feel overwhelming. At Koott, we're here to simplify the process for you. Here's a straightforward guide to help you choose the therapist that's perfect for you."
+          },
+          {
+            "kind": "p",
+            "text": "Guide:"
+          },
+          {
+            "kind": "darkList",
+            "items": [
+              {
+                "title": "Identify your therapy needs and goals:",
+                "body": "Take some time to think about what you want to achieve through therapy and the specific challenges you're facing. Need help, Koott listeners can help. Connect with us."
+              },
+              {
+                "title": "Research therapists specializing in your concerns:",
+                "body": "Look for therapists who have experience dealing with the issues you're struggling with, you can find the profiles here"
+              },
+              {
+                "title": "Therapist qualifications and approach:",
+                "body": "We do it, So you don't have to. All Koott therapists go through a detailed profile check along with Professional and Personal skill tests."
+              },
+              {
+                "title": "Consider compatibility and comfort:",
+                "body": "It's important to feel comfortable with your therapist, so trust your gut and choose someone you connect with."
+              },
+              {
+                "title": "Explore accessibility options:",
+                "body": "Koott offers online therapy, making it convenient to access qualified therapists from the comfort of your own home."
+              },
+              {
+                "title": "Seek recommendations:",
+                "body": "Let our experienced Koott listeners assist you. With 4 years of expertise, we're here to help you make the right choice."
+              },
+              {
+                "title": "Schedule an initial consultation:",
+                "body": "Use Koott's initial consultation feature to see if the therapist is a good fit for you and your goals."
+              }
+            ]
+          },
+          {
+            "kind": "p",
+            "text": "Take the first step toward better mental health today. Explore our platform and connect with qualified therapists who can support you on your journey. With Koott, finding the perfect therapist is easier than ever."
+          },
+          {
+            "kind": "h3",
+            "text": "How Koott Helps?"
+          },
+          {
+            "kind": "p",
+            "text": "Sex therapy and related concerns are quite common among many people in India, especially in regions like Kerala. Dealing with various sexual issues can sometimes bring up emotional challenges like feeling down or anxious."
+          },
+          {
+            "kind": "p",
+            "text": "But here's the good news: engaging in sex therapy can really help! When you work with a friendly and skilled sex therapist, you get valuable support and guidance to manage these challenges. They'll offer strategies to help you feel better and more confident about your sexual well-being. It's all about finding ways to improve your overall happiness and satisfaction."
+          },
+          {
+            "kind": "h3",
+            "text": "Reviewed by:"
+          },
+          {
+            "kind": "p",
+            "text": "Shuhaima Hanna Katti, Health Psychologist"
+          },
+          {
+            "kind": "link",
+            "label": "Send a message",
+            "href": whatsappUrl(),
+            "tone": "dark",
+            "external": true
+          },
+          {
+            "kind": "h3",
+            "text": "Here are some top online Malayali Therapists👇"
+          },
+          {
+            "kind": "h3",
+            "text": "Aswathi Usha Raman, Counseling Psychologist"
+          },
+          {
+            "kind": "p",
+            "text": "Aswathi is a Counseling Psychologist and a Counselor with an M.Phil in Clinical Psychology and an ongoing Ph.D. from the prestigious Christ University, Bengaluru, and 7+ years of experience in the field of Psychology"
+          },
+          {
+            "kind": "h3",
+            "text": "Shuhaima Hanna Katti, Health Psychologist"
+          },
+          {
+            "kind": "p",
+            "text": "Shuhaima Hanna Katti is a Health Psychologist with a master's degree in Health Psychology with extensive training in Counselling Psychology from the University of Hyderabad. She has been working in different fields of mental health awareness sectors along with her studies for the past 3 years. She has gained field experience through her internships and workshops for therapy techniques. Her research area is the health and well-being of children and adolescents."
+          },
+          {
+            "kind": "link",
+            "label": "View more Malayali Therapist Here",
+            "href": "/book-malayali-psychologists",
+            "tone": "dark"
+          }
+        ]
+      },
+      {
+        "heading": "Related Suggetions for Keralite's",
+        "blocks": [
+          {
+            "kind": "rows",
+            "label": "Related Suggetions for Keralite's",
+            "items": [
+              {
+                "href": "/counselling-for-trauma",
+                "label": "Trauma",
+                "shape": "ring",
+                "colour": "lime"
+              },
+              {
+                "href": "/family-counselling",
+                "label": "Family Counselling",
+                "shape": "half",
+                "colour": "blue"
+              },
+              {
+                "href": "/online-couples-therapy",
+                "label": "Couples Counselling",
+                "shape": "star",
+                "colour": "orange"
+              },
+              {
+                "href": "/infertility-counselling",
+                "label": "Infertility Counselling",
+                "shape": "circle",
+                "colour": "violet"
+              },
+              {
+                "href": "/divorce-counselling",
+                "label": "Divorce Counselling",
+                "shape": "ring",
+                "colour": "lime"
+              },
+              {
+                "href": "/parental-counselling",
+                "label": "Parental Counselling",
+                "shape": "half",
+                "colour": "blue"
+              },
+              {
+                "href": "/improve-communication-skills",
+                "label": "Communication",
+                "shape": "star",
+                "colour": "orange"
+              },
+              {
+                "href": "/postpartum-depression-treatment",
+                "label": "Postpartum Depression",
+                "shape": "circle",
+                "colour": "violet"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Thoughts After the First Session 😍",
+        "blocks": [
+          {
+            "kind": "p",
+            "text": "3 weeks ago"
+          },
+          {
+            "kind": "p",
+            "text": "Living in UK and getting access to a Malayali therapist was tough. I was recommended Koott by a colleague and from there on I was in safe hands. The Koott Listeners' support helped me get rid of the anxiety before sessions and after and the therapist was friendly and now i am healing."
+          }
+        ]
+      },
+      {
+        "heading": "Frequently Asked Questions on Malayali Therapist",
+        "faq": [
+          {
+            "q": "How can I find the right online Malayali therapist for me?",
+            "a": "Koott is a platform where you can browse through profiles of experienced Malayali therapists, read their bios, and choose the one that best suits your needs. And if you need suggestions Koott Listeners are free and happy to help"
+          },
+          {
+            "q": "Are online therapy sessions effective for Malayali individuals?",
+            "a": "Yes, our online therapy sessions led by Malayali therapists are equally impactful as face-to-face meetings. With a deep cultural understanding and sensitivity towards the Malayali community, our therapists prioritize creating an environment conducive to open conversation and providing unparalleled support."
+          },
+          {
+            "q": "What types of therapy services do Malayali therapists offer online?",
+            "a": "Koott Malayali therapists offer a wide range of services, including individual therapy, couples therapy, family therapy, and more, tailored to meet the specific needs of each client. Lets talk!"
+          },
+          {
+            "q": "How do I schedule an online therapy session with a Malayali therapist?",
+            "a": "With Koott scheduling a session with a Malayali therapist is easy. Simply sign up, browse therapist profiles, and book a session at a time that works for you. Need help, Koott listeners are happy to support!"
+          },
+          {
+            "q": "What are the benefits of choosing online therapy with Malayali therapists?",
+            "a": "Opting for online therapy with Malayali therapists is a smart choice for those seeking culturally sensitive support tailored to their unique needs. Fluent in Malayalam and deeply attuned to cultural nuances, these therapists provide effective, convenient, and confidential mental health services from the comfort of your own home."
+          },
+          {
+            "q": "Can I switch therapists if I'm not satisfied with my current one?",
+            "a": "Absolutely, your comfort and satisfaction are important to us. If you feel that your current therapist isn't the right fit for you, you can easily switch to another Malayali therapist on our platform."
+          }
+        ]
+      }
+    ]
+  },
   "malayali-psychologist-in-uk": {
     "slug": "malayali-psychologist-in-uk",
     "group": "LOCATION",
@@ -3375,9 +3715,29 @@ export const KOOTT_STATIC_PAGES = {
         ]
       },
       {
-        // A client's story stands here on koott.in; waiting for the user's answer, w5-8.2-client-stories.
-        // To put it back: replace null with { "heading": "…", "blocks": [{ "kind": "picture", "src": "…", "alt": "" }, { "kind": "p", "text": "…" }] }.
-        "story": null
+        "heading": "4.9 in Google reviews, Touched more than a million human lives.",
+        "blocks": [
+          {
+            "kind": "quote",
+            "text": "I have made all the deceision by myself to messup a lote of theings together, Thank you"
+          },
+          {
+            "kind": "quote",
+            "text": "I have made all the deceision by myself to messup a lote of theings together, Thank you"
+          },
+          {
+            "kind": "quote",
+            "text": "I have made all the deceision by myself to messup a lote of theings together, Thank you"
+          },
+          {
+            "kind": "quote",
+            "text": "I have made all the deceision by myself to messup a lote of theings together, Thank you"
+          },
+          {
+            "kind": "quote",
+            "text": "I have made all the deceision by myself to messup a lote of theings together, Thank you"
+          }
+        ]
       },
       {
         "heading": "Simple, transparent pricing",
@@ -4009,7 +4369,6 @@ export const KOOTT_STATIC_PAGES = {
     "seo": {
       "title": "Best Online Malayali Psychiatry | Koott",
       "description": "Find caring support with a Malayali Psychologist. Get help for chronic illness with Psychiatry and start your journey to better mental health today!",
-      "canonical": "/therapysession",
       "image": "https://static.wixstatic.com/media/624142_ea15ab4e7437403e9f749c71a2bc90a7%7Emv2.png"
     },
     "sections": [

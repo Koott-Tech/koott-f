@@ -1,6 +1,6 @@
 {
   "source": "koott.in sitemap as published on 2026-12-08 (epic-seo-parity C1), plus /ad-malayalipsychologist (not in the sitemap; added by story 3.10, decision W1, 2026-12-13)",
-  "count": 595,
+  "count": 598,
   "accepted": "2026-12-23",
   "sitemapParts": {
     "/blog-categories-sitemap.xml": 87,
@@ -331,6 +331,7 @@
     {"url":"/malayali-psychologist-in-uk","kind":"page"},
     {"url":"/malayali-psychologist-in-us","kind":"page"},
     {"url":"/malayali-psychologist-sharjah","kind":"page"},
+    {"url":"/malayali-therapists","kind":"page"},
     {"url":"/male-sexual-concerns","kind":"page"},
     {"url":"/marital-counseling","kind":"page"},
     {"url":"/members-area/00c15560-fec3-484d-9104-6d78ec07e55d15253/profile","kind":"member"},
@@ -555,7 +556,9 @@
     {"url":"/pricing-plans/list","kind":"page"},
     {"url":"/pricing-plans/plans-pricing","kind":"page"},
     {"url":"/privacy-policy","kind":"page"},
+    {"url":"/psychiatry","kind":"page"},
     {"url":"/psychology-internships","kind":"page"},
+    {"url":"/psychotherapy","kind":"page"},
     {"url":"/ptsd-treatment","kind":"page"},
     {"url":"/refundpolicy","kind":"page"},
     {"url":"/schizophrenia-treatment","kind":"page"},
