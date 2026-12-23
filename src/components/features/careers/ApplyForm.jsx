@@ -3,7 +3,8 @@
 /**
  * The application form (story 6.3 requirement 3), on the E1 primitives: today's
  * fields in today's order (CareerDetail's ApplyForm), each with its label shown.
- * Name and a valid email are needed; a link, when given, must be a full one.
+ * Name and a valid email are needed; a link, when given, must be a full one;
+ * the few lines are at most 4,000 characters.
  * Validation is on send: each field that fails shows its line, focus goes to
  * the first, the button stays enabled.
  *
@@ -22,7 +23,7 @@ import { APPLY_COPY } from '@/data/careersPage';
 import { EMPTY_APPLICATION, applyErrors, applyFailure } from '@/lib/careers/apply';
 import styles from './Careers.module.css';
 
-const ORDER = ['name', 'email', 'resume_url', 'linkedin_url'];
+const ORDER = ['name', 'email', 'resume_url', 'linkedin_url', 'cover_note'];
 
 export function ApplyForm({ send, onDone, idPrefix = 'apply' }) {
   const [form, setForm] = useState(EMPTY_APPLICATION);
@@ -32,6 +33,7 @@ export function ApplyForm({ send, onDone, idPrefix = 'apply' }) {
   const emailRef = useRef(null);
   const resumeRef = useRef(null);
   const linkedinRef = useRef(null);
+  const noteRef = useRef(null);
   const set = (key) => (value) => {
     setForm((f) => ({ ...f, [key]: value ?? '' }));
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
@@ -45,7 +47,7 @@ export function ApplyForm({ send, onDone, idPrefix = 'apply' }) {
     const first = ORDER.find((k) => found[k]);
     if (first) {
       setState({ status: 'idle', note: '' });
-      ({ name: nameRef, email: emailRef, resume_url: resumeRef, linkedin_url: linkedinRef })[first].current?.focus();
+      ({ name: nameRef, email: emailRef, resume_url: resumeRef, linkedin_url: linkedinRef, cover_note: noteRef })[first].current?.focus();
       return;
     }
     setState({ status: 'sending', note: '' });
@@ -77,7 +79,7 @@ export function ApplyForm({ send, onDone, idPrefix = 'apply' }) {
       <Input id={id('phone')} label={APPLY_COPY.phone} type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} />
       <Input id={id('resume')} label={APPLY_COPY.resume} type="url" inputMode="url" value={form.resume_url} onChange={set('resume_url')} errorMessage={errors.resume_url} inputRef={resumeRef} />
       <Input id={id('linkedin')} label={APPLY_COPY.linkedin} type="url" inputMode="url" value={form.linkedin_url} onChange={set('linkedin_url')} errorMessage={errors.linkedin_url} inputRef={linkedinRef} />
-      <TextArea id={id('note')} label={APPLY_COPY.note} rows={4} value={form.cover_note} onChange={set('cover_note')} />
+      <TextArea id={id('note')} label={APPLY_COPY.note} rows={4} value={form.cover_note} onChange={set('cover_note')} errorMessage={errors.cover_note} inputRef={noteRef} />
       {state.status === 'error' ? <p className={styles.formError} role="alert">{state.note}</p> : null}
       <Button type="submit" size="lg" fullWidth loading={state.status === 'sending'}>
         {state.status === 'sending' ? APPLY_COPY.sending : APPLY_COPY.send}

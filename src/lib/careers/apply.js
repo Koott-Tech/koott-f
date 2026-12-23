@@ -13,6 +13,8 @@ export const EMPTY_APPLICATION = { name: '', email: '', phone: '', resume_url: '
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LINK_RE = /^https?:\/\/\S+\.\S+/i;
+/** koott-b keeps this much of the few lines and cuts the rest away without a word (story 5.9). */
+export const MAX_NOTE = 4000;
 
 /** A role's body: today's, key for key. */
 export const jobApplyBody = (form) => ({
@@ -41,6 +43,7 @@ export function applyErrors(form) {
   if (!EMAIL_RE.test(form.email.trim())) errors.email = APPLY_COPY.emailError;
   if (form.resume_url.trim() && !LINK_RE.test(form.resume_url.trim())) errors.resume_url = APPLY_COPY.linkError;
   if (form.linkedin_url.trim() && !LINK_RE.test(form.linkedin_url.trim())) errors.linkedin_url = APPLY_COPY.linkError;
+  if (form.cover_note.length > MAX_NOTE) errors.cover_note = APPLY_COPY.noteError;
   return errors;
 }
 

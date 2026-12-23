@@ -32,6 +32,11 @@ describe('the field checks', () => {
     expect(applyErrors({ ...filled, resume_url: 'my cv', linkedin_url: 'linkedin.com/in/x' })).toEqual({ resume_url: APPLY_COPY.linkError, linkedin_url: APPLY_COPY.linkError });
   });
 
+  it('the few lines are at most 4,000 characters: longer ones are said at the box, not sent', () => {
+    expect(applyErrors({ ...filled, cover_note: 'a'.repeat(4000) })).toEqual({});
+    expect(applyErrors({ ...filled, cover_note: 'a'.repeat(4001) })).toEqual({ cover_note: APPLY_COPY.noteError });
+  });
+
   it("a refusal shows koott-b's line, else today's", () => {
     expect(applyFailure({ message: 'Your name and a valid email are needed.' })).toBe('Your name and a valid email are needed.');
     expect(applyFailure(null)).toBe(APPLY_COPY.failed);

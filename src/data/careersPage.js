@@ -57,8 +57,9 @@ export const APPLY_COPY = {
   sent: 'Thank you — we have your application. Our team will get back to you by email.',
   failed: 'Could not send your application.',
   done: 'Close',
-  /** The field lines (Contact's, story 6.1; the link line is new). */
+  /** The field lines (Contact's, story 6.1; the link line and the length line are new). */
   nameError: 'Enter your name.',
   emailError: 'Enter an email like name@example.com.',
   linkError: 'Enter a full link, starting with https://.',
+  noteError: 'Please shorten this to 4,000 characters.',
 };
