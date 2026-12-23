@@ -121,6 +121,17 @@ test('a client source without a search (the admin list) loads once and filters i
   expect(offered()).toEqual(['own', 'z']);
 });
 
+test('the admin list is read page by page, and two clients with one login are both there', async () => {
+  const { adminApi } = jest.requireMock('../../../lib/api/staff');
+  const row = (id, first) => ({ id: 'one-login', client_id: id, email: 'home@example.test', profile: { client_id: id, first_name: first, last_name: 'Shared' } });
+  const pages = { 1: [row('a', 'Aada')], 2: [row('b', 'Bela')] };
+  adminApi.getUsers.mockImplementation(async ({ page }) => ({ success: true, data: { users: pages[page], pagination: { page, limit: 1, total: 2, totalPages: 2 } } }));
+  const { getClients, ...a } = api();
+  await open(a);
+  expect(adminApi.getUsers.mock.calls.map(([q]) => [q.role, q.page])).toEqual([['client', 1], ['client', 2]]);
+  expect(offered()).toEqual(['own', 'a', 'b']);
+});
+
 test('moving a session already paid out is refused: koott-b’s message is brought into view, the form and its values stay', async () => {
   const scrolled = jest.fn();
   Element.prototype.scrollIntoView = scrolled;

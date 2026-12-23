@@ -62,6 +62,7 @@ import DateRangePicker from "@/components/admin/kit/RangePresetPicker";
 import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
 import { sessionBookedAtIso, sessionBookingCreatedIstYmd } from "@/lib/sessionBookedAt";
+import { loadAllPages } from '@/lib/loadAllPages';
 
 const labelClass = "mb-1 block text-caption-1-medium text-text-secondary";
 const valueBoxClass = "rounded-lg border border-separator-border bg-background-full px-3 py-2 text-body-regular text-text-primary";
@@ -265,9 +266,7 @@ export default function PsychologistSessions() {
     try {
       if (first) setIsLoading(true);
       setError(null);
-      // Request a high limit to ensure we get all sessions including pending ones
-      const sessionsData = await psychologistApi.getSessions({ limit: 1000 });
-      setSessions(sessionsData.data?.sessions || []);
+      setSessions(await loadAllPages((page, limit) => psychologistApi.getSessions({ page, limit }), { rowsOf: (data) => data.sessions || [], limit: 1000 }));
       hasList.current = true;
       // Reset to first page when sessions are reloaded
       if (!keepPage) setCurrentPage(1);

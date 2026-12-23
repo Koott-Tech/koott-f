@@ -10,6 +10,7 @@ import DateRangePicker from "@/components/admin/kit/RangePresetPicker";
 import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
 import { sessionBookingCreatedIstYmd } from "@/lib/sessionBookedAt";
+import { loadAllPages } from '@/lib/loadAllPages';
 
 export default function PsychologistDashboard() {
   const { user } = useAuth();
@@ -52,9 +53,7 @@ export default function PsychologistDashboard() {
       setError(null);
 
       // Load sessions data
-      const sessionsData = await psychologistApi.getSessions({ page: 1, limit: 500 });
-      const sessions = sessionsData.data?.sessions || [];
-      setAllSessions(sessions);
+      setAllSessions(await loadAllPages((page, limit) => psychologistApi.getSessions({ page, limit }), { rowsOf: (data) => data.sessions || [], limit: 1000 }));
 
     } catch (err) {
       console.error('Error loading dashboard stats:', err);

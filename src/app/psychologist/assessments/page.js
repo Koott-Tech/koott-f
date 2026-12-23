@@ -32,6 +32,7 @@ import SessionCompletionModal from "../../../components/staff/SessionCompletionM
 import SessionDetailsModal from "../../../components/staff/SessionDetailsModal";
 import ScheduleAssessmentSessionModal from "../../../components/staff/ScheduleAssessmentSessionModal";
 import { useNotification } from "../../../contexts/NotificationContext";
+import { loadAllPages } from '@/lib/loadAllPages';
 
 export default function PsychologistAssessments() {
   const { user } = useAuth();
@@ -115,8 +116,7 @@ export default function PsychologistAssessments() {
   const loadAssessments = async (quiet = false) => {
     try {
       if (!quiet) { setIsLoading(true); setError(null); }
-      const sessionsData = await psychologistApi.getSessions({ limit: 1000 });
-      const allSessions = sessionsData.data?.sessions || [];
+      const allSessions = await loadAllPages((page, limit) => psychologistApi.getSessions({ page, limit }), { rowsOf: (data) => data.sessions || [], limit: 1000 });
 
       const assessmentSessionsAll = allSessions.filter(s => 
         s.session_type === 'assessment' || s.type === 'assessment'

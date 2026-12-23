@@ -9,6 +9,7 @@ import { clientOption, clientOptions } from '@/lib/clientOptions';
 import { useNotification } from '@/contexts/NotificationContext';
 import { pickStatus } from '@/lib/cancelledPrice';
 import { sessionChanged, sessionChanges, sessionValues, therapistAmountNote } from '@/lib/sessionEdit';
+import { loadAllPages } from '@/lib/loadAllPages';
 
 export default function AdminEditSessionModal({ 
   isOpen, 
@@ -198,12 +199,18 @@ export default function AdminEditSessionModal({
     const wanted = () => clientSeqRef.current === seq && (!searchesClients || typedClientRef.current.trim() === search);
     try {
       setClientsError('');
-      const response = await (searchesClients
-        ? apiClient.getClients({ search })
-        : adminApi.getUsers({ role: 'client', limit: 1000 }));
-      if (!response?.success) throw new Error(response?.message || 'no clients in the answer');
+      // As options: the admin list's own id is the login's, which two clients can share.
+      const rowsOf = (data) => (data.clients || data.users || []).map(clientOption);
+      let rows;
+      if (searchesClients) {
+        const response = await apiClient.getClients({ search });
+        if (!response?.success) throw new Error(response?.message || 'no clients in the answer');
+        rows = rowsOf(response.data || {});
+      } else {
+        rows = await loadAllPages((page, limit) => adminApi.getUsers({ role: 'client', page, limit }), { rowsOf, limit: 1000 });
+      }
       if (!wanted()) return;
-      setClients((response.data?.clients || response.data?.users || []).map(clientOption).filter(Boolean));
+      setClients(rows.filter(Boolean));
     } catch {
       if (wanted()) setClientsError('The clients could not be searched. The chosen client stays as it is.');
     }
