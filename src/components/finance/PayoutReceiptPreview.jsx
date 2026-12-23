@@ -25,23 +25,16 @@ import { FIELD_SM } from '@/components/admin/kit/pageUi';
 import { Button } from '@/components/board/base/buttons/button';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/board/base/modal/modal';
 import { Spinner } from '@/components/board/base/spinner/spinner';
-import { receiptFigures, receiptMatches } from '@/lib/payouts';
+import { figuresInWords, paise, receiptFigures, receiptMatches } from '@/lib/payouts';
 import { cx } from '@/lib/board/cx';
 
 const inr = (n) => `₹${fmtReceipt(n, { decimals: false })}`;
+const exact = (n) => `₹${fmtReceipt(n)}`; // as the PDF prints its totals
 const fmtDay = (ymd) => new Date(`${ymd}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-
-const figure = (n) => (n == null || n === '' ? 'not given' : `₹${fmtReceipt(n)}`);
-const inWords = (f) => [
-  f?.session_count != null && `${f.session_count} ${Number(f.session_count) === 1 ? 'session' : 'sessions'}`,
-  f?.total_doctor_wallet != null && `${figure(f.total_doctor_wallet)} before TDS`,
-  `TDS ${figure(f?.tds_amount)}`,
-  `paid ${figure(f?.net_payout)}`,
-].filter(Boolean).join(', ');
 
 /**
  * onMark() → { ok, paid (koott-b's answer), message }. onSent(paid): all done. onUnsent(message):
- * marked as paid, the receipt not sent, this step over.
+ * marked as paid, the receipt not sent (or not known to be), this step over.
  */
 export default function PayoutReceiptPreview({ payout, sessions, period, payoutAmount, receiptNo, onBack, onClose, onMark, onSent, onUnsent }) {
   const [data, setData] = useState(null);
@@ -52,6 +45,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
   const urlRef = useRef('');
   const [paid, setPaid] = useState(null); // koott-b's answer once the payout is marked as paid
   const sendingRef = useRef(false);
+  const [maybeSent, setMaybeSent] = useState(false); // a try whose answer never came, or could not be read
 
   const render = useCallback(async (d) => {
     setRendering(true);
@@ -91,7 +85,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
   }, [payout, sessions, receiptNo, render]);
 
   const t = data ? payoutReceiptTotals(data) : null;
-  const mismatch = t && payoutAmount != null && Math.abs(t.subtotal - Number(payoutAmount)) >= 1;
+  const mismatch = t && payoutAmount != null && t.subtotal !== paise(Number(payoutAmount));
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data?.recipientEmail || '').trim());
   const fileName = data ? `${safeFilePart(data.name)}-payout-receipt-${safeFilePart(data.receiptNo)}.pdf` : 'receipt.pdf';
 
@@ -106,10 +100,11 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
   const byHand = data ? `To send one, use Finance → Receipts with receipt no. ${data.receiptNo} and enter its rows by hand: sessions already paid are not filled in there, but the Completed tab lists them.` : '';
 
   const confirm = async () => {
-    if (!data || !emailOk || sendingRef.current) return;
+    if (!data || !emailOk || sendingRef.current || (mismatch && !paid)) return;
     sendingRef.current = true;
     setError('');
     let settled = paid;
+    let asked = false; // was the e-mail asked for at all?
     try {
       // Drawn first: a receipt that can't be made must not leave a payout marked without one.
       setBusy(settled ? 'Sending receipt…' : 'Marking as paid…');
@@ -118,14 +113,15 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
         const marked = await onMark();
         if (!marked.ok) { setError(marked.message); return; }
         settled = marked.paid;
-        const stated = receiptFigures({ count: sessions.length, subtotal: t.subtotal, tdsPercent: t.tdsPercent });
+        const stated = receiptFigures({ count: sessions.length, amount: t.subtotal, tdsPercent: t.tdsPercent });
         if (!receiptMatches(stated, settled)) {
-          onUnsent(`The payout is marked as paid; do not mark it again. The receipt was not sent, because its amounts differ from what was saved. On the receipt: ${inWords(stated)}. Saved: ${inWords(settled)}. ${byHand}`);
+          onUnsent(`The payout is marked as paid; do not mark it again. The receipt was not sent, because its amounts differ from what was saved. On the receipt: ${figuresInWords(stated)}. Saved: ${figuresInWords(settled)}. ${byHand}`);
           return;
         }
         setPaid(settled);
         setBusy('Sending receipt…');
       }
+      asked = true;
       const mail = await financeApi.sendReceiptEmail({
         to: String(data.recipientEmail).trim(),
         recipientName: data.name,
@@ -134,12 +130,18 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
         fileName,
         pdfBase64: pdfBytesToBase64(bytes),
       });
-      if (mail?.success === false) throw new Error(mail.message || 'email failed');
+      if (mail?.success !== true) throw Object.assign(new Error(mail?.message || ''), { body: mail });
       onSent(settled);
     } catch (e) {
       if (!settled) setError(`Receipt not sent, nothing marked as paid: ${e?.message || 'the receipt could not be made'}`);
-      else if (e?.status === 0) setError('The payout is marked as paid. No answer came back for the receipt, so it may or may not have been sent. You can send it again here.');
-      else setError(`The payout is marked as paid, but the receipt was not sent: ${e?.message || 'email failed'}. You can send it again here.`);
+      else if (!asked || e?.body?.success === false || (e?.status >= 400 && e.status < 500 && e.status !== 408)) {
+        const again = maybeSent ? 'An earlier try may have gone out: check with the therapist before you send it again.' : 'You can send it again here.';
+        setError(`The payout is marked as paid, but the receipt was not sent: ${e?.message || 'email failed'}. ${again}`);
+      } else {
+        // No answer, a time-out, a gateway's own error page, an answer that can't be read.
+        setMaybeSent(true);
+        setError('The payout is marked as paid. It is not known whether the receipt went out. Check with the therapist before you send it again.');
+      }
     } finally {
       sendingRef.current = false;
       setBusy('');
@@ -148,6 +150,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
 
   const close = () => {
     if (!paid) onClose();
+    else if (maybeSent) onUnsent(`The payout is marked as paid; do not mark it again. It is not known whether its receipt, no. ${data.receiptNo}, went out. Check with the therapist before you send it again from Finance → Receipts.`);
     else onUnsent(`The payout is marked as paid, but its receipt was not sent from here. ${byHand}`);
   };
 
@@ -190,19 +193,19 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
                   {t.rows.map((r, i) => (
                     <tr key={`${r.type}-${i}`} className="border-b border-separator-border"><td className="py-1.5">{r.type}</td><td className="py-1.5 text-right">{r.number}</td><td className="py-1.5 text-right">{r.unitPrice === '' ? '' : inr(r.unitPrice)}</td><td className="py-1.5 text-right">{inr(r.amount)}</td></tr>
                   ))}
-                  <tr><td colSpan={3} className="pt-2 text-text-secondary">Subtotal</td><td className="pt-2 text-right tabular-nums">{inr(t.subtotal)}</td></tr>
+                  <tr><td colSpan={3} className="pt-2 text-text-secondary">Subtotal</td><td className="pt-2 text-right tabular-nums">{exact(t.subtotal)}</td></tr>
                   <tr>
                     <td colSpan={3} className="py-1 text-text-secondary">Less TDS (10%)</td>
-                    <td className="py-1 text-right tabular-nums">− {inr(t.tds)}</td>
+                    <td className="py-1 text-right tabular-nums">− {exact(t.tds)}</td>
                   </tr>
-                  <tr className="border-t-2 border-separator-border-strong font-semibold"><td colSpan={3} className="py-2">Amount paid to therapist</td><td className="py-2 text-right tabular-nums text-status-lime-text">{inr(t.total)}</td></tr>
+                  <tr className="border-t-2 border-separator-border-strong font-semibold"><td colSpan={3} className="py-2">Amount paid to therapist</td><td className="py-2 text-right tabular-nums text-status-lime-text">{exact(t.total)}</td></tr>
                 </tbody>
               </table>
 
               {mismatch && (
                 <div className="flex gap-2 rounded-lg bg-status-yellow-background px-3 py-2 text-caption-1-regular text-status-yellow-text">
                   <RiAlertLine className="size-4 shrink-0" aria-hidden />
-                  <span>The receipt subtotal ({inr(t.subtotal)}) doesn&apos;t match the payout on this screen ({inr(payoutAmount)}). Check the sessions before sending.</span>
+                  <span>The receipt subtotal ({exact(t.subtotal)}) doesn&apos;t match the payout on this screen ({exact(payoutAmount)}), so this receipt can&apos;t be sent. Go back to mark the payout as paid without it.</span>
                 </div>
               )}
               <p className="text-caption-2-regular text-text-secondary">Same receipt as Finance → Receipts. TDS is fixed at 10%: it is taken from the therapist&apos;s amount and recorded as TDS payable to the government.</p>
@@ -227,7 +230,7 @@ export default function PayoutReceiptPreview({ payout, sessions, period, payoutA
       <ModalFooter>
         <Button variant="secondary" onClick={paid ? close : onBack} disabled={!!busy}>{paid ? 'Close' : 'Back'}</Button>
         <Button variant="secondary" leadingIcon={RiPrinterLine} onClick={print} disabled={!pdfUrl || !!busy}>Print</Button>
-        <Button leadingIcon={busy ? Spinner : RiSendPlaneLine} onClick={confirm} disabled={!data || !emailOk || !!busy || !t?.rows.length}>
+        <Button leadingIcon={busy ? Spinner : RiSendPlaneLine} onClick={confirm} disabled={!data || !emailOk || !!busy || !(t?.subtotal > 0) || (mismatch && !paid)}>
           {busy || (paid ? 'Send receipt' : <>Send receipt &amp; mark as paid</>)}
         </Button>
       </ModalFooter>

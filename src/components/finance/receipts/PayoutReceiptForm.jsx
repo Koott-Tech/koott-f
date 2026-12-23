@@ -14,6 +14,7 @@ import { Spinner } from '@/components/board/base/spinner/spinner';
 import { CARD_P, CARD_TITLE, INPUT, LABEL_CLASS, SUMMARY } from './receiptUi';
 import {
   fmtReceipt,
+  receiptAmounts,
   payoutReceiptDateStr,
   normalizeDoctorRecipient,
   DEFAULT_PAYOUT_RECEIPT_TYPES,
@@ -211,11 +212,7 @@ export default function PayoutReceiptForm({
     onChange({ ...data, rows: data.rows.filter((_, i) => i !== idx) });
   };
 
-  const subtotal = data.rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
-  const tdsPercent = parseFloat(data.tdsPercent);
-  const safeTdsPercent = Number.isFinite(tdsPercent) ? tdsPercent : 10;
-  const tds = subtotal * (safeTdsPercent / 100);
-  const grandTotal = subtotal - tds;
+  const { subtotal, tdsPercent, tds, total } = receiptAmounts(data.rows, data.tdsPercent);
 
   return (
     <div className="space-y-5">
@@ -401,12 +398,12 @@ export default function PayoutReceiptForm({
             <span className="font-semibold text-text-primary">₹{fmtReceipt(subtotal)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-text-secondary">TDS @ {safeTdsPercent}%</span>
+            <span className="text-text-secondary">TDS @ {tdsPercent}%</span>
             <span className="font-semibold text-text-destructive">- ₹{fmtReceipt(tds)}</span>
           </div>
           <div className="mt-2 flex justify-between border-t border-separator-border pt-2">
             <span className="font-semibold text-accent-700">Grand Total</span>
-            <span className="font-bold text-accent-700">₹{fmtReceipt(grandTotal)}</span>
+            <span className="font-bold text-accent-700">₹{fmtReceipt(total)}</span>
           </div>
         </div>
       </div>

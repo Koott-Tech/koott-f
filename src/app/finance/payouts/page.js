@@ -11,7 +11,7 @@ import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { istCalendarMonthBounds } from '@/lib/istCalendarDates';
-import { amountsProblem, canMarkPaid, markPaidBody, markPaidRefusal, paise, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, therapistAmount } from '@/lib/payouts';
+import { amountsProblem, amountsToSend, canMarkPaid, markPaidBody, markPaidRefusal, paise, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, savedDiffers, sessionsToPay, therapistAmount } from '@/lib/payouts';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import LoadError from '@/components/finance/LoadError';
 import {
@@ -189,6 +189,10 @@ export default function FinancePayouts() {
 
   const [dateRange, setDateRange] = useState(() => istCalendarMonthBounds(new Date()));
   const period = useMemo(() => payoutPeriod(dateRange), [dateRange]);
+  // What is read after a wait is read for the range on screen then, not the one it started with.
+  const periodRef = useRef(period);
+  useEffect(() => { periodRef.current = period; }, [period]);
+  const [markPeriod, setMarkPeriod] = useState(null); // the open dialog's own dates
   const toPay = useMemo(() => sessionsToPay(markDetail), [markDetail]);
 
   useEffect(() => {
@@ -221,8 +225,8 @@ export default function FinancePayouts() {
     return () => clearTimeout(timeout);
   }, [financeToast]);
 
-  const readPayouts = async (tab, psychologistId) => {
-    const query = payoutQuery(tab, period, psychologistId);
+  const readPayouts = async (tab, psychologistId, dates = periodRef.current) => {
+    const query = payoutQuery(tab, dates, psychologistId);
     // `fresh`: never an answer that was asked for before a payout was saved.
     const res = tab === 'completed'
       ? await financeApi.getDoctorPayouts(query, { fresh: true })
@@ -247,8 +251,8 @@ export default function FinancePayouts() {
   const loadLists = (options) => Promise.all([loadList('pending', options), loadList('completed', options)]);
 
   /** One therapist with their sessions, or null when the tab no longer has them. */
-  const readTherapist = async (tab, psychologistId) =>
-    (await readPayouts(tab, psychologistId)).find((p) => p.psychologist_id === psychologistId) || null;
+  const readTherapist = async (tab, psychologistId, dates) =>
+    (await readPayouts(tab, psychologistId, dates)).find((p) => p.psychologist_id === psychologistId) || null;
 
   /** The open therapist's sessions, from the same address as the list, so the two agree. */
   const loadDetail = async (payout, { keep = false } = {}) => {
@@ -282,16 +286,17 @@ export default function FinancePayouts() {
     setDetailClientSearch('');
   };
 
+  /** The row's amounts as its boxes show them, under the names the table shows first: only those are set after an edit. */
+  const detailAmounts = (row) => ({
+    session_amount: String(Number(row.session_amount || 0)),
+    doctor_amount: String(Number(row.doctor_wallet ?? row.doctor_amount ?? 0)),
+    company_amount: String(Number(row.company_commission ?? row.company_amount ?? 0)),
+  });
+
   const startEditDetailRow = (row) => {
-    const rowId = row.session_id || row.id;
-    // The names the table shows first: only those are set after an edit.
-    const doctorAmount = row.doctor_wallet ?? row.doctor_amount ?? 0;
-    const companyAmount = row.company_commission ?? row.company_amount ?? 0;
-    setEditingDetailRowId(rowId);
+    setEditingDetailRowId(row.session_id || row.id);
     setDetailEditValues({
-      session_amount: String(Number(row.session_amount || 0)),
-      doctor_amount: String(Number(doctorAmount || 0)),
-      company_amount: String(Number(companyAmount || 0)),
+      ...detailAmounts(row),
       status: String(row.status || 'booked').toLowerCase(),
       payout_status: String(row.payout_status || row.payment_status || 'pending').toLowerCase() === 'paid' ? 'paid' : 'pending',
       session_sequence: (row.session_sequence || (row.is_first_session || row.is_package_first_for_client ? 'first' : 'followup')),
@@ -316,11 +321,11 @@ export default function FinancePayouts() {
 
   const saveDetailRow = async (row) => {
     const rowId = row.session_id || row.id;
-    const sessionAmount = Number(detailEditValues.session_amount);
-    const companyAmount = Number(detailEditValues.company_amount);
-
     if (!rowId) return;
-    const problem = amountsProblem(detailEditValues);
+    // An emptied box counts as changed, so it is refused here too.
+    const loaded = detailAmounts(row);
+    const problem = ['session_amount', 'doctor_amount', 'company_amount'].some((key) => detailEditValues[key] !== loaded[key])
+      && amountsProblem(detailEditValues);
     if (problem) {
       alert(problem);
       return;
@@ -333,8 +338,11 @@ export default function FinancePayouts() {
       const payoutStatusChanged = nextPayoutStatus !== originalPayoutStatus;
       const originalSequence = row.session_sequence || (row.is_first_session || row.is_package_first_for_client ? 'first' : 'followup');
       const sequenceChanged = detailEditValues.session_sequence && detailEditValues.session_sequence !== originalSequence;
-      const response = await financeApi.updateSessionCommission(
-        rowId, companyAmount, sessionAmount,
+      const amounts = amountsToSend(detailEditValues, loaded, payoutStatusChanged || sequenceChanged);
+      const statusChanged = detailEditValues.status && detailEditValues.status !== String(row.status || 'booked').toLowerCase();
+      if (!amounts && !statusChanged) { cancelEditDetailRow(); return; }
+      const response = !amounts ? { success: true } : await financeApi.updateSessionCommission(
+        rowId, amounts.commission_amount, amounts.session_amount,
         payoutStatusChanged ? nextPayoutStatus : undefined,
         sequenceChanged ? detailEditValues.session_sequence : undefined,
       );
@@ -343,7 +351,7 @@ export default function FinancePayouts() {
       if (!response?.success) {
         throw new Error(response?.message || response?.error || 'Server rejected the commission update');
       }
-      if (detailEditValues.status && detailEditValues.status !== String(row.status || '').toLowerCase()) {
+      if (statusChanged) {
         const statusRes = await financeApi.updateSession(rowId, { status: detailEditValues.status });
         if (statusRes && statusRes.success === false) {
           throw new Error(statusRes.message || 'Commission saved, but the status change failed');
@@ -409,13 +417,13 @@ export default function FinancePayouts() {
   };
 
   /** Read the therapist's sessions for the dialog. Nothing can be confirmed until they are in. */
-  const readForMarking = async (payout) => {
+  const readForMarking = async (payout, dates) => {
     markSeq.current += 1;
     const seq = markSeq.current;
     setMarkDetail(null);
     setMarkReadError('');
     try {
-      const full = await readTherapist('pending', payout.psychologist_id);
+      const full = await readTherapist('pending', payout.psychologist_id, dates);
       if (markSeq.current === seq) setMarkDetail(full || NOTHING_LEFT);
     } catch (err) {
       if (markSeq.current === seq) setMarkReadError(`The sessions to pay could not be loaded: ${err?.message || 'please try again.'}`);
@@ -426,8 +434,9 @@ export default function FinancePayouts() {
     setNotice('');
     setMarkError('');
     setPayoutToMark(payout);
+    setMarkPeriod(period);
     setShowConfirmModal(true);
-    readForMarking(payout);
+    readForMarking(payout, period);
   };
 
   const closeMarking = () => {
@@ -451,10 +460,12 @@ export default function FinancePayouts() {
     setShowReceiptPreview(true);
   };
 
+  /** koott-b's figures. Unless they are the dialog's, they stay on the page, not in a passing message. */
   const markedAsPaid = (paid) => {
-    const count = paid.session_count ?? toPay.count;
-    setFinanceToast(`Marked as paid: ${rupees(paid.total_doctor_wallet ?? toPay.amount)} for ${count} ${count === 1 ? 'session' : 'sessions'}`);
+    const differs = savedDiffers(toPay, paid);
     closeMarking();
+    if (differs) setNotice(differs);
+    else setFinanceToast(`Marked as paid: ${rupees(paid.total_doctor_wallet)} for ${paid.session_count} ${paid.session_count === 1 ? 'session' : 'sessions'}`);
   };
 
   /**
@@ -470,7 +481,7 @@ export default function FinancePayouts() {
     setMarkError('');
     try {
       const response = await financeApi.markPayoutAsPaid(markPaidBody({
-        psychologistId: payoutToMark.psychologist_id, toPay, period, receiptNo: forReceipt ? receiptNo : undefined,
+        psychologistId: payoutToMark.psychologist_id, toPay, period: markPeriod, receiptNo: forReceipt ? receiptNo : undefined,
       }));
       if (response?.success !== true) {
         throw Object.assign(new Error(response?.message || ''), { status: response ? 200 : 0, code: response?.code });
@@ -481,7 +492,8 @@ export default function FinancePayouts() {
       return { ok: true, paid };
     } catch (err) {
       const refusal = markPaidRefusal(err);
-      const message = forReceipt ? `${refusal.message} No receipt was emailed.` : refusal.message;
+      const number = refusal.unknown ? ` If it was saved, its receipt no. is ${receiptNo}.` : '';
+      const message = forReceipt ? `${refusal.message} No receipt was emailed.${number}` : refusal.message;
       if (refusal.dialog === 'close') {
         closeMarking();
         setNotice(message);
@@ -491,7 +503,7 @@ export default function FinancePayouts() {
       if (refusal.dialog === 'reread') {
         setShowReceiptPreview(false);
         setShowConfirmModal(true);
-        readForMarking(payoutToMark);
+        readForMarking(payoutToMark, markPeriod);
       }
       if (refusal.reload) await loadLists();
       return { ok: false, message };
@@ -499,6 +511,13 @@ export default function FinancePayouts() {
       markingRef.current = false;
       setMarking(false);
     }
+  };
+
+  /** Marked as paid and the receipt sent: its figures were compared before it went out. */
+  const receiptSent = (paid) => {
+    if (!savedDiffers(toPay, paid)) { markedAsPaid(paid); return; }
+    closeMarking();
+    setFinanceToast('Marked as paid, and the receipt is sent');
   };
 
   /** Marked as paid, but its receipt is not sent and this step cannot (or need not) send it. */
@@ -845,13 +864,13 @@ export default function FinancePayouts() {
           <PayoutReceiptPreview
             payout={payoutToMark}
             sessions={toPay.sessions}
-            period={period.dateFrom && period.dateTo ? period : null}
+            period={markPeriod?.dateFrom && markPeriod.dateTo ? markPeriod : null}
             payoutAmount={toPay.amount}
             receiptNo={receiptNo}
             onBack={() => { setMarkError(''); setShowReceiptPreview(false); setShowConfirmModal(true); }}
             onClose={handleCancelMarkAsPaid}
             onMark={() => runMarkAsPaid(true)}
-            onSent={markedAsPaid}
+            onSent={receiptSent}
             onUnsent={endWithoutReceipt}
           />
         )}

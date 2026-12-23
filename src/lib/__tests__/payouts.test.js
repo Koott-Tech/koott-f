@@ -1,5 +1,6 @@
 /** @jest-environment node */
-import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise } from '@/lib/payouts';
+import { canMarkPaid, markPaidBody, markPaidRefusal, payoutPeriod, payoutQuery, payoutTotals, sessionsToPay, receiptFigures, receiptMatches, amountsProblem, paise, amountsToSend, savedDiffers } from '@/lib/payouts';
+import { payoutReceiptTotals } from '@/lib/payoutReceipt';
 
 const range = (from, to) => ({ from: new Date(`${from}T00:00:00+05:30`), to: new Date(`${to}T23:59:59+05:30`) });
 const NOW = new Date('2026-12-20T06:00:00Z');
@@ -60,7 +61,7 @@ test('no answer: both lists are read again and it says the payout may have been 
 });
 
 test('a receipt matches what was saved in whole paise, never as floating-point numbers', () => {
-  const stated = receiptFigures({ count: 3, subtotal: 0.1 + 0.2 });
+  const stated = receiptFigures({ count: 3, amount: 0.1 + 0.2 });
   expect(stated).toEqual({ session_count: 3, total_doctor_wallet: 0.3, tds_amount: 0.03, net_payout: 0.27 });
   expect(receiptMatches(stated, { session_count: 3, total_doctor_wallet: '0.30', tds_amount: 0.030000000000000002, net_payout: '0.27' })).toBe(true);
   expect(receiptMatches(stated, { ...stated, net_payout: 0.26 })).toBe(false);
@@ -72,7 +73,7 @@ test('a receipt matches what was saved in whole paise, never as floating-point n
 });
 
 test('the API before 5.5 sends no count and no amount before TDS: the other two decide; when they are there they must match', () => {
-  const stated = receiptFigures({ count: 3, subtotal: 1800 });
+  const stated = receiptFigures({ count: 3, amount: 1800 });
   expect(receiptMatches(stated, { tds_amount: 180, net_payout: 1620 })).toBe(true);
   expect(receiptMatches(stated, { tds_amount: 120, net_payout: 1080 })).toBe(false);
   expect(receiptMatches(stated, { session_count: 2, tds_amount: 180, net_payout: 1620 })).toBe(false);
@@ -95,4 +96,32 @@ test('Koott’s share: a loss may be saved, one paisa above the session’s amou
 test('a sum to the paisa, and never −0', () => {
   expect([-233.33, -233.33, -233.34].reduce((t, v) => paise(t + v), 0)).toBe(-700);
   expect(Object.is(paise(-1e-12), 0)).toBe(true);
+});
+
+test('what is paid is the total less the rounded TDS, the same for the check and the preview', () => {
+  const stated = receiptFigures({ count: 1, amount: 1234.55 });
+  expect(stated).toEqual({ session_count: 1, total_doctor_wallet: 1234.55, tds_amount: 123.46, net_payout: 1111.09 });
+  expect(receiptMatches(stated, { ...stated })).toBe(true);
+  expect(payoutReceiptTotals({ rows: [{ type: 'x', amount: '1234.55' }], tdsPercent: '10' })).toMatchObject({ subtotal: 1234.55, tds: 123.46, total: 1111.09 });
+  for (let p = 5; p < 200000; p += 10) {
+    const { tds_amount, net_payout } = receiptFigures({ count: 1, amount: p / 100 });
+    if (Math.round(tds_amount * 100) + Math.round(net_payout * 100) !== p) throw new Error(`does not add up at ${p}`);
+  }
+});
+
+test('Mark as paid says so when what was saved is not what the dialog showed, or is not all there', () => {
+  const toPay = { count: 3, amount: 1800 };
+  const saved = { session_count: 3, total_doctor_wallet: 1800, tds_amount: 180, net_payout: 1620 };
+  expect(savedDiffers(toPay, saved)).toBe('');
+  expect(savedDiffers(toPay, { ...saved, session_count: 2, total_doctor_wallet: 1200, tds_amount: 120, net_payout: 1080 })).toMatch(/In the dialog: 3 sessions, ₹1,800.00.*Saved: 2 sessions, ₹1,200.00 before TDS, TDS ₹120.00, paid ₹1,080.00\./);
+  expect(savedDiffers(toPay, { tds_amount: 180, net_payout: 1620 })).toBe('The payout is marked as paid; do not mark it again. Saved: TDS ₹180.00, paid ₹1,620.00.');
+  expect(savedDiffers(toPay, {})).toMatch(/Saved: TDS not given, paid not given/);
+});
+
+test('only what was changed is sent', () => {
+  const loaded = { session_amount: '1500', doctor_amount: '900', company_amount: '600' };
+  expect(amountsToSend({ ...loaded, session_amount: '1500.00' }, loaded)).toBeNull();
+  expect(amountsToSend({ ...loaded, company_amount: '500' }, loaded)).toEqual({ commission_amount: 500, session_amount: undefined });
+  expect(amountsToSend({ ...loaded, session_amount: '1600' }, loaded)).toEqual({ commission_amount: 600, session_amount: 1600 });
+  expect(amountsToSend(loaded, loaded, true)).toEqual({ commission_amount: 600, session_amount: undefined });
 });

@@ -29,3 +29,14 @@ test('the Receipts page takes a no-show that is due, and not one that is not', (
   const rows = buildReceiptRowsFromProfile({ sessions: [s('completed', 'pending'), s('no_show', 'pending'), s('no_show', 'not_due'), s('booked', 'not_due')] }, 'payoutReceipt');
   expect(rows).toEqual([{ type: 'Individual Follow Up', number: '2', unitPrice: '600', amount: '1200' }]);
 });
+
+test('a ₹0 session has its row, so the receipt’s numbers add up to the sessions paid', () => {
+  const rows = buildReceiptRowsFromSessions([
+    { status: 'completed', is_first_session: false, doctor_wallet: 600 },
+    { status: 'completed', is_first_session: false, doctor_wallet: 0 },
+  ]);
+  expect(rows).toEqual([
+    { type: 'Individual Follow Up', number: '1', unitPrice: '600', amount: '600' },
+    { type: 'Individual Follow Up', number: '1', unitPrice: '0', amount: '0' },
+  ]);
+});

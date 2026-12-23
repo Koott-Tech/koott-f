@@ -6,6 +6,7 @@
  * still to be held.
  */
 import { formatIstCalendarYmd } from '@/lib/istCalendarDates';
+import { fmtReceipt, receiptAmounts } from '@/lib/payoutReceipt';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 
 /** "All" in the picker has no dates: from before the first session to two years ahead, so sessions still to be held show as not due. */
@@ -113,7 +114,7 @@ export function canMarkPaid(row) {
  *   'keep'    nothing changed: the dialog stays for another try;
  *   'reread'  the sessions changed: the dialog stays and reads them again;
  *   'close'   the dialog goes, both lists are read again first.
- * `reload`: read both lists again.
+ * `reload`: read both lists again. `unknown`: it may have been saved all the same.
  */
 export function markPaidRefusal(error) {
   const status = error?.status;
@@ -127,6 +128,7 @@ export function markPaidRefusal(error) {
       message: 'No answer came back, so the payout may or may not have been saved. Check the Completed tab before you try again.',
       dialog: 'close',
       reload: true,
+      unknown: true,
     };
   }
   // ALREADY_PAID, NOTHING_TO_PAY, a 500, and anything unknown.
@@ -135,16 +137,20 @@ export function markPaidRefusal(error) {
 
 const inPaise = (n) => { const v = num(n); return v == null ? null : Math.round(v * 100); };
 
-/** The figures a receipt states: how many sessions it is for, and its three amounts as koott-b works them out. */
-export function receiptFigures({ count, subtotal, tdsPercent = 10 }) {
-  const before = paise(subtotal);
-  return {
-    session_count: count,
-    total_doctor_wallet: before,
-    tds_amount: Math.round(before * tdsPercent) / 100,
-    net_payout: Math.round(before * (100 - tdsPercent)) / 100,
-  };
+/** The figures a receipt states: how many sessions it is for, and its three amounts. */
+export function receiptFigures({ count, amount, tdsPercent = 10 }) {
+  const { subtotal, tds, total } = receiptAmounts([{ amount }], tdsPercent);
+  return { session_count: count, total_doctor_wallet: subtotal, tds_amount: tds, net_payout: total };
 }
+
+const figure = (n) => (n == null || n === '' ? 'not given' : `₹${fmtReceipt(n)}`);
+/** Such figures as text, ours or koott-b's. A count or an amount before TDS that is missing is left out. */
+export const figuresInWords = (f) => [
+  f?.session_count != null && `${f.session_count} ${Number(f.session_count) === 1 ? 'session' : 'sessions'}`,
+  f?.total_doctor_wallet != null && `${figure(f.total_doctor_wallet)} before TDS`,
+  `TDS ${figure(f?.tds_amount)}`,
+  `paid ${figure(f?.net_payout)}`,
+].filter(Boolean).join(', ');
 
 /**
  * Does Mark as paid's answer say what the receipt says? In whole paise. TDS and the amount paid must
@@ -158,6 +164,18 @@ export function receiptMatches(figures, saved) {
 }
 
 /**
+ * After Mark as paid without a receipt: '' when koott-b saved what the dialog showed, else what to
+ * say. The dialog's figures are never given as settled on their own word.
+ */
+export function savedDiffers(toPay, saved) {
+  const shown = receiptFigures({ count: toPay.count, amount: toPay.amount });
+  const paid = 'The payout is marked as paid; do not mark it again.';
+  if (!receiptMatches(shown, saved)) return `${paid} What was saved differs from the dialog. In the dialog: ${figuresInWords(shown)}. Saved: ${figuresInWords(saved)}.`;
+  if (saved.session_count == null || saved.total_doctor_wallet == null) return `${paid} Saved: ${figuresInWords(saved)}.`;
+  return '';
+}
+
+/**
  * What is wrong with a row's three typed amounts, or '' when they can be saved. Koott's share may be
  * below 0 (a package sold for less than its therapist's rate) but not above the session's amount:
  * the therapist would be left below ₹0.
@@ -166,4 +184,19 @@ export function amountsProblem({ session_amount, doctor_amount, company_amount }
   const [amount, therapist, share] = [session_amount, doctor_amount, company_amount].map(num);
   if (amount == null || amount < 0 || therapist == null || share == null) return 'Enter valid amount values before saving';
   return share > amount ? `Commission cannot exceed session amount (₹${amount})` : '';
+}
+
+/**
+ * What of a finance row's typed values to send: only what was changed. An unchanged session amount
+ * stays out, because it is a package session's own part, and koott-b saves what it gets over the
+ * package's stored price. `null` = nothing for the commission address; it wants a share whenever it
+ * is called, so another change there sends the share as it was loaded.
+ */
+export function amountsToSend(typed, loaded, other = false) {
+  const changed = (key) => num(typed[key]) !== num(loaded[key]);
+  if (!changed('session_amount') && !changed('company_amount') && !other) return null;
+  return {
+    commission_amount: num(typed.company_amount),
+    session_amount: changed('session_amount') ? num(typed.session_amount) : undefined,
+  };
 }

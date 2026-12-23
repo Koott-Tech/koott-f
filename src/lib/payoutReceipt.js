@@ -15,6 +15,18 @@ export function fmtReceipt(n, { decimals = true } = {}) {
   });
 }
 
+/**
+ * A receipt's three amounts, in whole paise: TDS rounded to the paisa, and what is left is paid.
+ * The check against what koott-b saved, the previews and the PDF all use this one.
+ */
+export function receiptAmounts(rows, tdsPercent) {
+  const subtotal = Math.round((rows || []).reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0) * 100);
+  const typed = parseFloat(tdsPercent);
+  const pct = Number.isFinite(typed) ? typed : 10;
+  const tds = Math.round((subtotal * pct) / 100);
+  return { subtotal: subtotal / 100, tdsPercent: pct, tds: tds / 100, total: (subtotal - tds) / 100 };
+}
+
 export function payoutReceiptDateStr(date = new Date()) {
   return date.toLocaleDateString('en-IN', {
     day: '2-digit',
@@ -195,7 +207,7 @@ export function buildReceiptRowsFromSessions(sessions) {
   const rows = groupReceiptSessions(sessions || [], {
     labelOf: (type) => type.payoutType,
     priceOf: (row) => parseFloat(row?.doctor_wallet ?? row?.doctor_amount ?? 0) || 0,
-  }).filter(row => row.amount > 0);
+  }); // a ₹0 session has its row too: the numbers add up to the sessions that are paid
   return fitReceiptRows(rows).map(row => ({
     type: row.label,
     number: String(row.count),
@@ -360,11 +372,7 @@ export async function generatePayoutReceiptPDF(data) {
     String(row.amount || '').trim()
   );
 
-  const subtotal = rows.reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0);
-  const tdsPercent = parseFloat(data.tdsPercent);
-  const safeTdsPercent = Number.isFinite(tdsPercent) ? tdsPercent : 10;
-  const tds = subtotal * (safeTdsPercent / 100);
-  const grandTotal = subtotal - tds;
+  const { subtotal, tds, total } = receiptAmounts(rows, data.tdsPercent);
 
   // Therapist details block
   put(data.name, 78, 268, { size: 13.5, color: HEADER_HEADING_COLOR, maxWidth: 275 });
@@ -375,6 +383,7 @@ export async function generatePayoutReceiptPDF(data) {
   put(data.date || payoutReceiptDateStr(), 435, 282, { size: 12.5, color: HEADER_HEADING_COLOR, maxWidth: 100 });
 
   // Session table
+  const given = (value) => String(value ?? '').trim() !== '';
   const denseRows = rows.length > 4;
   const rowYs = denseRows ? [428, 449, 470, 491, 512, 533] : [428, 454, 481, 508, 535, 562];
   rows.slice(0, rowYs.length).forEach((row, idx) => {
@@ -384,14 +393,14 @@ export async function generatePayoutReceiptPDF(data) {
     const amount = parseFloat(row.amount) || 0;
     put(row.type, 72, y, { size: denseRows ? 10.8 : 12.5, maxWidth: 190 });
     put(number ? fmtReceipt(number, { decimals: false }) : '', 295, y, { size: denseRows ? 10.8 : 12.5, align: 'center' });
-    put(unitPrice ? fmtReceipt(unitPrice, { decimals: false }) : '', 416, y, { size: denseRows ? 10.8 : 12.5, align: 'right' });
-    put(amount ? fmtReceipt(amount, { decimals: false }) : '', 522, y, { size: denseRows ? 10.8 : 12.5, align: 'right' });
+    put(given(row.unitPrice) ? fmtReceipt(unitPrice, { decimals: false }) : '', 416, y, { size: denseRows ? 10.8 : 12.5, align: 'right' });
+    put(given(row.amount) ? fmtReceipt(amount, { decimals: false }) : '', 522, y, { size: denseRows ? 10.8 : 12.5, align: 'right' });
   });
 
   // Totals block
   put(fmtReceipt(subtotal), 522, 545, { size: 12.5, align: 'right' });
   put(fmtReceipt(tds), 522, 572, { size: 12.5, align: 'right' });
-  put(fmtReceipt(grandTotal), 522, 616, { size: 13.5, f: boldFont, align: 'right' });
+  put(fmtReceipt(total), 522, 616, { size: 13.5, f: boldFont, align: 'right' });
 
   const pdfBytes = await pdfDoc.save();
   return pdfBytes;
@@ -400,10 +409,7 @@ export async function generatePayoutReceiptPDF(data) {
 /** Subtotal, TDS and amount paid — the same sums the receipt PDF prints. */
 export function payoutReceiptTotals(data) {
   const rows = (data?.rows || []).filter((row) => String(row.type || '').trim() || String(row.amount || '').trim());
-  const subtotal = rows.reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0);
-  const pct = Number.isFinite(parseFloat(data?.tdsPercent)) ? parseFloat(data.tdsPercent) : 10;
-  const tds = subtotal * (pct / 100);
-  return { rows, subtotal, tdsPercent: pct, tds, total: subtotal - tds };
+  return { rows, ...receiptAmounts(rows, data?.tdsPercent) };
 }
 
 /**

@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FinancePayouts from '@/app/finance/payouts/page';
+import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
 import { financeApi } from '@/lib/api/staff';
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -37,7 +38,8 @@ let db; // what the API holds
 let calls;
 let mark; // replaced per test
 const ok = (payouts) => ({ success: true, data: { payouts } });
-const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
+// As request.ts throws koott-b's own refusal: with its body. No answer, or a gateway's page, has none.
+const fail = (status, code, message) => Object.assign(new Error(message), { status, code, ...(status && code !== 'invalid_json' ? { body: { success: false, message, code } } : {}) });
 
 const pendingRow = (id, first, sessions, detail) => {
   const due = sessions.filter((s) => s.payout_status === 'pending');
@@ -367,7 +369,7 @@ describe('with a receipt', () => {
 
   test.each([
     ['ALREADY_PAID', fail(409, 'ALREADY_PAID', 'Already marked, nothing new to pay.'), 'Already marked, nothing new to pay. No receipt was emailed.'],
-    ['no answer', fail(0, 'network', 'Network error'), /may or may not have been saved.*Completed tab before you try again\. No receipt was emailed\./],
+    ['no answer', fail(0, 'network', 'Network error'), /may or may not have been saved.*Completed tab before you try again\. No receipt was emailed\. If it was saved, its receipt no\. is KTP\d+\./],
   ])('%s: nothing emailed, both lists read again, and a later try keeps the receipt number', async (_, error, words) => {
     refuse(error);
     const u = await open(user());
@@ -426,6 +428,62 @@ describe('with a receipt', () => {
     await waitFor(gone);
     expect(marks()).toHaveLength(1);
     expect(mails().map((m) => m.receiptNo)).toEqual([marks()[0].receipt_no, marks()[0].receipt_no]);
+  });
+
+  test.each([
+    ['no answer', () => Promise.reject(fail(0, 'timeout', 'Request timeout'))],
+    ['a gateway’s own page', () => Promise.reject(fail(504, 'invalid_json', 'Unexpected token <'))],
+    ['an answer that cannot be read', () => Promise.reject(fail(200, 'invalid_json', 'Invalid response format from server'))],
+    ['an empty answer', () => Promise.resolve(null)],
+  ])('%s to the email: not known whether it went out, there and after closing', async (_, reply) => {
+    financeApi.sendReceiptEmail.mockImplementationOnce(reply);
+    const u = await open(user());
+    await openReceipt(u);
+    await u.click(send());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('The payout is marked as paid. It is not known whether the receipt went out. Check with the therapist before you send it again.');
+    expect(alert).not.toHaveTextContent(/not sent/);
+    await u.click(screen.getAllByRole('button', { name: 'Close' }).at(-1));
+    await waitFor(gone);
+    expect(screen.getByRole('alert')).toHaveTextContent(`It is not known whether its receipt, no. ${marks()[0].receipt_no}, went out.`);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/not sent/);
+  });
+
+  test('after a try that may have gone out, a refused one does not say that nothing was sent', async () => {
+    financeApi.sendReceiptEmail.mockRejectedValueOnce(fail(0, 'timeout', 'x')).mockRejectedValueOnce(fail(500, 'INTERNAL_ERROR', 'mail server down'));
+    const u = await open(user());
+    await openReceipt(u);
+    await u.click(send());
+    await u.click(await screen.findByRole('button', { name: 'Send receipt' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('An earlier try may have gone out'));
+  });
+
+  test('a double tap on sending the receipt again sends it once', async () => {
+    financeApi.sendReceiptEmail.mockRejectedValueOnce(fail(500, 'INTERNAL_ERROR', 'mail server down'));
+    const u = await open(user());
+    await openReceipt(u);
+    await u.click(send());
+    const again = await screen.findByRole('button', { name: 'Send receipt' });
+    again.click();
+    again.click();
+    await waitFor(gone);
+    expect(mails()).toHaveLength(2); // the refused one and this one
+  });
+
+  test('a receipt that is not the dialog’s amount cannot mark or send', async () => {
+    const onMark = jest.fn();
+    render(<PayoutReceiptPreview payout={person('p1', 'Gauri')} sessions={GAURI.slice(0, 3)} payoutAmount={1799.99} receiptNo="KTP0001" onMark={onMark} onBack={jest.fn()} onClose={jest.fn()} onSent={jest.fn()} onUnsent={jest.fn()} />);
+    expect(await screen.findByText(/subtotal \(₹1,800\.00\) doesn’t match|subtotal \(₹1,800\.00\) doesn't match/)).toHaveTextContent('Go back to mark the payout as paid without it.');
+    expect(send()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
+    expect(onMark).not.toHaveBeenCalled();
+  });
+
+  test('the preview shows the paise that the PDF prints', async () => {
+    render(<PayoutReceiptPreview payout={person('p1', 'Gauri')} sessions={[{ ...GAURI[0], doctor_wallet: 1234.55 }]} payoutAmount={1234.55} receiptNo="KTP0001" onMark={jest.fn()} onBack={jest.fn()} onClose={jest.fn()} onSent={jest.fn()} onUnsent={jest.fn()} />);
+    expect(await screen.findByRole('row', { name: /Amount paid to therapist/ })).toHaveTextContent('₹1,111.09');
+    expect(screen.getByRole('row', { name: /Less TDS/ })).toHaveTextContent('₹123.46');
+    await waitFor(() => expect(send()).toBeEnabled());
   });
 
   test('marked, the email fails and the dialog is closed: the page says where the receipt can still be sent', async () => {
@@ -521,7 +579,7 @@ describe('a package sold below the therapist’s rate', () => {
     await u.selectOptions(within(row('l3')).getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === 'no_show')), 'no_show');
     await save(u, 'l3');
     await waitFor(() => expect(financeApi.updateSession).toHaveBeenCalledWith('l3', { status: 'no_show' }));
-    expect(financeApi.updateSessionCommission.mock.calls[0]).toEqual(['l3', -233.34, 666.66, undefined, undefined]);
+    expect(financeApi.updateSessionCommission).not.toHaveBeenCalled();
   });
 
   test('typing the therapist’s amount gives a share to the paisa', async () => {
@@ -557,4 +615,120 @@ describe('a package sold below the therapist’s rate', () => {
     await save(u, 'l1');
     await waitFor(() => expect(financeApi.updateSessionCommission.mock.calls[0].slice(0, 2)).toEqual(['l1', 666.67]));
   });
+});
+
+describe('a row of a ₹4,500 package', () => {
+  const openRow = async ([session_amount, doctor_wallet, company_commission]) => {
+    db.pending = { p1: ['Gauri', [{ ...session('p1a', 'completed', 'pending'), session_type: 'package', package_session_number: 1, session_count: 3, session_amount, doctor_wallet, company_commission }]] };
+    jest.spyOn(financeApi, 'updateSession').mockResolvedValue({ success: true });
+    jest.spyOn(financeApi, 'updateSessionCommission').mockResolvedValue({ success: true, data: {} });
+    const u = await open(user());
+    await menu(u, 'Gauri Test', /View Details/);
+    const row = () => screen.findByRole('row', { name: /Client p1a/ });
+    return async (value) => {
+      await u.click(within(await row()).getByRole('button', { name: /Edit/ }));
+      await u.selectOptions(within(await row()).getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === value)), value);
+      await u.click(within(await row()).getByRole('button', { name: /Save/ }));
+    };
+  };
+
+  test.each([
+    ['the first session with the whole price', [4500, 900, 1800]],
+    ['a follow-up at ₹0', [0, 900, 0]],
+    ['a row with its own part', [1500, 900, 600]],
+  ])('%s: a changed status sends no amount', async (_, amounts) => {
+    const pick = await openRow(amounts);
+    await pick('no_show');
+    await waitFor(() => expect(financeApi.updateSession.mock.calls).toEqual([['p1a', { status: 'no_show' }]]));
+    expect(financeApi.updateSessionCommission).not.toHaveBeenCalled();
+  });
+
+  test('setting it to Paid sends the share, which koott-b wants there, and no session amount', async () => {
+    const pick = await openRow([1500, 900, 600]);
+    await pick('paid');
+    await waitFor(() => expect(financeApi.updateSessionCommission.mock.calls).toEqual([['p1a', 600, undefined, 'paid', undefined]]));
+    expect(financeApi.updateSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('Mark as paid without a receipt', () => {
+  const pay = async (answer) => {
+    mark = async () => ({ success: true, data: answer });
+    const u = await open(user());
+    await menu(u, 'Gauri Test', /Mark as Paid/);
+    await waitFor(() => expect(dialogPay()).toBeEnabled());
+    await u.click(dialogPay());
+    return screen.findByRole('alert');
+  };
+
+  test('other figures were saved: both sets, in a notice that stays', async () => {
+    const notice = await pay({ session_count: 2, total_doctor_wallet: 1200, tds_amount: 120, net_payout: 1080 });
+    expect(notice).toHaveTextContent('In the dialog: 3 sessions, ₹1,800.00 before TDS, TDS ₹180.00, paid ₹1,620.00. Saved: 2 sessions, ₹1,200.00 before TDS, TDS ₹120.00, paid ₹1,080.00.');
+    expect(document.body).not.toHaveTextContent('Marked as paid: ₹1,800');
+    await new Promise((r) => { setTimeout(r, 2000); }); // longer than a passing message stays
+    expect(notice).toBeInTheDocument();
+  });
+
+  test('no count in the answer (the old API): only what it says', async () => {
+    const notice = await pay({ tds_amount: 180, net_payout: 1620 });
+    expect(notice).toHaveTextContent('Saved: TDS ₹180.00, paid ₹1,620.00.');
+    expect(document.body).not.toHaveTextContent(/Marked as paid: |for 3 sessions/);
+  });
+});
+
+describe('answers that come late', () => {
+  const later = () => { let done; const wait = new Promise((r) => { done = r; }); return { wait, done }; };
+
+  test('the last range’s list never replaces the new one’s', async () => {
+    const u = await open(user());
+    const slow = later();
+    financeApi.getPendingPayouts.mockImplementationOnce(() => slow.wait);
+    await u.click(screen.getByRole('button', { name: 'Quarter' }));
+    await waitFor(() => expect(financeApi.getPendingPayouts).toHaveBeenCalledTimes(2));
+    await u.click(screen.getByRole('button', { name: 'Quarter' }));
+    expect(await screen.findByText('Hema Test')).toBeVisible();
+    slow.done(ok([pendingRow('old', 'Outdated', [session('o1', 'completed', 'pending')], false)]));
+    await new Promise((r) => { setTimeout(r, 20); });
+    expect(screen.queryByText('Outdated Test')).not.toBeInTheDocument();
+    expect(screen.getByText('Hema Test')).toBeVisible();
+  });
+
+  test('the first therapist’s sessions never fill the dialog of the second', async () => {
+    const u = await open(user());
+    const slow = later();
+    financeApi.getPendingPayouts.mockImplementationOnce(() => slow.wait);
+    await menu(u, 'Gauri Test', /Mark as Paid/);
+    await u.click(screen.getByRole('button', { name: 'Cancel' }));
+    await menu(u, 'Hema Test', /Mark as Paid/);
+    await waitFor(() => expect(dialogPay()).toBeEnabled());
+    slow.done(ok([pendingRow('p1', 'Gauri', GAURI, true)]));
+    await new Promise((r) => { setTimeout(r, 20); });
+    await u.click(dialogPay());
+    await waitFor(() => expect(financeApi.markPayoutAsPaid).toHaveBeenCalled());
+    expect(financeApi.markPayoutAsPaid.mock.calls[0][0]).toMatchObject({ psychologist_id: 'p2', sessionIds: ['h1'] });
+  });
+});
+
+test('every payout read is a fresh one, never an answer asked for before a payout was saved', async () => {
+  const u = await open(user());
+  await menu(u, 'Gauri Test', /Mark as Paid/);
+  await waitFor(() => expect(dialogPay()).toBeEnabled());
+  await u.click(dialogPay());
+  await waitFor(() => expect(tab('Completed payouts')).toHaveTextContent('2'));
+  [financeApi.getPendingPayouts, financeApi.getDoctorPayouts].forEach((read) => read.mock.calls.forEach(([, options]) => expect(options).toEqual({ fresh: true })));
+});
+
+test('the open dialog keeps its own dates when the range behind it changes', async () => {
+  const u = await open(user());
+  await menu(u, 'Gauri Test', /Mark as Paid/);
+  await waitFor(() => expect(dialogPay()).toBeEnabled());
+  const { dateFrom } = calls.find(([, q]) => q.psychologistId)[1];
+  await u.click(screen.getByText('Quarter'));
+  await waitFor(() => expect(calls.some(([, q]) => q.dateFrom === '2026-09-01')).toBe(true));
+  await u.click(dialogPay());
+  await waitFor(() => expect(financeApi.markPayoutAsPaid).toHaveBeenCalled());
+  expect(financeApi.markPayoutAsPaid.mock.calls[0][0].dateFrom).toBe(dateFrom);
+  expect(dateFrom).not.toBe('2026-09-01');
+  // The lists are read again for the range on screen, not for the dialog's.
+  await waitFor(() => expect(listCalls().at(-1)[1].dateFrom).toBe('2026-09-01'));
 });
