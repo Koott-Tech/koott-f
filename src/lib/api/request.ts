@@ -401,13 +401,22 @@ function requestApp(path: string, o: RequestOptions): Promise<unknown> {
   });
 }
 
+/**
+ * The answer, or the signal's own error once it ends. Next's fetch drops the signal when it reads
+ * again what it has kept (patch-fetch: "don't pass through signal when revalidating"), so a page
+ * being drawn would wait for a hanging koott-b for minutes (story 2.4).
+ */
+const orAborted = (answer: Promise<Response>, signal: AbortSignal): Promise<Response> =>
+  Promise.race([answer, new Promise<never>((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  })]);
+
 async function send(prepared: Prepared, o: RequestOptions): Promise<Response> {
-  const timeoutMs = typeof o.timeout === 'number' ? o.timeout : null;
-  const init = timeoutMs && !prepared.init.signal
-    ? { ...prepared.init, signal: AbortSignal.timeout(timeoutMs) }
-    : prepared.init;
+  const limit = typeof o.timeout === 'number' && o.timeout && !prepared.init.signal ? AbortSignal.timeout(o.timeout) : null;
   try {
-    return await fetch(prepared.url, init);
+    return limit
+      ? await orAborted(fetch(prepared.url, { ...prepared.init, signal: limit }), limit)
+      : await fetch(prepared.url, prepared.init);
   } catch (error: any) {
     const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
     throw new ApiError(String(error?.message || error), { status: 0, code: timedOut ? 'timeout' : 'network' });
