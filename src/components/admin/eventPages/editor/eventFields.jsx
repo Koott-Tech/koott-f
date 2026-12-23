@@ -80,6 +80,7 @@ export function FilePickButton({ accept, uploading, label, describedBy, onFile }
         size="small"
         className="self-start"
         leadingIcon={uploading ? SpinnerIcon : RiUploadCloud2Line}
+        disabled={uploading}
         aria-describedby={describedBy}
         onClick={() => input.current?.click()}
       >

@@ -296,7 +296,7 @@ export default function TaskDrawer({ taskId, me, role, onClose, onChanged }) {
               <span>Files</span>
               <label className={cx('cursor-pointer text-caption-1-medium normal-case tracking-normal text-accent-700 hover:underline focus-within:ring-2 focus-within:ring-border-focus-ring', uploading && 'pointer-events-none opacity-50')}>
                 {uploading ? 'Uploading…' : '+ Attach a file'}
-                <input type="file" className="sr-only" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
+                <input type="file" className="sr-only" disabled={uploading} accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
                   onChange={(e) => { uploadFile(e.target.files?.[0]); e.target.value = ''; }} />
               </label>
             </div>
