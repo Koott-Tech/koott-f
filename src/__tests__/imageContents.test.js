@@ -37,10 +37,10 @@ it('starts node directly, as a user that is not root, with a health check on /he
   expect(dockerfile).toMatch(/^HEALTHCHECK [^\n]*\\\n\s+CMD \["node", "-e", "fetch\(`http:\/\/127\.0\.0\.1:\$\{process\.env\.PORT\}\/health`\)/m);
 });
 
-it('every public setting the code reads is a build argument, and nothing else is', () => {
+it('every public setting the code reads is a build argument, with the list of addresses, and nothing else is', () => {
   const used = [...code('src'), read('next.config.mjs')].flatMap((s) => s.match(/process\.env\.NEXT_PUBLIC_[A-Z_]+/g) || []);
   const args = lines.filter((l) => l.startsWith('ARG ')).map((l) => l.slice(4).split('=')[0]);
-  expect(args).toEqual([...new Set(used.map((u) => u.slice('process.env.'.length)))].sort().concat('KOOTT_GIT_COMMIT'));
+  expect(args).toEqual([...new Set(used.map((u) => u.slice('process.env.'.length)))].sort().concat('SITE_ADDRESSES', 'KOOTT_GIT_COMMIT'));
 });
 
 it('no build argument has a value of its own, so a forgotten one is not replaced quietly', () => {

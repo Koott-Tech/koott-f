@@ -5,13 +5,16 @@
 #   npm run check:image -- koott-f
 #
 # Fixed at build: every NEXT_PUBLIC_* below, because Next writes them into the browser's files.
-# So each environment has its own image. All of them are public. Without NEXT_PUBLIC_API_URL the
+# SITE_ADDRESSES too, for an image that serves two addresses (src/lib/sites/list.ts; a list with
+# a mistake stops the build). So each environment has its own image. All of them are public. Without NEXT_PUBLIC_API_URL the
 # build stops. The build does not need the API to answer: a page that shows its data is drawn when
 # it is first asked for, never served as built (src/lib/pagesInMemory.js).
 #
 # Read when it starts, never in the image: API_INTERNAL_URL (koott-b as this container reaches it,
 # with /api), REVALIDATE_SECRET, CONTACT_RELAY_SECRET, CONTACT_TO, RESEND_API_KEY, RESEND_FROM,
-# LOG_LEVEL. None is needed to start.
+# LOG_LEVEL, SESSION_COOKIE_NAME (koott-b's, when it is not koott_session). None is needed to start,
+# but one: SITE_CALL_SECRET (32 characters or more, the same as koott-b's), when the image serves
+# two addresses and API_INTERNAL_URL is set.
 #
 # - Runs as uid 1000 and listens on 3000. Health: GET /health.
 # - The root file system can be read-only. One folder is written: /app/.next/cache, the resized
@@ -57,6 +60,7 @@ ARG NEXT_PUBLIC_RAZORPAY_KEY_ID
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
 ARG NEXT_PUBLIC_SUPABASE_URL
+ARG SITE_ADDRESSES
 # next.config.mjs: a standalone build, for this image only.
 RUN NEXT_OUTPUT=standalone npm run build
 

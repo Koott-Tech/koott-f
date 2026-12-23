@@ -6,7 +6,7 @@
  *                             (load-custom-routes: validation, the built-in
  *                             trailing-slash rule), in a child Node process
  *   createResolver({ root, redirects, servedSlugs })
- *     .redirectOf(address)    the first rule that matches, as Next's router matches
+ *     .redirectOf(address, headers)   the first rule that matches, as Next's router matches
  *                             it (path-match with the /_next restriction, `has`
  *                             through matchHas, the Location through
  *                             prepareDestination): { status, location, rule } or null
@@ -25,8 +25,8 @@ import { matchHas, prepareDestination } from 'next/dist/shared/lib/router/utils/
 
 // ---- the redirect table, as Next loads and matches it ------------------------
 
-/** next.config.mjs's redirects after Next's loader (a build's phase, a test API URL). */
-export function loadRedirects(root) {
+/** next.config.mjs's redirects after Next's loader (a build's phase, a test API URL, more settings in `env`). */
+export function loadRedirects(root, env = {}) {
   const code = `
     const m = await import('./next.config.mjs');
     const cfg = m.default('phase-production-build');
@@ -36,7 +36,7 @@ export function loadRedirects(root) {
     process.stdout.write(JSON.stringify(r.redirects));`;
   const out = execFileSync(process.execPath, ['--input-type=module', '-e', code], {
     cwd: root,
-    env: { PATH: process.env.PATH, NEXT_PUBLIC_API_URL: 'https://api.koott.test/api' },
+    env: { PATH: process.env.PATH, NEXT_PUBLIC_API_URL: 'https://api.koott.test/api', ...env },
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -65,12 +65,13 @@ const OWN = REDIRECTS.filter((r) => !r.internal);
 /**
  * What the redirect table answers for an address (path + query, percent-encoded as
  * a browser sends it): { status, location, rule } for the first rule that matches,
- * or null when none does and the address goes on to the app's routes.
+ * or null when none does and the address goes on to the app's routes. `headers` holds the Host,
+ * for a build that serves two addresses (story 8.1); a Location on another name is whole.
  */
-function redirectOf(address) {
+function redirectOf(address, headers = {}) {
   const url = new URL(address, 'http://app.invalid');
   const query = Object.fromEntries(url.searchParams);
-  const req = { headers: {}, cookies: {} };
+  const req = { headers, cookies: {} };
   for (const rule of REDIRECTS) {
     let params = rule.match(url.pathname);
     if (params && (rule.has || rule.missing)) {
@@ -82,9 +83,11 @@ function redirectOf(address) {
       appendParamsToQuery: false, destination: rule.destination, params, query,
     });
     const search = new URLSearchParams(parsedDestination.query).toString();
+    const to = parsedDestination.protocol
+      ? `${parsedDestination.protocol}//${parsedDestination.hostname}${parsedDestination.port ? `:${parsedDestination.port}` : ''}` : '';
     return {
       status: rule.statusCode || (rule.permanent ? 308 : 307),
-      location: `${parsedDestination.pathname}${search ? `?${search}` : ''}${parsedDestination.hash || ''}`,
+      location: `${to}${parsedDestination.pathname}${search ? `?${search}` : ''}${parsedDestination.hash || ''}`,
       rule: rule.source,
     };
   }

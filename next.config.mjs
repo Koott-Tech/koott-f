@@ -1,9 +1,19 @@
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PHASE_TEST } from 'next/constants.js';
 import { platformWarnings, platforms } from './src/analytics/platforms/index.ts';
 import { assertApiConfig } from './src/lib/api/config.ts';
 import { assertGoogleSignInSetting, isGoogleSignInDirect } from './src/lib/api/googleSetting.ts';
 import { cspHeaders } from './src/lib/security/csp.ts';
+import { assertMainAgrees, parseSites } from './src/lib/sites/list.ts';
+import { siteRouting } from './src/lib/sites/routing.ts';
+
+// The addresses this build serves (SITE_ADDRESSES, story 8.1). A bad list stops here, naming the
+// entry. Not set: [] and null, and everything below is as with one address.
+const sites = parseSites(process.env.SITE_ADDRESSES);
+const routing = siteRouting(sites, sites.length
+  ? fs.readdirSync(new URL('./public', import.meta.url), { withFileTypes: true }).map((f) => ({ name: f.name, folder: f.isDirectory() }))
+  : []);
 
 // Search engines are kept out until launch. Set NEXT_PUBLIC_ALLOW_INDEXING=true on the
 // production deploy to let them in (app/robots.js, the root metadata, event pages and
@@ -70,6 +80,9 @@ const nextConfig = {
   // `next dev` only: no Next.js "N" badge in the corner, so demos on a phone
   // show the page as it ships. Build errors still show their overlay.
   devIndicators: false,
+  // For lib/api/config: which API belongs to which address. Always written into the build ('' with
+  // no list), so nothing in the server's own environment can change it afterwards.
+  env: { KOOTT_BUILT_SITES: sites.length ? JSON.stringify(sites.map(({ role, site, api }) => ({ role, site, api }))) : '' },
   // While indexing is off, every response — pages, images, PDFs, API proxies — carries
   // a noindex header, so nothing gets indexed even if a crawler ignores robots.txt.
   async headers() {
@@ -78,29 +91,38 @@ const nextConfig = {
     // from the host list in lib/security/csp with the API and Supabase origins this
     // build talks to, plus Cross-Origin-Opener-Policy. headers() is read once per
     // build, so no page turns dynamic.
+    const policy = (apiUrl) => cspHeaders({
+      apiUrl,
+      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      supabaseSignIn: !isGoogleSignInDirect(),
+      remotePatterns,
+      dev: process.env.NODE_ENV === 'development',
+      // Google's and Meta's hosts, only for the platforms that are on (story 6.1).
+      platforms: platforms(),
+    });
     const security = [
       { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
-      ...cspHeaders({
-        apiUrl: process.env.NEXT_PUBLIC_API_URL,
-        supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
-        supabaseSignIn: !isGoogleSignInDirect(),
-        remotePatterns,
-        dev: process.env.NODE_ENV === 'development',
-        // Google's and Meta's hosts, only for the platforms that are on (story 6.1).
-        platforms: platforms(),
-      }),
+      ...policy(process.env.NEXT_PUBLIC_API_URL),
     ];
+    const noindex = { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' };
     return [
       {
         source: '/:path*',
         headers: allowIndexing
           ? security
-          : [...security, { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' }],
+          : [...security, noindex],
       },
+      // The portal address: its own API in the policy, and no page of it in a search engine. The
+      // later rule wins, header by header.
+      ...(routing ? [{
+        source: '/:path*',
+        has: [routing.portal],
+        headers: [...policy(sites.find((s) => s.role === 'portal').api), noindex],
+      }] : []),
       // Google's answer is in these pages' address until their first script runs (lib/googleReturn),
       // and style sheets may be asked for before that. No request from them names its address.
       { source: '/auth/google-calendar/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
@@ -135,7 +157,7 @@ const nextConfig = {
   // Next 16, which builds with Turbopack: no client code imports those modules.
   // Redirect old URLs to canonical psychologist listing
   async redirects() {
-    return [
+    const own = [
       // /about was a second route rendering the same AboutPage. koott.in
       // serves /about-us (and 404s on /about), so that is the indexed URL;
       // this keeps any internal or external /about link working.
@@ -435,18 +457,21 @@ const nextConfig = {
       // Real-time was a report; it has its own page.
       { source: '/marketing/reports/realtime', destination: '/marketing/real-time', permanent: true },
     ];
+    // Two addresses: the same rules on the main one, and on the others straight to the final page.
+    return routing ? routing.redirects(own) : own;
   },
   // Rewrite analytics requests to bypass ad blockers
   // These proxies make analytics requests appear as first-party requests (bypasses ad blockers)
   async rewrites() {
     // /api/images is not here: a rewrite's target is fixed by the build, and the server that
     // runs must reach the API beside it (src/app/api/images, story 1.3).
-    return [
+    const own = [
       {
         source: '/posthog/:path*',
         destination: 'https://us.i.posthog.com/:path*',
       },
     ];
+    return routing ? { beforeFiles: routing.beforeFiles, afterFiles: own, fallback: [] } : own;
   },
 
   // A production build normally writes to .next, which the dev server is holding
@@ -476,6 +501,7 @@ export default function config(phase) {
   if (phase !== PHASE_TEST) {
     assertApiConfig();
     assertGoogleSignInSetting();
+    assertMainAgrees(sites, process.env);
     // A platform switched on without its id stays off: say so in the build's log.
     platformWarnings().forEach((line) => console.warn(`[analytics] ${line}`));
   }
