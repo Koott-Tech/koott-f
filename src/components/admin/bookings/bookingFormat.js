@@ -266,29 +266,3 @@ export function allowedActions(booking) {
     delete: true,
   };
 }
-
-/** The old "Message to Operations" report, split into its parts. */
-export function parseTherapistReport(reportText) {
-  if (!reportText) return { therapistMessage: '', operationsMessage: '', openingStatement: '', attachments: [] };
-  const grab = (header) => {
-    const m = reportText.match(new RegExp(`--- ${header} ---\\n([\\s\\S]*?)(?=\\n\\n---|$)`));
-    return m ? m[1].trim() : '';
-  };
-  const operationsMessage = grab('Message to Operations');
-  const openingStatement = grab('Client Opening Statement');
-  const attachments = [];
-  const atts = grab('Operation Attachments');
-  if (atts) {
-    for (const line of atts.split('\n')) {
-      const m = line.match(/^-\s*\[(.*?)\]:\s*(.*)$/);
-      if (m) attachments.push({ filename: m[1], url: m[2] });
-    }
-  }
-  const headers = ['--- Message to Operations ---', '--- Client Opening Statement ---', '--- Operation Attachments ---'];
-  let first = reportText.length;
-  for (const h of headers) {
-    const idx = reportText.indexOf(h);
-    if (idx !== -1 && idx < first) first = idx;
-  }
-  return { therapistMessage: reportText.slice(0, first).trim(), operationsMessage, openingStatement, attachments };
-}

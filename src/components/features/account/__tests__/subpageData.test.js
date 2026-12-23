@@ -85,6 +85,8 @@ describe('Reports never show the therapist\'s own notes', () => {
     const team = '\n\n--- Message to Operations ---\nCall about the payment\n\n--- Client Opening Statement ---\nI cannot sleep\n\n--- Operation Attachments ---\n- [a.pdf]: /api/files/session-attachments/a.pdf';
     expect(reportOf({ report: `Keep the sleep diary.${team}` })).toBe('Keep the sleep diary.');
     expect(reportOf({ session_notes: `PRIVATE\n\n--- Report ---\nKeep the sleep diary.${team}` })).toBe('Keep the sleep diary.');
+    // Attachments alone, and a heading typed by hand (all cases: lib/__tests__/sessionReport.test.js).
+    for (const heading of ['--- Operation Attachments ---', '---message to operation---']) expect(reportOf({ report: `Keep the sleep diary.\n${heading}\nfor the team` })).toBe('Keep the sleep diary.');
     expect(reportOf({ report: '--- Client Opening Statement ---\nI cannot sleep' })).toBe('');
     expect(reportOf({ report: 'Slept better --- a good week' })).toBe('Slept better --- a good week');
   });

@@ -1,0 +1,66 @@
+/**
+ * A completed session's `report`: one text in parts (story 5.2). First the message to other
+ * therapists, without a heading, then each part for Koott's team under its own heading. Both
+ * completion forms write it, the staff screens read it, and a client sees only what stands
+ * before the first heading. koott-b joins a new report with the stored one part by part, by
+ * the same headings, so their wording lives here and nowhere else.
+ */
+
+const HEADINGS = {
+  message_to_operations: '--- Message to Operations ---',
+  client_opening_statement: '--- Client Opening Statement ---',
+  attachments: '--- Operation Attachments ---',
+};
+
+/**
+ * Where the team's part starts: a heading exactly as the forms write it, anywhere, or in
+ * another spelling on a line of its own (older reports were typed by hand). The pattern is
+ * agreed with koott-b, which cuts by the same one: change it in both or not at all.
+ */
+const EXACT = '--- (?:Message to Operations|Client Opening Statement|Operation Attachments) ---';
+const DASH = '(?:-{2,}|[\\u2013\\u2014]+)', SP = '[ \\t\\u00a0]';
+const LOOSE = `^${SP}*${DASH}${SP}*(?:message${SP}+to${SP}+operations?|client${SP}+opening${SP}+statement|operations?${SP}+attachments?)${SP}*(?::${SP}*)?${DASH}${SP}*$`;
+const TEAM_PART = new RegExp(`${EXACT}|${LOOSE}`, 'gim');
+
+const partOf = (heading) => (/attach/i.test(heading) ? 'attachments' : /opening/i.test(heading) ? 'client_opening_statement' : 'message_to_operations');
+
+/** The report without the team's parts: all a client may see of it. */
+export function clientReport(report) {
+  const text = String(report ?? '');
+  const [first] = text.matchAll(TEAM_PART);
+  return (first ? text.slice(0, first.index) : text).trim();
+}
+
+/** "- [plan.pdf]: /files/plan.pdf" */
+function readAttachments(text) {
+  return text.split('\n').map((line) => line.match(/^\s*-\s*\[(.*?)\]:\s*(\S.*)$/)).filter(Boolean)
+    .map(([, filename, url]) => ({ filename, url: url.trim() }));
+}
+
+/** report → { message_to_therapists, message_to_operations, client_opening_statement, attachments: [{ filename, url }] } */
+export function readReport(report) {
+  const text = String(report ?? '');
+  const parts = { message_to_operations: '', client_opening_statement: '', attachments: '' };
+  const headings = [...text.matchAll(TEAM_PART)];
+  headings.forEach((heading, i) => {
+    const part = partOf(heading[0]);
+    const under = text.slice(heading.index + heading[0].length, headings[i + 1]?.index).trim();
+    // A heading that stands twice: both texts, so that none is replaced without being seen.
+    parts[part] = [parts[part], under].filter(Boolean).join('\n\n');
+  });
+  // Old session notes put "--- Report ---" before the message.
+  const message = clientReport(text).replace(/^---\s*Report\s*---/, '').trim();
+  return { message_to_therapists: message, ...parts, attachments: readAttachments(parts.attachments) };
+}
+
+/** The parts of readReport → the report to send; '' when all are empty. A part's own text is left as it is. */
+export function buildReport({ message_to_therapists, attachments, ...parts }) {
+  const files = (attachments || []).map((file) => `- [${file.filename}]: ${file.url}`).join('\n');
+  return [
+    message_to_therapists,
+    ...Object.entries(HEADINGS).map(([part, heading]) => {
+      const text = part === 'attachments' ? files : parts[part];
+      return text && `${heading}\n${text}`;
+    }),
+  ].filter(Boolean).join('\n\n');
+}

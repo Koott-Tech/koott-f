@@ -4,26 +4,11 @@ import { useEffect, useState } from "react";
 import { X, EyeOff, Lock, Unlock, AlertCircle, Eye } from "lucide-react";
 import { psychologistApi } from "@/lib/api/staff";
 import { hasPrivateNotes, unlockPrivateNotes } from "@/lib/privateNotes";
+import { readReport } from "@/lib/sessionReport";
 
 function getClientLabel(session) {
   const fullName = `${session?.client?.first_name || ""} ${session?.client?.last_name || ""}`.trim();
   return fullName || session?.client?.child_name || "—";
-}
-
-function parseTherapistReport(text) {
-  if (!text) return { main: '', operations: '', clientStatement: '', attachments: [] };
-  const opsMatch = text.match(/---\s*Message to Operations\s*---([\s\S]*?)(?:---|$)/);
-  const clientMatch = text.match(/---\s*Client Opening Statement\s*---([\s\S]*?)(?:---|$)/);
-  const attachMatch = text.match(/---\s*Operation Attachments\s*---([\s\S]*?)(?:---|$)/);
-  const reportMatch = text.match(/---\s*Report\s*---([\s\S]*?)(?:---|$)/);
-  let main = text.split(/---/)[0].trim();
-  if (!main && reportMatch) main = reportMatch[1].trim();
-  const attachLines = attachMatch ? attachMatch[1].trim().split('\n').filter(Boolean) : [];
-  const attachments = attachLines.map(line => {
-    const m = line.match(/^-\s*\[([^\]]+)\]:\s*(.+)$/);
-    return m ? { name: m[1], url: m[2].trim() } : { name: line.replace(/^-\s*/, ''), url: null };
-  });
-  return { main, operations: opsMatch ? opsMatch[1].trim() : '', clientStatement: clientMatch ? clientMatch[1].trim() : '', attachments };
 }
 
 export default function SessionNotesModal({ isOpen, onClose, session }) {
@@ -55,7 +40,7 @@ export default function SessionNotesModal({ isOpen, onClose, session }) {
 
   const therapistName = session.psychologist_name || "Therapist";
   const clientName = getClientLabel(session);
-  const parsed = parseTherapistReport(session.report || session.session_notes);
+  const parsed = readReport(session.report || session.session_notes);
   const privateValue = hasPrivateNotes(session);
 
   const handleUnlockSubmit = async (e) => {
@@ -108,31 +93,31 @@ export default function SessionNotesModal({ isOpen, onClose, session }) {
           )}
 
           {/* Message to other therapist */}
-          {parsed.main && (
+          {parsed.message_to_therapists && (
             <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
               <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-1.5">Message to other therapist</p>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{parsed.main}</p>
+              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{parsed.message_to_therapists}</p>
             </div>
           )}
 
           {/* Client Opening Statement */}
-          {parsed.clientStatement && (
+          {parsed.client_opening_statement && (
             <div className="rounded-xl border border-blue-100 bg-blue-50/30 p-4">
               <p className="text-[10px] font-semibold text-blue-500 uppercase tracking-widest mb-1.5">Client Opening Statement</p>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{parsed.clientStatement}</p>
+              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{parsed.client_opening_statement}</p>
             </div>
           )}
 
           {/* Operations Message */}
-          {parsed.operations && (
+          {parsed.message_to_operations && (
             <div className="rounded-xl border border-amber-100 bg-amber-50/30 p-4">
               <p className="text-[10px] font-semibold text-amber-600 uppercase tracking-widest mb-1.5">Operations Note</p>
-              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{parsed.operations}</p>
+              <p className="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">{parsed.message_to_operations}</p>
             </div>
           )}
 
           {/* Attachments */}
-          {parsed.attachments && parsed.attachments.length > 0 && (
+          {parsed.attachments.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
               <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">Attachments</p>
               <div className="flex flex-wrap gap-2">

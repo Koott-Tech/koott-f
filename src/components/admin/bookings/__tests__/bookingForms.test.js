@@ -1,6 +1,5 @@
 jest.mock('../../../../lib/api/staff', () => ({ adminApi: {}, sessionsApi: {} }));
 
-import { buildCompletionReport } from '../forms/CompleteSessionForm';
 import { validateEdit } from '../forms/EditBookingForm';
 import { rescheduleBody, validateReschedule } from '../forms/RescheduleForm';
 import { transferBody, validateTransfer } from '../forms/TransferForm';
@@ -54,19 +53,6 @@ describe('time helpers', () => {
     expect(transferDuration({ session_type: 'discovery', session_minutes: 50 })).toBe(50);
     expect(bookNextDuration(session, true)).toBe(75); // a row of the packages view
   });
-});
-
-test('completion report: the headings the drawer reads back', () => {
-  const text = buildCompletionReport({
-    report: ' clinical ',
-    message_to_operations: 'Refund pending',
-    client_opening_statement: 'Stressed',
-    attachments: [{ filename: 'a.pdf', url: 'https://x/a.pdf' }],
-  });
-  expect(text).toBe(
-    'clinical\n\n--- Message to Operations ---\nRefund pending\n\n--- Client Opening Statement ---\nStressed\n\n--- Operation Attachments ---\n- [a.pdf]: https://x/a.pdf',
-  );
-  expect(buildCompletionReport({})).toBe('');
 });
 
 describe('reschedule', () => {

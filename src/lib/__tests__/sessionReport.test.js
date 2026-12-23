@@ -1,0 +1,60 @@
+// Story 5.2: the headings of a completed session's report: koott-b joins and cuts by the
+// same ones, so their wording and the pattern are pinned here. All texts are made up.
+import { buildReport, clientReport, readReport } from '@/lib/sessionReport';
+
+const PARTS = {
+  message_to_therapists: 'Sleep diary helps.\n--- Homework ---\nBreathing',
+  message_to_operations: 'Book the next one.\n\nIn the evening',
+  client_opening_statement: 'I cannot sleep',
+  attachments: [{ filename: 'plan.pdf', url: '/files/plan.pdf' }, { filename: 'notes [2].pdf', url: 'https://files.example.test/2' }],
+};
+const WHOLE = [
+  'Sleep diary helps.\n--- Homework ---\nBreathing',
+  '--- Message to Operations ---\nBook the next one.\n\nIn the evening',
+  '--- Client Opening Statement ---\nI cannot sleep',
+  '--- Operation Attachments ---\n- [plan.pdf]: /files/plan.pdf\n- [notes [2].pdf]: https://files.example.test/2',
+].join('\n\n');
+
+test('the headings, letter for letter, in their order', () => {
+  expect(buildReport(PARTS)).toBe(WHOLE);
+  expect(buildReport({ message_to_operations: 'x' })).toBe('--- Message to Operations ---\nx');
+  expect(buildReport({ message_to_therapists: '', attachments: [] })).toBe('');
+});
+
+test('what is written is read back, whole, also with dashes in a text', () => {
+  expect(readReport(WHOLE)).toEqual(PARTS);
+  expect(readReport(null)).toEqual({ message_to_therapists: '', message_to_operations: '', client_opening_statement: '', attachments: [] });
+});
+
+test('a report typed by hand is read by its other spellings, and old notes without "--- Report ---"', () => {
+  expect(readReport('--- Report ---\na\r\n— MESSAGE TO OPERATION: —\r\nb\n--Client  opening statement--\nc\n--- operations attachment ---\n- [d]: /d')).toEqual({
+    message_to_therapists: 'a', message_to_operations: 'b', client_opening_statement: 'c', attachments: [{ filename: 'd', url: '/d' }],
+  });
+});
+
+test('a heading that stands twice: both texts are shown', () => {
+  expect(readReport('--- Message to Operations ---\na\n--- Message to Operations ---\nb').message_to_operations).toBe('a\n\nb');
+});
+
+describe('the client’s cut', () => {
+  test.each([
+    'a\n\n--- Message to Operations ---\nx', 'a\r\n--- Client Opening Statement ---\r\nx', 'a --- Operation Attachments --- x', 'a\n--- message to operations ---\nx',
+    'a\n---Message to Operations---\nx', 'a\n---  Message  to  Operations  ---\nx', 'a\n--- Message to Operation ---\nx', 'a\n— Message to Operations —\nx',
+    'a\n–– CLIENT OPENING STATEMENT ––\r\nx', 'a\n-- Operation attachment --\nx', 'a\n\u00a0--- Message to Operations: ---\nx',
+  ])('at %j', (text) => expect(clientReport(text)).toBe('a'));
+
+  test.each([
+    'a\n--- Homework ---\nb', 'a\nmessage to operations: b', 'a\n--- Message to parents ---\nb', 'a -- message to operations -- b',
+    'a\n- Message to operations -\nb', 'a\n---\nMessage to Operations\n---', '',
+  ])('not at %j', (text) => expect(clientReport(text)).toBe(text));
+
+  test('a report for the team alone leaves nothing', () => expect(clientReport('--- Message to Operations ---\nx')).toBe(''));
+
+  test('very long dashes and spaces take no noticeable time', () => {
+    const start = Date.now();
+    clientReport('-'.repeat(200000));
+    clientReport(('--- message to' + ' '.repeat(50000)).repeat(3));
+    clientReport('--- message to operations' + ' '.repeat(200000) + 'x');
+    expect(Date.now() - start).toBeLessThan(1000);
+  });
+});

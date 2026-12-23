@@ -56,6 +56,7 @@ import { Pagination } from "@/components/board/base/pagination/pagination";
 // Removed RescheduleRequestPopup import - reschedule requests are handled on rescheduling page
 import { useNotification } from "../../../contexts/NotificationContext";
 import { detailsKeptNote, isCoupleSession } from "@/lib/sessionCompletionAnswers";
+import { readReport } from "@/lib/sessionReport";
 import DateRangePicker from "@/components/admin/kit/RangePresetPicker";
 import { hasDateRangeBounds } from "@/lib/dateRangeBounds";
 import { formatIstCalendarYmd, istCalendarMonthBounds } from "@/lib/istCalendarDates";
@@ -78,32 +79,11 @@ const ACTIVE_SESSION_STATUSES = new Set([
 const isAssessmentSession = (s) => s?.session_type === 'assessment' || s?.type === 'assessment';
 const CLOSED_SESSION_STATUSES = new Set(['completed', 'cancelled', 'no_show', 'noshow']);
 
-function parseTherapistReport(text) {
-  if (!text) return { main: '', operations: '', clientStatement: '', attachments: [] };
-  const opsMatch = text.match(/---\s*Message to Operations\s*---([\s\S]*?)(?:---|$)/);
-  const clientMatch = text.match(/---\s*Client Opening Statement\s*---([\s\S]*?)(?:---|$)/);
-  const attachMatch = text.match(/---\s*Operation Attachments\s*---([\s\S]*?)(?:---|$)/);
-  const reportMatch = text.match(/---\s*Report\s*---([\s\S]*?)(?:---|$)/);
-  let main = text.split(/---/)[0].trim();
-  if (!main && reportMatch) main = reportMatch[1].trim();
-  const attachLines = attachMatch ? attachMatch[1].trim().split('\n').filter(Boolean) : [];
-  const attachments = attachLines.map(line => {
-    const m = line.match(/^-\s*\[([^\]]+)\]:\s*(.+)$/);
-    return m ? { name: m[1], url: m[2].trim() } : { name: line.replace(/^-\s*/, ''), url: null };
-  });
-  return {
-    main,
-    operations: opsMatch ? opsMatch[1].trim() : '',
-    clientStatement: clientMatch ? clientMatch[1].trim() : '',
-    attachments
-  };
-}
-
 function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, formatDate, privateUnlocked, privateNotes, hasPassword, onUnlockClick }) {
   const isOwnSession = session.psychologist_id === currentPsychologistId;
   // koott-b sends only has_private_notes; the notes come after the unlock (story 11.1).
   const hasPrivateNotes = isOwnSession && sessionHasPrivateNotes(session);
-  const parsedReport = parseTherapistReport(session.report || session.session_notes);
+  const parsedReport = readReport(session.report || session.session_notes);
 
   return (
     <div className="space-y-5">
@@ -130,25 +110,25 @@ function SessionHistoryDetailView({ session, currentPsychologistId, formatTime, 
           <div className={`${valueBoxClass} whitespace-pre-wrap`}>{session.summary}</div>
         </div>
       )}
-      {parsedReport.main && (
+      {parsedReport.message_to_therapists && (
         <div className={historyBlockClass}>
           <div className={historyHeadingClass} role="heading" aria-level={2}>Message to other therapist</div>
-          <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.main}</div>
+          <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.message_to_therapists}</div>
         </div>
       )}
-      {isOwnSession && parsedReport.clientStatement && (
+      {isOwnSession && parsedReport.client_opening_statement && (
         <div className={historyBlockClass}>
           <div className={`${historyHeadingClass} text-status-upcoming-text`} role="heading" aria-level={2}>Client Opening Statement</div>
-          <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.clientStatement}</div>
+          <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.client_opening_statement}</div>
         </div>
       )}
-      {isOwnSession && parsedReport.operations && (
+      {isOwnSession && parsedReport.message_to_operations && (
         <div className={historyBlockClass}>
           <div className={`${historyHeadingClass} text-status-needs-marking-text`} role="heading" aria-level={2}>Message to Operations</div>
-          <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.operations}</div>
+          <div className={`${valueBoxClass} whitespace-pre-wrap`}>{parsedReport.message_to_operations}</div>
         </div>
       )}
-      {isOwnSession && parsedReport.attachments && parsedReport.attachments.length > 0 && (
+      {isOwnSession && parsedReport.attachments.length > 0 && (
         <div className={historyBlockClass}>
           <div className={historyHeadingClass} role="heading" aria-level={2}>Attachments</div>
           <div className="flex flex-wrap gap-2">

@@ -7,6 +7,7 @@
 
 import { dayOf } from '@/lib/format';
 import { IST } from '@/lib/sessionClock';
+import { clientReport } from '@/lib/sessionReport';
 
 /* ── dates and times, always in India's zone ─────────────────────────────── */
 
@@ -91,9 +92,6 @@ export const REPORT_SEPARATOR = '--- Report ---';
 /** The session's summary for the client. */
 export const summaryOf = (s) => s?.summary || s?.session_summary || '';
 
-/** What a completion adds to the report for Koott's team (both completion forms write these headings). */
-const TEAM_PART = /--- (?:Message to Operations|Client Opening Statement|Operation Attachments) ---/;
-
 /**
  * The session's report for the client: the part of the notes after "--- Report ---",
  * else the report field. Never the part before the separator, and never
@@ -106,8 +104,7 @@ export function reportOf(s) {
   const report = notes.includes(REPORT_SEPARATOR)
     ? notes.split(REPORT_SEPARATOR)[1]
     : s?.report || s?.session_report || '';
-  const team = report.search(TEAM_PART);
-  return (team < 0 ? report : report.slice(0, team)).trim();
+  return clientReport(report);
 }
 
 /** Whether the client has already given feedback (words or stars). */

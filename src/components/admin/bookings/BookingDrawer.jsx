@@ -9,6 +9,7 @@ import { DetailDrawer, HistorySection } from '@/components/admin/kit';
 import { ClientLink } from '@/components/admin/clients/ClientLink';
 import { sessionsApi } from '@/lib/api/staff';
 import { sessionBookedAtIso } from '@/lib/sessionBookedAt';
+import { readReport } from '@/lib/sessionReport';
 import {
   allowedActions,
   clientEmail,
@@ -22,7 +23,6 @@ import {
   getMeetLink,
   hasFeedback,
   packageLabel,
-  parseTherapistReport,
   receivedThrough,
   sessionTypeChip,
   statusChip,
@@ -174,7 +174,7 @@ export default function BookingDrawer({
 
   const type = booking ? sessionTypeChip(booking) : null;
   const meet = booking ? getMeetLink(booking) : null;
-  const report = booking?.status === 'completed' ? parseTherapistReport(booking.report || booking.session_notes) : null;
+  const report = booking?.status === 'completed' ? readReport(booking.report || booking.session_notes) : null;
   const notes = booking
     ? [
         ['Notes', booking.notes],
@@ -253,9 +253,9 @@ export default function BookingDrawer({
               title: 'Message to Operations',
               content: (
                 <div className="flex flex-col gap-3">
-                  {report.openingStatement ? <Note title="Client opening statement">{report.openingStatement}</Note> : null}
-                  {report.operationsMessage ? (
-                    <Note title="Operations note">{report.operationsMessage}</Note>
+                  {report.client_opening_statement ? <Note title="Client opening statement">{report.client_opening_statement}</Note> : null}
+                  {report.message_to_operations ? (
+                    <Note title="Operations note">{report.message_to_operations}</Note>
                   ) : (
                     <p className="text-text-secondary">No message to Operations.</p>
                   )}

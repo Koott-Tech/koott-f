@@ -99,7 +99,7 @@ describe('the questions', () => {
     expect(screen.queryByText('Client Details')).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Message to operation/), { target: { value: 'All good' } });
     await act(async () => { fireEvent.click(complete()); });
-    expect(onSubmit.mock.calls[0][0].report).toBe('\n\n--- Message to Operations ---\nAll good');
+    expect(onSubmit.mock.calls[0][0].report).toBe('--- Message to Operations ---\nAll good');
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('answers');
     expect(psychologistApi.getCompletionPrefill).not.toHaveBeenCalled();
   });
@@ -130,7 +130,7 @@ describe('completing', () => {
     await act(async () => { fireEvent.click(complete()); });
     const sent = onSubmit.mock.calls[0][0];
     expect(sent.answers).toEqual({ client_age_group: '35-44', client_sex: 'Male', client_location: 'Kollam', ...INTAKE, message_to_operations: 'Book the next one' });
-    expect(sent.report).toBe('\n\n--- Message to Operations ---\nBook the next one\n\n--- Client Opening Statement ---\nI am always tired');
+    expect(sent.report).toBe('--- Message to Operations ---\nBook the next one\n\n--- Client Opening Statement ---\nI am always tired');
     expect(sent.summary_notes).toBeUndefined();
     expect(onClose).toHaveBeenCalledTimes(1);
   });

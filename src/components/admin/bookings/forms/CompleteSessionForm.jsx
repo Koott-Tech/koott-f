@@ -8,31 +8,10 @@ import {
   CLIENT_STATUSES, EMPTY_ANSWERS, INTAKE_QUESTIONS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PERSON_QUESTIONS,
   STATUS_LABEL, isCoupleSession, peopleAsked,
 } from '@/lib/sessionCompletionAnswers';
+import { buildReport } from '@/lib/sessionReport';
 import { clientName, formatDate, formatTime, therapistName } from '../bookingFormat';
 import { DateField, FormSection, SelectField, SummaryCard, UploadField } from './fields';
 import { isoDay } from './formUtils';
-
-/**
- * The text the old completion form sent as `report`: the message to other
- * therapists, then the message to Operations, the client's opening
- * statement and the attachments, each under its own heading (the drawer's
- * "Message to Operations" section reads these headings back).
- */
-export function buildCompletionReport(values) {
-  const attachments = values.attachments || [];
-  return [
-    (values.report || '').trim(),
-    values.message_to_operations?.trim() ? `\n\n--- Message to Operations ---\n${values.message_to_operations.trim()}` : '',
-    values.client_opening_statement?.trim()
-      ? `\n\n--- Client Opening Statement ---\n${values.client_opening_statement.trim()}`
-      : '',
-    attachments.length
-      ? `\n\n--- Operation Attachments ---\n${attachments.map((att) => `- [${att.filename}]: ${att.url}`).join('\n')}`
-      : '',
-  ]
-    .filter(Boolean)
-    .join('');
-}
 
 /** Every question here may stay unanswered, so a choice picked by mistake can be taken back. */
 const NO_ANSWER = 'no-answer';
@@ -131,7 +110,7 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
       description={booking ? `${clientName(booking) || 'Session'} · ${formatDate(booking.scheduled_date)} at ${formatTime(booking.scheduled_time)}` : undefined}
       initialValues={initialValues}
       validate={(v) => ({ completion_date: v.completion_date ? null : 'Pick the date the session took place.' })}
-      onSubmit={(values) => actions.completeSession(booking, { ...values, report: buildCompletionReport(values) })}
+      onSubmit={(values) => actions.completeSession(booking, { ...values, report: buildReport({ ...values, message_to_therapists: values.report.trim(), message_to_operations: values.message_to_operations.trim(), client_opening_statement: values.client_opening_statement.trim() }) })}
       submitLabel="Complete session"
       pendingLabel="Completing…"
       isSubmitDisabled={uploading}

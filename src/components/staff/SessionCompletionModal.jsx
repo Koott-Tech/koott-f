@@ -8,6 +8,7 @@ import {
   EMPTY_ANSWERS, OPERATIONS_LABEL, OPERATIONS_PLACEHOLDER, PREFILL_FAILED, PREFILL_LOADING,
   completionAnswers, isCoupleSession, missingAnswers, prefillAnswers, prefillNote, prefilledDetails,
 } from "@/lib/sessionCompletionAnswers";
+import { buildReport } from "@/lib/sessionReport";
 import CompletionQuestions, { FieldError, FieldLabel, PrefillNote, TextBox } from "./CompletionQuestions";
 
 /** The session's day as the date field takes it (the UTC day), or "". */
@@ -198,16 +199,6 @@ function CompletionWindow({
     setIsSubmitting(true);
     setSaveError("");
     try {
-      // Build final formatted report text
-      const finalReportText = [
-        formData.report.trim(),
-        formData.message_to_operations?.trim() ? `\n\n--- Message to Operations ---\n${formData.message_to_operations.trim()}` : '',
-        formData.client_opening_statement?.trim() ? `\n\n--- Client Opening Statement ---\n${formData.client_opening_statement.trim()}` : '',
-        formData.attachments && formData.attachments.length > 0
-          ? `\n\n--- Operation Attachments ---\n${formData.attachments.map(att => `- [${att.filename}]: ${att.url}`).join('\n')}`
-          : ''
-      ].filter(Boolean).join('');
-
       await onSubmit({
         ...formData,
         ...(askQuestions && {
@@ -219,7 +210,12 @@ function CompletionWindow({
         // Private notes go only from an unlocked form (story 11.1); locked, none are sent
         // and koott-b keeps the ones it has.
         summary_notes: privateUnlocked || fieldsOptional ? formData.summary_notes : undefined,
-        report: finalReportText
+        report: buildReport({
+          message_to_therapists: formData.report.trim(),
+          message_to_operations: formData.message_to_operations.trim(),
+          client_opening_statement: formData.client_opening_statement.trim(),
+          attachments: formData.attachments,
+        }),
       });
       onClose();
     } catch (error) {
