@@ -8,6 +8,7 @@ import { adminApi } from '@/lib/api/staff';
 import { clientOption, clientOptions } from '@/lib/clientOptions';
 import { useNotification } from '@/contexts/NotificationContext';
 import { pickStatus } from '@/lib/cancelledPrice';
+import { COUPLE_PACKAGE_OPTIONS, coupleCountError, pickTypeChoice, typeChoiceOf, typeSessionCount } from '@/lib/coupleType';
 import { sessionChanged, sessionChanges, sessionValues, therapistAmountNote } from '@/lib/sessionEdit';
 import { loadAllPages } from '@/lib/loadAllPages';
 
@@ -46,6 +47,7 @@ export default function AdminEditSessionModal({
   const [priceBefore, setPriceBefore] = useState(null); // see cancelledPrice.js
   const [therapistCommission, setTherapistCommission] = useState('');
   const [sessionType, setSessionType] = useState('');
+  const [typeChoice, setTypeChoice] = useState(''); // lib/coupleType: a couple package is a choice of its own
   const [sessionCount, setSessionCount] = useState('');
   const [packageSessionNumber, setPackageSessionNumber] = useState('');
   const [packageGroupId, setPackageGroupId] = useState('');
@@ -135,6 +137,13 @@ export default function AdminEditSessionModal({
     }
   }, [isOpen, psychologists.length, session?.id]);
 
+  const changeType = ({ type_choice, session_type, session_count }) => {
+    if (type_choice !== undefined) setTypeChoice(type_choice);
+    if (session_type !== undefined) setSessionType(session_type);
+    setSessionCount(session_count);
+  };
+  const typeValues = { type_choice: typeChoice, session_type: sessionType, session_count: sessionCount };
+
   const loadSessionData = () => {
     if (!session) return;
 
@@ -150,6 +159,7 @@ export default function AdminEditSessionModal({
     setTherapistCommission(v.therapist_commission);
     setSessionType(v.session_type);
     setSessionCount(v.session_count);
+    setTypeChoice(typeChoiceOf(v));
     setPackageSessionNumber(v.package_session_number);
     setPackageGroupId(v.package_group_id);
     setPackageId(v.package_id);
@@ -232,6 +242,12 @@ export default function AdminEditSessionModal({
     // Validate required fields
     if (!psychologistId || !clientId || !scheduledDate || !scheduledTime || !status) {
       setError('Please fill in all required fields: Psychologist, Client, Date, Time, and Status');
+      return;
+    }
+
+    const countError = coupleCountError({ type_choice: typeChoice, session_count: sessionCount });
+    if (countError) {
+      setError(countError);
       return;
     }
 
@@ -619,13 +635,17 @@ export default function AdminEditSessionModal({
                     Session Type
                   </label>
                   <select
-                    value={sessionType}
-                    onChange={(e) => setSessionType(e.target.value)}
+                    aria-label="Session Type"
+                    value={typeChoice}
+                    onChange={(e) => changeType(pickTypeChoice(e.target.value, typeValues, sessionValues(session)))}
                     className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-semibold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                   >
                     <option value="individual">Individual</option>
                     <option value="couple">Couple</option>
+                    {COUPLE_PACKAGE_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
                     <option value="package">Package Session</option>
                     <option value="free_assessment">Free Assessment</option>
                   </select>
@@ -636,8 +656,9 @@ export default function AdminEditSessionModal({
                   </label>
                   <input
                     type="number"
+                    aria-label="Session Count"
                     value={sessionCount}
-                    onChange={(e) => setSessionCount(e.target.value)}
+                    onChange={(e) => changeType(typeSessionCount(e.target.value, typeValues))}
                     className="w-full px-4 py-3 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"
                     disabled={isLoading}
                     placeholder="None"

@@ -9,6 +9,7 @@ import { toast } from '@/components/board/base/toast/toast';
 import { FormDrawer } from '@/components/admin/kit';
 import { PageSpinner } from '@/components/admin/kit/pageUi';
 import { adminApi } from '@/lib/api/staff';
+import { COUPLE_PACKAGE_OPTIONS, coupleCountError, pickTypeChoice, typeChoiceOf, typeSessionCount } from '@/lib/coupleType';
 import { kindWhenEdited } from '@/lib/sessionLengths';
 import { loadBooking } from '../BookingDrawer';
 import { clientEmail, clientName, therapistName } from '../bookingFormat';
@@ -33,6 +34,7 @@ export const EDIT_STATUSES = [
 const SESSION_TYPES = [
   { value: 'individual', label: 'Individual' },
   { value: 'couple', label: 'Couple' },
+  ...COUPLE_PACKAGE_OPTIONS,
   { value: 'package', label: 'Package session' },
   { value: 'free_assessment', label: 'Free assessment' },
 ];
@@ -54,6 +56,12 @@ const str = (v) => (v === null || v === undefined ? '' : String(v));
 const therapistIdOf = (b) => b?.psychologist_id || b?.psychologist?.id || '';
 const clientIdOf = (b) => b?.client_id || b?.client?.id || '';
 
+/** The session's values, and which session type choice they are (lib/coupleType; not sent). */
+const formValues = (session) => {
+  const values = sessionValues(session);
+  return { ...values, type_choice: typeChoiceOf(values) };
+};
+
 /** Field errors: therapist, client, date, time and status are required. */
 export function validateEdit(v) {
   return {
@@ -63,6 +71,7 @@ export function validateEdit(v) {
     scheduled_time: v.scheduled_time ? null : 'Pick a time.',
     status: v.status ? null : 'Pick a status.',
     therapist_commission: num(v.therapist_commission) < 0 ? 'Enter 0 or more.' : null,
+    session_count: coupleCountError(v),
   };
 }
 
@@ -171,13 +180,13 @@ function EditFields({ form, session }) {
       <FormSection title="Session and package">
         <SelectField
           label="Session type"
-          options={withCurrent(SESSION_TYPES, v.session_type)}
-          value={v.session_type}
-          onChange={(x) => form.setValue('session_type', x)}
+          options={withCurrent(SESSION_TYPES, v.type_choice)}
+          value={v.type_choice}
+          onChange={(x) => form.setValues(pickTypeChoice(x, v, sessionValues(session)))}
           placeholder="None"
         />
         <div className="grid grid-cols-2 gap-3">
-          <Input label="Sessions in package" type="number" placeholder="None" {...form.field('session_count')} />
+          <Input label="Sessions in package" type="number" placeholder="None" {...form.field('session_count')} onChange={(n) => form.setValues(typeSessionCount(n, v))} />
           <Input label="Session number" type="number" placeholder="None" {...form.field('package_session_number')} />
         </div>
         <Input label="Package group ID" placeholder="None" {...form.field('package_group_id')} />
@@ -270,7 +279,7 @@ function EditForm({ isOpen, booking, onClose, actions }) {
   }, [isOpen, id, attempt]);
 
   const session = loaded || booking;
-  const initialValues = useMemo(() => sessionValues(session), [session]);
+  const initialValues = useMemo(() => formValues(session), [session]);
 
   return (
     <FormDrawer
@@ -318,7 +327,7 @@ function EditForm({ isOpen, booking, onClose, actions }) {
               id={id}
               onLoaded={(fresh) => {
                 setDetails({ session: fresh, error: null });
-                form.reset(sessionValues(fresh));
+                form.reset(formValues(fresh));
               }}
             />
           ) : null}

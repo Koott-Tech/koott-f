@@ -6,6 +6,13 @@ import { hhmm, num, toYmd } from '@/components/admin/bookings/forms/formUtils';
 
 const str = (v) => (v === null || v === undefined ? '' : String(v));
 
+/** A session's number of sessions; a couple's without one of its own has its couple package's. */
+function countOf(session) {
+  const pkg = session?.package;
+  const ofPackage = session?.session_type === 'couple' && /couple/i.test(pkg?.package_type || '') ? pkg.session_count ?? pkg.total_sessions : null;
+  return str(session?.session_count ?? ofPackage);
+}
+
 /** The form's values for a session. A field that did not load is an empty box (or its default). */
 export function sessionValues(session) {
   const date = toYmd(session?.scheduled_date);
@@ -20,7 +27,7 @@ export function sessionValues(session) {
     price_before: null, // see cancelledPrice.js; not sent
     therapist_commission: str(session?.therapist_commission),
     session_type: session?.session_type || '',
-    session_count: str(session?.session_count),
+    session_count: countOf(session),
     package_session_number: str(session?.package_session_number),
     package_group_id: str(session?.package_group_id),
     package_id: str(session?.package_id),
