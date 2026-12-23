@@ -661,10 +661,12 @@ export const adminApi = {
 
   // Update session (comprehensive - all fields)
   async updateSession(sessionId, sessionData) {
-    return apiRequest(`/admin/sessions/${sessionId}`, {
+    const res = await apiRequest(`/admin/sessions/${sessionId}`, {
       method: 'PUT',
       body: JSON.stringify(sessionData),
     });
+    // koott-b says it beside `data` (story 5.8); the form reads only `data`.
+    return res?.paymentSaved === false && res.data ? { ...res, data: { ...res.data, paymentSaved: false } } : res;
   },
 
   // Complete session (admin - for free assessments and regular sessions)
