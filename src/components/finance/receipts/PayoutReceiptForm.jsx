@@ -308,7 +308,7 @@ export default function PayoutReceiptForm({
             <label className={LABEL_CLASS}>Email</label>
             <input aria-label="Email"
               className={INPUT}
-              placeholder="name.koott@gmail.com"
+              placeholder="name@example.com"
               value={data.email}
               onChange={e => onChange({ ...data, email: e.target.value, recipientEmail: e.target.value })}
             />

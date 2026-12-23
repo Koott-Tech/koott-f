@@ -11,6 +11,7 @@ import { RiAddLine, RiBriefcaseLine, RiPencilLine, RiRefreshLine, RiSaveLine, Ri
 import { Modal, ModalBody, ModalHeader } from '@/components/board/base/modal/modal';
 import { Button } from '@/components/board/base/buttons/button';
 import { Spinner } from '@/components/board/base/spinner/spinner';
+import LoadError from '@/components/finance/LoadError';
 import { CARD_P, CARD_TITLE, INPUT, LABEL_CLASS, SUMMARY } from './receiptUi';
 import { fmtReceipt, payoutReceiptDateStr } from '@/lib/payoutReceipt';
 import { salaryEmployeeKey } from '@/lib/salaryCertificate';
@@ -19,6 +20,8 @@ export default function SalaryCertificateForm({
   data,
   onChange,
   savedEmployees,
+  employeesState,
+  onRetryEmployees,
   onSelectEmployee,
   onSaveEmployee,
   onGenerateReceiptNo,
@@ -26,6 +29,13 @@ export default function SalaryCertificateForm({
   const [showEmployeeManager, setShowEmployeeManager] = useState(false);
   const [employeeEditor, setEmployeeEditor] = useState(null);
   const [employeeSaving, setEmployeeSaving] = useState(false);
+
+  // Never an empty list without a reason: no one is saved, or it could not be read.
+  const listNote = employeesState === 'failed'
+    ? <LoadError className="mb-4" message="The saved employees could not be loaded. Try again, or fill in the form by hand." onRetry={onRetryEmployees} />
+    : employeesState === 'ready' && !(savedEmployees || []).length
+      ? <p className="mb-4 text-caption-1-regular text-text-secondary">No one is saved yet. Fill in the details below and choose Save to keep them for next time.</p>
+      : null;
 
   const updateField = (key, value) => onChange({ ...data, [key]: value });
   const updateAmount = (group, idx, value) => {
@@ -160,6 +170,7 @@ export default function SalaryCertificateForm({
             </Button>
           </div>
         </div>
+        {listNote}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={LABEL_CLASS}>Employee Name</label>
@@ -266,6 +277,10 @@ export default function SalaryCertificateForm({
               <Button leadingIcon={RiAddLine} className="mb-3 w-full" onClick={openNewEmployee}>
                 Add New Employee
               </Button>
+              {employeesState === 'failed' && <LoadError message="The saved employees could not be loaded." onRetry={onRetryEmployees} className="mb-3" />}
+              {employeesState === 'ready' && !(savedEmployees || []).length && (
+                <p className="text-body-regular text-text-secondary">No one is saved yet.</p>
+              )}
               <div className="flex flex-col gap-2">
                 {(savedEmployees || []).map(employee => (
                   <button

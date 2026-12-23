@@ -13,7 +13,7 @@ import styles from './kit.module.css';
 // hydration (AD-5).
 
 export const CLIENT_PREVIEW = { kind: 'client', name: 'Asha Menon' };
-export const STAFF_PREVIEW = { kind: 'staff', name: 'Irene Cherian', dashboard: '/admin' };
+export const STAFF_PREVIEW = { kind: 'staff', name: 'Asha Varma', dashboard: '/admin' };
 const SIGNED_OUT = { kind: 'signed-out' };
 
 function HeaderDemo({ label, variant = 'solid', preview, testId }) {

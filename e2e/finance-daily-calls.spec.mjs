@@ -11,16 +11,16 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { openAs } from './support/smoke.mjs';
-import { DOCTOR, RECEIPTS, SALARIES, USERS } from './support/staffDailyData.mjs';
+import { DOCTOR, RECEIPTS, SALARIES, SALARY_PEOPLE, USERS } from './support/staffDailyData.mjs';
 
 const NOW = new Date('2026-12-05T04:30:00Z');
 const sent = (requests, method, path) => requests.filter((r) => r.method === method && r.path === path);
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 
-/** The PDFs' SHA-256 as today's page made them (dev server, receipt KTP0124 / KSC0124; recorded at 9948ecc before the rebuild). */
+/** The PDFs' SHA-256 (dev server, receipt KTP0124 / KSC0124). The receipt: recorded at 9948ecc, before the rebuild; the certificate: with the page as it was before story 5.11, for the made-up person below. */
 const PDF_SHA = {
   payoutReceipt: 'b84b10d4c5eb3a423ad55a8c283f0674a18285c0995c51e11083dec6301d92b4',
-  salaryCertificate: '1fcf838106973fc18df687b9e4e6717582e007280a75c5e78f421c3796459859',
+  salaryCertificate: 'f7c671d8ced53d908892f9095c579b87fb9a71e63f99fe225be154c7924a70a2',
 };
 const expectPdf = (name, digest) => {
   if (PDF_SHA[name] === null) console.log(`PDF_SHA ${name} ${digest}`); // eslint-disable-line no-console
@@ -221,6 +221,7 @@ test('Receipts: the payout receipt e-mails and downloads the same PDF, and a sal
   await page.clock.setFixedTime(NOW);
   tab.setApi({
     ...RECEIPTS,
+    ...SALARY_PEOPLE,
     ...DOCTOR,
     'GET /finance/payouts/pending': { payouts: [{ psychologist_id: 'p1', pending_payout_amount: 900 }] },
     'POST /finance/receipts/send-email': {},
@@ -248,10 +249,11 @@ test('Receipts: the payout receipt e-mails and downloads the same PDF, and a sal
   expect(sha(pdf.bytes)).toBe(sha(mailed));
   await expect(page.getByText('Downloaded!')).toBeVisible();
 
-  // A salary certificate for the first saved employee.
+  // A salary certificate for the first saved employee, whom the API gives.
   await page.goto('/finance/receipts');
   await page.getByRole('button', { name: /Salary Certificate/ }).click();
-  await page.getByRole('combobox').filter({ hasText: 'Select employee' }).selectOption({ index: 1 });
+  await page.getByRole('combobox').filter({ hasText: 'Select employee' }).selectOption({ label: 'T-001 — Asha Varma — Care manager' });
+  await page.getByLabel('Basic Pay').fill('30000');
   await page.getByRole('button', { name: 'Download PDF' }).click();
   const cert = await download(page, () => page.getByRole('button', { name: 'Confirm & Download' }).click());
   expect(cert.name).toMatch(/\.pdf$/);

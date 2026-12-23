@@ -1,0 +1,139 @@
+/** @jest-environment jsdom */
+// Story 5.11, criteria 3 and 4: the Receipts page shows only the people koott-b gives, says so when
+// there is no one or the list could not be read, and makes no certificate without a name.
+// Everyone is made up.
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import '@testing-library/jest-dom';
+
+const mockApi = {};
+jest.mock('../../../../lib/api/staff', () => ({
+  financeApi: new Proxy({}, { get: (_t, name) => (...a) => (mockApi[name] ? mockApi[name](...a) : Promise.resolve({ success: true, data: {} })) }),
+}));
+const mockAuth = { user: { id: 'u1', role: 'finance' }, isAuthenticated: () => true, hasRole: () => true, isLoading: false };
+jest.mock('../../../../contexts/AuthContext.js', () => ({ useAuth: () => mockAuth }));
+const mockRouter = { push: jest.fn() };
+jest.mock('next/navigation', () => ({ useRouter: () => mockRouter }));
+const mockPdf = jest.fn(async () => new Uint8Array([1, 2, 3]));
+jest.mock('../../../../lib/salaryCertificatePdf', () => ({ ...jest.requireActual('../../../../lib/salaryCertificatePdf'), generateSalaryCertificatePDF: (...a) => mockPdf(...a) }));
+
+import ReceiptsPage from '../../../../app/finance/receipts/page';
+import { RECEIPT_KEYS, writeReceiptItem } from '../../../../lib/receiptDrafts';
+
+const ASHA = { id: 'r1', employeeId: 'T-001', name: 'Asha Varma', email: 'asha@example.com', designation: 'Care manager', location: 'Kochi, India' };
+const BIJU = { id: 'r2', employeeId: 'T-002', name: 'Biju Nair', email: null, designation: 'Accountant', location: 'Calicut, India' };
+const answer = (employees) => async () => ({ success: true, data: { employees, source: 'database' } });
+const NO_ONE = /^No one is saved yet/;
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+  Object.keys(mockApi).forEach((k) => delete mockApi[k]);
+  mockPdf.mockClear();
+  window.alert = jest.fn();
+  Element.prototype.scrollIntoView = jest.fn();
+  URL.createObjectURL = jest.fn(() => 'blob:made-up');
+  URL.revokeObjectURL = jest.fn();
+  jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => {
+  HTMLAnchorElement.prototype.click.mockRestore();
+  console.error.mockRestore();
+});
+
+const open = async () => {
+  render(<ReceiptsPage />);
+  fireEvent.click(await screen.findByRole('button', { name: /Salary Certificate/ }));
+  await act(async () => {});
+};
+const people = () => [...screen.getByLabelText('Saved Employee').options].slice(1).map((o) => o.textContent);
+const press = (name) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+test('the people are the ones koott-b gives, and choosing one fills the form', async () => {
+  mockApi.getSalaryEmployees = answer([ASHA, BIJU, { ...ASHA, id: 'r4', employeeId: 'T-004', email: '' }]);
+  await open();
+  expect(people()).toEqual(['T-001 — Asha Varma — Care manager', 'T-002 — Biju Nair — Accountant', 'T-004 — Asha Varma — Care manager']);
+  expect(screen.queryByText(NO_ONE)).toBeNull();
+  for (const label of ['Employee Name', 'Employee ID', 'Employee Contact', 'Employee Location', 'Designation', 'Email for sending']) {
+    expect(screen.getByLabelText(label)).toHaveValue('');
+  }
+  fireEvent.change(screen.getByLabelText('Saved Employee'), { target: { value: 't-001' } });
+  expect(screen.getByLabelText('Employee Name')).toHaveValue('Asha Varma');
+  expect(screen.getByLabelText('Employee Location')).toHaveValue('Kochi, India');
+  expect(screen.getByLabelText('Email for sending')).toHaveValue('asha@example.com');
+});
+
+test('an empty list says that no one is saved, and the first one saved is listed', async () => {
+  mockApi.getSalaryEmployees = answer([]);
+  mockApi.saveSalaryEmployee = jest.fn(async (e) => ({ success: true, data: { employee: { id: 'r1', ...e } } }));
+  await open();
+  expect(people()).toEqual([]);
+  expect(screen.getByText(NO_ONE)).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).toBeNull();
+  await press('Manage');
+  expect(within(screen.getByRole('dialog')).getByText('No one is saved yet.')).toBeInTheDocument();
+  await press('Add New Employee');
+  const dialog = within(screen.getByRole('dialog'));
+  fireEvent.change(dialog.getByLabelText('Employee ID'), { target: { value: 'T-001' } });
+  fireEvent.change(dialog.getByLabelText('Name'), { target: { value: 'Asha Varma' } });
+  await press('Save Employee');
+  expect(mockApi.saveSalaryEmployee).toHaveBeenCalledWith({ name: 'Asha Varma', email: '', employeeId: 'T-001', location: 'Calicut, India', designation: '' });
+  await waitFor(() => expect(people()).toEqual(['T-001 — Asha Varma']));
+  expect(screen.queryByText(NO_ONE)).toBeNull();
+});
+
+test.each([
+  ['a refusal', async () => { throw new Error('Internal server error while fetching salary employees'); }],
+  ['an answer without a list', async () => ({ success: true, data: {} })],
+])('a failed read (%s) says so, tries again, and leaves the form usable', async (_what, fails) => {
+  mockApi.getSalaryEmployees = fails;
+  await open();
+  expect(screen.getByRole('alert')).toHaveTextContent('The saved employees could not be loaded.');
+  expect(screen.getByRole('alert')).not.toHaveTextContent('Internal server error');
+  expect(screen.queryByText(NO_ONE)).toBeNull();
+  type('Employee Name', 'Chitra Das');
+  mockApi.getSalaryEmployees = answer([ASHA]);
+  await press('Try again');
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(people()).toEqual(['T-001 — Asha Varma — Care manager']);
+  expect(screen.getByLabelText('Employee Name')).toHaveValue('Chitra Das');
+});
+
+test('without a name it is not downloaded, printed or sent; with one it is', async () => {
+  mockApi.getSalaryEmployees = answer([]);
+  mockApi.sendReceiptEmail = jest.fn(async () => ({ success: true }));
+  window.open = jest.fn();
+  await open();
+  type('Employee Name', '   ');
+  type('Email for sending', 'asha@example.com');
+  for (const name of ['Download PDF', 'Print', 'Email']) await press(name);
+  expect(window.alert.mock.calls).toEqual(Array(3).fill(['Enter the employee name first.']));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(mockPdf).not.toHaveBeenCalled();
+  expect(window.open).not.toHaveBeenCalled();
+
+  type('Employee Name', 'Asha Varma');
+  await press('Email');
+  expect(mockApi.sendReceiptEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'asha@example.com', recipientName: 'Asha Varma', template: 'salaryCertificate' }));
+  await press('Download PDF');
+  await press('Confirm & Download');
+  expect(screen.getByText('Downloaded!')).toBeInTheDocument();
+  expect(mockPdf).toHaveBeenCalledTimes(2);
+});
+
+test('a draft kept before this story still opens', async () => {
+  mockApi.getSalaryEmployees = answer([]);
+  writeReceiptItem(RECEIPT_KEYS.salaryCertificateDraft, {
+    payslipId: 'KSC0140', employeeName: 'Biju Nair', employeeId: 'T-002', employeeLocation: 'Calicut, India', earnings: [{ label: 'Basic Pay', amount: '21000' }],
+  });
+  await open();
+  expect(screen.getByLabelText('Payslip ID')).toHaveValue('KSC0140');
+  expect(screen.getByLabelText('Employee Name')).toHaveValue('Biju Nair');
+  expect(screen.getByLabelText('Basic Pay')).toHaveValue(21000);
+});

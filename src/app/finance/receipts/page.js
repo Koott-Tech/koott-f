@@ -37,7 +37,7 @@ import {
 } from '@/lib/payoutReceipt';
 import {
   salaryEmployeeKey,
-  mergeSalaryEmployees,
+  salaryEmployeeList,
   createDefaultSalaryCertificateData,
 } from '@/lib/salaryCertificate';
 import { generateSalaryCertificatePDF } from '@/lib/salaryCertificatePdf';
@@ -82,7 +82,10 @@ export default function ReceiptsPage() {
   const [autofillFailed, setAutofillFailed] = useState(null);
   const autofillSeq = useRef(0);
   const [savedRecipients, setSavedRecipients] = useState([]);
-  const [savedEmployees, setSavedEmployees] = useState(() => mergeSalaryEmployees());
+  const [savedEmployees, setSavedEmployees] = useState([]);
+  // 'loading' | 'ready' | 'failed': an empty list and one that could not be read are not the same.
+  const [employeesState, setEmployeesState] = useState('loading');
+  const [employeesTry, setEmployeesTry] = useState(0);
   const [autofillingSessions, setAutofillingSessions] = useState(false);
 
   const [payoutReceiptData, setPayoutReceiptData] = useState(createDefaultPayoutReceiptData);
@@ -159,16 +162,24 @@ export default function ReceiptsPage() {
     const loadSalaryEmployees = async () => {
       try {
         const response = await financeApi.getSalaryEmployees();
-        const employees = response?.data?.employees || response?.employees || [];
-        if (!cancelled) setSavedEmployees(mergeSalaryEmployees(employees));
+        const employees = response?.data?.employees || response?.employees;
+        if (!Array.isArray(employees)) throw new Error('No employee list in the answer');
+        if (cancelled) return;
+        setSavedEmployees(salaryEmployeeList(employees));
+        setEmployeesState('ready');
       } catch (e) {
         console.error('Error loading salary certificate employees from DB', e);
-        if (!cancelled) setSavedEmployees(mergeSalaryEmployees());
+        if (!cancelled) setEmployeesState('failed');
       }
     };
     loadSalaryEmployees();
     return () => { cancelled = true; };
-  }, [authLoading, isAuthenticated, hasRole]);
+  }, [authLoading, isAuthenticated, hasRole, employeesTry]);
+
+  const retrySalaryEmployees = useCallback(() => {
+    setEmployeesState('loading');
+    setEmployeesTry((n) => n + 1);
+  }, []);
 
   const isSalaryCertificate = template === 'salaryCertificate';
   const selectedData = isSalaryCertificate ? salaryCertificateData : payoutReceiptData;
@@ -183,6 +194,13 @@ export default function ReceiptsPage() {
   const selectedFileName = isSalaryCertificate
     ? `koott-salary-certificate-${safeFilePart(selectedDisplayName)}-${safeFilePart(selectedReceiptNo)}.pdf`
     : `koott-payout-receipt-${safeFilePart(selectedDisplayName)}-${safeFilePart(selectedReceiptNo)}.pdf`;
+
+  /** A certificate needs a name before it is downloaded, printed or sent; says so if it has none. */
+  const certificateHasName = useCallback(() => {
+    if (template !== 'salaryCertificate' || String(salaryCertificateData.employeeName || '').trim()) return true;
+    alert('Enter the employee name first.');
+    return false;
+  }, [template, salaryCertificateData.employeeName]);
 
   const createPdfBytes = useCallback(async () => {
     if (template === 'salaryCertificate') {
@@ -237,7 +255,7 @@ export default function ReceiptsPage() {
     const updateLocalEmployees = (savedEmployee) => setSavedEmployees(prev => {
       const employeeKey = salaryEmployeeKey(employee);
       const withoutDuplicate = prev.filter(item => salaryEmployeeKey(item) !== employeeKey);
-      return mergeSalaryEmployees([savedEmployee, ...withoutDuplicate]).slice(0, 80);
+      return salaryEmployeeList([savedEmployee, ...withoutDuplicate]).slice(0, 80);
     });
 
     try {
@@ -382,7 +400,7 @@ export default function ReceiptsPage() {
   }, []);
 
   const handleDownloadPDF = useCallback(async () => {
-    if (downloading) return;
+    if (downloading || !certificateHasName()) return;
     setDownloading(true);
     setShowConfirm(false);
 
@@ -402,10 +420,10 @@ export default function ReceiptsPage() {
     } finally {
       setDownloading(false);
     }
-  }, [createPdfBytes, downloading, selectedFileName]);
+  }, [certificateHasName, createPdfBytes, downloading, selectedFileName]);
 
   const handlePrintPDF = useCallback(async () => {
-    if (downloading) return;
+    if (downloading || !certificateHasName()) return;
     setDownloading(true);
     setShowConfirm(false);
 
@@ -431,10 +449,10 @@ export default function ReceiptsPage() {
     } finally {
       setDownloading(false);
     }
-  }, [createPdfBytes, downloading]);
+  }, [certificateHasName, createPdfBytes, downloading]);
 
   const handleEmailPDF = useCallback(async () => {
-    if (emailSending || downloading) return;
+    if (emailSending || downloading || !certificateHasName()) return;
     const cleanEmail = String(selectedEmail || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       alert('Select or enter a valid recipient email first.');
@@ -464,7 +482,7 @@ export default function ReceiptsPage() {
     } finally {
       setEmailSending(false);
     }
-  }, [createPdfBytes, downloading, emailSending, selectedEmail, selectedFileName, selectedDisplayName, selectedReceiptNo, template]);
+  }, [certificateHasName, createPdfBytes, downloading, emailSending, selectedEmail, selectedFileName, selectedDisplayName, selectedReceiptNo, template]);
 
   if (authLoading) {
     return <PageSpinner className="min-h-96 items-center" />;
@@ -550,7 +568,7 @@ export default function ReceiptsPage() {
           >
             {emailSending ? 'Sending…' : 'Email'}
           </Button>
-          <Button leadingIcon={downloading ? Spinner : RiDownloadLine} onClick={() => setShowConfirm(true)} disabled={downloading}>
+          <Button leadingIcon={downloading ? Spinner : RiDownloadLine} onClick={() => { if (certificateHasName()) setShowConfirm(true); }} disabled={downloading}>
             {downloading ? 'Generating…' : 'Download PDF'}
           </Button>
         </div>
@@ -561,6 +579,8 @@ export default function ReceiptsPage() {
           data={salaryCertificateData}
           onChange={setSalaryCertificateData}
           savedEmployees={savedEmployees}
+          employeesState={employeesState}
+          onRetryEmployees={retrySalaryEmployees}
           onSelectEmployee={applySalaryEmployee}
           onSaveEmployee={saveSalaryEmployee}
           onGenerateReceiptNo={generateReceiptNoForCurrentTemplate}

@@ -30,7 +30,7 @@ jest.mock('../../features/login/AuthModal', () => function MockAuthModal({ open,
 jest.mock('../../../analytics', () => ({ track: jest.fn() }));
 
 const client = { id: 'c1', role: 'client', profile: { first_name: 'Asha', last_name: 'Menon' }, email: 'asha@example.com' };
-const admin = { id: 's1', role: 'admin', name: 'Irene Cherian' };
+const admin = { id: 's1', role: 'admin', name: 'Asha Varma' };
 const authFor = (user, extra = {}) => ({ user, isLoading: false, isConfirming: false, logout: jest.fn().mockResolvedValue(), ...extra });
 
 beforeEach(() => {
@@ -192,7 +192,7 @@ describe('SiteHeader: server HTML is never personal (AD-5)', () => {
   test('frameSessionOf: client, staff, signed out', () => {
     expect(frameSessionOf(null)).toEqual({ kind: 'signed-out' });
     expect(frameSessionOf(client)).toEqual({ kind: 'client', name: 'Asha Menon' });
-    expect(frameSessionOf(admin)).toEqual({ kind: 'staff', name: 'Irene Cherian', dashboard: '/admin' });
+    expect(frameSessionOf(admin)).toEqual({ kind: 'staff', name: 'Asha Varma', dashboard: '/admin' });
   });
 });
 

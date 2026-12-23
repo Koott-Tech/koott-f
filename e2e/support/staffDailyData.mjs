@@ -102,7 +102,18 @@ export const BLOG_REVIEW = {
 
 export const RECEIPTS = {
   'GET /finance/psychologists': { psychologists: [{ id: 'p1', first_name: 'Ravi', last_name: 'Rao', email: 'ravi@e2e.test', designation: 'Clinical psychologist' }] },
-  'GET /finance/settings/salary-employees': { employees: [] },
+  'GET /finance/settings/salary-employees': { employees: [], source: 'database' },
+};
+
+/** What koott-b answers for the saved salary employees (story 5.11): one without an email. */
+export const SALARY_PEOPLE = {
+  'GET /finance/settings/salary-employees': {
+    employees: [
+      { id: 'e1', employeeId: 'T-001', name: 'Asha Varma', email: 'asha@example.com', designation: 'Care manager', location: 'Calicut, India' },
+      { id: 'e2', employeeId: 'T-002', name: 'Biju Nair', email: null, designation: 'Accountant', location: 'Kochi, India' },
+    ],
+    source: 'database',
+  },
 };
 
 export const USERS = {

@@ -29,7 +29,7 @@ describe('finance receipt drafts end with the login', () => {
   it('drafts and recipients are kept in sessionStorage, never localStorage', () => {
     writeReceiptItem(RECEIPT_KEYS.payoutReceiptDraft, { name: 'Dr A' });
     writeReceiptItem(RECEIPT_KEYS.salaryCertificateDraft, { employeeName: 'B' });
-    writeReceiptItem(RECEIPT_KEYS.receiptRecipients, [{ email: 'a@x.test' }]);
+    writeReceiptItem(RECEIPT_KEYS.receiptRecipients, [{ email: 'a@example.com' }]);
     expect(held(sessionStorage).sort()).toEqual([...KEYS].sort());
     expect(held(localStorage)).toEqual([]);
     expect(readReceiptItem(RECEIPT_KEYS.payoutReceiptDraft)).toEqual({ name: 'Dr A' });
