@@ -6,6 +6,7 @@ import { X, Loader2, DollarSign, CreditCard, Save, User, UserCheck, Calendar, Cl
 import { adminApi } from '@/lib/api/staff';
 import { clientOption, clientOptions } from '@/lib/clientOptions';
 import { useNotification } from '@/contexts/NotificationContext';
+import { pickStatus } from '@/lib/cancelledPrice';
 
 const ymdOf = (value) => {
   const date = value ? new Date(value) : null;
@@ -119,6 +120,7 @@ export default function AdminEditSessionModal({
   const [scheduledTime, setScheduledTime] = useState('');
   const [status, setStatus] = useState('');
   const [price, setPrice] = useState('');
+  const [priceBefore, setPriceBefore] = useState(null); // see cancelledPrice.js
   const [therapistCommission, setTherapistCommission] = useState('');
   const [sessionType, setSessionType] = useState('');
   const [sessionCount, setSessionCount] = useState('');
@@ -201,10 +203,11 @@ export default function AdminEditSessionModal({
     };
   }, [isOpen, session]);
 
-  /** Picking a cancellation or a refund sets the price to 0; a session that was loaded as one keeps its price. */
-  const pickStatus = (value) => {
-    setStatus(value);
-    if (value === 'cancelled' || value === 'refund_request') setPrice('0');
+  const changeStatus = (value) => {
+    const next = pickStatus({ price, price_before: priceBefore }, value);
+    setStatus(next.status);
+    setPrice(next.price);
+    setPriceBefore(next.price_before);
   };
 
   // The specialist is set again once the list with that specialist is there. The client needs no
@@ -229,6 +232,7 @@ export default function AdminEditSessionModal({
     setScheduledTime(v.scheduledTime);
     setStatus(v.status);
     setPrice(v.price);
+    setPriceBefore(null);
     setTherapistCommission(v.therapistCommission);
     setSessionType(v.sessionType);
     setSessionCount(v.sessionCount);
@@ -732,7 +736,7 @@ export default function AdminEditSessionModal({
                 </div>
                 <select
                   value={status}
-                  onChange={(e) => pickStatus(e.target.value)}
+                  onChange={(e) => changeStatus(e.target.value)}
                   required
                   className="w-full px-5 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none cursor-pointer"
                   disabled={isLoading}
@@ -758,7 +762,7 @@ export default function AdminEditSessionModal({
                     <input
                       type="number"
                       value={price}
-                      onChange={(e) => setPrice(e.target.value)}
+                      onChange={(e) => { setPrice(e.target.value); setPriceBefore(null); }}
                       min="0"
                       step="0.01"
                       className="w-full pl-10 pr-4 py-4 border border-slate-200 rounded-2xl bg-white shadow-sm font-bold text-sm focus:ring-4 focus:ring-[#025545]/10 focus:border-[#025545] transition outline-none"

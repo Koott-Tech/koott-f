@@ -198,6 +198,35 @@ describe('only what was changed is sent', () => {
     expect(second.a.updateSession.mock.calls[0][1]).toEqual({ status: 'cancelled', price: 0 });
   });
 
+  test('a cancellation undone before saving: the price is back and only the other change is sent', async () => {
+    const { a, onClose } = await open(LOSS);
+    change('Completed', 'cancelled');
+    expect(screen.queryByDisplayValue('666.67')).toBeNull();
+    change('Cancellation', 'refund_request');
+    change('Refund Request', 'no_show');
+    expect(screen.getByDisplayValue('666.67')).toBeTruthy();
+    await save();
+    expect(a.updateSession.mock.calls).toEqual([['session-1', { status: 'no_show' }]]);
+    cleanup();
+    const again = await open(LOSS);
+    change('Completed', 'cancelled');
+    change('Cancellation', 'completed');
+    await save();
+    expect(again.a.updateSession).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  test('a price typed after the cancellation stays', async () => {
+    const { a } = await open(LOSS);
+    const price = screen.getByDisplayValue('666.67');
+    change('Completed', 'cancelled');
+    fireEvent.change(price, { target: { value: '50' } });
+    fireEvent.change(price, { target: { value: '0' } });
+    change('Cancellation', 'no_show');
+    await save();
+    expect(a.updateSession.mock.calls[0][1]).toEqual({ status: 'no_show', price: 0 });
+  });
+
   test('nothing changed: nothing sent, the window closes', async () => {
     const { a, onClose } = await open(LOSS);
     await save();

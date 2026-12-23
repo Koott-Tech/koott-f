@@ -14,6 +14,7 @@ import FreeTimes, { clearFreeTimesCache, kindForPackageType } from './FreeTimes'
 import { DateField, FormSection, SelectField, TimeSelects } from './fields';
 import { MINUTES_5, hhmm, num, toYmd } from './formUtils';
 import { ClientPicker, TherapistPicker } from './pickers';
+import { pickStatus, typePrice } from '@/lib/cancelledPrice';
 
 export const EDIT_STATUSES = [
   { value: 'booked', label: 'Booked' },
@@ -60,6 +61,7 @@ export function editValuesFor(session) {
     original_scheduled_date: toYmd(session?.original_scheduled_date) || date,
     status: session?.status || 'booked',
     price: str(session?.price),
+    price_before: null, // see cancelledPrice.js; not sent
     therapist_commission: str(session?.therapist_commission),
     session_type: session?.session_type || '',
     session_count: str(session?.session_count),
@@ -251,14 +253,11 @@ function EditFields({ form, session }) {
           isRequired
           options={withCurrent(EDIT_STATUSES, v.status)}
           value={v.status}
-          onChange={(x) =>
-            // A cancellation or refund request zeroes the price, as before.
-            form.setValues(x === 'cancelled' || x === 'refund_request' ? { status: x, price: '0' } : { status: x })
-          }
+          onChange={(x) => form.setValues(pickStatus(v, x))}
           error={form.errors.status}
         />
         <div className="grid grid-cols-2 gap-3">
-          <Input label="Price (₹)" type="number" min={0} step={0.01} {...form.field('price')} />
+          <Input label="Price (₹)" type="number" min={0} step={0.01} {...form.field('price')} onChange={(x) => form.setValues(typePrice(x))} />
           <Input label="Commission (₹)" type="number" min={0} step={0.01} {...form.field('therapist_commission')} />
         </div>
         <SelectField

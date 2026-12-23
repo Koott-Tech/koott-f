@@ -88,3 +88,24 @@ test.each([
   await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Couldn’t undo that.', { description: answer.message }));
   expect(sent.at(-1)).toEqual(['POST', expect.stringMatching(/\/admin\/sessions\/session-1\/revert$/), { field: 'psychologist_id', to: 'p1' }]);
 });
+
+test('Edit booking: a cancellation undone before saving puts the price back; a price typed in between stays', async () => {
+  render(<EditBookingForm isOpen booking={mockBooking} onClose={jest.fn()} actions={actions} />);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' }).disabled).toBe(false));
+  const price = () => screen.getByLabelText('Price (₹)');
+  // The list behind the Status button, as a browser's own select.
+  const status = () => [...document.querySelectorAll('select')].find((s) => [...s.options].some((o) => o.value === 'refund_request'));
+  const pick = (value) => fireEvent.change(status(), { target: { value } });
+  pick('cancelled');
+  expect(price().value).toBe('0');
+  pick('refund_request');
+  pick('completed');
+  expect(price().value).toBe('1000');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
+  expect(sent.at(-1)[2].status).toBe('completed');
+  expect(sent.at(-1)[2]).not.toHaveProperty('price');
+  pick('cancelled');
+  fireEvent.change(price(), { target: { value: '70' } });
+  pick('completed');
+  expect(price().value).toBe('70');
+});
