@@ -12,7 +12,7 @@
  */
 import { act, renderHook } from '@testing-library/react';
 
-jest.mock('../../../../analytics', () => ({ analyticsContext: () => ({}), track: jest.fn() }));
+jest.mock('../../../../analytics', () => ({ analyticsContext: () => ({}), track: jest.fn(), reportPayment: jest.fn() }));
 jest.mock('../../../../lib/api/client', () => ({
   checkoutApi: { checkCoupon: jest.fn(), reportFailure: jest.fn(() => Promise.resolve()) },
   clientApi: { getClientPackages: jest.fn(), bookRemainingSession: jest.fn() },
@@ -191,4 +191,30 @@ test('in development ?payfail=1 still draws the Failed state, with a hold (compi
   expect(result.current.payFailed).toEqual({ reason: 'preview' });
   expect(result.current.heldLeft).toBe('09:42');
   window.history.replaceState(null, '', '/');
+});
+
+describe('paid on the same order after a failure, in Razorpay\'s own window (5.8 joint run)', () => {
+  const { confirmPayment } = require('../payment');
+  const failThenPay = async (answer) => {
+    confirmPayment.mockResolvedValueOnce(answer);
+    const { result } = setup();
+    await act(async () => { await result.current.pay(); });
+    await failLast();
+    expect(result.current.payFailed).toBeTruthy();
+    await act(async () => { await opened[0].options.handler({ razorpay_order_id: 'order_1', razorpay_payment_id: 'pay_2', razorpay_signature: 's' }); });
+    expect(paymentApi.createPaymentOrder).toHaveBeenCalledTimes(1);
+    return result.current;
+  };
+
+  test('booked: the failure is gone', async () => {
+    const now = await failThenPay({ ok: true, sessionId: 's-1' });
+    expect(now.payFailed).toBeNull();
+    expect(now.paidDone).toMatchObject({ sessionId: 's-1', orderId: 'order_1' });
+  });
+
+  test('the time was taken meanwhile: Review says so, not "No money was taken"', async () => {
+    const now = await failThenPay({ taken: true, message: 'That time was just booked.' });
+    expect(now.payFailed).toBeNull();
+    expect(now.payErr).toBe('That time was just booked.');
+  });
 });

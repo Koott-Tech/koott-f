@@ -221,6 +221,8 @@ export function usePayment({
         notes: o.notes || {},
         theme: { color: RAZORPAY_THEME_COLOUR }, // Razorpay's own window, as before
         handler: async (resp) => {
+          // Razorpay's window lets the client try again on the same order: an earlier failure is over.
+          setPayFailed(null);
           clearDraft(); setPayStage('confirming');
           const done = await confirmPayment(resp);
           if (!done) return; // handed over to the success page
