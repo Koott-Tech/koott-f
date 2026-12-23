@@ -67,7 +67,6 @@ export const HOSTS = {
   video: {
     frame: ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://player.vimeo.com'],
     img: ['https://img.youtube.com', 'https://i.ytimg.com', 'https://i.vimeocdn.com'],
-    media: ['https://video.wixstatic.com'],
   },
   // Pictures the site's own copy points at (home page cards).
   pictures: { img: ['https://images.unsplash.com'] },
@@ -146,13 +145,14 @@ export function cspDirectives({ apiUrl, supabaseUrl, supabaseSignIn = true, remo
     ['default-src', ["'self'"]],
     ['script-src', unique(["'self'", "'unsafe-inline'", dev ? "'unsafe-eval'" : null, ...hosts('script')])],
     ['style-src', unique(["'self'", "'unsafe-inline'", ...hosts('style')])],
-    ['img-src', unique(["'self'", 'data:', 'blob:', api, supabase, ...images, ...hosts('img')])],
+    // No Supabase here or in media-src: files are shown from this site's address (story 8.3).
+    ['img-src', unique(["'self'", 'data:', 'blob:', api, ...images, ...hosts('img')])],
     ['font-src', unique(["'self'", 'data:', ...hosts('font')])],
     ['connect-src', unique([
       "'self'", api, api ? socketOrigin(api) : null, ...(supabase && supabaseSignIn ? [supabase, socketOrigin(supabase)] : []),
       ...hosts('connect'), dev ? 'ws:' : null,
     ])],
-    ['media-src', unique(["'self'", 'blob:', 'data:', api, supabase, ...images, ...hosts('media')])],
+    ['media-src', unique(["'self'", 'blob:', 'data:', api, ...images, ...hosts('media')])],
     ['frame-src', unique(["'self'", 'blob:', ...hosts('frame')])],
     ['worker-src', ["'self'", 'blob:']],
     ['manifest-src', ["'self'"]],

@@ -19,8 +19,6 @@
     {
       "why": "Pictures, video and links the pages and data files carry",
       "hosts": [
-        "static.wixstatic.com",
-        "video.wixstatic.com",
         "images.unsplash.com",
         "unsplash.com",
         "picsum.photos",

@@ -11,6 +11,7 @@
 //   e2ePicture()      GET /images/static-files/e2e.png → that PNG, the one public picture here
 //                     (npm run check:image, story 1.3). Others stay unmocked, as before.
 
+import fs from 'node:fs';
 import { sessionUserOf } from '../session.mjs';
 
 /** Where the mock's signed links live (mock/server.mjs answers them): MOCK_ORIGIN in api.mjs. */
@@ -52,6 +53,10 @@ export function openFile(ctx) {
 /** GET /images/session-attachments/:key and /images/manual-bookings/:key */
 export const proxyToFiles = (bucket) => (ctx) =>
   ctx.raw(308, null, { Location: `/api/files/${bucket}/${encodeURIComponent(ctx.params.key)}`, ...NO_STORE });
+
+/** Any voice intro staff uploaded (3.13), on the site's own address (8.3): the placeholder clip. */
+export const voiceClip = (ctx) =>
+  ctx.raw(200, fs.readFileSync(new URL('../../../../public/audio/voice-placeholder.m4a', import.meta.url)), { 'Content-Type': 'audio/mp4', 'Cache-Control': 'public, max-age=3600' });
 
 /** GET /images/static-files/e2e.png */
 export const e2ePicture = (ctx) =>

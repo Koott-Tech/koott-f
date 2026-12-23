@@ -9,7 +9,7 @@ import { CSP_REPORT_PATH, HOSTS, buildCsp, cspDirectives, cspHeaders, imageSourc
 const INPUT = {
   apiUrl: 'https://api.koott.test/api',
   supabaseUrl: 'https://project.supabase.co',
-  remotePatterns: [{ protocol: 'https', hostname: 'static.wixstatic.com' }, { protocol: 'http', hostname: 'localhost' }],
+  remotePatterns: [{ protocol: 'https', hostname: 'www.koott.in' }, { protocol: 'http', hostname: 'localhost' }],
 };
 const ON = { googleAnalytics: { id: 'G-TEST000000' } }; // which platforms are on: analytics/platforms (story 6.1)
 const directive = (name, input = INPUT) => new Map(cspDirectives(input)).get(name);
@@ -32,13 +32,22 @@ describe('lib/security/csp', () => {
 
   it('a direct Google sign-in calls neither Supabase nor Google, so connect-src names neither (story 4.1)', () => {
     expect(directive('connect-src', { ...INPUT, supabaseSignIn: false }).join(' ')).not.toMatch(/supabase/);
-    expect(directive('media-src', { ...INPUT, supabaseSignIn: false })).toContain('https://project.supabase.co');
     expect(buildCsp({ ...INPUT, supabaseUrl: '', supabaseSignIn: false })).not.toMatch(/supabase|accounts\.google/);
   });
 
   it('img-src: the images.remotePatterns hosts (http ones on any port), data:, blob:', () => {
-    expect(directive('img-src')).toEqual(expect.arrayContaining(["'self'", 'data:', 'blob:', 'https://static.wixstatic.com', 'http://localhost:*']));
+    expect(directive('img-src')).toEqual(expect.arrayContaining(["'self'", 'data:', 'blob:', 'https://www.koott.in', 'http://localhost:*']));
     expect(imageSources([{ protocol: 'https', hostname: 'a.test', port: '8443' }])).toEqual(['https://a.test:8443']);
+  });
+
+  it('pictures, video and sound come from this site: neither names Supabase, whichever sign-in the build has (story 8.3)', () => {
+    for (const supabaseSignIn of [true, false]) {
+      for (const name of ['img-src', 'media-src']) {
+        const sources = directive(name, { ...INPUT, supabaseSignIn });
+        expect(sources).toContain("'self'");
+        expect(sources.join(' ')).not.toMatch(/supabase/);
+      }
+    }
   });
 
   it('frame-src: the embedded-video hosts and Razorpay; object-src none; framed only by Koott', () => {
@@ -95,7 +104,7 @@ describe('next.config.mjs headers (built output)', () => {
     const csp = all.find((h) => h.key === 'Content-Security-Policy-Report-Only').value;
     expect(csp).toMatch(/connect-src [^;]*https:\/\/api\.koott\.test/);
     expect(csp).toMatch(/connect-src [^;]*https:\/\/project\.supabase\.co/);
-    expect(csp).toMatch(/img-src [^;]*https:\/\/static\.wixstatic\.com/);
+    expect(csp).toMatch(/img-src [^;]*https:\/\/www\.koott\.in/);
     expect(csp).not.toMatch(/unsafe-eval|nonce/);
     expect(all).toContainEqual({ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' });
     expect(all.find((h) => h.key === 'Content-Security-Policy')).toBeUndefined();

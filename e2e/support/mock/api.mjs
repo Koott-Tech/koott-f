@@ -32,7 +32,7 @@ import { calendarAuthUrl, calendarConnect } from './fixtures/googleCalendar.mjs'
 import {
   clientHistory, notesPasswordStatus, privateNotes, psychologistSessions, verifyNotesPassword,
 } from './fixtures/psychologistSessions.mjs';
-import { e2ePicture, openFile, proxyToFiles } from './fixtures/files.mjs';
+import { e2ePicture, openFile, proxyToFiles, voiceClip } from './fixtures/files.mjs';
 import {
   adminCoupons, allSessions, leads, navCounts, openRefunds, savedViews, taskNotifications, tasks,
 } from './fixtures/staff.mjs';
@@ -227,6 +227,7 @@ export const ROUTES = [
   ['GET', '/images/session-attachments/:key', proxyToFiles('session-attachments')],
   ['GET', '/images/manual-bookings/:key', proxyToFiles('manual-bookings')],
   ['GET', '/images/static-files/e2e.png', (ctx) => e2ePicture(ctx)],
+  ['GET', '/images/therapist-voice/:key', (ctx) => voiceClip(ctx)],
 
   // Paying for a booking (Razorpay checkout itself is stubbed in the browser).
   ['POST', '/payment/create-order', (ctx) => createOrder(ctx)],

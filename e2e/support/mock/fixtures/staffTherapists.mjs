@@ -13,12 +13,11 @@
 //                                        koott-b does since a089225 (H68).
 // The six fixture therapists; nothing here is a real person.
 
-import { SUPABASE_E2E_URL } from '../supabase.mjs';
 import { THERAPISTS, byId } from './therapists.mjs';
 
 /** Where the mocked upload "stores" a voice intro: the journeys' Supabase mock serves it (supabase.mjs). */
 export const VOICE_UPLOAD_PATH = '5f0e2c1a-0000-4000-8000-00000000a0d1.m4a';
-export const VOICE_UPLOAD_URL = `${SUPABASE_E2E_URL}/storage/v1/object/public/therapist-voice/${VOICE_UPLOAD_PATH}`;
+export const VOICE_UPLOAD_URL = `/api/images/therapist-voice/${VOICE_UPLOAD_PATH}`;
 
 const editsOf = (state, id) => state?.therapistEdits?.[id] || {};
 

@@ -6,13 +6,13 @@
 // koott-b's 400 INVALID_THERAPIST_FIELD shows on its field; the save sends them, and
 // they read back when the form opens again. Then the same save reaches the Next
 // server's koott-b, `therapists` is expired, and Joseph's card on Home plays the
-// uploaded intro from the Supabase bucket (report-only CSP: no violation).
+// uploaded intro from the site's own address (report-only CSP: no violation).
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { MOCK_API } from '../support/mock/api.mjs';
 import { E2E_REVALIDATE_SECRET } from '../support/mock/env.mjs';
-import { VOICE_UPLOAD_PATH, VOICE_UPLOAD_URL } from '../support/mock/fixtures/staffTherapists.mjs';
+import { VOICE_UPLOAD_URL } from '../support/mock/fixtures/staffTherapists.mjs';
 import { THERAPISTS } from '../support/mock/fixtures/therapists.mjs';
 import { signIn } from '../support/mockBackend.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
@@ -152,9 +152,10 @@ test.describe('staff therapist form: voice intro, concern lines, package validit
         await homeShowsIntro(request, true);
         await page.goto('/');
         const card = page.locator('[data-therapist-card]').filter({ hasText: 'Joseph Kurian' });
+        const clip = page.waitForResponse((r) => new URL(r.url()).pathname === VOICE_UPLOAD_URL);
         await card.getByRole('button', { name: "Play Joseph Kurian's introduction" }).click();
         await expect(card.getByRole('button', { name: "Pause Joseph Kurian's introduction" })).toHaveAttribute('aria-pressed', 'true');
-        await expect.poll(() => api.supabase.some((r) => r.method === 'GET' && r.path.endsWith(`/therapist-voice/${VOICE_UPLOAD_PATH}`))).toBe(true);
+        expect((await clip).ok()).toBe(true);
       });
     } finally {
       await request.put(`${MOCK_API}/admin/psychologists/${JOSEPH.id}`, { data: { voice_intro_url: '' } });

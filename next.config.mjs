@@ -49,10 +49,6 @@ const remotePatterns = [
     protocol: 'https',
     hostname: 'koott.in',
   },
-  {
-    protocol: 'https',
-    hostname: 'static.wixstatic.com',
-  },
   // YouTube's stills, fetched by this server so the visitor's browser need not (lib/youtube).
   {
     protocol: 'https',

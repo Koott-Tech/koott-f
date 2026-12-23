@@ -25,11 +25,9 @@ const cdata = (s) => `<![CDATA[${String(s ?? '').replace(/]]>/g, ']]]]><![CDATA[
 const escape = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 const rfcDate = (d) => new Date(d).toUTCString();
 
-/** A cover as koott.in's feed gives it: Wix makes a PNG of at most 1000 px; any other file as it is. */
+/** A cover, as the file it is. (koott.in's feed had Wix's own PNG of it, at most 1000 px.) */
 function enclosure(url, site) {
   if (!url) return '';
-  const wix = url.match(/^https:\/\/static\.wixstatic\.com\/media\/[^/]+/);
-  if (wix) return `<enclosure url="${escape(wix[0])}/v1/fit/w_1000,h_1000,al_c,q_80/file.png" length="0" type="image/png"/>`;
   const type = { jpg: 'jpeg', jpeg: 'jpeg', webp: 'webp', avif: 'avif', gif: 'gif' }[url.split(/[?#]/)[0].split('.').pop().toLowerCase()] || 'png';
   return `<enclosure url="${escape(new URL(url, site).href)}" length="0" type="image/${type}"/>`;
 }
