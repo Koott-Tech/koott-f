@@ -112,11 +112,9 @@ export default async function RootLayout({ children }) {
         {/* DNS Prefetch and Preconnect for faster API connections (especially for international users) */}
         <link rel="dns-prefetch" href={apiOrigin()} />
         <link rel="preconnect" href={apiOrigin()} crossOrigin="anonymous" />
-        {/* Preconnect to critical third-party origins for better performance */}
-        <link rel="preconnect" href="https://www.youtube-nocookie.com" />
-        {/* No Google hint: it would open a connection before the visitor's cookie choice (story 6.1) */}
+        {/* No hint for Google or YouTube: it would open a connection before the visitor's cookie
+            choice (story 6.1), or before they go to play a video (6.2) */}
         {/* Clarity and PostHog preconnect removed - using proxies (/clarity/* and /posthog/*) which don't need preconnect */}
-        <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
         {/* Fonts: self-hosted by next/font (src/styles/fonts.js), so there is no
             fonts.googleapis.com request here. */}
         {/* Preload logo for instant loading screen display */}
