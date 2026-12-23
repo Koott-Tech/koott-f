@@ -190,6 +190,56 @@ test('a slow double tap does not answer the next question unseen; the keyboard i
   jest.useRealTimers();
 });
 
+describe('leaving the page', () => {
+  /** Does the browser get told to ask? */
+  const asks = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  /** Does a tap on this link reach the site's router? (The page itself is never left here.) */
+  const reachesRouter = (attributes, init = {}) => {
+    const link = Object.assign(document.body.appendChild(document.createElement('a')), attributes);
+    const router = jest.fn((e) => e.preventDefault());
+    link.addEventListener('click', router);
+    const stay = (e) => e.preventDefault();
+    window.addEventListener('click', stay, { capture: true, once: true }); // added last, so it runs after the page's own
+    fireEvent.click(link, init);
+    window.removeEventListener('click', stay, { capture: true });
+    link.remove();
+    return router.mock.calls.length > 0;
+  };
+
+  test('nothing is asked before something is filled in; then until it is sent', async () => {
+    await toReview();
+    expect(asks()).toBe(true);
+    submit.mockResolvedValue(answer(503));
+    await send();
+    expect(asks()).toBe(true); // not received: still only here
+    submit.mockResolvedValue(answer(200, RECEIVED));
+    await send();
+    expect(screen.getByRole('heading', { name: 'Thank you' })).toBeInTheDocument();
+    expect(asks()).toBe(false);
+    expect(reachesRouter({ href: '/blog' })).toBe(true);
+  });
+
+  test('a ticked box alone is not worth a question; an email address is', () => {
+    const { unmount } = render(<AssessmentFlow slug="dass-21" />);
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(asks()).toBe(false);
+    type(/Email ID/, 't');
+    expect(asks()).toBe(true);
+    unmount();
+    expect(asks()).toBe(false);
+  });
+
+  test('a link to another page of the site is a full load, so that the browser asks; other links are left alone', () => {
+    render(<AssessmentFlow slug="dass-21" />);
+    type(/Email ID/, 't');
+    expect(reachesRouter({ href: '/blog' })).toBe(false);
+    expect(reachesRouter({ href: '/blog', target: '_blank' })).toBe(true);
+    expect(reachesRouter({ href: '#top' })).toBe(true);
+    expect(reachesRouter({ href: 'https://wa.me/910000000000' })).toBe(true);
+    expect(reachesRouter({ href: '/blog' }, { metaKey: true })).toBe(true);
+  });
+});
+
 test('Kalyana Raman: a partner must be chosen, and there is no couple code', () => {
   render(<AssessmentFlow slug="kalyana-raman" />);
   expect(screen.queryByText(/couple code/i)).toBeNull();

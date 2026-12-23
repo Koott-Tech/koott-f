@@ -224,6 +224,33 @@ test('a slow double tap answers one question, not two', async ({ page, baseURL }
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
 });
 
+test('leaving with something filled in: the browser asks; staying keeps it, and nothing is asked before', async ({ page, baseURL }) => {
+  await startJourney(page, { baseURL });
+  const asked = [];
+  let leave = false;
+  page.on('dialog', (d) => { asked.push(d.type()); return leave ? d.accept() : d.dismiss(); });
+  const link = page.locator('footer a[href^="/"]').first();
+  await page.goto('/assessments/dass-21');
+  await expect(page.getByRole('heading', { name: 'Before you begin' })).toBeVisible();
+  await link.click();
+  await expect(page).not.toHaveURL(/dass-21/);
+  expect(asked).toEqual([]);
+
+  await page.goto('/assessments/dass-21');
+  await page.getByLabel(/Email ID/).fill('test.person@example.com');
+  await link.click(); // a link of this site, which the router would open without a word
+  await expect.poll(() => asked).toEqual(['beforeunload']);
+  await page.evaluate(() => { setTimeout(() => window.location.reload()); });
+  await expect.poll(() => asked).toEqual(['beforeunload', 'beforeunload']);
+  await expect(page).toHaveURL(/dass-21/);
+  await expect(page.getByLabel(/Email ID/)).toHaveValue('test.person@example.com');
+
+  leave = true;
+  await link.click();
+  await expect(page).not.toHaveURL(/dass-21/);
+  expect(asked).toHaveLength(3);
+});
+
 test('each refusal keeps the answers and says what happened; the same key until a 409', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL });
   await toReview(page, 'dass-21');

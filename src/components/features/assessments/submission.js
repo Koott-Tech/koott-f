@@ -22,6 +22,9 @@ export const SEXES = ['Female', 'Male', 'Other', 'Prefer not to say'];
 
 export const EMPTY_FORM = { partner: null, agreedAt: null, email: '', name: '', phone: '', dob: '', sex: null, answers: {} };
 
+/** Something is filled in that leaving the page would lose; a ticked box alone is not. */
+export const hasAnswers = ({ agreedAt, answers, ...details }) => Object.keys(answers).length > 0 || Object.values(details).some(Boolean);
+
 /** Which fields each step asks for, in the page's order. */
 export const STEP_FIELDS = { intro: ['partner', 'consent', 'email'], details: ['name', 'phone', 'dob', 'sex'] };
 export const STEPS = ['intro', 'details', 'questions', 'review', 'done'];

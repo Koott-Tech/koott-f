@@ -13,7 +13,8 @@
  *
  * HEALTH DATA. The answers and the details live in this component's state only: not in
  * storage, not in the address, not in the console, and in no `data-track`
- * (analytics/posthogEvents.js keeps PostHog from telling which option was tapped).
+ * (analytics/posthogEvents.js keeps PostHog from telling which option was tapped). So leaving
+ * the page loses them, and the browser asks first (useAskBeforeLeaving).
  *
  *   <AssessmentFlow slug="dass-21" />
  */
@@ -29,13 +30,14 @@ import { Select } from '@/components/primitives/Select';
 import { TextArea } from '@/components/primitives/TextArea';
 import { publicApi } from '@/lib/api/public';
 import { newRequestKey } from '@/lib/requestKey';
+import { useAskBeforeLeaving } from '@/lib/useAskBeforeLeaving';
 import { ConsentSheet } from './ConsentSheet';
 import { bigFive } from './content/bigFive';
 import { dass21 } from './content/dass21';
 import { kalyanaRaman } from './content/kalyanaRaman';
 import {
   EMPTY_FORM, SEXES, STEPS, STEP_FIELDS, UNCLEAR,
-  answerError, answerErrors, detailErrors, isAnswered, readOutcome, requestBody, stepOf, tooLong,
+  answerError, answerErrors, detailErrors, hasAnswers, isAnswered, readOutcome, requestBody, stepOf, tooLong,
 } from './submission';
 import styles from './AssessmentFlow.module.css';
 
@@ -76,6 +78,7 @@ export function AssessmentFlow({ slug }) {
   const question = questions[index];
   const answeredCount = questions.filter((q) => isAnswered(page, form.answers[q.key])).length;
   const allAnswered = answeredCount === total;
+  useAskBeforeLeaving(hasAnswers(form));
 
   /** Every move: the new step's heading takes the focus, or its first wrong field when `toHeading` is false. */
   const go = (next, at = 0, { toHeading = true, say = '' } = {}) => {
