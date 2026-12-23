@@ -17,10 +17,10 @@ const NOW = new Date('2026-12-05T04:30:00Z');
 const sent = (requests, method, path) => requests.filter((r) => r.method === method && r.path === path);
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 
-/** The PDFs' SHA-256 (dev server, receipt KTP0124 / KSC0124). The receipt: recorded at 9948ecc, before the rebuild; the certificate: with the page as it was before story 5.11, for the made-up person below. */
+/** The PDFs' SHA-256 (dev server, receipt KTP0124 / KSC0124). Recorded again in story 5.11, when the file details (author, title) of the two templates were cleared; the pages drawn are the same pixel for pixel. */
 const PDF_SHA = {
-  payoutReceipt: 'b84b10d4c5eb3a423ad55a8c283f0674a18285c0995c51e11083dec6301d92b4',
-  salaryCertificate: 'f7c671d8ced53d908892f9095c579b87fb9a71e63f99fe225be154c7924a70a2',
+  payoutReceipt: 'e4489b739d8b8a6338fb105d6e7295e7263e2072a1ef22b5afeebd424888cb20',
+  salaryCertificate: 'c39df43deec4520145a6b39f1fc2450aa8d24d987e907b5127e1176a0b1acc01',
 };
 const expectPdf = (name, digest) => {
   if (PDF_SHA[name] === null) console.log(`PDF_SHA ${name} ${digest}`); // eslint-disable-line no-console

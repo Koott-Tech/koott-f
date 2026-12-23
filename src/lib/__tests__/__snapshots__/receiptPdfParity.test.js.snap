@@ -598,8 +598,8 @@ exports[`receipt PDFs stay the same (16.2) payout receipt: denseAndOdd 1`] = `
       },
     ],
   ],
-  "sha256": "b5e2ac2ab4ed363c2f6ada2147c84c6a72bc333bbf19e8505a03b45bf495df76",
-  "size": 82034,
+  "sha256": "5cb7cfab9708cc589630217b4f50eae3bb82f3304dd3d480b6faa1efcb980bc8",
+  "size": 78381,
 }
 `;
 
@@ -985,8 +985,8 @@ exports[`receipt PDFs stay the same (16.2) payout receipt: fourRows 1`] = `
       },
     ],
   ],
-  "sha256": "fcf608e23e39b412d9507222040d83c49222c9a2146a4d8aa6c3fa3fb33bf23e",
-  "size": 81685,
+  "sha256": "2cbbab4b48158af84f630623e9eb1ca629dc9691c7a26127f4781d9f15d4ab2a",
+  "size": 78036,
 }
 `;
 
@@ -1228,8 +1228,8 @@ exports[`receipt PDFs stay the same (16.2) payout receipt: zeroTds 1`] = `
       },
     ],
   ],
-  "sha256": "86322ea2e5ed0f5786fdf814eb2e33f9b43574a0fa55c6ef9189e214bbeb1f98",
-  "size": 81459,
+  "sha256": "f1558a4105371ed55d3744f2aae56b01578fc743e1a2cff1b95565234e54591d",
+  "size": 77805,
 }
 `;
 
@@ -1345,8 +1345,8 @@ exports[`receipt PDFs stay the same (16.2) salary certificate: empty 1`] = `
       },
     ],
   ],
-  "sha256": "e5f05acfe3890c5ecc18c5e4df5b0adcb670a0bb12494fc989f662a4457c5ce4",
-  "size": 90356,
+  "sha256": "c43431340f7683c2455f5d1a1a748067c24da742300762794dda00ee362e389e",
+  "size": 86666,
 }
 `;
 
@@ -1858,8 +1858,8 @@ exports[`receipt PDFs stay the same (16.2) salary certificate: full 1`] = `
       },
     ],
   ],
-  "sha256": "6062335f83a0d8c406831b1ba4f694dc2917e47a606156772bad899cd9160613",
-  "size": 91009,
+  "sha256": "caccc85bdd9fba6cf7d45b3e4c3e35aba9afed6d26f9eb21629d9186100eab16",
+  "size": 87321,
 }
 `;
 
@@ -2407,7 +2407,7 @@ exports[`receipt PDFs stay the same (16.2) salary certificate: longAndUndated 1`
       },
     ],
   ],
-  "sha256": "865b7718276f5f522da7f4be03f6089d5cd6244a81169e768500f8bacab6a30d",
-  "size": 91132,
+  "sha256": "11d096c14998c8de269320dc9f394374d87d10b8bca257cc7cbfd46ac2a78780",
+  "size": 87447,
 }
 `;
