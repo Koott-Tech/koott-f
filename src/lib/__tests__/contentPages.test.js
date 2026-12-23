@@ -192,6 +192,15 @@ describe('category pages', () => {
     expect((await meta('sexeducation-with-koott')).title).toEqual({ absolute: 'Expert Sex Education Tips | Koott.in Wellness Services' });
   });
 
+  it('have a description only when koott.in has one: none is made up, nor in link previews', async () => {
+    global.fetch = mockFetch('seo');
+    const none = await meta('adhd');
+    expect([none.description, none.openGraph.description, none.twitter.description]).toEqual([undefined, undefined, undefined]);
+    const live = await meta('sexeducation-with-koott');
+    expect(live.description).toMatch(/\S/);
+    expect(live.openGraph.description).toBe(live.description);
+  });
+
   it('use data/blogCategories.js when koott-b has no 0042 (404 or 5xx), and 404 when nothing knows the slug', async () => {
     global.fetch = jest.fn(async () => json(404, { success: false }));
     expect((await meta('adhd')).title).toEqual({ absolute: 'ADHD' });

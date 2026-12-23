@@ -8,7 +8,8 @@
  * migration 0042 and the koott.in backup, story 15.2), newest first, 3 a page as
  * koott.in has them. Title and description are the live page's, word for word:
  * its SEO title (the bare label for most, a written one for 16) and its SEO
- * description when it has one, on every page; the canonical is the page's own.
+ * description when it has one (70 of the 86 have none, and none is made up for
+ * them), on every page; the canonical is the page's own.
  * Its h1 is live's wordmark line, visually hidden (the label shows as the h2).
  *
  * A koott-b without 0042 answers that endpoint 404 (or 5xx while its tables are
@@ -83,8 +84,7 @@ export function categoryMetadata(cat, canonical) {
   return buildMetadata({
     // koott.in's title for the category: its SEO title, else the bare label.
     title: cat.seo_title || cat.label,
-    description: cat.seo_description || cat.description
-      || `Articles on ${cat.label} from Koott — mental health writing in Malayalam and English.`,
+    description: cat.seo_description || cat.description || undefined,
     canonical,
   });
 }
