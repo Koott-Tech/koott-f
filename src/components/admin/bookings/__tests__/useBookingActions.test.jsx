@@ -176,6 +176,17 @@ describe('mark complete', () => {
     expect(mockAdmin.completeSession.mock.calls.at(-1)[1]).toMatchObject({ client_sex: 'Female', partner_sex: 'Male' });
   });
 
+  test('a detail the client record kept is named in the toast, which stays with its Undo', async () => {
+    mockAdmin.completeSession.mockResolvedValue({ success: true, data: { details_kept: ['client_location', 'partner_sex'] } });
+    const { result } = setup();
+    await act(async () => { await result.current.completeSession({ ...booked, session_type: 'couple' }, { client_location: 'Kochi', partner_sex: 'Male' }); });
+    const [title, { duration }] = mockToast.success.mock.calls.at(-1);
+    expect(title).toBe('Asha Menon: completed. The client record kept the Location (Person 1) and Gender (Person 2) it already had, not the ones in the form.');
+    expect(duration).toBeGreaterThanOrEqual(10000);
+    // This form never shows what is stored, so it doesn't claim to have (`prefilled`).
+    expect(mockAdmin.completeSession.mock.calls[0][1]).not.toHaveProperty('prefilled');
+  });
+
   test.each([
     ['commission_paid', /already been paid/],
     ['slot_taken', /booked this slot/],

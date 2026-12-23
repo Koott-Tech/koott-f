@@ -116,6 +116,7 @@ function CompleteForm({ isOpen, booking, onClose, actions }) {
       isSubmitDisabled={uploading}
       submitDisabledLabel="Uploading…"
       focusFirstError
+      submitOnEnter={false}
     >
       {(form) => (
         <>

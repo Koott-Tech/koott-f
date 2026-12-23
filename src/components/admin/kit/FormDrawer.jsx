@@ -127,6 +127,8 @@ function Pending({ className }) {
  * - focusFirstError (a long form): when a save is refused with field errors, focus
  *   goes to the first of those fields. A field is found by its name, or by a
  *   data-field="name" around one that has none (a select, a DateField).
+ * - submitOnEnter={false} (a long form, or one that can't be taken back): Enter in a
+ *   one-line box does nothing; only the button saves.
  * - It can open over a DetailDrawer (an action in the drawer opens a form):
  *   the two stack, and focus stays in the top one (useKeepDrawerFocus), so
  *   the detail drawer needn't close first. The form error is scrolled into
@@ -151,6 +153,7 @@ export default function FormDrawer({
   discardDescription = 'Your changes haven’t been saved.',
   size = 'md',
   focusFirstError = false,
+  submitOnEnter = true,
   className,
   children,
 }) {
@@ -326,7 +329,7 @@ export default function FormDrawer({
         <span ref={focusAnchorRef} hidden />
         <DrawerHeader title={title} description={description || undefined} />
         <FormDrawerContext.Provider value={form}>
-          <form ref={formRef} noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-2">
+          <form ref={formRef} noValidate onSubmit={submit} onKeyDown={submitOnEnter ? undefined : stopEnter} className="flex min-h-0 flex-1 flex-col gap-2">
             <DrawerBody className="pt-2">
               {formError ? (
                 <p
@@ -372,6 +375,11 @@ export default function FormDrawer({
 }
 
 const EMPTY = {};
+
+/** The browser's own submit on Enter, held back; a button or a text area keeps its Enter. */
+const stopEnter = (event) => {
+  if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
+};
 
 /** The first field, in the form's own order, with one of these names; in a data-field, what takes focus. */
 function firstFieldOf(form, names) {

@@ -2,6 +2,7 @@
 // Story 5.2: the admin's Mark complete form asks what the therapist's does, requires none
 // of it, and keeps one client's answers out of another's form. People are made up.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 
 globalThis.ResizeObserver ??= class {
@@ -61,6 +62,17 @@ test('none is required: it saves with no answer', async () => {
   await save();
   expect(actions.completeSession).toHaveBeenCalledTimes(1);
   expect(actions.completeSession.mock.calls[0][0]).toBe(MEERA);
+});
+
+test('Enter in the one-line box does not complete the session; in a text it is a new line', async () => {
+  const user = userEvent.setup();
+  const { actions } = setup();
+  await user.type(text('Location'), 'Kochi{Enter}');
+  await user.type(text('To Operation'), 'a{Enter}b');
+  await act(async () => {});
+  expect(actions.completeSession).not.toHaveBeenCalled();
+  expect(text('Location')).toHaveValue('Kochi');
+  expect(text('To Operation')).toHaveValue('a\nb');
 });
 
 test('answers are passed on, and a choice can be taken back', async () => {

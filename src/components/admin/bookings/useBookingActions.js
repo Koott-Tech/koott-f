@@ -21,7 +21,7 @@ import { toast } from '@/components/board/base/toast/toast';
 import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
 import { adminApi, sessionsApi } from '@/lib/api/staff';
 import { completionFailure, isAlreadyCompleted, isRefusal } from '@/lib/completionFailure';
-import { completionAnswers, isCoupleSession } from '@/lib/sessionCompletionAnswers';
+import { completionAnswers, detailsKeptNote, isCoupleSession } from '@/lib/sessionCompletionAnswers';
 import { isAdminRole } from '@/lib/staffRoles';
 import { allowedActions, clientName, getMeetLink, isPastDue, statusChip } from './bookingFormat';
 
@@ -235,7 +235,8 @@ export default function useBookingActions(options = {}) {
     async (_booking, res) => res,
     (_res, booking) => revertStatus(booking),
     {
-      message: (_res, booking) => `${nameOf(booking)}: completed`,
+      // A detail koott-b kept (story 5.2) is said here, for as long as Undo stays.
+      message: (res, booking) => [`${nameOf(booking)}: completed`, detailsKeptNote(res?.data?.details_kept, { couple: isCoupleSession(booking) })].filter(Boolean).join('. '),
       apply: (booking) => call('onPatch', booking.id, { status: 'completed' }),
       rollback: (booking) => call('onPatch', booking.id, { status: booking.status }),
     },
