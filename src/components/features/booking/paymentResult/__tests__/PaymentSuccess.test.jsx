@@ -135,6 +135,47 @@ test('an unknown order (the read fails): retries every 2 s, then "Could not veri
   expect(replace).not.toHaveBeenCalled();
 });
 
+describe('koott-b does not answer while a release pauses bookings (9.2)', () => {
+  const away = (init) => Object.assign(new Error('made up'), init);
+  const state = (c) => c.querySelector('[data-booking-state="confirming"]');
+
+  test.each([['no connection', { status: 0, code: 'network' }], ['a timeout', { status: 0, code: 'timeout' }], ['503 from the front', { status: 503, code: null }], ['502', { status: 502, code: null }]])('%s for two minutes: Confirming all the time, then Booked', async (_, init) => {
+    paymentApi.getBookingStatusByOrderId.mockRejectedValue(away(init));
+    const { container } = (open(), render(<PaymentSuccess />));
+    await flush();
+    for (let i = 0; i < 40; i += 1) { await flush(3000); expect(state(container)).not.toBeNull(); }
+    // Back, but the booking is not made yet: the usual tries are all still there.
+    paymentApi.getBookingStatusByOrderId.mockReset();
+    paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'SLOT_HELD', session: null, payment: { status: 'pending' } }));
+    await flush(3000);
+    for (let i = 0; i < 15; i += 1) { await flush(600); expect(state(container)).not.toBeNull(); }
+    paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'COMPLETED', session: { id: 's-9' }, payment: { status: 'success' } }));
+    await flush(600);
+    expect(screen.getByText('Session booked')).toBeInTheDocument();
+  });
+
+  test('longer than three minutes: the words for a slow booking, and no more calls', async () => {
+    paymentApi.getBookingStatusByOrderId.mockRejectedValue(away({ status: 0, code: 'network' }));
+    (open(), render(<PaymentSuccess />));
+    await flush();
+    for (let i = 0; i < 61; i += 1) await flush(3000);
+    expect(screen.getByText(/taking longer than expected/)).toBeInTheDocument();
+    expect(screen.queryByText('Session booked')).toBeNull();
+    const calls = paymentApi.getBookingStatusByOrderId.mock.calls.length;
+    await flush(60000);
+    expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(calls);
+  });
+
+  test('an answer that refuses is not "away": ten tries as before', async () => {
+    paymentApi.getBookingStatusByOrderId.mockRejectedValue(away({ status: 404, code: null }));
+    (open(), render(<PaymentSuccess />));
+    await flush();
+    for (let i = 0; i < 10; i += 1) await flush(2000);
+    expect(paymentApi.getBookingStatusByOrderId).toHaveBeenCalledTimes(11);
+    expect(screen.getByText(/Error checking booking status/)).toBeInTheDocument();
+  });
+});
+
 test('a payment that is still confirming after the polls: "We\'re still confirming your booking"', async () => {
   paymentApi.getBookingStatusByOrderId.mockResolvedValue(answer({ status: 'PAYMENT_PENDING', session: null, payment: { status: 'success' } }));
   (open(), render(<PaymentSuccess />));

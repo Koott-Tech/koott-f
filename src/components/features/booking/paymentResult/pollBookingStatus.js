@@ -14,12 +14,22 @@
  * hands its id over the same way. The block after the first COMPLETED return is
  * the previous confirmation screen's, left as it was (it does not run).
  *
+ * While koott-b does not answer at all (a release pauses bookings for a moment, or the
+ * visitor is offline) the page goes on confirming for up to three minutes. These tries do
+ * not use up the others: the client has paid, and the booking is made as soon as koott-b
+ * is back (parallel AWS story 9.2).
+ *
  * createBookingStatusPoller(ctx) → pollBookingStatus(orderId, attempt = 0, skipPolling = false)
  *   ctx: { isFetchingSessionRef, fetchAbortControllerRef, setLoadingSessionDetails,
  *          setSessionDetails, setError, setPaymentData, onBooked }
  */
 
 import { clientApi, paymentApi } from '@/lib/api/client';
+
+const AWAY_LIMIT_MS = 3 * 60 * 1000;
+const AWAY_PAUSE_MS = 3000;
+/** No answer, or one from what stands in front of koott-b because koott-b is not there. */
+const isAway = (error) => ['network', 'timeout'].includes(error?.code) || [502, 503, 504].includes(error?.status);
 
 export function packageMetaFromSession(s) {
   const pkg = s?.package;
@@ -45,6 +55,7 @@ export function createBookingStatusPoller({
   // Poll booking status (NEW: Uses webhook-based system)
   // This function polls the booking status endpoint which returns current state
   // Sessions are created by webhook, not by frontend
+  let awaySince = null;
   const pollBookingStatus = async (orderId, attempt = 0, skipPolling = false) => {
     // Prevent duplicate fetches
     if (attempt === 0) {
@@ -63,6 +74,7 @@ export function createBookingStatusPoller({
       console.log(`🔍 Polling booking status (attempt ${attempt + 1})...`, { orderId: orderId?.substring(0, 10) + '...' });
       
       const statusResponse = await paymentApi.getBookingStatusByOrderId(orderId);
+      awaySince = null;
 
       if (statusResponse.success && statusResponse.data) {
         const { status, session, message, payment, failureReason } = statusResponse.data;
@@ -532,6 +544,20 @@ export function createBookingStatusPoller({
       }
 
       console.error('❌ Error polling booking status:', error);
+
+      if (isAway(error)) {
+        awaySince ??= Date.now();
+        if (Date.now() - awaySince < AWAY_LIMIT_MS) {
+          // Never 0 again: that is the start of a new check, which one already running refuses.
+          setTimeout(() => { pollBookingStatus(orderId, Math.max(attempt, 1), skipPolling); }, AWAY_PAUSE_MS);
+        } else {
+          setLoadingSessionDetails(false);
+          setError('Booking is taking longer than expected. Please check your sessions page in a few minutes.');
+          isFetchingSessionRef.current = false;
+          fetchAbortControllerRef.current = null;
+        }
+        return;
+      }
       
       const maxAttempts = 10;
       if (attempt < maxAttempts) {
