@@ -33,7 +33,6 @@
         "meet.google.com",
         "docs.google.com",
         "forms.google.com",
-        "www.emerald.com",
         "player.vimeo.com",
         "i.vimeocdn.com",
         "i.ytimg.com",
@@ -88,7 +87,6 @@
         "motion.dev",
         "bit.ly",
         "stackoverflow.com",
-        "developer.mozilla.org",
         "datatracker.ietf.org",
         "redux.js.org",
         "redux-toolkit.js.org",
@@ -97,6 +95,18 @@
         "app.posthog.com",
         "us.posthog.com",
         "yandex.com"
+      ]
+    },
+    {
+      "why": "supabase-js's sign-in part (@supabase/auth-js, lib/locks.js): a link inside a console warning about the browser's LockManager",
+      "hosts": [
+        "developer.mozilla.org"
+      ]
+    },
+    {
+      "why": "The article the page /test links to (src/data/koottStaticPages.js)",
+      "hosts": [
+        "www.emerald.com"
       ]
     },
     {
