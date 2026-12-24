@@ -44,7 +44,7 @@ import { SUPPORT_WHATSAPP } from '@/lib/contact';
 import { refundOnItsWayLine, refundSentLine } from '@/lib/policy';
 import { Icon12, kindOf, nameOf, photoOf, refOf, startOf } from './shared';
 import {
-  NOT_COMING, accountOf, amountOf, footOf, isComing, isDone, isOpen, paidOnOf, refundedWithoutPrice, stateOf, stepsOf, toAccountOf,
+  NOT_COMING, accountOf, amountOf, footOf, isComing, isDone, isOpen, paidOnOf, refundedWithoutPrice, stateOf, stepsOf, stillStands, toAccountOf,
 } from './refundState';
 import shell from './account.module.css';
 import styles from './Refunds.module.css';
@@ -276,7 +276,7 @@ export function RefundDetails({ refundId }) {
                         <span className={styles.name}>{nameOf(who) || 'Your therapist'}</span>
                         <span className={styles.whoLine}>{at ? whenOf(at, IST) : kindOf(session)}</span>
                       </span>
-                      <StatusPill tone="quiet">Cancelled</StatusPill>
+                      {!stillStands(session) && <StatusPill tone="quiet">Cancelled</StatusPill>}
                     </div>
                   </div>
                 </section>

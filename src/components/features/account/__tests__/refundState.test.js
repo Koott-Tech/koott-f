@@ -123,3 +123,10 @@ test('paid on: a payment staff entered with a day only has no time of day', () =
   expect(paidOnOf({ paid_at: '2026-12-24T00:00:00+00:00' })).toBe('24 Dec 2026');
   expect(paidOnOf({ paid_at: '2026-12-24T00:00:01.000Z', payment_method: 'upi' })).toBe('24 Dec 2026, 5:30 AM · UPI');
 });
+
+test('the timeline says "Session cancelled" only when it was', () => {
+  const titles = (status) => stepsOf({ status: 'failed', created_at: '2026-12-24T05:00:00Z', session: { status } }).map((s) => s.title);
+  expect(titles('canceled')).toEqual(['Session cancelled', 'Koott started your refund', 'Money back in your account']);
+  expect(titles('refunded')[0]).toBe('Session cancelled');
+  expect(titles('booked')).toEqual(['Koott started your refund', 'Money back in your account']);
+});

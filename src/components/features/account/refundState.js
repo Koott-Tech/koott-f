@@ -9,6 +9,7 @@
 import { addWorkingDaysIST, dayOf, paidStampOf } from '@/lib/format';
 import { IST } from '@/lib/sessionClock';
 import { REFUND_ACCOUNT_FALLBACK, REFUND_USUAL_DAYS } from '@/lib/policy';
+import { isCancelled } from './shared';
 
 /** The statuses koott-b uses for a refund that is still on its way. */
 export const OPEN = ['requested', 'pending', 'approved', 'processing', 'initiated'];
@@ -86,6 +87,9 @@ export function paidOnOf(r) {
   return m ? `${at} · ${m.label}` : at;
 }
 
+/** The session was not cancelled: it is still booked, or it took place. Then no word says that it was. */
+export const stillStands = (session) => Boolean(session?.status) && !isCancelled(session);
+
 /**
  * The timeline: cancelled, Koott started the refund, money back. Done steps and when
  * each happened, as before; the last step says "Usually 5 to 7 working days" until
@@ -94,7 +98,7 @@ export function paidOnOf(r) {
 export function stepsOf(r) {
   const done = isDone(r);
   return [
-    { title: 'Session cancelled', when: r?.created_at, done: true },
+    ...(stillStands(r?.session) ? [] : [{ title: 'Session cancelled', when: r?.created_at, done: true }]),
     { title: 'Koott started your refund', when: r?.decided_at || r?.updated_at, done: !!(r?.decided_at || done) },
     { title: 'Money back in your account', when: r?.refunded_at, done, note: isComing(r) && !done ? REFUND_USUAL_DAYS : null },
   ];

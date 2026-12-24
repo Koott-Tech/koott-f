@@ -143,6 +143,13 @@ describe('Refunds', () => {
 describe('Refund details', () => {
   const open = async (id) => { await act(async () => { render(<RefundDetails refundId={id} />); }); };
 
+  test('the session is still booked (an old request to cancel, story 5.8): nothing says that it was cancelled', async () => {
+    api.getRefunds.mockResolvedValue({ data: { refunds: [{ ...OPEN, status: 'failed', session: { ...OPEN.session, status: 'booked' } }] } });
+    await open(OPEN_ID);
+    expect(screen.getByRole('heading', { level: 2, name: 'Session' })).toBeInTheDocument();
+    expect(screen.queryByText(/cancelled/i)).not.toBeInTheDocument();
+  });
+
   test('in progress: the method named in the hero and the amount block, the timeline, Paid on', async () => {
     api.getRefunds.mockResolvedValue({ data: { refunds: [DONE, OPEN] } });
     await open(OPEN_ID);
