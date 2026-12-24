@@ -25,7 +25,7 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
   const her = WHO[info.project.name];
   const { windows, trouble } = await visit(page);
   const sheet = dialog(page);
-  const scan = async (name, scope) => { await quiet(page); await scanScreen(page, name, scope); };
+  const scan = async (name, scope) => { await quiet(page); await scanScreen(page, `${name} · ${info.project.name}`, scope); };
   const inSheet = { include: '[role="dialog"]' };
 
   await test.step('booking asks for her number; the code signs her in', async () => {
