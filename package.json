@@ -25,6 +25,7 @@
     "live:accept": "node e2e/seo/live-accept.mjs",
     "conversions": "playwright test -c playwright.conversions.config.mjs",
     "google-direct": "playwright test -c playwright.google-direct.config.mjs",
+    "kept-pages": "playwright test -c playwright.kept-pages.config.mjs",
     "check:image": "node scripts/image-check/check.mjs",
     "urls:guard": "playwright test -c playwright.old-addresses.config.mjs",
     "boardui": "node scripts/boardui.mjs"

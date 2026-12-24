@@ -14,6 +14,9 @@
 //
 // E2E_REUSE_BUILD=1 skips the build when the folder already holds one (for
 // iterating on a spec; a normal run always builds, so it tests what is checked out).
+//
+// E2E_AGE_PAGES=1 makes every built page older than its `revalidate`, so that the first visitor
+// of each one makes Next draw it anew (playwright.kept-pages.config.mjs).
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -64,6 +67,14 @@ if (!reuse) {
 if (code !== 0) {
   process.stderr.write(`[serve] next build failed (exit ${code})\n`);
   process.exit(code);
+}
+
+if (process.env.E2E_AGE_PAGES === '1') {
+  const pages = path.join(root, distDir, 'server/app');
+  const then = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  for (const f of fs.readdirSync(pages, { recursive: true })) {
+    if (/\.(html|rsc|meta|body)$/.test(f)) fs.utimesSync(path.join(pages, f), then, then);
+  }
 }
 
 const server = spawn(process.execPath, [NEXT, 'start', '--port', port], { cwd: root, stdio: 'inherit', env: process.env });
