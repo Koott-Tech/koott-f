@@ -11,6 +11,9 @@ export const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 /** "₹1,200" — rounded to the rupee first. */
 export const inrRounded = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 
+/** "1 payment", "1,200 payments". */
+export const countOf = (n, one) => `${Number(n || 0).toLocaleString('en-IN')} ${one}${Number(n) === 1 ? '' : 's'}`;
+
 /** "₹1,200" in the given currency, no decimals; '' when not a number. */
 export const money = (n, currency = 'INR') => {
   const v = Number(n);

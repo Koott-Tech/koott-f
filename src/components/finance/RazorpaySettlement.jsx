@@ -16,7 +16,7 @@ import { financeApi, cachedRequest } from '@/lib/api/staff';
 import LoadError from './LoadError';
 import { CARD, FIELD, LABEL, TABLE, TEXTAREA, TableScroll } from './financeUi';
 import { StatCard } from '@/components/admin/kit';
-import { inrRounded as inr } from '@/lib/format';
+import { countOf, inrRounded as inr } from '@/lib/format';
 
 
 const inr2 = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -40,11 +40,15 @@ export default function RazorpaySettlementPanel({ compact = false, onSaved, refr
   }, []);
   useEffect(() => { load(refreshKey > 0); }, [load, refreshKey]);
 
+  // Payments from before the new system, whose payout nobody noted: in no sum, so said beside it.
+  const old = summary?.from_old_system;
   const tiles = [
     ['Collected via Razorpay', summary?.collected_via_razorpay, 'All successful Razorpay payments'],
     ['Settled to our bank', summary?.settled_received, `Gross settled ${inr(summary?.settled_gross)}`],
     ['Razorpay fees (expenses)', summary?.fees_recorded, 'Collected − received, per settlement'],
-    ['Still with Razorpay', summary?.still_with_razorpay, 'Not yet paid out to us'],
+    ['Still with Razorpay', summary?.still_with_razorpay, old
+      ? `Not yet paid out to us. ${inr(old.amount)} from ${countOf(old.count, 'payment')} of the old system ${old.count === 1 ? 'is' : 'are'} not in this sum. ${old.count === 1 ? 'Its' : 'Their'} payout was not noted there.`
+      : 'Not yet paid out to us'],
   ];
 
   return (

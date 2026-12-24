@@ -26,6 +26,7 @@ const STATUS = {
   deposited: ['Paid', PILL.green],
   over: ['Paid (more than deducted)', PILL.green],
   none: ['No TDS', PILL.gray],
+  old: ['Old system, please check', PILL.gray],
   future: ['—', 'bg-background-secondary-default text-text-tertiary'],
 };
 
@@ -80,6 +81,11 @@ export default function FinanceTdsPage() {
         {d && (
           <>
             {d.overdue_count > 0 && <Notice tone="red">{d.overdue_count} month{d.overdue_count > 1 ? 's are' : ' is'} overdue. Late TDS payments attract interest, so pay and record them soon.</Notice>}
+            {d.from_old_system?.open > 0 && (
+              <Notice>
+                {inr(d.from_old_system.open, { dash: false })} of TDS was deducted in the old system, which did not note what was paid to the government. Check it once. Record a payment for the month where it was paid.
+              </Notice>
+            )}
             <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
               {[
                 ['TDS deducted', d.totals.tds, `${d.label} · on ${inr(d.totals.gross, { dash: false })} of payouts`],
@@ -110,7 +116,7 @@ export default function FinanceTdsPage() {
                         <td className="text-right tabular-nums">{inr(m.tds)}</td>
                         <td className="text-right tabular-nums">{inr(m.deposited)}</td>
                         <td className={`px-4 py-2 text-right tabular-nums ${m.outstanding> 0 ? 'font-semibold text-text-destructive' : ''}`}>{inr(m.outstanding)}</td>
-                        <td className="whitespace-nowrap text-text-secondary">{m.status === 'future' || m.status === 'none' ? '—' : fmtDate(m.due)}</td>
+                        <td className="whitespace-nowrap text-text-secondary">{['future', 'none', 'old'].includes(m.status) ? '—' : fmtDate(m.due)}</td>
                         <td><span className={`inline-flex rounded-full px-2 py-0.5 text-caption-1-regular font-medium whitespace-nowrap ${cls}`}>{label}</span></td>
                         <td className="text-right whitespace-nowrap">
                           {d.deposits_ready && m.status !== 'future' && (m.tds > 0 || m.deposited > 0) && (

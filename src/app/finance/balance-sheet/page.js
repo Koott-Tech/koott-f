@@ -16,6 +16,7 @@ import { Button } from '@/components/board/base/buttons/button';
 import { financeApi } from '@/lib/api/staff';
 import { useAuth } from '@/contexts/AuthContext';
 import { inr, todayIST, fmtDate, fyOf, Row, SectionTitle, Notice } from '@/components/finance/statementUi';
+import { countOf } from '@/lib/format';
 import LoadError from '@/components/finance/LoadError';
 import { useFinanceLoad } from '@/components/finance/useFinanceLoad';
 import { CARD, FIELD, FinancePage, LABEL, PageSpinner, TABLE, TableScroll } from '@/components/finance/financeUi';
@@ -45,6 +46,11 @@ export default function BalanceSheetPage() {
 
   const fyEnd = fyOf(todayIST()).start;
   const t = data?.totals;
+  const old = data?.not_tracked;
+  const notTracked = [
+    old?.razorpay?.amount > 0 && `${inr(old.razorpay.amount)} from ${countOf(old.razorpay.count, 'Razorpay payment')}`,
+    old?.tds?.amount > 0 && `${inr(old.tds.amount)} of TDS from ${countOf(old.tds.payouts, 'payout')}`,
+  ].filter(Boolean);
   const lines = (list) => list.map((x, i) => (
     <Row key={`${x.name}-${i}`} label={x.name} value={x.amount} indent={2}
       note={x.computed ? (x.detail ? `Worked out by the system · ${x.detail}` : 'Worked out by the system') : `Entered · balance on ${fmtDate(x.as_of)}`} />
@@ -114,6 +120,11 @@ export default function BalanceSheetPage() {
                 </tbody>
               </table>
               </TableScroll>
+              {notTracked.length > 0 && (
+                <p className="mt-3 text-caption-1-regular text-text-secondary">
+                  Not in this sheet: {notTracked.join(' and ')} of the old system, which did not note what was paid out.
+                </p>
+              )}
               {data.fixed_assets.length > 0 && (
                 <div className="mt-6">
                   <div className="text-caption-1-regular font-semibold uppercase tracking-wide text-accent-700 mb-1">Fixed assets schedule</div>
