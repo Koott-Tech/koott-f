@@ -1000,10 +1000,12 @@ export const adminApi = {
   // Book the next session of a client's package.
   // package_group_id = the purchase the clicked session belongs to, so the new session
   // joins THAT purchase (a client can have two purchases of the same plan).
-  async bookPackageNextSession({ client_id, package_id, package_group_id, scheduled_date, scheduled_time, duration_minutes }) {
+  // A package sold without a plan has no package_id: session_id is one of its sessions, and
+  // separate_package answers koott-b's PACKAGE_MAYBE_SPLIT.
+  async bookPackageNextSession({ client_id, package_id, package_group_id, session_id, separate_package, scheduled_date, scheduled_time, duration_minutes }: any) {
     return apiRequest('/admin/bookings/book-package-next-session', {
       method: 'POST',
-      body: JSON.stringify({ client_id, package_id, package_group_id, scheduled_date, scheduled_time, duration_minutes }),
+      body: JSON.stringify({ client_id, package_id, package_group_id, session_id, separate_package, scheduled_date, scheduled_time, duration_minutes }),
     });
   },
 

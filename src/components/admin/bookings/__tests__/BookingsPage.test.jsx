@@ -193,3 +193,19 @@ test('the packages view lists packages with sessions left', async () => {
   expect(mockApi.getPackagesWithRemaining).toHaveBeenCalledTimes(1);
   expect(mockApi.getAllSessions).not.toHaveBeenCalled();
 });
+
+test('the packages view: each package without a plan is a line with its own Book next', async () => {
+  const line = (n, more) => ({
+    client_id: 'c1', psychologist_id: 'p1', package_id: null, package_group_id: null, session_id: `s${n}`, client: { id: 'c1', first_name: 'Asha', last_name: 'Menon' },
+    psychologist: { id: 'p1', first_name: 'Ravi', last_name: 'Rao' }, upcoming_sessions: [],
+    package: { id: null, name: 'Package (7 sessions)', package_type: 'grouped', total_sessions: 7, completed_sessions: n, remaining_sessions: 7 - n, can_book_next: true, source: 'grouped' }, ...more,
+  });
+  mockApi.getPackagesWithRemaining.mockResolvedValue({ success: true, data: { packages: [line(1), line(2), line(3, { session_id: undefined, package_group_id: 'g3' })] } });
+  go('/admin/bookings?view=packages');
+  render(<BookingsPage />);
+  expect(await screen.findByText('1/7 completed · 6 left')).toBeInTheDocument();
+  expect(screen.getByText('2/7 completed · 5 left')).toBeInTheDocument();
+  // The third is from a koott-b that does not name a session yet.
+  expect(screen.getAllByRole('button', { name: /Book next session/ })).toHaveLength(2);
+  expect(screen.getAllByText('Book from the client’s package')).toHaveLength(1);
+});

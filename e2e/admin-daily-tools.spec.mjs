@@ -4,7 +4,7 @@
 // support/mockBackend.mjs. Everyone is made up.
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { mockBackend, signIn, ymd } from './support/mockBackend.mjs';
+import { CLIENT, MAYBE_SPLIT, THERAPIST, mockBackend, signIn, ymd } from './support/mockBackend.mjs';
 import { openAs } from './support/smoke.mjs';
 import { RECEIPTS } from './support/staffDailyData.mjs';
 
@@ -164,6 +164,40 @@ test('a date that has passed: Reschedule, and Book next with 80 minutes', async 
   const [booked] = api.find('POST', '/admin/bookings/book-package-next-session');
   expect(booked.body).toMatchObject({ duration_minutes: 80, scheduled_date: ymd(yesterday), scheduled_time: '15:35:00' });
 });
+
+for (const width of [1280, 390]) {
+  test(`Book next for a package without a plan, which may lie in pieces, at ${width}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 860 });
+    const api = await mockBackend(page);
+    api.state.packages = [{
+      client_id: CLIENT.id, psychologist_id: THERAPIST.id, package_id: null, package_group_id: null, session_id: 's-first', maybe_split: true,
+      client: CLIENT, psychologist: THERAPIST, session_minutes: 50, upcoming_sessions: [],
+      package: { id: null, name: 'Package (7 sessions)', package_type: 'grouped', session_count: 7, total_sessions: 7, completed_sessions: 1, remaining_sessions: 6, can_book_next: true, source: 'grouped' },
+    }];
+    api.state.otherSessions = [
+      { session_id: 's-old-1', scheduled_date: '2026-11-12', scheduled_time: '16:00:00', status: 'completed' },
+      { session_id: 's-old-2', scheduled_date: '2026-11-19', scheduled_time: '16:00:00', status: 'cancelled' },
+    ];
+    await signIn(page, 'operations');
+    await page.addInitScript((v) => localStorage.setItem('koott.admin.whatsNew.intro', v), WHATS_NEW_VERSION);
+    await page.goto('/operations/bookings?view=packages');
+    await page.getByRole('button', { name: /Book next session/ }).click();
+    const next = page.getByRole('dialog', { name: 'Book next session' });
+    await expect(next.getByText('Package: 1/7 done, 6 left')).toBeVisible();
+    await pickYesterday(page, next, 'Date');
+    await typeTime(page, next);
+    await next.getByRole('button', { name: 'Book next session' }).click();
+    await expect(next.getByRole('alert')).toHaveText(MAYBE_SPLIT);
+    await expect(next.getByText('12 Nov 2026, 4:00 PM · Completed')).toBeVisible();
+    await testInfo.attach('asked', { body: await page.screenshot({ path: testInfo.outputPath('asked.png') }), contentType: 'image/png' });
+    await press(next.getByText('This is a package of its own'));
+    await next.getByRole('button', { name: 'Book next session' }).click();
+    await expect(next).toBeHidden();
+    const sent = api.find('POST', '/admin/bookings/book-package-next-session').map((r) => r.body);
+    const same = { session_id: 's-first', scheduled_date: ymd(yesterday), scheduled_time: '15:35:00' };
+    expect(sent).toEqual([same, { ...same, separate_package: true }]);
+  });
+}
 
 test('a salary certificate with three extra earnings', async ({ browser }, testInfo) => {
   const tab = await openAs(browser, testInfo, 'finance');

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Checkbox } from '@/components/board/base/checkbox/checkbox';
 import { SegmentedControl, SegmentedControlItem } from '@/components/board/base/segmented-control/segmented-control';
 import { toast } from '@/components/board/base/toast/toast';
 import { Label } from '@/components/board/base/input/label';
@@ -8,36 +9,45 @@ import { FormDrawer } from '@/components/admin/kit';
 import { adminApi } from '@/lib/api/staff';
 import { staffLength } from '@/lib/sessionLengths';
 import { loadBooking } from '../BookingDrawer';
+import { formatDate, formatTime, statusChip } from '../bookingFormat';
 import { clearFreeTimesCache } from './FreeTimes';
 import StaffTime from './StaffTime';
 import { DateField, SummaryCard, TimeSelects } from './fields';
 import { MINUTES_5, bookNextDuration, lengthToSend, longDate, one, personName, time12, withSeconds } from './formUtils';
 
+const MAYBE_SPLIT = 'PACKAGE_MAYBE_SPLIT';
 const DURATIONS = [30, 45, 50, 60, 80, 90];
 
-/** Who and which package a book-next form is for (a booking or a packages-view row). */
-export function bookNextTarget(session) {
+/**
+ * Who and which package a book-next form is for (a booking, or with `ofPackage` a packages-view
+ * row). A package that staff sold without a plan has no packageId: `sessionId`, one of its
+ * sessions, names it.
+ */
+export function bookNextTarget(session, ofPackage = false) {
   const pkg = session?.package || {};
-  const total = pkg.total_sessions ?? pkg.session_count ?? 0;
+  const total = pkg.total_sessions ?? pkg.session_count ?? session?.session_count ?? 0;
   const completed = pkg.completed_sessions ?? 0;
   const rawType = (pkg.package_type || 'Package').replace(/_\d+$/, '') || 'Package';
-  const typeLabel = (rawType === 'multi_session' || rawType === 'multisession' ? 'Package' : rawType).replace(/^\w/, (c) => c.toUpperCase());
+  const typeLabel = (['multi_session', 'multisession', 'grouped'].includes(rawType) ? 'Package' : rawType).replace(/^\w/, (c) => c.toUpperCase());
   const client = one(session?.client);
   const therapist = one(session?.psychologist);
   return {
     clientId: session?.client_id ?? client?.id ?? null,
     packageId: session?.package_id ?? pkg.id ?? null,
     packageGroupId: session?.package_group_id || null,
+    sessionId: (ofPackage ? session?.session_id : session?.id) ?? null,
     psychologistId: session?.psychologist_id ?? therapist?.id ?? null,
     clientName: client ? personName(client) || client.child_name || '—' : session?.client_full_name || '—',
     therapistName: therapist ? personName(therapist) || '—' : session?.therapist_name || '—',
     packageType: pkg.package_type,
-    progress: `${typeLabel}: ${completed}/${total} done, ${pkg.remaining_sessions ?? Math.max(total - completed, 0)} left`,
+    progress: session?.package || !total
+      ? `${typeLabel}: ${completed}/${total} done, ${pkg.remaining_sessions ?? Math.max(total - completed, 0)} left`
+      : `${total} sessions${session.package_session_number ? `, this is number ${session.package_session_number}` : ''}`,
   };
 }
 
 // '' for the length: the package's own, whichever it turns out to be.
-const EMPTY = { date: '', time: '', duration: '' };
+const EMPTY = { date: '', time: '', duration: '', separate: false };
 
 /**
  * A session with the length of the next one of its package (koott-b's `next_session_minutes`,
@@ -62,13 +72,36 @@ function useNextLength(isOpen, booking, ofPackage) {
 }
 
 /**
+ * koott-b's question before it books from an old session that says nothing about its package: the
+ * client has more such sessions (`others`), and they may be one package or several.
+ */
+function SeparatePackage({ others, isSelected, onChange }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {others.length ? (
+        <div className="flex flex-col gap-1">
+          <Label>The other sessions</Label>
+          <ul className="flex flex-col gap-0.5 text-body-regular text-text-primary">
+            {others.map((s) => (
+              <li key={s.session_id}>{formatDate(s.scheduled_date)}, {formatTime(s.scheduled_time)} · {statusChip(s).label}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <Checkbox isSelected={isSelected} onChange={onChange}>This is a package of its own</Checkbox>
+    </div>
+  );
+}
+
+/**
  * Book the next session of a package (was AdminBookNextPackageSessionModal):
  * same client and therapist; a date, a time from the therapist's free times
  * (or a custom one) and the length. `booking` is a session of the package, or with
  * `ofPackage` a row of the packages view: they say different things about the length.
  */
 export default function BookNextForm({ isOpen, booking, ofPackage = false, onClose, actions }) {
-  const target = bookNextTarget(booking);
+  const target = bookNextTarget(booking, ofPackage);
+  const [asked, setAsked] = useState({ of: null, others: [] });
   const { row, reading } = useNextLength(isOpen, booking, ofPackage);
   const starting = bookNextDuration(row, ofPackage);
   const lengthOf = (values) => values.duration || String(starting);
@@ -85,15 +118,19 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
         time: v.time ? null : 'Pick a time.',
       })}
       onSubmit={async (values) => {
-        if (!target.clientId || !target.packageId) throw new Error('This booking has no client or package to book from.');
+        if (!target.packageId && !target.sessionId) throw new Error('This booking has no client or package to book from.');
         const res = await adminApi.bookPackageNextSession({
-          client_id: target.clientId,
-          package_id: target.packageId,
-          package_group_id: target.packageGroupId,
+          ...(target.packageId
+            ? { client_id: target.clientId, package_id: target.packageId, package_group_id: target.packageGroupId }
+            : { session_id: target.sessionId, separate_package: values.separate || undefined }),
           scheduled_date: values.date,
           scheduled_time: withSeconds(values.time),
           duration_minutes: lengthToSend(booking, lengthOf(values), starting),
-        }).catch((error) => { actions.refused?.(booking, error); throw error; });
+        }).catch((error) => {
+          if (error?.code === MAYBE_SPLIT) setAsked({ of: target.sessionId, others: error.body?.other_sessions ?? [] });
+          actions.refused?.(booking, error);
+          throw error;
+        });
         if (res && res.success === false) throw new Error(res.message || res.error || 'Couldn’t book the session.');
         return res;
       }}
@@ -118,6 +155,9 @@ export default function BookNextForm({ isOpen, booking, ofPackage = false, onClo
                 ['Package', target.progress],
               ]}
             />
+            {asked.of === target.sessionId && (form.error?.code === MAYBE_SPLIT || form.values.separate) ? (
+              <SeparatePackage others={asked.others} isSelected={form.values.separate} onChange={(on) => form.setValue('separate', on)} />
+            ) : null}
             <DateField
               label="Date"
               isRequired

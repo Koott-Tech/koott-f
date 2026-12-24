@@ -134,6 +134,16 @@ test('book next: from a booking or a packages-view row', () => {
   expect(t.progress).toBe('Package: 2/6 done, 4 left');
 });
 
+test('book next, a package sold without a plan: one of its sessions names it', () => {
+  const booking = { id: 's1', client_id: 'c1', package_id: null, session_type: 'package', session_count: 7, package_session_number: 1 };
+  expect(bookNextTarget(booking)).toMatchObject({ packageId: null, sessionId: 's1', progress: '7 sessions, this is number 1' });
+  expect(bookNextTarget({ ...booking, package_session_number: null }).progress).toBe('7 sessions');
+  const row = { id: 'pkg-c1-s2', client_id: 'c1', package_id: null, session_id: 's2', package: { id: null, package_type: 'grouped', total_sessions: 7, completed_sessions: 1, remaining_sessions: 5 } };
+  expect(bookNextTarget(row, true)).toMatchObject({ packageId: null, sessionId: 's2', progress: 'Package: 1/7 done, 5 left' });
+  // A koott-b that does not name the session yet: the line's own id is no session.
+  expect(bookNextTarget({ ...row, session_id: undefined }, true).sessionId).toBeNull();
+});
+
 describe('new booking / add record', () => {
   const base = {
     ...manualInitialValues('2026-12-07'),

@@ -59,8 +59,11 @@ async function fetchSessions({ page, limit, params }) {
   return readPage(res, 'sessions');
 }
 
+// Each purchase is a line of its own: one without a plan by its session.
 const packageRowId = (pkg) =>
-  `pkg-${pkg.client_id}-${pkg.package_id || pkg.package_group_id || pkg.psychologist_id}`;
+  `pkg-${pkg.client_id}-${pkg.package_id || pkg.session_id || pkg.package_group_id || pkg.psychologist_id}`;
+
+const canBookNextOf = (pkg) => pkg.package?.can_book_next === true && Boolean(pkg.package_id || pkg.session_id);
 
 /** Packages with sessions left: one request, the whole list (not paged by the server). */
 async function fetchPackages({ page }) {
@@ -198,7 +201,7 @@ function packageColumns() {
       id: 'next',
       className: 'w-44',
       format: (pkg, row) =>
-        pkg?.can_book_next === true && row.package_id ? null : pkg?.source === 'grouped' ? (
+        canBookNextOf(row) ? null : pkg?.source === 'grouped' ? (
           <span className="text-caption-1-regular text-text-secondary">Book from the client’s package</span>
         ) : (
           <span className="text-text-tertiary">—</span>
@@ -427,7 +430,7 @@ export default function BookingsPage() {
                 primaryAction={
                   isPackages
                     ? (pkg) =>
-                        pkg.package?.can_book_next === true && pkg.package_id
+                        canBookNextOf(pkg)
                           ? { label: 'Book next session', onAction: () => actions.bookNextOfPackage(pkg) }
                           : null
                     : actions.primaryFor

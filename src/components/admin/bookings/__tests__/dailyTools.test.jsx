@@ -110,6 +110,85 @@ test('Book next: 80 picked is the length sent; nothing picked is the package’s
   expect(writes()[1].body.duration_minutes).toBeUndefined();
 });
 
+describe('Book next for a package sold without a plan', () => {
+  const PATH = '/admin/bookings/book-package-next-session';
+  const alone = (more) => booking({ session_type: 'package', session_count: 7, package_session_number: 1, session_minutes: 50, next_session_minutes: 50, ...more });
+  const send = async (n) => { press('Book next session'); await waitFor(() => expect(writes()).toHaveLength(n)); };
+  const fill = async () => { type('Date', '2099-01-05'); fireEvent.click(await screen.findByRole('button', { name: '10:00 AM' })); };
+  const others = [{ session_id: 'd-old', scheduled_date: '2026-11-12', scheduled_time: '16:00:00', status: 'completed' }];
+  const box = () => screen.queryByRole('checkbox', { name: 'This is a package of its own' });
+
+  test('the session is sent, and no package', async () => {
+    const b = alone();
+    show(BookNextForm, b);
+    expect(screen.getByText('7 sessions, this is number 1')).toBeInTheDocument();
+    await fill();
+    await send(1);
+    expect(writes()[0]).toMatchObject({ path: PATH, body: { session_id: b.id, scheduled_date: '2099-01-05', scheduled_time: '10:00:00' } });
+    for (const absent of ['package_id', 'client_id', 'package_group_id', 'separate_package']) expect(writes()[0].body).not.toHaveProperty(absent);
+    await waitFor(() => expect(actions.bookedNext).toHaveBeenCalled());
+  });
+
+  test('a session that has a plan is sent as before', async () => {
+    show(BookNextForm, inPackage());
+    await fill();
+    await send(1);
+    expect(writes()[0].body).toMatchObject({ client_id: 'c-1', package_id: 'k-1', package_group_id: null });
+    expect(writes()[0].body).not.toHaveProperty('session_id');
+  });
+
+  test('maybe one package in pieces: asked with the dates, and booked only once staff confirm it', async () => {
+    refusal = { path: PATH, status: 409, code: 'PACKAGE_MAYBE_SPLIT', message: 'Please check what the client bought.', other_sessions: others };
+    show(BookNextForm, alone());
+    await fill();
+    expect(box()).toBeNull();
+    await send(1);
+    expect(await screen.findByText('Please check what the client bought.')).toBeInTheDocument();
+    expect(screen.getByText('12 Nov 2026, 4:00 PM · Completed')).toBeInTheDocument();
+    expect(actions.bookedNext).not.toHaveBeenCalled();
+    expect(box()).not.toBeChecked();
+    fireEvent.click(box());
+    await send(2);
+    expect(writes()[1].body).toMatchObject({ separate_package: true, scheduled_time: '10:00:00' });
+    await waitFor(() => expect(actions.bookedNext).toHaveBeenCalledTimes(1));
+  });
+
+  test('sent again without the tick, it is asked again; another refusal keeps the tick', async () => {
+    const question = { path: PATH, status: 409, code: 'PACKAGE_MAYBE_SPLIT', message: 'Please check.', other_sessions: others };
+    refusal = question;
+    show(BookNextForm, alone());
+    await fill();
+    await send(1);
+    await waitFor(() => expect(box()).not.toBeNull());
+    refusal = question;
+    await send(2);
+    expect(writes()[1].body).not.toHaveProperty('separate_package');
+    await waitFor(() => expect(box()).not.toBeNull());
+    fireEvent.click(box());
+    refusal = { path: PATH, status: 409, code: 'SLOT_TAKEN', message: 'This time is taken.' };
+    await send(3);
+    expect(await screen.findByText('This time is taken.')).toBeInTheDocument();
+    expect(box()).toBeChecked();
+  });
+
+  test('the answer for one session is not carried to the next', async () => {
+    refusal = { path: PATH, status: 409, code: 'PACKAGE_MAYBE_SPLIT', message: 'Please check.', other_sessions: others };
+    const form = (b, isOpen) => <BookNextForm isOpen={isOpen} booking={b} onClose={jest.fn()} actions={actions} />;
+    const { rerender } = render(form(alone(), true));
+    await fill();
+    await send(1);
+    await waitFor(() => expect(box()).not.toBeNull());
+    fireEvent.click(box());
+    rerender(form(null, false));
+    rerender(form(alone(), true));
+    await waitFor(() => expect(screen.getByLabelText('Date')).toHaveValue(''));
+    expect(box()).toBeNull();
+    await fill();
+    await send(2);
+    expect(writes()[1].body).not.toHaveProperty('separate_package');
+  });
+});
+
 describe('a date that has passed', () => {
   test('a start before now has passed, in India’s time; a day before today whatever its time', () => {
     const now = Date.parse('2026-12-23T20:00:00Z'); // 24 December, 1:30 am in India

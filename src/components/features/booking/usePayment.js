@@ -350,7 +350,7 @@ export function usePayment({
       if (e?.code === NO_LONGER_CODE && e.message) { onRefused({ text: e.message, paid: true }); return; }
       const msg = e?.message || 'We could not book this session. Please try again.';
       // About the package, not the time: another time would be refused too.
-      const aboutPackage = e?.code === 'PACKAGE_REFUNDED' || e?.code === 'NO_PLACE';
+      const aboutPackage = ['PACKAGE_REFUNDED', 'NO_PLACE', 'PACKAGE_NEEDS_TEAM'].includes(e?.code);
       if (!aboutPackage && (isTakenAnswer(e) || /just booked|not available|no longer available/i.test(msg))) onSlotTaken(slot);
       else setPayErr(msg);
     } finally {

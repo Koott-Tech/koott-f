@@ -137,7 +137,7 @@ test('the next session of a package: a time that is not checked yet is not booke
 });
 
 // Whatever koott-b's words are, another time would not help: nobody is sent back to pick one.
-test.each(['PACKAGE_REFUNDED', 'NO_PLACE'])('a package that takes no more sessions (%s): koott-b’s words, and the time stays', async (code) => {
+test.each(['PACKAGE_REFUNDED', 'NO_PLACE', 'PACKAGE_NEEDS_TEAM'])('a package that takes no more sessions (%s): koott-b’s words, and the time stays', async (code) => {
   clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: [{ id: 'cp-1', psychologist_id: 't-1', total_sessions: 3, remaining_sessions_for_booking: 2, package: { ...PLAN, session_count: 3 } }] } });
   const message = 'This package is no longer available.';
   for (const reply of [() => Promise.reject(new ApiError(message, { status: 409, code })), () => Promise.resolve({ success: false, message, code })]) {

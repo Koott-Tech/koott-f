@@ -57,6 +57,8 @@ export async function signIn(target, role = 'admin') {
 }
 
 export const THERAPIST = { id: 'p1', first_name: 'Ravi', last_name: 'Rao', email: 'ravi@e2e.test', individual_session_price: 1500 };
+/** koott-b's sentence for PACKAGE_MAYBE_SPLIT (adminController.bookPackageNextSession). */
+export const MAYBE_SPLIT = 'This client has more sessions of a package of this size with this therapist, and nothing says whether they are one package or several. Please check what the client bought. If this session is a package of its own, confirm that and book again. If they belong together, have them joined first.';
 export const CLIENT = { id: 'c1', first_name: 'Asha', last_name: 'Menon', phone_number: '+919999999999', user: { email: 'asha@e2e.test' } };
 const CLIENT_USER = { id: 'u-c1', role: 'client', email: 'asha@e2e.test', profile: { id: 'c1', first_name: 'Asha', last_name: 'Menon' } };
 
@@ -176,7 +178,11 @@ export async function mockBackend(page, { today = new Date() } = {}) {
       state.sessions.push(s);
       return json(201, { success: true, data: { session: s } });
     }
+    if (method === 'GET' && path === '/admin/bookings/packages-with-remaining') return ok({ packages: state.packages ?? [] });
     if (method === 'POST' && path === '/admin/bookings/book-package-next-session') {
+      if (state.otherSessions && body.separate_package !== true) {
+        return json(409, { success: false, code: 'PACKAGE_MAYBE_SPLIT', message: MAYBE_SPLIT, other_sessions: state.otherSessions });
+      }
       return json(201, { success: true, data: { session: { id: 's-next' } } });
     }
     if ((m = path.match(/^\/admin\/sessions\/([^/]+)$/))) {
