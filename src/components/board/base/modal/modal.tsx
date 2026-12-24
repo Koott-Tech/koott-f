@@ -7,6 +7,7 @@ import {
   useContext,
   useId,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import type { ComponentType, ReactElement, ReactNode } from "react";
@@ -27,6 +28,7 @@ import { SpinnerGlyph } from "@/components/board/base/spinner/spinner";
 import { useDirection } from "@/components/board/foundations/direction/direction";
 import { ScrollFade, useScrollFade } from "@/components/board/foundations/scroll-fade/scroll-fade";
 import { cx, sortCx } from "@/lib/board/cx";
+import { LAYER, isOwnOutside } from "@/lib/pressOutside";
 
 /**
  * Modal — a centred dialog over a dimmed page, built on React Aria's
@@ -166,11 +168,19 @@ export function Modal({
   ...props
 }: ModalProps) {
   const direction = useDirection();
+  const panel = useRef<HTMLDivElement>(null);
 
   return (
-    <AriaModalOverlay {...props} dir={direction} isDismissable={isDismissable} className={cx(styles.overlay, overlayClassName)}>
+    <AriaModalOverlay
+      shouldCloseOnInteractOutside={(el) => isOwnOutside(el, panel.current)}
+      {...props}
+      {...LAYER}
+      dir={direction}
+      isDismissable={isDismissable}
+      className={cx(styles.overlay, overlayClassName)}
+    >
       <div aria-hidden className={styles.backdrop} />
-      <AriaModal className={cx(styles.modal, styles.size[size])}>
+      <AriaModal ref={panel} className={cx(styles.modal, styles.size[size])}>
         <ModalDialog role={role} aria-label={ariaLabel} className={className}>
           {children}
         </ModalDialog>

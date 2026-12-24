@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import type { ReactNode } from "react";
 import { Modal as AriaModal, ModalOverlay as AriaModalOverlay } from "react-aria-components";
 import type { DialogRenderProps, ModalOverlayProps } from "react-aria-components";
@@ -12,6 +13,7 @@ import {
 } from "@/components/board/base/modal/modal";
 import { useDirection } from "@/components/board/foundations/direction/direction";
 import { cx, sortCx } from "@/lib/board/cx";
+import { LAYER, isOwnOutside } from "@/lib/pressOutside";
 
 /**
  * Drawer — a panel that slides in from an edge of the screen over a dimmed
@@ -124,16 +126,19 @@ export function Drawer({
   const direction = useDirection();
   const edge = styles.placement[placement];
   const side = placement === "start" || placement === "end";
+  const panel = useRef<HTMLDivElement>(null);
 
   return (
     <AriaModalOverlay
+      shouldCloseOnInteractOutside={(el) => isOwnOutside(el, panel.current)}
       {...props}
+      {...LAYER}
       dir={direction}
       isDismissable={isDismissable}
       className={cx(styles.overlay, edge.overlay, overlayClassName)}
     >
       <div aria-hidden className={styles.backdrop} />
-      <AriaModal className={cx(styles.modal, edge.modal, side && styles.size[size])}>
+      <AriaModal ref={panel} className={cx(styles.modal, edge.modal, side && styles.size[size])}>
         <ModalDialog aria-label={ariaLabel} className={cx(styles.dialog, className)}>
           {children}
         </ModalDialog>

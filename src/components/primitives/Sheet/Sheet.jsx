@@ -11,6 +11,7 @@ import {
   OverlayTriggerStateContext,
 } from 'react-aria-components';
 import { useOverlayHold } from '@/lib/openOverlays';
+import { LAYER, isOwnOutside } from '@/lib/pressOutside';
 import { KB_FILL_ATTR } from '@/lib/useKeyboardInset';
 import { IconButton } from '../IconButton';
 import { sheetManager } from './sheetManager';
@@ -96,6 +97,8 @@ export function SheetSurface({
         if (!open) onClose();
       }}
       isDismissable
+      {...LAYER}
+      shouldCloseOnInteractOutside={(el) => isOwnOutside(el, panel.current)}
       className={clsx(styles.veil, isMenu && styles.menuVeil)}
     >
       <Modal
