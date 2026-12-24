@@ -12,6 +12,13 @@
  *
  *   KOOTT_B=<folder>           koott-b's checkout, if it is not beside this one
  *
+ * One stack on this Mac: every checkout of this repository starts the same project, with the same
+ * containers and data. A start from another checkout replaces the images and goes on with the data;
+ * only the settings (deploy/local-stack/.env) are each checkout's own. The made-up admin's password
+ * is set from them on every start. `remove` from any checkout removes the stack for all of them.
+ *
+ * The shell's variables do not count: only deploy/local-stack/.env does (KOOTT_B excepted).
+ *
  * It needs Docker, openssl, git and koott-b's checkout; no npm install in either.
  *
  * A build is made from the files as they are and marked with the commit; when files were changed
@@ -24,7 +31,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { newSettings, readSettings } from './settings.mjs';
+import { newSettings, readSettings, withoutSettings } from './settings.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.resolve(HERE, '../..');
@@ -37,11 +44,13 @@ const [KEY, CERT] = ['tls-key.pem', 'tls-cert.pem'].map((f) => path.join(HERE, f
 const GB_NEEDED = 12; // both images, the layers they are built from, and room to spare
 
 const say = (line) => process.stdout.write(`${line}\n`);
-const stop = (why) => { process.stderr.write(`${why}\n`); process.exit(1); };
+const stop = (why) => { process.stderr.write(`${why}\n`); deleteReplaced(); process.exit(1); };
+// Compose prefers the shell's variables to the settings file; the stack's own must win.
+const SHELL = withoutSettings(process.env, fs.readFileSync(EXAMPLE, 'utf8'));
 
 function run(command, args, { quiet = false, input } = {}) {
   const out = quiet ? 'pipe' : 'inherit';
-  const r = spawnSync(command, args, { cwd: HERE, input, encoding: 'utf8', maxBuffer: 1e8, env: { ...process.env, KOOTT_B }, stdio: [input ? 'pipe' : 'ignore', out, out] });
+  const r = spawnSync(command, args, { cwd: HERE, input, encoding: 'utf8', maxBuffer: 1e8, env: { ...SHELL, KOOTT_B }, stdio: [input ? 'pipe' : 'ignore', out, out] });
   return { ok: r.status === 0, out: `${r.stdout || ''}`.trim(), said: `${r.stderr || ''}${r.error?.message || ''}`.trim() };
 }
 function must(what, command, args, opts) {
@@ -53,10 +62,16 @@ function must(what, command, args, opts) {
 const composeArgs = () => ['compose', '--project-name', PROJECT, '--project-directory', HERE, '-f', path.join(HERE, 'compose.yaml'), '--env-file', fs.existsSync(ENV) ? ENV : EXAMPLE];
 const compose = (what, args, opts) => must(what, 'docker', [...composeArgs(), ...args], opts);
 
-const free = (port) => new Promise((resolve) => {
-  const s = net.createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true)));
-  s.listen(Number(port), '127.0.0.1');
+/** Whether anybody answers on the port: also a server that listens on all addresses, IPv4 or IPv6, beside which 127.0.0.1 could still be bound. */
+const answers = (port, host) => new Promise((resolve) => {
+  const c = net.connect({ port, host, timeout: 2000 }).once('error', () => resolve(false));
+  for (const e of ['connect', 'timeout']) c.once(e, () => { c.destroy(); resolve(true); });
 });
+const binds = (port) => new Promise((resolve) => {
+  const s = net.createServer().once('error', () => resolve(false)).once('listening', () => s.close(() => resolve(true)));
+  s.listen(port, '127.0.0.1');
+});
+const free = async (port) => !(await answers(port, '127.0.0.1')) && !(await answers(port, '::1')) && binds(port);
 
 function commitOf(folder) {
   const git = (...args) => run('git', ['-C', folder, ...args], { quiet: true });
@@ -66,17 +81,40 @@ function commitOf(folder) {
   return commit.out;
 }
 
-/** Builds an image. Returns the id of the one it replaced, if any. */
+const docker = (...args) => run('docker', args, { quiet: true });
+const idOf = (image) => docker('image', 'inspect', '--format', '{{.Id}}', image).out;
+
+/** The images this stack had before: what a build took the tag from, and what its containers were made from. */
+const replaced = new Set();
+function noteOldImages() {
+  for (const id of docker('ps', '--all', '--quiet', '--filter', `label=com.docker.compose.project=${PROJECT}`).out.split('\n').filter(Boolean)) {
+    const [image, name] = docker('inspect', '--format', '{{.Image}} {{.Config.Image}}', id).out.split(' ');
+    if (Object.values(IMAGES).includes(name)) replaced.add(image);
+  }
+}
+/** Deletes those that no name points to any more. One with a name, ours or another, stays. Returns what could not be deleted. */
+function deleteReplaced() {
+  const left = [];
+  for (const id of replaced) {
+    const names = docker('image', 'inspect', '--format', '{{len .RepoTags}}', id);
+    replaced.delete(id);
+    if (!names.ok || names.out !== '0') continue;
+    const gone = docker('image', 'rm', id);
+    if (!gone.ok) left.push(`${id}: ${gone.said}`);
+  }
+  if (left.length) process.stderr.write(`Replaced images that could not be deleted (the next start or remove takes those this stack's containers still use):\n${left.join('\n')}\n`);
+  return left;
+}
+
 function build(what, image, folder, args) {
-  const id = () => run('docker', ['image', 'inspect', '--format', '{{.Id}}', image], { quiet: true }).out;
-  const before = id();
+  const before = idOf(image);
   say(`Building ${what} ...`);
   must(`Building ${what}`, 'docker', ['build', '--quiet', '--tag', image, ...args.flatMap((a) => ['--build-arg', a]), folder], { quiet: true });
-  return before && before !== id() ? before : null;
+  if (before) replaced.add(before);
 }
 
 async function start() {
-  if (!run('docker', ['info'], { quiet: true }).ok) stop('Docker does not answer. Start Docker Desktop first.');
+  if (!docker('info').ok) stop('Docker does not answer. Start Docker Desktop first.');
   if (!fs.existsSync(path.join(KOOTT_B, 'deploy/local-aws/flowStandIns.js'))) stop(`koott-b is not at ${KOOTT_B}. Say where: KOOTT_B=<folder> npm run stack -- start`);
   const disk = fs.statfsSync(HERE);
   const gb = Math.floor((disk.bavail * disk.bsize) / 1e9);
@@ -91,18 +129,17 @@ async function start() {
   }
   if (!run('docker', [...composeArgs(), 'ps', '--status', 'running', '--quiet', 'outside'], { quiet: true }).out) {
     for (const name of ['SITE_PORT', 'API_PORT', 'OUTSIDE_PORT']) {
-      if (!(await free(s[name]))) stop(`Port ${s[name]} is in use. Choose another ${name} in ${ENV}.`);
+      if (!(await free(Number(s[name])))) stop(`Port ${s[name]} is in use. Choose another ${name} in ${ENV}.`);
     }
   }
 
-  const replaced = [
-    build('koott-b', IMAGES.api, KOOTT_B, [`GIT_COMMIT=${commitOf(KOOTT_B)}`]),
-    build('the site', IMAGES.site, SITE, [
-      `NEXT_PUBLIC_API_URL=http://localhost:${s.API_PORT}/api`, `NEXT_PUBLIC_APP_URL=http://localhost:${s.SITE_PORT}`, `NEXT_PUBLIC_SITE_URL=http://localhost:${s.SITE_PORT}`,
-      `NEXT_PUBLIC_RAZORPAY_KEY_ID=${s.RAZORPAY_KEY_ID}`, 'NEXT_PUBLIC_OPERATIONS_WHATSAPP=910000000000', 'NEXT_PUBLIC_DEMO_MEDIA=true', 'NEXT_PUBLIC_ALLOW_INDEXING=false',
-      `KOOTT_GIT_COMMIT=${commitOf(SITE)}`,
-    ]),
-  ].filter(Boolean);
+  noteOldImages();
+  build('koott-b', IMAGES.api, KOOTT_B, [`GIT_COMMIT=${commitOf(KOOTT_B)}`]);
+  build('the site', IMAGES.site, SITE, [
+    `NEXT_PUBLIC_API_URL=http://localhost:${s.API_PORT}/api`, `NEXT_PUBLIC_APP_URL=http://localhost:${s.SITE_PORT}`, `NEXT_PUBLIC_SITE_URL=http://localhost:${s.SITE_PORT}`,
+    `NEXT_PUBLIC_RAZORPAY_KEY_ID=${s.RAZORPAY_KEY_ID}`, 'NEXT_PUBLIC_OPERATIONS_WHATSAPP=910000000000', 'NEXT_PUBLIC_DEMO_MEDIA=true', 'NEXT_PUBLIC_ALLOW_INDEXING=false',
+    `KOOTT_GIT_COMMIT=${commitOf(SITE)}`,
+  ]);
 
   say('Preparing the database ...');
   compose('Starting Postgres', ['up', '--detach', '--wait', 'db'], { quiet: true });
@@ -118,7 +155,7 @@ alter role koott_admin login createdb createrole password '${s.DB_ADMIN_PASSWORD
 
   say('Starting everything ...');
   compose('Starting', ['up', '--detach', '--wait', '--wait-timeout', '180'], { quiet: true });
-  for (const id of replaced) run('docker', ['image', 'rm', id], { quiet: true });
+  if (deleteReplaced().length) process.exitCode = 1;
 
   say(`
 All healthy.
@@ -134,9 +171,18 @@ const actions = {
   start,
   stop: () => compose('Stopping', ['stop']),
   remove: () => {
+    if (!docker('info').ok) stop('Docker does not answer. Start Docker Desktop first.'); // else an image would seem to be gone
+    noteOldImages();
     compose('Removing', ['--profile', 'task', 'down', '--volumes']);
-    for (const image of Object.values(IMAGES)) run('docker', ['image', 'rm', image], { quiet: true });
+    const left = [];
+    for (const image of Object.values(IMAGES).filter(idOf)) {
+      const gone = docker('image', 'rm', image);
+      if (!gone.ok) left.push(`${image}: ${gone.said}`);
+    }
     for (const f of [ENV, KEY, CERT]) fs.rmSync(f, { force: true });
+    left.push(...deleteReplaced());
+    if (left.length) stop(`Not everything is removed:\n${left.join('\n')}`);
+    say('Removed.');
   },
 };
 if (!Object.hasOwn(actions, process.argv[2] || '')) stop('Usage: npm run stack -- start | stop | remove');

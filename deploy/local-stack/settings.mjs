@@ -22,3 +22,9 @@ export function newSettings(example, present = '') {
   });
   return filled.replace('<service role token>', () => serviceToken(values.PGRST_JWT_SECRET));
 }
+
+/** A shell's variables without those of the stack's settings and without Compose's own (COMPOSE_*). */
+export function withoutSettings(env, example) {
+  const settings = readSettings(example);
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !Object.hasOwn(settings, name) && !name.startsWith('COMPOSE_')));
+}
