@@ -329,7 +329,9 @@ export function usePayment({
 
   const pkgTotal = pkgMode ? (Number(pkgMode.total_sessions) || readType(pkgMode.package || {}).sessions || 1) : 0;
   const pkgLeft = pkgMode ? Number(pkgMode.remaining_sessions_for_booking) || 0 : 0;
-  const pkgSessionNo = pkgMode ? Math.min(pkgTotal - pkgLeft + 1, pkgTotal) : 0;
+  // koott-b's own number: after a cancelled session it is not "how many so far, and one more". It is
+  // null for a plan and beside older sessions; an older koott-b does not send it.
+  const pkgSessionNo = pkgMode ? Number(pkgMode.next_session_number) || Math.min(pkgTotal - pkgLeft + 1, pkgTotal) : 0;
 
   const confirmPackageSession = async () => {
     if (!pkgMode || !slot || slotUnchecked) return;

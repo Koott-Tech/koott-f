@@ -118,3 +118,15 @@ test('a therapist package books exactly as before: no psychologist_id', async ()
   expect(clientApi.bookRemainingSession).toHaveBeenCalledWith({ package_id: 'k1', scheduled_date: '2026-12-21', scheduled_time: '15:00' });
   expect(clearClientReads).not.toHaveBeenCalled();
 });
+
+test.each([
+  ['the number koott-b gives: session 2 was cancelled, and its place is free again', { next_session_number: 2 }, 2],
+  ['none from koott-b (older sessions beside it): counted from what is left, as before', { next_session_number: null }, 4],
+  ['an older koott-b: the same', {}, 4],
+])('the session number of a package: %s', async (_, more, number) => {
+  const pkg = { id: 'k1', psychologist_id: 't-1', psychologist: MEERA, remaining_sessions_for_booking: 1, total_sessions: 4, package: { package_type: 'individual', session_count: 4 }, ...more };
+  clientApi.getClientPackages.mockResolvedValue({ data: { clientPackages: [pkg] } });
+  const { result } = setup({ packageParam: 'k1' });
+  await waitFor(() => expect(result.current.pkgMode).not.toBeNull());
+  expect([result.current.pkgSessionNo, result.current.pkgTotal]).toEqual([number, 4]);
+});
