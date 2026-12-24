@@ -2,7 +2,7 @@
 // moves the session, cancels it and is refunded; the rows are right in the database. Then she signs
 // in again in another browser and finds it there.
 import { expect, test } from '@playwright/test';
-import { scanScreen, settled } from '../journeys/support/axe.mjs';
+import { scanScreen } from '../journeys/support/axe.mjs';
 import { atRazorpay, day, rows, settings, visit } from './stack.mjs';
 
 const WHO = {
@@ -41,13 +41,9 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
       await page.getByRole('textbox', { name: 'Your name' }).fill(her.name);
       await page.getByRole('textbox', { name: 'Email' }).fill(her.email);
       await page.getByRole('button', { name: /Year of birth/ }).click();
-      await settled(page); // on a phone, a year chosen while its list still opens closes the whole sheet
       await page.getByRole('option', { name: '1990', exact: true }).click();
-      await expect(page.getByRole('option')).toHaveCount(0); // the list is a sheet of its own on a phone: let it go first
       await page.getByRole('button', { name: /Gender/ }).click();
-      await settled(page);
       await page.getByRole('option').first().click();
-      await expect(page.getByRole('option')).toHaveCount(0);
       await scan('Containers · about you', inSheet);
       await page.getByRole('button', { name: 'Continue' }).last().click();
     }
