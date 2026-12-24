@@ -6,7 +6,7 @@
     "no-injected-style": 20
   },
   "files": {
-    "src/app/ads/page.js": {
+    "src/app/ads/AdsPage.jsx": {
       "no-raw-colour": 38,
       "no-important": 215,
       "no-injected-style": 6

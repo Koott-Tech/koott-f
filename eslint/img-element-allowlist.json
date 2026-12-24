@@ -2,7 +2,7 @@
   "about": "Raw <img> allow-list (story 14.2, CH-16): the ported public and client files that still draw a raw <img>. It may only shrink: when a file moves its images to next/image (only with its gate images at 0 px), delete its line. Never add a file. src/lib/__tests__/imgElementAllowlist.test.js fails on a stale entry or a longer list.",
   "baseline": 65,
   "files": [
-    "src/app/ads/page.js",
+    "src/app/ads/AdsPage.jsx",
     "src/app/event-list/page.js",
     "src/app/layout.js",
     "src/app/online-child-psychologist/[slug]/page.js",

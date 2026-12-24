@@ -27,7 +27,7 @@ const ALLOWED = {
   'app/online-child-psychologist/[slug]/page.js': 'D3, held (H25)',
   'app/online-child-psychologist/[slug]/layout.tsx': 'D3, held (H25): its canonical and Open Graph URL',
   // Owned by other epics, riding the redirects (requirement 2's last line).
-  'app/ads/page.js': 'D7',
+  'app/ads/AdsPage.jsx': 'D7',
   // Not links: path lists and analytics labels.
   'analytics/google.js': 'a page title for analytics',
   'analytics/redact.js': 'the path analytics records for an old link',
