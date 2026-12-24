@@ -1,7 +1,8 @@
 /**
  * The made-up people of the stack on this Mac, run inside koott-b's image (compose.yaml, `sample`):
  * four therapists with a price and three weeks of free hours, and one admin. Run again it adds only
- * what is missing, so the free hours always reach three weeks from today; nothing is changed back.
+ * what is missing, so the free hours always reach three weeks from today; nothing is changed back,
+ * but the admin's password: the settings may be another checkout's, or made again.
  */
 const { Client } = require('/app/node_modules/pg');
 const bcrypt = require('/app/node_modules/bcryptjs');
@@ -25,9 +26,9 @@ async function main() {
     for (let d = 1; d <= DAYS; d += 1) await add('availability', { psychologist_id: therapist, date: day(d), time_slots: hours });
   }
   const admin = id('cccc', 0);
-  if (!(await db.query('select 1 from users where id = $1', [admin])).rowCount) {
-    await add('users', { id: admin, email: 'admin@example.test', role: 'admin', password_hash: await bcrypt.hash(process.env.SAMPLE_PASSWORD, 10), name: 'Made Up Admin' });
-  }
+  const password = await bcrypt.hash(process.env.SAMPLE_PASSWORD, 10);
+  await add('users', { id: admin, email: 'admin@example.test', role: 'admin', password_hash: password, name: 'Made Up Admin' });
+  await db.query('update users set password_hash = $2 where id = $1', [admin, password]); // the one stack.mjs says to sign in with
   await db.end();
   process.stdout.write(`${NAMES.length} made-up therapists with free hours until ${day(DAYS)}, and one admin.\n`);
 }
