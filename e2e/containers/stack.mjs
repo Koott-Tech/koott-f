@@ -12,6 +12,35 @@ export const SITE = `http://localhost:${settings.SITE_PORT}`;
 export const API = `http://localhost:${settings.API_PORT}/api`;
 const OUTSIDE = `http://localhost:${settings.OUTSIDE_PORT}`;
 
+/** Who books at each width (booking.containers.mjs). */
+export const WHO = {
+  390: { therapist: 'Asha', slug: 'asha-sample', name: 'Nila Phone', email: 'nila.phone@example.test', phone: settings.PHONE_OTP_TEST_NUMBERS.split(',')[0] },
+  1280: { therapist: 'Bina', slug: 'bina-sample', name: 'Mira Laptop', email: 'mira.laptop@example.test', phone: settings.PHONE_OTP_TEST_NUMBERS.split(',')[1] },
+};
+
+const post = async (path, body) => {
+  const r = await fetch(`${API}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify(body) });
+  const answer = await r.json();
+  expect(r.status, `${path}: ${answer.message}`).toBe(200);
+  const cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  return { data: answer.data, cookie };
+};
+
+/** The cookie of the made-up admin. */
+export async function adminCookie() {
+  const { cookie } = await post('/auth/login', { email: 'admin@example.test', password: settings.SAMPLE_PASSWORD });
+  expect(cookie).toContain('koott_session=');
+  return cookie;
+}
+
+/** The cookie of a client, by her number and the test code. On a database where she has not booked yet it makes her account. */
+export async function clientCookie({ phone, name, email }) {
+  const first = await post('/phone-verification/verify', { phone, code: settings.PHONE_OTP_TEST_CODE });
+  const { cookie } = first.data.found ? first : await post('/phone-verification/create-account', { phoneToken: first.data.token, name, email, yearOfBirth: 1990 });
+  expect(cookie).toContain('koott_session=');
+  return cookie;
+}
+
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', maxBuffer: 1e8 }).trim();
 export const inContainer = (service, ...command) => docker('exec', `koott-whole-local-${service}-1`, ...command);
 

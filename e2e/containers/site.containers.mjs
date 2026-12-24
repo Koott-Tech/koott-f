@@ -3,7 +3,7 @@
 // server draws. No width matters here, so they run once.
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { API, SITE, inContainer, rows, settings } from './stack.mjs';
+import { API, SITE, WHO, adminCookie, clientCookie, inContainer, rows } from './stack.mjs';
 
 test.beforeEach(({}, info) => { test.skip(info.project.name !== '390', 'the same at every width'); });
 
@@ -39,9 +39,7 @@ test("/api/geo answers from CloudFront's headers, from Vercel's, or with nulls",
 test("a therapist edited through the API shows on the public list, with no build", async () => {
   test.setTimeout(240_000);
   const soon = { timeout: 45_000 }; // the worker looks every 20 s
-  const login = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify({ email: ADMIN, password: settings.SAMPLE_PASSWORD }) });
-  expect(login.status).toBe(200);
-  const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  const cookie = await adminCookie();
   const [{ id, first_name: before }] = rows("select id, first_name from psychologists where slug = 'esha-sample'");
   const save = async (name) => {
     const r = await fetch(`${API}/admin/psychologists/${id}`, { method: 'PUT', headers: { 'content-type': 'application/json', origin: SITE, cookie }, body: JSON.stringify({ first_name: name }) });
@@ -60,15 +58,25 @@ test("a therapist edited through the API shows on the public list, with no build
   await expect.poll(() => text(LIST).then((t) => t.includes(edited)), soon).toBe(false);
 });
 
-test('what the server draws holds no personal data, also for somebody signed in', async () => {
-  // The admin is the person here: her cookie opens every kind of page.
-  const login = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify({ email: ADMIN, password: settings.SAMPLE_PASSWORD }) });
-  const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
-  expect(cookie).toContain('koott_session=');
-  const people = rows('select first_name, last_name, email, phone_number from clients').flatMap((c) => [`${c.first_name} ${c.last_name}`, c.email, c.phone_number, String(c.phone_number || '').slice(3)]);
-  const personal = [...people, ADMIN, 'Made Up Admin'].filter((v) => v && v.trim().length > 5);
-  for (const path of ['/', LIST, '/service-page/asha-sample', '/book/asha-sample', '/plans-pricing', '/profile', '/profile/sessions', '/profile/refunds']) {
-    const html = await text(path, { cookie });
-    expect(personal.filter((v) => html.includes(v)), path).toEqual([]);
+test('what the server draws holds no personal data, also for a client or the admin signed in', async () => {
+  // Alone on a fresh database this makes the client's account itself (clientCookie).
+  const client = WHO[390];
+  const cookies = { client: await clientCookie(client), admin: await adminCookie() };
+  const me = await fetch(`${API}/auth/profile`, { headers: { cookie: cookies.client } });
+  expect(await me.text(), 'she is signed in').toContain(client.email);
+
+  // koott-b keeps the whole name in first_name.
+  const people = rows('select first_name, last_name, email, phone_number from clients')
+    .map((c) => ({ name: `${c.first_name || ''} ${c.last_name || ''}`.trim(), email: c.email, phone: c.phone_number }));
+  expect(people).toContainEqual({ name: client.name, email: client.email, phone: client.phone });
+  const numbers = (phone) => { const n = String(phone || '').slice(-10); return [n, `${n.slice(0, 5)} ${n.slice(5)}`]; };
+  const personal = [...people.flatMap((p) => [p.name, p.email, ...numbers(p.phone)]), ADMIN, 'Made Up Admin'].filter((v) => v && v.trim().length > 5);
+  const hers = rows(`select s.id from sessions s join clients c on c.id = s.client_id where c.email = '${client.email}' limit 1`).map((s) => `/profile/sessions/${s.id}`);
+
+  for (const [who, cookie] of Object.entries(cookies)) {
+    for (const path of ['/', LIST, '/service-page/asha-sample', '/book/asha-sample', '/plans-pricing', '/profile', '/profile/sessions', '/profile/refunds', ...hers]) {
+      const html = await text(path, { cookie });
+      expect(personal.filter((v) => html.includes(v)), `${path} for the ${who}`).toEqual([]);
+    }
   }
 });

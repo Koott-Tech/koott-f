@@ -7,7 +7,8 @@
  *   the person      port 8090, for the journeys: what somebody does at Razorpay
  *                     POST /pay     { order_id }     pays; answers what Razorpay's window hands the page
  *                     POST /settle  { payment_id }   its refunds go through
- *                     GET  /seen                     what was asked of the stand-ins, and the refunds
+ *                     GET  /seen                     what was asked of the stand-ins, the refunds, the calendar's
+ *                                                    events, and what koott-b answered to each webhook
  *                   Razorpay's webhooks are signed and sent to the API as Razorpay sends them.
  *
  * Orders, payments and refunds are kept in a volume, so a payment made before a stop can still be
@@ -67,7 +68,7 @@ async function main() {
     const { raw, headers } = rzp.webhook(event, entities);
     last = number(headers['x-razorpay-event-id']);
     const answer = await fetch('http://api:5001/api/payment/webhook', { method: 'POST', headers, body: raw }).then((r) => r.status, (e) => e.message);
-    told.push({ event, answer });
+    told.push({ event, answer, order: entities.order?.id, payment: entities.payment?.id });
     return answer;
   }
 
@@ -85,7 +86,7 @@ async function main() {
       }
       return { answers };
     },
-    async 'GET /seen'() { return { calls: world.calls, told, refunds: [...rzp.refunds.values()] }; },
+    async 'GET /seen'() { return { calls: world.calls, told, refunds: [...rzp.refunds.values()], events: [...google.events.values()] }; },
     async 'GET /health'() { return { status: 'ok' }; },
   };
   http.createServer(async (req, res) => {

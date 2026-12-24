@@ -3,12 +3,8 @@
 // in again in another browser and finds it there.
 import { expect, test } from '@playwright/test';
 import { scanScreen } from '../journeys/support/axe.mjs';
-import { atRazorpay, day, rows, settings, visit } from './stack.mjs';
+import { atRazorpay, day, rows, settings, visit, WHO } from './stack.mjs';
 
-const WHO = {
-  390: { therapist: 'Asha', slug: 'asha-sample', name: 'Nila Phone', email: 'nila.phone@example.test', phone: settings.PHONE_OTP_TEST_NUMBERS.split(',')[0] },
-  1280: { therapist: 'Bina', slug: 'bina-sample', name: 'Mira Laptop', email: 'mira.laptop@example.test', phone: settings.PHONE_OTP_TEST_NUMBERS.split(',')[1] },
-};
 const dialog = (page) => page.getByRole('dialog');
 
 async function giveNumberAndCode(page, phone) {
@@ -86,6 +82,21 @@ test('sign in, book and pay, reschedule, cancel, refund', async ({ page, browser
     expect(session()).toMatchObject({ status: 'booked', date: booked.iso, time: '10:00:00', price: 1500, phone_number: her.phone, slug: her.slug });
     expect(payment()).toHaveLength(1);
     expect(payment()[0]).toMatchObject({ status: 'success', amount: 1500 });
+  });
+
+  await test.step("koott-b took Razorpay's notice, and asked Google for the video call", async () => {
+    const seen = () => atRazorpay('GET', '/seen');
+    const notices = async () => (await seen()).told.filter((t) => t.order === windows[0].order_id).map((t) => `${t.event} ${t.answer}`);
+    await expect.poll(notices, { timeout: 20_000 }).toEqual(['payment.captured 200']);
+    // Made after the booking is answered, so it may take a moment.
+    const call = () => rows(`select google_calendar_event_id as event, google_meet_link as link from sessions where id = '${id}'`)[0];
+    await expect.poll(async () => (await call()).event, { timeout: 30_000 }).toBeTruthy();
+    const { event, link } = call();
+    const asked = (await seen()).events.find((e) => e.id === event);
+    expect(asked, `event ${event}`).toBeTruthy();
+    expect(asked.conferenceData.createRequest.requestId).toBeTruthy();
+    expect(asked.start.dateTime).toContain(`${booked.iso}T10:00`);
+    expect(asked.hangoutLink).toBe(link);
   });
 
   const moved = day(5);
