@@ -20,18 +20,20 @@ const { withoutVisitor } = require('./withoutVisitor');
 const NOT_FOUND = '/_not-found';
 
 /** One line for the logs, in lib/observability's form. Next runs this file as it stands, outside the build. */
-const tell = (event, page, reason) => process.stdout.write(`${JSON.stringify({ level: 'error', time: new Date().toISOString(), event, page, reason })}\n`);
+const tell = (level, event, page, reason) => process.stdout.write(`${JSON.stringify({ level, time: new Date().toISOString(), event, page, reason })}\n`);
 
 module.exports = class CleanPages extends FileSystemCache {
   async set(key, value, context) {
     if (value?.kind === 'APP_PAGE') {
       const page = key.slice(key.indexOf('/$/') + 2);
       try {
-        if (withoutVisitor(value, page === NOT_FOUND ? NOT_FOUND : undefined)) tell('kept_page_query_left', page);
+        // Left in the page: often only a campaign's name that is a word of the page too, so no alarm.
+        if (withoutVisitor(value, page === NOT_FOUND ? NOT_FOUND : undefined)) tell('warn', 'kept_page_query_left', page);
       } catch (error) {
         // Next writes the address in a way this does not know (a new version). The page stays up as
         // Next made it, address and all; `npm run kept-pages` goes red on such a version.
-        tell('kept_page_not_cleaned', page, error.message);
+        // This line is for the alarms (story 9.3's list): visitors' addresses are being kept.
+        tell('error', 'kept_page_not_cleaned', page, error.known ? error.message : 'rows that cannot be read');
       }
     }
     return super.set(key, value, context);

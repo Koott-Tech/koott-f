@@ -20,9 +20,12 @@ const TEXT_ROW = 84;
 const WITH_LENGTH = new Set(Buffer.from('TAOobUSsLlGgMmV'));
 const PUSH = /(<script[^>]*>self\.__next_f\.push\()(\[[13],"[^<]*"\])(?=\)<\/script>)/g;
 const ESCAPED = { '&': '\\u0026', '>': '\\u003e', '<': '\\u003c', '\u2028': '\\u2028', '\u2029': '\\u2029' };
+/** Of a query's long values, how many are looked for in the cleaned page. */
+const MOST_VALUES = 5;
 const inScript = (value) => JSON.stringify(value).replace(/[&><\u2028\u2029]/g, (letter) => ESCAPED[letter]);
 
-const fail = (why) => { throw new Error(why); };
+/** The reasons written here are safe to log (`known`); JSON.parse's own quote the text they stopped at. */
+const fail = (why) => { throw Object.assign(new Error(why), { known: true }); };
 
 /** Where each row's content starts and ends, by the row's id. */
 function readRows(data) {
@@ -176,7 +179,11 @@ function withoutVisitor(value, path) {
   const html = value.html ? cleanHtml(value.html, path) : undefined;
   const gaveAway = new Set([...(rows?.gaveAway || []), ...(html?.gaveAway || [])]);
   // A short value ("anxiety") may well be a word of the page itself.
-  for (const query of [...gaveAway]) new URLSearchParams(query).forEach((said) => { if (said.length >= 12) gaveAway.add(said); });
+  // And only so many of them: each is looked for in the whole page while everybody else waits, and
+  // an address can hold a thousand.
+  const long = new Set();
+  for (const query of gaveAway) for (const [, said] of new URLSearchParams(query)) if (said.length >= 12 && long.size < MOST_VALUES) long.add(said);
+  long.forEach((said) => gaveAway.add(said));
   if (rows) value.rscData = rows.result;
   if (html) value.html = html.result;
   if (!gaveAway.size) return false;

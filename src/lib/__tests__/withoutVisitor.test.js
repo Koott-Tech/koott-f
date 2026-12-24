@@ -72,6 +72,24 @@ it('fails, and changes nothing, when Next writes the address in another way', ()
   }
 });
 
+it('looks for a few of a query’s values only, however many there are', () => {
+  const page = pageOf(`/faq?${Array.from({ length: 1000 }, (_, i) => `a=invented-value-${i}`).join('&')}`);
+  const looked = jest.spyOn(Buffer.prototype, 'includes');
+  expect(withoutVisitor(page)).toBe(false);
+  expect(looked.mock.calls.length).toBeLessThan(50);
+  looked.mockRestore();
+  expect(page.html + page.rscData).not.toContain('invented-value');
+});
+
+it('a public page starts on the server: Next writes the query into a client page a second time', () => {
+  const { execFileSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const perRequestOrNeverAgain = /^src\/app\/(admin|superadmin|finance|hr|marketing|operations|psychologist|staff|tasks|auth|profile|payment|staff-login|online-child-psychologist\/\[slug\])\//;
+  const pages = execFileSync('find', ['src/app', '-name', 'page.js*'], { encoding: 'utf8' }).trim().split('\n');
+  expect(pages.length).toBeGreaterThan(150);
+  expect(pages.filter((f) => !perRequestOrNeverAgain.test(f) && /^\s*(\/\*[\s\S]*?\*\/\s*|\/\/.*\s*)*['"]use client/.test(fs.readFileSync(f, 'utf8')))).toEqual([]);
+});
+
 describe('the cache', () => {
   const KEY = '/route-cache/APP_PAGE/abc/$';
   const kept = { cacheControl: { revalidate: 60 } };
@@ -103,13 +121,13 @@ describe('the cache', () => {
     expect(String(page.rscData)).toBe(rowsOf('/_not-found'));
   });
 
-  it('keeps the page up when it cannot clean it, and logs one line without the query', async () => {
-    const page = { ...pageOf('/two?code=secret'), rscData: Buffer.from('0:["another shape","secret"]\n') };
+  it.each(['0:["another shape","secret"]\n', '0:{"c":["",[secret]],"q":""}\n'])('keeps the page up when it cannot clean it, and logs one line without the query: %s', async (rows) => {
+    const page = { ...pageOf('/two?code=secret'), rscData: Buffer.from(rows) };
     const { html, rscData } = page;
     await cache.set(`${KEY}/two`, page, kept);
     expect([page.status, page.html, page.rscData]).toEqual([200, html, rscData]);
     expect((await cache.get(`${KEY}/two`, { kind: 'APP_PAGE' })).value.html).toBe(html);
-    expect(said.map((line) => JSON.parse(line).event)).toEqual(['kept_page_not_cleaned']);
+    expect(said.map((line) => [JSON.parse(line).level, JSON.parse(line).event])).toEqual([['error', 'kept_page_not_cleaned']]);
     expect(said.join('')).not.toContain('secret');
   });
 });
