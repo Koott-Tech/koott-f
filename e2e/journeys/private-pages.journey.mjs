@@ -16,7 +16,7 @@ import { expect, test } from '@playwright/test';
 import { startJourney } from './support/journey.mjs';
 
 const PRIVATE_FOLDERS = ['/login', '/staff-login', '/payment', '/profile'];
-const NEVER_AGAIN = ['/admin', '/superadmin', '/finance', '/hr', '/marketing', '/operations', '/psychologist', '/staff', '/tasks', '/auth', '/_not-found'];
+const NEVER_AGAIN = ['/admin', '/superadmin', '/finance', '/hr', '/marketing', '/operations', '/psychologist', '/staff', '/tasks', '/auth', '/dev', '/board-kit', '/_not-found'];
 const within = (folders) => (page) => folders.some((folder) => page === folder || page.startsWith(`${folder}/`));
 const isPrivate = within(PRIVATE_FOLDERS);
 const built = (file) => JSON.parse(fs.readFileSync(`.next-journeys/${file}`, 'utf8'));
