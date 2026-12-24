@@ -39,14 +39,22 @@ export const CANCEL_REFUND_LINE = `Cancel up to ${CANCEL_WINDOW_HOURS} hours bef
 /** When the cancel sheet asks to confirm, after "It is cancelled now." */
 export const PACK_REFUND_RULE = 'Once your cancellation is verified, your refund is made automatically.';
 
+/** The same places, when the money did not come through Razorpay: staff send it by hand. */
+export const BY_HAND_REFUND_RULE = "Once your cancellation is verified, we'll refund you.";
+
+const FREE_CANCELLATION = `Free cancellation up to ${CANCEL_WINDOW_HOURS} hours before your session.`;
+
 /** Booking a pack, in place of CANCEL_REFUND_LINE, and the cancel sheet. The user approved it word for word. */
-export const PACK_CANCEL_LINE = `Free cancellation up to ${CANCEL_WINDOW_HOURS} hours before your session. ${PACK_REFUND_RULE}`;
+export const PACK_CANCEL_LINE = `${FREE_CANCELLATION} ${PACK_REFUND_RULE}`;
+
+export const BY_HAND_CANCEL_LINE = `${FREE_CANCELLATION} ${BY_HAND_REFUND_RULE}`;
 
 /** Booking a session of a plan bought on Pricing: it goes back to the plan, nothing is refunded. */
 export const PLAN_CANCEL_LINE = `Cancel a session up to ${CANCEL_WINDOW_HOURS} hours before.`;
 
 /** The cancel sheet for such a session, after "It is cancelled at once, and" or "… now, and". */
 export const PLAN_SESSION_RULE = 'it goes back to your plan.';
+export const PACKAGE_SESSION_RULE = 'it goes back to your package.';
 
 /** "Unused sessions in your pack stay valid for 90 days." — the days come from the package. */
 export const packValidityLine = (days: number): string => `Unused sessions in your pack stay valid for ${days} days.`;

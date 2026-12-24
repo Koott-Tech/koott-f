@@ -14,6 +14,7 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush, replac
 const api = {
   getSession: jest.fn(),
   getClientPackages: jest.fn(),
+  getSessionRefund: jest.fn(),
   getReceipts: jest.fn(),
   getRefunds: jest.fn(),
   submitSessionFeedback: jest.fn(),
@@ -59,6 +60,7 @@ const PACK = { id: 'pk1', package_id: 'pk1', total_sessions: 3, remaining_sessio
 async function open(session, { packs = [], receipts = [] } = {}) {
   api.getSession.mockResolvedValue({ data: { session } });
   api.getClientPackages.mockResolvedValue({ data: { clientPackages: packs } });
+  api.getSessionRefund.mockResolvedValue({ data: { refund: 'automatic' } });
   api.getReceipts.mockResolvedValue({ data: { receipts } });
   await act(async () => { render(<SessionDetails sessionId={session.id} />); });
 }

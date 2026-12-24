@@ -322,6 +322,13 @@ const LIVE = ['booked', 'rescheduled', 'confirmed', 'scheduled', 'upcoming'];
 /** The refund an automatic cancel creates, numbered in the order they were made. */
 const refundIdFor = (n) => `f2b8c1d3-5555-4e4f-a005-${String(100 + n).padStart(12, '0')}`;
 
+/** GET /clients/sessions/:id/refund: what cancelling brings; a pack's is checked first (story 5.8). */
+export function sessionRefund(ctx) {
+  const s = sessionById(ctx.params.id, ctx.state);
+  if (!s) return ctx.raw(404, { success: false, message: 'Session not found' });
+  return { refund: s.package_id || s.package_group_id ? 'after_check' : 'automatic' };
+}
+
 /**
  * PUT /clients/sessions/:id/cancel — 24 h or more before the session: cancelled at
  * once and refunded automatically (koott-b clientController.cancelSession). The
@@ -338,7 +345,7 @@ export function cancelSession(ctx, now = FIXED_NOW_MS) {
   const at = new Date(now).toISOString();
   patchSession(ctx, s.id, { status: 'canceled', updated_at: at }); // cancelSessionCore writes 'canceled'
   if (s.package_id || s.package_group_id) {
-    return ctx.raw(200, { success: true, message: 'Your session is cancelled.', data: { outcome: 'cancelled', refund: null, sessionId: s.id } });
+    return ctx.raw(200, { success: true, message: 'Your session is cancelled. Once your cancellation is verified, your refund is made automatically.', data: { outcome: 'cancelled', refund: null, sessionId: s.id } });
   }
   const added = ctx.state.addedRefunds || [];
   const amount = Number(s.amount ?? s.price) || 0;

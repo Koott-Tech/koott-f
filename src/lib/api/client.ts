@@ -139,6 +139,14 @@ export const clientApi = {
     });
   },
 
+  /**
+   * What cancelling this session brings, asked before the client confirms: { refund } is
+   * 'after_check' | 'automatic' | 'by_hand' | 'plan' | 'package' | null. It writes nothing.
+   */
+  async getSessionRefund(sessionId) {
+    return apiRequest(`/clients/sessions/${sessionId}/refund`);
+  },
+
   // Cancel a session
   async cancelSession(sessionId) {
     return apiRequest(`/clients/sessions/${sessionId}/cancel`, {

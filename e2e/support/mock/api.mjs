@@ -23,7 +23,7 @@ import { JOBS, NO_TEAM_JOB, applyToJob, careerBySlug, careerList } from './fixtu
 import {
   bookRemainingSession, cancelSession, clientPackages, clientPayments, clientProfile, clientReceipts, clientRefunds, clientSessions,
   downloadReceipt, followUp, requestChange, rescheduleSession, sessionById, submitFeedback, switchTherapist,
-  updateClientProfile,
+  updateClientProfile, sessionRefund,
 } from './fixtures/client.mjs';
 import {
   createAccount, emailLogin, forgotPassword, googleLogin, logout, profile, sendCode, verifyCode,
@@ -154,6 +154,7 @@ export const ROUTES = [
     return s ? { session: s } : notFound(ctx, 'Session not found');
   }],
   ['GET', '/clients/sessions/:id/calendar', (ctx) => ({ google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=Koott+session+${ctx.params.id}`, ics: null })],
+  ['GET', '/clients/sessions/:id/refund', (ctx) => sessionRefund(ctx)],
   ['PUT', '/clients/sessions/:id/cancel', (ctx) => cancelSession(ctx)],
   ['PUT', '/clients/sessions/:id/reschedule', (ctx) => rescheduleSession(ctx)],
   ['POST', '/clients/sessions/:id/change-request', (ctx) => requestChange(ctx)],

@@ -16,6 +16,7 @@ const api = {
   getProfile: jest.fn(),
   getSessions: jest.fn(),
   getClientPackages: jest.fn(),
+  getSessionRefund: jest.fn(),
   saveSessionNote: jest.fn(),
   downloadSessionIcs: jest.fn(),
   getSessionCalendarLink: jest.fn(),
@@ -49,6 +50,7 @@ async function open({ profile = PROFILE, sessions = [LATER, NEXT, DONE], packs =
   api.getProfile.mockResolvedValue({ data: { client: profile } });
   api.getSessions.mockResolvedValue({ data: { sessions } });
   api.getClientPackages.mockResolvedValue({ data: { clientPackages: packs } });
+  api.getSessionRefund.mockResolvedValue({ data: { refund: 'automatic' } });
   await act(async () => { render(<Account />); });
 }
 

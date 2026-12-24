@@ -118,7 +118,7 @@ test('one session of a pack: cancelled at once, refunded once verified, and noth
   await expect(sheet).toContainText(`It is cancelled now. ${rule}`);
   await scanScreen(page, 'Cancel sheet · pack', { include: '[role="dialog"]' });
   await sheet.getByRole('button', { name: 'Yes, cancel' }).click();
-  await expect(sheet.getByRole('status')).toHaveText('Your session is cancelled.');
+  await expect(sheet.getByRole('status')).toHaveText(`Your session is cancelled. ${rule}`);
   await expect(sheet).not.toContainText(/refunded|working days/);
 
   await page.goto('/profile/refunds');
