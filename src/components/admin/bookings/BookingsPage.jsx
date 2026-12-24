@@ -201,7 +201,7 @@ function packageColumns() {
       id: 'next',
       className: 'w-44',
       format: (pkg, row) =>
-        canBookNextOf(row) ? null : pkg?.source === 'grouped' ? (
+        canBookNextOf(row) ? null : pkg?.source === 'grouped' && pkg.remaining_sessions > 0 ? (
           <span className="text-caption-1-regular text-text-secondary">Book from the client’s package</span>
         ) : (
           <span className="text-text-tertiary">—</span>
