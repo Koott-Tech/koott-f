@@ -8,6 +8,9 @@
 // (deploy/local-stack/sample.cjs). Can be run again on the same data. A critical axe violation
 // that is not a logged exception fails it, and so does a console error. Chromium resolves no name
 // but localhost, so a request to anybody else would find no address.
+//
+// koott-b sends ten codes to one address in 15 minutes and a run asks for four, so a third run in
+// that time is refused ("Too many requests"): `npm run stack -- stop` and `start` begin again.
 import fs from 'node:fs';
 import { defineConfig } from '@playwright/test';
 import { readSettings } from './deploy/local-stack/settings.mjs';

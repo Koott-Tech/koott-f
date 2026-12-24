@@ -199,6 +199,7 @@ services:
     environment:
       DATABASE_URL: *owner-url
       SAMPLE_PASSWORD: ${SAMPLE_PASSWORD:?}
+      LISTING_WEBHOOK_SECRET: ${LISTING_WEBHOOK_SECRET:?}
     volumes: ["./sample.cjs:/stand-ins/sample.cjs:ro"]
     mem_limit: 256m
 

@@ -37,6 +37,8 @@ test("/api/geo answers from CloudFront's headers, from Vercel's, or with nulls",
 });
 
 test("a therapist edited through the API shows on the public list, with no build", async () => {
+  test.setTimeout(240_000);
+  const soon = { timeout: 45_000 }; // the worker looks every 20 s
   const login = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify({ email: ADMIN, password: settings.SAMPLE_PASSWORD }) });
   expect(login.status).toBe(200);
   const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
@@ -51,11 +53,11 @@ test("a therapist edited through the API shows on the public list, with no build
   expect((await text(LIST)).includes(before)).toBe(true);
   await save(edited);
   try {
-    await expect.poll(() => text(LIST).then((t) => t.includes(edited)), { timeout: 20_000 }).toBe(true);
-    await expect.poll(() => text('/service-page/esha-sample').then((t) => t.includes(edited)), { timeout: 20_000 }).toBe(true);
+    await expect.poll(() => text(LIST).then((t) => t.includes(edited)), soon).toBe(true);
+    await expect.poll(() => text('/service-page/esha-sample').then((t) => t.includes(edited)), soon).toBe(true);
     expect(started()).toBe(build);
   } finally { await save(before); }
-  await expect.poll(() => text(LIST).then((t) => t.includes(edited)), { timeout: 20_000 }).toBe(false);
+  await expect.poll(() => text(LIST).then((t) => t.includes(edited)), soon).toBe(false);
 });
 
 test('what the server draws holds no personal data, also for somebody signed in', async () => {

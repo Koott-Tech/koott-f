@@ -2,6 +2,10 @@
  * The made-up people of the stack on this Mac, run inside koott-b's image (compose.yaml, `sample`):
  * four therapists with a price and three weeks of free hours, and one admin. Run again it adds only
  * what is missing, so the free hours always reach three weeks from today; nothing is changed back.
+ *
+ * It also writes the address the worker calls when a therapist changes, as koott-b's
+ * scripts/setListingWebhook.js does, which is not in koott-b's image. Without it an edit shows on
+ * the site only when the five minutes of its cache are over.
  */
 const { Client } = require('/app/node_modules/pg');
 const bcrypt = require('/app/node_modules/bcryptjs');
@@ -28,6 +32,9 @@ async function main() {
   if (!(await db.query('select 1 from users where id = $1', [admin])).rowCount) {
     await add('users', { id: admin, email: 'admin@example.test', role: 'admin', password_hash: await bcrypt.hash(process.env.SAMPLE_PASSWORD, 10), name: 'Made Up Admin' });
   }
+  await db.query(`insert into internal_webhooks (name, url, secret, updated_at) values ('listing_changed', $1, $2, now())
+    on conflict (name) do update set url = excluded.url, secret = excluded.secret, updated_at = excluded.updated_at`,
+  ['http://api:5001/api/internal/listing-changed', process.env.LISTING_WEBHOOK_SECRET]);
   await db.end();
   process.stdout.write(`${NAMES.length} made-up therapists with free hours until ${day(DAYS)}, and one admin.\n`);
 }
