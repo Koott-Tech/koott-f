@@ -46,6 +46,25 @@ test('the list holds the audit: 546 old addresses plus U1’s own, and none is h
   expect(ROWS.filter((r) => !r.expect).map((r) => r.path)).toEqual([]);
 });
 
+// Google's and Meta's click ids and the campaign: without them the visit counts as coming from nowhere.
+const AD = { gclid: 'Ab-1_c', gbraid: 'Gb-1', wbraid: 'Wb-1', fbclid: 'Fb.1', utm_source: 'google', utm_campaign: 'two words & more' };
+
+test('every redirect takes an ad’s parameters along, in the same single step', async ({ request }) => {
+  const lost = [];
+  const moved = ROWS.filter((r) => [307, 308].includes(r.expect));
+  expect(moved.length).toBeGreaterThan(200);
+  for (const row of moved) {
+    const address = `${row.path}${row.path.includes('?') ? '&' : '?'}${new URLSearchParams(AD)}`;
+    const res = await request.fetch(address, { headers: headersFor(row.path), maxRedirects: 0 });
+    const to = new URL(res.headers().location || '/no-location', 'http://app.invalid');
+    const recorded = new URL(row.to, 'http://app.invalid');
+    const wanted = [...recorded.searchParams, ...Object.entries(AD)];
+    const same = res.status() === row.expect && to.pathname === recorded.pathname && to.hash === recorded.hash;
+    if (!same || !wanted.every(([k, v]) => to.searchParams.getAll(k).includes(v))) lost.push(`${row.path}: ${res.status()} ${to.pathname}${to.search}${to.hash}`);
+  }
+  expect(lost).toEqual([]);
+});
+
 for (const row of ROWS) {
   const method = row.method || 'GET';
   const moved = [307, 308].includes(row.expect);

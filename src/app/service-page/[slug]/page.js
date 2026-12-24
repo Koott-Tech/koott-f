@@ -37,13 +37,14 @@ export async function generateStaticParams() { return []; }
 /**
  * The therapist for `slug`, or null (no one: the caller 404s). Otherwise one
  * 308 to the person's profile slug, or a thrown error (backend unavailable, so
- * nothing is cached).
+ * nothing is cached). `search` is the visitor's query, which goes along: only
+ * therapist-with-query has one, because the kept page is the same for everyone.
  */
-async function therapistOrRedirect(slug) {
+async function therapistOrRedirect(slug, search = '') {
   const therapist = await findTherapistBySlug(slug);
   if (therapist) return therapist;
   const to = await therapistRedirectSlug(slug);
-  if (to) permanentRedirect(`/service-page/${to}`);
+  if (to) permanentRedirect(`/service-page/${to}${search}`);
   if (therapist === null) return null;
   throw new Error(`Therapist data unavailable for /service-page/${slug}`);
 }
@@ -70,14 +71,14 @@ async function profileExtras(therapist) {
 
 export async function generateMetadata(props) {
   const { slug } = await props.params;
-  const therapist = await therapistOrRedirect(slug);
+  const therapist = await therapistOrRedirect(slug, props.search);
   if (!therapist) return { title: 'Page not found' };
   return therapistMetadata(slug, therapist);
 }
 
 export default async function ServicePage(props) {
   const { slug } = await props.params;
-  const therapist = await therapistOrRedirect(slug);
+  const therapist = await therapistOrRedirect(slug, props.search);
   if (!therapist) notFound();
   const { details, demoIndex } = await profileExtras(therapist);
   return (

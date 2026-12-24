@@ -15,6 +15,7 @@
 
 import { notFound, permanentRedirect } from 'next/navigation';
 import { decodeSlug } from '@/lib/decodeSlug';
+import { searchOf } from '@/lib/searchOf';
 import { findTherapistBySlug, therapistRedirectSlug } from '@/lib/therapistLookup';
 
 export const dynamic = 'force-dynamic';
@@ -23,11 +24,7 @@ async function toProfile(props) {
   const slug = decodeSlug((await props.params).slug).toLowerCase();
   const therapist = await findTherapistBySlug(slug);
   const to = therapist ? slug : await therapistRedirectSlug(slug);
-  if (to) {
-    const query = new URLSearchParams(Object.entries((await props.searchParams) || {})
-      .flatMap(([k, v]) => [v].flat().map((one) => [k, one]))).toString();
-    permanentRedirect(`/service-page/${encodeURIComponent(to)}${query ? `?${query}` : ''}`);
-  }
+  if (to) permanentRedirect(`/service-page/${encodeURIComponent(to)}${searchOf(await props.searchParams)}`);
   if (therapist === null) notFound();
   throw new Error(`Therapist data unavailable for /booking-calendar/${slug}`);
 }

@@ -10,6 +10,7 @@
 import { permanentRedirect } from 'next/navigation';
 import { BlogHubPage, hubMetadata, loadHub } from '@/components/features/blog/BlogHubPage';
 import { pagedHref, parsePage } from '@/lib/blog/page';
+import { searchOf } from '@/lib/searchOf';
 
 const one = (v) => (Array.isArray(v) ? v[0] : v);
 
@@ -20,12 +21,13 @@ const addressOf = async (props) => {
     topicSlug: typeof topic === 'string' && /^[a-z0-9-]{1,80}$/.test(topic) ? topic : null,
     requested: parsePage(sp.page),
     asked: one(sp.page) !== undefined,
+    rest: searchOf(sp, ['page', 'topic']),
   };
 };
 
-/** The latest posts' old ?page=N address: one 308 to koott.in's /blog/page/N. */
-function movedPage({ topicSlug, requested, asked }) {
-  if (!topicSlug && asked) permanentRedirect(pagedHref('/blog', requested));
+/** The latest posts' old ?page=N address: one 308 to koott.in's /blog/page/N, with the rest of the query. */
+function movedPage({ topicSlug, requested, asked, rest }) {
+  if (!topicSlug && asked) permanentRedirect(`${pagedHref('/blog', requested)}${rest}`);
 }
 
 export async function generateMetadata(props) {

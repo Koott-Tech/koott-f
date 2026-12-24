@@ -21,6 +21,14 @@ test('a 308 to the helper’s target, with the doctor it was given (package_id d
   expect(res.headers.get('location')).toBe('/service-page/meera-nair');
 });
 
+test('an ad’s parameters ride along, to a therapist and to the listing', async () => {
+  for (const location of ['/service-page/meera-nair', '/book-malayali-psychologists']) {
+    legacyTherapistTarget.mockResolvedValue({ status: 308, location });
+    const res = await GET(req('?gclid=G-1&doctor=abc&utm_source=google&package_id=9'));
+    expect(res.headers.get('location')).toBe(`${location}?gclid=G-1&utm_source=google`);
+  }
+});
+
 test('no doctor: the helper gets null', async () => {
   legacyTherapistTarget.mockResolvedValue({ status: 308, location: '/book-malayali-psychologists' });
   const res = await GET(req(''));
