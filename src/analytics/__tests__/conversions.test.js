@@ -61,6 +61,13 @@ describe('what counts', () => {
     expect(mockState).toHaveBeenCalledTimes(2);
   });
 
+  test.each([['23 hours ago', '2026-12-07T11:00:00+05:30'], ['no time in the answer', null]])('paid %s: counted', async (_, paidAt) => {
+    mockState.mockResolvedValue(answer('COMPLETED', { paidAt }));
+    pageLoad().reportPayment(ORDER);
+    await flush();
+    expect(sent()).toHaveLength(2);
+  });
+
   test('slow to be confirmed: pending, an error, then COMPLETED', async () => {
     mockState.mockResolvedValueOnce(answer('PAYMENT_PENDING', { status: 'pending' }))
       .mockRejectedValueOnce(new Error('offline')).mockResolvedValue(answer('COMPLETED'));
@@ -92,6 +99,7 @@ describe('what never counts', () => {
     ['order not found', { success: false, message: 'Payment not found', status: 'NOT_FOUND' }],
     ['too many requests', { success: false, message: 'Too many requests' }],
     ['not JSON', null],
+    ['paid more than a day ago: an old link', answer('COMPLETED', { paidAt: '2026-12-07T09:59:00+05:30' })],
     ['amount 0', answer('COMPLETED', { amount: 0 })],
     ['no amount', answer('COMPLETED', { amount: null })],
     ['amount not a number', answer('COMPLETED', { amount: 'abc' })],

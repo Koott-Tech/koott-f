@@ -53,6 +53,10 @@ const openFor = (orderId) => {
   return googlePlatformsOn().filter((name) => !done[name]);
 };
 
+/** Paid longer ago than a checkout can take: an old link, opened again perhaps on another device. */
+const OLD_MS = 24 * 60 * 60 * 1000;
+const isOld = (payment) => Date.now() - Date.parse(payment.paidAt) > OLD_MS; // without a time: not old
+
 /** koott-b's payment as Google may have it, or null when a part of it is not usable. */
 function conversionOf(payment) {
   const value = Number(payment.amount);
@@ -77,8 +81,8 @@ async function verifiedPayment(orderId) {
     const answer = await checkoutApi.paymentState(orderId).catch(() => null);
     const { status, payment } = (answer?.success && answer.data) || {};
     const paid = payment?.status === 'success';
-    if (paid && (status === 'COMPLETED' || (status === 'PAYMENT_SUCCESS' && seenPaid))) return payment;
-    if (status === 'SLOT_TAKEN' || payment?.status === 'refunded') return null; // final
+    if (paid && !isOld(payment) && (status === 'COMPLETED' || (status === 'PAYMENT_SUCCESS' && seenPaid))) return payment;
+    if (status === 'SLOT_TAKEN' || payment?.status === 'refunded' || (paid && isOld(payment))) return null; // final
     seenPaid = paid && status === 'PAYMENT_SUCCESS';
   }
   return null;
