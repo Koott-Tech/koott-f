@@ -118,3 +118,8 @@ describe('the timeline', () => {
     expect(steps[2].note).toBeNull();
   });
 });
+
+test('paid on: a payment staff entered with a day only has no time of day', () => {
+  expect(paidOnOf({ paid_at: '2026-12-24T00:00:00+00:00' })).toBe('24 Dec 2026');
+  expect(paidOnOf({ paid_at: '2026-12-24T00:00:01.000Z', payment_method: 'upi' })).toBe('24 Dec 2026, 5:30 AM · UPI');
+});

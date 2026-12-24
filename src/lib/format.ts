@@ -78,6 +78,12 @@ export const stampOf = (iso, tz) => (iso
   ? `${dayOf(iso, tz)}, ${new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso))}`
   : '');
 
+/**
+ * When a payment was made. One that staff entered has a day and no time: koott-b stores that as
+ * midnight UTC, which would read "5:30 AM" in India. Then the day stands alone.
+ */
+export const paidStampOf = (iso, tz) => (iso && new Date(iso).getTime() % 86_400_000 === 0 ? dayOf(iso, 'UTC') : stampOf(iso, tz));
+
 /** Working days, so "expected by" skips weekends the way a bank transfer does. */
 export function addWorkingDays(iso, days) {
   if (!iso) return null;

@@ -6,7 +6,7 @@
  * Times and days are India's (IST), as on the other account screens.
  */
 
-import { addWorkingDaysIST, dayOf, stampOf } from '@/lib/format';
+import { addWorkingDaysIST, dayOf, paidStampOf } from '@/lib/format';
 import { IST } from '@/lib/sessionClock';
 import { REFUND_ACCOUNT_FALLBACK, REFUND_USUAL_DAYS } from '@/lib/policy';
 
@@ -80,7 +80,7 @@ export function toAccountOf(r) {
 
 /** "18 Nov 2026, 9:15 AM · UPI"; the time alone with no known method; '' with no paid-at. */
 export function paidOnOf(r) {
-  const at = stampOf(r?.paid_at, IST);
+  const at = paidStampOf(r?.paid_at, IST);
   if (!at) return '';
   const m = methodOf(r);
   return m ? `${at} · ${m.label}` : at;
