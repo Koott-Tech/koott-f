@@ -66,7 +66,9 @@ describe('public routes (requirement 8)', () => {
 
   test('not-found and the public error screen wear it themselves', () => {
     const read = (file) => fs.readFileSync(path.join(process.cwd(), 'src/app', file), 'utf8');
-    expect(read('not-found.jsx')).toMatch(/<PageShell>/);
+    // The same frame, its footer read in the browser: a read on the server would redraw every page.
+    expect(read('not-found.jsx')).toMatch(/<PageFrame footerSlot=\{<PublishedFooter \/>\}>/);
+    expect(read('not-found.jsx')).not.toMatch(/PageShell"|SiteFooter\/SiteFooter"/);
     // error.js is a client component: the same frame, with today's footer (story 2.2).
     expect(read('error.js')).toMatch(/<ClientPageShell>/);
   });

@@ -106,9 +106,18 @@ describe('next.config.mjs headers (built output)', () => {
     const csp = headers[0].headers.find((h) => h.key === 'Content-Security-Policy-Report-Only').value;
     expect(csp).not.toMatch(/connect-src [^;]*supabase/);
     const noReferrer = (source) => ({ source, headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] });
-    expect(headers.slice(1)).toEqual([noReferrer('/auth/google-calendar/callback'), noReferrer('/auth/callback')]);
-    expect(config().headers.slice(1)).toEqual([noReferrer('/auth/google-calendar/callback')]); // the calendar's page, in every build
+    const referrers = (all) => all.slice(1).filter((e) => e.headers.some((h) => h.key === 'Referrer-Policy'));
+    expect(referrers(headers)).toEqual([noReferrer('/auth/google-calendar/callback'), noReferrer('/auth/callback')]);
+    expect(referrers(config().headers)).toEqual([noReferrer('/auth/google-calendar/callback')]); // the calendar's page, in every build
     expect(config({ NEXT_PUBLIC_GOOGLE_SIGN_IN: 'supabase' })).toEqual(config());
+  });
+
+  it('staff pages and Google’s return pages may be stored by nobody on the way', () => {
+    const { headers } = config();
+    const noStore = headers.filter((e) => e.headers.some((h) => h.key === 'Cache-Control'));
+    expect(noStore.every((e) => e.headers.length === 1 && e.headers[0].value === 'private, no-store')).toBe(true);
+    const portals = Object.keys(require('../../staffRoles').PORTAL_ROLES).map((p) => `${p}/:path*`);
+    expect(noStore.map((e) => e.source)).toEqual(expect.arrayContaining([...portals, '/auth/:path*']));
   });
 
   it('a word the Google setting does not have stops the build and names it', () => {

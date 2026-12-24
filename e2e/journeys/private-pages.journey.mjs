@@ -5,21 +5,39 @@
 // The pages come from the build, so a new one in these folders is checked too. One is kept again
 // when neither it nor a layout above it says `dynamic = 'force-dynamic'`.
 //
-// Not /auth: drawn per request, Google's return pages would hold the visitor's own one-time code
-// in the page and in the tab's history, which calendar-return.journey.mjs forbids.
+// The staff pages and Google's return pages (/auth) are kept, but never drawn again: they read
+// nothing on the server, and what the build draws has no visitor. Per request they would be slower,
+// and /auth would hold the visitor's own one-time code in the page and in the tab's history
+// (calendar-return.journey.mjs). A `revalidate`, or a read with one, in the page, a layout or
+// app/not-found.jsx (it is built into every page) brings the drawing back, and with it the leak.
 
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { startJourney } from './support/journey.mjs';
 
 const PRIVATE_FOLDERS = ['/login', '/staff-login', '/payment', '/profile'];
-const isPrivate = (page) => PRIVATE_FOLDERS.some((folder) => page === folder || page.startsWith(`${folder}/`));
+const NEVER_AGAIN = ['/admin', '/superadmin', '/finance', '/hr', '/marketing', '/operations', '/psychologist', '/staff', '/tasks', '/auth', '/_not-found'];
+const within = (folders) => (page) => folders.some((folder) => page === folder || page.startsWith(`${folder}/`));
+const isPrivate = within(PRIVATE_FOLDERS);
 const built = (file) => JSON.parse(fs.readFileSync(`.next-journeys/${file}`, 'utf8'));
 
 test('no page of the private folders is kept by the build', () => {
   const { routes, dynamicRoutes } = built('prerender-manifest.json');
   expect(Object.keys(routes)).toContain('/faq'); // the file still says what is kept
   expect([...Object.keys(routes), ...Object.keys(dynamicRoutes)].filter(isPrivate), 'kept for everybody: give the page or its layout `dynamic = \'force-dynamic\'`').toEqual([]);
+});
+
+test('a staff page, a return page of Google and the 404 page are never drawn again after the build', async ({ request }) => {
+  const { routes, dynamicRoutes } = built('prerender-manifest.json');
+  const kept = Object.keys(routes).filter(within(NEVER_AGAIN));
+  expect(kept.length).toBeGreaterThan(90);
+  expect(Object.keys(dynamicRoutes).filter(within(NEVER_AGAIN)), 'drawn and kept at the first visit').toEqual([]);
+  expect(kept.filter((page) => routes[page].initialRevalidateSeconds !== false), 'drawn again by age').toEqual([]);
+  const readsData = (page) => JSON.parse(fs.readFileSync(`.next-journeys/server/app${page}.meta`, 'utf8')).headers['x-next-cache-tags'].split(',').some((tag) => !tag.startsWith('_N_T_'));
+  expect(kept.filter(readsData), 'drawn again when staff publish something').toEqual([]);
+  // Next would let caches on the way keep such a page for a year.
+  const all = Object.keys(routes).filter((page) => routes[page].initialRevalidateSeconds === false && routes[page].dataRoute && !page.startsWith('/_'));
+  for (const page of all) expect.soft((await request.get(page, { maxRedirects: 0 })).headers()['cache-control'], page).toMatch(/^private, no-store/);
 });
 
 test('each of them says it may not be stored, and shows nobody what stood in another’s address', async ({ request }) => {

@@ -105,6 +105,11 @@ const nextConfig = {
       // and style sheets may be asked for before that. No request from them names its address.
       { source: '/auth/google-calendar/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
       ...(isGoogleSignInDirect() ? [{ source: '/auth/callback', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] }] : []),
+      // Pages without data are never drawn again after the build, and Next then lets every cache on
+      // the way keep them for a year: after a release they would ask for files that are gone.
+      ...['/admin', '/superadmin', '/finance', '/hr', '/marketing', '/operations', '/psychologist', '/staff', '/tasks', '/auth', '/dev', '/board-kit'].map((folder) => ({
+        source: `${folder}/:path*`, headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      })),
     ];
   },
   // Strip console.* in production (logs only on localhost/dev)

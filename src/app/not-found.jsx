@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { PageShell } from "@/components/site/PageShell";
+import { PageFrame } from "@/components/site/PageShell/PageFrame";
+import { PublishedFooter } from "@/components/site/SiteFooter/PublishedFooter";
 import styles from "./not-found.module.css";
 
 export const metadata = {
@@ -8,9 +9,14 @@ export const metadata = {
 
 // Wears the site frame itself (story 2.1): an unknown address, or a notFound()
 // from any segment, replaces that segment's layout, so its PageShell is gone.
+//
+// Nothing here may read koott-b on the server. Next builds this page into every page of the
+// site, so a read here gives each of them its lifetime: until December 2026 the footer's 300
+// seconds had every staff page drawn again and again, each time with the address of the visitor
+// who caused it, which the next ones were then sent (e2e/journeys/private-pages.journey.mjs).
 export default function NotFound() {
   return (
-    <PageShell>
+    <PageFrame footerSlot={<PublishedFooter />}>
       <div className={`${styles.root} min-h-screen flex flex-col items-center justify-center px-4`}>
         <div className="max-w-md text-center">
           <h1 className="text-5xl font-bold mb-4" style={{ color: '#025545' }}>404</h1>
@@ -26,7 +32,7 @@ export default function NotFound() {
           </Link>
         </div>
       </div>
-    </PageShell>
+    </PageFrame>
   );
 }
 
