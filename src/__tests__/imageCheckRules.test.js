@@ -11,7 +11,7 @@ const run = (expression) => JSON.parse(execFileSync(process.execPath, ['--input-
 it('refuses settings, keys, tests and anything beside the server\'s own files', () => {
   const bad = ['app/.env', 'app/.env.local', 'app/.next/.env.production', 'app/.git/config', 'root/.npmrc', 'app/key.pem',
     'app/src/lib/geo.js', 'app/next.config.mjs', 'app/e2e/x.js', 'app/.next/server/x.test.js', 'app/node_modules/@vercel/analytics/index.js'];
-  const good = ['app/server.js', 'app/package.json', 'app/.next/BUILD_ID', 'app/public/logo.png', 'app/src/lib/pagesInMemory.js', 'app/node_modules/next/package.json',
+  const good = ['app/server.js', 'app/package.json', 'app/.next/BUILD_ID', 'app/public/logo.png', 'app/src/lib/pagesInMemory.js', 'app/src/lib/cleanPages.js', 'app/src/lib/withoutVisitor.js', 'app/node_modules/next/package.json',
     'usr/local/bin/node', 'usr/local/lib/node_modules/npm/.npmrc'];
   expect(run(`${JSON.stringify([...bad, ...good])}.map(r.badFile)`)).toEqual([...bad.map(() => true), ...good.map(() => false)]);
 });

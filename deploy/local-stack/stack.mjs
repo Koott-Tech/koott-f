@@ -113,6 +113,7 @@ alter role koott_admin login createdb createrole password '${s.DB_ADMIN_PASSWORD
   const task = (what, name) => compose(what, ['run', '--rm', '-T', name], { quiet: true });
   task('Preparing the database server', 'bootstrap');
   task('The migrations', 'migrate');
+  task('Setting the address of the listing refresh', 'listing');
   say(task('Adding the made-up people', 'sample'));
 
   say('Starting everything ...');

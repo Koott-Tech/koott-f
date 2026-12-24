@@ -36,7 +36,7 @@ it('compose names no setting the example lacks', () => {
 
 it('only `outside` has a way out and ports, and those are on 127.0.0.1', () => {
   expect(compose).toMatch(/^ {2}inside: \{ internal: true \}$/m);
-  for (const name of ['db', 'rest', 'api', 'worker', 'site', 'bootstrap', 'migrate', 'sample']) {
+  for (const name of ['db', 'rest', 'api', 'worker', 'site', 'bootstrap', 'migrate', 'listing', 'sample']) {
     expect(service(name)).not.toMatch(/ports:|networks:|network_mode|extra_hosts/);
   }
   const ports = [...service('outside').matchAll(/^ {6}- "(.*:\d+)"$/gm)].map((m) => m[1]);
@@ -46,7 +46,7 @@ it('only `outside` has a way out and ports, and those are on 127.0.0.1', () => {
 
 it('every container has a read-only disk and a memory limit', () => {
   expect(/^x-limits: &limits\n((?: {2}.*\n)+)/m.exec(compose)[1]).toContain('read_only: true');
-  for (const name of ['db', 'rest', 'api', 'worker', 'site', 'outside', 'bootstrap', 'migrate', 'sample']) {
+  for (const name of ['db', 'rest', 'api', 'worker', 'site', 'outside', 'bootstrap', 'migrate', 'listing', 'sample']) {
     expect(service(name)).toMatch(/<<: \*(limits|koott-b)\n/);
     expect(service(name)).toMatch(/mem_limit: /);
   }

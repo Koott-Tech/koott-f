@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const KNOWN = JSON.parse(fs.readFileSync(new URL('./addresses.json', import.meta.url), 'utf8')).groups.flatMap((g) => g.hosts);
 
 /** Everything the image adds to its base: the standalone server, its page cache and what it serves. */
-const APP_FILE = /^app\/(server\.js$|package\.json$|src\/lib\/pagesInMemory\.js$|\.next\/|node_modules\/|public\/)/;
+const APP_FILE = /^app\/(server\.js$|package\.json$|src\/lib\/(pagesInMemory|cleanPages|withoutVisitor)\.js$|\.next\/|node_modules\/|public\/)/;
 const NEVER = /(^|\/)(\.env[^/]*|\.git|\.npmrc|\.aws|\.ssh|\.DS_Store|id_(rsa|ed25519))(\/|$)|\.(p12|pfx|key|pem)$/i;
 /** npm's own empty file and the base image's public certificates. */
 const BASE = /^(usr\/local\/lib\/node_modules\/npm\/\.npmrc|etc\/ssl\/|usr\/(share|lib)\/)/;

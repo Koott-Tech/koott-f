@@ -192,6 +192,18 @@ services:
     command: ["node", "scripts/migrate.js"]
     environment: { KOOTT_ENV: local, LOCAL_SERVICE_HOSTS: db, DATABASE_URL: *owner-url }
     mem_limit: 256m
+  # What the worker calls when a therapist changes. Without it an edit shows on the site only when
+  # the five minutes of its cache are over.
+  listing:
+    <<: *koott-b
+    profiles: [task]
+    command: ["node", "scripts/setListingWebhook.js"]
+    environment:
+      <<: *koott-b-settings
+      LISTING_WEBHOOK_URL: http://api:5001/api/internal/listing-changed
+    volumes: *certificate
+    depends_on: { rest: { condition: service_healthy } }
+    mem_limit: 256m
   sample:
     <<: *koott-b
     profiles: [task]
@@ -199,7 +211,6 @@ services:
     environment:
       DATABASE_URL: *owner-url
       SAMPLE_PASSWORD: ${SAMPLE_PASSWORD:?}
-      LISTING_WEBHOOK_SECRET: ${LISTING_WEBHOOK_SECRET:?}
     volumes: ["./sample.cjs:/stand-ins/sample.cjs:ro"]
     mem_limit: 256m
 
