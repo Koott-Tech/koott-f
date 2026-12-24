@@ -463,12 +463,9 @@ const nextConfig = {
   // 50 MB. Not more: unknown addresses are kept as 404 pages too, and at 256 MB a run of them
   // and a burst of pictures ended a 1 GB container. A page dropped for space is drawn again,
   // because pagesInMemory never serves a built copy of a page with koott-b's data.
-  ...(process.env.NEXT_OUTPUT === 'standalone'
-    ? {
-      output: 'standalone',
-      cacheHandler: fileURLToPath(new URL('./src/lib/pagesInMemory.js', import.meta.url)),
-    }
-    : {}),
+  ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' } : {}),
+  // Both keep a page without the address of the visitor who made Next draw it (lib/cleanPages).
+  cacheHandler: fileURLToPath(new URL(process.env.NEXT_OUTPUT === 'standalone' ? './src/lib/pagesInMemory.js' : './src/lib/cleanPages.js', import.meta.url)),
 };
 
 // NEXT_PUBLIC_API_URL is required (AD-7): `next build`, `next dev` and `next start`

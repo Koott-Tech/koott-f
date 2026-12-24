@@ -70,7 +70,9 @@ describe('next.config.mjs', () => {
   });
 
   it('a standalone build only when NEXT_OUTPUT asks for it (the container image), and it keeps refreshed pages in memory', () => {
-    for (const key of ['output', 'cacheHandler', 'memory']) expect(configOf({})).not.toHaveProperty(key);
+    for (const key of ['output', 'memory']) expect(configOf({})).not.toHaveProperty(key);
+    // Every build keeps a page without its visitor's address (lib/cleanPages); only the image never writes one to disk.
+    expect(configOf({})).toMatchObject({ cacheHandler: path.join(root, 'src/lib/cleanPages.js') });
     expect(configOf({ NEXT_DIST_DIR: '.next-x' })).toMatchObject({ distDir: '.next-x' });
     expect(configOf({ NEXT_DIST_DIR: '.next-x' })).not.toHaveProperty('output');
     expect(configOf({ NEXT_OUTPUT: 'standalone' })).toMatchObject({

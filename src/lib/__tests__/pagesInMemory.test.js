@@ -7,7 +7,9 @@ import { nodeFs } from 'next/dist/server/lib/node-fs-methods';
 import PagesInMemory from '../pagesInMemory';
 
 const withData = { 'x-next-cache-tags': '_N_T_/layout,_N_T_/a/page,therapists' };
-const page = (html) => ({ kind: 'APP_PAGE', html, rscData: Buffer.from('r'), headers: {}, status: 200, postponed: undefined, segmentData: undefined });
+/** A page as Next draws it: its rows name its address (lib/withoutVisitor reads them). */
+const drawn = (text) => `${text}<script>self.__next_f.push([1,"0:{\\"c\\":[\\"\\",\\"a\\"],\\"q\\":\\"\\"}\\n"])</script>`;
+const page = (text) => ({ kind: 'APP_PAGE', html: drawn(text), rscData: Buffer.from('0:{"c":["","a"],"q":""}\n'), headers: {}, status: 200, postponed: undefined, segmentData: undefined });
 
 it('answers the refreshed page and leaves the built one on disk alone', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koott-pages-'));
@@ -22,8 +24,8 @@ it('answers the refreshed page and leaves the built one on disk alone', async ()
     expect((await cache.get('/a', { kind: 'APP_PAGE' })).value.html).toBe('built');
     await cache.set('/a', page('refreshed'), { cacheControl: { revalidate: 60 } });
     await cache.set('/new', page('new'), { cacheControl: { revalidate: 60 } });
-    expect((await cache.get('/a', { kind: 'APP_PAGE' })).value.html).toBe('refreshed');
-    expect((await cache.get('/new', { kind: 'APP_PAGE' })).value.html).toBe('new');
+    expect((await cache.get('/a', { kind: 'APP_PAGE' })).value.html).toBe(drawn('refreshed'));
+    expect((await cache.get('/new', { kind: 'APP_PAGE' })).value.html).toBe(drawn('new'));
     expect(fs.readFileSync(path.join(dir, 'app/a.html'), 'utf8')).toBe('built');
     expect(fs.readdirSync(dir, { recursive: true }).sort()).toEqual(before);
   } finally {
@@ -48,7 +50,7 @@ it('never answers a built page that shows data: not at the start, not once its n
     expect(await html('/listing')).toBeUndefined();
     expect(await html('/about')).toBe('built');
     await cache.set('/listing', { ...page('drawn'), headers: withData }, { cacheControl: { revalidate: 60 } });
-    expect(await html('/listing')).toBe('drawn');
+    expect(await html('/listing')).toBe(drawn('drawn'));
     for (let i = 0; i < 20; i += 1) await cache.set(`/unknown-${i}`, page('x'.repeat(1e5)), { cacheControl: { revalidate: 60 } });
     expect(await html('/listing')).toBeUndefined();
   } finally {
