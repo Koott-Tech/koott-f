@@ -27,6 +27,8 @@
     "google-direct": "playwright test -c playwright.google-direct.config.mjs",
     "kept-pages": "playwright test -c playwright.kept-pages.config.mjs",
     "two-addresses": "playwright test -c playwright.two-addresses.config.mjs",
+    "settings": "node deploy/release/settings.mjs",
+    "build:image": "node deploy/release/build-image.mjs",
     "check:image": "node scripts/image-check/check.mjs",
     "stack": "node deploy/local-stack/stack.mjs",
     "containers": "playwright test -c playwright.containers.config.mjs",
