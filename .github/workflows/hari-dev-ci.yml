@@ -222,6 +222,48 @@ jobs:
           echo "### Ad conversions" >> "$GITHUB_STEP_SUMMARY"
           node scripts/ci/summary.mjs conversions "$CONVERSIONS"
 
+  kept-pages:
+    name: No visitor's address in a kept page
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      # Next draws a kept page anew with the address of whoever asks for it;
+      # src/lib/cleanPages.js takes that out before anyone else gets the page. It
+      # knows how the installed Next writes the address. A new version may write
+      # it another way: the page then stays up, uncleaned, and this turns red.
+      - name: Kept pages (mock backend, production build on :3900)
+        id: kept
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/kept-pages.json # for the step summary
+        run: npm run kept-pages -- --reporter=list,json
+
+      - name: Upload kept pages traces
+        if: ${{ failure() && steps.kept.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: kept-pages-traces
+          path: test-results/kept-pages
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Step summary
+        if: ${{ always() }}
+        env:
+          KEPT: ${{ steps.kept.outcome }}
+        run: |
+          echo "### Kept pages" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/summary.mjs kept-pages "$KEPT"
+
   gate:
     name: Screenshot gate (EX-1)
     runs-on: ubuntu-latest

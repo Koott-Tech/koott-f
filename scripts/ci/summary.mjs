@@ -2,7 +2,7 @@
 //
 //   node scripts/ci/summary.mjs <check> <outcome>
 //
-// <check>    lint | style-guard | typecheck | jest | build | journeys | conversions | gate | urls
+// <check>    lint | style-guard | typecheck | jest | build | journeys | conversions | gate | urls | kept-pages
 // <outcome>  the step's outcome (`${{ steps.<id>.outcome }}`: success, failure,
 //            cancelled, skipped)
 //
@@ -19,6 +19,7 @@
 //   conversions test-results/conversions.json      (Playwright json reporter)
 //   gate       test-results/gate/results.json      (Playwright json reporter)
 //   urls       test-results/old-addresses.json     (Playwright json reporter)
+//   kept-pages test-results/kept-pages.json        (Playwright json reporter)
 //
 // The axe counts are added by `npm run axe:check`, the SEO lines by `npm run seo:check`.
 
@@ -84,8 +85,10 @@ export function line(check, outcome) {
       return `${tag} · screenshot gate (EX-1, 0 px): ${playwrightLine(readJson('test-results/gate/results.json'))}`;
     case 'urls':
       return `${tag} · old addresses (urls:guard): ${playwrightLine(readJson('test-results/old-addresses.json'))}`;
+    case 'kept-pages':
+      return `${tag} · no visitor's address in a kept page: ${playwrightLine(readJson('test-results/kept-pages.json'))}`;
     default:
-      throw new Error(`unknown check "${check}" (lint, style-guard, typecheck, jest, build, journeys, conversions, gate, urls)`);
+      throw new Error(`unknown check "${check}" (lint, style-guard, typecheck, jest, build, journeys, conversions, gate, urls, kept-pages)`);
   }
 }
 
