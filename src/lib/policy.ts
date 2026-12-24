@@ -30,18 +30,22 @@ export const RESCHEDULE_LINE = `Reschedule free up to ${CANCEL_WINDOW_HOURS} hou
 export const CANCEL_REFUND_LINE = `Cancel up to ${CANCEL_WINDOW_HOURS} hours before for a full refund.`;
 
 /*
- * One session of a pack (story 5.8). Staff approve each refund, so no line promises one or says
- * when it comes; and no line says that staff decide (the user's answer of 24 December 2026: it is a
- * safety net). Ours, not Figma's: they are in the go-live copy review.
+ * One session of a pack (story 5.8). Staff check the cancellation, and Razorpay is then called by
+ * itself: the words say "verified" and "automatically", name no day, and never say that staff
+ * decide (the user's answers of 24 December 2026). koott-b's emails use the same sentence. Ours,
+ * not Figma's: they are in the go-live copy review.
  */
 
-/** Booking a pack, in place of CANCEL_REFUND_LINE. */
-export const PACK_CANCEL_LINE = `Cancel a session up to ${CANCEL_WINDOW_HOURS} hours before.`;
+/** When the cancel sheet asks to confirm, after "It is cancelled now." */
+export const PACK_REFUND_RULE = 'Once your cancellation is verified, your refund is made automatically.';
 
-/** The cancel sheet, after "It is cancelled at once" or "It is cancelled now". */
-export const PACK_REFUND_RULE = "we'll be in touch about your refund.";
+/** Booking a pack, in place of CANCEL_REFUND_LINE, and the cancel sheet. The user approved it word for word. */
+export const PACK_CANCEL_LINE = `Free cancellation up to ${CANCEL_WINDOW_HOURS} hours before your session. ${PACK_REFUND_RULE}`;
 
-/** The same place, for a session of a plan bought on Pricing: nothing is refunded. */
+/** Booking a session of a plan bought on Pricing: it goes back to the plan, nothing is refunded. */
+export const PLAN_CANCEL_LINE = `Cancel a session up to ${CANCEL_WINDOW_HOURS} hours before.`;
+
+/** The cancel sheet for such a session, after "It is cancelled at once, and" or "… now, and". */
 export const PLAN_SESSION_RULE = 'it goes back to your plan.';
 
 /** "Unused sessions in your pack stay valid for 90 days." — the days come from the package. */

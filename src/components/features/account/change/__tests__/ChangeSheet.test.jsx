@@ -136,11 +136,11 @@ describe('cancel', () => {
   ])('one session of a package, %s: koott-b\'s words only', async (_l, message, refund) => {
     api.cancelSession.mockResolvedValue({ success: true, message, data: { outcome: 'cancelled', refund, sessionId: 's1' } });
     await open({ ...base, price: 0, package_id: 'k1', package_group_id: 'g1', package: { package_type: 'package_3' } }, 'cancel');
-    const rule = "and we'll be in touch about your refund."; // no promise, and not that staff decide
-    expect(dialog()).toHaveTextContent(`Free cancellation up to 24 hours before. It is cancelled at once, ${rule}`);
+    const rule = 'Once your cancellation is verified, your refund is made automatically.'; // no day, and not that staff decide
+    expect(dialog()).toHaveTextContent(`Free cancellation up to 24 hours before your session. ${rule}`);
     await press('Cancel this session');
-    expect(dialog()).toHaveTextContent(`Cancel this session? It is cancelled now, ${rule}`);
-    expect(dialog()).not.toHaveTextContent(/refunded automatically|it comes back|our team decides/);
+    expect(dialog()).toHaveTextContent(`Cancel this session? It is cancelled now. ${rule}`);
+    expect(dialog()).not.toHaveTextContent(/refunded automatically|it comes back|our team decides|in touch/);
     expect(api.getClientPackages).not.toHaveBeenCalled();
     await press('Yes, cancel');
     expect(within(dialog()).getByRole('status')).toHaveTextContent(message);
@@ -148,7 +148,7 @@ describe('cancel', () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
-  test.each([[3, "we'll be in touch about your refund."], [1, 'refunded automatically']])('an older session without a group, of a package of %s: %s', async (count, words) => {
+  test.each([[3, 'Once your cancellation is verified, your refund is made automatically.'], [1, 'refunded automatically']])('an older session without a group, of a package of %s: %s', async (count, words) => {
     await open({ ...base, package_id: 'k1', package_group_id: null, package: { package_type: 'package', session_count: count } }, 'cancel');
     expect(dialog()).toHaveTextContent(words);
     if (count > 1) expect(dialog()).not.toHaveTextContent(/refunded automatically|it comes back/);
@@ -160,14 +160,14 @@ describe('cancel', () => {
     const rows = (row) => ({ success: true, data: { clientPackages: [{ id: 'other', plan_id: 'x' }, { id: 'g1', ...row }] } });
 
     test.each([
-      ['of a plan: back to the plan, no refund', { plan_id: 'plan1' }, 'and it goes back to your plan.'],
-      ['of a pack: the refund', {}, "and we'll be in touch about your refund."],
-    ])('%s', async (_l, row, rule) => {
+      ['of a plan: back to the plan, no refund', { plan_id: 'plan1' }, 'Free cancellation up to 24 hours before. It is cancelled at once, and it goes back to your plan.', ', and it goes back to your plan.'],
+      ['of a pack: the refund', {}, 'Free cancellation up to 24 hours before your session. Once your cancellation is verified, your refund is made automatically.', '. Once your cancellation is verified, your refund is made automatically.'],
+    ])('%s', async (_l, row, rule, end) => {
       api.getClientPackages.mockResolvedValue(rows(row));
       await open(session, 'cancel');
-      expect(dialog()).toHaveTextContent(`Free cancellation up to 24 hours before. It is cancelled at once, ${rule}`);
+      expect(dialog()).toHaveTextContent(rule);
       await press('Cancel this session');
-      expect(dialog()).toHaveTextContent(`Cancel this session? It is cancelled now, ${rule}`);
+      expect(dialog()).toHaveTextContent(`Cancel this session? It is cancelled now${end}`);
       if (row.plan_id) expect(dialog()).not.toHaveTextContent(/your refund|refunded automatically|it comes back/);
     });
 

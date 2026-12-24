@@ -25,7 +25,7 @@ import { StatusPill } from '@/components/primitives/StatusPill';
 import { TextArea } from '@/components/primitives/TextArea';
 import { operationsWhatsappUrl, whatsappUrl } from '@/lib/contact';
 import { NOT_TAKING, isBookable } from '@/lib/notBookable';
-import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, PACK_REFUND_RULE, PLAN_SESSION_RULE, REFUND_RULE } from '@/lib/policy';
+import { CANCELLATION_RULE, CANCEL_WINDOW_HOURS, PACK_CANCEL_LINE, PACK_REFUND_RULE, PLAN_SESSION_RULE, REFUND_RULE } from '@/lib/policy';
 import { isPlanPurchase } from '@/lib/planPurchases';
 import { nameOf } from '../shared';
 import { packagesOf } from '../subpageData';
@@ -142,8 +142,8 @@ export function LateStep({ session, kind, reason, onSent, onClose }) {
 /* ── cancel this session ─────────────────────────────────────────────────── */
 
 /**
- * How "It is cancelled at once" goes on for a session of a pack: the refund, or back to the plan.
- * Until its purchase is read, and when it cannot be, the sentence ends there and says neither.
+ * What cancelling a session of a pack brings, as { rule, confirm }: the refund, or back to the
+ * plan. Until its purchase is read, and when it cannot be, the words say neither.
  */
 function useWhatFollows(pack, purchaseId) {
   const [rows, setRows] = useState(null);
@@ -153,15 +153,17 @@ function useWhatFollows(pack, purchaseId) {
     clientApi.getClientPackages().then((answer) => { if (open) setRows(packagesOf(answer)); }, () => {});
     return () => { open = false; };
   }, [pack, purchaseId]);
-  if (!purchaseId) return `, and ${PACK_REFUND_RULE}`;
+  const refunded = { rule: PACK_CANCEL_LINE, confirm: `It is cancelled now. ${PACK_REFUND_RULE}` };
+  if (!purchaseId) return refunded;
   const purchase = rows?.find((row) => row.id === purchaseId);
-  if (!purchase) return '.';
-  return `, and ${isPlanPurchase(purchase) ? PLAN_SESSION_RULE : PACK_REFUND_RULE}`;
+  if (purchase && !isPlanPurchase(purchase)) return refunded;
+  const end = purchase ? `, and ${PLAN_SESSION_RULE}` : '.';
+  return { rule: `${CANCELLATION_RULE} It is cancelled at once${end}`, confirm: `It is cancelled now${end}` };
 }
 
 /**
  * 24 hours or more before: cancelled at once and refunded automatically. For a session of a
- * package staff approve the refund, and one of a plan goes back to it (koott-b does all of it and
+ * package it is refunded once staff have checked it, and one of a plan goes back to it (koott-b does all of it and
  * words the answer). Crossing into the window while the sheet is open, koott-b answers WITHIN_24H
  * and the late step takes over (onLate).
  */
@@ -213,7 +215,7 @@ export function CancelStep({ session, onDone, onLate, onClose }) {
       <p className={styles.note}>To move it to another time instead, use Change date &amp; time.</p>
       <p className={styles.box}>
         <strong>Cancelling</strong>
-        <span>{CANCELLATION_RULE} {pack ? `It is cancelled at once${after}` : 'It is cancelled at once and refunded automatically.'}</span>
+        <span>{pack ? after.rule : `${CANCELLATION_RULE} It is cancelled at once and refunded automatically.`}</span>
         <span>Less than {CANCEL_WINDOW_HOURS} hours before: not refunded. You can send a request to our team or talk to us on WhatsApp.</span>
       </p>
       {err ? <p className={styles.error} role="alert">{err}</p> : null}
@@ -224,7 +226,7 @@ export function CancelStep({ session, onDone, onLate, onClose }) {
       ) : (
         <>
           <p className={styles.note}>{early
-            ? `Cancel this session? It is cancelled now${pack ? after : `. ${REFUND_RULE}`}`
+            ? `Cancel this session? ${pack ? after.confirm : `It is cancelled now. ${REFUND_RULE}`}`
             : `Your session is in less than ${CANCEL_WINDOW_HOURS} hours. Send a cancellation request to our team?`}</p>
           <div className={styles.pair}>
             <Button kind="secondary" size="lg" fullWidth isDisabled={step === 'busy'} onPress={() => setStep('view')}>Back</Button>

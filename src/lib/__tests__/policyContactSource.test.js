@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  CANCELLATION_RULE, CANCEL_REFUND_LINE, CANCEL_WINDOW_HOURS, PACK_CANCEL_LINE, PACK_REFUND_RULE, PLAN_SESSION_RULE, REFUND_RULE, RESCHEDULE_LINE, packValidityLine,
+  CANCELLATION_RULE, CANCEL_REFUND_LINE, CANCEL_WINDOW_HOURS, PACK_CANCEL_LINE, PACK_REFUND_RULE, PLAN_CANCEL_LINE, PLAN_SESSION_RULE, REFUND_RULE, RESCHEDULE_LINE, packValidityLine,
 } from '@/lib/policy';
 import {
   OPERATIONS_WHATSAPP, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DIGITS, SUPPORT_PHONE_INTL, SUPPORT_TEL, SUPPORT_WHATSAPP,
@@ -69,9 +69,10 @@ describe('lib/policy', () => {
     expect(copies.map((f) => f.file)).toEqual([]);
   });
 
-  test('one session of a pack: no refund promised, and not that staff decide on it (story 5.8)', () => {
-    expect(PACK_CANCEL_LINE).toBe('Cancel a session up to 24 hours before.');
-    expect(PACK_REFUND_RULE).toBe("we'll be in touch about your refund.");
+  test('one session of a pack: refunded once verified, no day named, and not that staff decide on it (story 5.8)', () => {
+    expect(PACK_REFUND_RULE).toBe('Once your cancellation is verified, your refund is made automatically.');
+    expect(PACK_CANCEL_LINE).toBe('Free cancellation up to 24 hours before your session. Once your cancellation is verified, your refund is made automatically.');
+    expect(PLAN_CANCEL_LINE).toBe('Cancel a session up to 24 hours before.');
     expect(PLAN_SESSION_RULE).toBe('it goes back to your plan.');
     expect(FILES.filter(({ text }) => /team decides/i.test(text)).map((f) => f.file)).toEqual([]);
   });

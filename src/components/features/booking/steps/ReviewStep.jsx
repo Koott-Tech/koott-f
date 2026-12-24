@@ -4,7 +4,8 @@ import { AGREEMENT_PATH, REFUND_PATH } from '@/lib/wixPaths';
 import { Bill, PriceRow } from '@/components/composites/Bill';
 import { Icon } from '@/components/primitives/Icon';
 import { inr } from '@/lib/format';
-import { CANCEL_REFUND_LINE, PACK_CANCEL_LINE, RESCHEDULE_LINE, packValidityLine } from '@/lib/policy';
+import { isPlanPurchase } from '@/lib/planPurchases';
+import { CANCEL_REFUND_LINE, PACK_CANCEL_LINE, PLAN_CANCEL_LINE, RESCHEDULE_LINE, packValidityLine } from '@/lib/policy';
 import { SESSION_MINUTES, timeLabel } from '@/lib/sessionSlots';
 import { MODE_LABEL, PLACE_LABEL, TYPE_TITLE } from '../constants';
 import { MODE_ICON } from './ModeStep';
@@ -37,6 +38,12 @@ const Chevron = () => <span className={s.chev}><Icon name="chevron-right" size={
  * kept (the card); the bill's coupon line follows `bill` only (H89: while a kept code
  * is re-checked for a new plan, the bill carries no coupon).
  */
+/** What cancelling means for this booking: a single session, one of a pack, or one of a plan already bought. */
+function cancelLine(pkgMode, sessions) {
+  if (isPlanPurchase(pkgMode)) return PLAN_CANCEL_LINE;
+  return pkgMode || sessions > 1 ? PACK_CANCEL_LINE : CANCEL_REFUND_LINE;
+}
+
 export function ReviewStep({
   name, photo, role, initials, onTherapist,
   kind, minutes = SESSION_MINUTES[kind] || 50, plan, planName, pkgMode, slot, tz, zone, sessionPlace, sessionMode, clinicAddress,
@@ -141,7 +148,7 @@ export function ReviewStep({
       <div className={s.gtk}>
         <p className={s.gtkHead}>Good to know</p>
         <p className={s.gtkLine}>{RESCHEDULE_LINE}</p>
-        <p className={s.gtkLine}>{pkgMode || sessions > 1 ? PACK_CANCEL_LINE : CANCEL_REFUND_LINE}</p>
+        <p className={s.gtkLine}>{cancelLine(pkgMode, sessions)}</p>
         {!pkgMode && sessions > 1 && validity > 0 && <p className={s.gtkLine}>{packValidityLine(validity)}</p>}
         <p className={s.terms}>
           By paying you agree to the <a href="/terms-and-conditions" target="_blank" rel="noreferrer">Terms</a>,
