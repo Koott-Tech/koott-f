@@ -18,7 +18,11 @@ const longLabel = (d) =>
 
 /** Pick a day in a DateField (BoardUI DatePicker) named `label` inside `scope`. */
 export async function pickDate(page, scope, label, date) {
-  await scope.getByRole('group', { name: label }).getByRole('button').click();
+  const button = scope.getByRole('group', { name: label }).getByRole('button');
+  // Scrolled to first, as a person does: a scroll closes an open calendar, and Playwright's own
+  // scroll comes in the same moment as its press.
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
   const calendar = page.getByRole('dialog', { name: label });
   await expect(calendar).toBeVisible();
   const today = new Date();

@@ -52,11 +52,16 @@ test('criterion 5: a name outside the list is a plain 404, whatever a proxy says
   }
 });
 
-test('criterion 5: a ready-made page is the same file on both; criterion 10: with the API of its own address', async () => {
-  for (const path of ['/login', '/profile', '/profile/sessions', '/staff-login', '/assessments', '/payment/success']) {
+test('criterion 5: a ready-made page is the same file on both; criterion 10: every page with the API of its own address', async () => {
+  const READY = ['/assessments', '/assessments/big-five', '/assessments/dass-21'];
+  // Drawn per request, so that no visitor's address is kept in them.
+  const DRAWN = ['/login', '/profile', '/profile/sessions', '/staff-login', '/payment/success'];
+  for (const path of [...READY, ...DRAWN]) {
     const [main, portal] = [await ask(nameOf(MAIN), path), await ask(nameOf(PORTAL), path)];
-    expect([path, main.status, portal.status, main.headers['x-nextjs-prerender']?.[0], portal.headers['x-nextjs-prerender']?.[0]]).toEqual([path, 200, 200, '1', '1']);
-    expect(portal.body === main.body, `${path}: the same file`).toBe(true);
+    const ready = READY.includes(path) ? '1' : undefined;
+    expect([path, main.status, portal.status, main.headers['x-nextjs-prerender']?.[0], portal.headers['x-nextjs-prerender']?.[0]]).toEqual([path, 200, 200, ready, ready]);
+    if (ready) expect(portal.body === main.body, `${path}: the same file`).toBe(true);
+    else for (const res of [main, portal]) expect(res.headers['cache-control'], path).toContain('no-store');
     for (const [here, other, res] of [[MAIN, PORTAL, main], [PORTAL, MAIN, portal]]) {
       const connect = res.headers['content-security-policy-report-only'].match(/connect-src [^;]*/)[0].split(' ');
       expect(connect).toContain(here.api);
