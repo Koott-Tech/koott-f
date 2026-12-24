@@ -25,7 +25,7 @@ export default function BookingDialogs({ actions }) {
         !booking
           ? undefined
           : isRefund
-            ? `${name || 'This'} session on ${when} is cancelled and the therapist’s Google Calendar event is removed, so the slot reopens. A refund request${booking.price != null ? ` for ${formatPrice(booking.price)}` : ''} goes to Operations; Razorpay refunds it once they approve. This can’t be undone.`
+            ? `${name || 'This'} session on ${when} is cancelled and the therapist’s Google Calendar event is removed, so the slot reopens. A refund request${booking.price != null ? ` for ${formatPrice(booking.price)}` : ''} goes to Operations. Once they approve, Razorpay refunds an online payment; any other payment is paid back by hand. This can’t be undone.`
             : `${name ? `${name}’s` : 'This'} session on ${when} is deleted. This can’t be undone.`
       }
       expectedText={expected}
