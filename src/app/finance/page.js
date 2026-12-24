@@ -465,7 +465,8 @@ export default function FinanceDashboard() {
         
         // Calculate payout amounts based on commission payment status
         // commission_amount is Koott's share, not what the therapist gets: "upcoming" until the
-        // session's payout is marked as paid, "paid" after it.
+        // session's payout is marked as paid, "paid" after it. Null: nothing says what Koott keeps, so no 0.
+        const shareKnown = session.commission_amount != null;
         let upcomingPayout = 0;
         let payout = 0;
         
@@ -490,8 +491,8 @@ export default function FinanceDashboard() {
           'Session Type': sessionType,
           'Status': status,
           'Amount (₹)': amount.toFixed(2),
-          "Koott's share (upcoming) (₹)": upcomingPayout.toFixed(2),
-          "Koott's share (paid) (₹)": payout.toFixed(2),
+          "Koott's share (upcoming) (₹)": shareKnown ? upcomingPayout.toFixed(2) : '—',
+          "Koott's share (paid) (₹)": shareKnown ? payout.toFixed(2) : '—',
           'Payment ID': paymentId
         };
       });
@@ -838,7 +839,7 @@ export default function FinanceDashboard() {
                           ₹{(session.amount || 0).toLocaleString('en-IN')}
                         </td>
                         <td className="whitespace-nowrap text-right text-text-secondary">
-                          {signedRupees(session.commission_amount || 0)}
+                          {session.commission_amount == null ? '—' : signedRupees(session.commission_amount)}
                         </td>
                         <td className="whitespace-nowrap text-center">
                           {session.status === 'completed' ? (

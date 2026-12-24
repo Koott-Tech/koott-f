@@ -62,6 +62,24 @@ test('the dashboard: recent bookings, the chart that has no slice for it, and th
   expect(mockExported.all.map((r) => [r["Koott's share (upcoming) (₹)"], r["Koott's share (paid) (₹)"]])).toEqual([['-233.33', '0.00'], ['-233.33', '0.00'], ['-233.34', '0.00'], ['0.00', '400.00']]);
 }, 20000); // the first one here loads the page
 
+test('the dashboard and its export: a share nobody knows is a dash, a real 0 stays 0', async () => {
+  const row = (id, more) => ({ id, session_date: '2026-12-08', amount: 1000, status: 'completed', psychologist: person, ...more });
+  const rows = [row('nobody', { commission_amount: null, commission_payment_status: 'paid' }), row('zero00', { commission_amount: 0 }), row('absent', {})];
+  mockApi.getDashboard = jest.fn(() => ok({ summary: {}, recent_sessions: rows, top_doctors: [], charts: {} }));
+  mockApi.getSessions = jest.fn(() => ok({ sessions: rows, pagination: { page: 1, total: 3, totalPages: 1 } }));
+  mockExported.first = null;
+  const Page = page('page');
+  render(<Page />);
+  const cells = async (id) => [...(await screen.findByText(`ID: ${id}`)).closest('tr').cells].map((c) => c.textContent);
+  expect((await cells('nobody'))[4]).toBe('—');
+  expect((await cells('zero00'))[4]).toBe('₹0');
+  expect((await cells('absent'))[4]).toBe('—');
+  fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yearly Export' })); });
+  await waitFor(() => expect(mockExported.first?.['Session ID']).toBe('nobody'));
+  expect(mockExported.all.map((r) => [r["Koott's share (upcoming) (₹)"], r["Koott's share (paid) (₹)"]])).toEqual([['—', '—'], ['0.00', '0.00'], ['—', '—']]);
+}, 20000);
+
 test('profit and loss: gross profit below 0, in brackets as the page writes it', async () => {
   mockApi.getProfitLoss = jest.fn(() => ok({
     from: '2026-12-01', to: '2026-12-31', gross_profit: -700, net_profit: -700, capitalized_expenses: 0,
