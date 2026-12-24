@@ -10,7 +10,7 @@
  * (its animation and phone-width flags) is gone with that screen.
  *
  *   const r = usePaymentResult();
- *   r.loading                  the first pass has not run yet (draw nothing)
+ *   r.loading                  the first pass has not run yet
  *   r.bookedSessionId          the booking is confirmed: Booked, then the move-on
  *   r.error                    an outcome to show (still confirming, taken, failed)
  *   r.loadingSessionDetails    still checking: Confirming

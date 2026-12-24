@@ -51,16 +51,16 @@ export function PaymentSuccess() {
   const orderId = settled ? checkedOrder(r.paymentData) : null;
   useEffect(() => { if (orderId) reportPayment(orderId); }, [orderId]);
 
-  let body = null;
-  if (r.loading) {
-    body = null;
-  } else if (r.bookedSessionId) {
+  // Confirming also in the server's page, before the first pass has run (r.loading): somebody
+  // who has just paid never looks at an empty page while the scripts load.
+  let body = <ConfirmingState />;
+  if (!r.loading && r.bookedSessionId) {
     body = (
       <BookedExit leaving={move.leaving} transition={move.transition}>
         <BookedState settled={move.settled} />
       </BookedExit>
     );
-  } else if (r.error) {
+  } else if (!r.loading && r.error) {
     body = (
       <PaymentNote
         error={r.error}
@@ -69,8 +69,6 @@ export function PaymentSuccess() {
         onHome={() => router.push('/')}
       />
     );
-  } else {
-    body = <ConfirmingState />;
   }
 
   return (

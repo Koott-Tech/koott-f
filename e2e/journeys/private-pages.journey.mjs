@@ -36,6 +36,11 @@ test('each of them says it may not be stored, and shows nobody what stood in ano
   }
 });
 
+test('after paying, the page says what happens before any script has run', async ({ request }) => {
+  const html = await (await request.get('/payment/success?razorpay_order_id=order_x&razorpay_payment_id=pay_x')).text();
+  expect(html.replace(/<script[\s\S]*?<\/script>/g, '')).toContain('Confirming your payment');
+});
+
 // An address nobody has gets the 404 page all such addresses share, which is kept: not checked here.
 test('nor under another spelling of the address: the page is not stored, or it is no page', async ({ request }) => {
   for (const address of ['/%6Cogin', '/payment%2Fsuccess', '/payment/%73uccess', '/pro%66ile', '/LOGIN', '/Payment/Success', '/PROFILE']) {
