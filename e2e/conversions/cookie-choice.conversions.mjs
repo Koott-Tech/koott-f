@@ -225,6 +225,8 @@ test('"Cookie settings" at the foot of the page: a yes taken back removes the co
   // Only the choice, and PostHog's own note of the no.
   expect((await stored(v.page)).filter((n) => !n.startsWith('__ph_opt_in_out_'))).toEqual(['koott_consent']);
   expect(sentTo(v.api, '/analytics/consent').map((r) => [r.analytics, r.advertising, r.source])).toEqual([[true, true, 'banner'], [false, false, 'settings']]);
+  // Under the id of the yes, so that koott-b finds the no for a payment not told to Meta yet (6.1).
+  expect(new Set(sentTo(v.api, '/analytics/consent').map((r) => r.anonymousId)).size).toBe(1);
   write(info, 'withdrawn', await evidence(v));
 });
 

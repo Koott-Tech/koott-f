@@ -140,11 +140,15 @@ export function identifyVisitor(method = 'password') {
 
 /**
  * The visitor's choice in the banner ('banner', or 'settings' from the footer link):
- * saved, and recorded with koott-b as proof. A record needs a visitor id; without a yes
- * to analytics it gets one of its own, which is not kept or used again.
+ * saved, and recorded with koott-b as proof. A record needs a visitor id. A no that never
+ * followed a yes gets one of its own, which is not kept or used again. A yes taken back is
+ * recorded under the id it was given with, before that id is dropped: koott-b then finds it
+ * for a payment that still waits to be told to Meta.
  */
 export function chooseCookies(choice, source) {
-  const anonymousId = choice.analytics ? analyticsContext().anonymousId : uuid();
+  const before = getConsent();
+  const known = choice.analytics || before?.analytics || before?.advertising;
+  const anonymousId = known ? analyticsContext().anonymousId : uuid();
   return setConsent(choice, { anonymousId, report: true, source });
 }
 

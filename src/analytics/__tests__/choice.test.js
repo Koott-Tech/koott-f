@@ -119,8 +119,33 @@ test('a yes taken back: Koott\'s ids and the vendors\' cookies go, and an event 
   expect(onDevice()).toEqual(['koott_consent']);
   expect(sent()).toHaveLength(1);
   expect(mockApi.consent.mock.calls[0][0]).toMatchObject({ ...NONE, source: 'settings' });
-  expect(mockApi.consent.mock.calls[0][0].anonymousId).not.toBe(old);
   expect(a.analyticsContext().anonymousId).not.toBe(old);
+});
+
+// koott-b asks for the visitor's last choice before it tells Meta of a payment, by the visitor id the
+// payment came with. So the refusal has to carry that id, and nothing more than the choice.
+test.each([
+  ['both accepted', BOTH],
+  ['advertising only', { analytics: false, advertising: true }],
+])('paid, then all refused (%s): one record, under the visitor id the payment has', async (_, yes) => {
+  const a = pageLoad('/?gclid=Click-1');
+  view(a);
+  a.chooseCookies(yes, 'banner');
+  view(a, '/book-malayali-psychologists'); await settle();
+  const paidWith = a.analyticsContext().anonymousId; // goes along with the order
+  mockApi.consent.mockClear();
+  const events = sent().length;
+  a.chooseCookies(NONE, 'settings');
+  await settle();
+  expect(mockApi.consent).toHaveBeenCalledTimes(1);
+  const [record] = mockApi.consent.mock.calls[0];
+  expect(record).toEqual({ anonymousId: paidWith, ...NONE, version: 'v2', at: expect.any(Number), source: 'settings' });
+  expect(sent()).toHaveLength(events);
+  expect(onDevice()).toEqual(['koott_consent']);
+  // Dropped with it: a later visit, and a no said again, have other ids.
+  const later = pageLoad('/faq'); view(later);
+  later.chooseCookies(NONE, 'settings');
+  expect([later.analyticsContext().anonymousId, mockApi.consent.mock.calls[1][0].anonymousId]).not.toContain(paidWith);
 });
 
 test('the old silent v1 is no choice: its ids go, and a refusal also clears what its yes let vendors store', () => {
