@@ -80,12 +80,13 @@ export const uploadAudio = (ctx) => ctx.raw(200, {
 
 const invalid = (ctx, field, message) => ctx.raw(400, { success: false, code: 'INVALID_THERAPIST_FIELD', field, message });
 
-/** koott-b's voiceIntroUrlInput: an https:// link (or the Supabase public link), '' → null. */
+/** koott-b's voiceIntroUrlInput: the address on the site that the upload answers (8.3), or an https:// link; '' → null. */
 function voiceUrl(value) {
   if (value === null || value === undefined) return { value: null };
   if (typeof value !== 'string') return { error: 'The voice intro must be a link.' };
   const v = value.trim();
   if (!v) return { value: null };
+  if (/^\/api\/images\/therapist-voice\/[^/?#]+$/.test(v)) return { value: v };
   try {
     const u = new URL(v);
     return u.protocol === 'https:' && u.hostname ? { value: u.href } : { error: 'The voice intro must be an https:// link.' };
