@@ -105,7 +105,7 @@ test('request a refund and see it listed', async ({ page, baseURL }) => {
   expect(api.cspViolations, 'report-only CSP violations').toEqual([]);
 });
 
-test('one session of a pack: cancelled at once, refunded once verified, and nothing is listed yet', async ({ page, baseURL }) => {
+test('one session of a pack: cancelled at once, and listed as being verified, without an amount', async ({ page, baseURL }) => {
   const { api } = await startJourney(page, { baseURL, signedIn: true });
   const sheet = page.getByRole('dialog');
   const rule = 'Once your cancellation is verified, your refund is made automatically.'; // lib/policy PACK_REFUND_RULE
@@ -123,7 +123,11 @@ test('one session of a pack: cancelled at once, refunded once verified, and noth
 
   await page.goto('/profile/refunds');
   await expect(page.getByRole('article').filter({ hasText: 'E4B5C628' })).toBeVisible();
-  await expect(page.getByRole('article').filter({ hasText: 'C81F2A90' })).toHaveCount(0);
+  const verifying = page.getByRole('article').filter({ hasText: 'C81F2A90' });
+  await expect(verifying).toContainText('Under verification');
+  await expect(verifying).toContainText(rule);
+  await expect(verifying).not.toContainText('₹');
+  await scanScreen(page, 'Refunds · being verified');
   expect(unexpectedMisses(api), 'calls the mock backend has no answer for').toEqual([]);
 });
 

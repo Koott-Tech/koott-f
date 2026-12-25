@@ -38,3 +38,8 @@ test('no note, no rule; no onViewDetails, no rail; copyValue defaults to the ref
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy the id' })); });
   expect(writeText).toHaveBeenCalledWith('ABC123');
 });
+
+test('no amount: the reference stands beside the status, and nothing is written as an amount', () => {
+  render(<MoneyCard status={{ label: 'In progress', icon: mark }} reference="ABC123" when="10 Dec 2026" note="A sentence." />);
+  expect(screen.getByRole('article').textContent).toBe('ID:ABC123In progress10 Dec 2026A sentence.');
+});

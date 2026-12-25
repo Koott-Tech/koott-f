@@ -25,6 +25,8 @@ import styles from './MoneyCard.module.css';
  * Colours are roles: inside a data-k-skin="dec12" root the status marks passed in
  * (Icon12) decide their own colour; the amount is primary text, or text-brand with
  * `amountTone="brand"` (Payments, 8074:13463, 17 Dec fidelity).
+ *
+ * Without an `amount` (a refund whose amount is not decided yet) the reference takes its place.
  */
 export function MoneyCard({
   amount,
@@ -40,23 +42,25 @@ export function MoneyCard({
   className,
   ...rest
 }) {
+  const id = reference ? (
+    <span className={styles.id}>
+      <span className={styles.idK}>ID:</span>
+      <span className={styles.idV}>{reference}</span>
+      <Copy value={String(copyValue ?? reference)} label={copyLabel} />
+    </span>
+  ) : <span />;
+  const hasAmount = amount != null;
   return (
     <article className={clsx(styles.card, className)} data-money-card="" {...rest}>
       <div className={styles.top}>
         <div className={styles.row}>
-          <span className={clsx(styles.amount, amountTone === 'brand' && styles.amountBrand)}>{amount}</span>
+          {hasAmount ? <span className={clsx(styles.amount, amountTone === 'brand' && styles.amountBrand)}>{amount}</span> : id}
           {status ? (
             <StatusPill tone="info" className={styles.status}>{status.icon}{status.label}</StatusPill>
           ) : null}
         </div>
         <div className={styles.row}>
-          {reference ? (
-            <span className={styles.id}>
-              <span className={styles.idK}>ID:</span>
-              <span className={styles.idV}>{reference}</span>
-              <Copy value={String(copyValue ?? reference)} label={copyLabel} />
-            </span>
-          ) : <span />}
+          {hasAmount ? id : null}
           {when ? <span className={styles.when}>{when}</span> : null}
         </div>
       </div>

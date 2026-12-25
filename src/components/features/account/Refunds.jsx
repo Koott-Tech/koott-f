@@ -8,7 +8,10 @@
  *   Refunds          Back (to /profile/sessions; 3.12 changes Back), Help on WhatsApp,
  *                    "Refunds", then "In progress" and "Completed", each refund a
  *                    MoneyCard: the amount, its mark, the booking id with copy, the day
- *                    it was raised, "Expected by …" / "Credited on …", View Details
+ *                    it was raised, "Expected by …" / "Credited on …", View Details.
+ *                    First come those still being verified (`verifying`, story 5.8): the
+ *                    day and what the client read when cancelling; koott-b names no amount
+ *                    before staff have decided, so neither does the card, and it has no details
  *   Refund details   a flat peach hero: glass Back and Help with "Refund" between them,
  *                    then what happens to the money in a sentence. The status card
  *                    (booking id, the mark, the amount and where it goes, the timeline),
@@ -41,7 +44,7 @@ import { StatusPill } from '@/components/primitives/StatusPill';
 import { dayOf, money, stampOf, whenOf } from '@/lib/format';
 import { IST } from '@/lib/sessionClock';
 import { SUPPORT_WHATSAPP } from '@/lib/contact';
-import { refundOnItsWayLine, refundSentLine } from '@/lib/policy';
+import { BY_HAND_REFUND_RULE, PACK_REFUND_RULE, refundOnItsWayLine, refundSentLine } from '@/lib/policy';
 import { Icon12, kindOf, nameOf, photoOf, refOf, startOf } from './shared';
 import {
   NOT_COMING, accountOf, amountOf, footOf, isComing, isDone, isOpen, paidOnOf, refundedWithoutPrice, stateOf, stepsOf, stillStands, toAccountOf,
@@ -52,11 +55,15 @@ import styles from './Refunds.module.css';
 export const REFUND_HELP_TEXT = 'Hi Koott, I have a question about a refund.';
 const HELP_HREF = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(REFUND_HELP_TEXT)}`;
 
+const IN_PROGRESS = { label: 'In progress', icon: Icon12.waiting };
+/** Nobody has decided yet (the user's word, 25 December). */
+const UNDER_VERIFICATION = { label: 'Under verification', icon: Icon12.waiting };
+
 /** The mark beside a refund: Completed, In progress (the orange clock), or Closed. */
 export function refundMark(r) {
   switch (stateOf(r)) {
     case 'done': return { label: 'Completed', icon: Icon12.done };
-    case 'open': return { label: 'In progress', icon: Icon12.waiting };
+    case 'open': return IN_PROGRESS;
     default: return { label: 'Closed', icon: Icon12.cancelled };
   }
 }
@@ -64,9 +71,13 @@ export function refundMark(r) {
 /** The booking a refund belongs to: the session's id, shortened; copy takes it whole. */
 const bookingOf = (r) => String(r.session_id || r.id);
 
+/** What the client read when cancelling, by koott-b's word for how the money comes back. */
+const VERIFYING_NOTE = { after_check: PACK_REFUND_RULE, by_hand: BY_HAND_REFUND_RULE };
+
 /** The client's refunds, after hydration: 'loading' | 'ready' | 'error'; retry reads again (5.1). */
 function useRefunds() {
   const [rows, setRows] = useState([]);
+  const [verifying, setVerifying] = useState([]);
   const [status, setStatus] = useState('loading');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -76,6 +87,7 @@ function useRefunds() {
         const r = await clientApi.getRefunds();
         if (!live) return;
         setRows(Array.isArray(r?.data?.refunds) ? r.data.refunds : []);
+        setVerifying(Array.isArray(r?.data?.verifying) ? r.data.verifying : []);
         setStatus('ready');
       } catch {
         if (live) setStatus('error');
@@ -87,7 +99,7 @@ function useRefunds() {
     setStatus('loading');
     setAttempt((n) => n + 1);
   }, []);
-  return { rows, status, retry };
+  return { rows, verifying, status, retry };
 }
 
 function HelpButton({ glass = false }) {
@@ -103,19 +115,22 @@ function HelpButton({ glass = false }) {
 
 export default function Refunds() {
   const router = useRouter();
-  const { rows, status, retry } = useRefunds();
+  const { rows, verifying, status, retry } = useRefunds();
   const open = rows.filter(isOpen);
   const closed = rows.filter((r) => !isOpen(r));
 
+  const common = (r) => ({
+    reference: refOf(bookingOf(r)),
+    copyValue: bookingOf(r),
+    copyLabel: 'Copy the booking id',
+    when: dayOf(r.created_at, IST),
+  });
   const card = (r) => (
     <MoneyCard
       key={r.id}
+      {...common(r)}
       amount={money(amountOf(r), r.currency)}
       status={refundMark(r)}
-      reference={refOf(bookingOf(r))}
-      copyValue={bookingOf(r)}
-      copyLabel="Copy the booking id"
-      when={dayOf(r.created_at, IST)}
       note={footOf(r)}
       onViewDetails={() => router.push(`/profile/refunds/${r.id}`)}
     />
@@ -138,10 +153,19 @@ export default function Refunds() {
             </div>
           )}
           {status === 'error' && <StateBlock state="error" onRetry={retry} />}
-          {status === 'ready' && rows.length === 0 && <div className={shell.note}><p className={shell.noteText}>No refunds on your account.</p></div>}
+          {status === 'ready' && rows.length + verifying.length === 0 && <div className={shell.note}><p className={shell.noteText}>No refunds on your account.</p></div>}
 
-          {open.length > 0 && <h2 className={styles.group}>In progress</h2>}
-          {open.length > 0 && <div className={shell.list}>{open.map(card)}</div>}
+          {open.length + verifying.length > 0 && (
+            <>
+              <h2 className={styles.group}>In progress</h2>
+              <div className={shell.list}>
+                {verifying.map((r) => (
+                  <MoneyCard key={r.id} {...common(r)} status={UNDER_VERIFICATION} note={VERIFYING_NOTE[r.refund]} />
+                ))}
+                {open.map(card)}
+              </div>
+            </>
+          )}
 
           {closed.length > 0 && <h2 className={`${styles.group} ${styles.later}`}>Completed</h2>}
           {closed.length > 0 && <div className={shell.list}>{closed.map(card)}</div>}

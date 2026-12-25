@@ -97,6 +97,29 @@ describe('Refunds', () => {
     expect(screen.queryByText(/Expected by|Closed|Completed/)).not.toBeInTheDocument();
   });
 
+  // Story 5.8: staff check the refund of a cancelled pack session first; koott-b lists it apart.
+  const VERIFYING = { id: 'v1', session_id: 'c81f2a90-3333-4c2d-9e03-000000000002', created_at: '2026-12-08T06:30:00.000Z', refund: 'after_check', session: { price: 0, amount: 4200 } };
+
+  test.each([
+    ['after_check', 'Once your cancellation is verified, your refund is made automatically.'],
+    ['by_hand', "Once your cancellation is verified, we'll refund you."],
+    ['a word the site does not know', ''],
+  ])('being verified (%s): the day and the sentence, no amount, no details, and never "No refunds"', async (refund, words) => {
+    api.getRefunds.mockResolvedValue({ data: { refunds: [], verifying: [{ ...VERIFYING, refund }] } });
+    await open();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['In progress']);
+    expect(screen.getByRole('article').textContent).toBe(`ID:C81F2A90Under verification08 Dec 2026${words}`);
+    expect(screen.queryByRole('button', { name: 'View Details' })).not.toBeInTheDocument();
+    expect(screen.queryByText('No refunds on your account.')).not.toBeInTheDocument();
+  });
+
+  test('being verified comes first under In progress, before those on their way', async () => {
+    api.getRefunds.mockResolvedValue({ data: { refunds: [DONE, OPEN], verifying: [VERIFYING] } });
+    await open();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['In progress', 'Completed']);
+    expect(screen.getAllByRole('article').map((c) => within(c).getByText(/^[0-9A-F]{8}$/).textContent)).toEqual(['C81F2A90', 'A6D7E84A', 'E4B5C628']);
+  });
+
   test('View Details opens the refund; copy takes the whole booking id', async () => {
     const writeText = jest.fn().mockResolvedValue();
     Object.assign(navigator, { clipboard: { writeText } });

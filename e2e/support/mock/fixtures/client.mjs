@@ -297,7 +297,10 @@ export const REFUNDS = [
 ];
 
 /** GET /clients/refunds → data (newest first, as koott-b orders them) */
-export const clientRefunds = (state = {}) => ({ refunds: [...(state.addedRefunds || []), ...REFUNDS] });
+export const clientRefunds = (state = {}) => ({
+  refunds: [...(state.addedRefunds || []), ...REFUNDS],
+  verifying: state.verifyingRefunds || [], // a cancelled pack session, until staff have decided (story 5.8)
+});
 
 /**
  * Story 3.9's gate state refund-details-coupon: the completed refund as if its session
@@ -333,8 +336,8 @@ export function sessionRefund(ctx) {
  * PUT /clients/sessions/:id/cancel — 24 h or more before the session: cancelled at
  * once and refunded automatically (koott-b clientController.cancelSession). The
  * session turns cancelled and its refund heads the refunds list. One session of a pack
- * is cancelled without a refund: staff decide on it, and the client sees none until then
- * (story 5.8). `now` is the browser's clock (the journeys fix it at FIXED_NOW).
+ * is cancelled without a refund: staff decide on it, and until then the client sees it as
+ * being verified, without an amount (story 5.8). `now` is the browser's clock (the journeys fix it at FIXED_NOW).
  */
 export function cancelSession(ctx, now = FIXED_NOW_MS) {
   const s = sessionById(ctx.params.id, ctx.state);
@@ -345,6 +348,7 @@ export function cancelSession(ctx, now = FIXED_NOW_MS) {
   const at = new Date(now).toISOString();
   patchSession(ctx, s.id, { status: 'canceled', updated_at: at }); // cancelSessionCore writes 'canceled'
   if (s.package_id || s.package_group_id) {
+    ctx.state.verifyingRefunds = [{ id: refundIdFor(50), session_id: s.id, created_at: at, refund: 'after_check', session: { ...s, status: 'canceled' } }];
     return ctx.raw(200, { success: true, message: 'Your session is cancelled. Once your cancellation is verified, your refund is made automatically.', data: { outcome: 'cancelled', refund: null, sessionId: s.id } });
   }
   const added = ctx.state.addedRefunds || [];
