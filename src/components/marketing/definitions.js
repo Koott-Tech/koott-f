@@ -81,9 +81,9 @@ export const DEFINITIONS = [
     how: 'Imported from Google Search Console, not measured here. Google withholds rare queries and reports on its own delay, so its clicks will not equal sessions in this dashboard.',
   },
   {
-    term: 'Country and city',
+    term: 'Country',
     plain: 'Roughly where the visitor was.',
-    how: 'Derived from the network the request came from. A VPN, a corporate network or a mobile carrier can place someone in the wrong city entirely, so read it as a pattern, not an address.',
+    how: 'Derived from the network the request came from. A VPN, a corporate network or a mobile carrier can place someone in the wrong country, so read it as a pattern, not an address.',
   },
 ];
 
@@ -91,7 +91,7 @@ export const DEFINITIONS = [
 export const FOR_REPORT = {
   'traffic-over-time': ['Page view', 'Session', 'Unique visitor', 'Bounce rate', 'Avg. session duration'],
   'traffic-sources': ['Session', 'Unique visitor', 'Attribution model'],
-  location: ['Session', 'Unique visitor', 'Country and city'],
+  location: ['Session', 'Unique visitor', 'Country'],
   'page-visits': ['Page view', 'Session', 'Engaged time', 'Bounce rate'],
   'button-clicks': ['Unique clicks', 'Session'],
   'blog-posts': ['Page view', 'Unique visitor', 'Engaged time'],

@@ -35,7 +35,7 @@ beforeEach(() => {
   setSwitches(ON);
   localStorage.clear(); sessionStorage.clear();
   cookies().forEach((n) => { document.cookie = `${n}=; Max-Age=0; Path=/`; });
-  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ country: 'IN', city: 'Kochi' }) });
+  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ country: 'IN' }) });
   document.head.innerHTML = '<script></script>'; // the pixel puts itself before the first script
   delete window.dataLayer;
 });
@@ -52,7 +52,7 @@ test('no choice: events and ids wait in memory; nothing is sent or stored', asyn
   const ctx = a.analyticsContext();
   expect(ctx).toMatchObject({
     touch: { gclid: 'Click-1', utm_source: 'google' }, first: { gclid: 'Click-1' }, landingPath: '/',
-    geo: { country: 'IN', city: 'Kochi' }, consent: { ...NONE, version: 'v2' }, ids: {},
+    geo: { country: 'IN' }, consent: { ...NONE, version: 'v2' }, ids: {},
   });
   expect(a.analyticsContext().anonymousId).toBe(ctx.anonymousId);
   window.dispatchEvent(new Event('pagehide'));

@@ -1,40 +1,20 @@
 /**
- * The visitor's country and city as the network in front of the site reports them
- * (AD-4, story 1.3). The one place that knows a host's location headers:
+ * The visitor's country as the network in front of the site reports it (AD-4, story 1.3).
+ * The one place that knows a host's location headers:
  *
- *   CloudFront   cloudfront-viewer-country, cloudfront-viewer-city
- *   Vercel       x-vercel-ip-country, x-vercel-ip-city
+ *   CloudFront   cloudfront-viewer-country
+ *   Vercel       x-vercel-ip-country
  *
- * CloudFront's answer is used when it sent either header, else Vercel's, else nulls. One
- * source answers for both: a country from one and a city from the other could be two
- * places. Both percent-encode a city that is not plain ASCII.
+ * CloudFront's answer is used when it sent one, else Vercel's, else null. Both offer the
+ * city too; it is not read, because Koott records countries only (koott-b 0086).
  *
  * No IP address is read. A request that reaches the server directly can carry its own copy
  * of these headers and cannot be told apart, so only the CDN may reach it (story 9.1).
  */
-const SOURCES = [
-  { country: 'cloudfront-viewer-country', city: 'cloudfront-viewer-city' },
-  { country: 'x-vercel-ip-country', city: 'x-vercel-ip-city' },
-];
+const SOURCES = ['cloudfront-viewer-country', 'x-vercel-ip-country'];
 
-const CITY_MAX = 60;
-
-function cityOf(value) {
-  if (!value) return null;
-  let s = value;
-  try { s = decodeURIComponent(value); } catch { /* keep raw */ }
-  s = s.trim();
-  return s && s.length <= CITY_MAX && /^[\p{L}\p{M} .'’-]+$/u.test(s) ? s : null;
-}
-
-function countryOf(value) {
-  const s = (value || '').toUpperCase();
-  return /^[A-Z]{2}$/.test(s) ? s : null;
-}
-
-/** @param {Headers} headers @returns {{ country: string | null, city: string | null }} */
+/** @param {Headers} headers @returns {{ country: string | null }} */
 export function visitorPlace(headers) {
-  const source = SOURCES.find((s) => headers.get(s.country) || headers.get(s.city));
-  if (!source) return { country: null, city: null };
-  return { country: countryOf(headers.get(source.country)), city: cityOf(headers.get(source.city)) };
+  const said = (SOURCES.map((name) => headers.get(name)).find(Boolean) || '').toUpperCase();
+  return { country: /^[A-Z]{2}$/.test(said) ? said : null };
 }

@@ -7,7 +7,7 @@
  *              starts a new session, as GA does
  *   koott_ft   localStorage — the visitor's first touch (kept 90 days)
  *   koott_st   localStorage — the current session's touch + landing page
- *   koott_geo  sessionStorage — country + city for this visit (/api/geo, from the
+ *   koott_geo  sessionStorage — the country for this visit (/api/geo, from the
  *              location headers of the network in front of the site, CloudFront's
  *              or Vercel's; no IP address is ever read)
  *
@@ -160,7 +160,7 @@ export function vendorIds() {
   return { fbp: readCookie('_fbp'), fbc: readCookie('_fbc'), gaClientId, gaSessionId };
 }
 
-/** Country (ISO code) and city for this visit, fetched once and kept for the session. */
+/** The country (ISO code) for this visit, never the city: fetched once and kept for the session. */
 let geoPromise = null;
 export function visitGeo() {
   const known = store().get(GEO);

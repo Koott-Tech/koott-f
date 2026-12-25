@@ -181,6 +181,14 @@ describe('One report', () => {
     click.mockRestore();
   });
 
+  test('Traffic by Location shows countries, and nothing about a city', async () => {
+    render(<ReportPage name="location" />);
+    const table = await screen.findByRole('table', { name: 'Traffic by Location' });
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Country', 'Page views', 'Site sessions', 'Unique visitors']);
+    expect(within(table).getByText('United Arab Emirates')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/city/i);
+  });
+
   test('definitions open in a drawer', async () => {
     render(<ReportPage name="booking-funnel" />);
     await screen.findByRole('table', { name: 'Booking Funnel' });

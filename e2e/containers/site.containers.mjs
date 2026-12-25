@@ -26,14 +26,14 @@ test('the site, the API and the worker have no way out', () => {
   for (const service of ['api', 'worker']) expect(inContainer(service, 'node', '-e', ask), service).toBe('answered,nothing,nothing');
 });
 
-test("/api/geo answers from CloudFront's headers, from Vercel's, or with nulls", async () => {
+test("/api/geo answers from CloudFront's headers, from Vercel's, or with null, and never a city", async () => {
   const geo = async (headers) => (await fetch(`${SITE}/api/geo`, { headers })).json();
   const cloudfront = { 'cloudfront-viewer-country': 'IN', 'cloudfront-viewer-city': 'Kochi' };
   const vercel = { 'x-vercel-ip-country': 'AE', 'x-vercel-ip-city': 'Abu%20Dhabi' };
-  expect(await geo(cloudfront)).toEqual({ country: 'IN', city: 'Kochi' });
-  expect(await geo(vercel)).toEqual({ country: 'AE', city: 'Abu Dhabi' });
-  expect(await geo({ ...vercel, ...cloudfront })).toEqual({ country: 'IN', city: 'Kochi' });
-  expect(await geo({})).toEqual({ country: null, city: null });
+  expect(await geo(cloudfront)).toEqual({ country: 'IN' });
+  expect(await geo(vercel)).toEqual({ country: 'AE' });
+  expect(await geo({ ...vercel, ...cloudfront })).toEqual({ country: 'IN' });
+  expect(await geo({})).toEqual({ country: null });
 });
 
 test("a therapist edited through the API shows on the public list, with no build", async () => {

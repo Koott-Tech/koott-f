@@ -30,7 +30,7 @@ export const findReport = (name) => REPORTS.find((r) => r.k === name) || null;
 /** Plain names for the dimensions a custom report can group by. */
 export const DIM_NAME = {
   day: 'Date', dow: 'Weekday', hour: 'Hour of day', channel: 'Traffic category', utm_source: 'Source',
-  utm_medium: 'Medium', utm_campaign: 'Campaign', device_class: 'Device', region: 'Country', city: 'City',
+  utm_medium: 'Medium', utm_campaign: 'Campaign', device_class: 'Device', region: 'Country',
   page_path: 'Page', page_group: 'Page group', page_topic: 'Page topic', landing_group: 'Landing group',
   landing_topic: 'Landing topic', element: 'Button', target: 'Link target', psychologist_id: 'Therapist',
 };

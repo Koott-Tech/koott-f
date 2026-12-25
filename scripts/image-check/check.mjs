@@ -235,8 +235,8 @@ async function running(revision) {
     const place = async (headers) => JSON.stringify(await (await get('/api/geo', { headers })).json());
     const [cf, vc, none] = [await place({ 'CloudFront-Viewer-Country': 'IN', 'CloudFront-Viewer-City': 'Kochi', 'x-vercel-ip-country': 'AE' }),
       await place({ 'x-vercel-ip-country': 'AE', 'x-vercel-ip-city': 'Dubai' }), await place({})];
-    check('/api/geo: CloudFront, else Vercel, else nulls', cf === '{"country":"IN","city":"Kochi"}' && vc === '{"country":"AE","city":"Dubai"}'
-      && none === '{"country":null,"city":null}', `${cf} ${vc} ${none}`);
+    check('/api/geo: CloudFront, else Vercel, else null; never a city', cf === '{"country":"IN"}' && vc === '{"country":"AE"}'
+      && none === '{"country":null}', `${cf} ${vc} ${none}`);
 
     const picture = await get('/api/images/static-files/e2e.png');
     const seen = [...picture.headers].map(([k, v]) => `${k}: ${v}`).join('\n');

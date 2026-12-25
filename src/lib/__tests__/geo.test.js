@@ -1,5 +1,5 @@
 /** @jest-environment node */
-// Story 1.3, criterion 4 (AD-4): country and city from CloudFront's or Vercel's headers.
+// Story 1.3, criterion 4 (AD-4): the country from CloudFront's or Vercel's headers; never the city.
 import fs from 'node:fs';
 import path from 'node:path';
 import { GET } from '@/app/api/geo/route';
@@ -10,34 +10,24 @@ const VERCEL = { 'x-vercel-ip-country': 'AE', 'x-vercel-ip-city': 'Dubai' };
 const place = (headers) => visitorPlace(new Headers(headers));
 
 describe('lib/geo visitorPlace', () => {
-  it('answers from whichever host sent headers, and nulls for neither', () => {
-    expect(place(CLOUDFRONT)).toEqual({ country: 'IN', city: 'Kochi' });
-    expect(place(VERCEL)).toEqual({ country: 'AE', city: 'Dubai' });
-    expect(place({})).toEqual({ country: null, city: null });
+  it('answers the country from whichever host sent it, null for neither, and never a city', () => {
+    expect(place(CLOUDFRONT)).toEqual({ country: 'IN' });
+    expect(place(VERCEL)).toEqual({ country: 'AE' });
+    expect(place({ 'x-vercel-ip-city': 'Dubai' })).toEqual({ country: null });
+    expect(place({})).toEqual({ country: null });
   });
 
-  it('takes CloudFront over Vercel, and never fills one from the other', () => {
-    expect(place({ ...VERCEL, ...CLOUDFRONT })).toEqual({ country: 'IN', city: 'Kochi' });
-    expect(place({ ...VERCEL, 'CloudFront-Viewer-Country': 'IN' })).toEqual({ country: 'IN', city: null });
-    expect(place({ ...VERCEL, 'CloudFront-Viewer-City': 'Kochi' })).toEqual({ country: null, city: 'Kochi' });
-    expect(place({ ...VERCEL, 'CloudFront-Viewer-Country': 'not a code' })).toEqual({ country: null, city: null });
-  });
-
-  it('reads a percent-encoded city, and drops what is not a place name', () => {
-    expect(place({ 'cloudfront-viewer-country': 'de', 'cloudfront-viewer-city': 'M%C3%BCnchen' })).toEqual({ country: 'DE', city: 'München' });
-    expect(place({ 'x-vercel-ip-city': 'S%C3%A3o%20Paulo' }).city).toBe('São Paulo');
-    // Malayalam writes vowels as marks on the letter before them.
-    expect(place({ 'cloudfront-viewer-city': encodeURIComponent('കൊച്ചി') }).city).toBe('കൊച്ചി');
-    expect(place({ 'x-vercel-ip-city': '<script>' }).city).toBeNull();
-    expect(place({ 'x-vercel-ip-city': 'a'.repeat(61) }).city).toBeNull();
-    expect(place({ 'x-vercel-ip-city': '100%' }).city).toBeNull();
+  it('takes CloudFront over Vercel, also when CloudFront sent no code', () => {
+    expect(place({ ...VERCEL, ...CLOUDFRONT })).toEqual({ country: 'IN' });
+    expect(place({ ...VERCEL, 'CloudFront-Viewer-Country': 'not a code' })).toEqual({ country: null });
+    expect(place({ 'cloudfront-viewer-country': 'de' })).toEqual({ country: 'DE' });
   });
 });
 
 it('GET /api/geo answers it, uncached, with no address of the visitor', async () => {
   const res = GET(new Request('http://localhost/api/geo', { headers: { ...CLOUDFRONT, 'CloudFront-Viewer-Address': '198.51.100.10:46532' } }));
   expect(res.headers.get('cache-control')).toBe('private, no-store');
-  expect(await res.json()).toEqual({ country: 'IN', city: 'Kochi' });
+  expect(await res.json()).toEqual({ country: 'IN' });
 });
 
 it('no other file reads a host\'s location headers (AD-4)', () => {

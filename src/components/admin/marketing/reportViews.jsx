@@ -196,7 +196,6 @@ export function buildView(name, d, opt) {
           </div>
         ),
         cols: [
-          { k: 'city', h: 'City' },
           { k: 'country', h: 'Country' },
           { k: 'pageViews', h: 'Page views', n: 1, fmt: N },
           { k: 'sessions', h: 'Site sessions', n: 1, fmt: N },

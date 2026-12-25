@@ -41,9 +41,8 @@ export const SAMPLES = {
       { country: 'United Arab Emirates', label: 'United Arab Emirates', sessions: 1648, visitors: 1200, pageViews: 3000 },
     ],
     rows: [
-      { city: 'Kochi', country: 'India', pageViews: 11699, sessions: 7034, visitors: 5863 },
-      { city: 'Thiruvananthapuram', country: 'India', pageViews: 3079, sessions: 2001, visitors: 1733 },
-      { city: 'Abu Dhabi', country: 'United Arab Emirates', pageViews: 1028, sessions: 449, visitors: 335 },
+      { city: null, country: 'India', pageViews: 41000, sessions: 23594, visitors: 19000 },
+      { city: null, country: 'United Arab Emirates', pageViews: 3000, sessions: 1648, visitors: 1200 },
     ],
   },
 
@@ -201,7 +200,7 @@ export const SAMPLES = {
     dims: ['page_group', 'device_class'],
     events: ['page_view'],
     available: {
-      dimensions: ['day', 'dow', 'hour', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'device_class', 'region', 'city', 'page_path', 'page_group', 'page_topic', 'landing_group', 'landing_topic', 'element', 'target', 'psychologist_id'],
+      dimensions: ['day', 'dow', 'hour', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'device_class', 'region', 'page_path', 'page_group', 'page_topic', 'landing_group', 'landing_topic', 'element', 'target', 'psychologist_id'],
       events: ['page_view', 'ui_click', 'booking_started', 'checkout_started', 'booking_completed', 'web_vital'],
     },
     summary: { events: 51391, sessions: 29155, visitors: 23371, value: 0 },
