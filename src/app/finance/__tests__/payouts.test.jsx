@@ -7,6 +7,8 @@ import FinancePayouts from '@/app/finance/payouts/page';
 import PayoutReceiptPreview from '@/components/finance/PayoutReceiptPreview';
 import { financeApi } from '@/lib/api/staff';
 
+const mockInfo = jest.fn();
+jest.mock('../../../components/board/base/toast/toast', () => ({ toast: Object.assign(jest.fn(), { info: (...a) => mockInfo(...a) }), Toaster: () => null }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('../../../contexts/AuthContext', () => {
   const auth = { user: { role: 'finance' }, isAuthenticated: () => true, hasRole: (r) => r === 'finance', isLoading: false };
@@ -606,12 +608,14 @@ describe('a package sold below the therapist’s rate', () => {
   });
 
   test('changing only the status leaves the share as it came', async () => {
+    financeApi.updateSession.mockResolvedValue({ success: true, data: { price_back: { restored: false, code: 'NO_RECORD', message: 'The price stays ₹0: made up.' } } });
     const u = await show(loss, -700);
     await edit(u, 'l3');
     await u.selectOptions(within(row('l3')).getAllByRole('combobox').find((s) => [...s.options].some((o) => o.value === 'no_show')), 'no_show');
     await save(u, 'l3');
     await waitFor(() => expect(financeApi.updateSession).toHaveBeenCalledWith('l3', { status: 'no_show', status_was: 'completed' }));
     expect(financeApi.updateSessionCommission).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockInfo.mock.calls).toEqual([['The price stays ₹0: made up.', { duration: Infinity }]])); // what koott-b says about the price
   });
 
   test('typing the therapist’s amount gives a share to the paisa', async () => {

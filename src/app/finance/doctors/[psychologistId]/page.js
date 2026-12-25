@@ -22,6 +22,7 @@ import LoadError from '@/components/finance/LoadError';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import { cx } from '@/lib/board/cx';
 import { commissionEdit, paise } from '@/lib/payouts';
+import { sayPriceBack } from '@/lib/priceBack';
 import { sessionChanged } from '@/lib/sessionEdit';
 import { hasDateRangeBounds } from '@/lib/dateRangeBounds';
 import { formatIstCalendarYmd, istCalendarMonthBounds } from '@/lib/istCalendarDates';
@@ -211,7 +212,7 @@ export default function DoctorFinanceProfilePage() {
       setSavingRowId(row.session_id);
       if (body) await financeApi.updateSessionCommission(row.session_id, body);
       amountsSaved = Boolean(body);
-      if (statusChanged) await financeApi.updateSession(row.session_id, { status: editValues.status, status_was: row.status });
+      if (statusChanged) sayPriceBack((await financeApi.updateSession(row.session_id, { status: editValues.status, status_was: row.status }))?.data);
       toast.success('Session finance values updated', { duration: 1800 });
       cancelEditRow();
       reload();

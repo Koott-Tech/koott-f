@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import DateRangePicker from '@/components/admin/kit/RangePresetPicker';
 import { istCalendarMonthBounds } from '@/lib/istCalendarDates';
 import { commissionEdit, canMarkPaid, markPaidBody, markPaidRefusal, paise, payoutAmount, payoutPeriod, payoutQuery, payoutTotals, savedDiffers, sessionsToPay, therapistAmount } from '@/lib/payouts';
+import { sayPriceBack } from '@/lib/priceBack';
 import { sessionChanged } from '@/lib/sessionEdit';
 import { sessionTypeText } from '@/lib/sessionTypeText';
 import LoadError from '@/components/finance/LoadError';
@@ -353,6 +354,7 @@ export default function FinancePayouts() {
       if (statusChanged) {
         const statusRes = await financeApi.updateSession(rowId, { status: detailEditValues.status, status_was: row.status });
         if (statusRes && statusRes.success === false) throw new Error(statusRes.message || 'The status could not be changed.');
+        sayPriceBack(statusRes?.data);
       }
       // The saved values at once, as koott-b answers them; the totals come with the read below.
       const { session_amount, commission_amount, doctor_wallet } = response.data || {};

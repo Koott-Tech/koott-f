@@ -8,6 +8,7 @@ import { adminApi } from '@/lib/api/staff';
 import { clientOption, clientOptions } from '@/lib/clientOptions';
 import { useNotification } from '@/contexts/NotificationContext';
 import { pickStatus } from '@/lib/cancelledPrice';
+import { sayPriceBack } from '@/lib/priceBack';
 import { COUPLE_PACKAGE_OPTIONS, coupleCountError, pickTypeChoice, typeChoiceOf, typeSessionCount } from '@/lib/coupleType';
 import { sessionChanged, sessionChanges, sessionValues, therapistAmountNote } from '@/lib/sessionEdit';
 import { loadAllPages } from '@/lib/loadAllPages';
@@ -297,6 +298,7 @@ export default function AdminEditSessionModal({
           : 'Session updated successfully';
         const note = therapistAmountNote(values, session, response.data);
         showSuccess(note ? `${successMsg}. ${note}`.replace('..', '.') : successMsg, 'Update Success');
+        sayPriceBack(response.data);
         if (onUpdateSuccess) {
           onUpdateSuccess(response.data);
         }

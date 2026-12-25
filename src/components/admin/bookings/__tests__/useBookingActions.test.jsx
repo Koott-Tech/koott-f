@@ -69,6 +69,7 @@ beforeEach(() => {
   mockToast.success.mockReset();
   mockToast.error.mockReset();
   mockToast.info.mockReset();
+  mockToast.info.mockReset();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -94,6 +95,32 @@ describe('no-show', () => {
     expect(mockAdmin.revertSession).toHaveBeenCalledWith('s1', { field: 'status', to: 'booked' });
     expect(callbacks.onPatch).toHaveBeenLastCalledWith('s1', { status: 'booked', no_show_by: null });
     expect(result.current.version).toBe(2);
+  });
+
+  const BACK = { restored: true, price: 1500, message: 'The price is ₹1,500 again, as before the cancellation.' };
+  const STAYS = { restored: false, code: 'REFUNDED', message: 'The price stays ₹0: it was refunded. Please check it.' };
+
+  test('a cancelled session that gets its price back: said, shown in the list, and taken away again by Undo', async () => {
+    mockAdmin.markNoShow.mockResolvedValue({ success: true, data: { price_back: BACK } });
+    mockAdmin.revertSession.mockResolvedValue({ reverted: true });
+    const { result, callbacks } = setup();
+    await act(async () => { await result.current.markNoShow({ ...booked, status: 'cancelled', price: 0 }, 'client'); });
+    expect(mockToast.info.mock.calls).toEqual([[BACK.message]]);
+    expect(callbacks.onPatch).toHaveBeenLastCalledWith('s1', { price: 1500 });
+    await act(async () => { await lastUndo().onClick(); });
+    expect(callbacks.onPatch).toHaveBeenLastCalledWith('s1', { status: 'cancelled', no_show_by: null, price: 0 });
+  });
+
+  test('a price that stays ₹0 is said until somebody closes it, also after Edit and Mark complete', async () => {
+    mockAdmin.markNoShow.mockResolvedValue({ success: true, data: { price_back: STAYS } });
+    mockAdmin.completeSession.mockResolvedValue({ success: true, data: { price_back: STAYS } });
+    const { result, callbacks } = setup();
+    const stays = [STAYS.message, { duration: Infinity }];
+    await act(async () => { await result.current.markNoShow(booked, 'client'); });
+    await act(async () => { await result.current.completeSession(booked, {}); });
+    act(() => { result.current.editSaved(booked, { status: 'no_show', price_back: STAYS }); });
+    expect(mockToast.info.mock.calls).toEqual([stays, stays, stays]);
+    expect(callbacks.onPatch.mock.calls.filter(([, patch]) => 'price' in patch)).toEqual([]);
   });
 
   test('anything but "therapist" is a client no-show', async () => {

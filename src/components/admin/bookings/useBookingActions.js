@@ -22,6 +22,7 @@ import { clearHistoryCache, useUndoable } from '@/components/admin/kit';
 import { clearBookingCache } from './BookingDrawer';
 import { adminApi, sessionsApi } from '@/lib/api/staff';
 import { completionFailure, isAlreadyCompleted, isRefusal } from '@/lib/completionFailure';
+import { sayPriceBack } from '@/lib/priceBack';
 import { detailsKeptNote, isCoupleSession, staffCompletion } from '@/lib/sessionCompletionAnswers';
 import { isAdminRole } from '@/lib/staffRoles';
 import { allowedActions, clientName, getMeetLink, isPastDue, statusChip } from './bookingFormat';
@@ -32,6 +33,7 @@ function ensureOk(res, fallback) {
   return res;
 }
 
+const priceOf = (b) => (b?.price == null ? {} : { price: b.price });
 const nameOf = (b) => clientName(b) || 'Booking';
 
 /**
@@ -159,24 +161,36 @@ export default function useBookingActions(options = {}) {
     [changed],
   );
 
+  /** The price a cancelled session got back, in words and in the list; an Undo takes it away again (priceOf). */
+  const showPriceBack = useCallback(
+    (booking, res) => {
+      const price = sayPriceBack(res?.data);
+      if (price != null) call('onPatch', booking.id, { price });
+    },
+    [call],
+  );
+
   const runNoShow = useUndoable(
     async (booking, by) => ensureOk(await adminApi.markNoShow(booking.id, by), 'Couldn’t mark the no-show.'),
     (_res, booking) => revertStatus(booking),
     {
       message: (_res, booking, by) => `${nameOf(booking)}: ${by === 'therapist' ? 'therapist' : 'client'} no-show`,
       apply: (booking, by) => call('onPatch', booking.id, { status: 'no_show', no_show_by: by }),
-      rollback: (booking) => call('onPatch', booking.id, { status: booking.status, no_show_by: booking.no_show_by ?? null }),
+      rollback: (booking) => call('onPatch', booking.id, { status: booking.status, no_show_by: booking.no_show_by ?? null, ...priceOf(booking) }),
       errorMessage: 'Couldn’t mark the no-show. Nothing was changed.',
     },
   );
   const markNoShow = useCallback(
     async (booking, by = 'client') => {
       const out = await runNoShow(booking, by === 'therapist' ? 'therapist' : 'client');
-      if (out.ok) changed(booking.id);
+      if (out.ok) {
+        showPriceBack(booking, out.result);
+        changed(booking.id);
+      }
       else refused(booking, out.error);
       return out;
     },
-    [runNoShow, changed, refused],
+    [runNoShow, changed, refused, showPriceBack],
   );
 
   const runHold = useUndoable(
@@ -243,7 +257,7 @@ export default function useBookingActions(options = {}) {
       // A detail koott-b kept (story 5.2) is said here, for as long as Undo stays.
       message: (res, booking) => [`${nameOf(booking)}: completed`, detailsKeptNote(res?.data?.details_kept, { couple: isCoupleSession(booking) })].filter(Boolean).join('. '),
       apply: (booking) => call('onPatch', booking.id, { status: 'completed' }),
-      rollback: (booking) => call('onPatch', booking.id, { status: booking.status }),
+      rollback: (booking) => call('onPatch', booking.id, { status: booking.status, ...priceOf(booking) }),
     },
   );
 
@@ -278,9 +292,11 @@ export default function useBookingActions(options = {}) {
       }
       changed(booking.id);
       closeModal();
-      return offerCompleteUndo(booking, res);
+      const out = await offerCompleteUndo(booking, res);
+      showPriceBack(booking, res);
+      return out;
     },
-    [call, canComplete, changed, closeModal, offerCompleteUndo, refused],
+    [call, canComplete, changed, closeModal, offerCompleteUndo, refused, showPriceBack],
   );
 
   const reschedule = useCallback((booking) => openModal('reschedule', booking), [openModal]);
@@ -316,6 +332,7 @@ export default function useBookingActions(options = {}) {
     (booking, updated) => {
       call('onReload');
       changed(booking?.id);
+      sayPriceBack(updated);
       if (!booking || !updated || typeof updated !== 'object') return false;
       const statusChanged = updated.status != null && updated.status !== booking.status;
       const therapistChanged =
