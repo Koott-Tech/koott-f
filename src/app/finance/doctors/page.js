@@ -373,7 +373,9 @@ export default function FinanceDoctors() {
           .forEach((key) => { requestData[key] = null; });
       }
       const stored = doctor?.doctor_commission_packages || {};
-      packageKeys.filter((key) => untouched(key) && !(key in stored)).forEach((key) => { delete doctorCommissionPackages[key]; });
+      // The couple follow-up has a field of its own; a couple plan of one session has the same key, without a field.
+      const typedElsewhere = (key) => key === 'couple_followup' && Boolean(editCommissions.doctor_commission_couple_followup?.trim());
+      packageKeys.filter((key) => untouched(key) && !(key in stored) && !typedElsewhere(key)).forEach((key) => { delete doctorCommissionPackages[key]; });
 
       if (Object.keys(doctorCommissionPackages).length > 0 || takenAway.length > 0) {
         requestData.doctor_commission_packages = doctorCommissionPackages;

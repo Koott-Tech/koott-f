@@ -82,6 +82,44 @@ test('a couple follow-up rate that was never entered is shown empty and saved as
   expect(sent().doctor_commission_packages).toEqual({ ...none, couple_session: 1400 });
 });
 
+describe('with a couple plan of one session, whose own follow-up key is the couple field\'s key too', () => {
+  const { couple_followup, ...none } = THERAPIST.doctor_commission_packages;
+  // koott-b answers with the rate that applies: 1200 comes from the couple session.
+  const plan = { type: 'couple', name: 'Couple session', session_count: 1, commission_amount: 500, doctor_commission_first_session: 1200, doctor_commission_followup: 1200 };
+  const opened = (packages) => {
+    mockApi.getCommissions.mockResolvedValue({ success: true, data: { commissions: [{ ...THERAPIST, doctor_commission_packages: packages, package_commissions: [plan] }] } });
+    return open();
+  };
+
+  test.each(['1300', '1200', '0'])('a couple follow-up rate typed for the first time (%s) is saved', async (rate) => {
+    await opened(none);
+    expect(field('couple-followup').value).toBe('');
+    type('couple-followup', rate);
+    await save();
+    expect(sent().doctor_commission_packages).toEqual({ ...none, couple_followup: Number(rate) });
+  });
+
+  test('not typed: the rate that only comes from the couple session is not saved', async () => {
+    await opened(none);
+    type('couple', '1400');
+    await save();
+    expect(sent().doctor_commission_packages).toEqual({ ...none, couple_session: 1400 });
+  });
+
+  test('one that is there and not touched stays', async () => {
+    await opened({ ...none, couple_followup });
+    await save();
+    expect(sent().doctor_commission_packages).toEqual({ ...none, couple_followup });
+  });
+
+  test.each([['1350', { ...none, couple_followup: 1350 }], ['', none]])('one that is there, now "%s"', async (rate, packages) => {
+    await opened({ ...none, couple_followup });
+    type('couple-followup', rate);
+    await save();
+    expect(sent().doctor_commission_packages).toEqual(packages);
+  });
+});
+
 test('a couple follow-up rate of 0 stays 0 and is not taken for none', async () => {
   mockApi.getCommissions.mockResolvedValue({ success: true, data: { commissions: [{ ...THERAPIST, doctor_commission_packages: { couple_session: 1200, couple_followup: 0 } }] } });
   await open();
