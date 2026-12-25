@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import { JobPage as JobView } from '@/components/features/careers/JobPage';
 import { decodeSlug } from '@/lib/decodeSlug';
-import { cleanJobSlug, loadJob, jobMetadata } from '@/lib/careerSeo';
+import { cleanJobSlug, isClosedJob, loadJob, jobMetadata } from '@/lib/careerSeo';
 import { jobPostingJsonLd, JsonLd } from '@/lib/seo';
 
 // Built once per role and kept for 5 minutes; nothing is built at `next build`.
@@ -13,13 +13,14 @@ export async function generateStaticParams() { return []; }
 // stored with a plain-hyphen slug is reached from a dashed URL by one 308
 // (cleanJobSlug, lib/careerSeo).
 
-/** The role at `slug`, or one 308 to the plain-hyphen slug it is stored under, or null. */
+/** The role at `slug`, or one 308 to the plain-hyphen slug it is stored under (or to the careers page, for a closed one), or null. */
 async function jobOrRedirect(rawSlug) {
   const slug = decodeSlug(rawSlug);
   const job = await loadJob(slug);
   if (job) return job;
   const clean = cleanJobSlug(slug);
   if (clean && clean !== slug && (await loadJob(clean))) permanentRedirect(`/jobs/${clean}`);
+  if (isClosedJob(slug)) permanentRedirect('/jobs');
   return null;
 }
 

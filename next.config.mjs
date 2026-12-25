@@ -309,7 +309,7 @@ const nextConfig = {
       // epic that moves a target updates the destination here; the SEO check
       // (npm run seo:check) fails on a second hop. These Wix leftovers keep their
       // 308 only with the founder's sign-off (decision U1; held in decisions.md).
-      { source: '/community', destination: '/blog', permanent: true },
+      { source: '/community/:path*', destination: '/blog', permanent: true },
       { source: '/workshops', destination: '/event-list', permanent: true },
       { source: '/depression-test', destination: '/depression-treatment', permanent: true },
       { source: '/feedback', destination: '/get-in-touch', permanent: true },
@@ -386,6 +386,52 @@ const nextConfig = {
         LearnFromKoott: '/post/benefits-of-smiling',
         sexualeducation: '/post/sexeducationinkerala',
       }).map(([tag, destination]) => ({ source: `/blog/hashtags/${tag}`, destination, permanent: true })),
+
+      // ----- addresses Google still shows or knows (Search Console, read 22 Dec 2026) that no list of
+      // koott.in's own pages had (stories 8.1, 8.2). Roles and therapists of the past are not here:
+      // somebody can come back at the same address, so their pages ask koott-b first.
+      // Another spelling of a page that is here.
+      { source: '/pre-marital-counseling', destination: '/pre-marital-counselling', permanent: true },
+      { source: '/online-couple-therapy', destination: '/online-couples-therapy', permanent: true },
+      { source: '/autistic-spectrum-destreatment', destination: '/autistic-spectrum-treatment', permanent: true },
+      { source: '/abuse-conselling', destination: '/abuse-counselling', permanent: true },
+      { source: '/sexual-intercourse-issues', destination: '/sexual-intimacy-issues', permanent: true },
+      { source: '/post/feelings-for-ar-coworker', destination: '/post/feelings-for-a-coworker', permanent: true },
+      { source: '/post/abandonment-insecurity', destination: '/post/abandonment-anxiety', permanent: true },
+      // Hypochondria is the fear of being ill, which that page has as "Health Anxiety".
+      { source: '/hypochondriasis-treatment', destination: '/anxiety-treatment', permanent: true },
+      { source: '/copy-of-home', destination: '/', permanent: true },
+      { source: '/website-landing-page', destination: '/', permanent: true },
+      { source: '/team', destination: '/about-us', permanent: true },
+      { source: '/book-a-session', destination: '/book-malayali-psychologists', permanent: true },
+      ...['koott-psychology-internships', 'koott-mental-health-psychology-internships', 'koott-mental-health-psychology-internship-batch-2025-in-kerala',
+        // A role's slug never has a bracket here, so no new role can want this address.
+        'jobs/psychology-internship-:kind(\\(remote\\)|%28remote%29)',
+      ].map((page) => ({ source: `/${page}`, destination: '/psychology-internships', permanent: true })),
+      // What these pages were is not certain. The user looks at them (review item w9-8.2-google-addresses).
+      // Koott's post on PTSD still links the first one with the words "Book your session".
+      ...['form-registration', 'copy-of-ad-landing-page'].map((page) => ({ source: `/${page}`, destination: '/book-malayali-psychologists', permanent: true })),
+      { source: '/copy-of-depression-1', destination: '/depression-treatment', permanent: true },
+      ...['blank-2', 'subject-page', 'online-communique'].map((page) => ({ source: `/${page}`, destination: '/', permanent: true })),
+      // Tags koott.in no longer has: to the blog's section on the same subject.
+      { source: '/blog/tags/neurodiversity-with-koott', destination: '/blog/categories/adhd', permanent: true },
+      { source: '/blog/tags/relationships-with-koott', destination: '/blog/categories/relationships', permanent: true },
+      { source: '/blog/tags/lifestages-with-koott', destination: '/blog/categories/developmentalpsychology-with-koott', permanent: true },
+      { source: '/blog/tags/consciousness-with-koott', destination: '/blog/categories/cognitivepsychology-with-koott', permanent: true },
+      { source: '/blog/tags/languageandlinguistics-with-koott', destination: '/blog', permanent: true },
+      // Therapists who have a page here, at another address of theirs. koott.in's own titles name them:
+      // "Dr. Aswathi Raman", "Sonumol Joseph", "Renima | Malayali Queer Affirmative Therapist". The one
+      // of Dr. Raman is what Google shows today, and its "Book" button opens the booking page.
+      ...Object.entries({
+        'dr-aswathy-raman': 'dr-aswathi-usha-raman',
+        'sonumol-joseph': 'sonu-joseph',
+        'renima-k-prema': 'renima-k-prema-1',
+        'renima-malayali-queer-affirmative': 'renima-k-prema-1',
+        'akash-mohan-1': 'akash-mohan',
+      }).flatMap(([old, now]) => ['service-page', 'booking-calendar'].map((page) => ({ source: `/${page}/${old}`, destination: `/service-page/${now}`, permanent: true }))),
+      { source: '/service-page/pre-divorce-counselling-package', destination: '/divorce-counselling', permanent: true },
+      // Wix hands Google each therapist's free times with links of this kind; a visitor who follows one wants to book.
+      { source: '/_api/availability-feeds/:path*', destination: '/book-malayali-psychologists', permanent: true },
 
       // Wix editor leftovers that are still in the sitemap.
       { source: '/copy-of-kerala', destination: '/online-counseling-in-kerala', permanent: true },

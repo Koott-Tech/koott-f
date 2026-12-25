@@ -25,6 +25,7 @@
 import { notFound, permanentRedirect } from 'next/navigation';
 import ServicePageClient from '@/components/features/profile/ServicePageClient';
 import { findTherapistBySlug, therapistRedirectSlug } from '@/lib/therapistLookup';
+import { hasLeft } from '@/lib/therapistSlug';
 import { therapistJsonLd, therapistMetadata } from '@/lib/therapistSeo';
 import { JsonLd } from '@/lib/seo';
 import { publicApi } from '@/lib/api/public';
@@ -36,8 +37,8 @@ export async function generateStaticParams() { return []; }
 
 /**
  * The therapist for `slug`, or null (no one: the caller 404s). Otherwise one
- * 308 to the person's profile slug, or a thrown error (backend unavailable, so
- * nothing is cached). `search` is the visitor's query, which goes along: only
+ * 308 to the person's profile slug, or to the list for one who has left, or a
+ * thrown error (backend unavailable, so nothing is cached). `search` is the visitor's query, which goes along: only
  * therapist-with-query has one, because the kept page is the same for everyone.
  */
 async function therapistOrRedirect(slug, search = '') {
@@ -45,6 +46,7 @@ async function therapistOrRedirect(slug, search = '') {
   if (therapist) return therapist;
   const to = await therapistRedirectSlug(slug);
   if (to) permanentRedirect(`/service-page/${to}${search}`);
+  if (therapist === null && hasLeft(slug)) permanentRedirect(`/book-malayali-psychologists${search}`);
   if (therapist === null) return null;
   throw new Error(`Therapist data unavailable for /service-page/${slug}`);
 }

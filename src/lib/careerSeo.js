@@ -31,6 +31,15 @@ export async function loadJob(rawSlug) {
   return sample ? { ...sample, sample: true } : null;
 }
 
+/**
+ * Roles of the past that Google still knows (Search Console, read 22 Dec 2026). Their address opens
+ * the careers page, but only while no role has it: one that opens again has its page again.
+ */
+const CLOSED = new Set(['client-wellness-coordinator', 'customer-success-manager', 'psychologist', 'seo-intern', 'social-mediaholic']);
+
+/** Was this a role that is closed? Only asked once none was found there. */
+export const isClosedJob = (slug) => CLOSED.has(String(slug || '').toLowerCase());
+
 /** The job page's metadata; `job` as loadJob gives it. */
 export function jobMetadata(job) {
   // koott.in's own title and description, word for word (the role's title and

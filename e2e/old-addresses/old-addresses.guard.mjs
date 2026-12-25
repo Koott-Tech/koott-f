@@ -12,6 +12,8 @@
 //   expect 308, to        exactly one 308 whose Location is `to`, and `to` answers 200
 //                         itself (no second hop)
 //   expect 307, to        the same, for a page that comes back: only where someone decided it
+//   dropsQuery            a 308 of a kept page (a closed role, a member's number): it cannot know the
+//                         query, and no ad opens it
 //   expect 302            /api/payment/result, the payment flow's return: left alone
 //   method, body          the request to send (the two form relays take POST)
 // Staff addresses are asked with a superadmin's session cookie (the mock answers who
@@ -53,7 +55,7 @@ test('every redirect takes an ad’s parameters along, in the same single step',
   const lost = [];
   const moved = ROWS.filter((r) => [307, 308].includes(r.expect));
   expect(moved.length).toBeGreaterThan(200);
-  for (const row of moved) {
+  for (const row of moved.filter((r) => !r.dropsQuery)) {
     const address = `${row.path}${row.path.includes('?') ? '&' : '?'}${new URLSearchParams(AD)}`;
     const res = await request.fetch(address, { headers: headersFor(row.path), maxRedirects: 0 });
     const to = new URL(res.headers().location || '/no-location', 'http://app.invalid');

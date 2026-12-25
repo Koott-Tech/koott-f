@@ -375,6 +375,12 @@ const HANDLER_308 = {
   '/therapist-profile': 'src/app/therapist-profile/route.js',
   // A therapist's old name link, which posts on koott.in still use: the page sends it to the stored slug.
   '/service-page/shuhaima-hanna-katti': 'src/app/service-page/[slug]/page.js',
+  '/service-page/dr-sangeetha-o-s': 'src/app/service-page/[slug]/page.js',
+  // Decided by what koott-b has: therapists who have left, closed roles, a member who never wrote.
+  ...Object.fromEntries(['ananya-p', 'anusmitha-praveen', 'aysha-muhammad', 'devika-kp', 'dr-albin-eldhose-1', 'dr-albin-eldhose-2', 'dr-muna', 'dr-pranav-manikandan', 'lakshmi-k-1', 'niya-joseph', 'rajina-rs', 'sinu-mehana']
+    .map((slug) => [`/service-page/${slug}`, 'src/app/service-page/[slug]/page.js'])),
+  ...Object.fromEntries(['client-wellness-coordinator', 'customer-success-manager', 'psychologist', 'seo-intern', 'social-mediaholic'].map((slug) => [`/jobs/${slug}`, 'src/app/jobs/[slug]/page.js'])),
+  '/members-area/00000000-0000-4000-8000-000000000001/profile': 'src/app/members-area/[id]/profile/page.js',
 };
 
 /** The one booking page at an old name slug: straight to the profile's own slug. */
@@ -396,6 +402,15 @@ describe('every old address answers, as the guard will check it on the build', (
 
   test('every row says what it must answer; none is held back', () => {
     expect(ROWS.filter((r) => !r.expect).map((r) => r.path)).toEqual([]);
+  });
+
+  test('only a kept page of the past may lose the query', () => {
+    expect(ROWS.filter((r) => r.dropsQuery).map((r) => HANDLER_308[r.path]).filter((f) => !/jobs|members-area/.test(f))).toEqual([]);
+    expect(ROWS.filter((r) => r.dropsQuery)).toHaveLength(6);
+  });
+
+  test('a bracket in an address may come written as %28', () => {
+    expect(answerOf('/jobs/psychology-internship-%28remote%29?x=1').hops.map((h) => h.location)).toEqual(['/psychology-internships?x=1']);
   });
 
   test('temporary: only the page whose words are being written anew', () => {

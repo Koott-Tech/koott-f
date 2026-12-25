@@ -98,6 +98,19 @@ const MOVED = {
 };
 
 /**
+ * Pages koott.in once had of therapists who have none today, and that Google still knows (Search
+ * Console, read 22 Dec 2026). Their address opens the list of therapists, but only while koott-b
+ * has nobody there: whoever comes back has their page again.
+ */
+const LEFT = new Set([
+  'ananya-p', 'anusmitha-praveen', 'aysha-muhammad', 'devika-kp', 'dr-albin-eldhose-1', 'dr-albin-eldhose-2', 'dr-muna',
+  'dr-pranav-manikandan', 'lakshmi-k-1', 'niya-joseph', 'rajina-rs', 'sinu-mehana',
+]);
+
+/** Was this the page of a therapist who has left? Only asked once nobody was found there. */
+export const hasLeft = (slug) => LEFT.has(String(slug || '').toLowerCase());
+
+/**
  * Where an old name-slug link moves to: the profile slug (stored, else the
  * TEMPORARY live one) of the list record whose name's slug is `slug` and whose
  * profile slug is a different one ("irene-cherian" -> "irene-mariam"), else the
