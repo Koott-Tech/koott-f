@@ -32,23 +32,22 @@ function beforeTheTeam(report) {
   return (first ? text.slice(0, first.index) : text).trim();
 }
 
-/** "- [plan.pdf]: /files/plan.pdf" */
+/** "- [plan.pdf]: /files/plan.pdf". The look ahead keeps a long line fast; koott-b reads the same lines, change both. */
 function readAttachments(text) {
-  return text.split('\n').map((line) => line.match(/^\s*-\s*\[(.*?)\]:\s*(\S.*)$/)).filter(Boolean)
+  return text.split('\n').map((line) => line.match(/^\s*-\s*\[(?=.*$)(.*?)\]:\s*(\S.*)$/)).filter(Boolean)
     .map(([, filename, url]) => ({ filename, url: url.trim() }));
 }
 
 /** report → { message_to_therapists, message_to_operations, client_opening_statement, attachments: [{ filename, url }] } */
 export function readReport(report) {
   const text = String(report ?? '');
-  const parts = { message_to_operations: '', client_opening_statement: '', attachments: '' };
+  const found = { message_to_operations: [], client_opening_statement: [], attachments: [] };
   const headings = [...text.matchAll(TEAM_PART)];
   headings.forEach((heading, i) => {
-    const part = partOf(heading[0]);
-    const under = text.slice(heading.index + heading[0].length, headings[i + 1]?.index).trim();
-    // A heading that stands twice: both texts, so that none is replaced without being seen.
-    parts[part] = [parts[part], under].filter(Boolean).join('\n\n');
+    found[partOf(heading[0])].push(text.slice(heading.index + heading[0].length, headings[i + 1]?.index).trim());
   });
+  // A heading that stands twice: both texts, so that none is replaced without being seen.
+  const parts = Object.fromEntries(Object.entries(found).map(([part, texts]) => [part, texts.filter(Boolean).join('\n\n')]));
   // Old session notes put "--- Report ---" before the message.
   const message = beforeTheTeam(text).replace(/^---\s*Report\s*---/, '').trim();
   return { message_to_therapists: message, ...parts, attachments: readAttachments(parts.attachments) };

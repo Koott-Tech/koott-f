@@ -64,3 +64,12 @@ describe('where the team’s part starts', () => {
     expect(Date.now() - start).toBeLessThan(1000);
   });
 });
+
+test.each([
+  ['one line of an attachment', `--- Operation Attachments ---\n-[${']:x'.repeat(100000)}\u2028y`],
+  ['one heading again and again', '--- Message to Operations ---\na\n'.repeat(100000)],
+])('a very long report takes no noticeable time: %s', (what, text) => {
+  const start = Date.now();
+  readReport(text);
+  expect(Date.now() - start).toBeLessThan(1000);
+});
