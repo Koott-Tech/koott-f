@@ -186,3 +186,120 @@ test.each([
   expect(window.alert.mock.calls).toEqual([[words]]);
   expect(field('ind-first')).toBeTruthy();
 });
+
+describe('Koott\'s own amounts', () => {
+  const plans = [{ type: 'couple', session_count: 1, commission_amount: 700, doctor_commission_first_session: 1200, doctor_commission_followup: 1200 }, { type: 'package_6', session_count: 6, commission_amount: 700 }];
+  const opened = (commission_amounts) => {
+    mockApi.getCommissions.mockResolvedValue({ success: true, data: { commissions: [{ ...THERAPIST, commission_amounts, package_commissions: plans }] } });
+    return open();
+  };
+
+  test('those without a field stay, and one that only shows the general amount is not saved as typed', async () => {
+    await opened({ individual: 400, package: 700, package_4: 800, package_5: -50, package_3: 0, couple_package_3: null });
+    expect(field('package_6-company').value).toBe('700');
+    type('couple-followup', '1300');
+    await save();
+    expect(sent().commission_amounts).toEqual({ individual: 400, package: 700, package_4: 800, package_3: 0 });
+  });
+
+  test('a typed one is saved, an emptied one goes, the others stay', async () => {
+    await opened({ individual: 400, package: 700, package_3: 600 });
+    type('package_6-company', '650');
+    type('package_3-company', '');
+    await save();
+    expect(sent().commission_amounts).toEqual({ individual: 400, package: 700, package_6: 650 });
+  });
+});
+
+test('a rate stored as null is not saved as a typed one', async () => {
+  const plan = { type: 'couple', session_count: 1, commission_amount: 0, doctor_commission_first_session: 1200, doctor_commission_followup: 1200 };
+  mockApi.getCommissions.mockResolvedValue({ success: true, data: { commissions: [{ ...THERAPIST, doctor_commission_packages: { couple_session: 1200, couple_followup: null }, package_commissions: [plan] }] } });
+  await open();
+  await save();
+  expect(sent().doctor_commission_packages).toEqual({ couple_session: 1200 });
+});
+
+test('while rates are saved and the list is read again, no form opens with the old rates', async () => {
+  const later = () => { let done; const promise = new Promise((resolve) => { done = resolve; }); return { promise, done }; };
+  const [saving, reading] = [later(), later()];
+  const second = { ...THERAPIST, psychologist_id: 'p2', first_name: 'Ravi', psychologist: { first_name: 'Ravi', last_name: 'Sample' } };
+  const list = (first) => ({ success: true, data: { commissions: [first, second] } });
+  mockApi.getCommissions.mockResolvedValueOnce(list(THERAPIST)).mockReturnValueOnce(reading.promise);
+  mockApi.updateCommissionRate.mockReturnValueOnce(saving.promise);
+  const editItem = async (at) => {
+    fireEvent.keyDown((await screen.findAllByRole('button', { name: /actions/i }))[at], { key: 'Enter' });
+    return screen.findByRole('menuitem', { name: /edit/i });
+  };
+  const Page = require('../doctors/page').default;
+  render(<Page />);
+  fireEvent.click(await editItem(0));
+  await waitFor(() => expect(field('ind-first')).toBeTruthy());
+  type('ind-first', '990');
+  await save();
+  expect(screen.getByRole('button', { name: /^save/i }).disabled).toBe(true);
+  const other = await editItem(0); // the first one is open, so this is the second therapist
+  expect(other.getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(other);
+  expect(document.getElementById('dc-p2-ind-first')).toBeNull();
+  await act(async () => { saving.done({ success: true }); });
+  expect(field('ind-first')).toBeNull();
+  expect(other.getAttribute('aria-disabled')).toBe('true'); // saved, but the list is still the old one
+  await act(async () => { reading.done(list({ ...THERAPIST, doctor_commission_first_session: 990 })); });
+  expect(other.getAttribute('aria-disabled')).toBeNull();
+  fireEvent.keyDown(other, { key: 'Escape' });
+  fireEvent.click(await editItem(0));
+  await waitFor(() => expect(field('ind-first').value).toBe('990'));
+});
+
+test('after a save the list is read anew, not shared with a read that began before it', async () => {
+  await open();
+  await save();
+  expect(mockApi.getCommissions.mock.calls.map(([, options]) => options)).toEqual([{ fresh: false }, { fresh: true }]);
+});
+
+test.each([
+  ['no answer came', { status: 0, code: 'timeout' }, 2],
+  ['koott-b cannot tell', { status: 500, code: 'RATES_UNKNOWN' }, 2],
+  ['a server in between', { status: 502 }, 2],
+  ['refused', { status: 400 }, 1],
+])('a save that failed (%s), then Cancel: the list is read again when the rates may be saved', async (_what, answer, reads) => {
+  await open();
+  mockApi.updateCommissionRate.mockRejectedValueOnce(Object.assign(new Error('Not saved'), answer));
+  type('couple-followup', '1300');
+  await save();
+  expect(field('couple-followup').value).toBe('1300'); // what was typed is still there
+  expect(mockApi.getCommissions).toHaveBeenCalledTimes(1);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel' })); });
+  expect(mockApi.getCommissions).toHaveBeenCalledTimes(reads);
+});
+
+test('Cancel before the answer is lost: the list is read again when it is', async () => {
+  let lose;
+  mockApi.updateCommissionRate.mockReturnValueOnce(new Promise((_resolve, reject) => { lose = reject; }));
+  await open();
+  type('couple-followup', '1300');
+  await save();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel' })); });
+  expect(mockApi.getCommissions).toHaveBeenCalledTimes(1);
+  await act(async () => { lose(Object.assign(new Error('timeout'), { status: 0, code: 'timeout' })); });
+  expect(mockApi.getCommissions.mock.calls.map(([, options]) => options)).toEqual([{ fresh: false }, { fresh: true }]);
+});
+
+test('after a lost answer another therapist is opened: the list is read again, once', async () => {
+  const second = { ...THERAPIST, psychologist_id: 'p2', first_name: 'Ravi', psychologist: { first_name: 'Ravi', last_name: 'Sample' } };
+  mockApi.getCommissions.mockResolvedValue({ success: true, data: { commissions: [THERAPIST, second] } });
+  mockApi.updateCommissionRate.mockRejectedValueOnce(Object.assign(new Error('timeout'), { status: 0 }));
+  const edit = async () => {
+    fireEvent.keyDown((await screen.findAllByRole('button', { name: /actions/i }))[0], { key: 'Enter' });
+    await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: /edit/i })); });
+  };
+  const Page = require('../doctors/page').default;
+  render(<Page />);
+  await edit();
+  await save();
+  await edit(); // the first one is open, so this is the second therapist
+  expect(document.getElementById('dc-p2-ind-first').value).toBe('900');
+  expect(mockApi.getCommissions).toHaveBeenCalledTimes(2);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel' })); });
+  expect(mockApi.getCommissions).toHaveBeenCalledTimes(2);
+});

@@ -85,7 +85,10 @@ export default function FinanceDoctors() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [editCommissions, setEditCommissions] = useState({});
+  const formOpenFor = useRef(null); // the therapist whose form is open, also while an answer is awaited
+  const unsure = useRef(false); // a save without a clear answer: the rates may be saved, and the list may be old
   const openedCommissions = useRef({}); // the form as it was opened: tells an emptied field from one that never had a rate
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -104,7 +107,8 @@ export default function FinanceDoctors() {
     loadDoctors();
   }, [dateRange]);
 
-  const loadDoctors = async () => {
+  /** `fresh`: not the answer of a read that began before a save. */
+  const loadDoctors = async ({ fresh = false } = {}) => {
     loadSeq.current += 1;
     const seq = loadSeq.current;
     try {
@@ -121,7 +125,7 @@ export default function FinanceDoctors() {
       params.dateBasis = 'scheduled';
       params.listOnly = 'true';
 
-      const response = await financeApi.getCommissions(params);
+      const response = await financeApi.getCommissions(params, { fresh });
       
       if (loadSeq.current === seq) setDoctors(response.data?.commissions || []);
     } catch (err) {
@@ -133,7 +137,16 @@ export default function FinanceDoctors() {
     }
   };
 
+  /** The form goes, or another one opens. After a save without a clear answer the list is read anew first. */
+  const leaveForm = (next = null) => {
+    formOpenFor.current = next;
+    if (!unsure.current) return;
+    unsure.current = false;
+    loadDoctors({ fresh: true });
+  };
+
   const handleEdit = (doctor) => {
+    leaveForm(doctor.psychologist_id);
     setEditingId(doctor.psychologist_id);
     const commissions = doctor.commission_amounts || {};
     const pkgComm = doctor.doctor_commission_packages || {};
@@ -194,9 +207,13 @@ export default function FinanceDoctors() {
         return;
       }
       const emptied = (key) => Boolean(openedCommissions.current[key]) && !editCommissions[key]?.trim();
+      const untouched = (key) => (openedCommissions.current[key] ?? '') === (editCommissions[key] ?? '').trim();
+      const doctor = doctors.find(d => d.psychologist_id === psychologistId);
 
-      // Build commission amounts object (company gets)
-      const commissionAmounts = {};
+      // Koott's amounts: koott-b replaces them all, so those without a field go along as they are. One that only
+      // shows the general package amount is not saved as if it was typed.
+      const storedAmounts = doctor?.commission_amounts || {};
+      const commissionAmounts = Object.fromEntries(Object.entries(storedAmounts).filter(([key, amount]) => amount != null && Number(amount) >= 0 && !emptied(key)));
       const doctorCommissionFields = [
         'doctor_commission_first_session',
         'doctor_commission_followup',
@@ -224,7 +241,7 @@ export default function FinanceDoctors() {
             alert(`Please enter a valid commission amount for ${packageType} (≥ 0)`);
             return;
           }
-          commissionAmounts[packageType] = amount;
+          if (!untouched(packageType)) commissionAmounts[packageType] = amount;
           hasValidAmount = true;
         }
       }
@@ -284,7 +301,6 @@ export default function FinanceDoctors() {
       
       // Package-specific doctor commissions (for each package type)
       // Start with existing keys so couple/package_3 data is never wiped on save
-      const doctor = doctors.find(d => d.psychologist_id === psychologistId);
       const doctorCommissionPackages = { ...(doctor?.doctor_commission_packages || {}) };
       if (doctor && doctor.package_commissions) {
         doctor.package_commissions.forEach(pkg => {
@@ -365,7 +381,6 @@ export default function FinanceDoctors() {
       // koott-b answers with the rate that applies: without one of its own, a follow-up has the first session's.
       // One that nobody touched is not saved as if it was typed, or it stays behind when the rate it comes from
       // changes. `rates_on_sheet` names those that were typed; without it nobody knows, and all go out as before.
-      const untouched = (key) => (openedCommissions.current[key] ?? '') === (editCommissions[key] ?? '').trim();
       if (Array.isArray(doctor?.rates_on_sheet)) {
         // By null, and not left out: a sheet that begins on another day starts empty.
         ['doctor_commission_first_session', 'doctor_commission_followup']
@@ -375,7 +390,7 @@ export default function FinanceDoctors() {
       const stored = doctor?.doctor_commission_packages || {};
       // The couple follow-up has a field of its own; a couple plan of one session has the same key, without a field.
       const typedElsewhere = (key) => key === 'couple_followup' && Boolean(editCommissions.doctor_commission_couple_followup?.trim());
-      packageKeys.filter((key) => untouched(key) && !(key in stored) && !typedElsewhere(key)).forEach((key) => { delete doctorCommissionPackages[key]; });
+      packageKeys.filter((key) => untouched(key) && stored[key] == null && !typedElsewhere(key)).forEach((key) => { delete doctorCommissionPackages[key]; });
 
       if (Object.keys(doctorCommissionPackages).length > 0 || takenAway.length > 0) {
         requestData.doctor_commission_packages = doctorCommissionPackages;
@@ -386,20 +401,30 @@ export default function FinanceDoctors() {
         return;
       }
 
+      setIsSaving(true);
       const response = await financeApi.updateCommissionRate(psychologistId, requestData);
 
       if (response.success) {
         setEditingId(null);
         setEditCommissions({});
         setExpandedCards(new Set());
-        loadDoctors();
+        unsure.current = false;
+        formOpenFor.current = null;
+        loadDoctors({ fresh: true });
       } else {
         alert(response.message || 'Failed to update commission amounts');
       }
     } catch (err) {
       console.error('Failed to update commission:', err);
+      // Not reached, or 5xx (also from a server in between): nobody knows whether the rates were saved.
+      if (err?.status === 0 || err?.status >= 500) {
+        unsure.current = true;
+        if (formOpenFor.current !== psychologistId) leaveForm(formOpenFor.current); // cancelled meanwhile
+      }
       // koott-b says whether the old rates still apply or nobody knows: then "try again" would be wrong.
       alert(((err?.shown || err?.status !== undefined) && err.message) || 'Failed to update commission amounts. Please try again.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -407,6 +432,7 @@ export default function FinanceDoctors() {
     setEditingId(null);
     setEditCommissions({});
     setExpandedCards(new Set());
+    leaveForm();
   };
 
   const toggleCardExpansion = (doctorId) => {
@@ -513,7 +539,7 @@ export default function FinanceDoctors() {
         </div>
 
         {error ? (
-          <LoadError message={error} onRetry={loadDoctors} retrying={isLoading} />
+          <LoadError message={error} onRetry={() => loadDoctors()} retrying={isLoading} />
         ) : (
           <div className="flex flex-col gap-4">
             {doctors.length > 0 ? (
@@ -557,7 +583,7 @@ export default function FinanceDoctors() {
                     <div className="flex items-center gap-2 self-start lg:self-center">
                       {editingId === doctor.psychologist_id ? (
                         <>
-                          <Button size="small" leadingIcon={RiSave3Line}
+                          <Button size="small" leadingIcon={RiSave3Line} disabled={isSaving}
                             onClick={() => handleSave(doctor.psychologist_id)}>
                             Save
                           </Button>
@@ -589,7 +615,8 @@ export default function FinanceDoctors() {
                               View Bookings
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => handleEdit(doctor)} className="cursor-pointer">
+                            {/* Not while rates are saved or the list is read: the form would open with the old ones and save them again. */}
+                            <DropdownMenuItem disabled={isSaving || isLoading} onClick={() => handleEdit(doctor)} className="cursor-pointer">
                               <Edit className="h-4 w-4 mr-2" />
                               Edit Commission
                             </DropdownMenuItem>

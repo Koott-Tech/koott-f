@@ -1655,9 +1655,9 @@ export const financeApi = {
   },
 
   // Commissions
-  async getCommissions(params: any = {}) {
+  async getCommissions(params: any = {}, options?: FinanceReadOptions) {
     const queryString = new URLSearchParams(params).toString();
-    return financeRead(`/finance/commissions${queryString ? `?${queryString}` : ''}`);
+    return financeRead(`/finance/commissions${queryString ? `?${queryString}` : ''}`, options);
   },
 
   async updateCommissionRate(psychologistId, data) {
