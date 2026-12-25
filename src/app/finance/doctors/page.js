@@ -362,6 +362,19 @@ export default function FinanceDoctors() {
       if (emptied('doctor_commission_couple_followup')) takenAway.push('couple_followup');
       takenAway.forEach((key) => { delete doctorCommissionPackages[key]; });
 
+      // koott-b answers with the rate that applies: without one of its own, a follow-up has the first session's.
+      // One that nobody touched is not saved as if it was typed, or it stays behind when the rate it comes from
+      // changes. `rates_on_sheet` names those that were typed; without it nobody knows, and all go out as before.
+      const untouched = (key) => (openedCommissions.current[key] ?? '') === (editCommissions[key] ?? '').trim();
+      if (Array.isArray(doctor?.rates_on_sheet)) {
+        // By null, and not left out: a sheet that begins on another day starts empty.
+        ['doctor_commission_first_session', 'doctor_commission_followup']
+          .filter((key) => key in requestData && untouched(key) && !doctor.rates_on_sheet.includes(key))
+          .forEach((key) => { requestData[key] = null; });
+      }
+      const stored = doctor?.doctor_commission_packages || {};
+      packageKeys.filter((key) => untouched(key) && !(key in stored)).forEach((key) => { delete doctorCommissionPackages[key]; });
+
       if (Object.keys(doctorCommissionPackages).length > 0 || takenAway.length > 0) {
         requestData.doctor_commission_packages = doctorCommissionPackages;
       }

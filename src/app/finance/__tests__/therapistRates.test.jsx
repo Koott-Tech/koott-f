@@ -97,6 +97,30 @@ test('a rate of 0 is a rate', async () => {
   expect(sent().doctor_commission_first_session).toBe(0);
 });
 
+test('a rate that only comes from another one is not saved as typed when nobody touched it', async () => {
+  const comesFrom = {
+    ...THERAPIST, doctor_commission_followup: 900, doctor_commission_followup_package: null, rates_on_sheet: ['doctor_commission_first_session'],
+    doctor_commission_packages: { couple_session: 1200, package_3_first_session: 2600 },
+    package_commissions: [{ type: 'package_3', session_count: 3, commission_amount: 600, doctor_commission_first_session: 2600, doctor_commission_followup: 2600 }],
+  };
+  mockApi.getCommissions.mockResolvedValue({ success: true, data: { commissions: [comesFrom] } });
+  await open();
+  expect([field('ind-follow').value, field('package_3_followup').value]).toEqual(['900', '2600']); // the rate that applies
+  type('ind-first', '850');
+  await save();
+  expect(sent()).toEqual({
+    commission_amounts: { package_3: 600 }, doctor_commission_first_session: 850, doctor_commission_followup: null,
+    doctor_commission_packages: { couple_session: 1200, package_3_first_session: 2600 },
+  });
+});
+
+test('without rates_on_sheet nobody knows: the first and the follow-up rate go out as they are', async () => {
+  mockApi.getCommissions.mockResolvedValue({ success: true, data: { commissions: [{ ...THERAPIST, doctor_commission_followup: 900 }] } });
+  await open();
+  await save();
+  expect(sent()).toMatchObject({ doctor_commission_first_session: 900, doctor_commission_followup: 900 });
+});
+
 test('something that is no number is not taken for an emptied field', async () => {
   await open();
   type('ind-first', '');
