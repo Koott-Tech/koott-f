@@ -21,6 +21,21 @@ it('a name with no copy of ours stops the page and says which', () => {
   expect(() => sitePicture('new~mv2.png')).toThrow(/new~mv2\.png/);
 });
 
+it('each person on About keeps the photo from before the move', () => {
+  const people = [];
+  const walk = (v) => { if (v?.name && v.photo) people.push([v.name, v.photo.match(/624142_(\w{8})/)?.[1]]); if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  walk(ABOUT_V3);
+  expect(people).toEqual([
+    ['Aswathy Sambath', '9e59420c'],
+    ['Dr. Aswathy Balan', '81608fd0'],
+    ['Dr. Thaniya K Leela', 'deb7902b'],
+    ['Faisal Vysam Purath', '51092bc3'],
+    ['Dr. Aswathy Usha Raman', '139b2bb4'],
+    ['Shuhaima Hanna Katti', '303b22d1'],
+    ['Athulya O', '770c616e'],
+  ]);
+});
+
 describe('scripts/own-pictures.mjs', () => {
   const entry = { path: '/api/images/static-files/site/a-mv2.png', width: 10, height: 5, bytes: 9, type: 'png', sha256: 'x' };
   it('keeps what the code needs of koott-b\'s list, whole, and names what is missing', () => {

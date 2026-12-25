@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(__dirname, '../..');
-const OUTSIDE = /(?:wixstatic|wixmp|parastorage)(?:\\?\.)com|wix:(?:image|video|audio):|[\w-]+\.supabase\.(?:co|in)\b|\/storage\/v1\/(?:object|render)\//i;
+const OUTSIDE = /(?:wixstatic|wixmp|parastorage)(?:\\?\.)com|wix:(?:image|video|audio):|[\w*-]+\.supabase\.(?:co|in)\b|\/storage\/v1\/(?:object|render)\//i;
 
 /** Where such an address may stand, and why. Tests may too. */
 const ALLOWED = {
@@ -38,7 +38,7 @@ it('names the file and the line of an address that comes back', () => {
   const text = (address) => `const a = 1;\nconst b = '${address}';\n`;
   for (const address of [
     'https://static.wixstatic.com/media/a~mv2.png', 'https://video.wixstatic.com/video/a.mp4', 'static\\.wixstatic\\.com', 'wix:image://v1/a.png',
-    'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/x/a.png', '/storage/v1/object/sign/x/a.png',
+    'https://abcdefghijklmnopqrst.supabase.co/storage/v1/object/public/x/a.png', '**.supabase.co', '/storage/v1/object/sign/x/a.png',
   ]) expect(find('src/x.js', text(address))).toEqual(['src/x.js:2']);
   expect(find('src/x.js', text('/api/images/static-files/site/a-mv2.png'))).toEqual([]);
 });
