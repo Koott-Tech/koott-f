@@ -66,6 +66,9 @@ const getDoctorImageUrl = (doctor) => {
 
 const formatAmount = (value) => `₹${(value || 0).toLocaleString('en-IN')}`;
 
+/** A sentence for the person who typed, not for the log. */
+const tell = (text) => Object.assign(new Error(text), { shown: true });
+
 const PACKAGE_COMMISSION_GROUPS = [
   { key: 'package_3', label: 'Package of 3 Sessions' },
   { key: 'package_6', label: 'Package of 6 Sessions' },
@@ -83,6 +86,7 @@ export default function FinanceDoctors() {
   const [error, setError] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [editCommissions, setEditCommissions] = useState({});
+  const openedCommissions = useRef({}); // the form as it was opened: tells an emptied field from one that never had a rate
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isBookingsModalOpen, setIsBookingsModalOpen] = useState(false);
@@ -138,7 +142,8 @@ export default function FinanceDoctors() {
       doctor_commission_first_session: doctor.doctor_commission_first_session?.toString() || '',
       doctor_commission_followup: doctor.doctor_commission_followup?.toString() || '',
       doctor_commission_couple: (doctor.doctor_commission_couple ?? pkgComm.couple_session ?? '')?.toString() || '',
-      doctor_commission_couple_followup: (pkgComm.couple_followup ?? pkgComm.couple_session ?? '')?.toString() || '',
+      // Empty means "same as couple session". Filled in here, it would be saved as a rate of its own and stay behind when the couple rate changes.
+      doctor_commission_couple_followup: pkgComm.couple_followup?.toString() || '',
       doctor_commission_individual: doctor.doctor_commission_individual?.toString() || '',
       // Legacy package commissions (for backward compatibility)
       doctor_commission_first_session_package: doctor.doctor_commission_first_session_package?.toString() || '',
@@ -176,12 +181,20 @@ export default function FinanceDoctors() {
       });
     }
     
+    openedCommissions.current = editData;
     setEditCommissions(editData);
     setExpandedCards(new Set([doctor.psychologist_id])); // Expand the card
   };
 
   const handleSave = async (psychologistId) => {
     try {
+      // A number field says "empty" for something like "12e" as well, and an emptied rate is taken away.
+      if ([...document.querySelectorAll(`input[id^="dc-${psychologistId}-"]`)].some((field) => field.validity.badInput)) {
+        alert('Please enter a valid commission amount (≥ 0)');
+        return;
+      }
+      const emptied = (key) => Boolean(openedCommissions.current[key]) && !editCommissions[key]?.trim();
+
       // Build commission amounts object (company gets)
       const commissionAmounts = {};
       const doctorCommissionFields = [
@@ -282,8 +295,7 @@ export default function FinanceDoctors() {
           if (editCommissions[firstSessionKey] && editCommissions[firstSessionKey].trim() !== '') {
             const amount = parseFloat(editCommissions[firstSessionKey]);
             if (isNaN(amount) || amount < 0) {
-              alert(`Please enter a valid doctor commission amount for ${pkg.name || packageType} first session (≥ 0)`);
-              return;
+              throw tell(`Please enter a valid doctor commission amount for ${pkg.name || packageType} first session (≥ 0)`);
             }
             doctorCommissionPackages[firstSessionKey] = amount;
             hasValidAmount = true;
@@ -292,8 +304,7 @@ export default function FinanceDoctors() {
           if (editCommissions[followupKey] && editCommissions[followupKey].trim() !== '') {
             const amount = parseFloat(editCommissions[followupKey]);
             if (isNaN(amount) || amount < 0) {
-              alert(`Please enter a valid doctor commission amount for ${pkg.name || packageType} follow-up package (≥ 0)`);
-              return;
+              throw tell(`Please enter a valid doctor commission amount for ${pkg.name || packageType} follow-up package (≥ 0)`);
             }
             doctorCommissionPackages[followupKey] = amount;
             hasValidAmount = true;
@@ -326,7 +337,7 @@ export default function FinanceDoctors() {
         if (editCommissions[firstKey] && editCommissions[firstKey].trim() !== '') {
           const amount = parseFloat(editCommissions[firstKey]);
           if (isNaN(amount) || amount < 0) {
-            throw new Error(`Please enter a valid ${label} first session commission (≥ 0)`);
+            throw tell(`Please enter a valid ${label} first session commission (≥ 0)`);
           }
           doctorCommissionPackages[firstKey] = amount;
           hasValidAmount = true;
@@ -335,14 +346,23 @@ export default function FinanceDoctors() {
         if (editCommissions[followKey] && editCommissions[followKey].trim() !== '') {
           const amount = parseFloat(editCommissions[followKey]);
           if (isNaN(amount) || amount < 0) {
-            throw new Error(`Please enter a valid ${label} follow-up commission (≥ 0)`);
+            throw tell(`Please enter a valid ${label} follow-up commission (≥ 0)`);
           }
           doctorCommissionPackages[followKey] = amount;
           hasValidAmount = true;
         }
       });
 
-      if (Object.keys(doctorCommissionPackages).length > 0) {
+      // An emptied rate is taken away: these by null, those of packages and couples by leaving them out.
+      ['doctor_commission_first_session', 'doctor_commission_followup', 'doctor_commission_first_session_package', 'doctor_commission_followup_package']
+        .filter(emptied).forEach((key) => { requestData[key] = null; });
+      const packageKeys = Object.keys(editCommissions).filter((key) => /_(first_session|followup)$/.test(key) && !doctorCommissionFields.includes(key));
+      const takenAway = packageKeys.filter(emptied);
+      if (emptied('doctor_commission_couple')) takenAway.push('couple_session', 'cpl_session');
+      if (emptied('doctor_commission_couple_followup')) takenAway.push('couple_followup');
+      takenAway.forEach((key) => { delete doctorCommissionPackages[key]; });
+
+      if (Object.keys(doctorCommissionPackages).length > 0 || takenAway.length > 0) {
         requestData.doctor_commission_packages = doctorCommissionPackages;
       }
 
@@ -363,7 +383,8 @@ export default function FinanceDoctors() {
       }
     } catch (err) {
       console.error('Failed to update commission:', err);
-      alert('Failed to update commission amounts. Please try again.');
+      // koott-b says whether the old rates still apply or nobody knows: then "try again" would be wrong.
+      alert(((err?.shown || err?.status !== undefined) && err.message) || 'Failed to update commission amounts. Please try again.');
     }
   };
 
