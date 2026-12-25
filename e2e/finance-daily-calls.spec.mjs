@@ -209,7 +209,7 @@ test('Users: pages, add, edit, delete and bookings history send what they did', 
   // Delete a user.
   await openMenu();
   await page.getByRole('menuitem', { name: 'Delete' }).click();
-  await expect(page.getByText('Are you sure you want to delete Asha Menon? This action cannot be undone.')).toBeVisible();
+  await expect(page.getByText(/^Are you sure you want to delete Asha Menon\? This cannot be undone\..*Payments and receipts stay, without the name\.$/)).toBeVisible();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('User deleted successfully')).toBeVisible();
   expect(sent(requests, 'DELETE', '/admin/users/u-c1')).toHaveLength(1);

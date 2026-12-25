@@ -148,6 +148,7 @@ test('Delete asks for the typed name, then deletes the login', async () => {
   fireEvent.click(screen.getByRole('button', { name: /More actions for Asha Menon|Actions for Asha Menon/ }));
   fireEvent.click(await screen.findByText('Delete'));
   const dialog = await screen.findByRole('alertdialog', { name: 'Delete this client?' });
+  expect(dialog).toHaveTextContent('This cannot be undone. The client’s name, contact details, login, notes, chats and files are deleted. Payments and receipts stay, without the name.');
   const confirm = within(dialog).getByRole('button', { name: 'Delete' });
   expect(confirm).toBeDisabled();
   fireEvent.change(within(dialog).getByLabelText(/Type “Asha Menon” to confirm/), { target: { value: 'asha menon' } });
@@ -156,9 +157,7 @@ test('Delete asks for the typed name, then deletes the login', async () => {
   await waitFor(() => expect(screen.queryByText('Asha Menon')).not.toBeInTheDocument());
 });
 
-test('a client with an open refund request is not deleted: koott-b’s words, and the client stays (5.8)', async () => {
-  const message = 'A refund request of this client is still open.';
-  mockApi.deleteUser.mockRejectedValue(Object.assign(new Error(message), { status: 409, code: 'REFUND_OPEN' }));
+const pressDelete = async () => {
   render(<ClientsPage />);
   await screen.findByText('Asha Menon');
   fireEvent.click(screen.getByRole('button', { name: /More actions for Asha Menon|Actions for Asha Menon/ }));
@@ -166,8 +165,29 @@ test('a client with an open refund request is not deleted: koott-b’s words, an
   const dialog = await screen.findByRole('alertdialog', { name: 'Delete this client?' });
   fireEvent.change(within(dialog).getByLabelText(/Type “Asha Menon” to confirm/), { target: { value: 'asha menon' } });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
-  await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Couldn’t delete the client.', { description: message }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+};
+
+test('a client with something open is not deleted: every reason stays to be read, and the client too (5.8)', async () => {
+  const message = 'Nothing was deleted. A refund of this client is still open. Decide it first (Refunds), then delete the account. 2 sessions are still to come. Cancel or hold them first.';
+  mockApi.deleteUser.mockRejectedValue(Object.assign(new Error(message), { status: 409, code: 'REFUND_OPEN' }));
+  await pressDelete();
+  expect(mockToast.error).toHaveBeenCalledWith('Couldn’t delete the client.', { description: message, duration: Infinity });
   expect(screen.getAllByText('Asha Menon').length).toBeGreaterThan(0);
+  expect(mockApi.getUsers).toHaveBeenCalledTimes(1);
+});
+
+test.each([[404, 'User not found'], [500, 'Internal server error while deleting user'], [undefined, 'Failed to fetch']])('already gone, or not known (%s): the list is read again before another press (5.8)', async (status, message) => {
+  mockApi.deleteUser.mockRejectedValue(Object.assign(new Error(message), { status }));
+  await pressDelete();
+  expect(mockToast.error).toHaveBeenCalledWith('Couldn’t delete the client.', { description: message, duration: Infinity });
+  await waitFor(() => expect(mockApi.getUsers).toHaveBeenCalledTimes(2));
+});
+
+test.each([[0, undefined], [1, '1 text of staff may still name this client. Please look at it.'], [3, '3 texts of staff may still name this client. Please look at them.']])('says in how many texts of staff the name may stay: %s (5.8)', async (namesLeft, words) => {
+  mockApi.deleteUser.mockResolvedValue({ success: true, data: { recordKept: true, outside: 0, namesLeft } });
+  await pressDelete();
+  await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('Asha Menon deleted.', words && { description: words, duration: Infinity }));
 });
 
 test('Operations get no Delete (the server allows it to admins only)', async () => {

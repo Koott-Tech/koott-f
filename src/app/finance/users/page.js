@@ -31,6 +31,7 @@ import { Pagination } from '@/components/board/base/pagination/pagination';
 import { Spinner } from '@/components/board/base/spinner/spinner';
 import LoadError from '@/components/finance/LoadError';
 import { cx } from '@/lib/board/cx';
+import { DELETION_WORDS, namesLeftWords } from '@/lib/admin/clientDeletion';
 
 /** A read-only field in the details modal. */
 function Field({ label, children, mono = false }) {
@@ -167,8 +168,9 @@ export default function FinanceUsersPage() {
     if (!userToDelete || deletingUserId) return;
     try {
       setDeletingUserId(userToDelete.id);
-      await adminApi.deleteUser(userToDelete.id);
-      showSuccess('User deleted successfully');
+      const namesLeft = namesLeftWords(await adminApi.deleteUser(userToDelete.id));
+      if (namesLeft) showSuccess(`User deleted successfully. ${namesLeft}`, 'Success', { duration: 0 });
+      else showSuccess('User deleted successfully');
       setIsConfirmModalOpen(false);
       setUserToDelete(null);
       await loadUsers();
@@ -178,8 +180,13 @@ export default function FinanceUsersPage() {
       // The notice opens under the question, so the question closes first.
       setIsConfirmModalOpen(false);
       setUserToDelete(null);
-      // koott-b's own reason (a staff member who is also a client, a superadmin), when it gave one.
-      showError(error?.body?.message || 'Failed to delete user', 'Delete Error');
+      // koott-b's own reason (a staff member who is also a client, a superadmin), when it gave one. Several
+      // (409, an open refund and a session to come) each need something done first, so they stay to be read.
+      const words = [error?.body?.message || 'Failed to delete user', 'Delete Error'];
+      if (error?.status === 409) showError(...words, { duration: 0 });
+      else showError(...words);
+      // Already gone, or nobody knows: the list says what is there before anybody presses again.
+      if (error?.status !== 409) loadUsers();
       return false;
     } finally {
       setDeletingUserId(null);
@@ -385,7 +392,7 @@ export default function FinanceUsersPage() {
           }
         }}
         title="Delete User"
-        description={`Are you sure you want to delete ${userToDelete?.name || userToDelete?.email || 'this user'}? This action cannot be undone.`}
+        description={`Are you sure you want to delete ${userToDelete?.name || userToDelete?.email || 'this user'}? ${DELETION_WORDS}`}
         confirmLabel="Delete"
         pendingLabel="Deleting..."
         cancelLabel="Cancel"

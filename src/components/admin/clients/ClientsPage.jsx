@@ -6,6 +6,7 @@ import { RiDeleteBinLine, RiEditLine, RiEyeLine, RiUserAddLine, RiUserSearchLine
 import { Button } from '@/components/board/base/buttons/button';
 import { SearchField } from '@/components/board/base/search-field/search-field';
 import { toast } from '@/components/board/base/toast/toast';
+import { DELETION_WORDS, namesLeftWords } from '@/lib/admin/clientDeletion';
 import BoardRoot from '@/components/admin/BoardRoot';
 import {
   AdminTable,
@@ -194,18 +195,24 @@ function ClientsBody({ canDelete, form, setForm, toDelete, setToDelete, askDelet
   ].filter(Boolean);
 
   const deleteClient = async (target) => {
+    let res;
     try {
-      const res = await adminApi.deleteUser(target.userId);
+      res = await adminApi.deleteUser(target.userId);
       if (res && res.success === false) throw new Error(res.message || 'Couldn’t delete the client.');
     } catch (error) {
-      toast.error('Couldn’t delete the client.', { description: error?.message });
-      throw error;
+      // The window closes and the notice stays until it is closed: it can hold several reasons (409), each
+      // with something to do elsewhere first.
+      toast.error('Couldn’t delete the client.', { description: error?.message, duration: Infinity });
+      // Already gone, or nobody knows: the list says what is there before anybody presses again.
+      if (error?.status !== 409) reload();
+      return;
     }
     setRows((rows) => rows.filter((r) => String(r.id) !== String(target.userId)));
     setTotal((t) => (Number.isFinite(t) ? Math.max(0, t - 1) : t));
     if (drawer.isOpen && [target.drawerId, target.userId].map(String).includes(String(drawer.id))) drawer.close();
     clearClientSummaryCache(target.userId);
-    toast.success(`${target.name || 'Client'} deleted.`);
+    const namesLeft = namesLeftWords(res);
+    toast.success(`${target.name || 'Client'} deleted.`, namesLeft ? { description: namesLeft, duration: Infinity } : undefined);
   };
 
   const expected = toDelete?.name?.trim() || 'DELETE';
@@ -289,7 +296,7 @@ function ClientsBody({ canDelete, form, setForm, toDelete, setToDelete, askDelet
           if (!open) setToDelete(null);
         }}
         title="Delete this client?"
-        description={`${toDelete?.name || 'This client'}’s login and client profile are deleted. This can’t be undone.`}
+        description={DELETION_WORDS}
         expectedText={expected}
         inputLabel={`Type “${expected}” to confirm`}
         confirmLabel="Delete"
