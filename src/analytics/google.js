@@ -15,8 +15,13 @@
  *     conversions only: no page view, no remarketing, no enhanced conversions, no
  *     cross-domain linker (mental health is a restricted category for Google ads).
  *
- * GA4 admin: turn OFF Enhanced measurement, all of it. It is a setting of the account,
- * not of this code, and would send addresses, searches, link clicks and form names.
+ * Settings of the accounts, not of this code, that must be OFF as well (the switch-night
+ * guide has the clicks):
+ *   · GA4 Enhanced measurement, all of it: it would send addresses, searches, link clicks
+ *     and form names, and count page views twice.
+ *   · Enhanced conversions in Google Ads, and "Allow user-provided data capabilities" of the
+ *     tag: with them the tag may look for email addresses on a page by itself. Google
+ *     documents allow_enhanced_conversions only as true, so the false below is no proof.
  */
 
 import { getConsent, onConsent } from './consent';
