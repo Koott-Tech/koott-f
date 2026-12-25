@@ -6,6 +6,7 @@ import {
 } from '../../../e2e/seo/compare.mjs';
 import { decodeEntities, extractSeo } from '../../../e2e/seo/extract.mjs';
 import { LANDING_ALIASES } from '../../../e2e/seo/expectations.mjs';
+import { passwordFor } from '../../../e2e/seo/password.mjs';
 
 const HOME = {
   url: '/', kind: 'page', status: 200, chain: [],
@@ -325,4 +326,23 @@ describe('the no-0041 run (production before koott-b 0041)', () => {
     expect(checkSitemapContent(xml(['/blog/a', '/events/e', ...all.slice(2)]), entries).ok).toBe(false);
     expect(checkSitemapContent('', entries).ok).toBe(false);
   });
+});
+
+describe('the shared password of the beta', () => {
+  const BASE = 'https://beta.example.test';
+  const sent = (url, base = BASE, password = 'made-up: ü') => passwordFor(url, base, password).authorization;
+
+  test('goes to the site under check, over https', () => {
+    const [kind, code] = sent(`${BASE}/blog?a=1`).split(' ');
+    expect([kind, Buffer.from(code, 'base64').toString('utf8')]).toEqual(['Basic', 'check:made-up: ü']);
+    expect(sent('http://localhost:3500/', 'http://localhost:3500')).toMatch(/^Basic /);
+  });
+
+  test.each([
+    ['another site a redirect leads to', 'https://www.koott.in/', BASE],
+    ['the same name without https', 'http://beta.example.test/', 'http://beta.example.test'],
+    ['another port', 'https://beta.example.test:8443/', BASE],
+  ])('does not go to %s', (_, url, base) => { expect(sent(url, base)).toBeUndefined(); });
+
+  test('without one nothing is sent', () => { expect(passwordFor(BASE, BASE, '')).toEqual({}); });
 });

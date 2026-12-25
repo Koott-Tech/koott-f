@@ -6,6 +6,9 @@
 //                                             check every baseline URL, stop both
 //   npm run seo:check -- --base-url <url>     check a server that is already running
 //                                             (e.g. the demo); nothing is started
+//                                             The beta asks for a shared password: give it as
+//                                             SITE_PASSWORD in the environment. It goes to the
+//                                             address of --base-url only, and only over https
 //   npm run seo:check -- --kinds page,therapist   only these kinds (add `route` for
 //                                             /assessments, /better-parenting, /profile and
 //                                             an unknown therapist slug, which must be a 404)
@@ -50,6 +53,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extractSeo } from './extract.mjs';
+import { passwordFor } from './password.mjs';
 import {
   EXTRA_ROUTES, NOT_FOUND_ROUTES, REDIRECT_ROUTES, checkCanonicalsUnique, checkExtraRoute, checkRedirectRoute, checkNotFoundRoute,
   checkSitemapContent, checkSitemapTherapists, compareUrl, formatResult, pathOnly, summarise,
@@ -97,7 +101,7 @@ export async function fetchLocal(base, urlPath) {
     let res;
     for (let attempt = 0; ; attempt += 1) {
       try {
-        res = await fetch(url, { headers: { 'user-agent': UA, accept: 'text/html' }, redirect: 'manual' });
+        res = await fetch(url, { headers: { 'user-agent': UA, accept: 'text/html', ...passwordFor(url, base) }, redirect: 'manual' });
         break;
       } catch (err) {
         if (attempt >= 2) return { status: 0, chain, error: String(err.message || err) };
@@ -218,7 +222,7 @@ export async function runCheck({ base, entries, baseline, extra = [], backend = 
   }
   results.push(checkCanonicalsUnique(pages));
   if (backend === 'no-0041') {
-    const res = await fetch(new URL('/sitemap.xml', base));
+    const res = await fetch(new URL('/sitemap.xml', base), { headers: passwordFor(new URL('/sitemap.xml', base), base) });
     const xml = res.ok ? await res.text() : '';
     results.push(checkSitemapTherapists(xml, expectedNo0041SitemapTherapists()));
     // Story 15.2, R3: every baseline content URL's canonical is listed.
@@ -242,6 +246,8 @@ async function main() {
 
   let results;
   try {
+    const first = await fetchLocal(base, '/');
+    if (first.status === 401) throw new Error(`${base} asks for a password: ${process.env.SITE_PASSWORD ? 'the one in SITE_PASSWORD is not right' : 'set SITE_PASSWORD'}`);
     const extra = o.only || (o.kinds && !o.kinds.includes('route')) ? [] : [...EXTRA_ROUTES, ...NOT_FOUND_ROUTES, ...Object.keys(REDIRECT_ROUTES)];
     process.stdout.write(`Checking ${entries.length} baseline URLs and ${extra.length} other routes against ${base}\n`);
     results = await runCheck({ base, entries, baseline, extra, backend: o.backend });
