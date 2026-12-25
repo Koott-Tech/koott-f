@@ -40,14 +40,14 @@ export default function RazorpaySettlementPanel({ compact = false, onSaved, refr
   }, []);
   useEffect(() => { load(refreshKey > 0); }, [load, refreshKey]);
 
-  // Payments from before the new system, whose payout nobody noted: in no sum, so said beside it.
+  // After the switch the sum is unknown (null) until somebody enters what Razorpay held then (2.1).
   const old = summary?.from_old_system;
   const tiles = [
     ['Collected via Razorpay', summary?.collected_via_razorpay, 'All successful Razorpay payments'],
     ['Settled to our bank', summary?.settled_received, `Gross settled ${inr(summary?.settled_gross)}`],
     ['Razorpay fees (expenses)', summary?.fees_recorded, 'Collected − received, per settlement'],
     ['Still with Razorpay', summary?.still_with_razorpay, old
-      ? `Not yet paid out to us. ${inr(old.amount)} from ${countOf(old.count, 'payment')} of the old system ${old.count === 1 ? 'is' : 'are'} not in this sum. ${old.count === 1 ? 'Its' : 'Their'} payout was not noted there.`
+      ? `Not known yet. How much Razorpay still held of ${countOf(old.count, 'payment')} of the old system (${inr(old.amount)}) has not been entered.`
       : 'Not yet paid out to us'],
   ];
 
@@ -73,7 +73,7 @@ export default function RazorpaySettlementPanel({ compact = false, onSaved, refr
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
           {tiles.map(([label, value, hint]) => (
-            <StatCard key={label} label={label} value={summary ? inr(value) : '…'} hint={hint} />
+            <StatCard key={label} label={label} value={summary ? (value === null ? '—' : inr(value)) : '…'} hint={hint} />
           ))}
         </div>
       )}

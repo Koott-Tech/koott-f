@@ -23,15 +23,16 @@ const text = () => document.body.textContent.replace(/\s+/g, ' ');
 describe('Razorpay settlements', () => {
   const SUMMARY = { ready: true, collected_via_razorpay: 1300000, settled_received: 0, settled_gross: 0, fees_recorded: 0, still_with_razorpay: 65433, recent: [] };
   test.each([
-    [{ count: 812, amount: 1234567, until: '2027-01-10' }, 'Not yet paid out to us. ₹12,34,567 from 812 payments of the old system are not in this sum. Their payout was not noted there.'],
-    [{ count: 1, amount: 1500, until: '2027-01-10' }, 'Not yet paid out to us. ₹1,500 from 1 payment of the old system is not in this sum. Its payout was not noted there.'],
-    [null, 'Not yet paid out to us'],
-    [undefined, 'Not yet paid out to us'],
-  ])('%j', async (from_old_system, hint) => {
-    mockApi.getRazorpaySettlementSummary = { ...SUMMARY, from_old_system };
+    [{ count: 812, amount: 1234567, until: '2027-01-10' }, null, '—', 'Not known yet. How much Razorpay still held of 812 payments of the old system (₹12,34,567) has not been entered.'],
+    [{ count: 1, amount: 1500, until: '2027-01-10' }, null, '—', 'Not known yet. How much Razorpay still held of 1 payment of the old system (₹1,500) has not been entered.'],
+    [null, 65433, '₹65,433', 'Not yet paid out to us'],
+    [undefined, 65433, '₹65,433', 'Not yet paid out to us'],
+    [null, 0, '₹0', 'Not yet paid out to us'],
+  ])('%j, %j', async (from_old_system, still_with_razorpay, shown, hint) => {
+    mockApi.getRazorpaySettlementSummary = { ...SUMMARY, still_with_razorpay, from_old_system };
     render(<RazorpaySettlementPanel compact />);
-    expect(await screen.findByText('₹65,433')).toBeInTheDocument();
-    expect(screen.getByText(hint)).toBeInTheDocument();
+    const tile = (await screen.findByText(hint)).parentElement;
+    expect(await within(tile).findByText(shown)).toBeInTheDocument();
   });
 });
 
@@ -79,5 +80,19 @@ describe('Balance sheet', () => {
     await screen.findByText(/Balance Sheet as at/);
     if (sentence) expect(text()).toContain(sentence);
     else expect(text()).not.toContain('Not in this sheet');
+  });
+
+  const lines = { current: [{ name: 'Receivable from Razorpay', amount: null, computed: true }], non_current: [] };
+  test.each([
+    ['what Razorpay held is not known', { current_assets: null, assets: null, difference: null }, lines, /match is not known/, [/Balanced/, /differ by/]],
+    ['known, and both sides agree', {}, SHEET.assets, /Balanced/, [/not known/, /differ by/]],
+    ['known, and they differ', { difference: 940 }, SHEET.assets, /differ by ₹940/, [/not known/, /Balanced/]],
+  ])('%s', async (_, totals, assets, says, never) => {
+    mockApi.getBalanceSheet = { ...SHEET, ready: { manual_items: true }, assets, totals: { ...SHEET.totals, ...totals } };
+    render(<BalanceSheetPage />);
+    await screen.findByText(/Balance Sheet as at/);
+    expect(text()).toMatch(says);
+    never.forEach((x) => expect(text()).not.toMatch(x));
+    if (totals.difference === null) ['Current assets', 'Receivable from Razorpay', 'Total assets'].forEach((name) => expect(screen.getByText(name).closest('tr').cells[1]).toHaveTextContent('—'));
   });
 });

@@ -78,6 +78,10 @@ export default function BalanceSheetPage() {
         ) : data && (
           <>
             {!data.ready.manual_items && <Notice>Bank balances, capital and loans need the database update first (RUN_PENDING_0029.sql).</Notice>}
+            {/* null: what Razorpay held when the old system ended is not known, so neither "balanced" nor "differ" (2.1) */}
+            {data.ready.manual_items && t.difference == null && (
+              <Notice>Whether the two sides match is not known: how much of the old system’s payments Razorpay still held is missing for this date.</Notice>
+            )}
             {data.ready.manual_items && Math.abs(t.difference) >= 1 && (
               <Notice tone={data.cash_bank_entered ? 'red' : 'amber'}>
                 The two sides differ by <strong>{inr(t.difference, { dash: false })}</strong>.{' '}
@@ -86,7 +90,7 @@ export default function BalanceSheetPage() {
                   : 'Enter your bank and cash balances, capital and any loans for this date below. Money that came in or went out of the bank is not tracked by the system, so this difference is mostly your bank balance.'}
               </Notice>
             )}
-            {data.ready.manual_items && Math.abs(t.difference) < 1 && <Notice tone="green">Balanced: assets equal equity and liabilities.</Notice>}
+            {data.ready.manual_items && t.difference != null && Math.abs(t.difference) < 1 && <Notice tone="green">Balanced: assets equal equity and liabilities.</Notice>}
 
             <div className={`${CARD} p-4 sm:p-6 print:border-0`}>
               <div className="text-center mb-4">
