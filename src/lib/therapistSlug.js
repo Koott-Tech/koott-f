@@ -85,11 +85,24 @@ export function findBySlug(list, slug, { known } = {}) {
 }
 
 /**
+ * The name slugs that were addresses before the live ones were stored, and where they moved. Written
+ * down, so that they keep working when staff correct the spelling of a name.
+ */
+const MOVED = {
+  'irene-cherian': 'irene-mariam',
+  'liana-sameer': 'fathima-liana',
+  'dr-gayathri-v': 'dr-gayathri-vijayalakshmi',
+  'dr-sangeetha-o-s': 'dr-sangeetha-o-s-1',
+  'shuhaima-hanna-katti': 'shuhaima-katti',
+  'swathi-to': 'swathi-t-o',
+};
+
+/**
  * Where an old name-slug link moves to: the profile slug (stored, else the
  * TEMPORARY live one) of the list record whose name's slug is `slug` and whose
- * profile slug is a different one ("irene-cherian" -> "irene-mariam"), else
- * null. Only asked once findBySlug found no one. /service-page/<slug> answers
- * this with one 308.
+ * profile slug is a different one ("irene-cherian" -> "irene-mariam"), else the
+ * one in MOVED while somebody has that address, else null. Only asked once
+ * findBySlug found no one. /service-page/<slug> answers this with one 308.
  */
 export function redirectSlug(list, slug, { known } = {}) {
   const rows = Array.isArray(list) ? list : [];
@@ -97,5 +110,7 @@ export function redirectSlug(list, slug, { known } = {}) {
   if (!want) return null;
   const liveByName = known ? liveSlugsByName(known) : LIVE_BY_NAME;
   const row = rows.find((t) => therapistSlug(t) === want && slugOf(t, liveByName) !== want);
-  return row ? slugOf(row, liveByName) : null;
+  if (row) return slugOf(row, liveByName);
+  const to = Object.hasOwn(MOVED, want) ? MOVED[want] : null;
+  return to && rows.some((t) => slugOf(t, liveByName) === to) ? to : null;
 }

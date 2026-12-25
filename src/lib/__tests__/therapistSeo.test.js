@@ -129,6 +129,14 @@ describe('findBySlug, TEMPORARY fallback for a list with no stored slug (demo, p
     expect(findBySlug(OLD, to)).not.toBe(null);
   });
 
+  it.each(Object.entries(MOVED))('%s still moves to %s when the name is spelled another way, and only while somebody has that page', (from, to) => {
+    const renamed = [{ first_name: 'Another', last_name: 'Spelling', name: 'Another Spelling', slug: to }];
+    expect(redirectSlug(renamed, from)).toBe(to);
+    expect(redirectSlug([], from)).toBe(null);
+    // Somebody who has the old address as their own keeps it.
+    expect(findBySlug([...renamed, { first_name: 'New', last_name: 'Person', slug: from }], from)).toMatchObject({ slug: from });
+  });
+
   it('profileSlug gives every listed person with a live page that live slug', () => {
     const live = Object.entries(EXPECTED).filter(([, p]) => p).map(([slug]) => slug).sort();
     const linked = OLD.map(profileSlug).filter((x) => Object.hasOwn(EXPECTED, x)).sort();
