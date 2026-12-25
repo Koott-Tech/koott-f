@@ -9,15 +9,13 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { googlePage, onConsent } from '@/analytics';
-
-const STAFF_AREA = /^\/(admin|superadmin|finance|psychologist|event-organizer|marketing|dev)(\/|$)/;
+import { googlePage, isStaffArea, onConsent } from '@/analytics';
 
 export default function ThirdPartyAnalytics() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!pathname || STAFF_AREA.test(pathname)) return undefined;
+    if (!pathname || isStaffArea(pathname)) return undefined;
     googlePage();
     return onConsent(() => googlePage());
   }, [pathname]);

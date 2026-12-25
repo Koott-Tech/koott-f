@@ -10,9 +10,8 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { refreshIdentity, setTrackingEnabled, track, installAutotrack, newPage, startVitals } from '@/analytics';
+import { isStaffArea, refreshIdentity, setTrackingEnabled, track, installAutotrack, newPage, startVitals } from '@/analytics';
 
-const STAFF_AREA = /^\/(admin|superadmin|finance|psychologist|event-organizer|marketing|dev)(\/|$)/;
 // One page_view per navigation: React's development double-run of effects, or
 // the provider remounting when the page's providers change, must not count twice.
 let lastView = { path: null, at: 0 };
@@ -26,7 +25,7 @@ export default function AnalyticsProvider() {
   useEffect(() => { installAutotrack(); startVitals(); }, []);
 
   useEffect(() => {
-    if (!pathname || STAFF_AREA.test(pathname)) return;
+    if (!pathname || isStaffArea(pathname)) return;
     if (lastView.path === pathname && Date.now() - lastView.at < 1500) return;
     lastView = { path: pathname, at: Date.now() };
     newPage();

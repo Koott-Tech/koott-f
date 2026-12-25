@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { FIXED_NOW_MS } from '../support/mock/clock.mjs';
 import { installMockBackend } from '../support/mock/browser.mjs';
+import { signIn } from '../support/mockBackend.mjs';
 import { THERAPIST_SLUG } from '../support/mock/fixtures/therapists.mjs';
 import { stubVendors } from './vendor-stubs.mjs';
 
@@ -104,6 +105,21 @@ test('no choice: nothing is asked for, sent or stored, and the banner stays thro
   await expectNothing(v);
   expect(sentTo(v.api, '/analytics/consent')).toEqual([]);
   write(info, 'no choice', await evidence(v));
+});
+
+test('HR at work: the banner does not ask there, and with a yes from before no ad platform is told', async ({ context, baseURL }) => {
+  const v = await visit(context, baseURL);
+  await signIn(v.page, 'hr');
+  const open = async () => { await v.page.goto('/hr'); await expect(v.page.getByRole('heading', { level: 1 }).first()).toBeVisible(); await settle(v.page); };
+  await open();
+  await expect(banner(v.page)).toHaveCount(0);
+  await v.page.evaluate((c) => localStorage.setItem('koott_consent', JSON.stringify(c)), { analytics: true, advertising: true, version: 'v2', at: new Date(FIXED_NOW_MS).toISOString() });
+  await open();
+  expect(v.vendors.log.map((r) => r.host)).toEqual([]);
+  expect(sentTo(v.api, '/analytics/events')).toEqual([]);
+  // The same browser on a public page: there the yes counts, so the silence above says something.
+  await v.page.goto('/about-us');
+  await expect.poll(() => v.vendors.log.length).toBeGreaterThan(0);
 });
 
 test('"Only necessary": the same on every later page and visit, and it does not ask again', async ({ context, baseURL }, info) => {

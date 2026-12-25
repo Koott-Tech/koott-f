@@ -46,7 +46,7 @@ test('the words are the ones it always had', () => {
   expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy-policy');
 });
 
-test.each(['/admin', '/marketing/ads', '/psychologist'])('never in a staff area: %s', (path) => {
+test.each(['/admin', '/marketing/ads', '/psychologist', '/hr', '/operations/clients', '/staff', '/staff-login', '/tasks/open'])('never in a staff area: %s', (path) => {
   mockPath = path;
   render(<ConsentBanner />);
   expect(banner()).toBeNull();

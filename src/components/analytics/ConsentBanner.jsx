@@ -15,7 +15,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { SETTINGS_EVENT, chooseCookies, getConsent, onConsent } from '@/analytics';
+import { SETTINGS_EVENT, chooseCookies, getConsent, isStaffArea, onConsent } from '@/analytics';
 import { Button } from '@/components/primitives/Button';
 import { Checkbox } from '@/components/primitives/Checkbox';
 import { useAnyOverlayOpen } from '@/lib/openOverlays';
@@ -24,7 +24,6 @@ import '@/styles/sticky-page.css';
 import { placeBanner } from './bannerPlace';
 import styles from './ConsentBanner.module.css';
 
-const STAFF_AREA = /^\/(admin|superadmin|finance|psychologist|event-organizer|marketing|dev)(\/|$)/;
 const hasChosen = () => Boolean(getConsent());
 const NONE = { analytics: false, advertising: false };
 
@@ -37,7 +36,7 @@ export default function ConsentBanner() {
   const [ticked, setTicked] = useState(NONE);
   const panel = useRef(null);
   const opener = useRef(null);
-  const open = (settings || !chosen) && !STAFF_AREA.test(pathname || '');
+  const open = (settings || !chosen) && !isStaffArea(pathname);
 
   useEffect(() => {
     const reopen = () => {

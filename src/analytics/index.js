@@ -22,8 +22,8 @@ import { getConsent, onConsent, setConsent, CONSENT_VERSION } from './consent';
 import { analyticsApi } from '@/lib/api/client';
 import { forwardToMeta } from './meta';
 import { countPayment } from './conversions';
+import { isStaffArea } from './staffArea';
 
-const UNTRACKED = /^\/(admin|superadmin|finance|psychologist|event-organizer|marketing|dev)(\/|$)/;
 const DEBUG = process.env.NODE_ENV === 'development';
 
 let identity = null;
@@ -78,7 +78,7 @@ export function analyticsContext() {
 let lastKey = ''; let lastAt = 0;
 
 export function track(name, props = {}, { psychologistId, value } = {}) {
-  if (!browser() || !enabled || UNTRACKED.test(window.location.pathname)) return;
+  if (!browser() || !enabled || isStaffArea(window.location.pathname)) return;
   const key = `${name}|${window.location.pathname}|${JSON.stringify(props)}|${psychologistId || ''}`;
   if (key === lastKey && Date.now() - lastAt < 800) return;
   lastKey = key; lastAt = Date.now();
@@ -176,6 +176,7 @@ export { CONSENT_VERSION, SETTINGS_EVENT, getConsent, onConsent, openConsentSett
 export { redactPath, redactUrl } from './redact';
 export { redactPostHogEvent } from './posthogEvents';
 export { googlePage } from './google';
+export { isStaffArea } from './staffArea';
 export { installAutotrack, newPage } from './autotrack';
 export { startVitals } from './vitals';
 export {
