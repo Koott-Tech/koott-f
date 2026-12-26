@@ -70,7 +70,7 @@ import { clientApi } from '@/lib/api/client';
 import { publicApi } from '@/lib/api/public';
 import { useApi } from '@/lib/api/useApi';
 import { fetchTherapistOrder, applyTherapistOrder, orderFromList } from '@/lib/therapistOrder';
-import { clientTimeZone } from '@/lib/sessionSlots';
+import { IST } from '@/lib/sessionSlots';
 import {
   dismissFollowUp, followUpToShow, isFollowUpDismissed, shouldAskFollowUp,
 } from '@/lib/followUp';
@@ -307,7 +307,6 @@ export default function Home({ initial = null, sections = null }) {
     scrollToBookingView();
     listH2Ref.current?.focus({ preventScroll: true });
   }, []);
-  const tz = useMemo(clientTimeZone, []);
 
   const cards = useMemo(() => rows.map(toListCard), [rows]);
 
@@ -616,7 +615,7 @@ export default function Home({ initial = null, sections = null }) {
         />
       )}
       {followUp && !authOpen && (
-        <FollowUpSheet data={followUp} tz={tz} onClose={closeFollowUp} onBookAnother={bookAnother} />
+        <FollowUpSheet data={followUp} tz={IST} onClose={closeFollowUp} onBookAnother={bookAnother} />
       )}
     </div>
   );

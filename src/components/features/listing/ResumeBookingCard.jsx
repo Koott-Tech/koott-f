@@ -21,13 +21,15 @@ import { clearDraft, loadDraft, nearestFreeSlot, saveDraft } from '@/lib/booking
 import { hasSession } from '@/lib/api/session';
 import { loadBookingTherapist } from '@/lib/bookingData';
 import { isBookable } from '@/lib/notBookable';
-import { clientTimeZone, dayKey, fetchSlots, fromYmd, ymd } from '@/lib/sessionSlots';
+import { zoneById } from '@/lib/bookingZones';
+import { addDays, dayKey, fetchSlots } from '@/lib/sessionSlots';
 import SlotUnavailablePopup from '@/components/features/booking/SlotUnavailablePopup';
 
 
-// Date and time shown as separate fields, in the visitor's own time zone.
-const dateOf = (iso) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+// Date and time shown as separate fields, in the zone Booking resumes in (the one saved with the draft, else IST).
+const zoneOf = (draft) => zoneById(draft.zone).tz;
+const dateIn = (iso, tz) => new Date(iso).toLocaleDateString('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' });
+const timeIn = (iso, tz) => new Date(iso).toLocaleTimeString('en-IN', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
 const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
 const sameInstant = (a, b) => new Date(a).getTime() === new Date(b).getTime();
 
@@ -83,10 +85,10 @@ export function useBookingDraft() {
 
     // Still free? Someone else may have booked it since. Look a week ahead so there is
     // something to suggest when that day is full.
-    const tz = clientTimeZone();
+    const tz = zoneOf(d);
     const anchor = d.slotPassed ? new Date().toISOString() : d.slot.startsAt;
-    const fromKey = d.slotPassed ? ymd(new Date()) : dayKey(d.slot.startsAt, tz);
-    const toKey = ymd(new Date(fromYmd(fromKey).getTime() + 6 * 86400000));
+    const fromKey = d.slotPassed ? dayKey(new Date(), tz) : dayKey(d.slot.startsAt, tz);
+    const toKey = addDays(fromKey, 6);
     fetchSlots(d.therapistId, fromKey, toKey, d.kind || 'individual', tz)
       .then((map) => {
         if (off) return;
@@ -135,6 +137,9 @@ export function useBookingDraft() {
  */
 export function resumeLines({ draft, slotState = 'ok', suggestion = null }) {
   const t = draft.therapist || {};
+  const tz = zoneOf(draft);
+  const dateOf = (iso) => dateIn(iso, tz);
+  const timeOf = (iso) => timeIn(iso, tz);
   const initials = (t.name || '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const lost = slotState === 'passed' ? draft.previousSlot : draft.slot; // the time that no longer stands
   let dateText = draft.slot ? dateOf(draft.slot.startsAt) : '—';

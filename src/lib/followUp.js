@@ -58,7 +58,7 @@ export function followUpLink(therapist, slot, packageId = null) {
 export const slotInstant = (slot) => slot?.startsAt || istToInstant(slot?.date, slot?.time);
 
 /**
- * A chip's two lines in the visitor's zone: { day: 'Today' | 'Tomorrow' | 'Sat' | 'Sat 13 Dec', time: '8:00 PM' }.
+ * A chip's two lines in `tz` (Home gives IST, the zone the link opens Booking in): { day: 'Today' | 'Tomorrow' | 'Sat' | 'Sat 13 Dec', time: '8:00 PM' }.
  * The weekday alone is enough within the coming week; past that the date is added,
  * since the slots run two weeks out.
  */
