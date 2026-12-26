@@ -2,7 +2,8 @@
 // for the check of what leaves the site (e2e/conversions). Made-up people only.
 import { expect } from '@playwright/test';
 
-export const PERSON = { name: 'Zubin Testperson', email: 'zubin.testperson@example.com', phone: '9000000001', dob: '1990-05-03', sex: 'Prefer not to say' };
+/** Born on 5 May: a native date field asks for day or month first by the machine's language, and both are 05. */
+export const PERSON = { name: 'Zubin Testperson', email: 'zubin.testperson@example.com', phone: '9000000001', dob: '1990-05-05', sex: 'Prefer not to say' };
 export const ASSESSMENTS = {
   'big-five': { title: 'Big Five Personality Inventory (BFI-44)', count: 44, value: (i) => 1 + (i % 5), min: 1, done: 'The BFI-44 describes personality style' },
   'dass-21': { title: 'Depression Anxiety Stress Scales (DASS-21)', count: 21, value: (i) => i % 4, min: 0, done: 'The DASS-21 is a screening measure' },

@@ -160,7 +160,7 @@ for (const [width, height] of WIDTHS) {
     await look(page, at('5-details-errors'));
     await page.keyboard.type(PERSON.phone);
     await key('Tab');
-    await page.keyboard.type('03051990');
+    await page.keyboard.type('05051990'); // the same day first or month first (PERSON)
     await expect(page.getByLabel('Date of birth')).toHaveValue(PERSON.dob);
     await tabTo(page.getByRole('button', { name: /Sex/ }));
     await key('Enter');
