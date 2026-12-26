@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test';
 import { APPROVED, PLANS_CHANGED, PRICE_CHANGED, REFUSED } from '../support/mock/fixtures/priceSuggestions.mjs';
 import { THERAPISTS } from '../support/mock/fixtures/therapists.mjs';
 import { signIn } from '../support/mockBackend.mjs';
+import { scanScreen } from './support/axe.mjs';
 import { startJourney, unexpectedMisses } from './support/journey.mjs';
 
 const WHATS_NEW_VERSION = fs.readFileSync(new URL('../../src/components/admin/tour/tours.js', import.meta.url), 'utf8')
@@ -41,6 +42,8 @@ for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) 
       await expect(page.getByRole('button', { name: /^(Approve|Refuse)$/ })).toHaveCount(role === 'admin' ? 5 : 0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll').toBe(true);
       await page.screenshot({ path: info.outputPath(`${role}-${size.width}.png`) });
+      // These four screens are NOT in the axe count (axe:check). Their findings: _bmad-output/initiative-parallel-aws/handover/site/axe-price-pages.md; again with AXE_PRICE_PAGES=1.
+      if (process.env.AXE_PRICE_PAGES === '1') await scanScreen(page, `Price suggestions · ${role} · ${size.width}`);
       expect(unexpectedMisses(api)).toEqual([]);
       await page.close();
       await context.clearCookies();
